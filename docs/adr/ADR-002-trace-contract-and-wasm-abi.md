@@ -36,7 +36,8 @@ Every consumer of a lesson run (rendering, scrubbing, the text transcript, reduc
 - Input and output are UTF-8 JSON in linear memory. The caller frees the output with `dealloc`.
 - Errors are returned as a trace-shaped error object with a typed code, never as a trap. A trap is a bug.
 - Exact error codes, field names and size limits are decided in P0-10 and implemented in P0-16.
-- The export shim in `sim-wasm` is the one module allowed `unsafe` code, because the raw ABI needs it. P0-50 lists it in the `unsafe` allow-list with its reviewer; every other crate forbids `unsafe`.
+- The export shim is the one module allowed `unsafe` code, because the raw ABI needs it. P0-50 lists it in the `unsafe` allow-list with its reviewer; every other crate forbids `unsafe`.
+  - Amendment (P0-50, 2026-11-30): the shim is its own one-file crate, `crates/sim-wasm-abi/src/lib.rs`, the WASM build target. `sim-wasm` holds the safe code and forbids `unsafe`, so the compiler enforces the boundary. See `docs/security/unsafe-policy.md`.
 
 **6. JSON first.** A hand-written compact writer emits the trace, so no large serialiser is pulled into WASM. A binary encoding is allowed later behind the same schema version, if measurements justify it.
 

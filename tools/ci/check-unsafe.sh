@@ -3,7 +3,7 @@
 # work: only the shim crate is not forbid(unsafe_code). This script guards the shape around it:
 # 1. No symlinks, binary or non-UTF-8 files under crates/; no `unsafe` token or
 #    allow/expect(unsafe_code) outside tools/ci/unsafe-allowlist.txt; no `include` or `path =`
-#    in any .rs file (tools/ci/unsafe-scan.pl).
+#    in the shim crate (tools/ci/unsafe-scan.pl).
 # 2. Every workspace member and target file is in crates/<name>/, every member but the shim
 #    inherits the workspace lints, path dependencies stay in crates/, there are no build scripts
 #    or proc macros, and every target root forbids unsafe
@@ -23,8 +23,8 @@ status=0
 
 # 1. Files under crates/: no symlinks (git lists the link, not the files behind it), and a token
 #    scan of every tracked or untracked-but-not-ignored file (tools/ci/unsafe-scan.pl): the
-#    `unsafe` token and allow/expect(unsafe_code) only in allow-listed files; `include`, `path =`,
-#    NUL bytes and invalid UTF-8 nowhere.
+#    `unsafe` token and allow/expect(unsafe_code) only in allow-listed files; in the shim crate,
+#    no `include` or `path =` at all and nothing stripped; NUL bytes and invalid UTF-8 nowhere.
 while IFS= read -r link; do
   [[ -n "$link" ]] && { echo "symlink under crates/ (not allowed): $link"; status=1; }
 done < <(git ls-files -s -- crates | awk '$1 == "120000" { print $4 }'; find crates -type l)
@@ -38,7 +38,8 @@ while IFS= read -r hit; do
     *) grep -qxF "$file" <<<"$allow" || { echo "unsafe outside the allow-list: $hit"; status=1; } ;;
   esac
 done < <({ git ls-files -z -- crates; git ls-files -z --others --exclude-standard -- crates; } \
-  | xargs -0 -r perl tools/ci/unsafe-scan.pl || echo "scan:0:scan-failed: unsafe-scan.pl failed")
+  | SHIM_DIRS="$(cut -d/ -f1-2 <<<"$allow" | sort -u | tr '\n' ' ')" xargs -0 -r perl tools/ci/unsafe-scan.pl \
+  || echo "scan:0:scan-failed: unsafe-scan.pl failed")
 
 # 2. Workspace shape, from cargo metadata (so `members`, `[lib] path`, `[[bin]] path` and
 #    auto-discovered targets cannot hide a crate root). Paths are resolved with realpath first.
@@ -55,16 +56,23 @@ rows="$(jq -r '.packages[] | .name as $n | (.manifest_path | sub("/Cargo.toml$";
     (.targets[] | [(.kind | join(",")), $n, $d, .src_path])
   | @tsv' <<<"$meta")" || { echo "jq failed on cargo metadata"; exit 1; }
 [[ -n "$rows" ]] || { echo "cargo metadata listed no packages"; exit 1; }
+# The workspace lists its members one by one, so a new crate edits the root Cargo.toml (two keys).
+# Cargo still adds a path dependency inside the workspace as a member on its own; catch that here.
+listed="$(awk '/^members *= *\[/ { on = 1 } on { print } on && /\]/ { exit }' Cargo.toml \
+  | grep -oE '"[^"]+"' | tr -d '"' | sort)"
+[[ -n "$listed" && "$listed" != *'*'* ]] || { echo "Cargo.toml: list workspace members one by one, without globs"; status=1; }
 while IFS=$'\t' read -r kind pkg dir path; do
   dir_rel="$(realpath -m --relative-to="$root" "$dir")"
   rel="$(realpath -m --relative-to="$root" "$path")"
   [[ "$dir_rel" =~ ^crates/[^/]+$ ]] || { echo "$pkg: workspace member outside crates/<name>/: $dir_rel"; status=1; continue; }
   case "$kind" in
     member)
+      grep -qxF "$dir_rel" <<<"$listed" || { echo "$dir_rel: workspace member not listed in Cargo.toml members"; status=1; }
       # Every member but the shim inherits the workspace lints (float, arithmetic, unwrap and
       # indexing denies as well as forbid(unsafe_code)); Cargo only warns when [lints] is missing.
       if ! grep -q "^$dir_rel/" <<<"$allow" \
-        && ! awk '/^\[/ { on = ($0 == "[lints]") } on && /^workspace *= *true *$/ { found = 1 } END { exit !found }' "$rel"; then
+        && ! awk '/^\[/ { on = ($0 == "[lints]") } on && /^workspace *= *true *$/ { found = 1 }
+                   /^lints\.workspace *= *true *$/ { found = 1 } END { exit !found }' "$rel"; then
         echo "$rel: a workspace member must have [lints] workspace = true"; status=1
       fi ;;
     pathdep)

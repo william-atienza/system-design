@@ -713,6 +713,8 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 - **Implementation notes:**
   - Exports: `memory`, an allocator pair, and `run(ptr, len)` returning a pointer and length. No imports at all; no `wasm-bindgen`.
   - `unsafe` is confined to the one-file `sim-wasm-abi` crate, the WASM build target (`cdylib`), with a documented safety contract. Everything else forbids it.
+  - A `no_std` `cdylib` for `wasm32-unknown-unknown` needs a `#[panic_handler]` and a `#[global_allocator]`. Gate both on `cfg(target_arch = "wasm32")` so host `cargo test` keeps `std`.
+  - ABI soundness review before merge: alignment, size overflow, zero length, `dealloc` layout matching `alloc`, `alloc` returning 0 on failure, and `run` freeing its input on every path.
   - Input is model id, parameters, fault plan and seed. Parsing is bounded: maximum bytes, depth, faults and steps. Bad input returns a structured error, never a trap.
   - The JSON writer is hand-written, emits keys in contract order and writes money as strings. No large serialiser dependency.
   - Build one bundle per curriculum module using Cargo features. At M0 only the `toy` bundle exists.
@@ -800,7 +802,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
   - Out: the explorer UI (P1-68), the hot-account model (P1-63), any enumeration beyond two requests.
 - **Deliverables:**
   - `crates/sim-core/src/explore/{mod.rs,enumerate.rs,result.rs}`; `crates/sim-core/tests/enumerate.rs`; `crates/sim-core/benches/enumerate.rs`.
-  - Export addition in `crates/sim-wasm` for the summary call; `docs/wasm-abi.md` and ADR-002 updated.
+  - Export addition in `crates/sim-wasm-abi` (the raw export) and `crates/sim-wasm` (the safe code) for the summary call; `docs/wasm-abi.md` and ADR-002 updated.
 - **Implementation notes:**
   - Hard bound: exactly two requests, at most six steps each. The count is C(m+n, n), so at most C(12, 6) = 924. Larger inputs are a typed error.
   - Enumerate in lexicographic order of the schedule sequence. Each schedule has a stable index that never changes between runs or platforms.
@@ -2287,7 +2289,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
   - No agent changes branch protection or secrets by hand; settings are code, applied by the `apply-settings` workflow after two-key approval. This task writes the configuration and the workflow; the workflow applies it and the Maintainer agent posts the evidence. The very first run uses the App installed at the owner bootstrap (P0-00).
   - CODEOWNERS assigns the Maintainer agent and the Application Security Engineer bot accounts to `.github/`, `Cargo.lock`, `pnpm-lock.yaml`, lab lockfiles, CSP configuration, the service worker, the lab runner, licence files and security files.
   - Required checks are named exactly as the CI jobs from P0-39 report them. Later tasks add their jobs to the list.
-  - Make `dco` (P0-02) a required check, and move its workflow to the safe `pull_request_target` pattern (ASP-82) so it runs from `main`. Test it in the merge queue first: `merge_group` runs check GitHub's temporary queue commits, and their author and sign-off must still match, or the required check deadlocks the queue.
+  - Make `dco` (P0-02) a required check, and move its workflow to the safe `pull_request_target` pattern (ASP-82) so it runs from `main`. The `dco` job skips `merge_group` runs (the pull request run already checked every commit), and a skipped required check passes; confirm that once the queue is on.
   - Squash merge is the only allowed merge method. Administrators are not exempt.
   - Signed commits are required for every bot account. Document how each bot signs.
   - The workflow never prints the token, and no pull-request workflow can reach the `admin` environment.
@@ -2356,7 +2358,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
   - shared ESLint config additions under the root config; `clippy.toml` and workspace `[lints]` in `Cargo.toml`
   - `docs/security/unsafe-policy.md` and `tools/ci/unsafe-allowlist.txt`, with `tools/ci/check-unsafe.sh`
 - **Implementation notes:**
-  - `sim-wasm` needs `unsafe` for the raw pointer-and-length ABI. That module is the first allow-list entry; each entry names a reviewer and a safety comment requirement.
+  - The raw pointer-and-length ABI needs `unsafe`. It lives in its own one-file crate, `sim-wasm-abi`, the first allow-list entry; each entry names a reviewer and a safety comment requirement. Every other crate, `sim-wasm` included, forbids `unsafe`.
   - Every other crate carries `#![forbid(unsafe_code)]`. The check fails on any `unsafe` token outside the allow-list.
   - Enable Clippy restriction lints that back the money rules: `float_arithmetic`, `arithmetic_side_effects`, `unwrap_used`, `expect_used`, `indexing_slicing` where practical. Scope them so tests are exempt.
   - Findings at error level fail the build. Suppressions need an inline reason and are counted in the job summary.

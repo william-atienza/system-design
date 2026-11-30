@@ -1789,6 +1789,15 @@ all; no <code>wasm-bindgen</code>.</li>
 <code>sim-wasm-abi</code> crate, the WASM build target
 (<code>cdylib</code>), with a documented safety contract. Everything
 else forbids it.</li>
+<li>A <code>no_std</code> <code>cdylib</code> for
+<code>wasm32-unknown-unknown</code> needs a
+<code>#[panic_handler]</code> and a <code>#[global_allocator]</code>.
+Gate both on <code>cfg(target_arch = "wasm32")</code> so host
+<code>cargo test</code> keeps <code>std</code>.</li>
+<li>ABI soundness review before merge: alignment, size overflow, zero
+length, <code>dealloc</code> layout matching <code>alloc</code>,
+<code>alloc</code> returning 0 on failure, and <code>run</code> freeing
+its input on every path.</li>
 <li>Input is model id, parameters, fault plan and seed. Parsing is
 bounded: maximum bytes, depth, faults and steps. Bad input returns a
 structured error, never a trap.</li>
@@ -1997,8 +2006,9 @@ enumeration beyond two requests.</li>
 <li><code>crates/sim-core/src/explore/{mod.rs,enumerate.rs,result.rs}</code>;
 <code>crates/sim-core/tests/enumerate.rs</code>;
 <code>crates/sim-core/benches/enumerate.rs</code>.</li>
-<li>Export addition in <code>crates/sim-wasm</code> for the summary
-call; <code>docs/wasm-abi.md</code> and ADR-002 updated.</li>
+<li>Export addition in <code>crates/sim-wasm-abi</code> (the raw export)
+and <code>crates/sim-wasm</code> (the safe code) for the summary call;
+<code>docs/wasm-abi.md</code> and ADR-002 updated.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
@@ -5729,10 +5739,10 @@ service worker, the lab runner, licence files and security files.</li>
 them. Later tasks add their jobs to the list.</li>
 <li>Make <code>dco</code> (P0-02) a required check, and move its
 workflow to the safe <code>pull_request_target</code> pattern (ASP-82)
-so it runs from <code>main</code>. Test it in the merge queue first:
-<code>merge_group</code> runs check GitHub's temporary queue commits,
-and their author and sign-off must still match, or the required check
-deadlocks the queue.</li>
+so it runs from <code>main</code>. The <code>dco</code> job skips
+<code>merge_group</code> runs (the pull request run already checked
+every commit), and a skipped required check passes; confirm that once
+the queue is on.</li>
 <li>Squash merge is the only allowed merge method. Administrators are
 not exempt.</li>
 <li>Signed commits are required for every bot account. Document how each
@@ -5913,9 +5923,11 @@ configuration or <code>semgrep.yml</code> rules under
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
-<li><code>sim-wasm</code> needs <code>unsafe</code> for the raw
-pointer-and-length ABI. That module is the first allow-list entry; each
-entry names a reviewer and a safety comment requirement.</li>
+<li>The raw pointer-and-length ABI needs <code>unsafe</code>. It lives
+in its own one-file crate, <code>sim-wasm-abi</code>, the first
+allow-list entry; each entry names a reviewer and a safety comment
+requirement. Every other crate, <code>sim-wasm</code> included, forbids
+<code>unsafe</code>.</li>
 <li>Every other crate carries <code>#![forbid(unsafe_code)]</code>. The
 check fails on any <code>unsafe</code> token outside the
 allow-list.</li>

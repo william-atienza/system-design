@@ -1,0 +1,35 @@
+# New dependencies need a dependency issue (P0-49, docs/security/supply-chain.md). A separate
+# workflow so that editing the pull request body re-runs only this check, not the audits.
+# Read-only token, no secrets; the body reaches the script through env:, never through run:.
+name: dependency issue
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-issue-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  dependency-issue:
+    name: dependency issue linked
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: New dependencies need a dependency issue
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: tools/ci/check-dependency-issue.sh "$BASE_SHA"

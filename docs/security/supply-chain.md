@@ -16,7 +16,7 @@ Owner: P0-49. Plan reference: S8 (Rust dependencies, npm dependencies, Updates, 
 
 ## Licence allow-list
 
-Permissive licences compatible with Apache-2.0, the recommended default for owner decision 1: MIT, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0 and Zlib. Dependency review also allows 0BSD, BlueOak-1.0.0, CC0-1.0 and Python-2.0, which appear in common npm tooling. An unknown licence fails. An exception is granted per crate or package, with a reason, through a dependency issue.
+Permissive licences compatible with MIT, the project's code licence (owner decision 1): MIT, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0 and Zlib. Dependency review also allows 0BSD, BlueOak-1.0.0, CC0-1.0 and Python-2.0, which appear in common npm tooling. An unknown licence fails. An exception is granted per crate or package, with a reason, through a dependency issue.
 
 ## Sources
 
@@ -25,7 +25,7 @@ Only crates.io and the npm registry are allowed. Git dependencies are denied in 
 ## Adding a dependency
 
 1. Open a dependency issue with the form: need, licence, maintenance health and the task that needs it.
-2. Add `Dependency issue: #<n>` to the pull request body.
+2. Add `Dependency issue: #<n>` to the pull request body. The `dependency issue` workflow re-runs when the body is edited, so no new push is needed.
 3. The product-security gate checks the issue and the lockfile diff. Lockfile changes also need two-key approval.
 
 ## Updates
@@ -38,15 +38,24 @@ A bump that pulls in a new transitive package counts as a new dependency: `check
 
 The scheduled run repeats the Rust and npm checks. On a finding, it opens one issue titled "Supply-chain advisory scan failed" with `needs:security`, or comments on the open one. It never pushes changes. That job is the only one with a write permission (`issues: write`), and a comment says why.
 
+## When an advisory blocks every pull request
+
+`cargo audit --deny warnings` and `pnpm audit --prod` run on every pull request. A new advisory in a package already on `main` turns them red for everyone. To unblock:
+
+1. Open a dependency issue under `gate:security-product` naming the advisory, why it does or does not affect this project, and the fix plan.
+2. If a fixed version exists, open the bump pull request. That is the fix; no exception is needed.
+3. If no fix exists and the code path is not used, add an exception with the advisory ID, a reason and an expiry date at most 30 days out: `[advisories] ignore = [{ id = "RUSTSEC-...", reason = "... (expires YYYY-MM-DD, issue #n)" }]` in `deny.toml` and the same ID in `.cargo/audit.toml`, or `pnpm.auditConfig.ignoreGhsas` in `package.json`. These are sensitive paths, so the change needs two reviews.
+4. The daily scan keeps reporting until the exception is removed. Remove it when the fix ships or the date passes.
+
 ## Workflow permissions
 
 Every workflow sets `permissions: contents: read` at the top. A job that needs more declares it on the job, with a comment saying why. `tools/ci/check-action-pins.sh` fails any workflow without a top-level `permissions` block.
 
 ## Required status checks
 
-Branch protection (P0-48) requires these checks from this workflow: `actions pinned and permissions declared`, `cargo deny and cargo audit`, `pnpm audit and frozen lockfile` and `dependency review`.
+Branch protection (P0-48) requires these checks from this workflow: `actions pinned and permissions declared`, `cargo deny and cargo audit`, `pnpm audit and frozen lockfile` and `dependency review`, and `dependency issue linked` from `dependency-issue.yml`.
 
-Prerequisite: `dependency review` needs **Dependency graph** turned on in the repository's code security settings (an owner setting). Without it, `actions/dependency-review-action` fails with 403 and the required check stays red. The dependency-issue step still runs (`if: !cancelled()`).
+Prerequisite: `dependency review` needs **Dependency graph** turned on in the repository's code security settings (an owner setting). Without it, `actions/dependency-review-action` fails with 403 and the required check stays red. The `dependency issue linked` check is a separate workflow and does not depend on it.
 
 ## Tests
 
