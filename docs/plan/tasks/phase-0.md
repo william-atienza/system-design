@@ -2414,7 +2414,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 
 #### P0-54 · Agent security policy
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Application Security Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 0.6
 - **Depends on:** P0-03
 - **Goal:** Write the security policy that binds every agent: token scopes, forbidden actions and prompt-injection handling. Add it to the operating guide so `AGENTS.md` can cite it.
