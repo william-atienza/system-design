@@ -1,0 +1,114 @@
+# Supply-chain checks (P0-49): licences, sources and advisories for Rust and npm,
+# dependency review, SHA-pinned actions and workflow permissions.
+name: supply-chain
+
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * *' # daily advisory scan
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supply-chain-${{ github.event.pull_request.number || github.ref }}
+  # Cancel superseded pull-request runs only; scheduled and main runs always finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pins:
+    name: actions pinned and permissions declared
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: tools/ci/check-action-pins.sh
+
+  rust:
+    name: cargo deny and cargo audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cache the pinned audit tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo-tools
+          key: cargo-tools-deny-0.22.2-audit-0.23.0-${{ runner.os }}
+      - name: Install cargo-deny 0.22.2 and cargo-audit 0.23.0
+        run: |
+          if [ ! -x ~/.cargo-tools/bin/cargo-deny ] || [ ! -x ~/.cargo-tools/bin/cargo-audit ]; then
+            cargo install --locked --root ~/.cargo-tools cargo-deny@0.22.2 cargo-audit@0.23.0
+          fi
+          echo "$HOME/.cargo-tools/bin" >> "$GITHUB_PATH"
+      - id: deny
+        run: cargo deny --locked check
+      - id: audit
+        run: cargo audit --deny warnings
+
+  npm:
+    name: pnpm audit and frozen lockfile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --prod
+
+  dependency-review:
+    name: dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: low
+          allow-licenses: MIT, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0, Zlib, 0BSD, BlueOak-1.0.0, CC0-1.0, Python-2.0
+      - name: New dependencies need a dependency issue
+        if: ${{ !cancelled() }} # runs even when the dependency-graph API step fails
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: tools/ci/check-dependency-issue.sh "$BASE_SHA"
+
+  report:
+    name: open or update the advisory issue
+    if: github.event_name == 'schedule' && failure()
+    needs: [rust, npm]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write # the scheduled run files one issue on a finding; it never pushes
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Supply-chain advisory scan failed"
+          number="$(gh api "repos/$REPO/issues?state=open&labels=needs:security&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -1)"
+          body="The daily scan failed: $RUN_URL"
+          if [ -n "$number" ]; then
+            gh api -X POST "repos/$REPO/issues/$number/comments" -f body="$body" >/dev/null
+          else
+            gh api -X POST "repos/$REPO/issues" -f title="$title" -f body="$body" -f "labels[]=needs:security" >/dev/null
+          fi
