@@ -53,7 +53,7 @@ Every workflow sets `permissions: contents: read` at the top. A job that needs m
 
 ## Required status checks
 
-Branch protection (P0-48) requires these checks from this workflow: `actions pinned and permissions declared`, `cargo deny and cargo audit`, `pnpm audit and frozen lockfile` and `dependency review`, and `dependency issue linked` from `dependency-issue.yml`.
+The `main` ruleset ([repository settings](repo-settings.md#required-checks), P0-48) requires these checks from this workflow: `actions pinned and permissions declared`, `cargo deny and cargo audit`, `pnpm audit and frozen lockfile` and `dependency review`, and `dependency issue linked` from `dependency-issue.yml`.
 
 Prerequisite: `dependency review` needs **Dependency graph** turned on in the repository's code security settings (an owner setting). Without it, `actions/dependency-review-action` fails with 403 and the required check stays red. The `dependency issue linked` check is a separate workflow and does not depend on it.
 

@@ -28,7 +28,7 @@ Changes to `Makefile`, `.github/workflows/`, `.github/actions/`, `tools/ci/`, `.
 | `ci-lint` | `lint`           | `make ci-lint` (actionlint, shellcheck, classifier tests)                             | 10 min | P0-50 adds the unsafe-code policy check  |
 | `ci-ok`   | always           | none                                                                                  | 5 min  | the single required status check         |
 
-**Required check.** Branch protection (P0-48) requires only `ci-ok`. It fails when any job failed or was cancelled, and passes when a job was skipped only because none of its paths changed. A check that cannot run is a failure, never a skip: `make docs-lint` and `make ci-lint` stop with an error when a tool is missing.
+**Required check.** From this workflow, the `main` ruleset ([repository settings](security/repo-settings.md#required-checks), P0-48) requires only `ci-ok`. It fails when any job failed or was cancelled, and passes when a job was skipped only because none of its paths changed. A check that cannot run is a failure, never a skip: `make docs-lint` and `make ci-lint` stop with an error when a tool is missing.
 
 **Cancellation.** A new push to a pull request cancels the superseded run. Runs on `main` and in the merge queue are never cancelled, so `ci-ok` on `main` reflects every merge.
 

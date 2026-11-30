@@ -1,0 +1,17 @@
+{
+  "name": "task-branches",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": ["refs/heads/task/**"],
+      "exclude": []
+    }
+  },
+  "bypass_actors": [],
+  "rules": [
+    {
+      "type": "non_fast_forward"
+    }
+  ]
+}

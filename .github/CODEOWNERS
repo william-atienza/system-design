@@ -1,0 +1,44 @@
+# Code owners for the sensitive paths of ASP-35 (P0-48). Keep this list and ASP-35 in step.
+# Until P0-75 creates one bot account per role, every agent shares the owner's account, so the
+# owner's account stands in for both keys: the Maintainer agent and the Application Security
+# Engineer. P0-75 replaces it with those two bot accounts and turns on required code-owner review
+# (.github/settings/planned/main.after-P0-75.json). The interim two-key rule is recorded reviews on
+# the head SHA (docs/security/agent-security-policy.md, "Interim operation").
+# The last matching pattern wins, so there is no catch-all owner above these lines.
+
+/.github/                    @william-atienza
+/tools/ci/                   @william-atienza
+/Cargo.lock                  @william-atienza
+/pnpm-lock.yaml              @william-atienza
+/labs/**/*.lock              @william-atienza
+/labs/**/package-lock.json   @william-atienza
+/labs/**/go.sum              @william-atienza
+/.npmrc                      @william-atienza
+/package.json                @william-atienza
+/pnpm-workspace.yaml         @william-atienza
+/Cargo.toml                  @william-atienza
+/deny.toml                   @william-atienza
+/clippy.toml                 @william-atienza
+/rust-toolchain.toml         @william-atienza
+/Makefile                    @william-atienza
+/.devcontainer/              @william-atienza
+
+# Files that instruct agents.
+/AGENTS.md                   @william-atienza
+/CLAUDE.md                   @william-atienza
+/docs/standards.md           @william-atienza
+/docs/operating-guide.md     @william-atienza
+/docs/plan/                  @william-atienza
+/docs/adr/                   @william-atienza
+/docs/security/              @william-atienza
+/SECURITY.md                 @william-atienza
+
+# Licence files.
+/LICENSE*                    @william-atienza
+/NOTICE                      @william-atienza
+
+# CSP, the service worker and the lab runner, once they exist.
+/packages/site/public/_headers  @william-atienza
+/packages/site/src/csp*         @william-atienza
+/packages/site/src/sw.ts        @william-atienza
+/labs/runner/                   @william-atienza
