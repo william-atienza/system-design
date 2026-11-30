@@ -1,0 +1,26 @@
+name: Epic
+description: Tracking issue for one epic from the plan. Lists its tasks.
+title: 'E?.? <epic name>'
+body:
+  - type: input
+    id: accountable
+    attributes:
+      label: Accountable persona
+      description: Exactly one persona is accountable for each epic.
+    validations:
+      required: true
+  - type: textarea
+    id: tasks
+    attributes:
+      label: Tasks
+      description: One line per task ID, as a task list, so progress shows on the issue.
+      value: |
+        - [ ] P?-??
+    validations:
+      required: true
+  - type: textarea
+    id: exit
+    attributes:
+      label: Done when
+    validations:
+      required: true

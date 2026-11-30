@@ -1,6 +1,6 @@
 import subprocess,html
-pages=[('index.html','docs/plan/full-plan.md','System-Design Animator: Full Plan','Full plan','Consolidated plan after the Fable 5.2 review: 314 tasks, 78 lessons, phases 0 to 5.',3),
-('tracker.html','docs/plan/tasks/tracker.md','Task tracker','Tracker','Every task and its status. All 314 start as Pending.',3),
+pages=[('index.html','docs/plan/full-plan.md','System-Design Animator: Full Plan','Full plan','Consolidated plan after the Fable 5.2 review: 315 tasks, 78 lessons, phases 0 to 5.',3),
+('tracker.html','docs/plan/tasks/tracker.md','Task tracker','Tracker','Every task and its status. All 315 start as Pending.',3),
 ('phase-0.html','docs/plan/tasks/phase-0.md','Phase 0 task specs','Phase 0','Agent-ready specs for the foundation: repo, design language, engine, player, knowledge pipeline, quality and security harness.',3),
 ('phase-1.html','docs/plan/tasks/phase-1.md','Phase 1 task specs','Phase 1','Agent-ready specs for the curriculum: Release 1, failure catalogue, security, transfer flows, banking products and extensions.',3),
 ('phase-2-3.html','docs/plan/tasks/phase-2-3.md','Phases 2 and 3 task specs','Phases 2 and 3','Agent-ready specs for the technology fit lenses and the decision toolkit.',3),

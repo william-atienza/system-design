@@ -2,7 +2,7 @@
 
 An animated, interactive system-design course for Banking and Fintech architecture and development teams. Each lesson animates a design, breaks it with faults, and shows the trade-offs and alternatives, so teams can choose designs well. "System-Design Animator" is a working title.
 
-**Status:** planning complete; implementation has not started. All 314 tasks are Pending.
+**Status:** planning complete; implementation has not started. All 315 tasks start as Pending.
 
 ## The plan
 
@@ -26,7 +26,7 @@ make plan-check   # task IDs, dependencies, cycles, counts, statuses and HTML an
 make plan-site    # render docs/plan/site/*.html from the Markdown
 ```
 
-Development is done by autonomous agents, as described in "Autonomous governance" and the "Agent implementation guide" in the full plan. Agents escalate to lead and supervisor agents, not to a human maintainer.
+Engineering rules are in [docs/standards.md](docs/standards.md) and decisions in [docs/adr/](docs/adr/). Development is done by autonomous agents, as described in "Autonomous governance" and the "Agent implementation guide" in the full plan. Agents escalate to lead and supervisor agents, not to a human maintainer.
 
 ## Licence
 
