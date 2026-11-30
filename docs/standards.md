@@ -54,8 +54,9 @@ Applies to `crates/*` (engine, models, WASM export, schema, `sdc`).
 | `no_std` plus `alloc` in library builds                                              | `#![no_std]` in `sim-core`, `sim-models`, `sim-wasm`; WASM build in `make rust`                                               |
 | Errors are typed enums                                                               | review; no `Box<dyn Error>` or string errors in library crates                                                                |
 | Public items are documented                                                          | workspace lint `missing_docs` (warn, denied in CI)                                                                            |
+| Every `#[allow]` or `#[expect]` gives `reason = "..."`                               | workspace lint `allow_attributes_without_reason` (deny); `tools/ci/check-suppressions.sh`                                     |
 
-How the `unsafe` exception works: a workspace `forbid` cannot be relaxed by `#[allow]` inside a crate. P0-50 therefore gives `sim-wasm` its own `[lints]` table (a copy of the workspace lints with `unsafe_code = "deny"`) and allows `unsafe` only on the export-shim module, with `#[allow(unsafe_code)]`, a `// SAFETY:` comment on every block and an entry in `tools/ci/unsafe-allowlist.txt`. Every other crate keeps `forbid`.
+How the `unsafe` exception works: a workspace `forbid` cannot be relaxed by `#[allow]` inside a crate. P0-50 therefore gives `sim-wasm` its own `[lints]` table (a copy of the workspace lints with `unsafe_code = "deny"`) and allows `unsafe` only on the export-shim module, with `#[allow(unsafe_code, reason = "...")]`, a `// SAFETY:` comment on every block and an entry in `tools/ci/unsafe-allowlist.txt`. Every other crate keeps `forbid`. Rules, checks and the review steps are in `docs/security/unsafe-policy.md`.
 
 Bad:
 
@@ -77,17 +78,18 @@ let total = a.checked_add(b).ok_or(LedgerError::Overflow)?;
 
 Applies to `packages/*`.
 
-| Rule                                                                          | Enforced by                                                                                                                   |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Prettier; ESLint with type-aware security rules                               | `make web`, CI                                                                                                                |
-| `strict` on, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` | `tsconfig.base.json`                                                                                                          |
-| No `any`                                                                      | `@typescript-eslint/no-explicit-any` (error)                                                                                  |
-| No `eval`, `new Function` or string timers                                    | `no-eval`, `no-implied-eval`, `no-new-func`                                                                                   |
-| No `innerHTML` or `outerHTML`                                                 | `no-restricted-properties`                                                                                                    |
-| No inline styles; style through classes and CSS variables                     | `no-restricted-syntax` on `.style`; the CSP check (P0-51) rejects `style=` attributes                                         |
-| Money is a minor-unit string, never a `number`                                | review now; the branded `Money` string type and the lint on arithmetic over `amount`, `minor` and `balance` arrive with P0-50 |
-| No timers or animation frames while the player is paused                      | review; the idle-CPU budget check (P0-41)                                                                                     |
-| Tests with `node:test`, colocated as `*.test.ts`                              | `pnpm test`                                                                                                                   |
+| Rule                                                                            | Enforced by                                                                                                                                                                              |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prettier; ESLint with type-aware security rules                                 | `make web`, CI                                                                                                                                                                           |
+| A lint suppression states its reason: `// eslint-disable-next-line rule -- why` | `tools/ci/check-suppressions.sh` (counted in the static-analysis summary)                                                                                                                |
+| `strict` on, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`   | `tsconfig.base.json`                                                                                                                                                                     |
+| No `any`                                                                        | `@typescript-eslint/no-explicit-any` (error)                                                                                                                                             |
+| No `eval`, `new Function` or string timers                                      | `no-eval`, `no-implied-eval`, `no-new-func`                                                                                                                                              |
+| No `innerHTML` or `outerHTML`                                                   | `no-restricted-properties`                                                                                                                                                               |
+| No inline styles; style through classes and CSS variables                       | `no-restricted-syntax` on `.style`; the CSP check (P0-51) rejects `style=` attributes                                                                                                    |
+| Money is a minor-unit string, never a `number`                                  | the `MinorUnits` branded string in `packages/player/src/money.ts`; `no-restricted-syntax` rejects arithmetic on, and `number` types for, names containing `amount`, `minor` or `balance` |
+| No timers or animation frames while the player is paused                        | review; the idle-CPU budget check (P0-41)                                                                                                                                                |
+| Tests with `node:test`, colocated as `*.test.ts`                                | `pnpm test`                                                                                                                                                                              |
 
 Bad:
 

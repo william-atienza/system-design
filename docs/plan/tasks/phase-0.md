@@ -2342,7 +2342,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 
 #### P0-50 · Static analysis, workflow linting and the `unsafe` policy
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 0.5
 - **Depends on:** P0-39
 - **Goal:** Run static analysis for Rust and TypeScript and lint workflows on every pull request, and enforce the rule that `unsafe` is forbidden outside reviewed modules.

@@ -1,5 +1,5 @@
-# Static analysis (P0-50): CodeQL for Rust, TypeScript and workflows; actionlint and
-# shellcheck; the unsafe policy. Error-level findings fail the build.
+# Static analysis (P0-50): CodeQL for Rust, TypeScript and workflows, and the unsafe policy.
+# actionlint and shellcheck run in the ci-lint job of ci.yml. Error-level findings fail the build.
 name: static-analysis
 
 on:
@@ -13,10 +13,16 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: static-analysis-${{ github.event.pull_request.number || github.ref }}
+  # Cancel superseded pull-request runs only; scheduled and main runs always finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   codeql:
     name: codeql (${{ matrix.language }})
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: read
       security-events: write # upload CodeQL results to code scanning; nothing else
@@ -37,32 +43,14 @@ jobs:
         with:
           category: /language:${{ matrix.language }}
 
-  workflow-lint:
-    name: actionlint and shellcheck
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install actionlint 1.7.12 and shellcheck 0.11.0 (pinned PyPI wheels)
-        run: python3 -m pip install --user --require-hashes -r tools/ci/lint-requirements.txt
-      - run: actionlint -color
-      - run: git ls-files -z '*.sh' | xargs -0 shellcheck
-
   unsafe-policy:
-    name: unsafe policy
+    name: unsafe policy and suppressions
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: tools/ci/check-unsafe.sh
-      - name: Count lint suppressions
-        run: |
-          {
-            echo "### Lint suppressions"
-            echo "| kind | count |"
-            echo "|---|---|"
-            echo "| Rust \`#[allow(...)]\` / \`#[expect(...)]\` | $(git grep -cE '#!?\[(allow|expect)\(' -- 'crates/**/*.rs' | awk -F: '{s+=$2} END {print s+0}') |"
-            echo "| ESLint disable comments | $(git grep -cE 'eslint-disable' -- 'packages/**' | awk -F: '{s+=$2} END {print s+0}') |"
-          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Every suppression carries a reason
+        run: tools/ci/check-suppressions.sh
