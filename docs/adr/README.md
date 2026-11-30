@@ -1,0 +1,27 @@
+# Architecture decision records
+
+Each ADR records one decision that engineers build against. ADRs are short and dated. After acceptance an ADR changes only in three ways: its status, a "Superseded by" link, or a dated amendment line in its header that fills a named open point (for example P0-10 recording the final trace field list in ADR-002) or records a versioned breaking change under ADR-002 rule 7. An amendment never reverses a decision; that needs a new ADR.
+
+## Status rules
+
+| Status | Meaning |
+|---|---|
+| Proposed | Open for review in a pull request. Not yet binding. |
+| Accepted | Binding. Code and content must follow it. Changing it needs a new ADR. |
+| Superseded | Replaced by a later ADR, linked in the header. Kept for history. |
+| Deprecated | No longer applies, with no replacement. |
+
+- An ADR becomes Accepted when its pull request merges with the architecture gate passed (Solution Architect; when the Solution Architect is the author, the Product and Team Lead reviews and the Principal Software Engineer gives peer review).
+- Each ADR has a review date. At that date the Solution Architect confirms it still holds or opens a superseding ADR.
+- A contradiction between an ADR and the plan is escalated to the Product and Team Lead with `needs:lead`; the ADR wins until it is resolved.
+- New ADRs copy [template.md](template.md) and take the next number.
+
+## Index
+
+| ADR | Title | Status | Task |
+|---|---|---|---|
+| [ADR-001](ADR-001-stack.md) | Technology stack | Accepted | P0-04 |
+| [ADR-002](ADR-002-trace-contract-and-wasm-abi.md) | Trace contract and WASM ABI | Accepted | P0-04 |
+| [ADR-003](ADR-003-content-formats.md) | Content formats | Accepted | P0-04 |
+| [ADR-004](ADR-004-deterministic-graph.md) | Deterministic knowledge graph | Accepted | P0-04 |
+| ADR-005 | Security architecture | Reserved | P0-46 |

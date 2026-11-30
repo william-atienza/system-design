@@ -33,32 +33,34 @@ What the plan adds to that core:
 | Design Lab challenges | 6 (DL1 to DL6) |
 | Phases | 6 (Phase 0 to Phase 5) |
 | Milestones | 7 (M0 to M6); M3 ships in three parts, M3a, M3b and M3c |
-| Tasks | 314 |
+| Tasks | 315 |
 | Owner decisions | 17, of which 6 are decided |
-| Estimated effort | 2,865 agent-hours, including 25% contingency |
+| Estimated effort | 2,872 agent-hours, including 25% contingency |
 | Estimated time to complete | About 16 days with 8 agents in parallel around the clock; about 6 to 7 weeks if agents run 8 hours a day |
 
 | Phase | Tasks |
 |---|---|
-| Phase 0: foundation | 72 |
+| Phase 0: foundation | 73 |
 | Phase 1: general system design | 133 |
 | Phase 2: design to technology fit | 32 |
 | Phase 3: technology to design fit | 18 |
 | Phase 4: best-practice sample code | 42 |
 | Phase 5: Design Lab | 17 |
-| **Total** | **314** |
+| **Total** | **315** |
+
+Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (2,872.1 hours), so rows may not add exactly.
 
 | Phase | Estimated agent-hours |
 |---|---|
-| Phase 0: foundation | 514 |
+| Phase 0: foundation | 521 |
 | Phase 1: general system design | 1,411 |
 | Phase 2: design to technology fit | 247 |
 | Phase 3: technology to design fit | 136 |
 | Phase 4: best-practice sample code | 382 |
 | Phase 5: Design Lab | 175 |
-| **Total** | **2,865** |
+| **Total** | **2,872** |
 
-Effort split: 3 max, 36 xhigh, 178 high, 91 medium, 6 low. Every task starts in status Pending.
+Effort split: 3 max, 36 xhigh, 179 high, 91 medium, 6 low. Every task starts in status Pending.
 
 ### Identifier scheme
 
@@ -653,6 +655,52 @@ system-design/
 
 Money in `lesson.toml` is a minor-unit string plus a currency code, for example `amount = { minor = "12000", currency = "EUR" }`. The schema rejects TOML floats and JSON numbers for money.
 
+### Running the app locally in Docker or Podman
+
+The product is a static site with no backend, so a local install is one small container. Teams use it to run the course inside a bank network, offline, or on a laptop without internet. P0-81 builds it.
+
+**What the image is.** A multi-stage `Containerfile` at the repo root:
+
+1. Build stage: the dev container base (Rust, Node, pnpm, `wasm-opt`) runs `pnpm install --frozen-lockfile`, `pnpm wasm:build` and `pnpm --filter site build`.
+2. Run stage: `nginxinc/nginx-unprivileged` in its `alpine-slim` variant, pinned by digest, serves `packages/site/dist` on port 8080. It runs as a non-root user with a read-only file system and has no shell tools beyond the base image.
+
+**Headers.** The site build already generates a `_headers` file per route (S8) from the same source as each page's meta-tag CSP. The image's nginx configuration is generated from that `_headers` file at build time, so Pages and the container cannot drift. Because a real server sends real headers, the container adds what a meta tag cannot: `frame-ancestors` (`'none'` on site pages; on `/embed/` routes, the origins the embed contract allows) and CSP reporting. It never sends `Cross-Origin-Embedder-Policy`: ADR-001 rules out cross-origin isolation. `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy` are allowed, except where they would break the embed contract.
+
+Targets: image under 40 MB, under 20 MB of memory at idle, near-zero idle CPU.
+
+**Install with Docker:**
+
+```sh
+git clone https://github.com/william-atienza/system-design.git
+cd system-design
+docker build -t system-design-animator:local -f Containerfile .
+docker run --rm -p 8080:8080 --read-only --tmpfs /tmp \
+  --cap-drop=ALL --security-opt no-new-privileges system-design-animator:local
+# open http://localhost:8080
+```
+
+**Install with Podman** (rootless, no daemon): the same commands with `podman` in place of `docker`.
+
+**Install with Compose:** `docker compose up -d` (or `podman compose up -d`) starts the site. `docker compose --profile labs up -d` also starts PostgreSQL and a Kafka-compatible broker for the Phase 4 code labs, each pinned by digest and bound to `127.0.0.1` only. The broker image is the Apache-2.0 `apache/kafka` image unless owner decision 3 says otherwise. The PostgreSQL password comes from an uncommitted `.env` file; `.env.example` holds placeholders only.
+
+**Prebuilt image (from M2).** Once release provenance exists (P0-52), the release workflow also publishes `ghcr.io/william-atienza/system-design:<version>` for `linux/amd64` and `linux/arm64`, signed with keyless Sigstore signing and shipped with an SBOM and provenance. Users can then skip the build:
+
+```sh
+cosign verify ghcr.io/william-atienza/system-design:<version> \
+  --certificate-identity-regexp '^https://github.com/william-atienza/system-design/\.github/workflows/release\.yml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+docker run --rm -p 8080:8080 --read-only --tmpfs /tmp \
+  --cap-drop=ALL --security-opt no-new-privileges ghcr.io/william-atienza/system-design:<version>
+```
+
+**Offline or air-gapped.** `docker save system-design-animator:local -o sda.tar` on a connected machine, then `docker load -i sda.tar` inside the closed network. Progress stays in the browser, so nothing leaves the machine.
+
+**Kubernetes (optional).** `deploy/k8s/` holds a plain manifest: one Deployment, one Service and a NetworkPolicy. The pod runs with `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, all capabilities dropped, `seccompProfile: RuntimeDefault`, `automountServiceAccountToken: false` and resource limits. The NetworkPolicy denies all ingress and egress by default, then allows ingress on TCP 8080 only; the pod needs no egress. It doubles as a worked example for the Kubernetes guidance in S6.
+
+**For contributors** the dev container (P0-01) is separate: open the repo in VS Code and choose "Reopen in Container", or run `devcontainer up --workspace-folder .`. It holds the full toolchain; the run image holds only the built site.
+
+`docs/install-local.md` (P0-81) carries these steps for users, with troubleshooting for ports, proxies and corporate certificate stores.
+
 ### Tooling
 
 **Obsidian, as the knowledge base.**
@@ -1095,17 +1143,17 @@ How to read the tables:
 
 | Phase | Sub-phases | Epics | Tasks |
 |---|---|---|---|
-| Phase 0: foundation | 6 | 9 | 72 |
+| Phase 0: foundation | 6 | 9 | 73 |
 | Phase 1: general system design | 6 | 13 | 133 |
 | Phase 2: design to technology fit | 6 | 8 | 32 |
 | Phase 3: technology to design fit | 5 | 5 | 18 |
 | Phase 4: best-practice sample code | 4 | 7 | 42 |
 | Phase 5: Design Lab | 4 | 4 | 17 |
-| **Total** | **31** | **46** | **314** |
+| **Total** | **31** | **46** | **315** |
 
 | Milestone | Tasks |
 |---|---|
-| M0 | 59 |
+| M0 | 60 |
 | M1 | 11 |
 | M2 | 43 |
 | M3a | 30 |
@@ -1116,9 +1164,9 @@ How to read the tables:
 | After M5 | 2 |
 | M6 | 15 |
 | M1 to M6 | 1 |
-| **Total** | **314** |
+| **Total** | **315** |
 
-Effort: 3 max, 36 xhigh, 178 high, 91 medium, 6 low. Models: 60 Fable 5.2, 87 Opus 5.5, 161 Sonnet 5.5, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
+Effort: 3 max, 36 xhigh, 179 high, 91 medium, 6 low. Models: 60 Fable 5.2, 87 Opus 5.5, 162 Sonnet 5.5, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
 
 ### Phase 0: foundation
 
@@ -1231,6 +1279,7 @@ Effort: 3 max, 36 xhigh, 178 high, 91 medium, 6 low. Models: 60 Fable 5.2, 87 Op
 | P0-42 | Golden-trace snapshot harness, change policy and review workflow for intended changes. | QA and QE Lead | Sonnet 5.5 | medium | P0-17, P0-20 | M0 | 3.8 h | Pending |
 | P0-43 | Visual regression and automated accessibility checks, both themes, reduced motion, colour-vision simulation. | QA and QE Lead | Sonnet 5.5 | high | P0-40, P0-28 | M0 | 7.5 h | Pending |
 | P0-44 | Publish prebuilt WASM as a workspace artefact so front-end contributors need no Rust toolchain. | Platform Engineer | Haiku 5.5 | low | P0-39, P0-16 | M0 | 0.9 h | Pending |
+| P0-81 | Local container install: a multi-stage `Containerfile` that serves the built site from a non-root, read-only web server with headers generated from the site's `_headers`; `compose.yaml` with an optional labs profile; Kubernetes manifest; Docker and Podman instructions. | Platform Engineer | Sonnet 5.5 | high | P0-30, P0-33, P0-40, P0-43, P0-51 | M0 | 7.5 h | Pending |
 | P0-78 | Rollback runbook: revert a Pages deploy, ship a service-worker kill switch, and rehearse both once. | Platform Engineer | Sonnet 5.5 | medium | P0-40, P0-33 | M2 | 3.8 h | Pending |
 | P0-80 | Pseudo-localisation build with 30% text expansion; visual check for clipped labels and cards in CI. | QA and QE Lead | Sonnet 5.5 | medium | P0-43 | M2 | 3.8 h | Pending |
 | P0-45 | Walking skeleton review: toy lesson live on Pages, all gates exercised once. | Product and Team Lead | Fable 5.2 | medium | P0-29, P0-38, P0-40 to P0-43, P0-46 to P0-51, P0-54 to P0-56, P0-61, P0-73 to P0-76 | M0 | 4.7 h | Pending |
@@ -1247,7 +1296,7 @@ Effort: 3 max, 36 xhigh, 178 high, 91 medium, 6 low. Models: 60 Fable 5.2, 87 Op
 | P0-51 | Meta CSP with hashed or external-only scripts and styles, no `style=` attributes in prerendered SVG, SRI on static tags, build manifest check, Trusted Types; CI test that fails on violations. | Senior Front-End Developer | Sonnet 5.5 | high | P0-30, P0-46 | M0 | 7.5 h | Pending |
 | P0-54 | Agent security policy: token scopes, forbidden actions, injection handling; add to the operating guide. | Application Security Engineer | Opus 5.5 | high | P0-03 | M0 | 8.6 h | Pending |
 | P0-56 | Harden and fuzz untrusted inputs: WASM `run` input, progress import, service worker update flow. | Principal Software Engineer | Opus 5.5 | high | P0-16, P0-31, P0-33 | M0 | 8.6 h | Pending |
-| P0-52 | Release provenance: SBOM, signed attestations, SLSA level 2 build; document the path to level 3. | Platform Engineer | Sonnet 5.5 | high | P0-40, P0-49 | M2 | 7.5 h | Pending |
+| P0-52 | Release provenance: SBOM, signed attestations, SLSA level 2 build; document the path to level 3; publish the signed multi-arch container image from P0-81 to GHCR. | Platform Engineer | Sonnet 5.5 | high | P0-40, P0-49, P0-81 | M2 | 7.5 h | Pending |
 | P0-53 | OpenSSF Scorecard workflow, badge and findings triage. | Platform Engineer | Sonnet 5.5 | medium | P0-48, P0-49 | M2 | 3.8 h | Pending |
 | P0-79 | Threat-model review at each milestone exit; one recurring issue per milestone, findings filed as issues. | Application Security Engineer | Opus 5.5 | medium | P0-46 | M1 to M6 | 25.9 h | Pending |
 
@@ -2802,7 +2851,7 @@ Principles:
 | Accessibility treated as late polish | Expensive rework | Accessibility layer is in Phase 0; gate applies from the first lesson |
 | Translations break layouts | Clipped labels and cards | Text limits in the compiler, 30% expansion test with pseudo-localisation (P0-80) |
 | Agent reviewers agree on a wrong claim | Author, reviewer and verifier share blind spots; errors ship as "verified" | Cross-model verification, primary sources required, "AI-verified, not professional advice" note on every page, and a public "report an error" link that opens an issue |
-| The plan is large: 314 tasks and 78 lessons | Later milestones slip or thin out | M3 split into three gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
+| The plan is large: 315 tasks and 78 lessons | Later milestones slip or thin out | M3 split into three gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
 | A bad deploy or service-worker release reaches users | Broken or stale site for offline users | Rollback runbook and kill switch (P0-78), rehearsed before M2 |
 | Agents merge weak work by reviewing each other | Quality drifts unseen | Separate bot accounts, gate holders that never author, two-key approval on sensitive paths, merge queue |
 | Core banking product details differ by bank and country | Module N reads as wrong to some teams | Generic postings against a published chart of accounts; local rules flagged "(verify with SME)"; SME Verifier gate (P1-137) |
@@ -2827,7 +2876,7 @@ Tasks split into sub-issues multiply by the number of sub-issues (for example P1
 
 | Measure | Estimate |
 |---|---|
-| Total effort | 2,865 agent-hours |
+| Total effort | 2,872 agent-hours |
 | Critical path (unlimited agents) | About 12 days: P0-04, the core engine chain (P0-10 to P0-22), the R1 lesson template and wiring (P1-11 to P1-35), then the Design Lab chain (P5-01 to P5-17) |
 | 4 agents in parallel, around the clock | About 29 days |
 | **8 agents in parallel, around the clock (plan baseline)** | **About 16 days** |
@@ -2845,7 +2894,7 @@ Days are elapsed time from the start of M0 on the plan baseline (8 agents in par
 
 | Milestone | Tasks | Ships | Exit gate | Estimate (agent-hours; elapsed days) |
 |---|---|---|---|---|
-| M0 Walking skeleton | 59 | Phase 0 tasks tagged M0. One toy lesson live on the custom domain: engine, compiler, player, shell, CI, vault, Graphify spike, product security baseline, bot accounts and merge queue. | All budgets pass on the toy lesson. Every gate exercised once. ADRs accepted. Design language approved by the Fable lead; shown to the owner in the digest, not gated on a reply. Owner bootstrap (P0-00) done. Decisions 1, 2, 5, 8 and 10 closed or defaulted by the Program Supervisor. | 405 h; days 0 to 4.6 |
+| M0 Walking skeleton | 60 | Phase 0 tasks tagged M0. One toy lesson live on the custom domain: engine, compiler, player, shell, CI, vault, Graphify spike, product security baseline, bot accounts and merge queue. | All budgets pass on the toy lesson. Every gate exercised once. ADRs accepted. Design language approved by the Fable lead; shown to the owner in the digest, not gated on a reply. Owner bootstrap (P0-00) done. Decisions 1, 2, 5, 8 and 10 closed or defaulted by the Program Supervisor. | 413 h; days 0 to 4.6 |
 | M1 Template lesson | 11 | B1 Idempotency keys complete in all nine parts, with fault deck, invariant bar and compare mode. A1 and A2 playable. | Fable lead and SME Verifier approve B1 as the template. Accessibility gate passes on B1. The look is shown to the owner in the digest; feedback becomes new tasks. | 103 h; days 2.0 to 5.7 |
 | M2 Release 1 (public) | 43 | All ten R1 lessons, offline support, search, progress, failure catalogue with break-it mode, embeddable player, security notes, contributor docs. | QA, accessibility, SME and security gates pass for all ten lessons, the catalogue and the embed. Performance budgets met. Threat model current. Scorecard target of 7 met. Signed release with SBOM. Disclosure policy live. Rollback rehearsed. Decisions 3, 6 and 13 closed or defaulted. | 367 h; days 0.5 to 7.8 |
 | M3a Core curriculum | 30 | The rest of modules A to G: 29 lessons in four batches, starting with B7. Shared foundation for guides. Policy extraction (P5-01, P5-02). | Each batch passes the same gates as R1. Golden traces unchanged by the extraction. Decisions 7, 9 and 12 closed or defaulted at entry. | 389 h; days 2.1 to 11.7 |
@@ -2855,7 +2904,7 @@ Days are elapsed time from the start of M0 on the plan baseline (8 agents in par
 | M5 Code labs | 40 | Phase 4: four designs in Java, Kotlin, Rust, Go and TypeScript; race, transfer, decimal, scheduler, loan, front-end, secure-coding, infrastructure, fitness and modernisation labs; code viewer with step linking; in-browser runner; benchmark. | All labs green in CI. Bug tests fail without the fix. Parity checks pass. Expert and security reviews signed. Runner sandbox tests pass. | 344 h; days 2.4 to 15.6 |
 | M6 Design Lab | 15 | Phase 5: sandbox, six challenges, sharing and export. | All lab budgets pass in CI. Every reference solution passes and every naive design fails. Existing golden traces are unchanged. Accessibility, security and SME gates are signed. | 140 h; days 12.1 to 15.3 |
 
-Three tasks sit outside that table. P4-15 and P4-16 continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). P4-15 and P4-16 add 38 h. That makes 314 tasks and 2,865 agent-hours. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
+Three tasks sit outside that table. P4-15 and P4-16 continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). P4-15 and P4-16 add 38 h. That makes 315 tasks and 2,872 agent-hours. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
 
 Sequencing notes:
 
