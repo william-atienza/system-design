@@ -1,7 +1,7 @@
 {
   "name": "system-design-animator",
   "build": { "dockerfile": "Dockerfile" },
-  "remoteUser": "root",
+  "remoteUser": "dev",
   "postCreateCommand": "pnpm install --frozen-lockfile && cargo fetch --locked",
   "customizations": {
     "vscode": {
