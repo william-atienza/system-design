@@ -1,0 +1,62 @@
+# ADR-003: Content formats
+
+- **Status:** Accepted
+- **Date:** 2026-11-30
+- **Deciders:** Solution Architect (author), Fintech Domain SME and Content Author, Knowledge Curator
+- **Task:** P0-04
+- **Review date:** 2027-05-31
+- **Supersedes / Superseded by:** none
+
+## Context
+
+Content is written mostly by agents and reviewed by other agents, then compiled by `sdc` (ADR-001) into lesson JSON, default traces and the knowledge graph (ADR-004). Formats must be diff-friendly, unambiguous, safe to render under a strict CSP, and must carry money exactly.
+
+## Decision
+
+**1. Lessons: TOML for structure, Markdown for prose.**
+
+- One folder per lesson, named `<lesson-id>-<slug>` in lower case, for example `lessons/b1-idempotency-keys/`.
+- `lesson.toml` holds the scene, actors, scenarios, faults, invariants and step bindings to trace markers.
+- `steps.<lang>.md` holds step prose, one section per step id. English is `steps.en.md`; translations add files per language.
+- `golden/` holds the committed traces (ADR-002).
+
+**2. Knowledge notes: Markdown with YAML frontmatter** in the Obsidian vault `kb/`, one note per design, technology, language, pattern, failure mode, control and fit. The filename is the note's stable id. Typed relations are frontmatter lists of `[[wikilinks]]`; body links add context but never create typed edges. Fit edges with attributes are their own notes in `kb/fits/`, named `<design>--<technology>.md`.
+
+**3. Money in content.** An amount is always a minor-unit string plus a currency code:
+
+```toml
+amount = { minor = "12000", currency = "EUR" }
+```
+
+In YAML frontmatter: `amount: { minor: "12000", currency: "EUR" }`. The schema rejects TOML floats, TOML integers and JSON or YAML numbers for money. Rates and quantities use their own typed fields.
+
+**4. No raw HTML** in lesson Markdown or notes. `sdc check` rejects HTML tags, inline event handlers and `javascript:` links. Rendering uses a fixed Markdown subset (headings, paragraphs, emphasis, lists, code, links, tables) so output passes the CSP with no inline script or style.
+
+**5. Schemas live in `lesson-schema`.** It defines the Rust types for lessons, scenes, notes and fit edges, emits JSON Schema, and the TypeScript types are generated from that schema. `sdc check` validates every file against it.
+
+**6. Prose rules** are checked by `sdc check` and Vale: sentences under 25 words, step text within word limits, "commonly mapped to" and never "compliant" in regulatory content, and the "(verify with SME)" tag on unverified regulatory claims (plan: "Content status").
+
+**7. Encoding.** UTF-8, LF line endings, one trailing newline. Dates are ISO 8601. Identifiers are lower-case ASCII with hyphens.
+
+## Options considered
+
+| Option                             | For                                                                    | Against                                                                  | Verdict                                                                     |
+| ---------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| TOML structure plus Markdown prose | Unambiguous, no indentation traps, diff-friendly; prose stays readable | Two files per lesson                                                     | **Chosen**                                                                  |
+| YAML for lessons                   | Familiar                                                               | Indentation traps, implicit typing (`no` becomes false, numbers coerced) | Rejected for lessons; kept for note frontmatter, where Obsidian requires it |
+| MDX                                | Rich components                                                        | Allows arbitrary JS and HTML; breaks the strict CSP                      | Rejected                                                                    |
+| JSON                               | Strict                                                                 | Poor for humans and agents to edit; no comments                          | Used only as compiled output                                                |
+
+## Consequences
+
+- Easier: one validator (`sdc check`) for everything; agents get precise errors; the shipped HTML stays CSP-clean.
+- Harder: authors cannot drop in custom widgets; any new visual must go through the design language (P0-05) and the player.
+- Follow-up: P0-18 (`lesson-schema`), P0-19 (`sdc check`), P0-20 (`sdc build`), P0-22 (authoring guide), P0-34 and P0-55 (note types).
+
+## Compatibility
+
+New project. Format changes follow the same rule as traces: additive changes keep old files valid; a breaking change ships with an `sdc` migration that rewrites the files in the same pull request.
+
+## Open points
+
+- The exact TOML tables and note properties: P0-18 and P0-34.

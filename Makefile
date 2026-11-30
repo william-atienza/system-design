@@ -1,34 +1,38 @@
 # Standard checks (plan: "Standard acceptance-check commands").
 # `make verify` runs only the checks that apply to paths changed against BASE (default origin/main).
 # `make verify ALL=1` runs everything. If the changed paths cannot be worked out, it runs everything.
+# Paths are classified by tools/ci/changed-paths.sh, the same script CI uses, so a local pass
+# predicts the CI result.
 BASE ?= origin/main
-# Fail closed: when BASE is missing or has no merge base, or HEAD is BASE, run everything.
+# Fail closed: when BASE is missing or has no merge base, or HEAD is BASE with a clean tree,
+# run everything. ALL=0 is treated as unset, so it cannot switch the fail-closed rules off.
+override ALL := $(filter 1,$(ALL))
 MERGE_BASE := $(shell git merge-base $(BASE) HEAD 2>/dev/null)
 HEAD_SHA := $(shell git rev-parse HEAD 2>/dev/null)
 ifeq ($(MERGE_BASE),)
-ALL := 1
+override ALL := 1
 endif
 ifeq ($(MERGE_BASE),$(HEAD_SHA))
 ifeq ($(shell git status --porcelain 2>/dev/null),)
-ALL := 1
+override ALL := 1
 endif
 endif
-CHANGED := $(shell git diff --name-only $(MERGE_BASE) 2>/dev/null; git ls-files --others --exclude-standard)
 ifeq ($(ALL),1)
-RUST := 1
-WEB := 1
-PLAN := 1
+FLAGS := rust=true web=true docs=true plan=true lint=true
 else
-ANYWHERE := Makefile .devcontainer/% .editorconfig
-RUST := $(if $(filter crates/% Cargo.toml Cargo.lock rust-toolchain.toml rustfmt.toml clippy.toml deny.toml $(ANYWHERE),$(CHANGED)),1,)
-WEB := $(if $(filter packages/% package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json eslint.config.js .prettierrc.json .prettierignore .npmrc .nvmrc tools/% %.md %.json %.yml %.yaml %.js %.mjs %.ts $(ANYWHERE),$(CHANGED)),1,)
-PLAN := $(if $(filter docs/plan/% tools/plan-site/% $(ANYWHERE),$(CHANGED)),1,)
+FLAGS := $(shell { git diff --name-only $(MERGE_BASE); git ls-files --others --exclude-standard; } 2>/dev/null | tools/ci/changed-paths.sh --stdin)
 endif
+flag = $(if $(filter $(1)=true,$(FLAGS)),1,)
+RUST := $(call flag,rust)
+WEB := $(call flag,web)
+DOCS := $(call flag,docs)
+PLAN := $(call flag,plan)
+LINT := $(call flag,lint)
 
-.PHONY: verify rust content web docs-lint plan-site plan-check
+.PHONY: verify rust content web docs-lint ci-lint plan-site plan-check
 
-verify: $(if $(RUST),rust content) $(if $(WEB),web) $(if $(PLAN),plan-check)
-	@echo "verify: done (rust=$(or $(RUST),0) web=$(or $(WEB),0) plan=$(or $(PLAN),0))"
+verify: $(if $(RUST),rust content) $(if $(WEB),web) $(if $(PLAN),plan-check) $(if $(DOCS),docs-lint) $(if $(LINT),ci-lint)
+	@echo "verify: done (rust=$(or $(RUST),0) web=$(or $(WEB),0) plan=$(or $(PLAN),0) docs=$(or $(DOCS),0) lint=$(or $(LINT),0))"
 
 rust:
 	cargo fmt --all -- --check
@@ -47,10 +51,25 @@ web:
 	pnpm typecheck
 	pnpm lint
 	pnpm test
+	pnpm --filter site build
+	pnpm wasm:build
+	pnpm budget:size
+
+# A check that cannot run is a failure: a missing tool stops the build with a clear message.
+need = @command -v $(1) >/dev/null 2>&1 || { echo "error: $(1) is not installed; use the dev container or tools/ci/install-doc-tools.sh"; exit 1; }
 
 docs-lint:
+	$(call need,vale)
+	$(call need,lychee)
 	vale --minAlertLevel=error README.md docs lessons kb guides
 	lychee --config lychee.toml --no-progress './**/*.md'
+
+ci-lint:
+	$(call need,actionlint)
+	$(call need,shellcheck)
+	actionlint
+	shellcheck $$(git ls-files '*.sh')
+	tools/ci/changed-paths.test.sh >/dev/null
 
 plan-site:
 	python3 tools/plan-site/build.py

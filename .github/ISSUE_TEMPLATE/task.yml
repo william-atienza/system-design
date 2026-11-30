@@ -1,0 +1,78 @@
+name: Task
+description: One task from the plan, worked by one agent on one branch with one pull request.
+title: 'P?-?? <task summary>'
+labels: ['status:pending']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Copy the task from `docs/plan/tasks/`. Title it with the plan ID. Add `phase:*`, `epic:*`, `persona:*`, `model:*`, `effort:*` and `gate:*` labels.
+  - type: input
+    id: outcome
+    attributes:
+      label: Outcome
+      description: The outcome in one sentence.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Files and components in scope
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Acceptance checks
+      description: Runnable commands from the plan's standard table, each with its pass condition.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: budgets
+    attributes:
+      label: Budgets
+      description: Size, performance, word limits and token ceiling that apply.
+    validations:
+      required: true
+  - type: input
+    id: reviewer
+    attributes:
+      label: Reviewer persona
+      description: A different persona on a different bot account from the author.
+    validations:
+      required: true
+  - type: checkboxes
+    id: gates
+    attributes:
+      label: Gates that apply
+      options:
+        - label: Peer review (every pull request)
+          required: true
+        - label: Architecture
+        - label: QA
+        - label: Accessibility
+        - label: SME (reviewer, then verifier)
+        - label: 'Security and compliance: content'
+        - label: 'Security and compliance: product'
+        - label: Design
+        - label: Two-key approval (sensitive paths)
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+    validations:
+      required: true
+  - type: input
+    id: depends
+    attributes:
+      label: Depends on
+      description: Task IDs. Record them as "blocked by" links too. The task leaves Pending only when every one is Done.
+    validations:
+      required: true
+  - type: input
+    id: estimate
+    attributes:
+      label: Estimate (agent-hours)
+    validations:
+      required: true
