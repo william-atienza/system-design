@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Enforce the unsafe policy (P0-50):
-# 1. No `unsafe` token, allow/expect(unsafe_code), include! or #[path] in any tracked file under
-#    crates/ (any extension) outside the files in tools/ci/unsafe-allowlist.txt.
-# 2. Every crate root forbids unsafe code, except crates that hold an allow-listed file,
-#    whose root must deny it.
+# 1. No `unsafe` token or allow/expect(unsafe_code) in any tracked file under crates/ (any
+#    extension) outside the files in tools/ci/unsafe-allowlist.txt, and no `include` or `path =`
+#    in any .rs file at all (tools/ci/unsafe-scan.pl).
+# 2. Every workspace member is in crates/, path dependencies stay in crates/, build scripts and
+#    proc macros need an allow-list entry, and every target root forbids unsafe code (an
+#    allow-listed crate's roots deny it).
 # 3. Every `unsafe` block in an allow-listed file has a SAFETY: comment in the comment block above.
 # 4. An allow-listed crate's [lints] copy matches the workspace and denies unsafe_code and
 #    undocumented_unsafe_blocks.
@@ -13,35 +15,51 @@ cd "$root"
 allow="$(grep -vE '^\s*(#|$)' tools/ci/unsafe-allowlist.txt | cut -d'|' -f1 | sed 's/[[:space:]]*$//')"
 status=0
 
-# 1. Any `unsafe` token (blocks, fns, impls, traits, extern blocks and unsafe attributes such as
-#    #[unsafe(no_mangle)]) and any allow/expect of unsafe_code, outside allow-listed files.
-#    Line comments are stripped first, so prose that mentions the word does not count.
-code_hits() { # pattern: grep every text file under crates/ with `//` comments (and `#` comments in TOML) removed
-  # Every tracked file under crates/, not only *.rs: include! and #[path] can pull in any file.
-  git ls-files -z -- 'crates/**' | while IFS= read -r -d '' f; do
-    grep -Iq . "$f" 2>/dev/null || continue # skip binary files
-    if [[ "$f" == *.toml ]]; then strip='s/(^|[[:space:]])#.*$//'; else strip='s#//.*$##'; fi
-    sed -E "$strip" "$f" | grep -nE "$1" | sed "s#^#$f:#" || true
-  done
-}
+# 1. Token scan of every tracked file under crates/ (any extension: a file can be compiled in from
+#    anywhere). tools/ci/unsafe-scan.pl reports the `unsafe` token (blocks, fns, impls, traits,
+#    extern blocks, attributes such as #[unsafe(no_mangle)]) and any allow/expect of unsafe_code,
+#    which only an allow-listed file may hold, and, in .rs files, the identifier `include` and any
+#    `path =`, which no file may hold. Comments are stripped first, failing closed.
 while IFS= read -r hit; do
   [[ -z "$hit" ]] && continue
   file="${hit%%:*}"
-  if ! grep -qxF "$file" <<<"$allow"; then
+  rule="$(cut -d: -f3 <<<"$hit")"
+  if [[ "$rule" == include || "$rule" == path-attr ]]; then
+    echo "include!/path attribute (can compile in code from outside the scan): $hit"; status=1
+  elif ! grep -qxF "$file" <<<"$allow"; then
     echo "unsafe outside the allow-list: $hit"; status=1
   fi
-done < <(code_hits '(^|[^[:alnum:]_])unsafe([^[:alnum:]_]|$)'; code_hits '(allow|expect)[[:space:]]*\([^)]*unsafe_code'
-  code_hits '(^|[^[:alnum:]_])include![[:space:]]*\(|#!?[[:space:]]*\[[[:space:]]*path[[:space:]]*=')
+done < <(git ls-files -z -- 'crates/**' | xargs -0 -r perl tools/ci/unsafe-scan.pl || echo "scan:0:scan-failed: unsafe-scan.pl failed")
 
-for manifest in crates/*/Cargo.toml; do
-  dir="${manifest%/Cargo.toml}"
-  lib="$dir/src/lib.rs"; [[ -f "$lib" ]] || lib="$dir/src/main.rs"
-  if grep -q "^$dir/" <<<"$allow"; then
-    grep -q '^#!\[deny(unsafe_code)\]' "$lib" || { echo "$lib: allow-listed crate must #![deny(unsafe_code)]"; status=1; }
-  else
-    grep -q '^#!\[forbid(unsafe_code)\]' "$lib" || { echo "$lib: missing #![forbid(unsafe_code)]"; status=1; }
-  fi
-done
+# 2. Workspace shape, from cargo metadata (so `members`, `[lib] path` and auto-discovered targets
+#    cannot hide a crate root): every member lives in crates/<name>/; every path dependency points
+#    into crates/; no build script or proc-macro target unless its file is allow-listed; and every
+#    lib, bin, test, bench and example root forbids unsafe code (an allow-listed crate denies it).
+if ! meta="$(cargo metadata --no-deps --format-version 1 2>/dev/null)"; then
+  echo "cargo metadata failed: cannot check workspace members"; status=1; meta='{"packages":[]}'
+fi
+while IFS=$'\t' read -r kind pkg path; do
+  rel="${path#"$root"/}"
+  case "$kind" in
+    member)
+      [[ "$rel" =~ ^crates/[^/]+/Cargo.toml$ ]] || { echo "$rel: workspace member outside crates/<name>/"; status=1; } ;;
+    pathdep)
+      [[ "$rel" =~ ^crates/[^/]+$ ]] || { echo "$pkg: path dependency outside crates/: $path"; status=1; } ;;
+    lib | bin | test | bench | example)
+      crate_dir="$(cut -d/ -f1-2 <<<"$rel")"
+      if grep -q "^$crate_dir/" <<<"$allow"; then
+        grep -q '^#!\[deny(unsafe_code)\]' "$rel" || { echo "$rel: allow-listed crate must #![deny(unsafe_code)]"; status=1; }
+      else
+        grep -q '^#!\[forbid(unsafe_code)\]' "$rel" || { echo "$rel: missing #![forbid(unsafe_code)]"; status=1; }
+      fi ;;
+    *)
+      grep -qxF "$rel" <<<"$allow" || { echo "$rel: $kind target in $pkg needs an allow-list entry and review"; status=1; } ;;
+  esac
+done < <(jq -r '.packages[] | .name as $n
+  | ["member", $n, .manifest_path],
+    (.dependencies[] | select(.path) | ["pathdep", $n, .path]),
+    (.targets[] | [(.kind | join(",")), $n, .src_path])
+  | @tsv' <<<"$meta")
 
 # 3. Every unsafe block in an allow-listed file is preceded by a comment block that contains
 #    `SAFETY:` (the contiguous `//` lines directly above it, as clippy::undocumented_unsafe_blocks reads it).
