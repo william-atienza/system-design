@@ -23,9 +23,13 @@ case "$method $path" in
   "GET repos/o/r/private-vulnerability-reporting") echo '{"enabled":true}' | out;;
   "GET repos/o/r/actions/permissions/fork-pr-contributor-approval") jq .fork_pr_contributor_approval "$d/actions.json";;
   "GET repos/o/r/actions/permissions/workflow") jq .workflow "$d/actions.json";;
-  "GET repos/o/r/rulesets?"*) echo '[]';;
+  "GET repos/o/r/rulesets?"*) # STUB_EXISTING=1: every ruleset file is live, with id = its index
+    if [[ -n "${STUB_EXISTING:-}" ]]; then
+      n=0; for f in "$d"/rulesets/*.json; do n=$((n + 1)); jq --argjson id "$n" '{id: $id, name, source_type: "Repository"}' "$f"; done | jq -s .
+    else echo '[]'; fi;;
   "POST repos/o/r/rulesets") echo '{"id":7}' | out;;
   "GET repos/o/r/rulesets/7") cat "$d/rulesets/main.json";;
+  "GET repos/o/r/rulesets/"*) n=0; for f in "$d"/rulesets/*.json; do n=$((n + 1)); if [[ "repos/o/r/rulesets/$n" == "$path" ]]; then cat "$f"; fi; done;;
   *) echo '{}';;
 esac
 STUB
@@ -45,5 +49,15 @@ check "a dry run says each missing ruleset would be created" "$(grep -c 'would b
 "$here/apply-settings.sh" o/r > "$tmp/report" || true
 check "an apply sends the repository PATCH" "$(grep -c -- '-X PATCH repos/o/r ' "$GH_LOG")" 1
 check "an apply creates the missing rulesets" "$(grep -c -- '-X POST repos/o/r/rulesets' "$GH_LOG")" "$(find .github/settings/rulesets -name '*.json' | wc -l | tr -d ' ')"
+# Every ruleset already live and matching: a dry run reports no drift and still writes nothing.
+: > "$GH_LOG"
+if STUB_EXISTING=1 "$here/apply-settings.sh" --dry-run o/r > "$tmp/report"; then rc=0; else rc=$?; fi
+check "a dry run with no drift passes (exit 0)" "$rc" 0
+check "a dry run over existing rulesets sends no write request" "$(grep -cE -- '-X (PATCH|PUT|POST|DELETE)' "$GH_LOG" || true)" 0
+check "a dry run reports no drift" "$(grep -c 'No drift' "$tmp/report")" 1
+: > "$GH_LOG"
+STUB_EXISTING=1 "$here/apply-settings.sh" o/r > /dev/null || true
+check "an apply updates existing rulesets in place (PUT, no POST)" "$(grep -c -- '-X PUT repos/o/r/rulesets/' "$GH_LOG")/$(grep -c -- '-X POST' "$GH_LOG" || true)" "$(find .github/settings/rulesets -name '*.json' | wc -l | tr -d ' ')/0"
+
 if "$here/apply-settings.sh" o/r extra >/dev/null 2>&1; then check "extra arguments are refused" pass fail; else check "extra arguments are refused" fail fail; fi
 exit "$fails"

@@ -14,6 +14,8 @@
 #
 # Token: a GitHub App installation token minted here with openssl from the App's private key (no
 # third-party action handles the key). It is scoped to this repository with administration:write,
+# also for a dry run: a read-only token is not shown a ruleset's bypass_actors, so every dry run
+# would report false drift. A dry run still sends no write request (apply-settings.test.sh),
 # lives at most an hour, is masked, never printed, and revoked in the last step.
 name: apply-settings
 

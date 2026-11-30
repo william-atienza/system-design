@@ -39,6 +39,17 @@ jobs:
       pull-requests: read # the commits API, for the verified-bot exemption list
       statuses: write # posts the `dco` commit status on the pull request's head SHA
     steps:
+      - name: Mark the dco status pending on the head SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        # An earlier verdict (for example from before a retarget) must not stand while this run checks.
+        run: |
+          [[ "$HEAD" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad head SHA"; exit 1; }
+          gh api -X POST "repos/$REPO/statuses/$HEAD" -f state=pending -f context=dco \
+            -f description="checking sign-offs" -f target_url="$RUN_URL" >/dev/null
       - name: Check out the default branch (never the pull request)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
