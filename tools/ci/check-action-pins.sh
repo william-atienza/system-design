@@ -10,7 +10,7 @@ for f in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml; do
   rel="${f#"$root"/}"
   while IFS= read -r hit; do
     echo "$rel: action not pinned to a commit SHA: $hit"; status=1
-  done < <(grep -nE '^\s*-?\s*uses:\s*[^./][^@]*@' "$f" | grep -vE '@[0-9a-f]{40}(\s|$)' || true)
+  done < <(grep -nE '^\s*-?\s*uses:\s*[^./][^@]*@' "$f" | grep -vE '@([0-9a-f]{40}|sha256:[0-9a-f]{64})(\s|$)' || true)
   if ! grep -qE '^permissions:' "$f"; then
     echo "$rel: no top-level permissions block"; status=1
   fi
@@ -26,6 +26,7 @@ for f in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml; do
     injobs && /^[^ #]/ { injobs = 0 }
     injobs && /^  [A-Za-z0-9_-]+:[[:space:]]*(#.*)?$/ { if (job != "" && !t) print job; job = $1; sub(":", "", job); t = 0; next }
     injobs && /^    timeout-minutes:/ { t = 1 }
+    injobs && /^    uses:/ { t = 1 } # reusable-workflow calls cannot set a timeout; the callee does
     END { if (job != "" && !t) print job }
   ' "$f")
 done
