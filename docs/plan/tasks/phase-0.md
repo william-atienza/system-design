@@ -2204,7 +2204,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 
 #### P0-46 · Product threat model and ADR-005
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Application Security Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 0.7
 - **Depends on:** P0-04
 - **Goal:** Write the product threat model, with a data-flow diagram and a STRIDE table, and record the security architecture as ADR-005.

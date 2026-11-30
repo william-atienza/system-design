@@ -97,7 +97,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-78 | Rollback runbook and service-worker kill switch | M2 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 2.6 | Pending |
 | P0-80 | Pseudo-localisation build and clipping check | M2 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 4.8 | Pending |
 | P0-45 | Walking skeleton review | M0 | Product and Team Lead | Fable 5.2 | medium | 4.7 h | 4.6 | Pending |
-| P0-46 | Product threat model and ADR-005 | M0 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 0.7 | Pending |
+| P0-46 | Product threat model and ADR-005 | M0 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 0.7 | Under testing |
 | P0-47 | `SECURITY.md`, disclosure policy and private reporting | M0 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 0.2 | Pending |
 | P0-48 | Repository hardening | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.4 | Under testing |
 | P0-49 | Supply-chain checks in CI | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.5 | Under testing |
