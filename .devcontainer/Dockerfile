@@ -8,6 +8,11 @@ ARG NODE_SHA256_AMD64=4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e
 ARG NODE_SHA256_ARM64=6e51a2ada00f0011cc266f65d98922b403d7ad88f809ca2aa615a5fe1ce6e86c
 ARG PNPM_VERSION=10.34.9
 ARG VALE_VERSION=3.29.0
+ARG VALE_SHA256_AMD64=00356ae1bacd1160aa415664f3ed0d34ce9ef5319c61d31123a97366ea1a2f64
+ARG VALE_SHA256_ARM64=ffff63b3aaf97ca3c7e0a0c5226a8ddf7c21f21f1695e40461b0037d2189ba74
+ARG RUSTUP_VERSION=1.29.3
+ARG RUSTUP_SHA256_AMD64=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
+ARG RUSTUP_SHA256_ARM64=9f608c142e0e38a78957d0661ba1dfaf0b6fb37184cfaa4b9a0aa57af6184282
 ARG CARGO_DENY_VERSION=0.22.2
 ARG CARGO_AUDIT_VERSION=0.23.0
 ARG CARGO_INSTA_VERSION=1.49.0
@@ -25,9 +30,15 @@ RUN apt-get update \
       xz-utils build-essential pkg-config libssl-dev cmake \
  && rm -rf /var/lib/apt/lists/*
 
-# Rust: exact toolchain, wasm target, rustfmt and clippy.
-RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --no-modify-path --profile minimal \
-      --default-toolchain "${RUST_VERSION}" -c rustfmt -c clippy -t wasm32-unknown-unknown
+# Rust: rustup-init at an exact version, verified against a pinned SHA-256, then the exact toolchain.
+RUN arch="$(dpkg --print-architecture)" \
+ && case "$arch" in amd64) t=x86_64-unknown-linux-gnu; sum="$RUSTUP_SHA256_AMD64";; arm64) t=aarch64-unknown-linux-gnu; sum="$RUSTUP_SHA256_ARM64";; *) exit 1;; esac \
+ && curl -fsSLo /tmp/rustup-init "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/${t}/rustup-init" \
+ && echo "${sum}  /tmp/rustup-init" | sha256sum -c - \
+ && chmod +x /tmp/rustup-init \
+ && /tmp/rustup-init -y --no-modify-path --profile minimal --default-toolchain "${RUST_VERSION}" \
+      -c rustfmt -c clippy -t wasm32-unknown-unknown \
+ && rm /tmp/rustup-init
 
 # Node: official tarball, verified against the pinned checksum.
 RUN arch="$(dpkg --print-architecture)" \
@@ -43,14 +54,17 @@ RUN cargo install --locked "cargo-deny@${CARGO_DENY_VERSION}" "cargo-audit@${CAR
       "wasm-opt@${WASM_OPT_VERSION}" \
  && rm -rf "$CARGO_HOME/registry" "$CARGO_HOME/git"
 
-# Vale: release archive verified against the release's checksum file.
-# TODO(P0-39): replace the checksum-file check with a pinned SHA-256 once recorded from CI.
+# Vale: release archive verified against a pinned SHA-256.
 RUN arch="$(dpkg --print-architecture)" \
- && case "$arch" in amd64) v=Linux_64-bit;; arm64) v=Linux_arm64;; *) exit 1;; esac \
- && base="https://github.com/errata-ai/vale/releases/download/v${VALE_VERSION}" \
+ && case "$arch" in amd64) v=Linux_64-bit; sum="$VALE_SHA256_AMD64";; arm64) v=Linux_arm64; sum="$VALE_SHA256_ARM64";; *) exit 1;; esac \
  && f="vale_${VALE_VERSION}_${v}.tar.gz" \
- && curl -fsSLo "/tmp/$f" "$base/$f" && curl -fsSLo /tmp/vale.sums "$base/vale_${VALE_VERSION}_checksums.txt" \
- && (cd /tmp && grep " $f\$" vale.sums | sha256sum -c -) \
- && tar -xzf "/tmp/$f" -C /usr/local/bin vale && rm -f /tmp/vale*
+ && curl -fsSLo "/tmp/$f" "https://github.com/errata-ai/vale/releases/download/v${VALE_VERSION}/$f" \
+ && echo "${sum}  /tmp/$f" | sha256sum -c - \
+ && tar -xzf "/tmp/$f" -C /usr/local/bin vale && rm -f "/tmp/$f"
+
+# Agents run lesson and lab code as an unprivileged user.
+RUN useradd --create-home --uid 1000 --shell /bin/bash dev \
+ && chown -R dev:dev "$RUSTUP_HOME" "$CARGO_HOME"
+USER dev
 
 WORKDIR /workspaces/system-design
