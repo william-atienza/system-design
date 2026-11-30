@@ -43,3 +43,7 @@ Every workflow sets `permissions: contents: read` at the top. A job that needs m
 ## Required status checks
 
 Branch protection (P0-48) requires these checks from this workflow: `actions pinned and permissions declared`, `cargo deny and cargo audit`, `pnpm audit and frozen lockfile` and `dependency review`.
+
+## Tests
+
+`tools/ci/check-dependency-issue.test.sh` runs both enforcement scripts against a scratch repository: pnpm v9 version bumps (quoted, scoped and peer-suffixed keys) and Cargo bumps pass; a new package without `Dependency issue: #<n>` fails; a tag-pinned action, `permissions: write-all`, a missing top-level `permissions` block and a job without `timeout-minutes` each fail. `make ci-lint` runs it.

@@ -3,7 +3,7 @@
 # when a workflow does not declare top-level permissions, or when a job has no
 # timeout-minutes (P0-49, P0-39).
 set -euo pipefail
-root="$(git rev-parse --show-toplevel)"
+root="${1:-$(git rev-parse --show-toplevel)}" # optional root, used by the tests
 status=0
 shopt -s nullglob
 for f in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml; do
@@ -14,13 +14,17 @@ for f in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml; do
   if ! grep -qE '^permissions:' "$f"; then
     echo "$rel: no top-level permissions block"; status=1
   fi
+  # Broad grants are never allowed: name each scope (docs/security/supply-chain.md).
+  while IFS= read -r hit; do
+    echo "$rel: broad permissions grant: $hit"; status=1
+  done < <(grep -nE '^\s*permissions:\s*(write-all|read-all)\s*(#.*)?$' "$f" || true)
   # Jobs are the two-space-indented keys under `jobs:`; each needs a timeout-minutes line.
   while IFS= read -r job; do
     echo "$rel: job '$job' has no timeout-minutes"; status=1
   done < <(awk '
     /^jobs:/ { injobs = 1; next }
     injobs && /^[^ #]/ { injobs = 0 }
-    injobs && /^  [A-Za-z0-9_-]+:[[:space:]]*$/ { if (job != "" && !t) print job; job = $1; sub(":", "", job); t = 0; next }
+    injobs && /^  [A-Za-z0-9_-]+:[[:space:]]*(#.*)?$/ { if (job != "" && !t) print job; job = $1; sub(":", "", job); t = 0; next }
     injobs && /^    timeout-minutes:/ { t = 1 }
     END { if (job != "" && !t) print job }
   ' "$f")
