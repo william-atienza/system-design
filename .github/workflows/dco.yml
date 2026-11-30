@@ -1,5 +1,8 @@
 # DCO sign-off check (P0-02, CONTRIBUTING.md). Every commit in the pull request, merge commits
 # included, needs a Signed-off-by trailer for its author. Read-only token, no secrets.
+# The check script runs from the base branch's copy, so a pull request cannot weaken the script
+# it is checked by. The workflow file itself still comes from the pull request; running it from
+# main (the safe pull_request_target pattern, ASP-82) and making `dco` required are P0-48.
 name: dco
 
 on:
@@ -8,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: dco-${{ github.event.pull_request.number || github.ref }}
@@ -27,8 +31,33 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Take the check script from the base branch
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          if git cat-file -e "$BASE:tools/ci/check-dco.sh" 2>/dev/null; then
+            git show "$BASE:tools/ci/check-dco.sh" > "$RUNNER_TEMP/check-dco.sh"
+          else
+            echo "::warning::the base branch has no check-dco.sh yet; using this pull request's copy"
+            cp tools/ci/check-dco.sh "$RUNNER_TEMP/check-dco.sh"
+          fi
+      - name: List verified GitHub bot commits (exempt)
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        # A commit is exempt only if GitHub links it to dependabot[bot] or github-actions[bot]
+        # AND GitHub verified its signature: the login alone follows the author email, which
+        # anyone can set. The API lists at most 250 commits per pull request.
+        run: |
+          gh api "repos/$REPO/pulls/$PR/commits?per_page=100" --paginate \
+            --jq '.[] | select((.author.login == "dependabot[bot]" or .author.login == "github-actions[bot]")
+                     and .commit.verification.verified == true) | .sha' > "$RUNNER_TEMP/dco-exempt.txt"
       - name: Every commit is signed off by its author
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           HEAD: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
-        run: tools/ci/check-dco.sh "$BASE" "$HEAD"
+        run: |
+          touch "$RUNNER_TEMP/dco-exempt.txt"
+          bash "$RUNNER_TEMP/check-dco.sh" "$BASE" "$HEAD" "$RUNNER_TEMP/dco-exempt.txt"

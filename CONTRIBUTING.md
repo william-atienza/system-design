@@ -19,7 +19,15 @@ Every commit must be signed off under the [Developer Certificate of Origin 1.1](
 Signed-off-by: Your Name <you@example.com>
 ```
 
-The sign-off email must match the commit's author email. The `dco` check fails a pull request with any commit that has no matching sign-off. To fix one, amend or add the sign-off, then push again.
+The sign-off email must match the commit's author email. The `dco` check fails a pull request with any commit that has no matching sign-off. Merge commits count too: merge `main` into your branch with `git merge --signoff`, and do not use GitHub's "Update branch" button, which makes an unsigned merge commit.
+
+Never rewrite pushed history to fix a sign-off: force-pushing is not allowed (ASP-27). Add a signed-off remediation commit instead, from the same author, with one line per unsigned commit:
+
+```text
+I, Your Name <you@example.com>, hereby add my Signed-off-by to this commit: <full commit SHA>
+```
+
+Commits that GitHub writes and signs for `dependabot[bot]` and `github-actions[bot]` are exempt. Their sign-off email never matches their author email. The check exempts a commit only when GitHub links it to one of those bots and has verified its signature.
 
 Each agent identity signs off its own commits under the owner's delegation (owner decision 8). An agent never signs off for a person or for another agent.
 

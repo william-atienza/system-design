@@ -2287,6 +2287,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
   - No agent changes branch protection or secrets by hand; settings are code, applied by the `apply-settings` workflow after two-key approval. This task writes the configuration and the workflow; the workflow applies it and the Maintainer agent posts the evidence. The very first run uses the App installed at the owner bootstrap (P0-00).
   - CODEOWNERS assigns the Maintainer agent and the Application Security Engineer bot accounts to `.github/`, `Cargo.lock`, `pnpm-lock.yaml`, lab lockfiles, CSP configuration, the service worker, the lab runner, licence files and security files.
   - Required checks are named exactly as the CI jobs from P0-39 report them. Later tasks add their jobs to the list.
+  - Make `dco` (P0-02) a required check, and move its workflow to the safe `pull_request_target` pattern (ASP-82) so it runs from `main`. Test it in the merge queue first: `merge_group` runs check GitHub's temporary queue commits, and their author and sign-off must still match, or the required check deadlocks the queue.
   - Squash merge is the only allowed merge method. Administrators are not exempt.
   - Signed commits are required for every bot account. Document how each bot signs.
   - The workflow never prints the token, and no pull-request workflow can reach the `admin` environment.

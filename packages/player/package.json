@@ -1,6 +1,7 @@
 {
   "name": "@sda/player",
   "private": true,
+  "license": "MIT",
   "version": "0.0.0",
   "description": "Framework-free <sd-player>: renders a trace as accessible SVG (P0-23).",
   "type": "module",

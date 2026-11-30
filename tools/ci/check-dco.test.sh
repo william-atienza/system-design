@@ -22,4 +22,23 @@ git commit -q --allow-empty -m "case" -m "Signed-off-by: A <A@Example.com>"; exp
 git checkout -q -b side "$base"; git commit -q --allow-empty -s -m side
 git checkout -q main; git merge -q --no-ff --no-edit side; expect "unsigned merge commit fails" fail
 git reset -q --hard HEAD~1; git merge -q --no-ff -s ort -m "merge side" -m "Signed-off-by: A <a@example.com>" side; expect "signed merge commit passes" pass
+git reset -q --hard HEAD~1
+GIT_AUTHOR_NAME='dependabot[bot]' GIT_AUTHOR_EMAIL='49699333+dependabot[bot]@users.noreply.github.com' \
+  git commit -q --allow-empty -m "bump" -m "Signed-off-by: dependabot[bot] <support@github.com>"
+expect "a bot-looking commit that is not in the exempt list fails" fail
+git rev-parse HEAD > exempt.txt
+if "$script" "$base" HEAD exempt.txt >/dev/null 2>&1; then echo "ok   a commit in the exempt list passes"; else echo "FAIL exempt list"; fails=1; fi
+git reset -q --hard HEAD~1
+if "$script" HEAD HEAD >/dev/null 2>&1; then echo "FAIL empty range passes"; fails=1; else echo "ok   an empty range fails"; fi
+if "$script" "" HEAD >/dev/null 2>&1; then echo "FAIL empty BASE passes"; fails=1; else echo "ok   an empty BASE fails"; fi
+if "$script" "$base" nosuchref >/dev/null 2>&1; then echo "FAIL bad HEAD passes"; fails=1; else echo "ok   a HEAD that is not a commit fails"; fi
+GIT_AUTHOR_EMAIL='' git commit -q --allow-empty -m "no email" -m "Signed-off-by: A <>" 2>/dev/null && expect "an empty author email fails" fail
+git reset -q --hard "$(git rev-list -1 --author=a@example.com HEAD)"
+git commit -q --allow-empty -m "forgot"; forgot="$(git rev-parse HEAD)"
+git commit -q --allow-empty -s -m "DCO remediation" -m "I, A <a@example.com>, hereby add my Signed-off-by to this commit: $forgot"
+expect "remediation commit by the author fixes an unsigned commit" pass
+git reset -q --hard HEAD~1
+GIT_AUTHOR_NAME=B GIT_AUTHOR_EMAIL=b@example.com git commit -q --allow-empty -m "DCO remediation" \
+  -m "I, A <a@example.com>, hereby add my Signed-off-by to this commit: $forgot" -m "Signed-off-by: B <b@example.com>"
+expect "remediation by another author does not count" fail
 exit "$fails"
