@@ -6,6 +6,7 @@
 - **Task:** P?-??
 - **Review date:** YYYY-MM-DD
 - **Supersedes / Superseded by:** none
+- **Amendments:** none (dated lines only; see README)
 
 ## Context
 
