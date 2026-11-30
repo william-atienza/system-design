@@ -81,7 +81,9 @@ ci-lint:
 	shellcheck $$(git ls-files '*.sh')
 	tools/ci/changed-paths.test.sh >/dev/null
 	tools/ci/check-dco.test.sh >/dev/null
+	tools/ci/apply-settings.test.sh >/dev/null
 	tools/ci/check-dependency-issue.test.sh >/dev/null
+	tools/ci/check-settings.sh
 
 plan-site:
 	python3 tools/plan-site/build.py

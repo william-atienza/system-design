@@ -8,12 +8,13 @@ name: dependency issue
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
+  merge_group: # reports the required check in a merge queue (P0-75); the job is skipped there
 
 permissions:
   contents: read
 
 concurrency:
-  group: dependency-issue-${{ github.event.pull_request.number }}
+  group: dependency-issue-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -23,6 +24,8 @@ defaults:
 jobs:
   dependency-issue:
     name: dependency issue linked
+    # The pull request run already checked the body. A skipped required check counts as passing.
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
