@@ -6321,6 +6321,10 @@ issues.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
+<li><code>.github/workflows/ci.yml</code> jobs run with
+<code>container:</code> set to the published dev container image by
+digest (replaces the interim setup-step option recorded in
+<code>docs/ci.md</code>, P0-39 decision record).</li>
 <li>A build on <code>main</code> -&gt; SBOM files produced and valid:
 validate with the CycloneDX CLI or schema -&gt; exit 0.</li>
 <li><code>tools/ci/verify-provenance.sh &lt;artifact&gt;</code>
