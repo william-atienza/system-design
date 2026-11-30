@@ -479,7 +479,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
   - `docs/trace-contract.md`: normative text, one worked example per event kind.
   - `docs/contracts/trace-v1.schema.json`: the committed JSON Schema (draft 2020-12).
   - `docs/contracts/examples/*.json`: valid traces, and `invalid/*.json` cases that must be rejected.
-  - `tools/contracts/gen-types.mjs` and root script `pnpm contracts:types`, generating TypeScript types. As built (PR #22), the generated file is committed and `pnpm contracts:check` fails if it drifts from the schema, which makes type changes reviewable.
+  - `tools/contracts/gen-types.mjs` and root script `pnpm contracts:types`, generating TypeScript types at build time (not committed).
   - `tools/contracts/validate.mjs` and script `pnpm contracts:check`.
   - ADR-002 updated with the final field list, version number and migration rule.
 - **Implementation notes:**

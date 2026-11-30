@@ -23,6 +23,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const schemaPath = join(root, 'docs/contracts/trace-v1.schema.json');
 const schema = JSON.parse(readFileSync(schemaPath, 'utf8'));
 
+/** The minor version of the v1 schema this checker implements. */
+export const READER_MINOR = 0;
+
 export const LIMITS = Object.freeze({
   traceBytes: 16 * 1024 * 1024,
   requestBytes: 64 * 1024,
@@ -138,7 +141,11 @@ function parseStrict(text) {
     while (i < text.length && text[i] !== '"') i += text[i] === '\\' ? 2 : 1;
     if (i >= text.length) fail('unterminated string');
     i++;
-    return JSON.parse(text.slice(start, i));
+    const str = JSON.parse(text.slice(start, i));
+    // A lone surrogate (\ud800 with no pair) is valid JSON but not valid UTF-8, so a Rust reader
+    // would refuse what this one accepts.
+    if (!str.isWellFormed()) fail('string with a lone surrogate');
+    return str;
   };
   const out = value(1);
   ws();
@@ -329,6 +336,12 @@ export function check(text, type) {
   } catch (err) {
     return [err.message];
   }
+  // Version rule (docs/trace-contract.md, "Versioning and migration"): this checker is for
+  // producers and committed examples, so it accepts only the minor version it was built for. A
+  // player reading a newer minor of a known major uses the tolerant rules described there.
+  const version = /^1\.(\d+)$/.exec(doc?.schema_version ?? '');
+  if (version && Number(version[1]) > READER_MINOR)
+    return [`schema_version ${doc.schema_version} is newer than this checker (1.${READER_MINOR})`];
   const validate = validators[type];
   if (!validate(doc)) {
     return (validate.errors ?? []).map((e) => `schema: ${e.instancePath || '/'} ${e.message}`);

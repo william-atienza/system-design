@@ -9,12 +9,12 @@
     "pnpm": "10.34.9"
   },
   "scripts": {
-    "typecheck": "pnpm -r typecheck",
-    "lint": "pnpm -r lint",
-    "test": "pnpm -r test",
+    "typecheck": "pnpm contracts:types && pnpm -r typecheck",
+    "lint": "pnpm contracts:types && pnpm -r lint",
+    "test": "pnpm contracts:types && pnpm -r test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "contracts:check": "node tools/contracts/validate.mjs && node tools/contracts/gen-types.mjs --check",
+    "contracts:check": "node tools/contracts/validate.mjs",
     "contracts:types": "node tools/contracts/gen-types.mjs",
     "wasm:build": "node tools/stub.mjs wasm:build P0-16",
     "budget:size": "node tools/stub.mjs budget:size P0-41",

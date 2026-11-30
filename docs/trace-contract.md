@@ -18,9 +18,9 @@ Other limits: nesting depth 10; at most 64 actors, 256 edges, 32 faults, 32 fiel
 
 ## How a reader checks a document
 
-Every reader applies the same three layers, in this order, and accepts a document only if all three pass. `tools/contracts/validate.mjs` is the reference implementation; the Rust writer (P0-16) and the player's loader (P0-29) apply the same rules.
+Every reader applies the same three layers, in this order, and accepts a document only if all three pass. `tools/contracts/validate.mjs` is the reference implementation; the Rust writer (P0-16) and the player's loader (P0-29) apply the same rules. The one difference is a trace with a newer minor version, described under [Versioning and migration](#versioning-and-migration).
 
-1. **Raw bounds.** Byte size; nesting depth; no duplicate keys (a normal JSON parser silently keeps the last one) and no `__proto__` key; every number is a plain integer, with no fraction, exponent or `-0`.
+1. **Raw bounds.** Byte size; nesting depth; no duplicate keys (a normal JSON parser silently keeps the last one), no `__proto__` key and no string with a lone surrogate; every number is a plain integer, with no fraction, exponent or `-0`.
 2. **Schema.** JSON Schema draft 2020-12. Unknown fields are errors everywhere.
 3. **Rules the schema can't state:**
    - `seq` is 0 for the first event and goes up by 1; `t` never goes down.
@@ -205,7 +205,9 @@ Every event has `seq`, `t`, `kind` and `payload`. Most have `actor`, and the mes
 
 `schema_version` is `major.minor`; version 1.0 is this page.
 
-- **Minor (additive).** A new optional field, or a new event kind an old player can skip. Old traces stay valid. The player ignores an event kind it does not know and says so in the transcript.
+- **Minor (additive).** A new optional field, or a new event kind an old player can skip. Old traces stay valid.
+- **Producers are strict.** The engine writes exactly the version it was built for, and `validate.mjs` checks committed traces against that version only: a newer minor is refused (`invalid/newer-minor.json`).
+- **Players are tolerant of a newer minor of a known major.** A player built for 1.N that reads 1.M, with M greater than N, still applies the raw bounds and every rule to the kinds and fields it knows. It skips an event of an unknown kind, and says so in the transcript, and it ignores an unknown field on a known object. Everything else stays strict: a known field with a bad value, an unknown required field or a broken rule still rejects the trace. This is how ADR-002 rule 7 lets an old player read a newer additive trace. The engine and player ship together, so in practice this happens only with a cached or embedded trace from a newer build.
 - **Major (breaking).** Anything else, including any change to the WASM ABI (ADR-002 rule 5). It ships in one pull request with: the new schema file (`trace-v2.schema.json`, the old one kept), a migration in `sdc` that rewrites every committed golden trace, the regenerated types, and a dated amendment line in ADR-002.
 - A reader refuses a major version it doesn't know: the engine answers `unsupported-version`, and the player falls back to the lesson's default trace (P0-29).
 - `version()` in the WASM module returns `(major << 16) | minor`.
@@ -213,11 +215,11 @@ Every event has `seq`, `t`, `kind` and `payload`. Most have `actor`, and the mes
 
 ## TypeScript types
 
-`pnpm contracts:types` generates [`packages/player/src/generated/trace-v1.ts`](../packages/player/src/generated/trace-v1.ts) from the schema. Do not edit it by hand. Wire money is `WireMoney`: its `minor` is the player's `MinorUnits` brand, and the other integer strings are branded too, so a plain string or a number can't take their place. The loader turns `WireMoney` into the player's `Money` with `parseMoney`, which also checks the currency. [`large-values.json`](contracts/examples/large-values.json) carries the largest seed and amounts above 2^53, so the examples show that no reader rounds them. `pnpm contracts:check` fails if the file is out of date, and it runs in the web CI job.
+`pnpm contracts:types` generates `packages/player/src/generated/trace-v1.ts` from the schema. The file is git-ignored, like every generated file (AGENTS.md), and the root `typecheck`, `lint` and `test` scripts generate it first. Wire money is `WireMoney`: its `minor` is the player's `MinorUnits` brand, and the other integer strings are branded too, so a plain string or a number can't take their place. The loader turns `WireMoney` into the player's `Money` with `parseMoney`, which also checks the currency. [`large-values.json`](contracts/examples/large-values.json) carries the largest seed and amounts above 2^53, so the examples show that no reader rounds them. `pnpm contracts:check` runs the checker on every example, and it runs in the web CI job.
 
 ## Changing the contract
 
 1. Change the schema and, if needed, the rules in `tools/contracts/validate.mjs`.
 2. Add a valid example, and an invalid one in `examples/invalid/` with its expected reason in `reasons.tsv`. An invalid example must fail for that reason, not any reason.
-3. Run `pnpm contracts:types` and `pnpm contracts:check`.
+3. Run `pnpm contracts:check` and `pnpm typecheck`, which regenerates the types.
 4. Raise `schema_version` by the rules above. A contract change needs the architecture gate (Solution Architect), and a major version also needs the ADR-002 amendment line.

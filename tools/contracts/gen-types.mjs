@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // TypeScript types from the trace contract (P0-10, docs/trace-contract.md).
-// `pnpm contracts:types` writes packages/player/src/generated/trace-v1.ts; `--check` fails if
-// that file is not what the schema generates (CI runs it through `pnpm contracts:check`).
+// `pnpm contracts:types` writes packages/player/src/generated/trace-v1.ts, which is git-ignored
+// (generated files are never committed, AGENTS.md). The root typecheck, lint and test scripts run
+// it first. `--check` reports whether the file on disk is current.
 //
 // A small generator for the subset of JSON Schema the contract uses: $ref, const, enum, objects
 // with fixed properties, string-keyed maps, arrays, and the two if/then discriminators (`event`

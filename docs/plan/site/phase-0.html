@@ -1203,10 +1203,8 @@ Schema (draft 2020-12).</li>
 <li><code>docs/contracts/examples/*.json</code>: valid traces, and
 <code>invalid/*.json</code> cases that must be rejected.</li>
 <li><code>tools/contracts/gen-types.mjs</code> and root script
-<code>pnpm contracts:types</code>, generating TypeScript types. As built
-(PR #22), the generated file is committed and
-<code>pnpm contracts:check</code> fails if it drifts from the schema,
-which makes type changes reviewable.</li>
+<code>pnpm contracts:types</code>, generating TypeScript types at build
+time (not committed).</li>
 <li><code>tools/contracts/validate.mjs</code> and script
 <code>pnpm contracts:check</code>.</li>
 <li>ADR-002 updated with the final field list, version number and
