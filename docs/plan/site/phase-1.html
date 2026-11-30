@@ -1,239 +1,51 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Phase 1 task specs</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600&family=Inter:wght@400;600&display=swap"
-    />
-    <style>
-      /* VOICE: a long working document, calm and exact, conclusion first.
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phase 1 task specs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600&family=Inter:wght@400;600&display=swap">
+<style>
+/* VOICE: a long working document, calm and exact, conclusion first.
    IDEA: a weekly leader page bound as an engineering handbook.
    PICTURE: the phase strip in the header doubles as navigation.
    COLOUR and TYPE: white, ink, one red tab, slate links; Source Serif 4 titles, Inter text.
    LAYOUT: sticky contents column on wide screens, one reading column, wide tables scroll. */
-      :root {
-        color-scheme: light dark;
-        --bg: light-dark(#ffffff, #10191e);
-        --ink: light-dark(#121212, #e9eef1);
-        --muted: light-dark(#555, #a8b5bc);
-        --red: #e3120b;
-        --slate: light-dark(#2e6f8e, #7fb6d1);
-        --panel: light-dark(#e3ecf0, #1a2830);
-        --rule: light-dark(#d4d9dc, #2a3a43);
-      }
-      :root[data-theme='light'] {
-        color-scheme: light;
-      }
-      :root[data-theme='dark'] {
-        color-scheme: dark;
-      }
-      * {
-        box-sizing: border-box;
-        min-width: 0;
-      }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--ink);
-        font:
-          16px/1.6 Inter,
-          system-ui,
-          sans-serif;
-        overflow-x: clip;
-      }
-      html {
-        scroll-padding-top: 24px;
-      }
-      header.top {
-        padding: 28px max(5vw, 16px) 18px;
-        border-bottom: 1px solid var(--rule);
-      }
-      .tab {
-        display: inline-block;
-        background: var(--red);
-        color: #fff;
-        font-weight: 600;
-        font-size: 13px;
-        padding: 3px 10px;
-        margin-bottom: 12px;
-      }
-      header.top h1 {
-        font:
-          600 clamp(30px, 4.4vw, 48px)/1.08 'Source Serif 4',
-          Georgia,
-          serif;
-        margin: 0 0 10px;
-        text-wrap: balance;
-      }
-      header.top p {
-        margin: 0;
-        color: var(--muted);
-        max-width: 70ch;
-      }
-      nav.pages {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px 14px;
-        margin-top: 14px;
-        font-size: 14px;
-      }
-      nav.pages a {
-        color: var(--slate);
-        text-decoration: none;
-        border-bottom: 1px solid transparent;
-      }
-      nav.pages a.on {
-        color: var(--ink);
-        font-weight: 600;
-        border-bottom-color: var(--red);
-      }
-      .wrap {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 32px;
-        padding: 24px max(5vw, 16px) 64px;
-        max-width: 1440px;
-        margin: 0 auto;
-      }
-      @media (min-width: 1000px) {
-        .wrap {
-          grid-template-columns: 280px minmax(0, 1fr);
-        }
-        #TOC {
-          position: sticky;
-          top: 16px;
-          max-height: calc(100vh - 32px);
-          overflow: auto;
-        }
-      }
-      #TOC {
-        font-size: 13.5px;
-        border-right: 1px solid var(--rule);
-        padding-right: 12px;
-      }
-      #TOC ul {
-        list-style: none;
-        padding-left: 12px;
-        margin: 4px 0;
-      }
-      #TOC > ul {
-        padding-left: 0;
-      }
-      #TOC a {
-        color: var(--muted);
-        text-decoration: none;
-        display: block;
-        padding: 2px 0;
-      }
-      #TOC a:hover {
-        color: var(--slate);
-      }
-      @media (max-width: 999px) {
-        #TOC {
-          border-right: 0;
-          border-bottom: 1px solid var(--rule);
-          max-height: 40vh;
-          overflow: auto;
-        }
-      }
-      main {
-        max-width: 1060px;
-      }
-      main > h1:first-child {
-        display: none;
-      }
-      main h1 {
-        font:
-          600 34px/1.1 'Source Serif 4',
-          Georgia,
-          serif;
-        margin: 48px 0 12px;
-        border-top: 3px solid var(--red);
-        padding-top: 14px;
-      }
-      main h2 {
-        font:
-          600 28px/1.15 'Source Serif 4',
-          Georgia,
-          serif;
-        margin: 44px 0 10px;
-        padding-top: 12px;
-        border-top: 1px solid var(--ink);
-      }
-      main h3 {
-        font-size: 19px;
-        margin: 30px 0 8px;
-      }
-      main h4 {
-        font-size: 16px;
-        margin: 26px 0 6px;
-        padding: 8px 12px;
-        background: var(--panel);
-      }
-      main p,
-      main li {
-        max-width: 78ch;
-      }
-      a {
-        color: var(--slate);
-      }
-      table {
-        border-collapse: collapse;
-        font-size: 14px;
-        margin: 12px 0 20px;
-        width: 100%;
-      }
-      .tw {
-        overflow-x: auto;
-      }
-      th {
-        text-align: left;
-        border-bottom: 2px solid var(--ink);
-        padding: 6px 8px;
-        vertical-align: bottom;
-      }
-      td {
-        border-bottom: 1px solid var(--rule);
-        padding: 6px 8px;
-        vertical-align: top;
-      }
-      code {
-        font-size: 0.9em;
-        background: var(--panel);
-        padding: 1px 4px;
-        overflow-wrap: anywhere;
-      }
-      pre {
-        overflow-x: auto;
-        background: var(--panel);
-        padding: 12px;
-      }
-      pre code {
-        background: none;
-        padding: 0;
-      }
-      .st {
-        display: inline-block;
-        font-size: 12px;
-        font-weight: 600;
-        padding: 1px 8px;
-        border: 1px solid var(--rule);
-      }
-    </style>
-  </head>
-  <body>
-    <header class="top">
-      <span class="tab">Phase 1</span>
-      <h1>Phase 1 task specs</h1>
-      <p>Agent-ready specs for the curriculum: Release 1, failure catalogue, security, transfer flows, banking products and extensions.</p>
-      <nav class="pages"><a href="index.html">Full plan</a> <a href="tracker.html">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html" class="on">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html">Open questions</a> <a href="review.html">Review</a></nav>
-    </header>
-    <div class="wrap">
-      <nav id="TOC"><ul>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef1);--muted:light-dark(#555,#a8b5bc);--red:#e3120b;--slate:light-dark(#2e6f8e,#7fb6d1);--panel:light-dark(#e3ecf0,#1a2830);--rule:light-dark(#d4d9dc,#2a3a43)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:24px}
+header.top{padding:28px max(5vw,16px) 18px;border-bottom:1px solid var(--rule)}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:13px;padding:3px 10px;margin-bottom:12px}
+header.top h1{font:600 clamp(30px,4.4vw,48px)/1.08 "Source Serif 4",Georgia,serif;margin:0 0 10px;text-wrap:balance}
+header.top p{margin:0;color:var(--muted);max-width:70ch}
+nav.pages{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:14px}
+nav.pages a{color:var(--slate);text-decoration:none;border-bottom:1px solid transparent}
+nav.pages a.on{color:var(--ink);font-weight:600;border-bottom-color:var(--red)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;padding:24px max(5vw,16px) 64px;max-width:1440px;margin:0 auto}
+@media(min-width:1000px){.wrap{grid-template-columns:280px minmax(0,1fr)}#TOC{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+#TOC{font-size:13.5px;border-right:1px solid var(--rule);padding-right:12px}
+#TOC ul{list-style:none;padding-left:12px;margin:4px 0}#TOC>ul{padding-left:0}
+#TOC a{color:var(--muted);text-decoration:none;display:block;padding:2px 0}#TOC a:hover{color:var(--slate)}
+@media(max-width:999px){#TOC{border-right:0;border-bottom:1px solid var(--rule);max-height:40vh;overflow:auto}}
+main{max-width:1060px}
+main>h1:first-child{display:none}
+main h1{font:600 34px/1.1 "Source Serif 4",Georgia,serif;margin:48px 0 12px;border-top:3px solid var(--red);padding-top:14px}
+main h2{font:600 28px/1.15 "Source Serif 4",Georgia,serif;margin:44px 0 10px;padding-top:12px;border-top:1px solid var(--ink)}
+main h3{font-size:19px;margin:30px 0 8px}
+main h4{font-size:16px;margin:26px 0 6px;padding:8px 12px;background:var(--panel)}
+main p,main li{max-width:78ch}
+a{color:var(--slate)}
+table{border-collapse:collapse;font-size:14px;margin:12px 0 20px;width:100%}
+.tw{overflow-x:auto}
+th{text-align:left;border-bottom:2px solid var(--ink);padding:6px 8px;vertical-align:bottom}
+td{border-bottom:1px solid var(--rule);padding:6px 8px;vertical-align:top}
+code{font-size:.9em;background:var(--panel);padding:1px 4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--panel);padding:12px}pre code{background:none;padding:0}
+.st{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border:1px solid var(--rule)}
+</style></head><body>
+<header class="top"><span class="tab">Phase 1</span><h1>Phase 1 task
+specs</h1><p>Agent-ready specs for the curriculum: Release 1, failure catalogue, security, transfer flows, banking products and extensions.</p>
+<nav class="pages"><a href="index.html">Full plan</a> <a href="tracker.html">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html" class="on">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html">Open questions</a> <a href="review.html">Review</a></nav></header>
+<div class="wrap"><nav id="TOC"><ul>
 <li><a href="#phase-1-general-system-design-part-1-of-3"
 id="toc-phase-1-general-system-design-part-1-of-3">Phase 1: general
 system design (part 1 of 3)</a>
@@ -310,9 +122,9 @@ id="toc-e113-core-banking-products-module-n">E1.13 Core banking products
 id="toc-e112-curriculum-completion">E1.12 Curriculum completion</a></li>
 </ul></li>
 </ul></li>
-</ul></nav>
-      <main><h1 id="phase-1-general-system-design-part-1-of-3">Phase 1:
-general system design (part 1 of 3)</h1>
+</ul></nav><main><h1
+id="phase-1-general-system-design-part-1-of-3">Phase 1: general system
+design (part 1 of 3)</h1>
 <p>Covers sub-phases 1a and 1b: 45 tasks (P1-01 to P1-35, P1-53, P1-56
 to P1-61, P1-69, P1-118, P1-119). Source of truth:
 <code>full-plan.md</code>. Task IDs, owners, models, effort,
@@ -9984,17 +9796,6 @@ finds meaning drift it cannot fix: ship badged,
 <code>needs:lead</code>.</li>
 <li><strong>Open questions:</strong> If the chosen language is
 right-to-left, layout work is out of scope and needs a new task.</li>
-</ul></main>
-    </div>
-    <script>
-      {
-        for (const t of document.querySelectorAll('main table')) {
-          const d = document.createElement('div');
-          d.className = 'tw';
-          t.parentNode.insertBefore(d, t);
-          d.appendChild(t);
-        }
-      }
-    </script>
-  </body>
-</html>
+</ul></main></div>
+<script>{for(const t of document.querySelectorAll('main table')){const d=document.createElement('div');d.className='tw';t.parentNode.insertBefore(d,t);d.appendChild(t)}}</script>
+</body></html>
