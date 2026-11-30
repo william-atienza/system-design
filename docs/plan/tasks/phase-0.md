@@ -131,7 +131,7 @@ Goal: a governed, reproducible repository where agents can take, build, review a
 
 #### P0-04 · ADR-001 to ADR-004
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 0.4
 - **Depends on:** none
 - **Goal:** Four accepted ADRs fix the stack, the trace contract and WASM ABI, the content formats and the deterministic graph, so engineers build against settled decisions.
