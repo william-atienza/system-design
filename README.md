@@ -30,4 +30,4 @@ Engineering rules are in [docs/standards.md](docs/standards.md) and decisions in
 
 ## Licence
 
-Not chosen yet (owner decision 1). The recommended default is Apache-2.0 for code and CC BY 4.0 for lesson content; task P0-02 adds the licence files.
+Code is under the [MIT License](LICENSE). Lessons, `kb/`, `guides/` and artwork are under [CC BY 4.0](LICENSE-CONTENT). [`NOTICE`](NOTICE) says which paths each licence covers and that AI agents wrote the work. This is teaching material, not advice: see the [disclaimer](docs/disclaimer.md). To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md); every commit needs a DCO sign-off.

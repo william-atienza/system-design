@@ -26,7 +26,7 @@
   "Effort": "low",
   "Depends on": "Owner decisions 1 and 8",
   "Milestone": "M0",
-  "Status": "Pending",
+  "Status": "Under testing",
   "phase": "Phase 0: foundation",
   "subphase": "Sub-phase 0a Governance and repository",
   "epic": "E0.1 Repository and governance.** Accountable: Platform Engineer. Label: `epic:E0.1`.",

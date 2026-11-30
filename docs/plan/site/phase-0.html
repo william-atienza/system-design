@@ -257,7 +257,7 @@ after a peer review by a second bot account.</li>
 <h4 id="p0-02--licences-contribution-policy-and-disclaimer">P0-02 ·
 Licences, contribution policy and disclaimer</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> Technical
 Writer · <strong>Model:</strong> Haiku 5.5 · <strong>Effort:</strong>
 low · <strong>Estimate:</strong> 0.9 agent-hours (elapsed about the
@@ -278,9 +278,9 @@ pages (site tasks), CODEOWNERS (P0-48).</li>
 </ul></li>
 <li><strong>Deliverables:</strong>
 <ul>
-<li><code>LICENSE</code> (Apache-2.0, code),
-<code>LICENSE-CONTENT</code> (CC BY 4.0, lessons and artwork),
-<code>NOTICE</code> with the AI-authorship notice.</li>
+<li><code>LICENSE</code> (MIT, code), <code>LICENSE-CONTENT</code> (CC
+BY 4.0, lessons and artwork), <code>NOTICE</code> with the AI-authorship
+notice.</li>
 <li><code>CONTRIBUTING.md</code>, <code>CODE_OF_CONDUCT.md</code>.</li>
 <li><code>docs/disclaimer.md</code> holding the one canonical "not legal
 or compliance advice" string.</li>
@@ -291,7 +291,7 @@ configuration), action pinned by commit SHA.</li>
 <ul>
 <li>Use the recommended defaults only once decisions 1 and 8 are closed.
 Do not start on an open decision.</li>
-<li>State which paths each licence covers: code under Apache-2.0;
+<li>State which paths each licence covers: code under MIT;
 <code>lessons/</code>, <code>kb/</code>, <code>guides/</code> and
 artwork under CC BY 4.0.</li>
 <li>DCO, no CLA. each bot account signs off its own commits; say so in
@@ -5805,8 +5805,8 @@ scheduled daily)</li>
 <li><strong>Implementation notes:</strong>
 <ul>
 <li>The licence allow-list follows owner decision 1: permissive licences
-compatible with Apache-2.0. An unknown licence fails; exceptions are per
-crate with a reason.</li>
+compatible with MIT. An unknown licence fails; exceptions are per crate
+with a reason.</li>
 <li>Only crates.io and the npm registry are allowed sources. Git
 dependencies are denied.</li>
 <li>A new dependency fails dependency review unless its issue states
