@@ -2249,7 +2249,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 - **Deliverables:**
   - `SECURITY.md` at the repo root
   - `docs/security/disclosure-process.md` (triage, severity, timelines, advisory steps)
-  - footer link string in `packages/site/src/i18n/en.json` and the layout
+  - footer link string in `packages/site/src/i18n/en.json` and the layout (moved to P0-30, because the site did not exist when P0-47 ran)
 - **Implementation notes:**
   - The channel is GitHub private vulnerability reporting. Do not print an email address unless owner decision 10 names a monitored one.
   - State response targets as targets, not guarantees. Default: acknowledge in 3 working days, first assessment in 10. The owner may change them.

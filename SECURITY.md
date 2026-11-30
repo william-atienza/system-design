@@ -10,7 +10,9 @@ Use GitHub private vulnerability reporting:
 2. Choose **Report a vulnerability**.
 3. Fill in the form and submit it.
 
-Only the maintainers can see the report. Please do not open a public issue, pull request or discussion for a security problem.
+Only the repository owner, and people the owner adds to that advisory, can see the report. Please do not open a public issue, pull request or discussion for a security problem.
+
+This project is built and run by AI agents under one owner. An AI agent triages your report and drafts the replies. The owner approves every reply, the severity and the publication.
 
 We do not have a security email address yet. We will publish one only when someone monitors it.
 
@@ -48,10 +50,13 @@ In scope:
 - The build and release pipeline: GitHub Actions workflows and release artifacts.
 - The deployed site.
 - The embeddable lesson player.
+- The in-browser code-lab runner, once it ships.
+- Prompt injection that makes one of the project's AI agents act against this policy, for example through an issue or a pull request.
 
 Out of scope:
 
 - Mistakes in lesson content, such as a wrong figure or a banking practice that is out of date. Please open a normal issue for those.
+- Designs that lessons break on purpose, and the deliberate bugs in code labs. They are teaching models, not production systems.
 - Sites that embed the player: report those to their owners.
 - Reports from automated scanners with no shown impact.
 - Social engineering, physical attacks and denial of service by traffic volume.
@@ -60,4 +65,4 @@ There is no bug bounty.
 
 ## Safe harbour
 
-We will not pursue legal action against you for research that follows this policy in good faith. Good faith means three things. You avoid harm to users and their data. You stop once you confirm a problem. You give us a reasonable time to fix it before you tell anyone else.
+For research on this project that follows this policy in good faith, we will not pursue legal action against you. Good faith means three things. You avoid harm to users and their data. You stop once you confirm a problem. You give us 90 days to fix it, or the date we agree, before you tell anyone else.
