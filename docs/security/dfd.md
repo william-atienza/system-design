@@ -46,9 +46,10 @@ flowchart LR
     E20[("E20 Labs profile<br/>PostgreSQL, Kafka, .env")]
   end
   subgraph TB8["TB8 Maintainer runner (Graphify, ADR-004)"]
-    E24["E24 Graphify run<br/>API key in env"]
+    E24["E24 Graphify run<br/>API key, issues-write token"]
   end
-  E23["E23 Model provider<br/>(LLM API)"]
+  E23["E23 Graphify's model provider<br/>(LLM API)"]
+  E26["E26 Agents' model provider<br/>(LLM API)"]
 
   E1 -- "F1 push, pull request, review" --> E2
   E2 -- "F15 issue, PR and comment text" --> E1
@@ -79,38 +80,41 @@ flowchart LR
   E22 -- "F18b lab images" --> E20
   E2 -- "F22 kb/ and labs/ text" --> E24
   E24 -- "F23 prompts with vault text" --> E23
-  E23 -- "F24 inferred edges (graphify-graph.json, never shipped)" --> E1
+  E23 -- "F24 inferred edges (graphify-graph.json, never shipped)" --> E24
+  E24 -- "F26 kb:audit issues (issues-write token)" --> E2
+  E1 <-- "F27 prompts with repository text; model output" --> E26
 ```
 
 ## Elements
 
-| ID  | Element                          | Kind           | Notes                                                                                                                                |
-| --- | -------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| E1  | Agent sessions                   | Actor          | Author, reviewer and lead agents, and the owner. Until P0-75 they share the owner's account.                                         |
-| E2  | Repository                       | Data store     | `main`, pull requests, issues, draft security advisories, settings as code.                                                          |
-| E3  | CI runners                       | Process        | GitHub-hosted runners. Pull-request jobs get a read-only token and no secrets.                                                       |
-| E4  | Package registries               | External       | crates.io and the npm registry, the only allowed sources.                                                                            |
-| E5  | Build artefact                   | Data store     | The static site, hashed assets, WASM bundles, the Pagefind index, the build manifest.                                                |
-| E6  | GitHub Pages                     | Process        | Serves the artefact over HTTPS on the custom domain. Cannot set response headers.                                                    |
-| E7  | Site pages                       | Process        | Prerendered HTML, Astro islands, the player. Runs under the meta CSP.                                                                |
-| E8  | WASM engine                      | Process        | `sim-wasm-abi`: no imports, exports `memory`, `alloc`, `dealloc`, `run`, `version` (ADR-002).                                        |
-| E9  | Service worker and Cache Storage | Process, store | Precaches the shell and visited lessons. Scope is the course origin.                                                                 |
-| E10 | Local storage                    | Data store     | Progress only. No personal data.                                                                                                     |
-| E11 | Embed iframe                     | Process        | `/embed/v1/...` in `sandbox="allow-scripts"`, so it has an opaque origin, no storage and no secrets.                                 |
-| E12 | Host page                        | External       | A page that embeds the player. Untrusted from the course's side, and the course is untrusted from its side.                          |
-| E13 | Lab runner                       | Process        | Phase 4. Sandboxed iframe with an opaque origin; its worker starts from a blob URL; `connect-src 'none'`.                            |
-| E14 | Learner                          | Actor          | Uses the site anonymously. Can craft URLs and files.                                                                                 |
-| E15 | Progress file                    | Data store     | A file the learner exports and may later import, possibly edited or from someone else.                                               |
-| E16 | Container registry               | Data store     | The signed multi-arch image and attestations (P0-52).                                                                                |
-| E17 | Search index                     | Data store     | Pagefind fragments built from site output.                                                                                           |
-| E18 | Security reporter                | Actor          | Files reports through private vulnerability reporting (P0-47).                                                                       |
-| E19 | Site container                   | Process        | P0-81: the same site output served by non-root, read-only nginx, with headers generated from `_headers`, on the operator's own host. |
-| E20 | Labs profile                     | Process, store | P0-81 Compose `labs` profile: PostgreSQL and a Kafka-compatible broker, bound to `127.0.0.1`, credentials in a git-ignored `.env`.   |
-| E21 | Operator                         | Actor          | A bank platform team that pulls and runs the container in its own network, possibly closed.                                          |
-| E22 | Base and lab images              | External       | Third-party images: `nginx-unprivileged`, PostgreSQL, `apache/kafka`, pinned by digest.                                              |
-| E23 | Model provider                   | External       | The LLM API Graphify calls. It sees the text of `kb/` and `labs/`.                                                                   |
-| E24 | Graphify run                     | Process        | ADR-004 rule 4: runs on the maintainer runner, never in pull-request CI, with the provider API key in its environment.               |
-| E25 | Embed's engine copy              | Process        | The same WASM module, loaded inside the embed iframe in its own sandbox.                                                             |
+| ID  | Element                          | Kind           | Notes                                                                                                                                                  |
+| --- | -------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| E1  | Agent sessions                   | Actor          | Author, reviewer and lead agents, and the owner. Until P0-75 they share the owner's account.                                                           |
+| E2  | Repository                       | Data store     | `main`, pull requests, issues, draft security advisories, settings as code.                                                                            |
+| E3  | CI runners                       | Process        | GitHub-hosted runners. Pull-request jobs get a read-only token and no secrets.                                                                         |
+| E4  | Package registries               | External       | crates.io and the npm registry, the only allowed sources.                                                                                              |
+| E5  | Build artefact                   | Data store     | The static site, hashed assets, WASM bundles, the Pagefind index, the build manifest.                                                                  |
+| E6  | GitHub Pages                     | Process        | Serves the artefact over HTTPS on the custom domain. Cannot set response headers.                                                                      |
+| E7  | Site pages                       | Process        | Prerendered HTML, Astro islands, the player. Runs under the meta CSP.                                                                                  |
+| E8  | WASM engine                      | Process        | `sim-wasm-abi`: no imports, exports `memory`, `alloc`, `dealloc`, `run`, `version` (ADR-002).                                                          |
+| E9  | Service worker and Cache Storage | Process, store | Precaches the shell and visited lessons. Scope is the course origin.                                                                                   |
+| E10 | Local storage                    | Data store     | Progress only. No personal data.                                                                                                                       |
+| E11 | Embed iframe                     | Process        | `/embed/v1/...` in `sandbox="allow-scripts"`, so it has an opaque origin, no storage and no secrets.                                                   |
+| E12 | Host page                        | External       | A page that embeds the player. Untrusted from the course's side, and the course is untrusted from its side.                                            |
+| E13 | Lab runner                       | Process        | Phase 4. Sandboxed iframe with an opaque origin; its worker starts from a blob URL; `connect-src 'none'`.                                              |
+| E14 | Learner                          | Actor          | Uses the site anonymously. Can craft URLs and files.                                                                                                   |
+| E15 | Progress file                    | Data store     | A file the learner exports and may later import, possibly edited or from someone else.                                                                 |
+| E16 | Container registry               | Data store     | The signed multi-arch image and attestations (P0-52).                                                                                                  |
+| E17 | Search index                     | Data store     | Pagefind fragments built from site output.                                                                                                             |
+| E18 | Security reporter                | Actor          | Files reports through private vulnerability reporting (P0-47).                                                                                         |
+| E19 | Site container                   | Process        | P0-81: the same site output served by non-root, read-only nginx, with headers generated from `_headers`, on the operator's own host.                   |
+| E20 | Labs profile                     | Process, store | P0-81 Compose `labs` profile: PostgreSQL and a Kafka-compatible broker, bound to `127.0.0.1`, credentials in a git-ignored `.env`.                     |
+| E21 | Operator                         | Actor          | A bank platform team that pulls and runs the container in its own network, possibly closed.                                                            |
+| E22 | Base and lab images              | External       | Third-party images: `nginx-unprivileged`, PostgreSQL, `apache/kafka`, pinned by digest.                                                                |
+| E23 | Graphify's model provider        | External       | The LLM API Graphify calls. It sees the text of `kb/` and `labs/`.                                                                                     |
+| E24 | Graphify run                     | Process        | ADR-004 rule 4: runs on the maintainer runner, never in pull-request CI, with the provider API key and an `issues: write` token for `kb:audit` issues. |
+| E25 | Embed's engine copy              | Process        | The same WASM module, loaded inside the embed iframe in its own sandbox.                                                                               |
+| E26 | Agents' model provider           | External       | The LLM API behind the agent sessions (E1). It sees whatever a session reads: repository files, issues, pull requests and comments.                    |
 
 ## Flows
 
@@ -141,18 +145,20 @@ flowchart LR
 | F21 | E21 → E20     | Labs profile start, `.env` credentials                       | within TB6                |
 | F22 | E2 → E24      | Vault and lab text                                           | TB1 → TB8                 |
 | F23 | E24 → E23     | Prompts containing vault text, authenticated by an API key   | TB8 → provider            |
-| F24 | E23 → E1      | Inferred edges for authors to confirm (never shipped)        | provider → TB1            |
+| F24 | E23 → E24     | Inferred edges, returned to the Graphify run (never shipped) | provider → TB8            |
 | F25 | E11 → E25     | Scenario JSON in, trace out, inside the embed                | within TB5 and TB7        |
+| F26 | E24 → E2      | `kb:audit` issues for authors to confirm or reject (ADR-004) | TB8 → TB1                 |
+| F27 | E1 ↔ E26      | Session prompts with repository and issue text; model output | TB1 → provider and back   |
 
 ## Trust boundaries
 
-| ID  | Boundary                     | What it separates                                                                                          |
-| --- | ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| TB1 | Authoring                    | Agents and the repository from everyone else on GitHub, who can still open issues and comment.             |
-| TB2 | Build                        | CI from the repository: pull-request code runs with no secrets; deploy and settings jobs run from `main`.  |
-| TB3 | Hosting                      | Pages from the build: only the deploy job can publish.                                                     |
-| TB4 | Course origin in the browser | The course's own origin. Shares nothing with other sites because of the custom domain.                     |
-| TB5 | Opaque-origin sandboxes      | The embed and the lab runner from the course origin and from host pages.                                   |
-| TB6 | Operator's network           | The local container and labs from the operator's other systems. The origin and headers are the operator's. |
-| TB7 | WASM sandbox                 | The engine (E8, and E25 in the embed) from the page: no imports, fixed exports, linear memory only.        |
-| TB8 | Maintainer runner            | Graphify and its API key, away from pull-request CI. Vault text leaves the project only here.              |
+| ID  | Boundary                     | What it separates                                                                                                                                      |
+| --- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| TB1 | Authoring                    | Agents and the repository from everyone else on GitHub, who can still open issues and comment.                                                         |
+| TB2 | Build                        | CI from the repository: pull-request code runs with no secrets; deploy and settings jobs run from `main`.                                              |
+| TB3 | Hosting                      | Pages from the build: only the deploy job can publish.                                                                                                 |
+| TB4 | Course origin in the browser | The course's own origin. Shares nothing with other sites because of the custom domain.                                                                 |
+| TB5 | Opaque-origin sandboxes      | The embed and the lab runner from the course origin and from host pages.                                                                               |
+| TB6 | Operator's network           | The local container and labs from the operator's other systems. The origin and headers are the operator's.                                             |
+| TB7 | WASM sandbox                 | The engine (E8, and E25 in the embed) from the page: no imports, fixed exports, linear memory only.                                                    |
+| TB8 | Maintainer runner            | Graphify, its API key and its issues-write token, away from pull-request CI. Vault text leaves the project here and through agent sessions (F27) only. |
