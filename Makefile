@@ -20,7 +20,11 @@ endif
 ifeq ($(ALL),1)
 FLAGS := rust=true web=true docs=true plan=true lint=true
 else
-FLAGS := $(shell { git diff --name-only $(MERGE_BASE); git ls-files --others --exclude-standard; } 2>/dev/null | tools/ci/changed-paths.sh --stdin)
+FLAGS := $(shell { git diff --name-only $(MERGE_BASE); git ls-files --others --exclude-standard; } 2>/dev/null | tools/ci/changed-paths.sh --stdin || echo CLASSIFIER_FAILED)
+# Fail closed: a crashed or malformed classifier stops the build instead of selecting nothing.
+ifneq ($(words $(filter rust=% web=% docs=% plan=% lint=%,$(FLAGS))) $(filter CLASSIFIER_FAILED,$(FLAGS)),5 )
+$(error tools/ci/changed-paths.sh failed or printed malformed flags: $(FLAGS))
+endif
 endif
 flag = $(if $(filter $(1)=true,$(FLAGS)),1,)
 RUST := $(call flag,rust)
@@ -57,6 +61,7 @@ web:
 	pnpm wasm:build
 	pnpm budget:size
 	tools/ci/check-suppressions.sh
+	REQUIRE_PRETTIER_CHECK=1 tools/ci/changed-paths.test.sh >/dev/null
 
 # A check that cannot run is a failure: a missing tool stops the build with a clear message.
 need = @command -v $(1) >/dev/null 2>&1 || { echo "error: $(1) is not installed; use the dev container or tools/ci/install-doc-tools.sh"; exit 1; }

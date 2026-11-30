@@ -29,6 +29,10 @@ check kb/patterns/outbox.md rust,web,docs
 check docs/ci.md web,docs
 check README.md web,docs
 check .github/labels.yml web
+check packages/site/src/App.jsx web
+check styles/site.scss web,docs
+check docs/guide.mdx web,docs
+check .github/CODEOWNERS web
 check .github/ISSUE_TEMPLATE/task.yml web
 check .github/dependabot.yml web
 check tools/labels/sync.sh web,lint
@@ -52,12 +56,47 @@ check tools/ci/changed-paths.sh "$all"
 check .devcontainer/Dockerfile "$all"
 # A path no job checks.
 check LICENSE ""
+check NOTICE ""
+check docs/diagram.png docs
 
 # Fail closed with no usable base.
 if [[ "$("$classify" "" | grep -c '=true$')" != 5 ]]; then echo "FAIL empty base must set every flag"; fail=1; fi
 if [[ "$("$classify" 0000000000000000000000000000000000000000 | grep -c '=true$')" != 5 ]]; then
   echo "FAIL all-zero base must set every flag"
   fail=1
+fi
+
+# Every file type Prettier formats must set web (fail closed). Needs node and the installed prettier.
+if command -v node >/dev/null 2>&1 && [[ -d "$here/../../node_modules/prettier" ]]; then
+  list="$(cd "$here/../.." && node -e "import('prettier').then(async (p) => { const i = await p.getSupportInfo(); for (const l of i.languages) { for (const e of l.extensions ?? []) console.log('x/f' + e); for (const f of l.filenames ?? []) console.log('x/' + f); } })")"
+  missed=0
+  while IFS= read -r path; do
+    flags="$(printf '%s\n' "$path" | "$classify" --stdin)"
+    if [[ "$flags" != *"web=true"* ]]; then
+      echo "FAIL Prettier formats $path but web is false"
+      missed=1
+    fi
+  done <<<"$list"
+  if [[ $missed -eq 0 ]]; then echo "ok   every Prettier file type ($(wc -l <<<"$list") paths) sets web"; else fail=1; fi
+elif [[ "${REQUIRE_PRETTIER_CHECK:-0}" == 1 ]]; then
+  echo "FAIL Prettier support-info check cannot run (node or node_modules missing)"
+  fail=1
+else
+  echo "skip Prettier support-info check (node_modules not installed)"
+fi
+
+# A broken rule fails the classifier with no output (callers then fail closed).
+broken="$(mktemp)"
+trap 'rm -f -- "$broken"' EXIT
+sed "s/^rust='\\^(crates/rust='^((crates/" "$classify" > "$broken"
+if out="$(printf 'crates/a.rs\n' | bash "$broken" --stdin 2>/dev/null)"; then
+  echo "FAIL an invalid regex must make the classifier fail (got: $out)"
+  fail=1
+elif [[ -n "$out" ]]; then
+  echo "FAIL a failing classifier must print no flags (got: $out)"
+  fail=1
+else
+  echo "ok   invalid regex fails with no output"
 fi
 
 exit "$fail"

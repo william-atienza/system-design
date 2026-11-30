@@ -16,6 +16,11 @@ concurrency:
   # Cancel superseded pull-request runs only. A cancelled run on main would turn ci-ok red.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# bash -eo pipefail for every run step, so a failing command in a pipeline fails the step.
+defaults:
+  run:
+    shell: bash
+
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
@@ -39,7 +44,14 @@ jobs:
       - id: filter
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
-        run: tools/ci/changed-paths.sh "$BASE_SHA" | tee -a "$GITHUB_OUTPUT"
+        run: |
+          flags="$(tools/ci/changed-paths.sh "$BASE_SHA")"
+          echo "$flags"
+          # Fail closed: exactly the five flags, each true or false.
+          if [ "$(grep -cE '^(rust|web|docs|plan|lint)=(true|false)$' <<<"$flags")" != 5 ]; then
+            echo "::error::path classifier output is malformed"; exit 1
+          fi
+          echo "$flags" >> "$GITHUB_OUTPUT"
 
   rust:
     name: rust (fmt, clippy, test, wasm)
@@ -140,7 +152,12 @@ jobs:
       - name: Summarise
         env:
           RESULTS: ${{ toJSON(needs) }}
+          RUST_FLAG: ${{ needs.changes.outputs.rust }}
         run: |
+          # The classifier must have produced its outputs; empty outputs would skip every job.
+          if [ "$RUST_FLAG" != true ] && [ "$RUST_FLAG" != false ]; then
+            echo "::error::changes produced no path flags"; exit 1
+          fi
           echo "$RESULTS" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"' \
             | { echo "| job | result |"; echo "|---|---|"; cat; } >> "$GITHUB_STEP_SUMMARY"
           if echo "$RESULTS" | jq -e 'to_entries[] | select(.value.result == "failure" or .value.result == "cancelled")' >/dev/null; then

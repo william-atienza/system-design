@@ -2507,6 +2507,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
   - SBOMs list production dependencies of what ships: the WASM bundles, the player and the site.
   - The level 3 gap list covers isolation of the build from the workflow definition and non-falsifiable provenance, and files follow-up issues.
 - **Acceptance checks:**
+  - `.github/workflows/ci.yml` jobs run with `container:` set to the published dev container image by digest (replaces the interim setup-step option recorded in `docs/ci.md`, P0-39 decision record).
   - A build on `main` -> SBOM files produced and valid: validate with the CycloneDX CLI or schema -> exit 0.
   - `tools/ci/verify-provenance.sh <artifact>` (wrapping `gh attestation verify` or equivalent) -> verified, signer is this repository's workflow.
   - Tamper with the artefact -> verification fails.
