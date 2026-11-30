@@ -45,6 +45,7 @@ rust:
 	cargo build --locked -p sim-core -p sim-models -p sim-wasm -p sim-wasm-abi --target wasm32-unknown-unknown
 	tools/ci/check-unsafe.sh
 	tools/ci/check-unsafe.test.sh
+	tools/ci/check-wasm-exports.sh
 	tools/ci/check-suppressions.sh
 
 content:

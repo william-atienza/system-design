@@ -56,5 +56,7 @@ jobs:
       - run: tools/ci/check-unsafe.sh
       - name: Regression tests for the unsafe policy check
         run: tools/ci/check-unsafe.test.sh
+      - name: The WASM module exports exactly the ADR-002 ABI
+        run: tools/ci/check-wasm-exports.sh
       - name: Every suppression carries a reason
         run: tools/ci/check-suppressions.sh
