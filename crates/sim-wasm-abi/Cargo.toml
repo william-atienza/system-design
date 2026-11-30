@@ -8,7 +8,7 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-sim-wasm = { path = "../sim-wasm" }
+sim-wasm = { path = "../sim-wasm", version = "=0.0.0" }
 
 # This crate cannot inherit the workspace lints. Its raw exports are the one place the
 # workspace `forbid` is relaxed, and a workspace `forbid` cannot be relaxed per crate (see the
