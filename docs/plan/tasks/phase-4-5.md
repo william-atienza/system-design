@@ -1,0 +1,2012 @@
+# Phases 4 and 5: code labs and Design Lab
+
+**Status lifecycle.** Every task moves Pending -> In progress -> Under testing -> Done, as defined under "Task status workflow" in the Agent implementation guide. Pending leaves when all dependencies are Done and an agent of the owner persona self-assigns. In progress needs branch `task/<ID>-<slug>` and a linked draft pull request. Under testing starts when the pull request is ready for review. Done follows the merge-queue merge and green post-merge checks. Agents update the Status line here and the GitHub `status:*` label together. "Blocked" is a `needs:*` label, never a status.
+
+Conventions used in every spec below:
+
+- Lab languages are Java, Kotlin, Rust, Go and TypeScript, in that order (owner decision 16). Front-end labs use TypeScript with React. C# and Python are out of scope.
+- Lab paths are `labs/<design>/<language>/`, with `<language>` one of `java`, `kotlin`, `rust`, `go`, `typescript`, `react`.
+- "Standard checks" means the commands in "Standard acceptance-check commands". `make verify` runs all that apply to the changed paths.
+- Lab lockfiles, `.github/` and the lab runner are sensitive paths. They need the product-security gate and two-key approval .
+
+# Phase 4: best-practice sample code
+
+## Sub-phase 4a Harness
+
+Purpose: fix the reference domain, lab template, CI matrix, parity checker and conventions before any lab is written.
+
+### E4.1 Harness and reference domain
+
+Goal: one shared transfer-service domain and one harness that every lab in five languages builds on. Accountable: Solution Architect. Label: `epic:E4.1`.
+
+#### P4-01 · Reference domain specification for the transfer service
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 12.8
+- **Depends on:** P1-35
+- **Goal:** Specify "a small transfer service" once: API, data model and scripted scenarios. Every lab implements this specification and nothing else.
+- **Context:** "Phase 4: best-practice sample code"; "Code-lab runner for Phase 4"; "Lab parity rule"; "Trace contract"; "Decimal and rounding problems in ledgers" (design rules); R1 lessons B1, B2, D1, D3 and G1.
+- **Scope:** In: API contract, relational schema, chart of accounts, state machine, event-log format, scripted scenarios mapped to simulation scenarios. Out: lab code, templates (P4-02), CI (P4-03), parity tool (P4-04).
+- **Deliverables:**
+  - `docs/labs/reference-domain.md`: endpoints, error model, idempotency-key rules, transfer states, invariants.
+  - `labs/_shared/openapi.yaml`, `labs/_shared/schema.sql`, `labs/_shared/chart-of-accounts.toml`.
+  - `labs/_shared/event-log.schema.json`: one JSON Lines event format for all languages.
+  - `labs/_shared/scenarios/*.toml`: one scripted scenario per first-lab design, each naming its lesson scenario and seed.
+- **Implementation notes:**
+  - Amounts are integer minor-unit strings plus a currency code on the wire and in the event log. The schemas reject JSON numbers.
+  - Event fields cover exactly the parity fields: kind, actor, transfer reference or idempotency key, state transition, posting account, side, amount, currency.
+  - Scenario scripts reuse the fault and seed of the matching R1 golden trace, so parity is possible.
+  - Every scenario that moves money ends with a statement export and a reconciliation step, mirroring G1.
+  - The specification is language-neutral. It names no framework and no vendor (owner decision 3).
+  - The relational schema uses double-entry postings with a database constraint that debits equal credits per transfer.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` passes; scenario files reference existing lesson scenarios and markers.
+  - `vale docs/labs && lychee --offline docs/labs` report no error.
+  - Manual: each first-lab design (idempotency, ledger, outbox, saga) has one scenario with a named golden trace.
+  - Manual: the OpenAPI file validates with the pinned linter in the dev container.
+- **Definition of done:**
+  - [ ] Specification, schemas and scenarios merged under `docs/labs/` and `labs/_shared/`.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] Architecture gate passed; the event-log format is recorded as a versioned contract.
+  - [ ] QA gate passed; scenario-to-trace mapping checked by the QA and QE Lead.
+  - [ ] Fintech SME Reviewer confirmed postings and state names match lessons B2 and D3.
+- **Escalate if:** an R1 trace lacks a field the parity rule needs; raise with the Principal Software Engineer under `needs:arch`. A banking-practice doubt on postings goes to `needs:sme`.
+- **Open questions:** The plan names no path for shared lab assets. This spec uses `labs/_shared/` and `docs/labs/`.
+
+#### P4-02 · Lab template and conventions for five languages
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 13.1
+- **Depends on:** P4-01
+- **Goal:** Give every Lab Engineer a copy-ready project skeleton per language, with one test style and one way to document patterns.
+- **Context:** "Phase 4: best-practice sample code"; "Coding standards per language"; "Environment and toolchain pins"; "Code-lab runner for Phase 4"; `docs/standards.md`.
+- **Scope:** In: templates for Java, Kotlin, Rust, Go and TypeScript, a React variant, the `labs/Makefile`, conventions document. Out: real lab logic, CI workflows, security conventions (P4-17), race harness (P4-27).
+- **Deliverables:**
+  - `labs/_template/{java,kotlin,rust,go,typescript,react}/` with build file, lockfile, formatter and linter configuration.
+  - `labs/Makefile` exposing `make -C labs test LANG=<language> DESIGN=<design>` and a `BUG=1` mode that runs without the fix.
+  - `docs/labs/conventions.md`: layout, naming, test style, pattern documentation, event-log export, `lab.toml` skeleton.
+  - `labs/_template/<language>/lab.toml` and `PATTERNS.md` stubs.
+- **Implementation notes:**
+  - Each lab holds a naive implementation and a fixed one behind one switch. The bug test must fail on naive and pass on fixed.
+  - Pins follow the table: JDK 25, Kotlin 2.x on the same JDK, one exact Go and Rust version, TypeScript `strict`.
+  - Each lab is a self-contained project with its own lockfile. Rust labs stay outside the root Cargo workspace.
+  - Every template exports `build/events.jsonl` in the P4-01 format from a scripted test.
+  - A pattern is named only where it removes a real risk. `PATTERNS.md` states the risk beside each pattern.
+  - Money helpers follow the per-language rule: `BigDecimal` from strings or `long`, integer minor units in Go, Rust and TypeScript.
+- **Acceptance checks:**
+  - `make -C labs test LANG=<language> DESIGN=_template` passes for all six template variants.
+  - Each template's formatter and linter pass with zero warnings.
+  - `make verify` passes on the branch.
+  - Manual: a fresh copy of a template builds in the dev container with a frozen install.
+- **Definition of done:**
+  - [ ] Six template variants and the Makefile merged.
+  - [ ] Conventions document merged and linked from `AGENTS.md`.
+  - [ ] Peer review by a Lab Engineer or the Product Engineer approved.
+  - [ ] QA gate and product-security gate passed; two-key approval recorded for new lockfiles.
+  - [ ] Each new dependency has a dependency issue stating need, licence and maintenance health.
+- **Escalate if:** a pinned toolchain cannot build in the dev container after three attempts; label `needs:arch`. Any unclear licence goes to `needs:security`.
+- **Open questions:** The plan does not say how the naive and fixed variants are switched. This spec uses one `BUG=1` switch per lab.
+
+#### P4-03 · CI matrix for the five lab languages
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 13.4
+- **Depends on:** P4-02
+- **Goal:** Build and test every lab on every relevant change, with containerised PostgreSQL and a Kafka-compatible broker, fast enough to stay on by default.
+- **Context:** "Code-lab runner for Phase 4"; "Environment and toolchain pins"; "S8. Secure development lifecycle and supply chain"; "Quality strategy" (Labs row).
+- **Scope:** In: workflow, compose files, caching, path filters, both bug and fix runs. Out: security scans (P4-19), parity job logic (P4-04), benchmark (P4-52).
+- **Deliverables:**
+  - `.github/workflows/labs.yml`: matrix over design and language.
+  - `labs/_shared/compose.yaml`: PostgreSQL and broker, pinned by image digest.
+  - `labs/_shared/ci/` helper scripts, checked with `shellcheck`.
+  - `docs/labs/ci.md`: how the matrix, filters and caches work.
+- **Implementation notes:**
+  - Path filters run only the labs whose files, template or shared assets changed. A change under `labs/_shared/` runs everything.
+  - Each cell runs twice: `BUG=1` must fail the bug test; the default run must pass. A passing bug run fails the job.
+  - Actions are pinned by commit SHA. The token is read-only. No `pull_request_target`.
+  - Installs are frozen. Caches key on the lockfile hash and the toolchain pin.
+  - Go tests run with `-race`. Recorded test output is saved as an artefact for the site.
+- **Acceptance checks:**
+  - `actionlint` and `shellcheck` report no finding.
+  - The workflow passes on the template labs in all five languages.
+  - A deliberately broken fix in a scratch branch turns the matching cell red, and only that cell.
+  - Manual: a documentation-only change triggers no lab job.
+- **Definition of done:**
+  - [ ] Workflow and compose files merged.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] QA gate and product-security gate passed.
+  - [ ] Maintainer agent approved the `.github/` change.
+  - [ ] `docs/labs/ci.md` merged.
+- **Escalate if:** total matrix time exceeds 20 minutes on a full run; propose sharding options under `needs:arch`. Any need for a secret in pull-request CI goes to `needs:security`.
+
+#### P4-04 · Parity checker for lab event logs
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 13.4
+- **Depends on:** P4-02, P0-42
+- **Goal:** Prove that each lab behaves like its simulation scenario, by comparing the lab's event log with the golden trace.
+- **Context:** "Lab parity rule"; "Trace contract"; "Golden trace and schema policy"; "Code-lab runner for Phase 4".
+- **Scope:** In: `sdc parity` subcommand, comparison rules, readable diff output, tests. Out: changing traces, lab code, CI wiring beyond one job step.
+- **Deliverables:**
+  - `crates/sdc/src/parity/` implementing `cargo run -p sdc -- parity labs/<design>/<language>`.
+  - `crates/sdc/tests/parity/` with matching and mismatching fixtures.
+  - A parity step added to `.github/workflows/labs.yml`.
+  - `docs/labs/parity.md`: fields, ordering rule, how to read a failure.
+- **Implementation notes:**
+  - Compared fields: event kind, actor, transfer reference or idempotency key, state transition, and each posting's account, side, amount and currency.
+  - Order is compared per actor, not globally. Timestamps, generated IDs and log text are ignored.
+  - Money tolerance is zero. Any extra, missing or different posting fails.
+  - Amounts are parsed as minor-unit strings into the `Money` type. A numeric JSON amount is a hard error.
+  - The scenario and golden trace are read from the lab's `lab.toml`. A lab without a simulation scenario is skipped with a stated reason.
+  - Parsing is bounded in size and line count. Errors are typed enums; no `unwrap` outside tests.
+- **Acceptance checks:**
+  - `cargo test -p sdc parity` passes, including one fixture per mismatch class.
+  - `cargo clippy --workspace --all-targets -- -D warnings` passes.
+  - `cargo run -p sdc -- parity labs/_template/java` exits zero against the toy scenario.
+  - A fixture with one posting off by one minor unit exits non-zero and names the posting.
+- **Definition of done:**
+  - [ ] Subcommand, tests and documentation merged.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] Architecture gate consulted if the event-log schema changed.
+  - [ ] Maintainer agent approved the workflow change.
+  - [ ] Parity step is required in the lab matrix.
+- **Escalate if:** a trace event kind has no lab equivalent; propose a mapping under `needs:arch`. Do not loosen the rule locally.
+
+#### P4-17 · Secure coding conventions per language
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Application Security Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 13.5
+- **Depends on:** P4-02
+- **Goal:** Give every lab one secure-coding rule set per language, wired into the template and the review checklist.
+- **Context:** "S5. Security in Phases 2, 3 and 4"; "S6. Security by stack"; "Coding standards per language"; lessons F8, F11 and F12.
+- **Scope:** In: conventions for Java, Kotlin, Rust, Go, TypeScript on Node, and React; linter configuration; review checklist. Out: the secure-coding labs themselves (P4-18, P4-22, P4-23); CI scans (P4-19).
+- **Deliverables:**
+  - `docs/labs/secure-coding.md`, one section per language plus React.
+  - Security linter configuration added to `labs/_template/<language>/`: FindSecBugs, detekt rules, `gosec`, ESLint security rules, Clippy lints.
+  - `docs/labs/review-checklist.md`, used by P4-08, P4-09, P4-26, P4-31 and P4-51.
+- **Implementation notes:**
+  - Cover the seven S5 patterns: boundary validation, parameterised queries, object-level authorisation, vault secrets, vetted crypto, constant-time comparison, safe logging.
+  - Record the pitfalls in S6 per stack, such as coroutine locks across suspension and ignored Go errors.
+  - React rules: no tokens in web storage, no `dangerouslySetInnerHTML`, amounts formatted at the edge only.
+  - Cite ASVS chapters by ID only. Never copy text from paid standards. Write "commonly mapped to", never "compliant".
+  - Labs use synthetic data and local stub secrets only. No real credential ever appears in a lab.
+- **Acceptance checks:**
+  - `make -C labs test LANG=<language> DESIGN=_template` still passes with the new linters, for all languages.
+  - `vale docs/labs && lychee --offline docs/labs` report no error.
+  - A seeded violation per language, in a scratch branch, is caught by the configured linter.
+- **Definition of done:**
+  - [ ] Conventions and checklist merged; templates updated.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] Content-security gate passed by the Security and Compliance Reviewer.
+  - [ ] QA gate passed; two-key approval recorded for lockfile changes.
+  - [ ] `docs/standards.md` links to the new document.
+- **Escalate if:** a required linter has no maintained release for a pinned toolchain; raise a dependency issue and label `needs:arch`.
+
+#### P4-19 · Lab CI security scans and SBOM per lab
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 13.7
+- **Depends on:** P4-03, P0-49
+- **Goal:** Run static analysis, dependency scans and secret scans on every lab, and publish one SBOM per lab.
+- **Context:** "S8. Secure development lifecycle and supply chain"; "S6. Security by stack"; "S9. Agent-specific controls".
+- **Scope:** In: per-language scan jobs, SBOM generation, licence policy for lab dependencies. Out: fixing findings in labs, container scanning (P4-24).
+- **Deliverables:**
+  - `.github/workflows/labs-security.yml`.
+  - `labs/_shared/ci/sbom.sh` and scan configuration files.
+  - CycloneDX SBOM per lab, uploaded as a build artefact.
+  - A section in `docs/labs/ci.md` on scans and triage.
+- **Implementation notes:**
+  - Tools follow S6: OWASP Dependency-Check for the JVM, `cargo-audit` and `cargo-deny` for Rust, `govulncheck` and `gosec` for Go, `pnpm audit` for TypeScript.
+  - Secret scanning covers lab fixtures. Test credentials use an allow-listed, obviously fake format.
+  - Actions are SHA-pinned with a read-only token. Scans need no secret in pull-request CI.
+  - An open advisory or a denied licence fails the job. Findings become issues.
+  - SBOMs are artefacts, never committed.
+- **Acceptance checks:**
+  - `actionlint` passes.
+  - The workflow is green on the templates in all five languages.
+  - A scratch branch with a known-vulnerable dependency fails the scan for that language.
+  - A scratch branch with a fake committed key fails the secret scan.
+- **Definition of done:**
+  - [ ] Workflow merged and required for lab paths.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] Product-security gate passed by the Application Security Engineer.
+  - [ ] Maintainer agent approved the `.github/` change.
+  - [ ] Triage steps documented.
+- **Escalate if:** a scanner needs network access to an unlisted origin or an API key; stop and label `needs:security`.
+
+#### P4-27 · Race lab specification and deterministic harness
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 13.5
+- **Depends on:** P4-02
+- **Goal:** Specify how a concurrent money bug is reproduced deterministically in each language, so race labs never flake.
+- **Context:** "Concurrency patterns compared"; "Phase 2 to 4 impact" (Phase 4 labs); catalogue entries MF-10 and MF-16; lessons B3 and B4.
+- **Scope:** In: specification, per-language harness helpers, conventions for barriers and latches, deadlock test design. Out: the race labs (P4-28, P4-29).
+- **Deliverables:**
+  - `docs/labs/race-lab.md`: scenario, schedules, expected outcomes, harness rules per language.
+  - `labs/_template/<language>/` test helpers for forced interleavings.
+  - `labs/_shared/scenarios/race.toml`: balance 100, two concurrent debits of 80, mapped to the B4 scenario.
+- **Implementation notes:**
+  - Interleavings are forced with barriers or latches at named points. No test relies on sleeps or repetition.
+  - Fix one is a conditional atomic update. Fix two is a row lock or a single writer.
+  - The deadlock test forces opposite lock order (MF-16), bounds the wait, then shows the fixed lock-ordering.
+  - TypeScript on Node has one thread. Its race is across `await` points on two database connections.
+  - Kotlin coroutines never hold a database lock across a suspension point.
+  - Exactly one debit must succeed. The final balance and postings are asserted in minor units.
+- **Acceptance checks:**
+  - Each harness helper has a self-test that passes 100 consecutive runs locally.
+  - `make -C labs test LANG=<language> DESIGN=_template` passes for all five languages.
+  - `vale docs/labs` reports no error.
+- **Definition of done:**
+  - [ ] Specification, helpers and scenario merged.
+  - [ ] Peer review by the Product Engineer or a Lab Engineer approved.
+  - [ ] QA gate passed; the QA and QE Lead confirmed determinism evidence.
+  - [ ] Scenario maps to an existing B4 golden trace, or the gap is recorded.
+- **Escalate if:** a language cannot force the interleaving without a new dependency; file a dependency issue and label `needs:arch`.
+- **Open questions:** B4 ships in M3b. If its golden trace differs from this scenario, the parity mapping needs an architecture decision.
+
+## Sub-phase 4b First labs
+
+Purpose: ship idempotency, ledger, outbox and saga labs in all five languages, plus the race labs, and review them.
+
+### E4.2 First labs
+
+Goal: four designs, five languages, each with a failing bug test, a fix and named patterns. Accountable: Principal Software Engineer. Label: `epic:E4.2`.
+
+#### P4-05 · Java labs: idempotency, ledger, outbox, saga
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Java)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 13.8
+- **Depends on:** P4-03
+- **Goal:** Deliver the four first labs in Java. Java is the first language, so these labs set the pattern for the other four.
+- **Context:** "Phase 4: best-practice sample code"; "Code-lab runner for Phase 4"; "Lab parity rule"; `docs/labs/reference-domain.md`; `docs/labs/conventions.md`; lessons B1, B2, D1, D3, G1.
+- **Scope:** In: `labs/{idempotency,ledger,outbox,saga}/java/`. Out: annotations prose (P4-13), step-link maps beyond a stub (P4-11), secure-coding labs (P4-18). One sub-issue per design.
+- **Deliverables:**
+  - Four projects copied from `labs/_template/java/`, each with naive and fixed code.
+  - A failing-first bug test per lab, an event-log export, and `PATTERNS.md`.
+  - `lab.toml` per lab naming its scenario and golden trace.
+  - Statement export and reconciliation test in every lab that moves money.
+- **Implementation notes:**
+  - Money is `long` minor units, or `BigDecimal` built from strings and compared with `compareTo`.
+  - Transaction boundaries are explicit. No field injection.
+  - Patterns come from the plan's list: Repository, Unit of Work, State, Outbox, Process Manager. Name one only where it removes a risk.
+  - The idempotency lab stores key, request hash and response in the same transaction as the posting.
+  - The outbox lab writes the event in the business transaction. The relay publishes at least once; consumers deduplicate.
+  - A money path never swallows an error and never retries without an idempotency key.
+- **Acceptance checks:**
+  - `make -C labs test LANG=java DESIGN=<design>` passes for all four designs.
+  - `make -C labs test LANG=java DESIGN=<design> BUG=1` fails on the bug test only.
+  - `cargo run -p sdc -- parity labs/<design>/java` passes for all four.
+  - Spotless, Error Prone and SpotBugs with FindSecBugs report no finding.
+- **Definition of done:**
+  - [ ] Four labs merged and green in the CI matrix.
+  - [ ] Peer review by the Principal Software Engineer or Platform Engineer approved.
+  - [ ] QA gate and product-security gate passed; lockfile changes approved by the Maintainer agent.
+  - [ ] Parity passes and each money lab reconciles its statement.
+  - [ ] Each lab is queued for P4-08 and P4-09.
+- **Escalate if:** parity fails because the lab and trace disagree on behaviour, not format; label `needs:arch`. Never edit a golden trace to match.
+
+#### P4-14 · Kotlin labs: idempotency, ledger, outbox, saga
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Kotlin)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 13.8
+- **Depends on:** P4-03
+- **Goal:** Deliver the same four labs in idiomatic Kotlin on the JVM, matching the Java labs in behaviour.
+- **Context:** As P4-05; "Coding standards per language" (Kotlin row); "S6. Security by stack" (Kotlin row).
+- **Scope:** In: `labs/{idempotency,ledger,outbox,saga}/kotlin/`. Out: translating Java line by line; secure-coding labs (P4-22). One sub-issue per design.
+- **Deliverables:**
+  - Four Kotlin projects with naive and fixed code, bug tests and event-log export.
+  - `lab.toml` and `PATTERNS.md` per lab.
+  - Statement export and reconciliation test per money lab.
+- **Implementation notes:**
+  - Same money rules as Java. No `!!`. Null handling on money fields is explicit.
+  - Coroutines never hold a database lock or transaction across a suspension point.
+  - Use sealed types for the transfer and saga states, so `when` is exhaustive.
+  - Kotlin 2.x on JDK 25, the same JDK as the Java labs.
+  - Behaviour and event log must match the Java lab for the same scenario.
+- **Acceptance checks:**
+  - `make -C labs test LANG=kotlin DESIGN=<design>` passes for all four designs.
+  - The `BUG=1` run fails on the bug test only.
+  - `cargo run -p sdc -- parity labs/<design>/kotlin` passes for all four.
+  - ktlint and detekt report no finding.
+- **Definition of done:**
+  - [ ] Four labs merged and green in the CI matrix.
+  - [ ] Peer review by the Principal Software Engineer or Platform Engineer approved.
+  - [ ] QA gate and product-security gate passed; two-key approval for lockfiles.
+  - [ ] Parity passes; money labs reconcile.
+  - [ ] Each lab is queued for P4-08 and P4-09.
+- **Escalate if:** an idiomatic coroutine design cannot meet the lock rule; propose two options under `needs:arch`.
+- **Open questions:** The dependency is P4-03 only. Starting after the matching Java lab is recommended, not required.
+
+#### P4-55 · Rust labs: idempotency, ledger, outbox, saga, with WASM builds
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Rust)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 13.8
+- **Depends on:** P4-03
+- **Goal:** Deliver the four labs in Rust, and build each as WASM so the in-browser runner can execute them.
+- **Context:** As P4-05; "Code-lab runner for Phase 4"; "S6. Security by stack" (Rust row); "S7. Threat model of the product" (lab runner row).
+- **Scope:** In: `labs/{idempotency,ledger,outbox,saga}/rust/`, native and `wasm32-unknown-unknown` builds. Out: the runner (P4-12); changes to `crates/`. One sub-issue per design.
+- **Deliverables:**
+  - Four Rust projects outside the root Cargo workspace, each with its own `Cargo.lock`.
+  - A storage trait with two back ends: PostgreSQL for CI, in-memory for WASM.
+  - Prebuilt WASM artefacts produced at build time, not committed.
+  - `lab.toml`, `PATTERNS.md`, event-log export and reconciliation test per lab.
+- **Implementation notes:**
+  - `#![forbid(unsafe_code)]`. Checked arithmetic on amounts. No `unwrap` or `expect` outside tests.
+  - Money is integer minor units in a newtype with a currency code.
+  - The WASM build has no network or clock imports. The in-memory store uses ordered maps for deterministic output.
+  - The WASM entry point runs the scripted scenario and returns the event log and test results as bytes.
+  - Typed error enums on every money path. A panic is a bug, never control flow.
+- **Acceptance checks:**
+  - `make -C labs test LANG=rust DESIGN=<design>` passes for all four; the `BUG=1` run fails on the bug test only.
+  - `cargo run -p sdc -- parity labs/<design>/rust` passes for all four.
+  - `cargo fmt -- --check`, `cargo clippy -- -D warnings`, `cargo deny check` and `cargo audit` pass in each lab.
+  - Each lab builds for `wasm32-unknown-unknown`; the in-memory run gives the same event log as the PostgreSQL run.
+- **Definition of done:**
+  - [ ] Four labs merged; native and WASM builds green in CI.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] QA gate and product-security gate passed; two-key approval for lockfiles.
+  - [ ] Parity passes; money labs reconcile.
+  - [ ] WASM artefact sizes recorded for P4-12.
+- **Escalate if:** a database driver cannot be excluded cleanly from the WASM build; label `needs:arch` with two options.
+- **Open questions:** The plan sets no size budget for lab WASM. This spec records sizes and leaves the limit to P4-12.
+
+#### P4-06 · Go labs: idempotency, ledger, outbox, saga
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Go)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 13.8
+- **Depends on:** P4-03
+- **Goal:** Deliver the same four labs in idiomatic Go, matching the reference behaviour.
+- **Context:** As P4-05; "Coding standards per language" (Go row); "S6. Security by stack" (Go row).
+- **Scope:** In: `labs/{idempotency,ledger,outbox,saga}/go/`. Out: secure-coding labs (P4-18). One sub-issue per design.
+- **Deliverables:**
+  - Four Go modules with naive and fixed code, bug tests and event-log export.
+  - `lab.toml` and `PATTERNS.md` per lab.
+  - Statement export and reconciliation test per money lab.
+- **Implementation notes:**
+  - Every error is handled. A money path never discards an error.
+  - Every database and broker call takes a `context` with a deadline.
+  - Money is `int64` minor units in a named type with a currency code. No floats.
+  - Tests run with `-race`. Transactions use explicit begin, commit and rollback with deferred rollback.
+  - `go.mod` carries the pinned toolchain line. Keep dependencies minimal; prefer the standard library.
+- **Acceptance checks:**
+  - `make -C labs test LANG=go DESIGN=<design>` passes for all four; the `BUG=1` run fails on the bug test only.
+  - `cargo run -p sdc -- parity labs/<design>/go` passes for all four.
+  - `gofmt`, `go vet`, `staticcheck` and `gosec` report no finding.
+- **Definition of done:**
+  - [ ] Four labs merged and green in the CI matrix.
+  - [ ] Peer review by the Principal Software Engineer or Platform Engineer approved.
+  - [ ] QA gate and product-security gate passed; two-key approval for `go.sum` changes.
+  - [ ] Parity passes; money labs reconcile.
+  - [ ] Each lab is queued for P4-08 and P4-09.
+- **Escalate if:** the race detector reports a race in the fixed code that three attempts do not remove; label `needs:arch`.
+
+#### P4-07 · TypeScript labs: idempotency, ledger, outbox, saga, with Web Worker mode
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 13.8
+- **Depends on:** P4-03
+- **Goal:** Deliver the four labs in TypeScript on Node, with an in-memory mode that runs unchanged in a Web Worker.
+- **Context:** As P4-05; "Code-lab runner for Phase 4"; "Coding standards per language" (TypeScript rows); "S6. Security by stack" (TypeScript row).
+- **Scope:** In: `labs/{idempotency,ledger,outbox,saga}/typescript/`, Node mode and in-memory mode. Out: the runner (P4-12); React labs (P4-56).
+- **Deliverables:**
+  - Four TypeScript projects with naive and fixed code, bug tests and event-log export.
+  - A store interface with PostgreSQL and in-memory implementations.
+  - A precompiled, self-contained worker bundle per lab, built at build time.
+  - `lab.toml`, `PATTERNS.md` and reconciliation test per lab.
+- **Implementation notes:**
+  - `strict` on. No `any`. No `eval`. Money is a minor-unit string or `bigint`, never `number`.
+  - The in-memory bundle uses no Node API, no network and no dynamic import.
+  - Schema validation rejects JSON numbers for amounts at the API boundary (MF-46).
+  - Install scripts are disabled. Installs are frozen from the lab lockfile.
+  - The in-memory run and the PostgreSQL run must produce the same event log.
+- **Acceptance checks:**
+  - `make -C labs test LANG=typescript DESIGN=<design>` passes for all four; the `BUG=1` run fails on the bug test only.
+  - `cargo run -p sdc -- parity labs/<design>/typescript` passes for all four.
+  - Prettier and ESLint with security rules pass; `pnpm audit --prod` is clean.
+  - A test loads each bundle in a worker-like context with no network and gets the expected event log.
+- **Definition of done:**
+  - [ ] Four labs merged and green in the CI matrix.
+  - [ ] Peer review by the Principal Software Engineer or Platform Engineer approved.
+  - [ ] QA gate and product-security gate passed; two-key approval for lockfiles.
+  - [ ] Parity passes; money labs reconcile.
+  - [ ] Bundle sizes recorded for P4-12.
+- **Escalate if:** a dependency needs an install script or a Node-only API in the worker bundle; label `needs:security` or `needs:arch`.
+
+#### P4-08 · Expert review of all first labs
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 14.6
+- **Depends on:** P4-05, P4-06, P4-07, P4-14, P4-55
+- **Goal:** Confirm that all twenty first labs are correct under concurrency and idiomatic in their language, before anything is built on them.
+- **Context:** "Phase 4: best-practice sample code"; "Definition of done per phase" (Phase 4); "Concurrency patterns compared"; `docs/labs/review-checklist.md`; lessons B1, B2, D1, D3.
+- **Scope:** In: review of four designs in five languages, findings, re-review of fixes, signed record. Out: authoring fixes; security review (P4-09).
+- **Deliverables:**
+  - `docs/labs/reviews/first-labs-expert-review.md`: one row per lab, verdict, findings, issue links.
+  - One issue per finding, labelled with the lab and language.
+  - A sign-off comment on this issue.
+- **Implementation notes:**
+  - Check each bug test truly reproduces the money bug, and fails for the stated reason only.
+  - Check isolation level, lock scope, retry safety and idempotency under concurrent duplicates and crash points.
+  - Check the outbox relay and saga compensation under redelivery and partial failure.
+  - Check idiom: a Kotlin lab must not read as translated Java; Go errors and contexts follow the standard.
+  - Check that each named pattern removes a real risk, and that money never touches a float.
+  - Cross-language behaviour must match. A difference is a finding unless the conventions allow it.
+- **Acceptance checks:**
+  - `make -C labs test LANG=<language> DESIGN=<design>` passes for all twenty labs on `main`.
+  - `cargo run -p sdc -- parity labs/<design>/<language>` passes for all twenty.
+  - Manual: every checklist item is answered for every lab; no open critical or high finding.
+- **Definition of done:**
+  - [ ] Review record merged; every lab has a verdict.
+  - [ ] All critical and high findings fixed and re-reviewed.
+  - [ ] Peer review of the record by the Solution Architect approved.
+  - [ ] QA and QE Lead confirmed the record against CI results.
+  - [ ] Sign-off recorded in the issue.
+- **Escalate if:** a finding shows the reference domain or a model is wrong; label `needs:arch` and pause dependent lab tasks.
+- **Open questions:** The Principal Software Engineer shares a bot account with lab peer reviewers. This review is a separate signed record, not a pull-request approval.
+
+#### P4-09 · Security review of first labs
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Security and Compliance Reviewer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 14.4
+- **Depends on:** P4-05, P4-06, P4-07, P4-14, P4-55, P4-17
+- **Goal:** Confirm the first labs handle input, secrets, licences and supply chain safely, so they can be shown as best practice.
+- **Context:** "S5. Security in Phases 2, 3 and 4"; "S6. Security by stack"; "S8. Secure development lifecycle and supply chain"; `docs/labs/secure-coding.md`.
+- **Scope:** In: review of twenty labs against the conventions, licence check of all lab dependencies, findings and sign-off. Out: writing fixes; runner sandbox (P4-20).
+- **Deliverables:**
+  - `docs/labs/reviews/first-labs-security-review.md`: per-lab verdict, findings, licence table.
+  - One issue per finding, labelled `needs:security` where urgent.
+  - Sign-off comment on this issue.
+- **Implementation notes:**
+  - Check boundary validation of amounts, parameterised queries, and safe logging in every lab.
+  - Check no secret, token or realistic card number exists in code, fixtures, logs or recorded test output.
+  - Check each dependency has a dependency issue, an allowed licence and a healthy maintenance record.
+  - Check lockfiles are frozen and image references use digests.
+  - Use "commonly mapped to" for any control reference. Never state compliance.
+- **Acceptance checks:**
+  - The lab security workflow from P4-19 is green for all twenty labs, if P4-19 is merged.
+  - `cargo deny check` and `pnpm audit --prod` pass in the Rust and TypeScript labs.
+  - Manual: checklist complete for every lab; no open critical or high finding.
+- **Definition of done:**
+  - [ ] Review record merged with a licence table.
+  - [ ] All critical and high findings fixed and verified.
+  - [ ] Peer review by the Application Security Engineer approved.
+  - [ ] Content-security gate sign-off recorded in the issue.
+- **Escalate if:** a leaked secret or a suspected injection is found; stop, label `needs:security`, and do not quote the secret.
+- **Open questions:** P4-19 is not a listed dependency. If it is not merged, the reviewer runs the scanners locally and records the output.
+
+### E4.3 Race labs
+
+Goal: reproduce the double debit and the deadlock deterministically in all five languages, with two fixes. Accountable: Principal Software Engineer. Label: `epic:E4.3`.
+
+#### P4-28 · Race labs in Java, Kotlin and Go
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Java, Kotlin, Go)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 13.9
+- **Depends on:** P4-27, P4-03
+- **Goal:** Ship race labs in three languages: a failing concurrent test, two fixes and a deadlock test with the lock-ordering fix.
+- **Context:** `docs/labs/race-lab.md`; "Concurrency patterns compared"; "Phase 2 to 4 impact" (Phase 4 labs); MF-10, MF-16; lessons B3, B4.
+- **Scope:** In: `labs/race/{java,kotlin,go}/`. Out: other concurrency patterns in the table; harness changes. One sub-issue per language.
+- **Deliverables:**
+  - Three projects with naive code, fix one and fix two.
+  - Tests: double debit reproduced, each fix proven, deadlock reproduced, lock ordering proven.
+  - `lab.toml`, `PATTERNS.md` and event-log export per lab.
+- **Implementation notes:**
+  - Scenario: balance 100, two concurrent debits of 80. Exactly one succeeds.
+  - Use the P4-27 barriers and latches. No sleeps. No "run it many times" tests.
+  - Fix one is `UPDATE ... WHERE balance >= x` with a rows-affected check. Fix two is a row lock or single writer.
+  - The deadlock test locks accounts in opposite order, with a bounded wait. The fix locks in a fixed account order.
+  - Kotlin holds no lock across a suspension point. Go tests run with `-race` and context deadlines.
+  - Assertions compare balances and postings in minor units.
+- **Acceptance checks:**
+  - `make -C labs test LANG=<language> DESIGN=race` passes for Java, Kotlin and Go.
+  - The `BUG=1` run fails on the double-debit and deadlock tests only.
+  - Each test suite passes 50 consecutive CI-equivalent runs locally.
+  - `cargo run -p sdc -- parity labs/race/<language>` passes where a B4 scenario is mapped.
+- **Definition of done:**
+  - [ ] Three labs merged and green in the matrix.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] QA gate and product-security gate passed; two-key approval for lockfiles.
+  - [ ] Determinism evidence pasted in the pull request.
+  - [ ] Labs queued for P4-31.
+- **Escalate if:** a test flakes even once in 50 runs after three fixes; label `needs:arch` and attach the schedule.
+
+#### P4-29 · Race labs in Rust and TypeScript
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Rust, TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.0
+- **Depends on:** P4-27, P4-03
+- **Goal:** Ship the same race lab content in Rust and TypeScript.
+- **Context:** As P4-28.
+- **Scope:** In: `labs/race/{rust,typescript}/`. Out: in-browser execution of race labs; harness changes. One sub-issue per language.
+- **Deliverables:**
+  - Two projects with naive code, fix one and fix two.
+  - Double-debit, fix, deadlock and lock-ordering tests.
+  - `lab.toml`, `PATTERNS.md` and event-log export per lab.
+- **Implementation notes:**
+  - Same scenario and fixes as P4-28. Behaviour and event log must match the other languages.
+  - Rust: the race is in the database, not in memory. Two connections are driven to the forced interleaving.
+  - TypeScript: one thread; the race crosses `await` points on two connections, sequenced by the harness.
+  - Rust uses checked arithmetic and typed errors. TypeScript keeps amounts as strings or `bigint`.
+  - No sleeps and no timing assumptions in any test.
+- **Acceptance checks:**
+  - `make -C labs test LANG=<language> DESIGN=race` passes for Rust and TypeScript.
+  - The `BUG=1` run fails on the double-debit and deadlock tests only.
+  - Each suite passes 50 consecutive runs locally.
+  - `cargo run -p sdc -- parity labs/race/<language>` passes where a B4 scenario is mapped.
+- **Definition of done:**
+  - [ ] Two labs merged and green in the matrix.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] QA gate and product-security gate passed; two-key approval for lockfiles.
+  - [ ] Determinism evidence pasted in the pull request.
+  - [ ] Labs queued for P4-31.
+- **Escalate if:** the Rust or Node driver cannot hold two transactions open as the harness needs; label `needs:arch`.
+
+## Sub-phase 4c Code viewer
+
+Purpose: show lab code in the app, linked step by step to the animation, and run it safely in the browser where cheap.
+
+### E4.4 In-app code viewer and runner
+
+Goal: an accessible code viewer, step linking, a sandboxed runner and the annotations that explain each lab. Accountable: Senior Front-End Developer. Label: `epic:E4.4`.
+
+#### P4-10 · Code viewer with build-time highlighting
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 2.6
+- **Depends on:** P0-30
+- **Goal:** Show lab source in the site with highlighting, annotations and language tabs, readable by keyboard and screen reader.
+- **Context:** "Code-lab runner for Phase 4"; "S8" (meta CSP rules); "Reduced motion, keyboard and screen readers"; "Performance budget".
+- **Scope:** In: viewer component, build-time highlighting, annotation rendering, language tabs, line focus, recorded test output panel. Out: step linking (P4-11), runner (P4-12), annotation text (P4-13).
+- **Deliverables:**
+  - `packages/site/src/components/code-viewer/`.
+  - A build step that reads `labs/<design>/<language>/` and emits highlighted static HTML.
+  - A lab route template, with a link to open the lab in a cloud dev environment.
+  - Playwright and axe tests under `packages/site/tests/`.
+- **Implementation notes:**
+  - Highlighting runs at build time. Output uses classes and CSS variables; no inline style and no `style=` attribute.
+  - The page ships zero JavaScript for static viewing. Tabs and line focus hydrate only on interaction.
+  - Tabs follow the ARIA tabs pattern. Each code line is addressable; focused ranges are announced.
+  - Colour never carries meaning alone. Both themes meet contrast.
+  - Lab code is rendered as text. Nothing from a lab file is injected as markup.
+  - The highlighter is a build-only dependency and needs a dependency issue.
+- **Acceptance checks:**
+  - `pnpm -r typecheck && pnpm -r lint` pass.
+  - `pnpm --filter site build && pnpm csp:check` pass.
+  - `pnpm e2e` passes, including axe checks in both themes.
+  - `pnpm budget:size` shows no growth on lesson pages.
+- **Definition of done:**
+  - [ ] Viewer and lab route merged.
+  - [ ] Peer review by the Platform Engineer or Principal Software Engineer approved.
+  - [ ] QA gate and accessibility gate passed.
+  - [ ] Product-security gate passed for the new dependency.
+  - [ ] Design gate passed for the viewer's tokens and layout.
+- **Escalate if:** the highlighter cannot emit class-based output without inline styles; label `needs:arch`.
+
+#### P4-11 · Step linking between player and code
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.1
+- **Depends on:** P4-10, P4-05
+- **Goal:** As the animation steps, the viewer highlights the code lines that implement that step, in the selected language.
+- **Context:** "Code-lab runner for Phase 4" (step linking); "Trace contract" (markers); "Embed contract"; `docs/labs/conventions.md`.
+- **Scope:** In: `lab.toml` schema for marker-to-lines maps, `sdc` validation, viewer highlight sync, maps for the Java first labs. Out: maps for other languages (their lab tasks or P4-13 follow-ups).
+- **Deliverables:**
+  - `lab.toml` types in `crates/lesson-schema/`, with JSON Schema emit.
+  - Validation in `crates/sdc/`: marker exists, file exists, line range is in bounds.
+  - Sync code in `packages/site/src/components/code-viewer/`.
+  - Completed `lab.toml` maps for `labs/{idempotency,ledger,outbox,saga}/java/`.
+- **Implementation notes:**
+  - The viewer listens to the player's public step event. It adds no new player API unless the architecture gate approves.
+  - A marker may map to several ranges. A step with no map clears the highlight.
+  - The highlight is announced politely to screen readers, and never steals focus.
+  - Reduced motion: no scroll animation; the range is scrolled into view instantly.
+  - `sdc check` fails when a mapped range drifts out of bounds after a code change.
+  - No timers run while the player is paused.
+- **Acceptance checks:**
+  - `cargo test -p lesson-schema && cargo test -p sdc` pass.
+  - `cargo run -p sdc -- check` passes; a fixture with a missing marker fails.
+  - `pnpm -r test && pnpm e2e` pass, with a test that steps the player and asserts the highlighted lines.
+  - `pnpm budget:perf` passes on a lesson page with the viewer open.
+- **Definition of done:**
+  - [ ] Schema, validation and sync merged.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] Architecture gate passed for the schema addition.
+  - [ ] QA gate and accessibility gate passed.
+  - [ ] Authoring guide explains how to write a map.
+- **Escalate if:** linking needs a change to the public player API; label `needs:arch` before coding it.
+- **Open questions:** Line ranges break when code moves. Region markers in comments may be more robust; raise with the Solution Architect.
+
+#### P4-12 · In-browser runner for TypeScript and Rust WASM labs
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 14.4
+- **Depends on:** P4-07, P4-10, P4-55
+- **Goal:** Let a learner run a TypeScript or Rust lab in the browser, isolated from the page, the network and the service worker.
+- **Context:** "Code-lab runner for Phase 4"; "S7. Threat model of the product" (lab runner row); "S8" (meta CSP); "Performance budget".
+- **Scope:** In: sandboxed iframe, worker host, message protocol, result panel, limits. Out: editable code, Java, Kotlin and Go execution, hardening tests (P4-20).
+- **Deliverables:**
+  - `packages/site/src/lab-runner/`: host component, iframe document, worker bootstrap.
+  - Build step that packages the precompiled bundles from P4-07 and P4-55.
+  - Unit and Playwright tests.
+  - A threat-model update note for P0-79.
+- **Implementation notes:**
+  - The iframe uses `sandbox="allow-scripts"`, so its origin is opaque. It cannot reach storage or the service worker.
+  - The iframe's CSP sets `connect-src 'none'` and `worker-src blob:`. WASM labs add `'wasm-unsafe-eval'` there only.
+  - The parent fetches the hashed bundle, checks it against the build manifest, and passes bytes by `postMessage`.
+  - The iframe starts the worker from a blob URL. No `eval`. Code is read-only in release 1.
+  - Messages are a small versioned schema. The parent validates every message and renders results as text only.
+  - The host kills the worker at a time limit and caps output size. Runner assets load only on user action.
+- **Acceptance checks:**
+  - `pnpm -r typecheck && pnpm -r lint && pnpm -r test` pass.
+  - `pnpm --filter site build && pnpm csp:check` pass.
+  - `pnpm e2e` passes: each first lab runs in the browser and shows the recorded-equivalent result.
+  - `pnpm budget:size && pnpm budget:perf` pass; lesson pages do not grow.
+- **Definition of done:**
+  - [ ] Runner merged behind the lab route.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] QA, accessibility and product-security gates passed.
+  - [ ] Maintainer agent approved the runner and CSP changes.
+  - [ ] Threat model note filed for the milestone review.
+- **Escalate if:** the meta CSP cannot express the sandbox rules on GitHub Pages; stop and label `needs:security` with options.
+- **Open questions:** The task text says "sandboxed in a worker". The plan's runner section requires an opaque-origin iframe that hosts the worker; this spec follows that.
+
+#### P4-13 · Annotations and pattern explanations for the first labs
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Technical Writer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 14.9
+- **Depends on:** P4-08
+- **Goal:** Explain each first lab in plain words: what the bug is, where the fix is, and why each pattern is there.
+- **Context:** "Phase 4: best-practice sample code"; "Lesson anatomy"; "Coding standards per language" (TOML and Markdown row); `docs/labs/conventions.md`.
+- **Scope:** In: annotations and `PATTERNS.md` text for four designs in five languages. Out: code changes beyond comments; new patterns.
+- **Deliverables:**
+  - Annotation files beside each lab, in the format the P4-10 viewer reads.
+  - Final `PATTERNS.md` for each of the twenty labs.
+  - Remaining `lab.toml` step-link maps for Kotlin, Rust, Go and TypeScript.
+- **Implementation notes:**
+  - Sentences under 25 words. Plain English. One idea per annotation.
+  - Each annotation names the failure ID it prevents and links to the lesson that teaches it.
+  - Each pattern note states the risk it removes. No pattern is praised in general terms.
+  - Money examples use minor-unit strings plus a currency code, as in lessons.
+  - No raw HTML. No compliance claim; "commonly mapped to" only.
+  - Shared wording across languages stays identical, so the tabs compare cleanly.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` passes, including all `lab.toml` maps.
+  - `vale . && lychee --offline .` report no error-level finding.
+  - `pnpm --filter site build` passes and every annotation renders.
+  - Manual: every first lab has at least one annotation per bug, fix and pattern.
+- **Definition of done:**
+  - [ ] Annotations, pattern notes and maps merged.
+  - [ ] Peer review by the Product and Team Lead or Motion and Visual Designer approved.
+  - [ ] Principal Software Engineer confirmed technical accuracy.
+  - [ ] SME gate passed; content status set to `sme-reviewed` or badged.
+  - [ ] QA gate passed.
+- **Escalate if:** an annotation needs a banking claim not in a lesson; label `needs:sme` and mark it "unreviewed".
+
+#### P4-20 · Runner sandbox hardening and escape tests
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Application Security Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 14.8
+- **Depends on:** P4-12
+- **Goal:** Prove with tests that lab code cannot reach the network, the page, storage or the service worker, and cannot exhaust the browser.
+- **Context:** "S7. Threat model of the product"; "S8"; "Quality strategy" (Security row); milestone M5 exit gate.
+- **Scope:** In: hostile test bundles, escape tests, resource-limit tests, hardening fixes, threat-model update. Out: new runner features.
+- **Deliverables:**
+  - `packages/site/tests/runner-sandbox/`: Playwright escape and limit tests.
+  - Hostile fixture bundles under the test directory, never shipped.
+  - Hardening changes in `packages/site/src/lab-runner/`.
+  - Updated runner section in the threat model under `docs/`.
+- **Implementation notes:**
+  - Tests attempt `fetch`, WebSocket, image beacons, navigation, `window.parent` access, storage, cookies and service-worker registration. All must fail.
+  - Tests send forged and oversized messages. The parent must reject them.
+  - Tests run an infinite loop and a memory bomb. The host must terminate within the limit and stay responsive.
+  - Bundles are verified against the build manifest before use. A tampered bundle is refused.
+  - Document known gaps honestly, such as limits of a meta-tag CSP.
+- **Acceptance checks:**
+  - `pnpm e2e` passes with the sandbox suite in all supported browsers.
+  - `pnpm --filter site build && pnpm csp:check` pass.
+  - Removing one sandbox control in a scratch branch turns at least one test red.
+- **Definition of done:**
+  - [ ] Escape and limit tests merged and required in CI.
+  - [ ] Peer review by the Senior Front-End Developer approved.
+  - [ ] Maintainer agent approved runner and CSP changes.
+  - [ ] Threat model updated; QA gate passed.
+  - [ ] Sign-off recorded for the M5 exit gate.
+- **Escalate if:** any escape succeeds and cannot be closed in the session; stop, label `needs:security`, and tell the Maintainer agent.
+
+## Sub-phase 4d Expansion
+
+Purpose: extend the labs to transfers, decimals, products, front ends, secure coding, infrastructure, fitness functions, modernisation and the benchmark.
+
+### E4.5 Design, money and front-end labs
+
+Goal: labs for the money failures that hurt most: unknown outcomes, rounding, schedulers, loans and client-side mistakes. Accountable: Principal Software Engineer. Label: `epic:E4.5`.
+
+#### P4-30 · Wallet-to-bank transfer lab
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.9
+- **Depends on:** P4-01, P4-08
+- **Goal:** Show a cash-out that survives a rail that drops responses: no refund-plus-payout, and no transfer stuck in `UNKNOWN`.
+- **Context:** "Wallet to bank (cash-out)"; "Phase 2 to 4 impact" (Phase 4 labs); MF-19, MF-25, MF-18; lessons I3, I9, B5, D1, G1.
+- **Scope:** In: `labs/transfer/<language>/` for five languages, Java first. Out: a real rail integration; other transfer flows. One sub-issue per language.
+- **Deliverables:**
+  - A stub rail that drops responses deterministically from a seed.
+  - Hold, outbox, status-inquiry worker and reconciliation job in each lab.
+  - Bug tests for MF-19 and MF-25; statement export and reconciliation test.
+  - `lab.toml`, `PATTERNS.md` and event-log export per lab.
+- **Implementation notes:**
+  - Never reverse on timeout. Reverse only on a definite reject from the rail or the inquiry.
+  - Every state has a deadline. The inquiry worker resolves `UNKNOWN` within a stated, tested window.
+  - The hold is placed by conditional update. Postings are appended; the hold is captured or released exactly once.
+  - The rail call carries an idempotency key. Retries reuse it.
+  - The stub rail's seed and drop plan match the I3 simulation scenario, so parity applies.
+  - Java lands first. Other languages copy its behaviour and event log, not its structure.
+- **Acceptance checks:**
+  - `make -C labs test LANG=<language> DESIGN=transfer` passes for all five languages.
+  - The `BUG=1` run fails on the MF-19 and MF-25 tests only.
+  - `cargo run -p sdc -- parity labs/transfer/<language>` passes for all five.
+  - The reconciliation test reports zero breaks under the fix and a classified break under the bug.
+- **Definition of done:**
+  - [ ] Five labs merged and green in the matrix.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] QA gate and product-security gate passed; two-key approval for lockfiles.
+  - [ ] Parity passes; every lab exports and reconciles a statement.
+  - [ ] Labs queued for P4-31.
+- **Escalate if:** the I3 trace and the reference domain disagree on states; label `needs:arch`. Rail-rule doubts go to `needs:sme`.
+
+#### P4-32 · Decimal lab in five languages
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 13.8
+- **Depends on:** P4-02, P4-03, P4-17, P1-74
+- **Goal:** Reproduce the silent decimal bugs in code and fix them with one money type and one rounding policy per language.
+- **Context:** "Decimal and rounding problems in ledgers"; MF-46, MF-48, MF-33, MF-47; lesson B7; "Coding standards per language".
+- **Scope:** In: `labs/decimal/<language>/` for five languages; MF-47 in Java and Kotlin only. Out: FX, accrual and fee-to-zero entries; UI rounding (P4-56). One sub-issue per language.
+- **Deliverables:**
+  - Failing tests for MF-46 (float at a boundary), MF-48 (rounding mode mismatch) and MF-33 (remainder allocation).
+  - MF-47 tests in Java and Kotlin: constructor from a double, `equals` versus `compareTo`.
+  - A small money module per lab with largest-remainder allocation.
+  - `lab.toml`, `PATTERNS.md`, event-log export.
+- **Implementation notes:**
+  - Go, Rust and TypeScript have no standard decimal type. Use integer minor units, or the chosen library through a dependency issue.
+  - The MF-46 test parses a JSON number such as 19.99 and shows the lost minor unit. The fix rejects JSON numbers.
+  - Each calculation names its rounding mode and rounding point. One documented policy per lab.
+  - Property tests assert "sum of parts equals the whole" and "charge plus refund equals zero".
+  - Cover exponent classes 0, 2 and 3 with an ISO 4217 exponent table, not a two-decimal assumption.
+  - The naive code may use floats. It is fenced in one clearly named module, with a lint exception there only.
+- **Acceptance checks:**
+  - `make -C labs test LANG=<language> DESIGN=decimal` passes for all five languages.
+  - The `BUG=1` run fails on the named MF tests only.
+  - `cargo run -p sdc -- parity labs/decimal/<language>` passes against the B7 scenario.
+  - Property tests run at least 1,000 cases per property.
+- **Definition of done:**
+  - [ ] Five labs merged and green in the matrix.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] QA gate and product-security gate passed; two-key approval for lockfiles.
+  - [ ] Results match the worked numbers in the B7 script.
+  - [ ] Labs queued for P4-31.
+- **Escalate if:** a lab result differs from a number in the B7 script; label `needs:sme`. A decimal library choice goes to `needs:arch`.
+- **Open questions:** The plan says "the chosen decimal library" but names no chooser. This spec assumes one dependency issue per language, decided by the Solution Architect.
+
+#### P4-56 · React front-end labs: submit, optimistic UI, decimal input
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.1
+- **Depends on:** P4-07, P4-17
+- **Goal:** Show three client-side money bugs in React, each with a failing test and a fix.
+- **Context:** "Phase 4: best-practice sample code" (front-end labs); MF-02, MF-30, MF-55; "Coding standards per language" (React row); "S6" (TypeScript row); lessons B1, C2, B7.
+- **Scope:** In: `labs/frontend-submit/react/`, `labs/frontend-optimistic/react/`, `labs/frontend-decimal/react/`. Out: token handling (P4-23); product forms (P4-59); in-browser runner support.
+- **Deliverables:**
+  - Three React projects with naive and fixed components and component tests.
+  - A mock transfer API built from the P4-07 in-memory lab.
+  - `lab.toml` and `PATTERNS.md` per lab.
+- **Implementation notes:**
+  - Idempotent submit: mint the key when the screen opens, lock the button, reuse the key on retry. Two taps yield one transfer.
+  - Optimistic UI: optimistic state is visibly marked. Server state is the truth and replaces it, including on failure.
+  - Decimal input: parse the typed string to minor units once. Format at the edge only. Never parse a display string back.
+  - Amounts are strings or `bigint` in state. No `number` arithmetic on money.
+  - No `dangerouslySetInnerHTML`. No tokens in web storage. Inputs have labels and error text for assistive technology.
+  - The React version is pinned in each lab lockfile.
+- **Acceptance checks:**
+  - `make -C labs test LANG=react DESIGN=<design>` passes for the three designs.
+  - The `BUG=1` run fails on the MF-02, MF-30 and MF-55 tests respectively.
+  - Prettier and ESLint with React and security rules pass; `pnpm audit --prod` is clean.
+  - Component tests include a keyboard-only path and an axe check.
+- **Definition of done:**
+  - [ ] Three labs merged and green in the matrix.
+  - [ ] Peer review by the Principal Software Engineer or Platform Engineer approved.
+  - [ ] QA gate and product-security gate passed; two-key approval for lockfiles.
+  - [ ] Accessibility Reviewer checked the three forms.
+  - [ ] Labs queued for P4-31.
+- **Escalate if:** the lab matrix cannot run a React variant with `LANG=react`; label `needs:arch`.
+- **Open questions:** The parity rule targets service event logs. Front-end labs are assumed exempt; confirm with the QA and QE Lead.
+
+#### P4-57 · Recurring scheduler lab in five languages
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.1
+- **Depends on:** P4-02, P4-03, P4-17, P1-131
+- **Goal:** Reproduce the four recurring-payment failures and fix them with a run ledger, calendar-derived due dates and guarded mandate transitions.
+- **Context:** "N3 Recurring payments"; "Phase 2 and Phase 4 impact" (module N); MF-63, MF-64, MF-65, MF-66; lesson N3.
+- **Scope:** In: `labs/scheduler/<language>/` for five languages. Out: real scheduler products; the set-up form (P4-59). One sub-issue per language.
+- **Deliverables:**
+  - Failing tests for double execution, missed runs, month-end drift and revocation race.
+  - Run ledger, business calendar and mandate store in each lab.
+  - `lab.toml`, `PATTERNS.md`, event-log export, statement and reconciliation test.
+- **Implementation notes:**
+  - The run ledger has a unique key of mandate and due date. A run is claimed by insert; the run key is the idempotency key.
+  - Due runs derive from the calendar and the stored anchor day, never from wake-up times.
+  - Catch-up after an outage is ordered and rate-limited, and raises a "missed run" signal.
+  - Month-end rule is explicit. Tests span several years, including a 29 February anchor.
+  - The mandate is re-checked inside the payment transaction. Transitions are guarded on one row.
+  - Time is injected through a clock interface. No test reads the wall clock.
+- **Acceptance checks:**
+  - `make -C labs test LANG=<language> DESIGN=scheduler` passes for all five languages.
+  - The `BUG=1` run fails on the four named MF tests only.
+  - `cargo run -p sdc -- parity labs/scheduler/<language>` passes against the N3 scenario.
+  - The double-execution test uses the P4-27 harness and passes 50 consecutive runs.
+- **Definition of done:**
+  - [ ] Five labs merged and green in the matrix.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] QA gate and product-security gate passed; two-key approval for lockfiles.
+  - [ ] Parity passes; statement reconciles.
+  - [ ] Labs queued for P4-31.
+- **Escalate if:** the N3 script's business-day rule is ambiguous or flagged "(verify with SME)"; label `needs:sme` and keep the rule configurable.
+
+#### P4-58 · Loan schedule lab in five languages
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.1
+- **Depends on:** P4-02, P4-03, P4-17, P1-131, P4-32
+- **Goal:** Reproduce the four loan-schedule failures and fix them with one allocation function, a typed day-count convention and a balancing final instalment.
+- **Context:** "N4 Loans"; "Phase 2 and Phase 4 impact" (module N); MF-68, MF-69, MF-70, MF-71, MF-50; lessons N4 and B7.
+- **Scope:** In: `labs/loan/<language>/` for five languages. Out: credit decisions, collections, the schedule table UI (P4-59). One sub-issue per language.
+- **Deliverables:**
+  - Failing tests for allocation order, day-count mismatch, final instalment residue and prepayment.
+  - Amortisation, accrual and allocation modules reusing the money module from P4-32.
+  - `lab.toml`, `PATTERNS.md`, event-log export, statement and reconciliation test.
+- **Implementation notes:**
+  - One allocation function serves every channel. The order is stored on the loan.
+  - Day-count convention is a typed field on the loan. One accrual routine reads it.
+  - The final instalment equals the remaining balance. The closure invariant is exactly zero.
+  - Every unscheduled payment re-amortises. The borrower's choice of term or instalment is recorded.
+  - Interest accrues at higher precision and rounds once at posting. Rates and amounts are different types.
+  - Property tests assert that instalments sum to principal plus interest, in minor units.
+- **Acceptance checks:**
+  - `make -C labs test LANG=<language> DESIGN=loan` passes for all five languages.
+  - The `BUG=1` run fails on the four named MF tests only.
+  - `cargo run -p sdc -- parity labs/loan/<language>` passes against the N4 scenario.
+  - All five languages produce identical schedules for the shared test vectors.
+- **Definition of done:**
+  - [ ] Five labs merged and green in the matrix.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] QA gate and product-security gate passed; two-key approval for lockfiles.
+  - [ ] Schedules match the worked example in the N4 script.
+  - [ ] Labs queued for P4-31.
+- **Escalate if:** a schedule differs from the N4 script by even one minor unit; label `needs:sme` with the vector.
+
+#### P4-59 · React front-end labs for products
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.6
+- **Depends on:** P4-56, P4-58
+- **Goal:** Show two product screens done right: a recurring set-up form with a due-date preview, and a repayment table that never computes money.
+- **Context:** "Phase 2 and Phase 4 impact" (module N); MF-65, MF-55, MF-70; lessons N3, N4; "Coding standards per language" (React row).
+- **Scope:** In: `labs/frontend-recurring/react/` and `labs/frontend-loan-schedule/react/`. Out: scheduler and loan logic, which stay server-side.
+- **Deliverables:**
+  - Two React projects with naive and fixed components and component tests.
+  - Mock APIs backed by the TypeScript scheduler and loan labs.
+  - `lab.toml` and `PATTERNS.md` per lab.
+- **Implementation notes:**
+  - The due-date preview comes from the server's business-day rule. The client does not compute dates itself.
+  - The bug test shows a client-side date calculation that drifts at month end.
+  - The schedule table renders server-computed strings. It never sums, rounds or recomputes an amount.
+  - The bug test shows a client-side total that differs from the server total by a minor unit.
+  - Tables use real table markup with headers. Dates and amounts are formatted at the edge with the locale.
+  - No tokens in web storage and no `dangerouslySetInnerHTML`.
+- **Acceptance checks:**
+  - `make -C labs test LANG=react DESIGN=<design>` passes for both designs.
+  - The `BUG=1` run fails on the date-drift and recomputed-total tests only.
+  - An ESLint rule or test forbids arithmetic on amount fields in the fixed components.
+  - Component tests include keyboard and axe checks.
+- **Definition of done:**
+  - [ ] Two labs merged and green in the matrix.
+  - [ ] Peer review by the Principal Software Engineer or Platform Engineer approved.
+  - [ ] QA gate and product-security gate passed; two-key approval for lockfiles.
+  - [ ] Accessibility Reviewer checked the form and the table.
+  - [ ] Labs queued for P4-31.
+- **Escalate if:** the server labs expose no preview or schedule endpoint; raise it on P4-57 or P4-58 and label `needs:arch`.
+
+#### P4-31 · Expert review of race, transfer, decimal, scheduler, loan and front-end labs
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 15.6
+- **Depends on:** P4-28, P4-29, P4-30, P4-32, P4-56, P4-57, P4-58, P4-59
+- **Goal:** Confirm the expansion labs are correct under concurrency and exact on money, before M5 closes.
+- **Context:** "Definition of done per phase" (Phase 4); "Concurrency patterns compared"; "Decimal and rounding problems in ledgers"; `docs/labs/review-checklist.md`; `docs/labs/race-lab.md`.
+- **Scope:** In: review of all labs from the eight dependency tasks, findings, re-review, signed record. Out: authoring fixes; security labs (P4-26).
+- **Deliverables:**
+  - `docs/labs/reviews/expansion-labs-expert-review.md` with one verdict per lab and language.
+  - One issue per finding.
+  - Sign-off comment on this issue.
+- **Implementation notes:**
+  - Race labs: confirm determinism, that both fixes hold, and that the deadlock test proves lock ordering.
+  - Transfer lab: confirm no reversal on timeout, bounded `UNKNOWN`, and exactly-once hold capture.
+  - Decimal and loan labs: recompute sample vectors by hand or with `napkin`; zero tolerance.
+  - Scheduler lab: check claim-by-insert under two nodes and restart, and the revocation race.
+  - Front-end labs: check that no money arithmetic happens in the browser, and that server truth wins.
+  - Check cross-language equality of results and event logs.
+- **Acceptance checks:**
+  - `make -C labs test LANG=<language> DESIGN=<design>` passes on `main` for every reviewed lab.
+  - `cargo run -p sdc -- parity labs/<design>/<language>` passes wherever a scenario is mapped.
+  - Manual: checklist complete; no open critical or high finding.
+- **Definition of done:**
+  - [ ] Review record merged; every lab has a verdict.
+  - [ ] Critical and high findings fixed and re-reviewed.
+  - [ ] Peer review of the record by the Solution Architect approved.
+  - [ ] QA and QE Lead confirmed against CI results.
+  - [ ] Sign-off recorded for the M5 exit gate.
+- **Escalate if:** a lab contradicts a lesson's stated fix; label `needs:arch` and `needs:sme`, and pause that lab's publication.
+
+#### P4-15 · Labs for the remaining R1 designs
+
+- **Status:** Pending
+- **Milestone:** After M5  ·  **Owner:** Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 37.5 agent-hours in total (5 sub-issues of 7.5 h; about 15 h elapsed with three agents in parallel); planned finish day 15.5
+- **Depends on:** P4-08
+- **Goal:** Cover the R1 designs that have no lab yet, in all five languages. This gates no milestone.
+- **Context:** "First release slice and its order"; "Phase 4: best-practice sample code"; `docs/labs/conventions.md`; R1 models in `crates/sim-models/`.
+- **Scope:** In: labs for R1 designs beyond idempotency, ledger, outbox, saga and race, such as timeouts and retries, isolation, breaker, limiter and reconciliation. Out: non-R1 designs. One sub-issue per language.
+- **Deliverables:**
+  - `labs/<design>/<language>/` for each remaining R1 design and each of five languages.
+  - Bug test, fix, `lab.toml`, `PATTERNS.md` and event-log export per lab.
+  - Reconciliation test wherever money moves.
+- **Implementation notes:**
+  - Java lands first for each design. Other languages match its behaviour and event log.
+  - Resilience labs use the Decorator pattern only where it removes a real risk.
+  - Rate limiter and breaker labs inject time through a clock interface. No sleeps.
+  - A design with no lab-shaped bug, such as A1, gets no lab. Record the reason in the sub-issue.
+  - All standing rules apply: minor units, frozen lockfiles, per-language standards.
+- **Acceptance checks:**
+  - `make -C labs test LANG=<language> DESIGN=<design>` passes; the `BUG=1` run fails on the bug test only.
+  - `cargo run -p sdc -- parity labs/<design>/<language>` passes for each lab with a scenario.
+  - Language linters and the lab security workflow are green.
+- **Definition of done:**
+  - [ ] Every remaining R1 design has five labs, or a recorded reason for none.
+  - [ ] Peer review by the Principal Software Engineer approved for each sub-issue.
+  - [ ] QA gate and product-security gate passed; two-key approval for lockfiles.
+  - [ ] Each lab passed an expert review recorded in a follow-up to P4-08.
+- **Escalate if:** it is unclear which R1 designs are in scope; label `needs:lead` with a proposed list.
+- **Open questions:** The plan does not list the "remaining R1 designs". The Fable lead should confirm the list before sub-issues are created.
+
+#### P4-16 · Link labs into the knowledge graph
+
+- **Status:** Pending
+- **Milestone:** After M5  ·  **Owner:** Knowledge Curator  ·  **Model:** Haiku 5.5  ·  **Effort:** low  ·  **Estimate:** 0.9 agent-hours (elapsed about the same); planned finish day 15.5
+- **Depends on:** P4-15, P0-38
+- **Goal:** Make each lab citable evidence on the fit notes it supports, and re-run the graph audit.
+- **Context:** "Tooling" (Obsidian, Graphify); "Knowledge pipeline" in "Components and call graph"; fit-note properties; "Content status".
+- **Scope:** In: `evidence` links from fit notes to labs, lab links on design notes, one Graphify audit run and triage. Out: changing any fit level; new fit notes.
+- **Deliverables:**
+  - Updated frontmatter in `kb/fits/<design>--<technology>.md` and `kb/designs/`.
+  - An audit report from `tools/graph-audit`, with findings filed as `kb:audit` issues.
+- **Implementation notes:**
+  - A lab is evidence only for the language and technology it actually uses.
+  - Never raise or lower a `level`. A lab that contradicts a rating becomes a `kb:audit` issue.
+  - Links use stable note IDs and repo paths. No external URL is added.
+  - Graphify runs in the scheduled session on the maintainer runner, not in pull-request CI.
+  - `reviewed_by` and `reviewed_on` change only when a reviewer actually re-reviews the note.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` passes.
+  - `cargo run -p sdc -- graph --check` passes: no broken link, orphan or fit edge without evidence.
+  - `lychee --offline kb` reports no broken internal link.
+  - Manual: the audit report is attached and every finding has an issue.
+- **Definition of done:**
+  - [ ] Evidence links merged for every lab.
+  - [ ] Peer review by the Product and Team Lead or Motion and Visual Designer approved.
+  - [ ] SME gate passed for the changed fit notes.
+  - [ ] Audit findings triaged; none left unfiled.
+- **Escalate if:** a lab contradicts a "native" or "avoid" rating; label `needs:sme` and do not edit the rating.
+
+### E4.6 Secure-coding and infrastructure labs
+
+Goal: the seven secure-coding patterns per stack, a front-end security lab, and hardened container and Kubernetes examples. Accountable: Application Security Engineer. Label: `epic:E4.6`.
+
+#### P4-18 · Secure-coding labs in Java, Rust, Go and TypeScript
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Java, Rust, Go, TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 30 agent-hours in total (4 sub-issues of 7.5 h; about 15 h elapsed with three agents in parallel); planned finish day 14.6
+- **Depends on:** P4-17, P4-05, P4-06, P4-07, P4-55
+- **Goal:** Show the seven S5 secure-coding patterns on the transfer service, each with a failing test that demonstrates the bug.
+- **Context:** "S5. Security in Phases 2, 3 and 4" (lab pattern table); "S6. Security by stack"; `docs/labs/secure-coding.md`; lessons F8, F9, F12, B2.
+- **Scope:** In: `labs/secure-coding/{java,rust,go,typescript}/`, service side. Out: Kotlin (P4-22); React (P4-23); infrastructure (P4-24, P4-25). One sub-issue per language.
+- **Deliverables:**
+  - Seven bug tests and fixes per language: boundary validation, parameterised queries, object-level authorisation, vault secrets, vetted crypto, constant-time comparison, safe logging.
+  - A local stub secret store. `lab.toml` and `PATTERNS.md` per lab.
+- **Implementation notes:**
+  - Tests show effects and defences only. No test or note reads as an attack how-to (S4 content-safety rules).
+  - Validation rejects negative and over-precise amounts at the boundary.
+  - The authorisation test proves a caller cannot read or debit another customer's account.
+  - Crypto uses the vetted libraries named in S6. Signature checks use a constant-time compare.
+  - The logging test asserts no card number or token appears in captured logs. All data is synthetic.
+  - The timing test asserts the code path, not a wall-clock measurement, so it cannot flake.
+- **Acceptance checks:**
+  - `make -C labs test LANG=<language> DESIGN=secure-coding` passes for the four languages.
+  - The `BUG=1` run fails on the seven bug tests only.
+  - The lab security workflow is green; the secret scan allow-lists only the fake fixture format.
+  - Language linters with security rules report no finding in fixed code.
+- **Definition of done:**
+  - [ ] Four labs merged and green in the matrix.
+  - [ ] Peer review by the Principal Software Engineer or Platform Engineer approved.
+  - [ ] QA gate and product-security gate passed; two-key approval for lockfiles.
+  - [ ] Content-safety check by the Security and Compliance Reviewer passed.
+  - [ ] Labs queued for P4-26 and P4-21.
+- **Escalate if:** a pattern cannot be shown without a new crypto dependency; file a dependency issue and label `needs:security`.
+
+#### P4-22 · Secure-coding labs in Kotlin
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Kotlin)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.9
+- **Depends on:** P4-18, P4-14
+- **Goal:** Deliver the same seven secure-coding patterns in idiomatic Kotlin.
+- **Context:** As P4-18; "S6. Security by stack" (Kotlin row).
+- **Scope:** In: `labs/secure-coding/kotlin/`. Out: other languages; framework tours.
+- **Deliverables:**
+  - Seven bug tests and fixes, matching the P4-18 behaviour.
+  - `lab.toml` and `PATTERNS.md`.
+- **Implementation notes:**
+  - Reuse the Java lab's test vectors and expected outcomes. Do not translate Java line by line.
+  - Add the Kotlin pitfalls from S6: platform types hiding nulls on money fields, default-open serialisers.
+  - No lock or transaction is held across a suspension point.
+  - Use the same JCA providers as the Java lab. No `!!`.
+  - Content-safety rules apply: effects and defences only; synthetic data.
+- **Acceptance checks:**
+  - `make -C labs test LANG=kotlin DESIGN=secure-coding` passes.
+  - The `BUG=1` run fails on the seven bug tests only.
+  - ktlint and detekt report no finding; the lab security workflow is green.
+- **Definition of done:**
+  - [ ] Lab merged and green in the matrix.
+  - [ ] Peer review by the Principal Software Engineer or Platform Engineer approved.
+  - [ ] QA gate and product-security gate passed; two-key approval for lockfiles.
+  - [ ] Lab queued for P4-26.
+- **Escalate if:** the Java lab's vectors are wrong or ambiguous; raise on P4-18 and label `needs:security`.
+
+#### P4-23 · React front-end security lab
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.4
+- **Depends on:** P4-17, P4-07
+- **Goal:** Show safe token handling and safe rendering in a React client, with a back end for front end.
+- **Context:** "S6. Security by stack" (TypeScript, Node and React row); "Phase 4: best-practice sample code" (front-end labs); lessons F11, F12; "Coding standards per language" (React row).
+- **Scope:** In: `labs/frontend-security/react/` with a small Node back end for front end. Out: a real identity provider; full OAuth flows beyond a local stub.
+- **Deliverables:**
+  - Naive and fixed client and back-end code.
+  - Bug tests: token readable from web storage, unsafe HTML rendering, missing CSP, script sink without Trusted Types.
+  - `lab.toml` and `PATTERNS.md`.
+- **Implementation notes:**
+  - The fix keeps tokens server-side. The browser holds an HTTP-only, same-site session cookie only.
+  - The fix serves a strict CSP and enables Trusted Types where supported.
+  - No `dangerouslySetInnerHTML`. User-supplied text renders as text.
+  - The identity provider is a local stub with synthetic users. No secret is in the client bundle; a test checks the bundle.
+  - Server routes validate targets to prevent server-side request forgery.
+  - Tests show defences and effects, not exploit recipes.
+- **Acceptance checks:**
+  - `make -C labs test LANG=react DESIGN=frontend-security` passes.
+  - The `BUG=1` run fails on the four bug tests only.
+  - Prettier and ESLint with React and security rules pass; `pnpm audit --prod` is clean.
+  - A test greps the built client bundle and finds no token or secret.
+- **Definition of done:**
+  - [ ] Lab merged and green in the matrix.
+  - [ ] Peer review by the Principal Software Engineer or Platform Engineer approved.
+  - [ ] QA gate and product-security gate passed; two-key approval for lockfiles.
+  - [ ] Lab queued for P4-26.
+- **Escalate if:** Trusted Types cannot be tested in the pinned test browser; label `needs:security` with a fallback proposal.
+
+#### P4-24 · Container hardening lab
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.1
+- **Depends on:** P4-19
+- **Goal:** Show an insecure and a hardened container build for the transfer service, with policy tests that fail then pass.
+- **Context:** "S6. Security by stack" (Containers row and closing note); "S8"; lesson F9.
+- **Scope:** In: `labs/container-hardening/` with Containerfiles for Docker and rootless Podman, scan, SBOM and signature policy tests. Out: registries, production deployment, Kubernetes (P4-25).
+- **Deliverables:**
+  - `Containerfile.naive` and `Containerfile.hardened` for one reference lab service.
+  - Policy tests: non-root user, read-only root filesystem, dropped capabilities, digest-pinned base, no secrets in layers.
+  - Scan, SBOM and signature-verification steps as CI policy tests.
+  - `lab.toml`, `PATTERNS.md`, and a workflow job.
+- **Implementation notes:**
+  - The "bug" is the insecure Containerfile. The policy test fails on it and passes on the hardened one.
+  - Base images are minimal or distroless and pinned by digest.
+  - Tools follow S6: Trivy or Grype, Syft, cosign. Each needs a dependency issue and a pinned version.
+  - Signature checks use a local test key generated in the job. No real signing key is used.
+  - The same Containerfile must build under Docker and rootless Podman.
+  - Images are never pushed from pull-request CI.
+- **Acceptance checks:**
+  - `make -C labs test LANG=container DESIGN=container-hardening` passes; the `BUG=1` run fails on the policy tests.
+  - `actionlint` and `shellcheck` pass.
+  - The hardened image builds with both Docker and Podman in CI.
+  - The scan step reports no open critical finding on the hardened image.
+- **Definition of done:**
+  - [ ] Lab and workflow job merged.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] Product-security gate passed; Maintainer agent approved `.github/` changes.
+  - [ ] QA gate passed.
+  - [ ] Lab queued for P4-25 and P4-26.
+- **Escalate if:** rootless Podman cannot run on the CI runner; label `needs:arch` with options. Scanner database access to an unlisted origin goes to `needs:security`.
+- **Open questions:** `LANG=container` is this spec's choice for the Makefile argument. P4-02 conventions may name it differently.
+
+#### P4-25 · Kubernetes hardening lab
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.4
+- **Depends on:** P4-24
+- **Goal:** Show insecure and hardened manifests for the transfer service, with admission policy tests that fail then pass in CI.
+- **Context:** "S6. Security by stack" (Kubernetes row and closing note); lessons F8, F9.
+- **Scope:** In: `labs/k8s-hardening/` with manifests, Pod Security settings, NetworkPolicy, RBAC and admission policies with tests. Out: a managed cluster, service mesh, runtime detection.
+- **Deliverables:**
+  - `manifests/naive/` and `manifests/hardened/`.
+  - Admission policies with unit tests, in one policy engine.
+  - `lab.toml`, `PATTERNS.md`, and a workflow job.
+- **Implementation notes:**
+  - Hardened manifests meet the "restricted" Pod Security Standard and use the hardened image digest from P4-24.
+  - NetworkPolicy is default deny, with explicit allows for the service, database and broker.
+  - RBAC grants least privilege. No `cluster-admin` binding for pipelines.
+  - Secrets come by reference from an external store. A policy rejects inline secret values and mutable image tags.
+  - Policy tests run offline with the engine's command-line tool. No cluster is needed for the default run.
+  - Cite benchmarks by name only. Write "commonly mapped to", never "compliant".
+- **Acceptance checks:**
+  - `make -C labs test LANG=k8s DESIGN=k8s-hardening` passes; the `BUG=1` run fails on the policy tests.
+  - Manifests validate against the pinned Kubernetes schema version.
+  - `actionlint` passes.
+  - Each naive manifest violates at least one named policy; each hardened one violates none.
+- **Definition of done:**
+  - [ ] Lab and workflow job merged.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] Product-security gate passed; Maintainer agent approved `.github/` changes.
+  - [ ] QA gate passed.
+  - [ ] Lab queued for P4-26.
+- **Escalate if:** the choice between Kyverno and OPA Gatekeeper is unclear; label `needs:security` with a recommendation.
+- **Open questions:** The plan says "Kyverno or OPA Gatekeeper". This spec assumes one engine, tested offline, with no cluster in CI.
+
+#### P4-26 · Expert security review of stack, container and Kubernetes labs
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Application Security Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 15.3
+- **Depends on:** P4-18, P4-22, P4-23, P4-25
+- **Goal:** Confirm the secure-coding and infrastructure labs teach correct, current practice and cannot be misread as attack guidance.
+- **Context:** "S5"; "S6. Security by stack"; "S4. Principles, patterns and new lessons" (content safety); `docs/labs/review-checklist.md`.
+- **Scope:** In: review of secure-coding labs in five languages, the React security lab, and the container and Kubernetes labs. Out: authoring fixes; runner sandbox (P4-20).
+- **Deliverables:**
+  - `docs/labs/reviews/security-labs-expert-review.md` with one verdict per lab.
+  - One issue per finding.
+  - Sign-off comment on this issue.
+- **Implementation notes:**
+  - Check each bug test demonstrates the real weakness, and each fix removes it rather than hiding it.
+  - Check crypto use: vetted library, safe mode, no home-made composition, constant-time compare.
+  - Check authorisation tests cover object-level access on every money action.
+  - Check manifests and Containerfiles against the pitfalls listed in S6.
+  - Check wording: defences and effects only; no compliance claim; benchmark names without copied text.
+  - The reviewer authored none of these labs. P4-24 and P4-25 authors answer findings.
+- **Acceptance checks:**
+  - `make -C labs test` passes on `main` for every reviewed lab, in bug and fix modes.
+  - The lab security workflow is green.
+  - Manual: checklist complete; no open critical or high finding.
+- **Definition of done:**
+  - [ ] Review record merged; every lab has a verdict.
+  - [ ] Critical and high findings fixed and re-verified.
+  - [ ] Peer review of the record by the Security and Compliance Reviewer approved.
+  - [ ] Security Red-Team Reviewer offered the batch for sign-off.
+  - [ ] Sign-off recorded for the M5 exit gate.
+- **Escalate if:** a lab teaches a practice the reviewer considers unsafe; block its publication and label `needs:security`.
+
+#### P4-21 · Link labs to ASVS control notes
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Knowledge Curator  ·  **Model:** Haiku 5.5  ·  **Effort:** low  ·  **Estimate:** 0.9 agent-hours (elapsed about the same); planned finish day 14.6
+- **Depends on:** P4-18, P1-55
+- **Goal:** Make the control coverage matrix show which labs demonstrate which controls, and re-run the coverage audit.
+- **Context:** "S5" (compliance mapping per lesson); "Tooling" (Graphify); control notes in `kb/controls/`.
+- **Scope:** In: `commonly_mapped_to` links between secure-coding labs and existing ASVS control notes; one coverage audit and triage. Out: new control notes; any copied standard text.
+- **Deliverables:**
+  - Lab references added to control notes in `kb/controls/`, or control links added to lab metadata.
+  - Regenerated control coverage matrix.
+  - Audit report with findings filed as `kb:audit` issues.
+- **Implementation notes:**
+  - Use the typed `commonly_mapped_to` relation only. Never write "compliant" or "satisfies".
+  - Control IDs must exist in the pinned list for the framework version.
+  - Link a lab to a control only where a test demonstrates it.
+  - Never copy text from a paid standard into a note.
+  - Graphify runs in the scheduled session, not in pull-request CI.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` passes.
+  - `cargo run -p sdc -- graph --check` passes; no orphan control and no unknown control ID.
+  - Manual: the coverage matrix shows each of the seven patterns against at least one control.
+- **Definition of done:**
+  - [ ] Links merged; coverage matrix regenerated.
+  - [ ] Peer review by the Product and Team Lead or Motion and Visual Designer approved.
+  - [ ] Content-security gate passed by the Security and Compliance Reviewer.
+  - [ ] Audit findings triaged and filed.
+- **Escalate if:** a pattern maps to no pinned control ID; label `needs:security` and leave the link out.
+- **Open questions:** The plan does not say where a lab's control links live. This spec defaults to control-note frontmatter.
+
+### E4.7 Fitness, modernisation and benchmark labs
+
+Goal: keep decisions true with tests, show safe modernisation in code, and publish measured runtime evidence. Accountable: Principal Software Engineer. Label: `epic:E4.7`.
+
+#### P4-50 · Guide TK5 and fitness-function labs
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.9
+- **Depends on:** P4-08, P0-70, P0-77
+- **Goal:** Publish guide TK5 "Keep the decision true" and labs that turn an invariant, a latency budget and a dependency rule into CI tests.
+- **Context:** "2. Decision toolkit" (TK5); `guide` content type (P0-70); `fitness-function` and `quality-scenario` note types (P0-71); "Phase 4: best-practice sample code".
+- **Scope:** In: `guides/tk5-keep-the-decision-true/`, `labs/fitness/<language>/` for five languages. Out: guides TK1 to TK4 and TK6; production monitoring. One sub-issue per language, one for the guide.
+- **Deliverables:**
+  - Guide TK5 with stakes, worked example, template and checklist.
+  - Three fitness functions per lab: a ledger invariant test, a latency-budget test, a dependency-rule test.
+  - `fitness-function` notes in `kb/`, citing quality scenarios by ID.
+  - `lab.toml` and `PATTERNS.md` per lab.
+- **Implementation notes:**
+  - TK5 embeds the player. A lesson invariant is shown beside the equivalent lab test.
+  - The bug is a change that silently breaks the decision. The fitness function fails on it.
+  - The latency test measures against a simulated clock or a fixed work count. It never depends on runner speed.
+  - The dependency rule forbids, for example, the domain layer importing the database driver. Use each language's standard tooling.
+  - Guide prose: sentences under 25 words, no raw HTML, numbers labelled indicative.
+- **Acceptance checks:**
+  - `make -C labs test LANG=<language> DESIGN=fitness` passes for five languages; the `BUG=1` run fails on the three functions.
+  - `cargo run -p sdc -- check && cargo run -p sdc -- build` pass with the guide.
+  - `cargo run -p sdc -- graph --check` passes.
+  - `vale guides && pnpm --filter site build && pnpm e2e` pass, including axe on the guide page.
+- **Definition of done:**
+  - [ ] Guide and five labs merged.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] SME gate passed for the guide, or the "unreviewed" badge shown.
+  - [ ] QA, accessibility and product-security gates passed.
+  - [ ] Work queued for P4-51.
+- **Escalate if:** the latency test cannot be made deterministic in a language; label `needs:arch`. Guide wording doubts go to `needs:lead`.
+- **Open questions:** A Lab Engineer authors guide prose here. The Technical Writer should edit it; this spec treats that as peer review.
+
+#### P4-54 · Anti-corruption layer and parallel-run labs
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 15.0
+- **Depends on:** P4-08, P1-93
+- **Goal:** Show two modernisation tools in code: a translator that guards the core boundary, and a comparator that finds parallel-run breaks.
+- **Context:** "5. Legacy and core-banking modernisation"; lessons K3, K4, K6; MF-48; the translator model from P1-93; owner decision 3.
+- **Scope:** In: `labs/acl-translator/<language>/` and `labs/parallel-run/<language>/` for five languages, with synthetic test vectors. Out: real core-banking formats, mainframe code, full ISO 20022 handling. One sub-issue per language.
+- **Deliverables:**
+  - Translator with field maps, lossy-field handling and rejection rules.
+  - Comparator that diffs old-path and new-path postings and classifies each break.
+  - `labs/_shared/vectors/modernisation/*.json`: synthetic messages and expected results.
+  - `lab.toml`, `PATTERNS.md`, event-log export per lab.
+- **Implementation notes:**
+  - Translator bug: an implied-decimal amount read as whole units, so 120.00 becomes 12,000. The fix uses explicit scale per field.
+  - A lossy or unmappable field is rejected or recorded. It is never silently dropped.
+  - Comparator bug: the new path rounds fees differently and small breaks pass unseen. The fix compares at zero tolerance.
+  - Each mismatch is reported with its amount in minor units and a classification.
+  - All vectors are synthetic. No real bank message, account number or vendor format appears.
+  - The core is called "core banking system". Mainframes are context, not lab languages.
+- **Acceptance checks:**
+  - `make -C labs test LANG=<language> DESIGN=acl-translator` and `DESIGN=parallel-run` pass for five languages.
+  - The `BUG=1` runs fail on the implied-decimal and hidden-break tests only.
+  - `cargo run -p sdc -- parity labs/<design>/<language>` passes against the K3 and K4 scenarios.
+  - All five languages give identical output for every shared vector.
+- **Definition of done:**
+  - [ ] Ten labs and the shared vectors merged.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] QA gate and product-security gate passed; two-key approval for lockfiles.
+  - [ ] Fintech SME Reviewer checked the vectors, or they carry the "unreviewed" badge.
+  - [ ] Labs queued for P4-51.
+- **Escalate if:** a vector needs a message-standard detail tagged "(verify with SME)"; label `needs:sme` and keep the vector generic.
+
+#### P4-51 · Expert and security review of fitness and modernisation labs
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 15.4
+- **Depends on:** P4-50, P4-54
+- **Goal:** Confirm the fitness-function and modernisation labs are correct, safe and built on sound test vectors.
+- **Context:** "2. Decision toolkit"; "5. Legacy and core-banking modernisation" (risks); `docs/labs/review-checklist.md`; `docs/labs/secure-coding.md`.
+- **Scope:** In: review of the P4-50 and P4-54 labs and vectors, findings, re-review, signed record. Out: reviewing TK5 prose for banking accuracy, which is the SME gate.
+- **Deliverables:**
+  - `docs/labs/reviews/fitness-modernisation-review.md` with a verdict per lab and a vector audit table.
+  - One issue per finding.
+  - Sign-off comment on this issue.
+- **Implementation notes:**
+  - Check each fitness function fails for the right reason and cannot flake on a slow runner.
+  - Recompute every modernisation vector independently. Tolerance is zero.
+  - Confirm vectors are synthetic and name no vendor.
+  - Apply the security checklist: input bounds on message parsing, safe logging, dependency licences.
+  - Check the translator rejects malformed and oversized input without panic or unbounded memory.
+  - Cross-language outputs must be identical.
+- **Acceptance checks:**
+  - `make -C labs test` passes on `main` for the fifteen labs, in bug and fix modes.
+  - Parity passes where a scenario is mapped; the lab security workflow is green.
+  - Manual: checklist complete; no open critical or high finding.
+- **Definition of done:**
+  - [ ] Review record merged.
+  - [ ] Critical and high findings fixed and re-reviewed.
+  - [ ] Security findings countersigned by the Application Security Engineer.
+  - [ ] Peer review of the record by the Solution Architect approved.
+  - [ ] Sign-off recorded for the M5 exit gate.
+- **Escalate if:** a vector's expected value cannot be derived from a lesson or source; label `needs:sme` and exclude the vector.
+- **Open questions:** The task gives the security review to the Principal Software Engineer. This spec adds an Application Security Engineer countersign, since that persona holds the gate.
+
+#### P4-52 · Benchmark harness for the reference transfer service
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 15.0
+- **Depends on:** P4-08
+- **Goal:** Measure CPU per request, memory at rest and cold start for the transfer service on each runtime, with a method anyone can repeat.
+- **Context:** "3. Napkin math and cost" (runtime comparison rules); "Extensions" risks; `runtime-profile` note type; first labs.
+- **Scope:** In: harness, workload definition, pinned environment, raw result format, method document. Out: publishing results as notes (P4-53); tuning labs to win.
+- **Deliverables:**
+  - `labs/bench/`: load driver, run scripts, container definitions pinned by digest.
+  - `docs/labs/benchmark-method.md`: workload, hardware, versions, warm-up, repetitions, known limits.
+  - A manually triggered workflow, and a raw results schema in JSON.
+- **Implementation notes:**
+  - Runtimes compared: the JVM (Java and Kotlin), Go, Rust and Node. Each runs the same first-lab transfer scenario.
+  - Same database, same schema, same container limits. Versions come from the pins.
+  - Record warm-up, repetitions and variance. Report ranges, never one number.
+  - Runs are not part of pull-request CI. Shared runners are noisy; the method states the hardware used.
+  - Raw results are artefacts with date, commit and environment. They are not committed.
+  - No tuning beyond documented defaults, unless applied and documented for every runtime.
+- **Acceptance checks:**
+  - `actionlint` and `shellcheck` pass.
+  - A dry run completes for all five lab languages and writes schema-valid results.
+  - Two consecutive runs on the same machine agree within the variance the method states.
+  - `vale docs/labs && lychee --offline docs/labs` pass.
+- **Definition of done:**
+  - [ ] Harness, workflow and method merged.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] Product-security gate passed; Maintainer agent approved `.github/` changes.
+  - [ ] QA gate passed; repeatability evidence attached.
+  - [ ] Results handed to P4-53.
+- **Escalate if:** the benchmark runner is too noisy for stable results; label `needs:arch` with options and a recommendation.
+- **Open questions:** The plan does not say where benchmarks run. This spec assumes the maintainer runner, triggered manually.
+
+#### P4-53 · Publish measured runtime profiles
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 15.3
+- **Depends on:** P4-52
+- **Goal:** Turn the benchmark results into sourced `runtime-profile` evidence, with wording that cannot be read as a vendor or capacity claim.
+- **Context:** "3. Napkin math and cost" (rules for the runtime comparison); "Extensions" risks; P2-40 cited profiles; Phase 3 comparator.
+- **Scope:** In: review of method and results, updated `runtime-profile` notes, wording review. Out: changing the harness; new calculator features.
+- **Deliverables:**
+  - Measured rows added to `kb/` `runtime-profile` notes for the JVM, Go, Rust and Node.
+  - A results summary appended to `docs/labs/benchmark-method.md`, with date and commit.
+  - A short method review record in the issue.
+- **Implementation notes:**
+  - Every figure is a range, labelled "indicative", with a workload description and a measurement date.
+  - Every row carries a source: the harness commit and the published method.
+  - Measured rows sit beside the cited rows from P2-40. They do not replace them.
+  - No ranking language and no "fastest". State what was measured and its limits.
+  - Reject any result whose variance exceeds the method's bound; re-run instead.
+  - The calculator's runtime sheet and the comparator read the notes; no code change is expected.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` passes; a `runtime-profile` row without a source fails.
+  - `cargo run -p sdc -- graph --check` passes.
+  - `vale . && lychee --offline .` report no error.
+  - `pnpm --filter site build` passes and the comparator shows the new rows as ranges.
+- **Definition of done:**
+  - [ ] Notes and summary merged.
+  - [ ] Peer review by the Solution Architect approved.
+  - [ ] SME gate passed on wording; content status set.
+  - [ ] QA gate passed.
+  - [ ] Fable lead confirmed the "indicative" labelling on the site.
+- **Escalate if:** results contradict a cited P2-40 range by a wide margin; label `needs:arch` and publish neither until explained.
+
+# Phase 5: Design Lab
+
+Question answered: "Can our own design survive this load and these faults?" Lab budgets, quoted in the specs below, come from "1. Design Lab" in the Extensions section.
+
+## Sub-phase 5a Composition engine
+
+Purpose: build the `sim-blocks` crate, shared policy components, load profiles, bulk runs and the SLO evaluator.
+
+### E5.1 Composition engine
+
+Goal: learner-built topologies run through the unchanged `run(model, params, faults, seed)` contract, within the lab budgets. Accountable: Principal Software Engineer. Label: `epic:E5.1`.
+
+#### P5-01 · ADR and spike for block composition
+
+- **Status:** Pending
+- **Milestone:** M3a  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 8.6
+- **Depends on:** P0-15, P1-35
+- **Goal:** Decide the composition architecture and prove, on a five-block wallet, that it can meet the lab budgets. This is the main schedule risk; report early.
+- **Context:** "1. Design Lab" (reuse, budgets, design notes); "Milestones and sequencing" in Extensions; "Extensions" risks; "Trace contract"; "Golden trace and schema policy"; "Components and call graph".
+- **Scope:** In: ADR, throwaway-quality spike crate, budget measurements, fallback recommendation. Out: the eleven blocks (P5-03), policy extraction (P5-02), any editor work.
+- **Deliverables:**
+  - `docs/adr/` entry with the next free ADR number: `Block` trait, typed ports, `Composite` as `Model`, two-tier load, the `metric` event kind, policy component location.
+  - `crates/sim-blocks/` spike: five blocks (client, gateway, service, ledger, rail) wired as a wallet.
+  - `docs/design-lab/spike-report.md`: measured WASM size, bulk time per seed, heap, against each budget.
+- **Implementation notes:**
+  - `Composite` implements the existing `Model` trait. `run` is unchanged; the topology travels in `params`.
+  - Blocks emit only existing event kinds, so the player needs no change. `metric` is the single additive kind.
+  - Two tiers: a traced sample of up to 200 payments, and a bulk run of up to 20,000 with counters and histograms only.
+  - Measure against: lab WASM 200 KB gzipped, bulk run 250 ms per seed in a Worker, topology cap of 14 blocks and 24 edges.
+  - Keep `no_std` plus `alloc`, ordered maps, integer minor units and checked arithmetic. Same seed gives an identical trace.
+  - The ADR states where policy components live, so P5-02 and P1-41 can proceed.
+  - If a budget is missed, the report recommends the challenge-only fallback: fixed topologies with editable policies.
+- **Acceptance checks:**
+  - `cargo test -p sim-blocks` passes, including a determinism test over repeated seeds.
+  - `cargo clippy --workspace --all-targets -- -D warnings` passes.
+  - `pnpm wasm:build && pnpm budget:size` pass, with the spike bundle measured separately from lesson bundles.
+  - `cargo insta test --workspace --check` shows no existing golden changed.
+  - Manual: the spike report states pass or fail for every budget, with numbers and method.
+- **Definition of done:**
+  - [ ] ADR merged and accepted.
+  - [ ] Spike and report merged; every budget has a measured value.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] Architecture gate recorded by the Fable lead or Maintainer agent, since the author holds that gate.
+  - [ ] Spike review held with both leads; full lab or challenge-only fallback decided and recorded.
+  - [ ] QA gate passed.
+- **Escalate if:** any budget is missed by more than 20% after two design attempts; report to the Fable lead under `needs:lead` at once.
+- **Open questions:** The Solution Architect authors this ADR and also holds the architecture gate. A second approver is needed; this spec names the Fable lead.
+
+#### P5-02 · Extract R1 model logic into shared policy components
+
+- **Status:** Pending
+- **Milestone:** M3a  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 9.3
+- **Depends on:** P5-01, P1-10
+- **Goal:** Move idempotency, outbox, saga, breaker and limiter logic into shared policy components, with every existing golden trace byte-identical.
+- **Context:** "1. Design Lab" (reuse); "Golden trace and schema policy" (refactor rule); "Extensions" risks (policy extraction); the P5-01 ADR; R1 models in `crates/sim-models/`.
+- **Scope:** In: five policy components, R1 models rewired to use them, tests. Out: new behaviour, new scenarios, blocks, any golden change.
+- **Deliverables:**
+  - Policy components at the location the ADR fixes; default `crates/sim-models/src/policy/`.
+  - R1 models for B1, D1, D3, E1 and E2 refactored to call the components.
+  - Unit and property tests per component.
+- **Implementation notes:**
+  - This is a pure refactor. Goldens must stay byte-identical; that is the acceptance check.
+  - Never regenerate or accept a snapshot in this task. A diff means the refactor is wrong.
+  - PRNG draw order and event emission order must not change. Extract one policy at a time and run goldens after each.
+  - Components take explicit state and configuration. They hold no hidden globals and do no I/O.
+  - Keep `no_std` plus `alloc`, ordered maps and checked arithmetic.
+  - P1-41, the H batch, depends on this. Keep the component API small and documented.
+- **Acceptance checks:**
+  - `cargo insta test --workspace --check` passes with zero snapshot differences.
+  - `git diff --stat main -- lessons/*/golden` is empty.
+  - `cargo test --workspace` passes, including the P1-10 property tests over 1,000 seeds.
+  - `cargo clippy --workspace --all-targets -- -D warnings` passes.
+  - `pnpm wasm:build && pnpm budget:size` pass; lesson bundles stay within 150 KB gzipped.
+- **Definition of done:**
+  - [ ] Five components merged; R1 models use them.
+  - [ ] No file under any `golden/` directory changed.
+  - [ ] Peer review by the Product Engineer or Senior Front-End Developer approved.
+  - [ ] Architecture gate and QA gate passed.
+  - [ ] Component API documented for P1-41 and P5-03.
+- **Escalate if:** byte-identical goldens cannot be kept for a model after three attempts; stop and label `needs:arch`. Do not change a golden.
+
+#### P5-03 · Eleven blocks and `Composite` in `sim-blocks`
+
+- **Status:** Pending
+- **Milestone:** M6  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 12.8
+- **Depends on:** P5-02
+- **Goal:** Implement the production blocks and the `Composite` model, so any permitted topology runs deterministically and reports invariant facts.
+- **Context:** "1. Design Lab" (what ships, reuse, budgets); the P5-01 ADR and spike report; "Coding standards per language" (Rust row); "Trace contract".
+- **Scope:** In: eleven blocks, policy slots, `Composite`, topology validation, property tests. Out: load profiles and bulk mode (P5-04), SLO evaluation (P5-05), editor.
+- **Deliverables:**
+  - `crates/sim-blocks/src/blocks/`: client, gateway, service, relational store, ledger, cache, queue, log, worker, rail, core banking system.
+  - `crates/sim-blocks/src/composite.rs` and topology types with validation.
+  - Policy slots on blocks and edges: timeout, retry, idempotency key, circuit breaker, rate limit, outbox, saga step.
+  - Property tests per block under `crates/sim-blocks/tests/`.
+- **Implementation notes:**
+  - Each block has typed ports, a message handler and the invariant facts it can report.
+  - Policies are settings that reuse the P5-02 components. They are never extra blocks.
+  - Validation enforces 14 blocks, 24 edges, port type matching and permitted zones. Invalid topologies return typed errors.
+  - Topology input is untrusted. Parsing is bounded; no panic, no unbounded allocation.
+  - Same topology, faults and seed give an identical trace. Iteration uses ordered maps only.
+  - Money is the `Money` type in minor units. The existing fault deck applies to any block or edge.
+  - The core banking system block is generic and models a batch window (owner decision 3).
+- **Acceptance checks:**
+  - `cargo test -p sim-blocks` passes; each block has property tests over at least 1,000 seeds.
+  - A property test shows money conservation across random valid topologies.
+  - `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt --all -- --check` pass.
+  - `cargo insta test --workspace --check` shows existing goldens unchanged.
+  - A composite that mirrors lesson B1 produces the same invariant outcomes as the B1 model.
+- **Definition of done:**
+  - [ ] Eleven blocks and `Composite` merged.
+  - [ ] Peer review by the Product Engineer or Senior Front-End Developer approved.
+  - [ ] Architecture gate and QA gate passed.
+  - [ ] Lab WASM size measured and within 200 KB gzipped, or the overage escalated.
+  - [ ] Block-to-note mapping listed for P5-11.
+- **Escalate if:** the lab bundle exceeds 200 KB gzipped with all blocks; label `needs:arch` and name the heaviest blocks from `twiggy`.
+
+#### P5-04 · Load profile generator and bulk run mode
+
+- **Status:** Pending
+- **Milestone:** M6  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 13.2
+- **Depends on:** P5-03
+- **Goal:** Drive a composite with realistic load shapes, and run up to 20,000 payments fast by recording counters and histograms only.
+- **Context:** "1. Design Lab" (load profiles, two tiers, `metric` kind, budgets); "Trace contract"; "Golden trace and schema policy" (additive change).
+- **Scope:** In: five load profiles, traced tier, bulk tier, `metric` event kind, schema version bump. Out: SLO verdicts (P5-05), Worker host (P5-06).
+- **Deliverables:**
+  - `crates/sim-blocks/src/load/`: steady, payday peak, month-end batch, third-party burst, slow drain after an outage.
+  - Bulk run mode with counters and fixed-bucket histograms.
+  - `metric` added to the trace contract in `crates/sim-core/` and `crates/lesson-schema/`, with a minor version raise.
+  - ADR-002 updated; tests and a benchmark.
+- **Implementation notes:**
+  - Arrivals come from the seeded PRNG only. Same seed and profile give identical output.
+  - The traced tier caps at 200 payments. The bulk tier caps at 20,000 and emits no per-payment events.
+  - Histograms use integer buckets. No floats; latencies are simulated time in integer units.
+  - `metric` is additive. Old traces stay valid and existing goldens stay byte-identical.
+  - The player must ignore unknown-to-it `metric` events safely until P5-11 renders them.
+  - Target: 250 ms or less per seed for a bulk run at the 14-block limit, measured natively and in WASM.
+- **Acceptance checks:**
+  - `cargo test -p sim-blocks && cargo test -p sim-core && cargo test -p lesson-schema` pass.
+  - `cargo insta test --workspace --check` shows no existing golden changed.
+  - A benchmark test reports bulk time per seed at the topology limit.
+  - `pnpm -r typecheck && pnpm -r test` pass with regenerated trace types.
+  - `cargo run -p sdc -- check && cargo run -p sdc -- build` pass.
+- **Definition of done:**
+  - [ ] Profiles, bulk mode and `metric` merged.
+  - [ ] Architecture gate passed; ADR-002 records the minor version raise.
+  - [ ] Peer review by the Product Engineer or Senior Front-End Developer approved.
+  - [ ] QA gate passed; new goldens for lab scenarios committed with reasons.
+  - [ ] Bulk timing recorded for P5-06.
+- **Escalate if:** bulk timing misses 250 ms per seed after profiling; label `needs:arch` and propose a smaller cap.
+
+#### P5-05 · Composed invariants, SLO evaluator and score card data
+
+- **Status:** Pending
+- **Milestone:** M6  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 13.5
+- **Depends on:** P5-04, P1-80
+- **Goal:** Produce the three score card verdicts, invariants held, SLOs met and indicative cost, over a fixed set of twenty seeds.
+- **Context:** "1. Design Lab" (score card, challenges, budgets); "3. Napkin math and cost" (cost sheet reuse); "The invariant bar"; `quality-scenario` notes.
+- **Scope:** In: invariant composition, SLO evaluation, cost in indicative units, the fixed seed set, result schema. Out: score card UI (P5-11), challenge content (P5-12).
+- **Deliverables:**
+  - `crates/sim-blocks/src/score/`: invariant composer, SLO evaluator, cost calculation through `crates/napkin/`.
+  - A versioned score-result schema in `crates/lesson-schema/`.
+  - The fixed list of twenty seeds as a constant, with tests.
+- **Implementation notes:**
+  - Invariants are composed from block facts: debits equal credits, no negative balance, charged exactly once, no lost top-up.
+  - SLOs are typed: percentile latency, deadline met, resolution window, fairness per client. They cite quality scenarios by ID.
+  - The three verdicts stay separate. Nothing collapses them into one number.
+  - Cost uses the `napkin` cost sheet and integer arithmetic. It is labelled indicative.
+  - A failed invariant records the first violating seed and event, so the UI can replay it.
+  - The seed set is fixed and versioned. Changing it is a schema change.
+  - All twenty seeds must finish within 5 s in total in the Worker.
+- **Acceptance checks:**
+  - `cargo test -p sim-blocks && cargo test -p napkin` pass.
+  - A test shows a naive wallet fails a named invariant and a fixed one passes, on all twenty seeds.
+  - Results are identical across two runs and across native and WASM builds.
+  - `cargo clippy --workspace --all-targets -- -D warnings` passes; `pnpm wasm:build && pnpm budget:size` pass.
+- **Definition of done:**
+  - [ ] Evaluator, schema and seed set merged.
+  - [ ] Peer review by the Product Engineer approved.
+  - [ ] Architecture gate passed for the result schema.
+  - [ ] QA gate passed.
+  - [ ] SLO types documented for P5-12 authors.
+- **Escalate if:** adding `napkin` pushes the lab WASM past 200 KB gzipped; label `needs:arch` with a size breakdown.
+
+#### P5-06 · Lab WASM build, Worker host and budget checks
+
+- **Status:** Pending
+- **Milestone:** M6  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 13.3
+- **Depends on:** P5-04, P0-41
+- **Goal:** Ship the lab engine as its own lazy WASM bundle, run it in a Web Worker, and enforce the lab budgets in CI.
+- **Context:** "1. Design Lab" (budgets); "S8" (meta CSP, `'wasm-unsafe-eval'`, manifest checks); "Performance budget"; `sim-wasm` in "Components and call graph".
+- **Scope:** In: lab bundle in `sim-wasm`, Worker host, progress messages, size, time and heap checks. Out: editor UI, scenario parsing rules (P5-10).
+- **Deliverables:**
+  - A `lab` bundle target in `crates/sim-wasm/`, built by `pnpm wasm:build`.
+  - `packages/site/src/lab/worker/`: Worker host and a typed message protocol.
+  - Budget entries and tests for the lab in the P0-41 budget tooling.
+  - CI wiring in the existing workflows.
+- **Implementation notes:**
+  - The lab bundle loads only on the lab route. Lesson pages must not grow.
+  - Same ABI as other bundles: no imports, exported memory, one `run` over pointer and length.
+  - The Worker loads from a hashed file checked against the build manifest. No blob or inline script on this route.
+  - The Worker reports progress per seed. The host can cancel a run by terminating the Worker.
+  - Budgets enforced: WASM 200 KB gzipped, bulk run 250 ms per seed, twenty seeds in 5 s, heap 80 MB after ten runs.
+  - The main thread never runs a simulation on the lab route.
+- **Acceptance checks:**
+  - `pnpm wasm:build && pnpm budget:size` pass with the lab entry.
+  - `pnpm budget:perf` passes with lab time and heap checks at the 14-block limit.
+  - `pnpm --filter site build && pnpm csp:check` pass.
+  - `pnpm -r typecheck && pnpm -r test` pass.
+  - A scratch branch that inflates the bundle fails the size check.
+- **Definition of done:**
+  - [ ] Bundle, Worker host and checks merged.
+  - [ ] Peer review by the Senior Front-End Developer or Product Engineer approved.
+  - [ ] QA gate and product-security gate passed.
+  - [ ] Maintainer agent approved any `.github/` or CSP change.
+  - [ ] Lab budgets are required checks on `main`.
+- **Escalate if:** CI hardware makes the time budget flaky; label `needs:arch` and propose a calibrated reference factor.
+- **Open questions:** The SLO evaluator (P5-05) is not a dependency. Budget checks must be re-run when it lands.
+
+## Sub-phase 5b Lab design and editor
+
+Purpose: design the lab, then build the canvas editor, the outline editor and the scenario codec.
+
+### E5.2 Lab design and editor
+
+Goal: a learner can build, edit, share and run a topology by pointer or by keyboard alone. Accountable: Senior Front-End Developer. Label: `epic:E5.2`.
+
+#### P5-07 · Design the Design Lab
+
+- **Status:** Pending
+- **Milestone:** M6  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 12.9
+- **Depends on:** P5-01, P0-05
+- **Goal:** Specify how the lab looks and behaves in edit and run modes, so engineers build it without inventing visual language.
+- **Context:** "1. Design Lab" (design notes); all of "Graphics and animation design language", especially "Node, edge and packet grammar", "The invariant bar", "Reduced motion, keyboard and screen readers" and "Responsive behaviour".
+- **Scope:** In: design specification, block palette, policy slots, score card, outline editor, small-screen variant, new tokens and icons. Out: implementation; challenge content.
+- **Deliverables:**
+  - `docs/design-language/design-lab.md`: layouts, states, interaction rules, keyboard map, motion specification.
+  - New tokens and block icons in `packages/tokens/`.
+  - Annotated static mock-ups as SVG under `docs/design-language/design-lab/`.
+- **Implementation notes:**
+  - The canvas is the same Ledger Sheet: strict 2D, 8 px grid, horizontal trust zones.
+  - Blocks snap to the grid and only to permitted zones. A rail sits in External parties; a ledger sits in Data.
+  - Edges route orthogonally by a deterministic rule. No free-form drawing and no drag physics.
+  - Edit mode shows a dotted grid and a "Draft" stamp. Run mode locks the sheet and shows the transport.
+  - The score card shows three separate verdicts and the word "simulated". Colour never carries meaning alone.
+  - The outline editor is a first-class path, not a fallback. Every pointer action has a keyboard equivalent.
+  - The small-screen variant leads with the outline. Editing idles with no timers and no animation frames.
+  - Policies are settings on blocks and edges, drawn as slots, never as extra boxes.
+- **Acceptance checks:**
+  - `pnpm --filter tokens test` passes; new tokens meet contrast in both themes.
+  - `vale docs && lychee --offline docs` report no error.
+  - Manual: the specification covers every block, policy, load profile and score card state.
+  - Manual: the keyboard map covers place, move, connect, set policy, delete, undo and run.
+- **Definition of done:**
+  - [ ] Specification, tokens and icons merged.
+  - [ ] Peer review by the Fintech Domain SME and Content Author approved, for meaning.
+  - [ ] Design sign-off by the Product and Team Lead, since the author holds the design gate.
+  - [ ] Accessibility Reviewer approved the keyboard map and small-screen variant.
+  - [ ] Senior Front-End Developer confirmed it is buildable within 45 KB gzipped of editor JavaScript.
+- **Escalate if:** the spike review chose the challenge-only fallback; label `needs:lead` and reduce the design to fixed topologies.
+
+#### P5-08 · Canvas editor
+
+- **Status:** Pending
+- **Milestone:** M6  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 13.6
+- **Depends on:** P5-07
+- **Goal:** Build the lab canvas: place and connect blocks under zone rules, route edges, undo, and do all of it by keyboard.
+- **Context:** `docs/design-language/design-lab.md`; "1. Design Lab" (budgets, design notes); "Coding standards per language" (TypeScript row); "S8" (CSP); "Performance budget".
+- **Scope:** In: lab route, canvas editor, scenario state store, orthogonal router, undo and redo, keyboard placement, run-mode hand-off to the player. Out: outline editor (P5-09), codec (P5-10), score card (P5-11).
+- **Deliverables:**
+  - `packages/site/src/lab/editor/`: canvas, state store, router, command history.
+  - The lab route page in `packages/site/`, loading lab assets lazily.
+  - Unit tests, Playwright tests and budget entries.
+- **Implementation notes:**
+  - One scenario state object is the single source of truth. Canvas and outline both edit it through commands.
+  - The router is a pure, deterministic function of the topology. The same scenario always draws the same edges.
+  - Placement validates zone rules and the 14-block, 24-edge cap in the UI, mirroring `sim-blocks` validation.
+  - Rendering is SVG with classes and CSS variables. No `innerHTML`, no inline styles, no `eval`.
+  - Labels are user text. Render them as text nodes only, with a length limit.
+  - Editing idles with no timers and no animation frames. Editor JavaScript stays within 45 KB gzipped.
+  - Run mode locks the sheet and feeds the trace to the unchanged player. Frame work stays within 12 ms at the 14-block limit.
+- **Acceptance checks:**
+  - `pnpm -r typecheck && pnpm -r lint && pnpm -r test` pass.
+  - `pnpm e2e` passes: a keyboard-only test builds a five-block wallet, connects it, undoes and runs it.
+  - `pnpm budget:size && pnpm budget:perf` pass with lab entries, including idle and heap checks.
+  - `pnpm --filter site build && pnpm csp:check` pass.
+  - Router unit tests are snapshot-stable across runs.
+- **Definition of done:**
+  - [ ] Editor and lab route merged.
+  - [ ] Peer review by the Principal Software Engineer or Platform Engineer approved.
+  - [ ] Design gate, QA gate and accessibility gate passed.
+  - [ ] Product-security gate passed for the new route and its CSP.
+  - [ ] All lab front-end budgets are green in CI.
+- **Escalate if:** the editor cannot fit 45 KB gzipped without a framework decision; label `needs:arch` with a size breakdown.
+- **Open questions:** Svelte islands are limited to the wizard, matrices and map. This spec assumes a framework-free TypeScript editor.
+
+#### P5-09 · Outline editor and run transcript
+
+- **Status:** Pending
+- **Milestone:** M6  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.7
+- **Depends on:** P5-08
+- **Goal:** Give keyboard and screen-reader users a complete path: a structured outline that edits the same scenario, and a transcript of each run.
+- **Context:** "1. Design Lab" (design notes, outline); "Reduced motion, keyboard and screen readers"; `docs/design-language/design-lab.md`; the player's transcript component.
+- **Scope:** In: outline editor for blocks, policies, connections, profile and faults; run transcript; focus management. Out: canvas features; the accessibility sign-off (P5-17).
+- **Deliverables:**
+  - `packages/site/src/lab/outline/`.
+  - Transcript integration for lab runs, reusing the player's transcript.
+  - Playwright tests with a keyboard-only and screen-reader-oriented path.
+- **Implementation notes:**
+  - The outline dispatches the same commands as the canvas. It keeps no separate state.
+  - Every edit possible on the canvas is possible in the outline: add, remove, connect, move zone, set policy, set profile, add fault.
+  - Use native form controls and list semantics before custom widgets. Each control has a visible label.
+  - Validation errors are announced and name the rule, such as "a rail must sit in External parties".
+  - The transcript lists traced events as text and summarises bulk results and verdicts.
+  - Focus is preserved across edits and mode changes. Nothing moves focus without a user action.
+  - Stay inside the 45 KB gzipped editor budget, shared with P5-08.
+- **Acceptance checks:**
+  - `pnpm -r typecheck && pnpm -r lint && pnpm -r test` pass.
+  - `pnpm e2e` passes: a test completes challenge-sized edits using the outline only, with no pointer events.
+  - A parity test shows the same command sequence gives the same scenario from canvas and outline.
+  - Axe reports no violation on the lab route in both themes.
+  - `pnpm budget:size && pnpm budget:perf` pass.
+- **Definition of done:**
+  - [ ] Outline editor and transcript merged.
+  - [ ] Peer review by the Principal Software Engineer or Platform Engineer approved.
+  - [ ] QA gate and design gate passed.
+  - [ ] Automated accessibility checks green; manual pass handed to P5-17.
+- **Escalate if:** an edit exists on the canvas with no outline equivalent; raise on P5-07 under `needs:lead`.
+
+#### P5-10 · Scenario schema, URL codec, file export and migration
+
+- **Status:** Pending
+- **Milestone:** M6  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 13.0
+- **Depends on:** P5-03
+- **Goal:** Make a lab scenario shareable: one schema, a compact URL fragment form, file export and import, and migration between versions.
+- **Context:** "1. Design Lab" (shareable scenarios, budgets, design notes); "S7. Threat model of the product" (tampered input, XSS rows); "Embed contract"; `lesson-schema`.
+- **Scope:** In: scenario schema, codec, import and export, version migration, fuzz and round-trip tests. Out: editor UI; the security review (P5-15).
+- **Deliverables:**
+  - Scenario types in `crates/lesson-schema/`, with JSON Schema and generated TypeScript types.
+  - `packages/site/src/lab/codec/`: encode, decode, validate, migrate.
+  - Round-trip, property and fuzz-style tests.
+- **Implementation notes:**
+  - A scenario holds topology, policies, profile, faults and seed, plus a schema version.
+  - A typical shared scenario fits 2 KB in the URL fragment. The decoder enforces a hard size cap before parsing.
+  - All input is hostile. Validate against the schema, then against topology caps, before any use.
+  - Decoding never throws to the page. It returns a typed error and a plain-text message.
+  - Labels are length-limited text. They are never interpreted as markup or as a URL.
+  - Money fields are minor-unit strings plus a currency code. The schema rejects numbers.
+  - Old versions migrate forward by pure functions. Unknown future versions are refused with a clear message.
+  - No compression library is added without a dependency issue.
+- **Acceptance checks:**
+  - `cargo test -p lesson-schema` passes.
+  - `pnpm -r typecheck && pnpm -r test` pass, with a property test: decode(encode(s)) equals s.
+  - A test asserts each reference-sized scenario encodes to 2 KB or less.
+  - A corpus of malformed fragments and files yields typed errors only, with no exception.
+  - `pnpm budget:size` passes.
+- **Definition of done:**
+  - [ ] Schema, codec and tests merged.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] Architecture gate passed for the schema.
+  - [ ] QA gate and product-security gate passed.
+  - [ ] Format documented for P5-15 and for embedders.
+- **Escalate if:** a 14-block scenario cannot fit 2 KB without compression; label `needs:arch` with measured sizes and options.
+
+## Sub-phase 5c Score card and challenges
+
+Purpose: show verdicts, write the six challenges and prove their solutions.
+
+### E5.3 Score card and challenges
+
+Goal: learners get an honest three-part verdict, six challenges and a path from each failure to the lesson that fixes it. Accountable: Product Engineer. Label: `epic:E5.3`.
+
+#### P5-11 · Score card and verdict detail
+
+- **Status:** Pending
+- **Milestone:** M6  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 14.3
+- **Depends on:** P5-05, P5-08
+- **Goal:** Show the three verdicts with their evidence, and link each failed invariant to the lesson that teaches the fix.
+- **Context:** "1. Design Lab" (score card, reuse, budgets, design notes); `docs/design-language/design-lab.md`; "The invariant bar"; the score-result schema from P5-05.
+- **Scope:** In: score card component, verdict detail, progress display, lesson links, replay of the first failing seed. Out: challenge pages (P5-13); evaluator logic.
+- **Deliverables:**
+  - `packages/site/src/lab/scorecard/`.
+  - A block-to-note and invariant-to-lesson map compiled by `sdc` from the graph.
+  - Unit and Playwright tests.
+- **Implementation notes:**
+  - Three verdicts: invariants held, SLOs met, cost in indicative units. Never one combined number.
+  - Every result is labelled "simulated". Cost is labelled "indicative".
+  - Progress is shown per seed while the Worker runs. The page stays responsive and cancellable.
+  - A failed invariant offers "replay this seed", which plays the traced sample in the player.
+  - Lesson links come from reviewed graph data only. No link is hard-coded in the component.
+  - Verdicts use shape and text as well as colour. Histograms have a table view.
+  - Amounts are formatted at the edge from minor-unit strings.
+- **Acceptance checks:**
+  - `pnpm -r typecheck && pnpm -r lint && pnpm -r test` pass.
+  - `pnpm e2e` passes: a naive wallet shows a failed invariant with a working lesson link and replay.
+  - `cargo run -p sdc -- build && cargo run -p sdc -- graph --check` pass.
+  - `pnpm budget:size && pnpm budget:perf` pass; twenty seeds complete within 5 s with progress shown.
+- **Definition of done:**
+  - [ ] Score card merged on the lab route.
+  - [ ] Peer review by the Principal Software Engineer or Platform Engineer approved.
+  - [ ] Design gate and QA gate passed.
+  - [ ] Automated accessibility checks green; manual pass handed to P5-17.
+  - [ ] Wording of "simulated" and "indicative" approved by the Fable lead.
+- **Escalate if:** an invariant has no lesson to link to; label `needs:lead` and list the gaps.
+
+#### P5-12 · Challenges DL1 to DL6
+
+- **Status:** Pending
+- **Milestone:** M6  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 14.5
+- **Depends on:** P5-05
+- **Goal:** Write six challenges that make a team choose a design, then prove the choice under a fixed load and fault deck.
+- **Context:** "1. Design Lab" (first challenges table, what ships); lessons I3, I9, E1, E2, G1 and the module C and K lessons on replication and batch windows; "Scenarios and fault injection"; `quality-scenario` notes; "Content status".
+- **Scope:** In: briefs, constraints, load and fault decks, SLOs, reference solutions with trade-offs, stated naive designs, block default values. Out: UI; the solution test harness (P5-14).
+- **Deliverables:**
+  - `lessons/design-lab/dl1-rail-outage/` to `dl6-third-party-burst/`, each with `challenge.toml`, `brief.en.md`, `solution.toml` and `naive.toml`.
+  - `quality-scenario` notes in `kb/` for every SLO used.
+  - A block-defaults table with sources, in `kb/`.
+  - A sign-off pack for the Fintech SME Reviewer.
+- **Implementation notes:**
+  - DL1: no lost top-up; balance never negative; 99% of payments answered in 2 s.
+  - DL2: charged exactly once; shed load refused cleanly, never half-posted.
+  - DL3: debits equal credits after catch-up; stand-in limits respected.
+  - DL4: customer answered within ten seconds; every unknown resolved by inquiry within a stated window.
+  - DL5: stated RPO met; every break found and classified.
+  - DL6: fair quotas per client; first-party traffic keeps its latency budget.
+  - Each reference solution states its trade-offs and its cost. At least one stated naive design per challenge must fail.
+  - Every solution fits 14 blocks and 24 edges and passes on all twenty seeds.
+  - Block defaults, such as timeouts and rail latency, are indicative, sourced, and SME-checked. Flag doubts "(verify with SME)".
+  - Briefs: sentences under 25 words; money as minor-unit strings in TOML; no vendor names for cores.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check && cargo run -p sdc -- build` pass with the challenge files.
+  - `cargo run -p sdc -- graph --check` passes.
+  - `vale lessons/design-lab && lychee --offline lessons/design-lab` report no error.
+  - Each `solution.toml` passes and each `naive.toml` fails, when run through the evaluator locally.
+- **Definition of done:**
+  - [ ] Six challenges, notes and defaults merged.
+  - [ ] Peer review by the Motion and Visual Designer approved, for showability.
+  - [ ] SME gate passed by the Fintech SME Reviewer; SME Verifier batch offered.
+  - [ ] QA gate passed; content status set, with badges where unsigned.
+  - [ ] Files handed to P5-14.
+- **Escalate if:** a challenge cannot be solved within the block set or caps; label `needs:arch` and `needs:lead` with the missing capability.
+- **Open questions:** The plan names no path or file format for challenges. This spec uses `lessons/design-lab/` and TOML scenario files.
+
+#### P5-13 · Challenge library, progress and Markdown export
+
+- **Status:** Pending
+- **Milestone:** M6  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 14.7
+- **Depends on:** P5-11, P5-12, P0-72
+- **Goal:** Let learners browse challenges, track what they solved, and export a solved design as a Markdown file they own.
+- **Context:** "1. Design Lab" (challenge library); "2. Decision toolkit" (exports); P0-72 export library; owner decision 6 (no analytics); "S7" (shared-origin and XSS rows).
+- **Scope:** In: library page, challenge page shell, local progress, Markdown export. Out: challenge content; accounts; any server.
+- **Deliverables:**
+  - Challenge library and challenge routes in `packages/site/`.
+  - Progress storage module under `packages/site/src/lab/progress/`.
+  - Export template using the shared Markdown export library.
+  - Unit and Playwright tests.
+- **Implementation notes:**
+  - Progress lives in local storage only. It holds challenge IDs and verdicts, and no personal data.
+  - Stored progress is schema-validated on read. Corrupt data is discarded safely.
+  - Export uses the P0-72 escaping-safe renderer. Learner labels are escaped; nothing is rendered as markup.
+  - The export contains topology, policies, profile, faults, seed, the three verdicts, trade-offs and the share link.
+  - Export states "simulated" results and the date. Nothing leaves the browser.
+  - The library page is static HTML. Scripts load only on interaction.
+  - A challenge opens the editor with its fixed load and fault deck locked.
+- **Acceptance checks:**
+  - `pnpm -r typecheck && pnpm -r lint && pnpm -r test` pass.
+  - `pnpm e2e` passes: solve a challenge with its reference solution, see progress, export, and re-import the share link.
+  - An export test with hostile labels produces inert Markdown.
+  - `pnpm --filter site build && pnpm csp:check && pnpm budget:size` pass.
+- **Definition of done:**
+  - [ ] Library, progress and export merged.
+  - [ ] Peer review by the Principal Software Engineer or Platform Engineer approved.
+  - [ ] QA gate and design gate passed.
+  - [ ] Automated accessibility checks green; manual pass handed to P5-17.
+  - [ ] Round trip through URL fragment and file export demonstrated.
+- **Escalate if:** the export library lacks a needed block type; open an issue on P0-72 and label `needs:arch`. Do not write a second renderer.
+
+#### P5-14 · Solution tests across all seeds
+
+- **Status:** Pending
+- **Milestone:** M6  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.9
+- **Depends on:** P5-12
+- **Goal:** Prove in CI that every reference solution passes and every stated naive design fails, on all twenty seeds.
+- **Context:** "Definition of done per phase" (Phase 5); milestone M6 exit gate; "Quality strategy" (both directions asserted); "Golden trace and schema policy".
+- **Scope:** In: native test harness over challenge files, golden score results, CI job. Out: fixing challenges or blocks.
+- **Deliverables:**
+  - `crates/sim-blocks/tests/challenges.rs`, reading `lessons/design-lab/`.
+  - Committed golden score results per challenge and seed.
+  - A CI step in the existing Rust test workflow, and a WASM-versus-native equality test.
+- **Implementation notes:**
+  - Both directions are asserted. A naive design that passes on any seed is a failure.
+  - A naive design must fail for its stated reason: the named invariant or SLO, not an unrelated one.
+  - The seed list is the constant from P5-05. The test fails if a challenge uses another list.
+  - Golden score results follow the golden policy. A change needs a stated reason in the pull request.
+  - Native and WASM runs must give identical results for every challenge.
+  - A new challenge is picked up automatically from its folder; no test edit is needed.
+- **Acceptance checks:**
+  - `cargo test -p sim-blocks --test challenges` passes: six solutions pass and all naive designs fail on twenty seeds.
+  - `cargo insta test --workspace --check` passes with the new goldens.
+  - `pnpm -r test` passes the native-versus-WASM equality test.
+  - A scratch change that weakens one reference solution turns the test red.
+- **Definition of done:**
+  - [ ] Harness and goldens merged; job required on `main`.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] Findings on challenges filed against P5-12 and closed.
+  - [ ] Evidence recorded for the M6 exit gate.
+- **Escalate if:** a reference solution fails on some seeds; return P5-12 to In progress and label `needs:sme`. Do not change the seed list.
+- **Open questions:** The QA and QE Lead authors this and holds the QA gate. The Principal Software Engineer's peer review stands in for the gate on this pull request.
+
+## Sub-phase 5d Hardening and release
+
+Purpose: security review, accessibility pass and the go or no-go decision for M6.
+
+### E5.4 Hardening and release
+
+Goal: the Design Lab meets the M6 exit gate with security, accessibility and SME gates signed. Accountable: Product and Team Lead. Label: `epic:E5.4`.
+
+#### P5-15 · Security review of scenario parsing, URL state and the Worker boundary
+
+- **Status:** Pending
+- **Milestone:** M6  ·  **Owner:** Application Security Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 13.3
+- **Depends on:** P5-10
+- **Goal:** Confirm that hostile scenarios, shared links and Worker messages cannot run script, exhaust the browser or corrupt results.
+- **Context:** "S7. Threat model of the product" (tampered input, XSS, embed rows); "S8" (CSP); "1. Design Lab" (design notes on parsing and labels); the P5-10 format documentation.
+- **Scope:** In: review and tests of the codec, schema validation, `sim-blocks` topology parsing, Worker protocol, export paths and lab CSP; threat-model update. Out: authoring fixes outside small hardening patches.
+- **Deliverables:**
+  - `docs/security/reviews/design-lab-review.md` with findings and verdict.
+  - Fuzz targets for scenario decoding and for `run` with topology params.
+  - Negative tests under `packages/site/tests/lab-security/`.
+  - Threat model updated with the lab's data flows.
+- **Implementation notes:**
+  - Fuzz the decoder and the engine entry point. No panic, no hang, bounded memory and steps.
+  - Test oversized fragments, deep nesting, cap violations, cyclic topologies and unknown versions.
+  - Test labels containing markup, script URLs and control characters in canvas, outline, transcript and export.
+  - Check the Worker accepts only schema-valid messages, and that the page validates Worker replies.
+  - Check `'wasm-unsafe-eval'` is limited to the lab routes and no inline script or style exists.
+  - Check local-storage progress import against tampering.
+- **Acceptance checks:**
+  - Fuzz targets run for the agreed time with no crash; the corpus is committed.
+  - `pnpm e2e` passes with the lab security suite.
+  - `pnpm --filter site build && pnpm csp:check` pass.
+  - `cargo test -p sim-blocks` passes with the new negative tests.
+  - Manual: no open critical or high finding.
+- **Definition of done:**
+  - [ ] Review record, fuzz targets and tests merged.
+  - [ ] Critical and high findings fixed and verified.
+  - [ ] Peer review by the Security and Compliance Reviewer or Principal Software Engineer approved.
+  - [ ] Security Red-Team Reviewer approved the record.
+  - [ ] Threat model updated; sign-off recorded for the M6 exit gate.
+- **Escalate if:** script execution or an unbounded run is achieved from a shared link; stop, label `needs:security`, and notify the Maintainer agent.
+- **Open questions:** Only P5-10 is a dependency. The Worker host (P5-06) and exports (P5-13) must exist before this review can finish.
+
+#### P5-17 · Manual accessibility pass on the Design Lab
+
+- **Status:** Pending
+- **Milestone:** M6  ·  **Owner:** Accessibility Reviewer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 15.1
+- **Depends on:** P5-09, P5-11, P5-13
+- **Goal:** Verify by hand that a keyboard or screen-reader user can build, run, score and export a design, to WCAG 2.2 AA.
+- **Context:** "Reduced motion, keyboard and screen readers"; "Quality strategy" (Accessibility row); "1. Design Lab" (outline editor); `docs/design-language/design-lab.md`.
+- **Scope:** In: manual review of canvas, outline editor, score card, challenge library and export; findings; re-test; signed checklist. Out: building fixes. The reviewer never builds what it reviews.
+- **Deliverables:**
+  - `docs/accessibility/reviews/design-lab.md`: signed checklist, test matrix, findings.
+  - One issue per finding, assigned to the building persona.
+  - Sign-off comment on this issue.
+- **Implementation notes:**
+  - Complete challenge DL1 end to end using the keyboard only, then again with a screen reader.
+  - Test at least two screen-reader and browser pairs, both themes, reduced motion and 200% zoom.
+  - Check focus order, visible focus, target size, names and roles, error messages and live-region announcements.
+  - Check the score card conveys verdicts without colour, and histograms have a text alternative.
+  - Check the small-screen variant and reflow at 320 CSS pixels.
+  - Check that a run in progress can be paused or cancelled, and nothing flashes.
+- **Acceptance checks:**
+  - `pnpm e2e` passes, including axe on every lab and challenge page.
+  - Manual: every checklist item is pass, or has a linked issue.
+  - Manual: no open finding at WCAG A or AA level at sign-off.
+- **Definition of done:**
+  - [ ] Checklist merged and signed.
+  - [ ] All A and AA findings fixed by their owners and re-tested.
+  - [ ] Peer review of the record by the QA and QE Lead approved.
+  - [ ] Accessibility gate recorded for the M6 exit gate.
+- **Escalate if:** an edit cannot be done without a pointer; return P5-09 to In progress and label `needs:lead`.
+
+#### P5-16 · Design Lab go or no-go review
+
+- **Status:** Pending
+- **Milestone:** M6  ·  **Owner:** Product and Team Lead  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 15.3
+- **Depends on:** P5-09, P5-13, P5-14, P5-15, P5-17
+- **Goal:** Decide, against the M6 exit gate, whether the Design Lab ships, and record the decision with evidence.
+- **Context:** "Milestones" (M6 row); "Definition of done per phase" (Phase 5); "1. Design Lab" (budgets); "Extensions" risks; "Rollback".
+- **Scope:** In: evidence check, decision record, owner questions, backlog re-rank. Out: fixing findings; new scope.
+- **Deliverables:**
+  - `docs/releases/m6-design-lab-go-no-go.md`: checklist, evidence links, decision, open risks.
+  - A lead digest entry with budget spend and owner questions.
+  - Follow-up issues for anything deferred.
+- **Implementation notes:**
+  - Gate item 1: all lab budgets pass in CI on `main`.
+  - Gate item 2: every reference solution passes and every naive design fails, on all twenty seeds.
+  - Gate item 3: existing golden traces are unchanged since the policy extraction.
+  - Gate item 4: accessibility, security and SME gates are signed. Unverified batches ship with the badge.
+  - Gate item 5: shared scenarios round-trip through the URL fragment and file export.
+  - Confirm results are labelled "simulated" everywhere, and the P0-79 threat-model review for M6 is filed.
+  - A no-go lists each failing item with an owner. The lead never widens scope in the decision.
+- **Acceptance checks:**
+  - `make verify` is green on `main`.
+  - `pnpm budget:size && pnpm budget:perf` pass with all lab entries.
+  - `cargo insta test --workspace --check` passes.
+  - Manual: each gate item links to its evidence; the rollback path was checked.
+- **Definition of done:**
+  - [ ] Decision record merged.
+  - [ ] Peer review by the Solution Architect approved.
+  - [ ] QA and QE Lead confirmed the release-gate evidence.
+  - [ ] Owner informed through the digest; owner questions batched.
+  - [ ] Milestone M6 closed, or a dated no-go with follow-up issues recorded.
+- **Escalate if:** a gate item fails and cannot be fixed within the milestone; escalate to the Program Supervisor under `needs:supervisor`, with options and a recommendation.

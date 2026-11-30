@@ -1,0 +1,187 @@
+# Changelog: merged.md to full-plan.md
+
+## 2026-11-30: autonomous governance (owner request)
+
+The owner asked that no human maintainer take part in the remaining development tasks. Agents finish their own tasks and ask lead or supervisor agents when something is unclear.
+
+- New section "Autonomous governance": chain of clarity (worker, lead, Program Supervisor, owner informed only), a table of each former human role and the agent that replaces it, and the safeguards.
+- New personas: Program Supervisor (Fable 5.2), Maintainer agent (Opus 5.5), SME Verifier (Opus 5.5), Security Red-Team Reviewer (Fable 5.2), Payments Operations Reviewer (Opus 5.5). New bot accounts `sda-verify-bot`, `sda-maint-bot`, `sda-super-bot`.
+- Owner decisions 4, 11, 14 and 15 are now Decided (agent roles). Open decisions no longer block: the Program Supervisor adopts the recommended default at the milestone and records it.
+- Human approval on sensitive paths became two-key approval (Maintainer agent and Application Security Engineer). Repository settings, rulesets and secrets settings are code applied by an `apply-settings` workflow; releases come from the release workflow.
+- `human-signed` content state became `verified`; pages carry an "AI-verified, not professional advice" note and a "report an error" link.
+- Manual screen-reader and reference-laptop runs became Guidepup runs and a CPU-throttled benchmark profile.
+- `needs:owner` became `needs:supervisor` in every spec. Every human step in the 314 specs was rewritten.
+- P0-00 Owner bootstrap added as a one-time owner checklist (not counted as a task): repository, GitHub App, domain, initial secrets, token cap.
+
+Counts after all changes: 314 tasks (Phase 0: 72, Phase 1: 133, Phase 2: 32, Phase 3: 18, Phase 4: 42, Phase 5: 17); 78 lessons in 12 modules; 10 guides in 2 sets; 70 live catalogue entries; 46 epics; 17 owner decisions.
+
+## Review errors
+
+| # | Result |
+|---|---|
+| 1 | Applied, variant. Security subsections renamed S1 to S13 (not SEC-A1); all cross-references updated, including P4-18 and the money section. |
+| 2 | Applied, variant. Toolkit guides are TK1 to TK6 (not T1 to T6); napkin guides are NM1 to NM4. M0 to M6 now mean milestones only. |
+| 3 | Applied in substance; relabel declined. P5-01 and P5-02 keep their IDs (the brief forbids renumbering) but are tagged M3a. P1-41 now depends on P5-02 and P1-67. |
+| 4 | Applied. P1-53 is M2. New P1-118 (SME) and P1-119 (accessibility) gate the catalogue and break-it mode at M2; P1-70 and P1-71 keep the M3b parts. All added to P1-35. |
+| 5 | Applied. Merge authority, protected merge queue, eight bot accounts and Issues read/write scope are in the Agent implementation guide and S9; P0-75 builds them. |
+| 6 | Applied. Counts recomputed by script: 314 tasks. The 60 to 90 target sentence is dropped. |
+| 7 | Applied. Module table rewritten: 12 modules, 78 lessons, guide sets NM and TK (10 guides). |
+| 8 | Applied. S4 states the final module F and Phase 1 counts. |
+| 9 | Applied. P1-56 covers MF-01 to MF-57; entries removed from P1-74; counts updated (70 live entries after module N). |
+| 10 | Applied. M6 row added to the milestone table; tracking mirrors M0 to M6. |
+| 11 | Applied, variant. phase:5 and needs:security added. Every task has an epic; 46 epics E0.1 to E5.4 (numbering differs from the reviewer's list because epics now nest under sub-phases). |
+| 12 | Applied. All sizes re-estimated; M3 split into M3a, M3b, M3c with task counts. |
+| 13 | Applied. Milestone column on every task; M0 wording changed to 'Phase 0 tasks tagged M0'. |
+| 14 | Applied. One consolidated table of 17 decisions in the Summary; custom domain merged into decision 2; old decision 11 deleted and later ones renumbered. |
+| 15 | Applied, with renumbered decisions and decision 4 moved to M1 (the M1 gate needs the human SME). |
+| 16 | Applied. P1-69 is the M2 part; new P1-120 is the M3b part. |
+| 17 | Applied in P0-58 and the catalogue rules. |
+| 18 | Applied. New P1-108 builds the F1, F3 to F6 models; P1-37 depends on it. |
+| 19 | Applied. Batches split into P1-36, P1-38 to P1-40 and P1-99 to P1-111; B6, C6, D5 models and the B4 model (P1-63) are Principal Software Engineer, Opus, xhigh. |
+| 20 | Applied. Persona row, gate row and supply-chain wording fixed. |
+| 21 | Applied. New Fintech SME Reviewer persona holds the SME gate (P1-30, P1-91, P1-112, P1-118, P1-121, P1-123, P1-137). P1-70 and P1-98 are compliance only. P5-09 is built by the front-end developer; P5-17 is the accessibility pass. B7 scene is P1-115. |
+| 22 | Applied in substance; order overridden by the owner. Lab order is Java, Kotlin, Rust, Go, TypeScript (owner decision 16). Rust and Kotlin are in P4-02 and P4-03 from the start, so no lab precedes its language support. C# and Python removed. |
+| 23 | Applied. B4 is now 'Balance race controls'; I10 retired; module I has nine lessons. |
+| 24 | Applied. I5, I8, I9 are `application` lessons that link back to D6, C3, A2. |
+| 25 | Applied. F2 retired and merged into F12; E2 scoped to mechanisms; F6 and F11 boundaries stated in the overlap rules. |
+| 26 | Applied. MF-32 to MF-35 point to B7; B2 removed from P1-60; MF-49 merged into MF-33 and MF-56 into MF-34 (both retired). |
+| 27 | Applied. K6 retitled and its failure rewritten. |
+| 28 | Applied. |
+| 29 | Applied. |
+| 30 | Applied. Terminal states defined; PENDING removed as a transfer state; flagged negative balances allowed. |
+| 31 | Applied in P1-04; engine mappings are Phase 2 fit data (P2-19 engine-behaviour matrix). |
+| 32 | Applied. |
+| 33 | Applied. |
+| 34 | Applied. P4-32 reworded, effort high, dependencies added; MF-47 scoped to Java and Kotlin. |
+| 35 | Applied in P0-10, P0-18, the trace contract and the repo layout. |
+| 36 | Applied. Motion rule reworded; marching dashes replaced by static chevrons; counters crossfade without timers. |
+| 37 | Applied in S8 and P0-51. |
+| 38 | Applied. One renderer, run in Node for prerender; P0-21 depends on P0-24. |
+| 39 | Applied. Budget is per lesson bundle; per-module bundles in P0-16. |
+| 40 | Applied. CI gates main-thread work per frame; fps is a manual release check. |
+| 41 | Applied. Use 3 advises authors only; output renamed graphify-graph.json; audit gate advisory. |
+| 42 | Applied in owner decisions 8 and 15, S8, S9 and P0-02. |
+| 43 | Applied in S2, S4 and F13. |
+| 44 | Applied. B7 fixed in M3a batch 1; rounding and allocation moved into P0-12. P0-61 keeps its ID, reshaped as Money property tests at M0. |
+| 45 | Applied. P2-11 added as a dependency; P2-01, P2-11, P2-12, P2-13 tagged M3b. |
+| 46 | Applied. P2-04, P2-05 narrowed and P2-43 to P2-47 added; with P2-15, P2-18, P2-19, P2-20 that is eleven fit-authoring tasks. |
+| 47 | Applied. |
+| 48 | Applied. One persona name everywhere; every lab task names its language or languages. |
+| 49 | Applied in the identifier scheme and the epics intro. |
+| 50 | Declined. Swapping P2-17 and P2-18 would renumber existing tasks, which the brief forbids. ID order is not a dependency rule; the dependency is recorded. |
+| 51 | Applied. |
+| 52 | Applied. |
+| 53 | Applied. Dependencies added; per-lesson sub-issue rule (P1-18.B1). |
+| 54 | Applied. |
+| 55 | Applied. |
+| 56 | Applied. |
+| 57 | Applied. The Rust dependency of P4-12 is the new P4-55. |
+| 58 | Applied. P0-09, P0-31, P1-26, P1-27 raised to medium; P0-47, P0-53 moved to Sonnet 5.5 medium. |
+| 59 | Applied. One accountable persona per epic. |
+| 60 | Applied. |
+| 61 | Applied. |
+| 62 | Applied. |
+| 63 | Applied. |
+| 64 | Applied. Icon table and P0-07 extended to 21 icons. |
+| 65 | Applied. |
+| 66 | Applied. |
+| 67 | Applied. inject-message, replica-lag and policy-bypass added to P0-13. |
+| 68 | Applied. |
+| 69 | Applied. |
+| 70 | Applied. |
+| 71 | Applied. |
+| 72 | Applied. |
+| 73 | Applied. |
+| 74 | Applied. |
+| 75 | Applied. |
+| 76 | Applied. |
+| 77 | Applied. |
+| 78 | Applied. |
+| 79 | Applied. |
+| 80 | Applied. |
+| 81 | Applied. |
+| 82 | Applied. |
+| 83 | Applied. |
+| 84 | Applied. |
+| 85 | Applied. |
+| 86 | Applied. |
+| 87 | Applied. |
+| 88 | Applied. |
+| 89 | Applied. Five Philippine rows added, each tagged (verify with SME). |
+| 90 | Applied. |
+| 91 | Applied. |
+| 92 | Applied. |
+| 93 | Applied. Lesson kinds design, concept, application. |
+| 94 | Applied. Sites named generically; counts and paywall claims removed. |
+| 95 | Applied. Term deleted. |
+| 96 | Applied. New P0-77. |
+| 97 | Applied. |
+
+## Review gaps
+
+| # | Gap | Result |
+|---|---|---|
+| G1 | Definition of done per phase | Applied. Table in the Agent implementation guide. |
+| G2 | Status workflow | Applied. Four statuses with entry and exit criteria, movers, labels and board columns. |
+| G3 | Acceptance check commands | Applied. Standard command table. |
+| G4 | Environment setup | Applied. Pins table; dev container in P0-01. |
+| G5 | Coding standards | Applied. Per-language table; P0-74. |
+| G6 | Branching and merging | Applied. |
+| G7 | Agent identities | Applied. Eight bot accounts; P0-75. |
+| G8 | Agent session context | Applied. P0-73 (AGENTS.md). |
+| G9 | Human throughput | Applied. Batch sign-off rule and a risk row. |
+| G10 | Graphify operation | Applied in Tooling. |
+| G11 | Golden trace policy | Applied. |
+| G12 | Parity check definition | Applied. |
+| G13 | Translation | Applied. P0-80, P1-124, P1-125. |
+| G14 | Custom domain | Applied. P0-76; owner decision 2. |
+| G15 | Embed contract | Applied. |
+| G16 | Recurring threat-model review | Applied. P0-79. |
+| G17 | Content tooling setup | Applied in P0-39. |
+| G18 | Budget control | Applied. Recommended ceilings; cap value stays owner decision 5. |
+| G19 | Rollback | Applied. P0-78. |
+| G20 | Lesson and note status | Applied. Content status table. |
+
+## Review suggestions
+
+| # | Result |
+|---|---|
+| S1 | Applied. P1-127 publishes the chart of accounts; sdc checks postings balance. |
+| S2 | Applied. Transition table in P1-127. |
+| S3 | Applied. Symptom index and incident checklist on the catalogue page (P1-57). |
+| S4 | Applied. Engine-behaviour matrix in P2-19. |
+| S5 | Declined. The owner asked that all five extensions stay (owner decision 17). |
+| S6 | Applied. Labs that move money export and reconcile a statement. |
+| S7 | Applied. Regulatory change-log page in P1-43. |
+| S8 | Applied. Owner sees the design language at the M0 gate. |
+| S9 | Declined. A vendor-question block would add a tenth anatomy part to 78 lessons; not cheap. Can be raised as a later owner decision. |
+| S10 | Applied through items 35, 37 and the quality principles. |
+
+## Declined or varied items
+
+| Item | Decision | Reason |
+|---|---|---|
+| Error 50 | Declined | Would renumber existing tasks. |
+| Error 3 | Relabel declined, substance applied | IDs P5-01 and P5-02 kept; milestone and dependency fixed. |
+| Error 22 | Order overridden | Owner set the order Java, Kotlin, Rust, Go, TypeScript; Rust support moved into the harness instead. |
+| Errors 1, 2, 11 | Applied with different names | S1 to S13, TK and NM prefixes, and a 46-epic scheme, as the brief asked. |
+| Suggestion 5 | Declined | Owner keeps all five extensions. |
+| Suggestion 9 | Declined | Not cheap; adds a part to every lesson. |
+
+## Owner notes applied
+
+| Owner note | Change |
+|---|---|
+| Lab languages are Java, Kotlin, Rust, Go, TypeScript | Owner decision 16. Phase 4 table, P4-02, P4-03, runner text, S6 (Kotlin row added), P2-02, P2-05, P2-15, P2-40, fit data (5 languages). |
+| C# and Python removed entirely | Removed from every lab and fit list. P4-14 reshaped to Kotlin first labs; new P4-55 Rust first labs; P4-22 reshaped to Kotlin secure-coding labs. A note says they may be added if the audience asks. |
+| TypeScript with React for front-end labs | P4-23 (BFF token handling, kept), new P4-56 (idempotent submit, optimistic UI versus server truth, decimal display), new P4-59 (product forms). |
+| Five extensions stay | Owner decision 17; all extension tasks kept. |
+| Add deposit, withdrawal, recurring payment and loan (relayed mid-task) | New module N (N1 to N4) with postings, state machines, fix patterns and compliance notes; new entries MF-58 to MF-72; product module template; tasks P1-128 to P1-138 (E1.13, M3c), P2-49, P2-50 (M4), P4-57 to P4-59 (M5). Letter N chosen because P clashes with task IDs, M with milestones and L was the old napkin prefix. |
+
+## Structural changes
+
+- All task tables moved into 'Epics and tasks per phase', grouped Phase, Sub-phase, Epic, with Milestone and Status columns. Other sections carry a one-line pointer.
+- New H2 'Agent implementation guide' after the personas section.
+- New H2 'Core banking products (module N)'.
+- 63 new tasks: P0-73 to P0-80, P1-99 to P1-138, P2-43 to P2-50, P3-28, P4-55 to P4-59, P5-17. No existing task was renumbered. P0-61 was reshaped in place.
+- Retired IDs: lessons F2 and I10; entries MF-49 and MF-56.

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open questions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600&family=Inter:wght@400;600&display=swap">
+<style>
+/* VOICE: a long working document, calm and exact, conclusion first.
+   IDEA: a weekly leader page bound as an engineering handbook.
+   PICTURE: the phase strip in the header doubles as navigation.
+   COLOUR and TYPE: white, ink, one red tab, slate links; Source Serif 4 titles, Inter text.
+   LAYOUT: sticky contents column on wide screens, one reading column, wide tables scroll. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef1);--muted:light-dark(#555,#a8b5bc);--red:#e3120b;--slate:light-dark(#2e6f8e,#7fb6d1);--panel:light-dark(#e3ecf0,#1a2830);--rule:light-dark(#d4d9dc,#2a3a43)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:24px}
+header.top{padding:28px max(5vw,16px) 18px;border-bottom:1px solid var(--rule)}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:13px;padding:3px 10px;margin-bottom:12px}
+header.top h1{font:600 clamp(30px,4.4vw,48px)/1.08 "Source Serif 4",Georgia,serif;margin:0 0 10px;text-wrap:balance}
+header.top p{margin:0;color:var(--muted);max-width:70ch}
+nav.pages{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:14px}
+nav.pages a{color:var(--slate);text-decoration:none;border-bottom:1px solid transparent}
+nav.pages a.on{color:var(--ink);font-weight:600;border-bottom-color:var(--red)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;padding:24px max(5vw,16px) 64px;max-width:1440px;margin:0 auto}
+@media(min-width:1000px){.wrap{grid-template-columns:280px minmax(0,1fr)}#TOC{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+#TOC{font-size:13.5px;border-right:1px solid var(--rule);padding-right:12px}
+#TOC ul{list-style:none;padding-left:12px;margin:4px 0}#TOC>ul{padding-left:0}
+#TOC a{color:var(--muted);text-decoration:none;display:block;padding:2px 0}#TOC a:hover{color:var(--slate)}
+@media(max-width:999px){#TOC{border-right:0;border-bottom:1px solid var(--rule);max-height:40vh;overflow:auto}}
+main{max-width:1060px}
+main>h1:first-child{display:none}
+main h1{font:600 34px/1.1 "Source Serif 4",Georgia,serif;margin:48px 0 12px;border-top:3px solid var(--red);padding-top:14px}
+main h2{font:600 28px/1.15 "Source Serif 4",Georgia,serif;margin:44px 0 10px;padding-top:12px;border-top:1px solid var(--ink)}
+main h3{font-size:19px;margin:30px 0 8px}
+main h4{font-size:16px;margin:26px 0 6px;padding:8px 12px;background:var(--panel)}
+main p,main li{max-width:78ch}
+a{color:var(--slate)}
+table{border-collapse:collapse;font-size:14px;margin:12px 0 20px;width:100%}
+.tw{overflow-x:auto}
+th{text-align:left;border-bottom:2px solid var(--ink);padding:6px 8px;vertical-align:bottom}
+td{border-bottom:1px solid var(--rule);padding:6px 8px;vertical-align:top}
+code{font-size:.9em;background:var(--panel);padding:1px 4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--panel);padding:12px}pre code{background:none;padding:0}
+.st{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border:1px solid var(--rule)}
+</style></head><body>
+<header class="top"><span class="tab">Open questions</span><h1>Open
+questions</h1><p>Defaults the spec writers chose where the plan was silent. Leads confirm these before work starts.</p>
+<nav class="pages"><a href="index.html">Full plan</a> <a href="tracker.html">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html" class="on">Open questions</a> <a href="review.html">Review</a></nav></header>
+<div class="wrap"><nav id="TOC"><ul>
+<li><a href="#open-questions-from-the-task-specs"
+id="toc-open-questions-from-the-task-specs">Open questions from the task
+specs</a>
+<ul>
+<li><a href="#phase-0-part-1" id="toc-phase-0-part-1">Phase 0 part
+1</a></li>
+<li><a href="#phase-1-part-2" id="toc-phase-1-part-2">Phase 1 part
+2</a></li>
+<li><a href="#phase-1-part-3" id="toc-phase-1-part-3">Phase 1 part
+3</a></li>
+<li><a href="#phases-2-and-3" id="toc-phases-2-and-3">Phases 2 and
+3</a></li>
+<li><a href="#phase-0-part-2" id="toc-phase-0-part-2">Phase 0 part
+2</a></li>
+<li><a href="#phase-1-part-1" id="toc-phase-1-part-1">Phase 1 part
+1</a></li>
+<li><a href="#phases-4-and-5" id="toc-phases-4-and-5">Phases 4 and
+5</a></li>
+</ul></li>
+</ul></nav><main><h1 id="open-questions-from-the-task-specs">Open
+questions from the task specs</h1>
+<p>Each spec writer recorded a default for these and continued. The
+Fable or Opus lead should confirm or change each before the related task
+moves to In progress.</p>
+<h2 id="phase-0-part-1">Phase 0 part 1</h2>
+<ul>
+<li>P0-01: until the merge queue (P0-48, P0-75) exists, the Maintainer
+agent merges bootstrap PRs directly after a second-bot peer review.</li>
+<li>P0-75: Maintainer agent creates bot accounts, tokens and merge queue
+from the agent's runbook.</li>
+<li>P0-10: trace JSON Schema hand-authored at
+docs/contracts/trace-v1.schema.json; new commands pnpm contracts:check /
+contracts:types.</li>
+<li>P0-10: fault effects (duplicate, crash, injected) are payload fields
+on existing event kinds.</li>
+<li>P0-59: enumerator is an additive second WASM export, recorded in
+ADR-002.</li>
+<li>P0-60: assumes P0-57 Done first (hidden dependency).</li>
+<li>P0-20/22: walking-skeleton lesson lessons/toy-request-response/,
+non-curriculum.</li>
+<li>P0-08: style guide is a static page in
+packages/tokens/styleguide/.</li>
+<li>P0-12: integer width, rounding-mode list and Rate precision decided
+by the task and recorded.</li>
+<li>Self-held gates: countersigner named (Fable lead or Solution
+Architect).</li>
+</ul>
+<h2 id="phase-1-part-2">Phase 1 part 2</h2>
+<ul>
+<li>P1-41: module H has no separate model/scene/wiring/test tasks; treat
+P1-41 as covering all, leads split per lesson.</li>
+<li>P1-117: no 1,000-seed property-test task for F7-F13 models; default
+unit tests both directions in P1-50/51.</li>
+<li>P1-46: needs a "scenario" note type (schema issue under architecture
+gate).</li>
+<li>Self-gating: designer-authored tasks signed off by Fable lead;
+QA-authored P1-111 co-signed by Solution Architect; P1-45 co-signed by
+AppSec Engineer.</li>
+<li>P1-48: attacker actor icon added beyond fixed icon set (Fable lead
+to approve).</li>
+<li>P1-50: dependency-compromise is a scenario parameter, not a new
+fault kind.</li>
+<li>P1-74: sub-minor-unit values as scaled integers with explicit
+scale.</li>
+<li>P1-44: SME flags "cleared or visibly badged" acceptable.</li>
+<li>P1-113: screen-reader passes = accessibility-tree inspection plus an
+automated screen-reader run (Guidepup on the accessibility runner).</li>
+<li>Gate labels assumed: gate:qa, gate:a11y, gate:sme,
+gate:security-content, gate:security-product, gate:design,
+gate:arch.</li>
+</ul>
+<h2 id="phase-1-part-3">Phase 1 part 3</h2>
+<ul>
+<li>Missing dependencies to add: P1-68 needs P1-63; P1-81 needs P1-80;
+P1-135 needs P1-127; P1-128 needs P1-130 (overdraft interest); P1-130
+may need P1-06 and P1-62.</li>
+<li>P1-84: format for declaring worked figures in guide Markdown
+(Solution Architect to confirm vs P0-70 schema).</li>
+<li>P1-90: map filter front-end work may need a Senior Front-End
+sub-issue.</li>
+<li>P1-132/133: module N renderers (calendar strip, amortisation table,
+allocation waterfall) have no owning task; may exceed P1-133's medium
+effort.</li>
+<li>P1-125: right-to-left language would need a new task.</li>
+<li>Paths assumed: kb/designs/ for chart of accounts;
+docs/design/scenes/ for motion specs.</li>
+</ul>
+<h2 id="phases-2-and-3">Phases 2 and 3</h2>
+<ul>
+<li>P2-01: fit level direction (default 0 = avoid, 4 = native); explicit
+not-applicable records; wizard ranking uses lowest required-target
+level.</li>
+<li>P2-02: security products are extra to the ~25 technologies (under
+P2-14).</li>
+<li>P2-16: security profiles stored as typed data notes in kb/.</li>
+<li>P2-48/P2-13: map ships M3b with automated a11y checks; full a11y
+pass at M4.</li>
+<li>P3-04/P3-02/P3-22: Svelte island rule needs a ruling for comparator,
+filters and toolkit forms (default: comparator/filters = matrix views;
+forms progressive enhancement).</li>
+<li>P3-06: three technology pairs to be chosen by Fable lead.</li>
+<li>P3-08: add P3-27 and P3-09 to dependencies.</li>
+<li>P3-25: schedule first within E3.5.</li>
+<li>P3-26: Security and Compliance Reviewer co-signs compliance
+wording.</li>
+</ul>
+<h2 id="phase-0-part-2">Phase 0 part 2</h2>
+<ul>
+<li>Resolved 2026-11-30: settings formerly applied by a human (P0-48
+rulesets and push protection, P0-47 private vulnerability reporting,
+P0-40 Pages environment) are code applied by the
+<code>apply-settings</code> workflow after two-key approval. The P0-37
+Graphify secret comes from the owner bootstrap (P0-00).</li>
+<li>Self-gating: Solution Architect passes QA gate for QA-authored
+tasks; Security Red-Team Reviewer stands in for product-security gate on
+AppSec-authored tasks.</li>
+<li>P0-33 implements kill-switch read; P0-78 adds runbook and
+rehearsal.</li>
+<li>P0-40 previews are downloadable build artefacts, not live URLs.</li>
+<li>P0-45 uses the custom domain (depends on P0-76).</li>
+<li>P0-56: cargo-fuzz needs nightly; default property-based fuzzing on
+stable.</li>
+<li>Tool defaults: Dependabot, CodeQL, Rust for graph-audit.</li>
+</ul>
+<h2 id="phase-1-part-1">Phase 1 part 1</h2>
+<ul>
+<li>P1-18: M1 needs B1 complete and A1/A2 playable but wiring is M2;
+schedule sub-issues P1-18.B1/.A1/.A2 first (Fable lead).</li>
+<li>P1-56: M2 ships MF-01..MF-57 (55 live); MF-58..72 belong to module N
+(M3c). Owner decision 13 wording to align.</li>
+<li>P1-69: race entries: fix holds for all 1,000 seeds; naive must
+violate at the bound seed.</li>
+<li>P1-29/P1-119/P1-32: resolved: Guidepup drives NVDA and VoiceOver on
+the accessibility runner, and a CPU-throttled profile replaces the 2019
+reference laptop.</li>
+<li>P1-04: write-skew check modelled as both row read and predicate
+read; expected matrix verify with SME.</li>
+<li>P1-58: may need P0-57 (concurrent-pair fault) as a dependency.</li>
+<li>P1-33: supported browsers = three Playwright engines plus emulated
+phones (no real-device list yet).</li>
+</ul>
+<h2 id="phases-4-and-5">Phases 4 and 5</h2>
+<ul>
+<li>Paths to confirm: labs/_shared/, labs/_template/, docs/labs/,
+lessons/design-lab/.</li>
+<li>P4-12: runner is an opaque-origin iframe hosting a blob-URL worker
+(plan section wins over task wording).</li>
+<li>P4-51: add Application Security Engineer countersign.</li>
+<li>P4-15: enumerate "remaining R1 designs" before creating sub-issues
+(Fable lead).</li>
+<li>P4-32: one dependency issue per language for the decimal library,
+decided by the Solution Architect.</li>
+<li>P4-52: benchmarks run on the maintainer runner, manually.</li>
+<li>P4-25: pick one of Kyverno or OPA Gatekeeper.</li>
+<li>P4-11: consider region markers instead of line ranges in
+lab.toml.</li>
+<li>P5-08: framework-free TypeScript editor within 45 KB.</li>
+<li>Missing dependencies: P5-15 needs P5-06 and P5-13; P5-06 re-run
+after P5-05; P4-09 relies on P4-19.</li>
+</ul></main></div>
+<script>{for(const t of document.querySelectorAll('main table')){const d=document.createElement('div');d.className='tw';t.parentNode.insertBefore(d,t);d.appendChild(t)}}</script>
+</body></html>

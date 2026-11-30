@@ -1,0 +1,33 @@
+# System-Design Animator
+
+An animated, interactive system-design course for Banking and Fintech architecture and development teams. Each lesson animates a design, breaks it with faults, and shows the trade-offs and alternatives, so teams can choose designs well. "System-Design Animator" is a working title.
+
+**Status:** planning complete; implementation has not started. All 314 tasks are Pending.
+
+## The plan
+
+| Document | What it holds |
+|---|---|
+| [Full plan](docs/plan/full-plan.md) | Curriculum (78 lessons in 12 modules), design language, Rust/WASM architecture, security, money failure catalogue, autonomous agent governance, time estimates and milestones |
+| [Task tracker](docs/plan/tasks/tracker.md) | Every task with owner persona, model, effort, estimate and status |
+| Task specs: [Phase 0](docs/plan/tasks/phase-0.md), [Phase 1](docs/plan/tasks/phase-1.md), [Phases 2 and 3](docs/plan/tasks/phase-2-3.md), [Phases 4 and 5](docs/plan/tasks/phase-4-5.md) | One agent-ready spec per task: goal, scope, deliverables, acceptance checks, definition of done, escalation |
+| [Open questions](docs/plan/tasks/open-questions.md) | Defaults chosen where the plan was silent |
+| [Review](docs/plan/fable-review.md) and [changelog](docs/plan/review-changelog.md) | Independent Fable 5.2 review and how each finding was handled |
+| [`tasks.csv`](docs/plan/tasks/tasks.csv), [`tasks.json`](docs/plan/tasks/tasks.json) | Machine-readable task registry |
+
+The same documents are rendered as HTML in `docs/plan/site/`.
+
+## Working on the plan
+
+Requirements: Python 3 and pandoc.
+
+```sh
+make plan-check   # task IDs, dependencies, cycles, counts, statuses and HTML anchors
+make plan-site    # render docs/plan/site/*.html from the Markdown
+```
+
+Development is done by autonomous agents, as described in "Autonomous governance" and the "Agent implementation guide" in the full plan. Agents escalate to lead and supervisor agents, not to a human maintainer.
+
+## Licence
+
+Not chosen yet (owner decision 1). The recommended default is Apache-2.0 for code and CC BY 4.0 for lesson content; task P0-02 adds the licence files.
