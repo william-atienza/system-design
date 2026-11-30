@@ -1,0 +1,7 @@
+extends: existence
+message: "Say 'commonly mapped to', not '%s' (docs/standards.md, content rules)."
+level: error
+ignorecase: true
+tokens:
+  - compliant
+  - compliance-certified

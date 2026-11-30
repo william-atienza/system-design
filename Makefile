@@ -13,9 +13,9 @@ WEB := $(if $(filter packages/% package.json pnpm-lock.yaml pnpm-workspace.yaml 
 PLAN := $(if $(filter docs/plan/% tools/plan-site/%,$(CHANGED)),1,)
 endif
 
-.PHONY: verify rust web plan-site plan-check
+.PHONY: verify rust content web docs-lint plan-site plan-check
 
-verify: $(if $(RUST),rust) $(if $(WEB),web) $(if $(PLAN),plan-check)
+verify: $(if $(RUST),rust content) $(if $(WEB),web) $(if $(PLAN),plan-check)
 	@echo "verify: done (rust=$(or $(RUST),0) web=$(or $(WEB),0) plan=$(or $(PLAN),0))"
 
 rust:
@@ -24,12 +24,21 @@ rust:
 	cargo test --workspace --locked
 	cargo build --locked -p sim-core -p sim-models -p sim-wasm --target wasm32-unknown-unknown
 
+content:
+	cargo run --quiet --locked -p sdc -- check
+	cargo run --quiet --locked -p sdc -- build
+	cargo run --quiet --locked -p sdc -- graph --check
+
 web:
 	pnpm install --frozen-lockfile
 	pnpm format:check
 	pnpm typecheck
 	pnpm lint
 	pnpm test
+
+docs-lint:
+	vale --minAlertLevel=error README.md docs lessons kb guides
+	lychee --config lychee.toml --no-progress './**/*.md'
 
 plan-site:
 	python3 tools/plan-site/build.py
