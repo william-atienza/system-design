@@ -1,0 +1,4 @@
+# Files allowed to contain `unsafe` code (docs/security/unsafe-policy.md).
+# Format: <path> | <reviewer persona> | <reason>
+# A listed file may not exist yet; the entry reserves it.
+crates/sim-wasm/src/abi.rs | Application Security Engineer | raw pointer-and-length WASM ABI (ADR-002 rule 5)
