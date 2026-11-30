@@ -6,13 +6,13 @@ Workflow: `.github/workflows/ci.yml` (P0-39). It runs on every pull request, in 
 
 `tools/ci/changed-paths.sh` decides which checks a change needs. CI calls it with the base SHA, and `make verify` pipes the locally changed paths into it with `--stdin`, so the two can never disagree. `tools/ci/changed-paths.test.sh` holds one test case per rule and runs in `make ci-lint`. With no usable base (first push, new branch, all-zero SHA) every flag is true.
 
-| Flag   | Set when these paths change                                                                                              |
-| ------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `rust` | `crates/`, Cargo files, Rust configs, `lessons/`, `kb/`, `guides/`                                                       |
-| `web`  | `packages/`, pnpm, TypeScript, ESLint and Prettier configs, anything under `tools/`, and every file type Prettier checks |
-| `docs` | any Markdown file, `docs/`, `tools/plan-site/`, `.vale.ini`, `styles/`, `lychee.toml`                                    |
-| `plan` | `docs/plan/`, `tools/plan-site/`                                                                                         |
-| `lint` | `.github/workflows/`, `.github/actions/`, any `*.sh`                                                                     |
+| Flag   | Set when these paths change                                                                                                                                                                                                                                            |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rust` | `crates/`, Cargo files, Rust configs, `lessons/`, `kb/`, `guides/`                                                                                                                                                                                                     |
+| `web`  | every changed path except a short skip list of types Prettier never formats (Rust sources, TOML, images, fonts, `LICENSE`); `tools/` always. Fail closed: a new file type runs the web job. `changed-paths.test.sh` checks every type from `prettier.getSupportInfo()` |
+| `docs` | any Markdown file, `docs/`, `tools/plan-site/`, `.vale.ini`, `styles/`, `lychee.toml`                                                                                                                                                                                  |
+| `plan` | `docs/plan/`, `tools/plan-site/`                                                                                                                                                                                                                                       |
+| `lint` | `.github/workflows/`, `.github/actions/`, any `*.sh`                                                                                                                                                                                                                   |
 
 Changes to `Makefile`, `.github/workflows/`, `.github/actions/`, `tools/ci/`, `.devcontainer/` or `.editorconfig` set every flag.
 

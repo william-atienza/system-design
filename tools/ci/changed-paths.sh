@@ -30,9 +30,10 @@ always='^(Makefile$|\.github/workflows/|\.github/actions/|tools/ci/|\.devcontain
 # Rust jobs: crates, Cargo and Rust configs, and content (sdc reads it).
 rust='^(crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|rustfmt\.toml$|clippy\.toml$|deny\.toml$|lessons/|kb/|guides/)'
 
-# Web job: the packages and their configs, everything under tools/, and every file type
-# Prettier checks, wherever it lives (so `pnpm format:check` sees every formatted change).
-web='^(packages/|package\.json$|pnpm-(lock|workspace)\.yaml$|tsconfig[^/]*\.json$|eslint\.config\.js$|\.prettier|\.npmrc$|\.nvmrc$|tools/)|\.(md|json|jsonc|ya?ml|js|mjs|cjs|ts|mts|cts|tsx|css|svelte|html)$'
+# Web job: fail closed. Prettier checks many file types (see prettier --support-info), so the
+# web job runs for every changed path except those known to be outside Prettier and the
+# TypeScript packages. Add to this skip list only file types Prettier does not format.
+web_skip='^(crates/.*\.rs|LICENSE[^/]*|NOTICE|\.gitignore|\.gitattributes|\.vale\.ini|rust-toolchain\.toml|Cargo\.(toml|lock))$|\.(rs|toml|py|txt|ini|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|wasm|pdf|zip|gz)$'
 
 # Docs job: Markdown anywhere, docs/, prose and link-check configs.
 docs='\.md$|^(docs/|tools/plan-site/|\.vale\.ini$|styles/|lychee\.toml$)'
@@ -44,7 +45,11 @@ plan='^(docs/plan/|tools/plan-site/)'
 lint='^\.github/(workflows|actions)/|\.sh$'
 
 echo "rust=$(match "$rust|$always")"
-echo "web=$(match "$web|$always")"
+web_any() { # true when some changed path is not on the web skip list, or always matches
+  if grep -qE "$always|^tools/" <<<"$changed"; then echo true; return; fi
+  if grep -vE "$web_skip" <<<"$changed" | grep -q .; then echo true; else echo false; fi
+}
+echo "web=$(web_any)"
 echo "docs=$(match "$docs|$always")"
 echo "plan=$(match "$plan|$always")"
 echo "lint=$(match "$lint|$always")"

@@ -54,6 +54,7 @@ web:
 	pnpm --filter site build
 	pnpm wasm:build
 	pnpm budget:size
+	tools/ci/changed-paths.test.sh >/dev/null
 
 # A check that cannot run is a failure: a missing tool stops the build with a clear message.
 need = @command -v $(1) >/dev/null 2>&1 || { echo "error: $(1) is not installed; use the dev container or tools/ci/install-doc-tools.sh"; exit 1; }

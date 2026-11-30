@@ -29,6 +29,10 @@ check kb/patterns/outbox.md rust,web,docs
 check docs/ci.md web,docs
 check README.md web,docs
 check .github/labels.yml web
+check packages/site/src/App.jsx web
+check styles/site.scss web,docs
+check docs/guide.mdx web,docs
+check .github/CODEOWNERS web
 check .github/ISSUE_TEMPLATE/task.yml web
 check .github/dependabot.yml web
 check tools/labels/sync.sh web,lint
@@ -58,6 +62,22 @@ if [[ "$("$classify" "" | grep -c '=true$')" != 5 ]]; then echo "FAIL empty base
 if [[ "$("$classify" 0000000000000000000000000000000000000000 | grep -c '=true$')" != 5 ]]; then
   echo "FAIL all-zero base must set every flag"
   fail=1
+fi
+
+# Every file type Prettier formats must set web (fail closed). Needs node and the installed prettier.
+if command -v node >/dev/null 2>&1 && [[ -d "$here/../../node_modules/prettier" ]]; then
+  list="$(cd "$here/../.." && node -e "import('prettier').then(async (p) => { const i = await p.getSupportInfo(); for (const l of i.languages) { for (const e of l.extensions ?? []) console.log('x/f' + e); for (const f of l.filenames ?? []) console.log('x/' + f); } })")"
+  missed=0
+  while IFS= read -r path; do
+    flags="$(printf '%s\n' "$path" | "$classify" --stdin)"
+    if [[ "$flags" != *"web=true"* ]]; then
+      echo "FAIL Prettier formats $path but web is false"
+      missed=1
+    fi
+  done <<<"$list"
+  if [[ $missed -eq 0 ]]; then echo "ok   every Prettier file type ($(wc -l <<<"$list") paths) sets web"; else fail=1; fi
+else
+  echo "skip Prettier support-info check (node_modules not installed)"
 fi
 
 exit "$fail"
