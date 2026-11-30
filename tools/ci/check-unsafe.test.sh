@@ -70,6 +70,7 @@ case_ "[lib] path to a non-.rs file under tests/" 1 \
 case_ ".rs files under tests/ are scanned" 1 "mkdir -p crates/sim-core/tests && printf '%s\n' 'fn f() { unsafe {} }' > crates/sim-core/tests/t.rs"
 case_ "cargo --config in the Makefile" 1 "printf '%s\n' 'x:' '	cargo build --config build.rustflags=[]' >> Makefile"
 case_ "RUSTC_WRAPPER in a workflow" 1 "printf '%s\n' 'env:' '  RUSTC_WRAPPER: ./w' > .github/workflows/x.yml"
+case_ "RUSTC_WORKSPACE_WRAPPER in the Makefile" 1 "printf '%s\\n' 'x:' '\\tRUSTC_WORKSPACE_WRAPPER=./w cargo build' >> Makefile"
 case_ "build script" 1 "echo 'fn main() {}' > crates/sim-core/build.rs"
 case_ "symlink under crates/" 1 "ln -s ../../Cargo.toml crates/sim-core/src/link.rs"
 

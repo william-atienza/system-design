@@ -8,6 +8,10 @@
 # starts, so it never sees the App key. Pull-request runs never get here: the triggers are push to
 # `main` and manual dispatch, and the `check` job is the only one that runs on pull requests.
 #
+# Dry run: the weekly schedule, and a manual dispatch unless dry_run is unticked, run
+# `apply-settings.sh --dry-run`, which changes nothing and fails if any live setting differs from
+# the files (drift). Run one before the first apply to preview the change.
+#
 # Token: a GitHub App installation token minted here with openssl from the App's private key (no
 # third-party action handles the key). It is scoped to this repository with administration:write,
 # lives at most an hour, is masked, never printed, and revoked in the last step.
@@ -20,11 +24,19 @@ on:
       - .github/settings/**
       - .github/workflows/apply-settings.yml
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Report what would change, and change nothing
+        type: boolean
+        default: true
+  schedule:
+    - cron: '17 6 * * 1' # weekly drift check: a dry run that fails if a live setting differs
   pull_request:
     paths:
       - .github/settings/**
       - .github/workflows/apply-settings.yml
       - tools/ci/check-settings.sh
+      - tools/ci/apply-settings.sh
 
 permissions:
   contents: read
@@ -47,6 +59,7 @@ jobs:
         with:
           persist-credentials: false
       - run: tools/ci/check-settings.sh
+      - run: tools/ci/apply-settings.test.sh
 
   apply:
     name: apply settings
@@ -86,11 +99,15 @@ jobs:
           [[ -n "$token" && "$token" != null ]] || { echo "::error::could not mint an installation token"; exit 1; }
           echo "::add-mask::$token"
           echo "token=$token" >> "$GITHUB_OUTPUT"
-      - name: Apply and verify
+      - name: Apply and verify (or dry run)
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
           REPO: ${{ github.repository }}
-        run: tools/ci/apply-settings.sh "$REPO" >> "$GITHUB_STEP_SUMMARY"
+          # push applies; schedule is always a dry run; dispatch is a dry run unless unticked.
+          DRY: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: |
+          flag=(); [[ "$DRY" == true ]] && flag=(--dry-run)
+          tools/ci/apply-settings.sh "${flag[@]}" "$REPO" >> "$GITHUB_STEP_SUMMARY"
       - name: Revoke the token
         if: always() && steps.token.outputs.token != ''
         env:

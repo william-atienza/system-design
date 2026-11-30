@@ -2,16 +2,17 @@
 # included, needs a Signed-off-by trailer for its author.
 #
 # Safe pull_request_target pattern (ASP-82, P0-48). This workflow file, the check script and its
-# filter all come from the base branch (`main`), never from the pull request, so a pull request
-# cannot weaken the check it is held to. The pull request's commits are fetched into the object
-# store as data only: nothing from the pull request is checked out, and only commit messages and
-# author fields are read (git rev-list and git log). The result is posted as the commit status `dco` on the pull
-# request's head SHA, which is what the `main` ruleset requires. No secrets are used.
+# filter all come from the default branch (`main`), never from the pull request, so a pull request
+# cannot weaken the check it is held to. Nothing from the pull request is checked out or fetched:
+# the job reads each commit's message and author email from the REST API as data and checks them
+# with `check-dco.sh --api`. The result is posted as the commit status `dco` on the pull request's
+# head SHA, which is what the `main` ruleset requires. No secrets are used. `edited` is a trigger
+# so that retargeting a pull request to another base re-runs the check on the new commit list.
 name: dco
 
 on:
   pull_request_target:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, edited]
   merge_group:
 
 permissions:
@@ -38,40 +39,32 @@ jobs:
       pull-requests: read # the commits API, for the verified-bot exemption list
       statuses: write # posts the `dco` commit status on the pull request's head SHA
     steps:
-      - name: Check out the base branch (never the pull request)
+      - name: Check out the default branch (never the pull request)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          fetch-depth: 0
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
-      - name: Fetch the pull request's commits as data (no checkout)
-        env:
-          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          [[ "$PR" =~ ^[0-9]+$ && "$HEAD" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad event fields"; exit 1; }
-          git fetch --no-tags "$REPO_URL" "+refs/pull/$PR/head:refs/remotes/pr/head"
-          git cat-file -e "$HEAD^{commit}" \
-            || { echo "::error::head $HEAD is not in refs/pull/$PR/head (pushed again?); the newer run checks it"; exit 1; }
-      - name: List verified GitHub bot commits (exempt)
+      - name: Read the pull request's commits from the API (data only)
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-        # The filter's rules are in tools/ci/dco-exempt.jq. The API lists at most 250 commits per
-        # pull request; later commits get no exemption.
+          HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          gh api "repos/$REPO/pulls/$PR/commits?per_page=100" --paginate \
-            | jq -s 'add' | jq -r --arg pr_author "$PR_AUTHOR" -f tools/ci/dco-exempt.jq \
+          [[ "$PR" =~ ^[0-9]+$ && "$HEAD" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad event fields"; exit 1; }
+          gh api "repos/$REPO/pulls/$PR/commits?per_page=100" --paginate | jq -s 'add // []' > "$RUNNER_TEMP/commits.json"
+          jq -e --arg h "$HEAD" 'any(.[]; .sha == $h)' "$RUNNER_TEMP/commits.json" >/dev/null \
+            || { echo "::error::head $HEAD is not in the pull request's commits (pushed again?); the newer run checks it"; exit 1; }
+      - name: List verified GitHub bot commits (exempt)
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        # The filter's rules are in tools/ci/dco-exempt.jq.
+        run: |
+          jq -r --arg pr_author "$PR_AUTHOR" -f tools/ci/dco-exempt.jq "$RUNNER_TEMP/commits.json" \
             > "$RUNNER_TEMP/dco-exempt.txt"
       - name: Every commit is signed off by its author
         id: check
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: bash tools/ci/check-dco.sh "$BASE" "$HEAD" "$RUNNER_TEMP/dco-exempt.txt"
+        run: bash tools/ci/check-dco.sh --api "$RUNNER_TEMP/commits.json" "$RUNNER_TEMP/dco-exempt.txt"
       - name: Post the dco status on the head SHA
         if: always()
         env:

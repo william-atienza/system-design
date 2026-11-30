@@ -1,10 +1,18 @@
 #!/usr/bin/env bash
 # Apply .github/settings/ to a repository and verify the result (P0-48, docs/security/repo-settings.md).
-# Usage: GH_TOKEN=<App installation token> apply-settings.sh OWNER/REPO
+# Usage: GH_TOKEN=<App installation token> apply-settings.sh [--dry-run] OWNER/REPO
 # Run only by .github/workflows/apply-settings.yml from `main`. Prints a Markdown report (the
 # evidence the Maintainer agent posts) on stdout and exits 1 if anything does not match.
+# --dry-run makes no change: it reads every live value and reports what applying would change
+# (the drift check, and the preview before the first apply).
 set -euo pipefail
+dry=""
+if [[ "${1:-}" == --dry-run ]]; then dry=1; shift; fi
+[[ $# -eq 1 ]] || { echo "usage: $0 [--dry-run] OWNER/REPO" >&2; exit 2; }
 repo="$1"
+write() { [[ -n "$dry" ]] || gh api "$@" >/dev/null; } # every change goes through here
+ok="applied and matches"; bad="**does not match** after applying"
+if [[ -n "$dry" ]]; then ok="matches (dry run, nothing changed)"; bad="**would change** (dry run, nothing changed)"; echo "_Dry run: no setting was changed._"; echo; fi
 dir=.github/settings
 status=0
 # jq: is every key and value of $want present in $have? Arrays must match element by element.
@@ -19,31 +27,31 @@ def norm: if type == "object" and has("rules") then .rules |= (sort_by(.type) | 
   else . end;'
 
 echo "## Repository settings"
-gh api -X PATCH "repos/$repo" --input "$dir/repository.json" >/dev/null
+write -X PATCH "repos/$repo" --input "$dir/repository.json"
 live="$(gh api "repos/$repo")"
 if jq -e -n --argjson want "$(cat "$dir/repository.json")" --argjson have "$live" "$subset subset(\$want; \$have)" >/dev/null; then
-  echo "- \`repository.json\`: applied and matches"
+  echo "- \`repository.json\`: $ok"
 else
-  echo "- \`repository.json\`: **does not match** after PATCH"; status=1
+  echo "- \`repository.json\`: $bad"; status=1
 fi
 
 echo "## Private vulnerability reporting"
-gh api -X PUT "repos/$repo/private-vulnerability-reporting" >/dev/null
+write -X PUT "repos/$repo/private-vulnerability-reporting"
 if [[ "$(gh api "repos/$repo/private-vulnerability-reporting" --jq .enabled)" == true ]]; then
   echo "- enabled"
 else
-  echo "- **not enabled**"; status=1
+  echo "- **not enabled**$([[ -n "$dry" ]] && echo ' (dry run, nothing changed)')"; status=1
 fi
 
 echo "## Actions"
 actions="$dir/actions.json"
 for part in fork_pr_contributor_approval:fork-pr-contributor-approval workflow:workflow; do
   key="${part%%:*}" path="repos/$repo/actions/permissions/${part#*:}"
-  jq ".$key" "$actions" | gh api -X PUT "$path" --input - >/dev/null
+  [[ -n "$dry" ]] || jq ".$key" "$actions" | gh api -X PUT "$path" --input - >/dev/null
   if jq -e -n --argjson want "$(jq ".$key" "$actions")" --argjson have "$(gh api "$path")" "$subset subset(\$want; \$have)" >/dev/null; then
-    echo "- \`$key\`: applied and matches"
+    echo "- \`$key\`: $ok"
   else
-    echo "- \`$key\`: **does not match**"; status=1
+    echo "- \`$key\`: $bad"; status=1
   fi
 done
 
@@ -55,15 +63,17 @@ for file in "$dir"/rulesets/*.json; do
   names+=("$name")
   id="$(jq -r --arg n "$name" '.[] | select(.name == $n) | .id' <<<"$existing" | head -1)"
   if [[ -n "$id" ]]; then
-    gh api -X PUT "repos/$repo/rulesets/$id" --input "$file" >/dev/null
+    write -X PUT "repos/$repo/rulesets/$id" --input "$file"
+  elif [[ -n "$dry" ]]; then
+    echo "- \`$name\`: **would be created** from \`${file#./}\` (dry run, nothing changed)"; status=1; continue
   else
     id="$(gh api -X POST "repos/$repo/rulesets" --input "$file" --jq .id)"
   fi
   live="$(gh api "repos/$repo/rulesets/$id")"
   if jq -e -n --argjson want "$(cat "$file")" --argjson have "$live" "$subset (\$want | norm) as \$w | (\$have | norm) as \$h | subset(\$w; \$h)" >/dev/null; then
-    echo "- \`$name\` (id $id): applied and matches \`${file#./}\`"
+    echo "- \`$name\` (id $id): $ok \`${file#./}\`"
   else
-    echo "- \`$name\` (id $id): **does not match** \`${file#./}\`"; status=1
+    echo "- \`$name\` (id $id): $bad \`${file#./}\`"; status=1
     echo; echo '```diff'
     diff <(jq -S "$subset norm" "$file") <(jq -S --argjson want "$(cat "$file")" \
       "$subset norm | with_entries(select(.key as \$k | \$want | has(\$k)))" <<<"$live") || true
@@ -77,5 +87,5 @@ while IFS= read -r extra; do
 done < <(jq -r '.[] | select(.source_type == "Repository") | .name' <<<"$existing" \
   | grep -vxF -f <(printf '%s\n' "${names[@]}") || true)
 
-[[ $status -eq 0 ]] && echo && echo "All settings applied and verified."
+if [[ $status -eq 0 ]]; then echo; if [[ -n "$dry" ]]; then echo "No drift: every live setting matches the files."; else echo "All settings applied and verified."; fi; fi
 exit "$status"
