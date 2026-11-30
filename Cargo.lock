@@ -21,3 +21,10 @@ version = "0.0.0"
 [[package]]
 name = "sim-wasm"
 version = "0.0.0"
+
+[[package]]
+name = "sim-wasm-abi"
+version = "0.0.0"
+dependencies = [
+ "sim-wasm",
+]

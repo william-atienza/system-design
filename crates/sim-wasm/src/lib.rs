@@ -1,7 +1,7 @@
 //! `sim-wasm`: stub created by P0-01. Real code arrives in later Phase 0 tasks.
+//! The safe side of the WebAssembly boundary. The raw exports live in `sim-wasm-abi`.
 #![no_std]
-// `deny`, not `forbid`: the ABI shim module (P0-16) may `#[allow(unsafe_code, reason = "...")]` under the unsafe policy.
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 
 extern crate alloc;
 

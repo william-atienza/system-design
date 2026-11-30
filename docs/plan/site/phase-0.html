@@ -1771,7 +1771,10 @@ artefact (P0-44).</li>
 </ul></li>
 <li><strong>Deliverables:</strong>
 <ul>
-<li><code>crates/sim-wasm/src/{lib.rs,abi.rs,input.rs,json.rs}</code>;
+<li><code>crates/sim-wasm/src/{lib.rs,input.rs,json.rs}</code> (safe,
+<code>forbid(unsafe_code)</code>);
+<code>crates/sim-wasm-abi/src/lib.rs</code> (the raw exports, the one
+allow-listed <code>unsafe</code> file; P0-50);
 <code>crates/sim-wasm/tests/roundtrip.rs</code>.</li>
 <li><code>tools/wasm/build.sh</code> wired to
 <code>pnpm wasm:build</code>; <code>tools/budget/size.mjs</code> wired
@@ -1782,8 +1785,10 @@ to <code>pnpm budget:size</code>; <code>docs/wasm-abi.md</code>.</li>
 <li>Exports: <code>memory</code>, an allocator pair, and
 <code>run(ptr, len)</code> returning a pointer and length. No imports at
 all; no <code>wasm-bindgen</code>.</li>
-<li><code>unsafe</code> is confined to one reviewed ABI module with a
-documented safety contract. Everything else forbids it.</li>
+<li><code>unsafe</code> is confined to the one-file
+<code>sim-wasm-abi</code> crate, the WASM build target
+(<code>cdylib</code>), with a documented safety contract. Everything
+else forbids it.</li>
 <li>Input is model id, parameters, fault plan and seed. Parsing is
 bounded: maximum bytes, depth, faults and steps. Bad input returns a
 structured error, never a trap.</li>
