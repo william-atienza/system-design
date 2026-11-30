@@ -1,0 +1,11 @@
+[package]
+name = "sim-wasm"
+description = "WebAssembly boundary: one run export per lesson bundle."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true

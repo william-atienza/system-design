@@ -1,0 +1,14 @@
+{
+  "name": "@sda/player",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Framework-free <sd-player>: renders a trace as accessible SVG (P0-23).",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint src",
+    "test": "node --test 'src/**/*.test.ts'"
+  },
+  "devDependencies": {}
+}
