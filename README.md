@@ -26,7 +26,7 @@ make plan-check   # task IDs, dependencies, cycles, counts, statuses and HTML an
 make plan-site    # render docs/plan/site/*.html from the Markdown
 ```
 
-Development is done by autonomous agents, as described in "Autonomous governance" and the "Agent implementation guide" in the full plan. Agents escalate to lead and supervisor agents, not to a human maintainer.
+Engineering rules are in [docs/standards.md](docs/standards.md) and decisions in [docs/adr/](docs/adr/). Development is done by autonomous agents, as described in "Autonomous governance" and the "Agent implementation guide" in the full plan. Agents escalate to lead and supervisor agents, not to a human maintainer.
 
 ## Licence
 

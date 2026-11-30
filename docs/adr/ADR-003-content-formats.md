@@ -40,12 +40,12 @@ In YAML frontmatter: `amount: { minor: "12000", currency: "EUR" }`. The schema r
 
 ## Options considered
 
-| Option | For | Against | Verdict |
-|---|---|---|---|
-| TOML structure plus Markdown prose | Unambiguous, no indentation traps, diff-friendly; prose stays readable | Two files per lesson | **Chosen** |
-| YAML for lessons | Familiar | Indentation traps, implicit typing (`no` becomes false, numbers coerced) | Rejected for lessons; kept for note frontmatter, where Obsidian requires it |
-| MDX | Rich components | Allows arbitrary JS and HTML; breaks the strict CSP | Rejected |
-| JSON | Strict | Poor for humans and agents to edit; no comments | Used only as compiled output |
+| Option                             | For                                                                    | Against                                                                  | Verdict                                                                     |
+| ---------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| TOML structure plus Markdown prose | Unambiguous, no indentation traps, diff-friendly; prose stays readable | Two files per lesson                                                     | **Chosen**                                                                  |
+| YAML for lessons                   | Familiar                                                               | Indentation traps, implicit typing (`no` becomes false, numbers coerced) | Rejected for lessons; kept for note frontmatter, where Obsidian requires it |
+| MDX                                | Rich components                                                        | Allows arbitrary JS and HTML; breaks the strict CSP                      | Rejected                                                                    |
+| JSON                               | Strict                                                                 | Poor for humans and agents to edit; no comments                          | Used only as compiled output                                                |
 
 ## Consequences
 

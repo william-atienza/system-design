@@ -19,7 +19,7 @@ What we decided, stated as rules an agent can follow.
 ## Options considered
 
 | Option | For | Against | Verdict |
-|---|---|---|---|
+| ------ | --- | ------- | ------- |
 
 ## Consequences
 

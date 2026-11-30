@@ -23,12 +23,12 @@ Phases 2 and 3 are two views over the same typed edges between designs, technolo
 
 ## Options considered
 
-| Option | For | Against | Verdict |
-|---|---|---|---|
-| Canonical graph from reviewed frontmatter; Graphify advisory | Reproducible, reviewable, traceable; Graphify still finds gaps | Authors must write frontmatter | **Chosen** |
-| Ship Graphify's inferred graph | Fast to populate | Non-deterministic; unreviewed claims reach bank architects | Rejected |
-| Graph database (Neo4j or similar) | Rich queries | Needs a server; breaks static hosting and local container simplicity | Rejected |
-| Hand-maintained `graph.json` | Simple | Drifts from notes; two sources of truth | Rejected |
+| Option                                                       | For                                                            | Against                                                              | Verdict    |
+| ------------------------------------------------------------ | -------------------------------------------------------------- | -------------------------------------------------------------------- | ---------- |
+| Canonical graph from reviewed frontmatter; Graphify advisory | Reproducible, reviewable, traceable; Graphify still finds gaps | Authors must write frontmatter                                       | **Chosen** |
+| Ship Graphify's inferred graph                               | Fast to populate                                               | Non-deterministic; unreviewed claims reach bank architects           | Rejected   |
+| Graph database (Neo4j or similar)                            | Rich queries                                                   | Needs a server; breaks static hosting and local container simplicity | Rejected   |
+| Hand-maintained `graph.json`                                 | Simple                                                         | Drifts from notes; two sources of truth                              | Rejected   |
 
 ## Consequences
 

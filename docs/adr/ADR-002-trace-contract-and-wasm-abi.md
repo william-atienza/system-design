@@ -52,13 +52,13 @@ Every consumer of a lesson run (rendering, scrubbing, the text transcript, reduc
 
 ## Options considered
 
-| Option | For | Against | Verdict |
-|---|---|---|---|
-| Whole trace per run, raw C ABI, JSON | One crossing; no imports; tiny glue; easy to inspect and diff | JSON is larger than binary | **Chosen** |
-| `wasm-bindgen` with per-step calls | Ergonomic | Thousands of crossings; JS glue; imports widen the attack surface | Rejected |
-| Component model / WIT | Typed interface | Toolchain and browser support still uneven; heavier glue | Revisit at review date |
-| Binary trace (CBOR, FlatBuffers) from day one | Smaller, faster parse | Harder to review goldens; extra dependency in WASM | Deferred behind the version field |
-| Streaming events to the player | Lower first-event latency | Breaks scrubbing and compare mode; more crossings | Rejected |
+| Option                                        | For                                                           | Against                                                           | Verdict                           |
+| --------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------- |
+| Whole trace per run, raw C ABI, JSON          | One crossing; no imports; tiny glue; easy to inspect and diff | JSON is larger than binary                                        | **Chosen**                        |
+| `wasm-bindgen` with per-step calls            | Ergonomic                                                     | Thousands of crossings; JS glue; imports widen the attack surface | Rejected                          |
+| Component model / WIT                         | Typed interface                                               | Toolchain and browser support still uneven; heavier glue          | Revisit at review date            |
+| Binary trace (CBOR, FlatBuffers) from day one | Smaller, faster parse                                         | Harder to review goldens; extra dependency in WASM                | Deferred behind the version field |
+| Streaming events to the player                | Lower first-event latency                                     | Breaks scrubbing and compare mode; more crossings                 | Rejected                          |
 
 ## Consequences
 

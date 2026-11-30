@@ -32,14 +32,14 @@ Requirements that shape the stack:
 
 ## Options considered
 
-| Option | CPU and memory | Bundle | Accessibility | Contributor friction | Verdict |
-|---|---|---|---|---|---|
-| Rust WASM sim core, TypeScript SVG player, Astro shell | Low; idle is zero | About 150 KB WASM per lesson plus 60 KB JS | Strong; real DOM and SVG | Medium; Rust only for model authors | **Chosen** |
-| Pure Rust UI (Leptos or Dioxus) | Low to medium; many small boundary calls for DOM work | 300 to 600 KB WASM typical | Good in principle; more effort for SVG animation | High; small contributor pool, slower builds | Rejected |
-| Rust with wgpu or a canvas engine | Low per frame, but a constant render loop and GPU memory | 1 MB or more | Poor; canvas needs a parallel accessibility tree | High | Rejected: wrong tool for nine-node diagrams |
-| Plain TypeScript for everything | Similar in practice | Smallest | Strong | Lowest | Runner-up: loses native reuse and money-type rigour |
-| React with a flow-diagram and motion library | Medium; reconciliation plus library overhead | 200 KB JS or more | Good | Low | Rejected: heavy, and library aesthetics leak through |
-| Prerendered video or Lottie | Low | Large per lesson | Poor; not inspectable | Low | Rejected: no fault injection or compare mode |
+| Option                                                 | CPU and memory                                           | Bundle                                     | Accessibility                                    | Contributor friction                        | Verdict                                              |
+| ------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------ | ------------------------------------------- | ---------------------------------------------------- |
+| Rust WASM sim core, TypeScript SVG player, Astro shell | Low; idle is zero                                        | About 150 KB WASM per lesson plus 60 KB JS | Strong; real DOM and SVG                         | Medium; Rust only for model authors         | **Chosen**                                           |
+| Pure Rust UI (Leptos or Dioxus)                        | Low to medium; many small boundary calls for DOM work    | 300 to 600 KB WASM typical                 | Good in principle; more effort for SVG animation | High; small contributor pool, slower builds | Rejected                                             |
+| Rust with wgpu or a canvas engine                      | Low per frame, but a constant render loop and GPU memory | 1 MB or more                               | Poor; canvas needs a parallel accessibility tree | High                                        | Rejected: wrong tool for nine-node diagrams          |
+| Plain TypeScript for everything                        | Similar in practice                                      | Smallest                                   | Strong                                           | Lowest                                      | Runner-up: loses native reuse and money-type rigour  |
+| React with a flow-diagram and motion library           | Medium; reconciliation plus library overhead             | 200 KB JS or more                          | Good                                             | Low                                         | Rejected: heavy, and library aesthetics leak through |
+| Prerendered video or Lottie                            | Low                                                      | Large per lesson                           | Poor; not inspectable                            | Low                                         | Rejected: no fault injection or compare mode         |
 
 **An honest note on CPU.** For this workload, plain TypeScript would use about the same CPU: browser rendering dominates, not our code. Low resource use comes mainly from discipline: no idle loop, `transform` and `opacity` animation only, small scenes. Rust earns its place through determinism, type safety for money, native reuse in `sdc` and Phase 4 parity, and the owner's preference. Its cost is contributor friction, which point 7 contains.
 
