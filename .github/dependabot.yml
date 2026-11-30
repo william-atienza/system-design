@@ -1,0 +1,24 @@
+# Update bot (P0-49): grouped minor and patch updates, 7-day cooling-off, never auto-merged.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      rust-minor-patch: { update-types: [minor, patch] }
+    labels: ['gate:security-product']
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      npm-minor-patch: { update-types: [minor, patch] }
+    labels: ['gate:security-product']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      actions: { patterns: ['*'] }
+    labels: ['gate:security-product']

@@ -2306,7 +2306,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 
 #### P0-49 · Supply-chain checks in CI
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 0.5
 - **Depends on:** P0-39
 - **Goal:** Enforce supply-chain controls in CI: `cargo-deny`, `cargo-audit`, npm audit, dependency review, an update bot, SHA-pinned actions and least-privilege workflow tokens.
