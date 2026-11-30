@@ -104,7 +104,7 @@ Goal: a governed, reproducible repository where agents can take, build, review a
 - **Context:** "Operating model" (definition of done, Tracking); "Task status workflow"; "Escalation"; "Branching and commit conventions".
 - **Scope:**
   - In: issue forms, pull request template, label definitions, milestones, project board description.
-  - Out: status-label automation and merge queue (P0-75), branch protection (P0-48), creating the 314 issues.
+  - Out: status-label automation and merge queue (P0-75), branch protection (P0-48), creating the 315 issues.
 - **Deliverables:**
   - `.github/ISSUE_TEMPLATE/task.yml`, `dependency.yml`, `epic.yml`, `config.yml`.
   - `.github/PULL_REQUEST_TEMPLATE.md`: outcome, checks run with output, budgets, gates, out of scope.
@@ -2118,6 +2118,45 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
   - [ ] Two-key approval recorded for the workflow change.
   - [ ] Method documented for P1-124.
 - **Escalate if:** a design-language element cannot hold a 30% longer label at 12 px (for example two-to-four character packet labels) -> `needs:lead`; propose that such labels are marked non-translatable codes.
+
+#### P0-81 · Local container install (Docker and Podman)
+
+- **Status:** Pending
+- **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.6
+- **Depends on:** P0-30, P0-40, P0-51
+- **Goal:** Anyone can run the whole course locally with one `docker run` or `podman run`, including inside a closed bank network.
+- **Context:** "Running the app locally in Docker or Podman"; "Repo layout"; S6 (Containers and Kubernetes guidance); S8 (supply chain, signed releases); "Performance budget".
+- **Scope:**
+  - In: `Containerfile`, `.dockerignore`, web-server configuration with CSP and security headers, `compose.yaml` with a `labs` profile, `deploy/k8s/` manifest, `docs/install-local.md`, a CI job that builds and smoke-tests the image, GHCR publishing in the release workflow.
+  - Out: lab images themselves (Phase 4), a backend of any kind, Helm charts.
+- **Deliverables:**
+  - `Containerfile` (multi-stage; run stage `nginxinc/nginx-unprivileged` Alpine pinned by digest, port 8080, non-root).
+  - `deploy/nginx/default.conf` with the same CSP, `Cross-Origin-*`, `Referrer-Policy` and cache headers as the Pages deploy; WASM served as `application/wasm`.
+  - `compose.yaml`: `site` service; `labs` profile with PostgreSQL and Redpanda pinned by digest, bound to `127.0.0.1`.
+  - `deploy/k8s/sda.yaml`: Deployment, Service, NetworkPolicy.
+  - `.github/workflows/container.yml`: build for amd64 and arm64, smoke test, image scan; on release, push to GHCR with Sigstore signature, SBOM and provenance.
+  - `docs/install-local.md`; a link from `README.md`.
+- **Implementation notes:**
+  - The run stage copies only `packages/site/dist`. No source, no toolchain, no package manager in the final image.
+  - Read-only root file system; nginx temp paths point to `/tmp`, mounted as tmpfs.
+  - Headers come from one shared source with the Pages deploy and the CSP check (P0-51), so they cannot drift.
+  - The service worker must work from `http://localhost:8080`; document that other hostnames need HTTPS for offline mode.
+  - Podman parity: no Docker-only flags; test rootless.
+  - Corporate proxies: build arguments for `HTTP_PROXY` and an optional extra CA bundle, never baked into the run stage.
+- **Acceptance checks:**
+  - `docker build -t sda:test -f Containerfile .` and `podman build` -> succeed; image under 40 MB.
+  - `docker run -d -p 8080:8080 --read-only --tmpfs /tmp --cap-drop=ALL --security-opt no-new-privileges sda:test`, then `curl -fsSI http://localhost:8080/` -> 200 with the CSP header equal to the Pages CSP.
+  - `curl -fsSI http://localhost:8080/<bundle>.wasm` -> `Content-Type: application/wasm`.
+  - `pnpm e2e --base-url http://localhost:8080` -> the toy lesson plays.
+  - `docker compose config` and `docker compose --profile labs config` -> valid; labs ports bound to `127.0.0.1` only.
+  - `kubectl apply --dry-run=client -f deploy/k8s/` -> valid; the pod spec passes the restricted Pod Security Standard.
+  - Image scan in CI -> no high or critical finding.
+- **Definition of done:**
+  - [ ] All acceptance checks pass in CI on amd64 and arm64.
+  - [ ] Peer review by the Senior Front-End Developer (`sda-product-bot`).
+  - [ ] Product-security gate passed; two-key approval recorded (`.github/`, CSP).
+  - [ ] `docs/install-local.md` merged and linked from `README.md`.
+- **Escalate if:** the service worker or CSP behaves differently from Pages -> `needs:security`. The image cannot meet 40 MB -> `needs:arch` with measurements.
 
 #### P0-45 · Walking skeleton review
 

@@ -1102,6 +1102,25 @@
   "Estimate": "0.9 agent-hours (elapsed about the same)"
  },
  {
+  "ID": "P0-81",
+  "Task": "Local container install: a multi-stage `Containerfile` that serves the built site from a non-root, read-only web server with the same CSP as Pages; `compose.yaml` with an optional labs profile; Docker and Podman instructions; image publishing to GHCR on release.",
+  "Owner persona": "Platform Engineer",
+  "Model": "Sonnet 5.5",
+  "Effort": "high",
+  "Depends on": "P0-30, P0-40, P0-51",
+  "Milestone": "M0",
+  "Status": "Pending",
+  "phase": "Phase 0: foundation",
+  "subphase": "Sub-phase 0f Quality and security harness",
+  "epic": "E0.8 CI/CD and quality harness.** Accountable: QA and QE Lead. Label: `epic:E0.8`.",
+  "Title": "Local container install (Docker and Podman)",
+  "Estimate (agent-hours)": 7.5,
+  "Elapsed (hours)": 7.5,
+  "Planned start (day, 8 agents)": 4.3,
+  "Planned finish (day, 8 agents)": 4.6,
+  "Estimate": "7.5 agent-hours (elapsed about the same)"
+ },
+ {
   "ID": "P0-78",
   "Task": "Rollback runbook: revert a Pages deploy, ship a service-worker kill switch, and rehearse both once.",
   "Owner persona": "Platform Engineer",

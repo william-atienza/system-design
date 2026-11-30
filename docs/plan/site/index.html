@@ -44,7 +44,7 @@ pre{overflow-x:auto;background:var(--panel);padding:12px}pre code{background:non
 </style></head><body>
 <header class="top"><span class="tab">Full plan</span><h1>System-Design
 Animator: Full
-Plan</h1><p>Consolidated plan after the Fable 5.2 review: 314 tasks, 78 lessons, phases 0 to 5.</p>
+Plan</h1><p>Consolidated plan after the Fable 5.2 review: 315 tasks, 78 lessons, phases 0 to 5.</p>
 <nav class="pages"><a href="index.html" class="on">Full plan</a> <a href="tracker.html">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html">Open questions</a> <a href="review.html">Review</a></nav></header>
 <div class="wrap"><nav id="TOC"><ul>
 <li><a href="#system-design-animator-full-plan"
@@ -140,6 +140,9 @@ contract</a></li>
 id="toc-code-lab-runner-for-phase-4">Code-lab runner for Phase
 4</a></li>
 <li><a href="#repo-layout" id="toc-repo-layout">Repo layout</a></li>
+<li><a href="#running-the-app-locally-in-docker-or-podman"
+id="toc-running-the-app-locally-in-docker-or-podman">Running the app
+locally in Docker or Podman</a></li>
 <li><a href="#tooling" id="toc-tooling">Tooling</a></li>
 </ul></li>
 <li><a href="#team-personas-and-agent-operating-model"
@@ -430,7 +433,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Tasks</td>
-<td>314</td>
+<td>315</td>
 </tr>
 <tr class="odd">
 <td>Owner decisions</td>
@@ -438,7 +441,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Estimated effort</td>
-<td>2,865 agent-hours, including 25% contingency</td>
+<td>2,873 agent-hours, including 25% contingency</td>
 </tr>
 <tr class="odd">
 <td>Estimated time to complete</td>
@@ -457,7 +460,7 @@ definition of done per phase.</li>
 <tbody>
 <tr class="odd">
 <td>Phase 0: foundation</td>
-<td>72</td>
+<td>73</td>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
@@ -481,7 +484,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>314</strong></td>
+<td><strong>315</strong></td>
 </tr>
 </tbody>
 </table>
@@ -495,7 +498,7 @@ definition of done per phase.</li>
 <tbody>
 <tr class="odd">
 <td>Phase 0: foundation</td>
-<td>514</td>
+<td>521</td>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
@@ -519,7 +522,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>2,865</strong></td>
+<td><strong>2,873</strong></td>
 </tr>
 </tbody>
 </table>
@@ -2498,6 +2501,66 @@ Kafka-compatible broker in CI. Vendor naming follows owner decision
 currency code, for example
 <code>amount = { minor = "12000", currency = "EUR" }</code>. The schema
 rejects TOML floats and JSON numbers for money.</p>
+<h3 id="running-the-app-locally-in-docker-or-podman">Running the app
+locally in Docker or Podman</h3>
+<p>The product is a static site with no backend, so a local install is
+one small container. Teams use it to run the course inside a bank
+network, offline, or on a laptop without internet. P0-81 builds it.</p>
+<p><strong>What the image is.</strong> A multi-stage
+<code>Containerfile</code> at the repo root:</p>
+<ol type="1">
+<li>Build stage: the dev container base (Rust, Node, pnpm,
+<code>wasm-opt</code>) runs <code>pnpm install --frozen-lockfile</code>,
+<code>pnpm wasm:build</code> and
+<code>pnpm --filter site build</code>.</li>
+<li>Run stage: an unprivileged web server image pinned by digest
+(<code>nginxinc/nginx-unprivileged</code>, Alpine variant) serves
+<code>packages/site/dist</code> on port 8080. It runs as a non-root user
+with a read-only file system, sends the same CSP and security headers as
+the Pages deploy, and has no shell tools beyond the base image.</li>
+</ol>
+<p>Targets: image under 40 MB, under 20 MB of memory at idle, near-zero
+idle CPU.</p>
+<p><strong>Install with Docker:</strong></p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/william-atienza/system-design.git</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> system-design</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> build <span class="at">-t</span> system-design-animator:local <span class="at">-f</span> Containerfile .</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> run <span class="at">--rm</span> <span class="at">-p</span> 8080:8080 <span class="at">--read-only</span> <span class="at">--tmpfs</span> /tmp <span class="dt">\</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--cap-drop</span><span class="op">=</span>ALL <span class="at">--security-opt</span> no-new-privileges system-design-animator:local</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co"># open http://localhost:8080</span></span></code></pre></div>
+<p><strong>Install with Podman</strong> (rootless, no daemon): the same
+commands with <code>podman</code> in place of <code>docker</code>.</p>
+<p><strong>Install with Compose:</strong>
+<code>docker compose up -d</code> (or <code>podman compose up -d</code>)
+starts the site. <code>docker compose --profile labs up -d</code> also
+starts PostgreSQL and a Kafka-compatible broker (Redpanda) for the Phase
+4 code labs, each pinned by digest and bound to <code>127.0.0.1</code>
+only.</p>
+<p><strong>Prebuilt image.</strong> From the first release, the release
+workflow publishes
+<code>ghcr.io/william-atienza/system-design:&lt;version&gt;</code> for
+<code>linux/amd64</code> and <code>linux/arm64</code>, signed with
+keyless Sigstore signing and shipped with an SBOM and provenance. Users
+can then skip the build:
+<code>docker run --rm -p 8080:8080 ghcr.io/william-atienza/system-design:&lt;version&gt;</code>,
+and check it with <code>cosign verify</code>.</p>
+<p><strong>Offline or air-gapped.</strong>
+<code>docker save system-design-animator:local -o sda.tar</code> on a
+connected machine, then <code>docker load -i sda.tar</code> inside the
+closed network. Progress stays in the browser, so nothing leaves the
+machine.</p>
+<p><strong>Kubernetes (optional).</strong> <code>deploy/k8s/</code>
+holds a plain manifest: one Deployment (non-root, read-only root file
+system, all capabilities dropped, resource limits), one Service and a
+NetworkPolicy that allows ingress only. It doubles as a worked example
+for the Kubernetes guidance in S6.</p>
+<p><strong>For contributors</strong> the dev container (P0-01) is
+separate: open the repo in VS Code and choose "Reopen in Container", or
+run <code>devcontainer up --workspace-folder .</code>. It holds the full
+toolchain; the run image holds only the built site.</p>
+<p><code>docs/install-local.md</code> (P0-81) carries these steps for
+users, with troubleshooting for ports, proxies and corporate certificate
+stores.</p>
 <h3 id="tooling">Tooling</h3>
 <p><strong>Obsidian, as the knowledge base.</strong></p>
 <ul>
@@ -3942,7 +4005,7 @@ label.</li>
 <td>Phase 0: foundation</td>
 <td>6</td>
 <td>9</td>
-<td>72</td>
+<td>73</td>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
@@ -3978,7 +4041,7 @@ label.</li>
 <td><strong>Total</strong></td>
 <td><strong>31</strong></td>
 <td><strong>46</strong></td>
-<td><strong>314</strong></td>
+<td><strong>315</strong></td>
 </tr>
 </tbody>
 </table>
@@ -3992,7 +4055,7 @@ label.</li>
 <tbody>
 <tr class="odd">
 <td>M0</td>
-<td>59</td>
+<td>60</td>
 </tr>
 <tr class="even">
 <td>M1</td>
@@ -4036,7 +4099,7 @@ label.</li>
 </tr>
 <tr class="even">
 <td><strong>Total</strong></td>
-<td><strong>314</strong></td>
+<td><strong>315</strong></td>
 </tr>
 </tbody>
 </table>
@@ -4913,6 +4976,21 @@ contributors need no Rust toolchain.</td>
 <td>Pending</td>
 </tr>
 <tr class="odd">
+<td>P0-81</td>
+<td>Local container install: a multi-stage <code>Containerfile</code>
+that serves the built site from a non-root, read-only web server with
+the same CSP as Pages; <code>compose.yaml</code> with an optional labs
+profile; Docker and Podman instructions; image publishing to GHCR on
+release.</td>
+<td>Platform Engineer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P0-30, P0-40, P0-51</td>
+<td>M0</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
 <td>P0-78</td>
 <td>Rollback runbook: revert a Pages deploy, ship a service-worker kill
 switch, and rehearse both once.</td>
@@ -4924,7 +5002,7 @@ switch, and rehearse both once.</td>
 <td>3.8 h</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P0-80</td>
 <td>Pseudo-localisation build with 30% text expansion; visual check for
 clipped labels and cards in CI.</td>
@@ -4936,7 +5014,7 @@ clipped labels and cards in CI.</td>
 <td>3.8 h</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P0-45</td>
 <td>Walking skeleton review: toy lesson live on Pages, all gates
 exercised once.</td>
@@ -12847,7 +12925,7 @@ not professional advice" note on every page, and a public "report an
 error" link that opens an issue</td>
 </tr>
 <tr class="even">
-<td>The plan is large: 314 tasks and 78 lessons</td>
+<td>The plan is large: 315 tasks and 78 lessons</td>
 <td>Later milestones slip or thin out</td>
 <td>M3 split into three gated parts; Release 1 fixed at ten lessons;
 leads re-rank after each milestone</td>
@@ -12941,7 +13019,7 @@ in parallel. P0-79 counts six reviews, one per milestone exit.</p>
 <tbody>
 <tr class="odd">
 <td>Total effort</td>
-<td>2,865 agent-hours</td>
+<td>2,873 agent-hours</td>
 </tr>
 <tr class="even">
 <td>Critical path (unlimited agents)</td>
@@ -13000,7 +13078,7 @@ tagged with it is Done and its exit gate holds.</p>
 <tbody>
 <tr class="odd">
 <td>M0 Walking skeleton</td>
-<td>59</td>
+<td>60</td>
 <td>Phase 0 tasks tagged M0. One toy lesson live on the custom domain:
 engine, compiler, player, shell, CI, vault, Graphify spike, product
 security baseline, bot accounts and merge queue.</td>
@@ -13009,7 +13087,7 @@ accepted. Design language approved by the Fable lead; shown to the owner
 in the digest, not gated on a reply. Owner bootstrap (P0-00) done.
 Decisions 1, 2, 5, 8 and 10 closed or defaulted by the Program
 Supervisor.</td>
-<td>405 h; days 0 to 4.6</td>
+<td>413 h; days 0 to 4.6</td>
 </tr>
 <tr class="even">
 <td>M1 Template lesson</td>
@@ -13100,8 +13178,8 @@ Accessibility, security and SME gates are signed.</td>
 </table>
 <p>Three tasks sit outside that table. P4-15 and P4-16 continue lab
 expansion after M5 and gate nothing. P0-79 recurs at every milestone
-from M1 to M6 (26 h in total). P4-15 and P4-16 add 38 h. That makes 314
-tasks and 2,865 agent-hours. P0-00, the one-time owner bootstrap, is a
+from M1 to M6 (26 h in total). P4-15 and P4-16 add 38 h. That makes 315
+tasks and 2,873 agent-hours. P0-00, the one-time owner bootstrap, is a
 checklist for the owner and is not counted.</p>
 <p>Sequencing notes:</p>
 <ul>

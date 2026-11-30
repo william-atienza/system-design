@@ -348,7 +348,7 @@ conventions".</li>
 <li>In: issue forms, pull request template, label definitions,
 milestones, project board description.</li>
 <li>Out: status-label automation and merge queue (P0-75), branch
-protection (P0-48), creating the 314 issues.</li>
+protection (P0-48), creating the 315 issues.</li>
 </ul></li>
 <li><strong>Deliverables:</strong>
 <ul>
@@ -5287,6 +5287,100 @@ P1-124.</label></li>
 a 30% longer label at 12 px (for example two-to-four character packet
 labels) -&gt; <code>needs:lead</code>; propose that such labels are
 marked non-translatable codes.</li>
+</ul>
+<h4 id="p0-81--local-container-install-docker-and-podman">P0-81 · Local
+container install (Docker and Podman)</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> Platform
+Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
+same); planned finish day 4.6</li>
+<li><strong>Depends on:</strong> P0-30, P0-40, P0-51</li>
+<li><strong>Goal:</strong> Anyone can run the whole course locally with
+one <code>docker run</code> or <code>podman run</code>, including inside
+a closed bank network.</li>
+<li><strong>Context:</strong> "Running the app locally in Docker or
+Podman"; "Repo layout"; S6 (Containers and Kubernetes guidance); S8
+(supply chain, signed releases); "Performance budget".</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: <code>Containerfile</code>, <code>.dockerignore</code>,
+web-server configuration with CSP and security headers,
+<code>compose.yaml</code> with a <code>labs</code> profile,
+<code>deploy/k8s/</code> manifest, <code>docs/install-local.md</code>, a
+CI job that builds and smoke-tests the image, GHCR publishing in the
+release workflow.</li>
+<li>Out: lab images themselves (Phase 4), a backend of any kind, Helm
+charts.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>Containerfile</code> (multi-stage; run stage
+<code>nginxinc/nginx-unprivileged</code> Alpine pinned by digest, port
+8080, non-root).</li>
+<li><code>deploy/nginx/default.conf</code> with the same CSP,
+<code>Cross-Origin-*</code>, <code>Referrer-Policy</code> and cache
+headers as the Pages deploy; WASM served as
+<code>application/wasm</code>.</li>
+<li><code>compose.yaml</code>: <code>site</code> service;
+<code>labs</code> profile with PostgreSQL and Redpanda pinned by digest,
+bound to <code>127.0.0.1</code>.</li>
+<li><code>deploy/k8s/sda.yaml</code>: Deployment, Service,
+NetworkPolicy.</li>
+<li><code>.github/workflows/container.yml</code>: build for amd64 and
+arm64, smoke test, image scan; on release, push to GHCR with Sigstore
+signature, SBOM and provenance.</li>
+<li><code>docs/install-local.md</code>; a link from
+<code>README.md</code>.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The run stage copies only <code>packages/site/dist</code>. No
+source, no toolchain, no package manager in the final image.</li>
+<li>Read-only root file system; nginx temp paths point to
+<code>/tmp</code>, mounted as tmpfs.</li>
+<li>Headers come from one shared source with the Pages deploy and the
+CSP check (P0-51), so they cannot drift.</li>
+<li>The service worker must work from
+<code>http://localhost:8080</code>; document that other hostnames need
+HTTPS for offline mode.</li>
+<li>Podman parity: no Docker-only flags; test rootless.</li>
+<li>Corporate proxies: build arguments for <code>HTTP_PROXY</code> and
+an optional extra CA bundle, never baked into the run stage.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>docker build -t sda:test -f Containerfile .</code> and
+<code>podman build</code> -&gt; succeed; image under 40 MB.</li>
+<li><code>docker run -d -p 8080:8080 --read-only --tmpfs /tmp --cap-drop=ALL --security-opt no-new-privileges sda:test</code>,
+then <code>curl -fsSI http://localhost:8080/</code> -&gt; 200 with the
+CSP header equal to the Pages CSP.</li>
+<li><code>curl -fsSI http://localhost:8080/&lt;bundle&gt;.wasm</code>
+-&gt; <code>Content-Type: application/wasm</code>.</li>
+<li><code>pnpm e2e --base-url http://localhost:8080</code> -&gt; the toy
+lesson plays.</li>
+<li><code>docker compose config</code> and
+<code>docker compose --profile labs config</code> -&gt; valid; labs
+ports bound to <code>127.0.0.1</code> only.</li>
+<li><code>kubectl apply --dry-run=client -f deploy/k8s/</code> -&gt;
+valid; the pod spec passes the restricted Pod Security Standard.</li>
+<li>Image scan in CI -&gt; no high or critical finding.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />All acceptance checks pass in CI on
+amd64 and arm64.</label></li>
+<li><label><input type="checkbox" />Peer review by the Senior Front-End
+Developer (<code>sda-product-bot</code>).</label></li>
+<li><label><input type="checkbox" />Product-security gate passed;
+two-key approval recorded (<code>.github/</code>, CSP).</label></li>
+<li><label><input type="checkbox" /><code>docs/install-local.md</code>
+merged and linked from <code>README.md</code>.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the service worker or CSP behaves
+differently from Pages -&gt; <code>needs:security</code>. The image
+cannot meet 40 MB -&gt; <code>needs:arch</code> with measurements.</li>
 </ul>
 <h4 id="p0-45--walking-skeleton-review">P0-45 · Walking skeleton
 review</h4>

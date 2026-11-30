@@ -1,5 +1,14 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-11-30: local container install (owner request)
+
+- New section "Running the app locally in Docker or Podman" under the technology stack: multi-stage `Containerfile`, non-root read-only run image, Docker, Podman and Compose commands, a `labs` profile, a signed GHCR image from the first release, air-gapped install, an optional Kubernetes manifest.
+- New task P0-81 (Platform Engineer, Sonnet 5.5, high, 7.5 h, M0). Counts are now 315 tasks and 2,873 agent-hours.
+
+## 2026-11-30: time estimates (owner request)
+
+- Every task carries an estimate in agent-hours; new section "Time estimates" gives the method, totals and schedules for 4 to 16 parallel agents.
+
 ## 2026-11-30: autonomous governance (owner request)
 
 The owner asked that no human maintainer take part in the remaining development tasks. Agents finish their own tasks and ask lead or supervisor agents when something is unclear.
