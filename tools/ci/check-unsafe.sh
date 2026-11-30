@@ -2,32 +2,62 @@
 # Enforce the unsafe policy (P0-50, docs/security/unsafe-policy.md). The compiler does the real
 # work: only the shim crate is not forbid(unsafe_code). This script guards the shape around it:
 # 1. No symlinks, binary or non-UTF-8 files under crates/; no `unsafe` token or
-#    allow/expect(unsafe_code) outside tools/ci/unsafe-allowlist.txt; no `include` or `path =`
-#    in any .rs file (tools/ci/unsafe-scan.pl).
+#    allow/expect(unsafe_code) outside tools/ci/unsafe-allowlist.txt; no `include` in any crate,
+#    no #[path] attribute in any crate and no `path =` at all in the shim (tools/ci/unsafe-scan.pl);
+#    only .rs, Cargo.toml, .md and .snap files.
 # 2. Every workspace member and target file is in crates/<name>/, every member but the shim
 #    inherits the workspace lints, path dependencies stay in crates/, there are no build scripts
 #    or proc macros, and every target root forbids unsafe
 #    code (the allow-listed crate's roots deny it, and its library root is src/lib.rs).
 # 3. Every `unsafe` block in an allow-listed file has a SAFETY: comment in the comment block above.
-# 4. An allow-listed crate's [lints] copy matches the workspace and denies unsafe_code and
-#    undocumented_unsafe_blocks.
+# 4. Lint tables, parsed as TOML: the workspace forbids unsafe_code; every member but the shim has
+#    exactly [lints] workspace = true; the shim's copy differs only in the two unsafe denies.
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 allow="$(grep -vE '^\s*(#|$)' tools/ci/unsafe-allowlist.txt | cut -d'|' -f1 | sed 's/[[:space:]]*$//')"
 status=0
+manifests=()
 
-# The compiler is the control: every crate root except the shim crate's forbids unsafe code, so
-# rustc rejects it after expansion whatever include!, #[path], symlink or encoding trick is used.
+# The compiler is the control: Cargo passes the workspace forbid(unsafe_code) to rustc for every
+# crate except the shim, so rustc rejects unsafe code there after expansion. Inside the shim the
+# level is only deny, so nothing from outside the scan may reach it: no include!, #[path] or
+# file type that could be compiled in, from any crate, since a macro expands where it is called.
 # The checks below are a cheap, fail-closed guard around that, and around the one shim crate.
 
 # 1. Files under crates/: no symlinks (git lists the link, not the files behind it), and a token
 #    scan of every tracked or untracked-but-not-ignored file (tools/ci/unsafe-scan.pl): the
-#    `unsafe` token and allow/expect(unsafe_code) only in allow-listed files; `include`, `path =`,
-#    NUL bytes and invalid UTF-8 nowhere.
+#    `unsafe` token and allow/expect(unsafe_code) only in allow-listed files; in the shim crate,
+#    nothing stripped and no `path =` at all; in every crate no `include` and no #[path]; NUL bytes
+#    and invalid UTF-8 nowhere.
 while IFS= read -r link; do
   [[ -n "$link" ]] && { echo "symlink under crates/ (not allowed): $link"; status=1; }
 done < <(git ls-files -s -- crates | awk '$1 == "120000" { print $4 }'; find crates -type l)
+# Only Rust sources, manifests, Markdown and insta snapshots live under crates/. With include! and
+# #[path] banned everywhere no other file can be compiled in; this keeps it that way if a rule slips.
+# Fixtures and fuzz corpora under a crate's tests/ or fuzz/ may be any type.
+while IFS= read -r -d '' file; do
+  case "$file" in
+    *.rs | */Cargo.toml | *.md | *.snap | crates/*/tests/* | crates/*/fuzz/*) ;;
+    *) echo "file type not allowed under crates/ (only .rs, Cargo.toml, .md, .snap, or anything under tests/ or fuzz/): $file"; status=1 ;;
+  esac
+done < <(git ls-files -z -- crates; git ls-files -z --others --exclude-standard -- crates)
+# No Cargo config anywhere in the repository: `[build] rustflags = ["--cap-lints", "allow"]` there
+# would switch off the command-line forbid for every crate. CI sets no RUSTFLAGS either.
+while IFS= read -r -d '' file; do
+  case "/$file" in
+    */.cargo/config | */.cargo/config.toml) echo "Cargo config file not allowed (it can change lint levels): $file"; status=1 ;;
+  esac
+done < <(git ls-files -z; git ls-files -z --others --exclude-standard)
+# Covers RUSTFLAGS, CARGO_ENCODED_RUSTFLAGS, CARGO_BUILD_RUSTFLAGS and CARGO_TARGET_*_RUSTFLAGS,
+# --cap-lints, and Cargo's --config flag or CARGO_BUILD_* settings, any case.
+rc=0
+grep -rniE 'rustflags|cap-lints|cargo[^#]*[[:space:]]--config|CARGO_BUILD_' .github/workflows Makefile || rc=$?
+case "$rc" in
+  0) echo "RUSTFLAGS, --cap-lints or cargo --config in a workflow or the Makefile (can change lint levels)"; status=1 ;;
+  1) ;;
+  *) echo "cannot read .github/workflows or the Makefile"; status=1 ;;
+esac
 while IFS= read -r hit; do
   [[ -z "$hit" ]] && continue
   file="${hit%%:*}"
@@ -38,7 +68,8 @@ while IFS= read -r hit; do
     *) grep -qxF "$file" <<<"$allow" || { echo "unsafe outside the allow-list: $hit"; status=1; } ;;
   esac
 done < <({ git ls-files -z -- crates; git ls-files -z --others --exclude-standard -- crates; } \
-  | xargs -0 -r perl tools/ci/unsafe-scan.pl || echo "scan:0:scan-failed: unsafe-scan.pl failed")
+  | SHIM_DIRS="$(cut -d/ -f1-2 <<<"$allow" | sort -u | tr '\n' ' ')" xargs -0 -r perl tools/ci/unsafe-scan.pl \
+  || echo "scan:0:scan-failed: unsafe-scan.pl failed")
 
 # 2. Workspace shape, from cargo metadata (so `members`, `[lib] path`, `[[bin]] path` and
 #    auto-discovered targets cannot hide a crate root). Paths are resolved with realpath first.
@@ -55,18 +86,19 @@ rows="$(jq -r '.packages[] | .name as $n | (.manifest_path | sub("/Cargo.toml$";
     (.targets[] | [(.kind | join(",")), $n, $d, .src_path])
   | @tsv' <<<"$meta")" || { echo "jq failed on cargo metadata"; exit 1; }
 [[ -n "$rows" ]] || { echo "cargo metadata listed no packages"; exit 1; }
+# The workspace lists its members one by one, so a new crate edits the root Cargo.toml (two keys).
+# Cargo still adds a path dependency inside the workspace as a member on its own; catch that here.
+listed="$(awk '/^members *= *\[/ { on = 1 } on { print } on && /\]/ { exit }' Cargo.toml \
+  | grep -oE '"[^"]+"' | tr -d '"' | sort)"
+[[ -n "$listed" && "$listed" != *'*'* ]] || { echo "Cargo.toml: list workspace members one by one, without globs"; status=1; }
 while IFS=$'\t' read -r kind pkg dir path; do
   dir_rel="$(realpath -m --relative-to="$root" "$dir")"
   rel="$(realpath -m --relative-to="$root" "$path")"
   [[ "$dir_rel" =~ ^crates/[^/]+$ ]] || { echo "$pkg: workspace member outside crates/<name>/: $dir_rel"; status=1; continue; }
   case "$kind" in
     member)
-      # Every member but the shim inherits the workspace lints (float, arithmetic, unwrap and
-      # indexing denies as well as forbid(unsafe_code)); Cargo only warns when [lints] is missing.
-      if ! grep -q "^$dir_rel/" <<<"$allow" \
-        && ! awk '/^\[/ { on = ($0 == "[lints]") } on && /^workspace *= *true *$/ { found = 1 } END { exit !found }' "$rel"; then
-        echo "$rel: a workspace member must have [lints] workspace = true"; status=1
-      fi ;;
+      grep -qxF "$dir_rel" <<<"$listed" || { echo "$dir_rel: workspace member not listed in Cargo.toml members (docs/standards.md, Adding a crate)"; status=1; }
+      manifests+=("$dir_rel/Cargo.toml") ;;
     pathdep)
       [[ "$rel" =~ ^crates/[^/]+$ ]] || { echo "$pkg: path dependency outside crates/: $rel"; status=1; } ;;
     custom-build | *proc-macro*)
@@ -75,8 +107,14 @@ while IFS=$'\t' read -r kind pkg dir path; do
       if [[ "$rel" != "$dir_rel"/* ]]; then
         echo "$rel: $kind target of $pkg lies outside $dir_rel/"; status=1; continue
       fi
+      # Every target root is a .rs file, so the scan reads it wherever it sits (tests/ and fuzz/
+      # included: only non-.rs fixtures there go unscanned).
+      [[ "$rel" == *.rs ]] || { echo "$rel: $kind target root of $pkg must be a .rs file"; status=1; }
       library=1
       for k in ${kind//,/ }; do
+        if [[ "$k" =~ ^(cdylib|staticlib|dylib)$ ]] && ! grep -q "^$dir_rel/" <<<"$allow"; then
+          echo "$rel: only the shim crate builds a $k (the WASM module); $pkg may not"; status=1
+        fi
         case "$k" in lib | rlib | cdylib | staticlib | dylib) ;; bin | test | bench | example) library=0 ;;
           *) echo "$rel: unknown target kind $k in $pkg"; status=1 ;; esac
       done
@@ -102,25 +140,13 @@ while IFS= read -r file; do
     END { exit bad }' "$file" || status=1
 done <<<"$allow"
 
-# 4. An allow-listed crate copies the workspace lints (it cannot inherit them); the copy
-#    may differ only in unsafe_code and undocumented_unsafe_blocks.
-lint_lines() { # file table-prefix: the lint lines of [<prefix>lints.rust] and [<prefix>lints.clippy]
-  awk -v p="$2" '
-    /^\[/ { on = ($0 == "[" p "lints.rust]" || $0 == "[" p "lints.clippy]") ; next }
-    on && /^[a-z_]+ *=/ && !/^(unsafe_code|undocumented_unsafe_blocks) *=/ { print }
-  ' "$1" | sort
-}
-want="$(lint_lines Cargo.toml workspace.)"
-while IFS= read -r dir; do
-  if [[ "$(lint_lines "$dir/Cargo.toml" "")" != "$want" ]]; then
-    echo "$dir/Cargo.toml: [lints] copy differs from [workspace.lints] (only unsafe_code may change):"
-    diff <(echo "$want") <(lint_lines "$dir/Cargo.toml" "") || true
-    status=1
-  fi
-  for lint in 'unsafe_code = "deny"' 'undocumented_unsafe_blocks = "deny"'; do
-    grep -qxF "$lint" "$dir/Cargo.toml" || { echo "$dir/Cargo.toml: must set $lint"; status=1; }
-  done
-done < <(cut -d/ -f1-2 <<<"$allow" | sort -u)
+# 4. Lint levels, from the manifests parsed as TOML (tools/ci/check-lints.py): the workspace
+#    forbids unsafe_code; every member but the shim has exactly [lints] workspace = true, so Cargo
+#    passes the forbid to rustc on the command line, where no #[allow] in the source can relax it;
+#    the shim's own [lints] table copies the workspace lints with only unsafe_code and
+#    undocumented_unsafe_blocks set to deny.
+mapfile -t shims < <(cut -d/ -f1-2 <<<"$allow" | sort -u)
+printf '%s\n' "${manifests[@]}" | python3 tools/ci/check-lints.py "${shims[@]}" || status=1
 
 if [[ $status -eq 0 ]]; then echo "unsafe policy holds"; fi
 exit "$status"

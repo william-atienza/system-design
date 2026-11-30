@@ -1,6 +1,15 @@
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+# Listed one by one, not "crates/*": a new crate (including a crates.io package copied into
+# crates/) changes this sensitive file, so it gets two reviews (P0-50, docs/security/unsafe-policy.md).
+members = [
+  "crates/lesson-schema",
+  "crates/sdc",
+  "crates/sim-core",
+  "crates/sim-models",
+  "crates/sim-wasm",
+  "crates/sim-wasm-abi",
+]
 
 [workspace.package]
 version = "0.0.0"

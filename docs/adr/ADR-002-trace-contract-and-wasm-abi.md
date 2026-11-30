@@ -6,7 +6,7 @@
 - **Task:** P0-04
 - **Review date:** 2027-05-31
 - **Supersedes / Superseded by:** none
-- **Amendments:** none yet
+- **Amendments:** 2026-11-30 (P0-50), rule 5 boundary: the export shim is its own one-file crate, `crates/sim-wasm-abi/src/lib.rs`, which is the WASM build target, rather than a module inside `sim-wasm`. `sim-wasm` keeps the safe side and forbids `unsafe`, so the compiler enforces the boundary. The decision (one shim, the only `unsafe` code) is unchanged. See `docs/security/unsafe-policy.md`.
 
 ## Context
 

@@ -1,6 +1,6 @@
 # Architecture decision records
 
-Each ADR records one decision that engineers build against. ADRs are short and dated. After acceptance an ADR changes only in three ways: its status, a "Superseded by" link, or a dated amendment line in its header that fills a named open point (for example P0-10 recording the final trace field list in ADR-002) or records a versioned breaking change under ADR-002 rule 7. An amendment never reverses a decision; that needs a new ADR.
+Each ADR records one decision that engineers build against. ADRs are short and dated. After acceptance an ADR changes only in three ways: its status, a "Superseded by" link, or a dated amendment line in its header that fills a named open point (for example P0-10 recording the final trace field list in ADR-002) or records a versioned breaking change under ADR-002 rule 7, or records where an accepted rule now lives when a later task moves a boundary without changing the rule (for example P0-50 moving the ADR-002 rule 5 shim into its own crate). The body text stays as accepted; the header line says what changed and why. An amendment never reverses a decision; that needs a new ADR.
 
 ## Status rules
 
