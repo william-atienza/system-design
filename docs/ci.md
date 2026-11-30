@@ -98,4 +98,4 @@ Measured on the first two runs of this workflow (pull request 6, `ubuntu-24.04`)
 
 In both runs `rust`, `content` and `web` finished in under 30 seconds. Building lychee from source took 2m 30s to 3m 13s of the `docs` job; the job now installs the pinned release binary instead, which removes that time from the critical path.
 
-Deliberate-failure check: see the throwaway draft pull request linked in the P0-39 pull request, where a clippy warning fails the `rust` job and `ci-ok`, and reverting it turns both green.
+Deliberate-failure check (draft pull request #8, closed unmerged): a needless `return` in `sim-core` made the `rust` job and `ci-ok` fail in run [46502278468](https://github.com/william-atienza/system-design/actions/runs/46502278468), while every other job passed. Reverting it turned every job green in run [46502862279](https://github.com/william-atienza/system-design/actions/runs/46502862279).
