@@ -58,6 +58,8 @@ Applies to `crates/*` (engine, models, WASM export, schema, `sdc`).
 
 How the `unsafe` exception works: a workspace `forbid` cannot be relaxed by `#[allow]` inside a crate. P0-50 therefore puts the raw exports in their own one-file crate, `sim-wasm-abi`, with its own `[lints]` table (a copy of the workspace lints with `unsafe_code = "deny"`). `unsafe` is allowed only there, with `#[allow(unsafe_code, reason = "...")]`, a `// SAFETY:` comment on every block and an entry in `tools/ci/unsafe-allowlist.txt`. Every other crate, `sim-wasm` included, keeps `forbid`, so the compiler rejects `unsafe` anywhere else. Rules, checks and the review steps are in `docs/security/unsafe-policy.md`.
 
+Adding a crate: create `crates/<name>/` with `[lints] workspace = true` in its `Cargo.toml` and `#![forbid(unsafe_code)]` at every target root, then add `"crates/<name>"` to the root `members` list (globs are not allowed). `tools/ci/check-unsafe.sh` fails on an unlisted member and points here. The root `Cargo.toml` is a sensitive path, so the pull request needs two keys. A new external dependency also needs a dependency issue ([supply-chain controls](security/supply-chain.md#adding-a-dependency)).
+
 Bad:
 
 ```rust

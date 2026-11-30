@@ -1,6 +1,8 @@
 # New dependencies need a dependency issue (P0-49, docs/security/supply-chain.md). A separate
 # workflow so that editing the pull request body re-runs only this check, not the audits.
 # Read-only token, no secrets; the body reaches the script through env:, never through run:.
+# The script runs from the base branch's copy, so a pull request cannot weaken the check it is
+# held to; a base without the script fails closed.
 name: dependency issue
 
 on:
@@ -32,4 +34,8 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_BODY: ${{ github.event.pull_request.body }}
-        run: tools/ci/check-dependency-issue.sh "$BASE_SHA"
+        run: |
+          [[ -n "$BASE_SHA" ]] || { echo "::error::no base SHA in the event"; exit 1; }
+          git show "$BASE_SHA:tools/ci/check-dependency-issue.sh" > "$RUNNER_TEMP/check-dependency-issue.sh" \
+            || { echo "::error::the base branch has no tools/ci/check-dependency-issue.sh"; exit 1; }
+          bash "$RUNNER_TEMP/check-dependency-issue.sh" "$BASE_SHA"

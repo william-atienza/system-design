@@ -32,7 +32,7 @@ Only crates.io and the npm registry are allowed. Git dependencies are denied in 
 
 Dependabot (`.github/dependabot.yml`) checks Cargo, npm and GitHub Actions weekly. It groups minor and patch updates and waits a 7-day cooling-off period before proposing a new release. It never auto-merges. Its pull requests carry `gate:security-product`.
 
-A bump that pulls in a new transitive package counts as a new dependency: `check-dependency-issue.sh` fails until the pull request body links a dependency issue, including on Dependabot pull requests.
+A bump that pulls in a new transitive package counts as a new dependency: `check-dependency-issue.sh` fails until the pull request body links a dependency issue, including on Dependabot pull requests. To clear it, open the dependency issue and edit the Dependabot pull request's body to add `Dependency issue: #<n>`; the `edited` trigger re-runs the check, so no push or rebase is needed.
 
 ## Daily scan
 

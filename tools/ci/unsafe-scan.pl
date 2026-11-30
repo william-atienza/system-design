@@ -11,9 +11,16 @@
 #   include        (.rs) the identifier `include`, whatever follows it: include!(), include![],
 #                  include!{}, `include !`, a `use ... include as x` rename
 #   path-attr      (.rs) `path =` (not `==` or `=>`) anywhere: #[path], cfg_attr(..., path)
-# Every other file: `unsafe` and `allow-unsafe` in .rs and .toml files only, after stripping a
-# `//` comment (`#` in TOML) that has no quote character before it on its line. Prose such as
-# "unsafe to retry" in a comment, `let path = ...` and doc text saying "include" are fine there.
+# Every other file: .rs and .toml files only, after stripping a `//` comment (`#` in TOML) that
+# has no quote character before it on its line (so a string or a lifetime before a trailing
+# comment makes the comment count as code; that fails closed). Rules there:
+#   unsafe, allow-unsafe  as above
+#   include        (.rs) as above. It stays banned in every crate, not only the shim: include!
+#                  resolves where a macro is called, so a macro_rules! macro exported from another
+#                  crate could otherwise carry an un-scanned file into the shim.
+#   path-attr      (.rs) `path =` inside an attribute: #[path = ...], #![path ...],
+#                  cfg_attr(..., path = ...). Plain `let path = ...` is fine there.
+# Prose such as "unsafe to retry" or "include" in a comment is fine outside the shim.
 # Every file: binary  a NUL byte or invalid UTF-8 (rustc reads such a file; a text scan cannot).
 use strict;
 use warnings;
@@ -46,10 +53,12 @@ for my $file (@ARGV) {
         [ 'unsafe',       qr/(?<![A-Za-z0-9_])unsafe(?![A-Za-z0-9_])/ ],
         [ 'allow-unsafe', qr/(?<![A-Za-z0-9_])(?:allow|expect)\s*\([^)]*unsafe_code/ ],
     );
-    push @rules,
-      [ 'include',   qr/(?<![A-Za-z0-9_])include(?![A-Za-z0-9_])/ ],
-      [ 'path-attr', qr/(?<![A-Za-z0-9_])path\s*=(?![=>])/ ]
-      if $strict && $is_rs;
+    if ($is_rs) {
+        push @rules, [ 'include', qr/(?<![A-Za-z0-9_])include(?![A-Za-z0-9_])/ ];
+        push @rules, $strict
+          ? [ 'path-attr', qr/(?<![A-Za-z0-9_])path\s*=(?![=>])/ ]
+          : [ 'path-attr', qr/(?:\#\s*!?\s*\[|cfg_attr\s*\()[^\]]*?(?<![A-Za-z0-9_])path\s*=(?![=>])/ ];
+    }
     for my $rule (@rules) {
         my ($name, $re) = @$rule;
         while ($text =~ /$re/g) {

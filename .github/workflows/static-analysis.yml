@@ -54,5 +54,7 @@ jobs:
       - name: Install the pinned toolchain (check-unsafe.sh reads cargo metadata)
         run: rustup show active-toolchain || rustup toolchain install
       - run: tools/ci/check-unsafe.sh
+      - name: Regression tests for the unsafe policy check
+        run: tools/ci/check-unsafe.test.sh
       - name: Every suppression carries a reason
         run: tools/ci/check-suppressions.sh
