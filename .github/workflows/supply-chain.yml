@@ -13,10 +13,16 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: supply-chain-${{ github.event.pull_request.number || github.ref }}
+  # Cancel superseded pull-request runs only; scheduled and main runs always finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   pins:
     name: actions pinned and permissions declared
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,6 +32,7 @@ jobs:
   rust:
     name: cargo deny and cargo audit
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     outputs:
       failed: ${{ steps.audit.outcome == 'failure' || steps.deny.outcome == 'failure' }}
     steps:
@@ -51,6 +58,7 @@ jobs:
   npm:
     name: pnpm audit and frozen lockfile
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,6 +75,7 @@ jobs:
     name: dependency review
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,6 +96,7 @@ jobs:
     if: github.event_name == 'schedule' && failure()
     needs: [rust, npm]
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       issues: write # the scheduled run files one issue on a finding; it never pushes
     steps:

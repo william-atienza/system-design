@@ -12,7 +12,7 @@ Owner: P0-49. Plan reference: S8 (Rust dependencies, npm dependencies, Updates, 
 | Frozen lockfiles                         | `pnpm install --frozen-lockfile`, `cargo … --locked` | `package.json` or `Cargo.toml` changed without its lockfile                                                                                    |
 | Dependency review                        | `actions/dependency-review-action`                   | a new or updated package has any known vulnerability, or a licence outside the allow-list                                                      |
 | Dependency issue                         | `tools/ci/check-dependency-issue.sh`                 | a pull request adds a package to `Cargo.lock` or `pnpm-lock.yaml` without `Dependency issue: #<n>` in its body                                 |
-| Action pins                              | `tools/ci/check-action-pins.sh`                      | a workflow uses an action by tag or branch, or lacks a top-level `permissions` block                                                           |
+| Action pins                              | `tools/ci/check-action-pins.sh`                      | a workflow uses an action by tag or branch, lacks a top-level `permissions` block, or has a job without `timeout-minutes`                      |
 
 ## Licence allow-list
 
