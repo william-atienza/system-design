@@ -1,6 +1,7 @@
 {
   "name": "@sda/site",
   "private": true,
+  "license": "MIT",
   "version": "0.0.0",
   "description": "Astro static shell (P0-30).",
   "type": "module",

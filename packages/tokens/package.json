@@ -1,6 +1,7 @@
 {
   "name": "@sda/tokens",
   "private": true,
+  "license": "MIT",
   "version": "0.0.0",
   "description": "Design tokens as CSS variables (P0-06).",
   "type": "module",

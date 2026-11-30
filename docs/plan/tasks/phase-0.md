@@ -63,7 +63,7 @@ Goal: a governed, reproducible repository where agents can take, build, review a
 
 #### P0-02 · Licences, contribution policy and disclaimer
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Technical Writer  ·  **Model:** Haiku 5.5  ·  **Effort:** low  ·  **Estimate:** 0.9 agent-hours (elapsed about the same); planned finish day 0.0
 - **Depends on:** Owner decisions 1 and 8
 - **Goal:** The repository states its licences, AI-authorship notice, contribution rules and the standard disclaimer, and enforces DCO sign-off.
@@ -72,13 +72,13 @@ Goal: a governed, reproducible repository where agents can take, build, review a
   - In: licence files, notice, contributing guide, code of conduct, DCO check, reusable disclaimer text.
   - Out: `SECURITY.md` (P0-47), rendering the disclaimer on pages (site tasks), CODEOWNERS (P0-48).
 - **Deliverables:**
-  - `LICENSE` (Apache-2.0, code), `LICENSE-CONTENT` (CC BY 4.0, lessons and artwork), `NOTICE` with the AI-authorship notice.
+  - `LICENSE` (MIT, code), `LICENSE-CONTENT` (CC BY 4.0, lessons and artwork), `NOTICE` with the AI-authorship notice.
   - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`.
   - `docs/disclaimer.md` holding the one canonical "not legal or compliance advice" string.
   - `.github/workflows/dco.yml` (or the DCO app configuration), action pinned by commit SHA.
 - **Implementation notes:**
   - Use the recommended defaults only once decisions 1 and 8 are closed. Do not start on an open decision.
-  - State which paths each licence covers: code under Apache-2.0; `lessons/`, `kb/`, `guides/` and artwork under CC BY 4.0.
+  - State which paths each licence covers: code under MIT; `lessons/`, `kb/`, `guides/` and artwork under CC BY 4.0.
   - DCO, no CLA. each bot account signs off its own commits; say so in `CONTRIBUTING.md`.
   - The AI-authorship notice says autonomous agents wrote and reviewed the content, with cross-model verification and no human review. Keep it factual.
   - Sentences under 25 words. Never write "compliant"; no legal claims.
@@ -2287,6 +2287,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
   - No agent changes branch protection or secrets by hand; settings are code, applied by the `apply-settings` workflow after two-key approval. This task writes the configuration and the workflow; the workflow applies it and the Maintainer agent posts the evidence. The very first run uses the App installed at the owner bootstrap (P0-00).
   - CODEOWNERS assigns the Maintainer agent and the Application Security Engineer bot accounts to `.github/`, `Cargo.lock`, `pnpm-lock.yaml`, lab lockfiles, CSP configuration, the service worker, the lab runner, licence files and security files.
   - Required checks are named exactly as the CI jobs from P0-39 report them. Later tasks add their jobs to the list.
+  - Make `dco` (P0-02) a required check, and move its workflow to the safe `pull_request_target` pattern (ASP-82) so it runs from `main`. Test it in the merge queue first: `merge_group` runs check GitHub's temporary queue commits, and their author and sign-off must still match, or the required check deadlocks the queue.
   - Squash merge is the only allowed merge method. Administrators are not exempt.
   - Signed commits are required for every bot account. Document how each bot signs.
   - The workflow never prints the token, and no pull-request workflow can reach the `admin` environment.
@@ -2319,7 +2320,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
   - `.github/dependabot.yml` (or `renovate.json`)
   - `tools/ci/check-action-pins.sh`; `docs/security/supply-chain.md`
 - **Implementation notes:**
-  - The licence allow-list follows owner decision 1: permissive licences compatible with Apache-2.0. An unknown licence fails; exceptions are per crate with a reason.
+  - The licence allow-list follows owner decision 1: permissive licences compatible with MIT. An unknown licence fails; exceptions are per crate with a reason.
   - Only crates.io and the npm registry are allowed sources. Git dependencies are denied.
   - A new dependency fails dependency review unless its issue states need, licence and maintenance health. The product-security gate checks the link.
   - The update bot groups minor and patch updates, waits a cooling-off period before proposing a new release (default 7 days), and never auto-merges.

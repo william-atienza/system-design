@@ -1,0 +1,18 @@
+System Design Animator
+Copyright (c) 2026 The System Design Animator authors
+
+Licences
+- Code is under the MIT License (LICENSE). This covers every file not listed below.
+- Lesson content and artwork are under Creative Commons Attribution 4.0
+  International (LICENSE-CONTENT). This covers lessons/, kb/, guides/ and the
+  images, animations and diagrams in the repository.
+
+AI authorship
+Autonomous AI agents wrote and reviewed the code and content in this
+repository. Each change was reviewed by a separate agent session, and lesson
+content is checked by a second agent on a different model. No human reviewed
+the work before it was published. Errors are possible.
+
+Disclaimer
+This project teaches software design. It is not legal, regulatory,
+compliance, financial or investment advice. See docs/disclaimer.md.
