@@ -1,6 +1,6 @@
 # Task tracker
 
-Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 2,865 agent-hours, about 16 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
+Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 2,872 agent-hours, about 16 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
 
 
 ## Phase 0: foundation
@@ -12,8 +12,8 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 |---|---|---|---|---|---|---|---|---|
 | P0-01 | Monorepo skeleton and toolchain pins | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.2 | Under testing |
 | P0-02 | Licences, contribution policy and disclaimer | M0 | Technical Writer | Haiku 5.5 | low | 0.9 h | 0.0 | Pending |
-| P0-03 | Issue forms, pull request template, labels and board | M0 | Platform Engineer | Haiku 5.5 | low | 0.9 h | 0.2 | Pending |
-| P0-04 | ADR-001 to ADR-004 | M0 | Solution Architect | Opus 5.5 | high | 8.6 h | 0.4 | Pending |
+| P0-03 | Issue forms, pull request template, labels and board | M0 | Platform Engineer | Haiku 5.5 | low | 0.9 h | 0.2 | Under testing |
+| P0-04 | ADR-001 to ADR-004 | M0 | Solution Architect | Opus 5.5 | high | 8.6 h | 0.4 | Under testing |
 | P0-74 | `docs/standards.md` | M0 | Solution Architect | Opus 5.5 | medium | 4.3 h | 0.3 | Under testing |
 | P0-73 | Root `AGENTS.md` and `CLAUDE.md` pointer | M0 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 0.7 | Pending |
 | P0-75 | Bot accounts, merge queue and status automation | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.7 | Pending |
@@ -93,6 +93,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-42 | Golden-trace snapshot harness and change policy | M0 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 4.1 | Pending |
 | P0-43 | Visual regression and automated accessibility checks | M0 | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 3.8 | Pending |
 | P0-44 | Prebuilt WASM artefact for front-end contributors | M0 | Platform Engineer | Haiku 5.5 | low | 0.9 h | 4.2 | Pending |
+| P0-81 | Local container install (Docker and Podman) | M0 | Platform Engineer | Sonnet 5.5 | high | 7.5 h | 4.6 | Pending |
 | P0-78 | Rollback runbook and service-worker kill switch | M2 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 2.6 | Pending |
 | P0-80 | Pseudo-localisation build and clipping check | M2 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 4.8 | Pending |
 | P0-45 | Walking skeleton review | M0 | Product and Team Lead | Fable 5.2 | medium | 4.7 h | 4.6 | Pending |
