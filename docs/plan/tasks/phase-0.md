@@ -187,7 +187,7 @@ Goal: a governed, reproducible repository where agents can take, build, review a
 
 #### P0-73 · Root `AGENTS.md` and `CLAUDE.md` pointer
 
-- **Status:** Under testing
+- **Status:** Done
 - **Milestone:** M0  ·  **Owner:** Technical Writer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 0.7
 - **Depends on:** P0-03, P0-54, P0-74
 - **Goal:** An agent can start any session from one short file and follow the right commands, gates, statuses and limits.

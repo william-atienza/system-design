@@ -50,9 +50,10 @@ while IFS= read -r -d '' file; do
   esac
 done < <(git ls-files -z; git ls-files -z --others --exclude-standard)
 # Covers RUSTFLAGS, CARGO_ENCODED_RUSTFLAGS, CARGO_BUILD_RUSTFLAGS and CARGO_TARGET_*_RUSTFLAGS,
-# --cap-lints, and Cargo's --config flag or CARGO_BUILD_* settings, any case.
+# RUSTC_WRAPPER and RUSTC_WORKSPACE_WRAPPER, --cap-lints, and Cargo's --config flag or CARGO_BUILD_*
+# settings, any case. The match is on raw text, so the words fail even in a comment (by design).
 rc=0
-grep -rniE 'rustflags|cap-lints|cargo[^#]*[[:space:]]--config|CARGO_BUILD_' .github/workflows Makefile || rc=$?
+grep -rniE 'rustflags|rustc_wrapper|rustc_workspace_wrapper|cap-lints|cargo[^#]*[[:space:]]--config|CARGO_BUILD_' .github/workflows Makefile || rc=$?
 case "$rc" in
   0) echo "RUSTFLAGS, --cap-lints or cargo --config in a workflow or the Makefile (can change lint levels)"; status=1 ;;
   1) ;;
