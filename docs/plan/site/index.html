@@ -441,7 +441,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Estimated effort</td>
-<td>2,873 agent-hours, including 25% contingency</td>
+<td>2,872 agent-hours, including 25% contingency</td>
 </tr>
 <tr class="odd">
 <td>Estimated time to complete</td>
@@ -488,6 +488,8 @@ definition of done per phase.</li>
 </tr>
 </tbody>
 </table>
+<p>Rows are rounded to the nearest hour; every total in this plan is the
+rounded exact sum (2,872.1 hours), so rows may not add exactly.</p>
 <table>
 <thead>
 <tr class="header">
@@ -522,11 +524,11 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>2,873</strong></td>
+<td><strong>2,872</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort split: 3 max, 36 xhigh, 178 high, 91 medium, 6 low. Every task
+<p>Effort split: 3 max, 36 xhigh, 179 high, 91 medium, 6 low. Every task
 starts in status Pending.</p>
 <h3 id="identifier-scheme">Identifier scheme</h3>
 <p>Every identifier has one meaning. Agents must never guess from a bare
@@ -2513,12 +2515,24 @@ network, offline, or on a laptop without internet. P0-81 builds it.</p>
 <code>wasm-opt</code>) runs <code>pnpm install --frozen-lockfile</code>,
 <code>pnpm wasm:build</code> and
 <code>pnpm --filter site build</code>.</li>
-<li>Run stage: an unprivileged web server image pinned by digest
-(<code>nginxinc/nginx-unprivileged</code>, Alpine variant) serves
+<li>Run stage: <code>nginxinc/nginx-unprivileged</code> in its
+<code>alpine-slim</code> variant, pinned by digest, serves
 <code>packages/site/dist</code> on port 8080. It runs as a non-root user
-with a read-only file system, sends the same CSP and security headers as
-the Pages deploy, and has no shell tools beyond the base image.</li>
+with a read-only file system and has no shell tools beyond the base
+image.</li>
 </ol>
+<p><strong>Headers.</strong> The site build already generates a
+<code>_headers</code> file per route (S8) from the same source as each
+page's meta-tag CSP. The image's nginx configuration is generated from
+that <code>_headers</code> file at build time, so Pages and the
+container cannot drift. Because a real server sends real headers, the
+container adds what a meta tag cannot: <code>frame-ancestors</code>
+(<code>'none'</code> on site pages; on <code>/embed/</code> routes, the
+origins the embed contract allows) and CSP reporting. It never sends
+<code>Cross-Origin-Embedder-Policy</code>: ADR-001 rules out
+cross-origin isolation. <code>Cross-Origin-Opener-Policy</code> and
+<code>Cross-Origin-Resource-Policy</code> are allowed, except where they
+would break the embed contract.</p>
 <p>Targets: image under 40 MB, under 20 MB of memory at idle, near-zero
 idle CPU.</p>
 <p><strong>Install with Docker:</strong></p>
@@ -2533,27 +2547,38 @@ commands with <code>podman</code> in place of <code>docker</code>.</p>
 <p><strong>Install with Compose:</strong>
 <code>docker compose up -d</code> (or <code>podman compose up -d</code>)
 starts the site. <code>docker compose --profile labs up -d</code> also
-starts PostgreSQL and a Kafka-compatible broker (Redpanda) for the Phase
-4 code labs, each pinned by digest and bound to <code>127.0.0.1</code>
-only.</p>
-<p><strong>Prebuilt image.</strong> From the first release, the release
-workflow publishes
+starts PostgreSQL and a Kafka-compatible broker for the Phase 4 code
+labs, each pinned by digest and bound to <code>127.0.0.1</code> only.
+The broker image is the Apache-2.0 <code>apache/kafka</code> image
+unless owner decision 3 says otherwise. The PostgreSQL password comes
+from an uncommitted <code>.env</code> file; <code>.env.example</code>
+holds placeholders only.</p>
+<p><strong>Prebuilt image (from M2).</strong> Once release provenance
+exists (P0-52), the release workflow also publishes
 <code>ghcr.io/william-atienza/system-design:&lt;version&gt;</code> for
 <code>linux/amd64</code> and <code>linux/arm64</code>, signed with
 keyless Sigstore signing and shipped with an SBOM and provenance. Users
-can then skip the build:
-<code>docker run --rm -p 8080:8080 ghcr.io/william-atienza/system-design:&lt;version&gt;</code>,
-and check it with <code>cosign verify</code>.</p>
+can then skip the build:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cosign</span> verify ghcr.io/william-atienza/system-design:<span class="op">&lt;</span>version<span class="op">&gt;</span> <span class="dt">\</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--certificate-identity-regexp</span> <span class="st">&#39;^https://github.com/william-atienza/system-design/\.github/workflows/release\.yml@refs/tags/v&#39;</span> <span class="dt">\</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--certificate-oidc-issuer</span> https://token.actions.githubusercontent.com</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> run <span class="at">--rm</span> <span class="at">-p</span> 8080:8080 <span class="at">--read-only</span> <span class="at">--tmpfs</span> /tmp <span class="dt">\</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--cap-drop</span><span class="op">=</span>ALL <span class="at">--security-opt</span> no-new-privileges ghcr.io/william-atienza/system-design:<span class="op">&lt;</span>version<span class="op">&gt;</span></span></code></pre></div>
 <p><strong>Offline or air-gapped.</strong>
 <code>docker save system-design-animator:local -o sda.tar</code> on a
 connected machine, then <code>docker load -i sda.tar</code> inside the
 closed network. Progress stays in the browser, so nothing leaves the
 machine.</p>
 <p><strong>Kubernetes (optional).</strong> <code>deploy/k8s/</code>
-holds a plain manifest: one Deployment (non-root, read-only root file
-system, all capabilities dropped, resource limits), one Service and a
-NetworkPolicy that allows ingress only. It doubles as a worked example
-for the Kubernetes guidance in S6.</p>
+holds a plain manifest: one Deployment, one Service and a NetworkPolicy.
+The pod runs with <code>runAsNonRoot: true</code>,
+<code>readOnlyRootFilesystem: true</code>,
+<code>allowPrivilegeEscalation: false</code>, all capabilities dropped,
+<code>seccompProfile: RuntimeDefault</code>,
+<code>automountServiceAccountToken: false</code> and resource limits.
+The NetworkPolicy denies all ingress and egress by default, then allows
+ingress on TCP 8080 only; the pod needs no egress. It doubles as a
+worked example for the Kubernetes guidance in S6.</p>
 <p><strong>For contributors</strong> the dev container (P0-01) is
 separate: open the repo in VS Code and choose "Reopen in Container", or
 run <code>devcontainer up --workspace-folder .</code>. It holds the full
@@ -4103,8 +4128,8 @@ label.</li>
 </tr>
 </tbody>
 </table>
-<p>Effort: 3 max, 36 xhigh, 178 high, 91 medium, 6 low. Models: 60 Fable
-5.2, 87 Opus 5.5, 161 Sonnet 5.5, 6 Haiku 5.5. The three
+<p>Effort: 3 max, 36 xhigh, 179 high, 91 medium, 6 low. Models: 60 Fable
+5.2, 87 Opus 5.5, 162 Sonnet 5.5, 6 Haiku 5.5. The three
 <code>max</code> tasks are P0-05, P0-10 and P1-04.</p>
 <h3 id="phase-0-foundation-1">Phase 0: foundation</h3>
 <h4 id="sub-phase-0a-governance-and-repository">Sub-phase 0a Governance
@@ -4979,13 +5004,13 @@ contributors need no Rust toolchain.</td>
 <td>P0-81</td>
 <td>Local container install: a multi-stage <code>Containerfile</code>
 that serves the built site from a non-root, read-only web server with
-the same CSP as Pages; <code>compose.yaml</code> with an optional labs
-profile; Docker and Podman instructions; image publishing to GHCR on
-release.</td>
+headers generated from the site's <code>_headers</code>;
+<code>compose.yaml</code> with an optional labs profile; Kubernetes
+manifest; Docker and Podman instructions.</td>
 <td>Platform Engineer</td>
 <td>Sonnet 5.5</td>
 <td>high</td>
-<td>P0-30, P0-40, P0-51</td>
+<td>P0-30, P0-33, P0-40, P0-43, P0-51</td>
 <td>M0</td>
 <td>7.5 h</td>
 <td>Pending</td>
@@ -5148,11 +5173,12 @@ progress import, service worker update flow.</td>
 <tr class="odd">
 <td>P0-52</td>
 <td>Release provenance: SBOM, signed attestations, SLSA level 2 build;
-document the path to level 3.</td>
+document the path to level 3; publish the signed multi-arch container
+image from P0-81 to GHCR.</td>
 <td>Platform Engineer</td>
 <td>Sonnet 5.5</td>
 <td>high</td>
-<td>P0-40, P0-49</td>
+<td>P0-40, P0-49, P0-81</td>
 <td>M2</td>
 <td>7.5 h</td>
 <td>Pending</td>
@@ -13019,7 +13045,7 @@ in parallel. P0-79 counts six reviews, one per milestone exit.</p>
 <tbody>
 <tr class="odd">
 <td>Total effort</td>
-<td>2,873 agent-hours</td>
+<td>2,872 agent-hours</td>
 </tr>
 <tr class="even">
 <td>Critical path (unlimited agents)</td>
@@ -13179,7 +13205,7 @@ Accessibility, security and SME gates are signed.</td>
 <p>Three tasks sit outside that table. P4-15 and P4-16 continue lab
 expansion after M5 and gate nothing. P0-79 recurs at every milestone
 from M1 to M6 (26 h in total). P4-15 and P4-16 add 38 h. That makes 315
-tasks and 2,873 agent-hours. P0-00, the one-time owner bootstrap, is a
+tasks and 2,872 agent-hours. P0-00, the one-time owner bootstrap, is a
 checklist for the owner and is not counted.</p>
 <p>Sequencing notes:</p>
 <ul>
