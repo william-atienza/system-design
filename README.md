@@ -31,3 +31,5 @@ Engineering rules are in [docs/standards.md](docs/standards.md) and decisions in
 ## Licence
 
 Code is under the [MIT License](LICENSE). Lessons, `kb/`, `guides/` and artwork are under [CC BY 4.0](LICENSE-CONTENT). [`NOTICE`](NOTICE) says which paths each licence covers and that AI agents wrote the work. This is teaching material, not advice: see the [disclaimer](docs/disclaimer.md). To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md); every commit needs a DCO sign-off.
+
+To report a security problem, see [SECURITY.md](SECURITY.md). Please do not open a public issue for it.

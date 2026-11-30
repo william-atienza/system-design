@@ -1408,6 +1408,7 @@ Goal: a static Astro site with themes, routes, local progress, search and offlin
   - `src/pages/[lang]/lessons/[id].astro`, `src/pages/[lang]/index.astro` (catalogue), root redirect page
   - `src/components/ThemeSwitch`, `StatusBadge`, `Disclaimer`
   - `src/i18n/en.json` and a typed lookup helper
+  - a footer link to `SECURITY.md` on every page and `public/.well-known/security.txt` pointing at the repository's private vulnerability reporting page (handed over from P0-47)
   - `packages/site/test/` unit tests
 - **Implementation notes:**
   - Lesson prose is static HTML with zero JavaScript. The player hydrates only where present.
@@ -2237,7 +2238,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 
 #### P0-47 · `SECURITY.md`, disclosure policy and private reporting
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Technical Writer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 0.2
 - **Depends on:** P0-02, owner decision 10
 - **Goal:** Publish a clear vulnerability disclosure policy and a private reporting channel, so a researcher knows how to report and what response to expect.
