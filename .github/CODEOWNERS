@@ -22,6 +22,8 @@
 /rust-toolchain.toml         @william-atienza
 /Makefile                    @william-atienza
 /.devcontainer/              @william-atienza
+/.cargo/                     @william-atienza
+**/.cargo/                   @william-atienza
 
 # Files that instruct agents.
 /AGENTS.md                   @william-atienza
