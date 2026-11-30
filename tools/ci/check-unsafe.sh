@@ -4,8 +4,9 @@
 # 1. No symlinks, binary or non-UTF-8 files under crates/; no `unsafe` token or
 #    allow/expect(unsafe_code) outside tools/ci/unsafe-allowlist.txt; no `include` or `path =`
 #    in any .rs file (tools/ci/unsafe-scan.pl).
-# 2. Every workspace member and target file is in crates/<name>/, path dependencies stay in
-#    crates/, there are no build scripts or proc macros, and every target root forbids unsafe
+# 2. Every workspace member and target file is in crates/<name>/, every member but the shim
+#    inherits the workspace lints, path dependencies stay in crates/, there are no build scripts
+#    or proc macros, and every target root forbids unsafe
 #    code (the allow-listed crate's roots deny it, and its library root is src/lib.rs).
 # 3. Every `unsafe` block in an allow-listed file has a SAFETY: comment in the comment block above.
 # 4. An allow-listed crate's [lints] copy matches the workspace and denies unsafe_code and
@@ -59,7 +60,13 @@ while IFS=$'\t' read -r kind pkg dir path; do
   rel="$(realpath -m --relative-to="$root" "$path")"
   [[ "$dir_rel" =~ ^crates/[^/]+$ ]] || { echo "$pkg: workspace member outside crates/<name>/: $dir_rel"; status=1; continue; }
   case "$kind" in
-    member) ;;
+    member)
+      # Every member but the shim inherits the workspace lints (float, arithmetic, unwrap and
+      # indexing denies as well as forbid(unsafe_code)); Cargo only warns when [lints] is missing.
+      if ! grep -q "^$dir_rel/" <<<"$allow" \
+        && ! awk '/^\[/ { on = ($0 == "[lints]") } on && /^workspace *= *true *$/ { found = 1 } END { exit !found }' "$rel"; then
+        echo "$rel: a workspace member must have [lints] workspace = true"; status=1
+      fi ;;
     pathdep)
       [[ "$rel" =~ ^crates/[^/]+$ ]] || { echo "$pkg: path dependency outside crates/: $rel"; status=1; } ;;
     custom-build | *proc-macro*)
