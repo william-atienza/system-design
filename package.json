@@ -14,6 +14,8 @@
     "test": "pnpm -r test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "contracts:check": "node tools/contracts/validate.mjs && node tools/contracts/gen-types.mjs --check",
+    "contracts:types": "node tools/contracts/gen-types.mjs",
     "wasm:build": "node tools/stub.mjs wasm:build P0-16",
     "budget:size": "node tools/stub.mjs budget:size P0-41",
     "budget:perf": "node tools/stub.mjs budget:perf P0-41",
@@ -23,6 +25,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "24.19.4",
+    "ajv": "8.20.0",
     "eslint": "10.16.0",
     "prettier": "3.10.1",
     "typescript": "6.0.3",

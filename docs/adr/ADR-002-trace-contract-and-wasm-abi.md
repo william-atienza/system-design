@@ -6,7 +6,8 @@
 - **Task:** P0-04
 - **Review date:** 2027-05-31
 - **Supersedes / Superseded by:** none
-- **Amendments:** none yet
+- **Amendments:**
+  - 2026-11-30 (P0-10): fills the open points. The final field list, limits and error codes of version 1.0 are in [`docs/trace-contract.md`](../trace-contract.md) and [`trace-v1.schema.json`](../contracts/trace-v1.schema.json). Request at most 64 KiB, trace at most 16 MiB, nesting depth 10. Error codes: `invalid-json`, `invalid-request`, `unsupported-version`, `unknown-model`, `unknown-scenario`, `limit-exceeded`, `internal`. `run` returns a packed `u64`, `(ptr << 32) | len`, not a caller-supplied slot: one return value keeps the ABI to five exports with no out-pointer. Rates are `{"rate": "<decimal string>"}` with at most 18 fractional digits; quantities are `{"qty": "<integer string>", "unit": "<slug>"}`; every JSON number in the contract is a plain integer. The migration rule for a major version is in the contract page under "Versioning and migration".
 
 ## Context
 

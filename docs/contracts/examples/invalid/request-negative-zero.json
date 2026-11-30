@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "model": "idempotency",
+  "scenario": "lost-reply-retry",
+  "seed": "7",
+  "params": {
+    "amount": {
+      "minor": "-0",
+      "currency": "EUR"
+    },
+    "use-key": true,
+    "timeout-ms": {
+      "qty": "1000",
+      "unit": "milliseconds"
+    }
+  },
+  "faults": [
+    {
+      "id": "drop-first-reply",
+      "kind": "drop",
+      "target": "api-to-client",
+      "params": {
+        "nth": {
+          "qty": "1",
+          "unit": "messages"
+        }
+      }
+    }
+  ]
+}

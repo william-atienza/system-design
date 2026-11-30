@@ -3,3 +3,5 @@ node_modules/
 pnpm-lock.yaml
 docs/plan/
 tools/plan-site/
+# Exact bytes are the test input (duplicate keys, 40.0, oversize lines): never reformat.
+docs/contracts/examples/invalid/
