@@ -1,0 +1,45 @@
+# Supply-chain controls
+
+Owner: P0-49. Plan reference: S8 (Rust dependencies, npm dependencies, Updates, Workflows). These checks run in `.github/workflows/supply-chain.yml` on every pull request, in the merge queue, on pushes to `main` and daily.
+
+## Checks
+
+| Check                                    | Command                                              | Fails when                                                                                                                                     |
+| ---------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rust licences, sources, bans, advisories | `cargo deny --locked check`                          | a licence is not on the allow-list, a crate comes from a git source or an unknown registry, a wildcard version is used, or an advisory matches |
+| Rust advisories                          | `cargo audit --deny warnings`                        | any RustSec advisory, including unmaintained and yanked crates                                                                                 |
+| npm advisories                           | `pnpm audit --prod`                                  | an advisory affects a production dependency                                                                                                    |
+| Frozen lockfiles                         | `pnpm install --frozen-lockfile`, `cargo … --locked` | `package.json` or `Cargo.toml` changed without its lockfile                                                                                    |
+| Dependency review                        | `actions/dependency-review-action`                   | a new or updated package has any known vulnerability, or a licence outside the allow-list                                                      |
+| Dependency issue                         | `tools/ci/check-dependency-issue.sh`                 | a pull request adds a package to `Cargo.lock` or `pnpm-lock.yaml` without `Dependency issue: #<n>` in its body                                 |
+| Action pins                              | `tools/ci/check-action-pins.sh`                      | a workflow uses an action by tag or branch, or lacks a top-level `permissions` block                                                           |
+
+## Licence allow-list
+
+Permissive licences compatible with Apache-2.0, the recommended default for owner decision 1: MIT, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0 and Zlib. Dependency review also allows 0BSD, BlueOak-1.0.0, CC0-1.0 and Python-2.0, which appear in common npm tooling. An unknown licence fails. An exception is granted per crate or package, with a reason, through a dependency issue.
+
+## Sources
+
+Only crates.io and the npm registry are allowed. Git dependencies are denied in `deny.toml`. npm install scripts are off (`ignore-scripts=true` in `.npmrc`); a package that needs one gets an explicit, reviewed allow-list entry.
+
+## Adding a dependency
+
+1. Open a dependency issue with the form: need, licence, maintenance health and the task that needs it.
+2. Add `Dependency issue: #<n>` to the pull request body.
+3. The product-security gate checks the issue and the lockfile diff. Lockfile changes also need two-key approval.
+
+## Updates
+
+Dependabot (`.github/dependabot.yml`) checks Cargo, npm and GitHub Actions weekly. It groups minor and patch updates and waits a 7-day cooling-off period before proposing a new release. It never auto-merges. Its pull requests carry `gate:security-product`.
+
+## Daily scan
+
+The scheduled run repeats the Rust and npm checks. On a finding, it opens one issue titled "Supply-chain advisory scan failed" with `needs:security`, or comments on the open one. It never pushes changes. That job is the only one with a write permission (`issues: write`), and a comment says why.
+
+## Workflow permissions
+
+Every workflow sets `permissions: contents: read` at the top. A job that needs more declares it on the job, with a comment saying why. `tools/ci/check-action-pins.sh` fails any workflow without a top-level `permissions` block.
+
+## Required status checks
+
+Branch protection (P0-48) requires these checks from this workflow: `actions pinned and permissions declared`, `cargo deny and cargo audit`, `pnpm audit and frozen lockfile` and `dependency review`.
