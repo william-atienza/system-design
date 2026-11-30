@@ -1,0 +1,30 @@
+{
+  "name": "system-design-animator",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24.22.3 <24.23.0",
+    "pnpm": "10.34.9"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "wasm:build": "node tools/stub.mjs wasm:build P0-16",
+    "budget:size": "node tools/stub.mjs budget:size P0-41",
+    "budget:perf": "node tools/stub.mjs budget:perf P0-41",
+    "e2e": "node tools/stub.mjs e2e P0-43",
+    "csp:check": "node tools/stub.mjs csp:check P0-51"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.4",
+    "eslint": "10.16.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

@@ -1,0 +1,11 @@
+[package]
+name = "sim-models"
+description = "Lesson simulation models built on sim-core (no_std + alloc)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true

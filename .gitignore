@@ -1,5 +1,8 @@
+target/
+node_modules/
+dist/
+.astro/
 __pycache__/
 *.pyc
 .DS_Store
-node_modules/
-target/
+graphify-graph.json

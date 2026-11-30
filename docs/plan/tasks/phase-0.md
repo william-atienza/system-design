@@ -24,7 +24,7 @@ Goal: a governed, reproducible repository where agents can take, build, review a
 
 #### P0-01 · Monorepo skeleton and toolchain pins
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 0.2
 - **Depends on:** none
 - **Goal:** A cloneable monorepo where Cargo and pnpm workspaces build, format and lint with pinned tools inside one dev container.
