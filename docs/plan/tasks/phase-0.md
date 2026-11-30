@@ -97,7 +97,7 @@ Goal: a governed, reproducible repository where agents can take, build, review a
 
 #### P0-03 · Issue forms, pull request template, labels and board
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Haiku 5.5  ·  **Effort:** low  ·  **Estimate:** 0.9 agent-hours (elapsed about the same); planned finish day 0.2
 - **Depends on:** P0-01
 - **Goal:** Every task can be filed, labelled, tracked and reviewed in GitHub using one consistent template set.
