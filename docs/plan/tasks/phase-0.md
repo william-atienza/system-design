@@ -708,11 +708,11 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
   - In: the export, the ABI, input parsing, the hand-written JSON writer, per-module build, size script.
   - Out: the browser loader (P0-29), fuzzing (P0-56), publishing the artefact (P0-44).
 - **Deliverables:**
-  - `crates/sim-wasm/src/{lib.rs,abi.rs,input.rs,json.rs}`; `crates/sim-wasm/tests/roundtrip.rs`.
+  - `crates/sim-wasm/src/{lib.rs,input.rs,json.rs}` (safe, `forbid(unsafe_code)`); `crates/sim-wasm-abi/src/lib.rs` (the raw exports, the one allow-listed `unsafe` file; P0-50); `crates/sim-wasm/tests/roundtrip.rs`.
   - `tools/wasm/build.sh` wired to `pnpm wasm:build`; `tools/budget/size.mjs` wired to `pnpm budget:size`; `docs/wasm-abi.md`.
 - **Implementation notes:**
   - Exports: `memory`, an allocator pair, and `run(ptr, len)` returning a pointer and length. No imports at all; no `wasm-bindgen`.
-  - `unsafe` is confined to one reviewed ABI module with a documented safety contract. Everything else forbids it.
+  - `unsafe` is confined to the one-file `sim-wasm-abi` crate, the WASM build target (`cdylib`), with a documented safety contract. Everything else forbids it.
   - Input is model id, parameters, fault plan and seed. Parsing is bounded: maximum bytes, depth, faults and steps. Bad input returns a structured error, never a trap.
   - The JSON writer is hand-written, emits keys in contract order and writes money as strings. No large serialiser dependency.
   - Build one bundle per curriculum module using Cargo features. At M0 only the `toy` bundle exists.
@@ -2342,7 +2342,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 
 #### P0-50 · Static analysis, workflow linting and the `unsafe` policy
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 0.5
 - **Depends on:** P0-39
 - **Goal:** Run static analysis for Rust and TypeScript and lint workflows on every pull request, and enforce the rule that `unsafe` is forbidden outside reviewed modules.

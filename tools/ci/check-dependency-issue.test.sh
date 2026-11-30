@@ -25,7 +25,7 @@ lock() { # writes a pnpm v9 lockfile with the given package keys
     echo "snapshots:"; echo
     for k in "$@"; do echo "  $k: {}"; echo; done; } > pnpm-lock.yaml
 }
-printf '[[package]]\nname = "serde"\nversion = "1.0.0"\n' > Cargo.lock
+printf '[[package]]\nname = "serde"\nversion = "1.0.0"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\n' > Cargo.lock
 lock "'@scope/pkg@1.0.0'" "left-pad@1.0.0"
 git add -A && git commit -qm base && base="$(git rev-parse HEAD)"
 
@@ -37,10 +37,15 @@ expect "new pnpm package with linked issue passes" 0 env PR_BODY="Dependency iss
 lock "'@scope/pkg@1.1.0(peer@2.0.0)'" "left-pad@1.0.1"
 expect "peer-suffixed snapshot key is not new" 0 env PR_BODY= "$dep" "$base"
 lock "'@scope/pkg@1.0.0'" "left-pad@1.0.0"
-printf '[[package]]\nname = "serde"\nversion = "1.0.1"\n' > Cargo.lock
+reg='source = "registry+https://github.com/rust-lang/crates.io-index"'
+printf '[[package]]\nname = "serde"\nversion = "1.0.1"\n%s\n' "$reg" > Cargo.lock
 expect "cargo version bump is not new" 0 env PR_BODY= "$dep" "$base"
-printf '[[package]]\nname = "serde"\nversion = "1.0.1"\n\n[[package]]\nname = "rand"\nversion = "0.9.0"\n' > Cargo.lock
+printf '[[package]]\nname = "serde"\nversion = "1.0.1"\n%s\n\n[[package]]\nname = "rand"\nversion = "0.9.0"\n%s\n' "$reg" "$reg" > Cargo.lock
 expect "new cargo crate without issue fails" 1 env PR_BODY= "$dep" "$base"
+printf '[[package]]\nname = "my-crate"\nversion = "0.0.0"\ndependencies = [\n "serde",\n]\n\n[[package]]\nname = "serde"\nversion = "1.0.1"\n%s\n' "$reg" > Cargo.lock
+expect "new workspace crate (no source) needs no issue" 0 env PR_BODY= "$dep" "$base"
+printf '[[package]]\nname = "evil"\nversion = "0.1.0"\nsource = "git+https://example.invalid/evil#abc"\n\n[[package]]\nname = "serde"\nversion = "1.0.1"\n%s\n' "$reg" > Cargo.lock
+expect "new git crate without issue fails" 1 env PR_BODY= "$dep" "$base"
 
 mkdir -p "$tmp/wf/.github/workflows"
 w="$tmp/wf/.github/workflows/w.yml"

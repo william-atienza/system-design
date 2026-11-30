@@ -1,0 +1,37 @@
+[package]
+name = "sim-wasm-abi"
+description = "Raw WebAssembly exports with the pointer-and-length ABI (ADR-002 rule 5)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+sim-wasm = { path = "../sim-wasm", version = "=0.0.0" }
+
+# This crate cannot inherit the workspace lints. Its raw exports are the one place the
+# workspace `forbid` is relaxed, and a workspace `forbid` cannot be relaxed per crate (see the
+# policy in docs/security/). This table copies the workspace lints with `unsafe_code = "deny"`
+# and `undocumented_unsafe_blocks = "deny"`. Keep it in step: the P0-50 policy check fails on drift.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+float_arithmetic = "deny"
+float_cmp = "deny"
+lossy_float_literal = "deny"
+cast_precision_loss = "deny"
+arithmetic_side_effects = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+dbg_macro = "deny"
+# Every #[allow]/#[expect] states why (P0-50 suppression rule).
+allow_attributes_without_reason = "deny"
+print_stdout = "warn"
+undocumented_unsafe_blocks = "deny"

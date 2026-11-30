@@ -42,7 +42,9 @@ rust:
 	cargo fmt --all -- --check
 	cargo clippy --workspace --all-targets --locked -- -D warnings
 	cargo test --workspace --locked
-	cargo build --locked -p sim-core -p sim-models -p sim-wasm --target wasm32-unknown-unknown
+	cargo build --locked -p sim-core -p sim-models -p sim-wasm -p sim-wasm-abi --target wasm32-unknown-unknown
+	tools/ci/check-unsafe.sh
+	tools/ci/check-suppressions.sh
 
 content:
 	cargo run --quiet --locked -p sdc -- check
@@ -58,6 +60,7 @@ web:
 	pnpm --filter site build
 	pnpm wasm:build
 	pnpm budget:size
+	tools/ci/check-suppressions.sh
 	REQUIRE_PRETTIER_CHECK=1 tools/ci/changed-paths.test.sh >/dev/null
 
 # A check that cannot run is a failure: a missing tool stops the build with a clear message.

@@ -101,7 +101,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-47 | `SECURITY.md`, disclosure policy and private reporting | M0 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 0.2 | Pending |
 | P0-48 | Repository hardening | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.4 | Pending |
 | P0-49 | Supply-chain checks in CI | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.5 | Under testing |
-| P0-50 | Static analysis, workflow linting and the `unsafe` policy | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.5 | Pending |
+| P0-50 | Static analysis, workflow linting and the `unsafe` policy | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.5 | Under testing |
 | P0-51 | Meta CSP, SRI, build manifest check and Trusted Types | M0 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 2.3 | Pending |
 | P0-54 | Agent security policy | M0 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 0.6 | Under testing |
 | P0-56 | Harden and fuzz untrusted inputs | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 4.4 | Pending |

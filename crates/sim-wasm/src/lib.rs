@@ -1,4 +1,5 @@
 //! `sim-wasm`: stub created by P0-01. Real code arrives in later Phase 0 tasks.
+//! The safe side of the WebAssembly boundary. The raw exports live in `sim-wasm-abi`.
 #![no_std]
 #![forbid(unsafe_code)]
 

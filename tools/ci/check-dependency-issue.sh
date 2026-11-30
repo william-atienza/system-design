@@ -8,7 +8,13 @@ base="$1"
 # Package names in a lockfile read from stdin. $1 is cargo or pnpm.
 names() {
   case "$1" in
-    cargo) sed -nE 's/^name = "([^"]+)"$/\1/p' ;;
+    # Cargo: only packages with a `source =` (registry or git). Workspace and path crates have
+    # none; they are this repository's own code (check-unsafe.sh keeps path crates in crates/).
+    cargo) awk '
+        /^\[\[package\]\]/ { if (name != "" && src) print name; name = ""; src = 0; next }
+        /^name = "/ { name = $0; sub(/^name = "/, "", name); sub(/"$/, "", name); next }
+        /^source = "/ { src = 1 }
+        END { if (name != "" && src) print name }' ;;
     # pnpm v9: keys under packages: and snapshots: at two spaces, quoted or not,
     # "name@version" or "@scope/name@version(peer@x)". Drop quotes, then the version.
     pnpm) awk '
