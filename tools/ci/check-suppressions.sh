@@ -1,15 +1,22 @@
 #!/usr/bin/env bash
 # Lint suppressions need an inline reason and are counted (P0-50).
 #   Rust:   #[allow(...)] / #[expect(...)] must carry `reason = "..."` (also enforced by
-#           clippy::allow_attributes_without_reason; this check covers multi-line attributes
-#           in files Clippy does not build, such as examples behind features).
+#           clippy::allow_attributes_without_reason). Attributes that rustfmt wraps over several
+#           lines are joined before the check.
 #   ESLint: every eslint-disable comment must end with ` -- <reason>`.
 # Prints a Markdown table of counts; appends it to $GITHUB_STEP_SUMMARY when set.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 status=0
 
-rust_all="$(git grep -nE '^[[:space:]]*#!?\[(allow|expect)\(' -- '*.rs' || true)"
+# Each Rust #[allow(..)] / #[expect(..)] attribute, joined onto one line even when rustfmt
+# wraps it, as "file:line:attribute".
+rust_all="$(git ls-files -z -- '*.rs' | while IFS= read -r -d '' f; do
+  awk -v f="$f" '
+    !open && /^[[:space:]]*#!?\[(allow|expect)\(/ { open = 1; start = NR; text = "" }
+    open { text = text " " $0; if ($0 ~ /\)\][[:space:]]*$/) { printf "%s:%d:%s\n", f, start, text; open = 0 } }
+  ' "$f"
+done)"
 while IFS= read -r hit; do
   [[ -z "$hit" ]] && continue
   echo "Rust suppression without reason: $hit"

@@ -10,12 +10,21 @@ cd "$root"
 allow="$(grep -vE '^\s*(#|$)' tools/ci/unsafe-allowlist.txt | cut -d'|' -f1 | sed 's/[[:space:]]*$//')"
 status=0
 
+# 1. Any `unsafe` token (blocks, fns, impls, traits, extern blocks and unsafe attributes such as
+#    #[unsafe(no_mangle)]) and any allow/expect of unsafe_code, outside allow-listed files.
+#    Line comments are stripped first, so prose that mentions the word does not count.
+code_hits() { # pattern: git grep over Rust files with `//` comments removed
+  git ls-files -z -- 'crates/**/*.rs' | while IFS= read -r -d '' f; do
+    sed -E 's#//.*$##' "$f" | grep -nE "$1" | sed "s#^#$f:#" || true
+  done
+}
 while IFS= read -r hit; do
+  [[ -z "$hit" ]] && continue
   file="${hit%%:*}"
   if ! grep -qxF "$file" <<<"$allow"; then
     echo "unsafe outside the allow-list: $hit"; status=1
   fi
-done < <(git grep -nE '(^|[^[:alnum:]_"])unsafe[[:space:]]*(\{|fn|impl|trait|extern)' -- 'crates/**/*.rs' || true)
+done < <(code_hits '(^|[^[:alnum:]_])unsafe([^[:alnum:]_]|$)'; code_hits '(allow|expect)[[:space:]]*\([^)]*unsafe_code')
 
 for manifest in crates/*/Cargo.toml; do
   dir="${manifest%/Cargo.toml}"
@@ -27,11 +36,14 @@ for manifest in crates/*/Cargo.toml; do
   fi
 done
 
+# 3. Every unsafe block in an allow-listed file is preceded by a comment block that contains
+#    `SAFETY:` (the contiguous `//` lines directly above it, as clippy::undocumented_unsafe_blocks reads it).
 while IFS= read -r file; do
   [[ -f "$file" ]] || continue
   awk -v f="$file" '
-    /unsafe[[:space:]]*\{/ && prev !~ /SAFETY:/ { printf "%s:%d: unsafe block without a // SAFETY: comment\n", f, NR; bad = 1 }
-    { prev = $0 }
+    /^[[:space:]]*\/\// { block = block $0 "\n"; next }
+    /unsafe[[:space:]]*\{/ && block !~ /SAFETY:/ { printf "%s:%d: unsafe block without a // SAFETY: comment\n", f, NR; bad = 1 }
+    { block = "" }
     END { exit bad }' "$file" || status=1
 done <<<"$allow"
 
@@ -50,6 +62,9 @@ while IFS= read -r dir; do
     diff <(echo "$want") <(lint_lines "$dir/Cargo.toml" "") || true
     status=1
   fi
+  for lint in 'unsafe_code = "deny"' 'undocumented_unsafe_blocks = "deny"'; do
+    grep -qxF "$lint" "$dir/Cargo.toml" || { echo "$dir/Cargo.toml: must set $lint"; status=1; }
+  done
 done < <(cut -d/ -f1-2 <<<"$allow" | sort -u)
 
 if [[ $status -eq 0 ]]; then echo "unsafe policy holds"; fi
