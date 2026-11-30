@@ -47,7 +47,8 @@ body:
     attributes:
       label: Gates that apply
       options:
-        - label: Peer review
+        - label: Peer review (every pull request)
+          required: true
         - label: Architecture
         - label: QA
         - label: Accessibility

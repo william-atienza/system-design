@@ -22,4 +22,4 @@ Nine GitHub milestones mirror the plan: M0, M1, M2, M3a, M3b, M3c, M4, M5, M6. A
 ## How it is set up
 
 - Labels and milestones: `tools/labels/sync.sh owner/repo` (idempotent; `--dry-run` first). It never deletes labels it does not own.
-- The board itself is a GitHub Project with a single-select "Status" field holding the four values above. Projects need the GraphQL API, which agents in some environments cannot call, so the Maintainer agent creates it once and P0-75 adds the automation that keeps the board and the `status:*` label in step.
+- The board itself is a GitHub Project with a single-select "Status" field holding the four values above. Projects need the GraphQL API. The P0-03 author's token could not call it, so, as the spec's escalation path says, the board is escalated with `needs:arch` to the Solution Architect for the Maintainer agent to create once. P0-03 stays Under testing until the board exists and matches this document. P0-75 later adds the automation that keeps the board and the `status:*` label in step.

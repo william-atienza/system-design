@@ -1,7 +1,7 @@
 name: Dependency request
 description: Add or change a dependency or a toolchain pin. The product-security gate applies.
 title: 'Dependency: <name> <version>'
-labels: ['needs:security', 'gate:security-product']
+labels: ['gate:security-product']
 body:
   - type: input
     id: package
