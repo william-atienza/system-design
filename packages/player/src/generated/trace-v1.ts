@@ -41,7 +41,7 @@ export type Time = number;
 export type Currency = string;
 
 /** An amount in integer minor units of its currency. Never a JSON number. */
-export interface Money {
+export interface WireMoney {
   readonly minor: MinorUnits;
   readonly currency: Currency;
 }
@@ -59,7 +59,7 @@ export interface Quantity {
 }
 
 /** A field value: text, boolean, null, money, rate or quantity. An object is read as money if it has `minor`, a rate if it has `rate`, and a quantity otherwise, so a validator reports errors against that shape only. */
-export type Value = Text | Money | Rate | Quantity | boolean | null;
+export type Value = Text | WireMoney | Rate | Quantity | boolean | null;
 
 /** A store row: field slug to value. */
 export type Fields = Readonly<Record<string, Value>>;
@@ -105,7 +105,7 @@ export interface EventSend {
     readonly op: Slug;
     readonly ref?: Text;
     readonly key?: Text;
-    readonly amount?: Money;
+    readonly amount?: WireMoney;
     readonly attempt?: number;
     /** true when a fault injected this message (inject-message). */
     readonly injected?: true;
@@ -248,7 +248,7 @@ export interface EventPostEntry {
     readonly transfer: Text;
     readonly account: Slug;
     readonly side: 'Dr' | 'Cr';
-    readonly amount: Money;
+    readonly amount: WireMoney;
   };
 }
 
@@ -265,9 +265,9 @@ export interface EventInvariant {
   readonly payload: {
     readonly id: Slug;
     readonly status: 'holds' | 'violated';
-    readonly measured: Money;
-    readonly expected: Money;
-    readonly discrepancy: Money;
+    readonly measured: WireMoney;
+    readonly expected: WireMoney;
+    readonly discrepancy: WireMoney;
   };
 }
 

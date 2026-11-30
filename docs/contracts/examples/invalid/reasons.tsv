@@ -33,3 +33,5 @@ unknown-payload-field.json	/events/1/payload must NOT have additional properties
 unsupported-major-version.json	/schema_version must match pattern
 number-with-fraction.json	number 40.0 is not a plain integer
 number-with-exponent.json	number 4e1 is not a plain integer
+proto-key.json	key "__proto__" is not allowed
+seed-above-u64.json	is larger than a u64

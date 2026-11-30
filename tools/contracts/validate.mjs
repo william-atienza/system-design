@@ -29,6 +29,11 @@ export const LIMITS = Object.freeze({
   depth: 10,
 });
 // ISO 4217 codes with no defined minor unit (ADR-002 rule 3): never valid in money.
+// u64 max: the seed is a u64 in the engine; a longer decimal string fits the schema but not Rust.
+const U64_MAX = 18446744073709551615n;
+const checkSeed = (seed, problems) => {
+  if (BigInt(seed) > U64_MAX) problems.push(`seed ${seed} is larger than a u64`);
+};
 const NO_MINOR_UNIT = new Set([
   'XAG',
   'XAU',
@@ -77,10 +82,19 @@ function parseStrict(text) {
         if (text[i] !== '"') fail('expected a key');
         const key = string();
         if (seen.has(key)) fail(`duplicate key "${key}"`);
+        // `out.__proto__ = v` would set the prototype instead of a key, and the schema would then
+        // see inherited fields. No contract key is `__proto__`, so it is refused outright, and every
+        // key is defined as an own property.
+        if (key === '__proto__') fail('key "__proto__" is not allowed');
         seen.add(key);
         ws();
         if (text[i++] !== ':') fail('expected ":"');
-        out[key] = value(depth + 1);
+        Object.defineProperty(out, key, {
+          value: value(depth + 1),
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
         ws();
         if (text[i] === ',') {
           i++;
@@ -182,6 +196,7 @@ function checkFields(fields, where, problems) {
 function semanticTrace(trace) {
   const problems = [];
   checkOrder(trace, ORDER.trace, 'trace', problems);
+  checkSeed(trace.seed, problems);
   const actors = new Map();
   const edges = new Map();
   for (const [n, a] of trace.actors.entries()) {
@@ -295,6 +310,7 @@ function semanticTrace(trace) {
 function semanticRequest(req) {
   const problems = [];
   checkOrder(req, ORDER.request, 'request', problems);
+  checkSeed(req.seed, problems);
   checkFields(req.params, 'request.params', problems);
   for (const [n, f] of (req.faults ?? []).entries()) {
     checkOrder(f, ORDER.fault, `faults[${n}]`, problems);

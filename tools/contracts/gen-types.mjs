@@ -8,8 +8,9 @@
 // by kind, `value` by shape). Anything else is an error, so a schema change that the generator
 // does not understand cannot silently produce a looser type.
 //
-// Every number-like value that the schema carries as a string gets a branded type, so a plain
-// string or a JS number cannot be passed where one is expected. Money's `minor` is the player's
+// Every integer that the schema carries as a string gets a branded type, so a plain string or a
+// JS number cannot be passed where one is expected. Rates stay plain decimal strings until a
+// rate helper exists (P0-12). Money's `minor` is the player's
 // own `MinorUnits` brand (packages/player/src/money.ts).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -23,7 +24,14 @@ const schema = JSON.parse(readFileSync(join(root, schemaFile), 'utf8'));
 const defs = schema.$defs;
 
 // Names that would shadow DOM globals (Event, Request, Error) get a prefix.
-const RENAME = { event: 'TraceEvent', request: 'RunRequest', error: 'TraceError' };
+// `money` becomes WireMoney: the player's own Money (money.ts) narrows the currency, and the
+// loader converts with parseMoney, so the two must not be confused.
+const RENAME = {
+  event: 'TraceEvent',
+  request: 'RunRequest',
+  error: 'TraceError',
+  money: 'WireMoney',
+};
 const pascal = (s) => RENAME[s] ?? s.replace(/(^|-)([a-z])/g, (_, __, c) => c.toUpperCase());
 // Definitions that become branded strings instead of plain aliases.
 const BRANDS = {

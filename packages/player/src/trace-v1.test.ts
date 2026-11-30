@@ -4,7 +4,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { parseMinorUnits } from './money.ts';
-import { EVENT_KINDS, type Money, type Trace, type TraceEvent } from './generated/trace-v1.ts';
+import {
+  EVENT_KINDS,
+  type WireMoney as Money,
+  type Trace,
+  type TraceEvent,
+} from './generated/trace-v1.ts';
 
 const examples = new URL('../../../docs/contracts/examples/', import.meta.url);
 

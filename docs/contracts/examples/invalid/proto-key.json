@@ -1,0 +1,103 @@
+{"__proto__": {
+  "schema_version": "1.0",
+  "model": "request-response",
+  "scenario": "happy-path",
+  "seed": "42",
+  "faults": [],
+  "actors": [
+    {
+      "id": "client",
+      "kind": "client"
+    },
+    {
+      "id": "service",
+      "kind": "service"
+    }
+  ],
+  "edges": [
+    {
+      "id": "client-to-service",
+      "from": "client",
+      "to": "service"
+    },
+    {
+      "id": "service-to-client",
+      "from": "service",
+      "to": "client"
+    }
+  ],
+  "events": [
+    {
+      "seq": 0,
+      "t": 0,
+      "kind": "marker",
+      "actor": "client",
+      "marker": "start",
+      "payload": {}
+    },
+    {
+      "seq": 1,
+      "t": 0,
+      "kind": "send",
+      "actor": "client",
+      "edge": "client-to-service",
+      "payload": {
+        "msg": "m1",
+        "op": "get-balance"
+      }
+    },
+    {
+      "seq": 2,
+      "t": 40,
+      "kind": "receive",
+      "actor": "service",
+      "edge": "client-to-service",
+      "payload": {
+        "msg": "m1"
+      }
+    },
+    {
+      "seq": 3,
+      "t": 40,
+      "kind": "state",
+      "actor": "service",
+      "payload": {
+        "from": "idle",
+        "to": "working"
+      }
+    },
+    {
+      "seq": 4,
+      "t": 55,
+      "kind": "state",
+      "actor": "service",
+      "payload": {
+        "from": "working",
+        "to": "idle"
+      }
+    },
+    {
+      "seq": 5,
+      "t": 55,
+      "kind": "send",
+      "actor": "service",
+      "edge": "service-to-client",
+      "marker": "reply",
+      "payload": {
+        "msg": "m2",
+        "op": "balance"
+      }
+    },
+    {
+      "seq": 6,
+      "t": 95,
+      "kind": "receive",
+      "actor": "client",
+      "edge": "service-to-client",
+      "marker": "done",
+      "payload": {
+        "msg": "m2"
+      }
+    }
+  ]
+}}

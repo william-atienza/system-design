@@ -20,7 +20,7 @@ Other limits: nesting depth 10; at most 64 actors, 256 edges, 32 faults, 32 fiel
 
 Every reader applies the same three layers, in this order, and accepts a document only if all three pass. `tools/contracts/validate.mjs` is the reference implementation; the Rust writer (P0-16) and the player's loader (P0-29) apply the same rules.
 
-1. **Raw bounds.** Byte size; nesting depth; no duplicate keys (a normal JSON parser silently keeps the last one); every number is a plain integer, with no fraction, exponent or `-0`.
+1. **Raw bounds.** Byte size; nesting depth; no duplicate keys (a normal JSON parser silently keeps the last one) and no `__proto__` key; every number is a plain integer, with no fraction, exponent or `-0`.
 2. **Schema.** JSON Schema draft 2020-12. Unknown fields are errors everywhere.
 3. **Rules the schema can't state:**
    - `seq` is 0 for the first event and goes up by 1; `t` never goes down.
@@ -209,10 +209,11 @@ Every event has `seq`, `t`, `kind` and `payload`. Most have `actor`, and the mes
 - **Major (breaking).** Anything else, including any change to the WASM ABI (ADR-002 rule 5). It ships in one pull request with: the new schema file (`trace-v2.schema.json`, the old one kept), a migration in `sdc` that rewrites every committed golden trace, the regenerated types, and a dated amendment line in ADR-002.
 - A reader refuses a major version it doesn't know: the engine answers `unsupported-version`, and the player falls back to the lesson's default trace (P0-29).
 - `version()` in the WASM module returns `(major << 16) | minor`.
+- `run` returns a packed `u64`, `(ptr << 32) | len`, which JavaScript receives as a `BigInt`. Split it before converting: `Number(r >> 32n)` and `Number(r & 0xffffffffn)`. `Number(r)` loses precision once the pointer reaches 2^21.
 
 ## TypeScript types
 
-`pnpm contracts:types` generates [`packages/player/src/generated/trace-v1.ts`](../packages/player/src/generated/trace-v1.ts) from the schema. Do not edit it by hand. Money's `minor` is the player's `MinorUnits` brand, and the other integer strings are branded too, so a plain string or a number can't take their place. `pnpm contracts:check` fails if the file is out of date, and it runs in the web CI job.
+`pnpm contracts:types` generates [`packages/player/src/generated/trace-v1.ts`](../packages/player/src/generated/trace-v1.ts) from the schema. Do not edit it by hand. Wire money is `WireMoney`: its `minor` is the player's `MinorUnits` brand, and the other integer strings are branded too, so a plain string or a number can't take their place. The loader turns `WireMoney` into the player's `Money` with `parseMoney`, which also checks the currency. [`large-values.json`](contracts/examples/large-values.json) carries the largest seed and amounts above 2^53, so the examples show that no reader rounds them. `pnpm contracts:check` fails if the file is out of date, and it runs in the web CI job.
 
 ## Changing the contract
 
