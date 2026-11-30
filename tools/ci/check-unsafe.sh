@@ -49,9 +49,15 @@ while IFS= read -r -d '' file; do
     */.cargo/config | */.cargo/config.toml) echo "Cargo config file not allowed (it can change lint levels): $file"; status=1 ;;
   esac
 done < <(git ls-files -z; git ls-files -z --others --exclude-standard)
-if grep -rnE '(CARGO_ENCODED_)?RUSTFLAGS|cap-lints' .github/workflows Makefile 2>/dev/null; then
-  echo "RUSTFLAGS or --cap-lints set in a workflow or the Makefile (can change lint levels)"; status=1
-fi
+# Covers RUSTFLAGS, CARGO_ENCODED_RUSTFLAGS, CARGO_BUILD_RUSTFLAGS and CARGO_TARGET_*_RUSTFLAGS,
+# --cap-lints, and Cargo's --config flag or CARGO_BUILD_* settings, any case.
+rc=0
+grep -rniE 'rustflags|cap-lints|cargo[^#]*[[:space:]]--config|CARGO_BUILD_' .github/workflows Makefile || rc=$?
+case "$rc" in
+  0) echo "RUSTFLAGS, --cap-lints or cargo --config in a workflow or the Makefile (can change lint levels)"; status=1 ;;
+  1) ;;
+  *) echo "cannot read .github/workflows or the Makefile"; status=1 ;;
+esac
 while IFS= read -r hit; do
   [[ -z "$hit" ]] && continue
   file="${hit%%:*}"
@@ -101,6 +107,9 @@ while IFS=$'\t' read -r kind pkg dir path; do
       if [[ "$rel" != "$dir_rel"/* ]]; then
         echo "$rel: $kind target of $pkg lies outside $dir_rel/"; status=1; continue
       fi
+      # Every target root is a .rs file, so the scan reads it wherever it sits (tests/ and fuzz/
+      # included: only non-.rs fixtures there go unscanned).
+      [[ "$rel" == *.rs ]] || { echo "$rel: $kind target root of $pkg must be a .rs file"; status=1; }
       library=1
       for k in ${kind//,/ }; do
         if [[ "$k" =~ ^(cdylib|staticlib|dylib)$ ]] && ! grep -q "^$dir_rel/" <<<"$allow"; then

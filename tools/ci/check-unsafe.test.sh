@@ -9,6 +9,7 @@ fail=0
 base="$tmp/base"
 mkdir -p "$base/tools/ci"
 cp -r "$src/crates" "$src/Cargo.toml" "$src/Cargo.lock" "$src/rust-toolchain.toml" "$base/"
+mkdir -p "$base/.github/workflows" && touch "$base/Makefile"
 cp "$src"/tools/ci/{check-unsafe.sh,unsafe-scan.pl,check-lints.py,unsafe-allowlist.txt} "$base/tools/ci/"
 rm -rf "$base/crates"/*/target
 git init -q "$base" && git -C "$base" add -A
@@ -63,6 +64,11 @@ case_ "fixtures and fuzz corpora under tests/ and fuzz/ may be any type" 0 \
 case_ "Cargo config at the repository root" 1 "mkdir .cargo && printf '[build]\nrustflags = [\"--cap-lints\", \"allow\"]\n' > .cargo/config.toml"
 case_ "Cargo config under a crate" 1 "mkdir crates/sim-core/.cargo && touch crates/sim-core/.cargo/config"
 case_ "cdylib in a crate other than the shim" 1 "printf '%s\n' '[lib]' 'crate-type = [\"cdylib\", \"rlib\"]' >> crates/sim-core/Cargo.toml"
+case_ "[lib] path to a non-.rs file under tests/" 1 \
+  "mkdir -p crates/sim-wasm/tests && cp $wasm crates/sim-wasm/tests/lib.txt
+   printf '%s\n' '[lib]' 'path = \"tests/lib.txt\"' >> crates/sim-wasm/Cargo.toml"
+case_ ".rs files under tests/ are scanned" 1 "mkdir -p crates/sim-core/tests && printf '%s\n' 'fn f() { unsafe {} }' > crates/sim-core/tests/t.rs"
+case_ "cargo --config in the Makefile" 1 "printf '%s\n' 'x:' '	cargo build --config build.rustflags=[]' >> Makefile"
 case_ "build script" 1 "echo 'fn main() {}' > crates/sim-core/build.rs"
 case_ "symlink under crates/" 1 "ln -s ../../Cargo.toml crates/sim-core/src/link.rs"
 
