@@ -43,7 +43,7 @@ pre{overflow-x:auto;background:var(--panel);padding:12px}pre code{background:non
 .st{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border:1px solid var(--rule)}
 </style></head><body>
 <header class="top"><span class="tab">Tracker</span><h1>Task
-tracker</h1><p>Every task and its status. All 314 start as Pending.</p>
+tracker</h1><p>Every task and its status. All 315 start as Pending.</p>
 <nav class="pages"><a href="index.html">Full plan</a> <a href="tracker.html" class="on">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html">Open questions</a> <a href="review.html">Review</a></nav></header>
 <div class="wrap"><nav id="TOC"><ul>
 <li><a href="#task-tracker" id="toc-task-tracker">Task tracker</a>
@@ -166,7 +166,7 @@ release</a></li>
 implementation guide. Estimates are agent-hours with 25% contingency;
 "Finish by" is the day the task should finish when eight agents work in
 parallel around the clock (see "Time estimates" in the full plan). Whole
-plan: 2,865 agent-hours, about 16 days elapsed. Agents update the Status
+plan: 2,872 agent-hours, about 16 days elapsed. Agents update the Status
 line in their spec, this table and the GitHub <code>status:*</code>
 label together.</p>
 <h2 id="phase-0-foundation">Phase 0: foundation</h2>
@@ -921,6 +921,17 @@ and security harness</h3>
 <td>Pending</td>
 </tr>
 <tr class="odd">
+<td>P0-81</td>
+<td>Local container install (Docker and Podman)</td>
+<td>M0</td>
+<td>Platform Engineer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>4.6</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
 <td>P0-78</td>
 <td>Rollback runbook and service-worker kill switch</td>
 <td>M2</td>
@@ -931,7 +942,7 @@ and security harness</h3>
 <td>2.6</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P0-80</td>
 <td>Pseudo-localisation build and clipping check</td>
 <td>M2</td>
@@ -942,7 +953,7 @@ and security harness</h3>
 <td>4.8</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P0-45</td>
 <td>Walking skeleton review</td>
 <td>M0</td>
@@ -953,7 +964,7 @@ and security harness</h3>
 <td>4.6</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P0-46</td>
 <td>Product threat model and ADR-005</td>
 <td>M0</td>
@@ -964,7 +975,7 @@ and security harness</h3>
 <td>0.7</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P0-47</td>
 <td><code>SECURITY.md</code>, disclosure policy and private
 reporting</td>
@@ -976,7 +987,7 @@ reporting</td>
 <td>0.2</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P0-48</td>
 <td>Repository hardening</td>
 <td>M0</td>
@@ -987,7 +998,7 @@ reporting</td>
 <td>0.4</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P0-49</td>
 <td>Supply-chain checks in CI</td>
 <td>M0</td>
@@ -998,7 +1009,7 @@ reporting</td>
 <td>0.5</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P0-50</td>
 <td>Static analysis, workflow linting and the <code>unsafe</code>
 policy</td>
@@ -1010,7 +1021,7 @@ policy</td>
 <td>0.5</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P0-51</td>
 <td>Meta CSP, SRI, build manifest check and Trusted Types</td>
 <td>M0</td>
@@ -1021,7 +1032,7 @@ policy</td>
 <td>2.3</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P0-54</td>
 <td>Agent security policy</td>
 <td>M0</td>
@@ -1032,7 +1043,7 @@ policy</td>
 <td>0.6</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P0-56</td>
 <td>Harden and fuzz untrusted inputs</td>
 <td>M0</td>
@@ -1043,7 +1054,7 @@ policy</td>
 <td>4.4</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P0-52</td>
 <td>Release provenance: SBOM, attestations, SLSA level 2</td>
 <td>M2</td>
@@ -1054,7 +1065,7 @@ policy</td>
 <td>2.4</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P0-53</td>
 <td>OpenSSF Scorecard workflow, badge and triage</td>
 <td>M2</td>
@@ -1065,7 +1076,7 @@ policy</td>
 <td>0.6</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P0-79</td>
 <td>Threat-model review at each milestone exit</td>
 <td>M1 to M6</td>

@@ -2,7 +2,7 @@
 
 An animated, interactive system-design course for Banking and Fintech architecture and development teams. Each lesson animates a design, breaks it with faults, and shows the trade-offs and alternatives, so teams can choose designs well. "System-Design Animator" is a working title.
 
-**Status:** planning complete; implementation has not started. All 314 tasks are Pending.
+**Status:** planning complete; implementation has not started. All 315 tasks start as Pending.
 
 ## The plan
 
