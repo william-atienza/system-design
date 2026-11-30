@@ -1,0 +1,225 @@
+# Trace contract, version 1.0
+
+Owner: P0-10 (Solution Architect). Decision record: [ADR-002](adr/ADR-002-trace-contract-and-wasm-abi.md). Schema: [`docs/contracts/trace-v1.schema.json`](contracts/trace-v1.schema.json). Examples: [`docs/contracts/examples/`](contracts/examples/).
+
+A run of a model produces one trace: the models, the player, the transcript, golden tests and parity checks all read it and nothing else (ADR-002 rule 1). This page is the field-by-field reference. The JSON Schema is the source of truth for shapes; the checker adds the rules a schema cannot state.
+
+## The three documents
+
+| Document | Who writes it                                 | Shape                                                                                   | Size limit    |
+| -------- | --------------------------------------------- | --------------------------------------------------------------------------------------- | ------------- |
+| Request  | The player, for `run`                         | `schema_version`, `model`, `scenario`, `seed`, `params`, `faults`                       | 64 KiB        |
+| Trace    | The engine, as the result of `run`            | `schema_version`, `model`, `scenario`, `seed`, `faults`, `actors`, `edges`, `events`    | 16 MiB        |
+| Error    | The engine, instead of a trace, when it can't | `schema_version` and `error` with `code`, `message` and an optional JSON Pointer `path` | inside 16 MiB |
+
+Error codes: `invalid-json`, `invalid-request`, `unsupported-version`, `unknown-model`, `unknown-scenario`, `limit-exceeded`, `internal`. The engine returns one of these and never traps (ADR-002 rule 5).
+
+Other limits: nesting depth 10; at most 64 actors, 256 edges, 32 faults, 32 fields in a row or parameter map, and 100,000 events. A slug is at most 64 characters, free text at most 256.
+
+## How a reader checks a document
+
+Every reader applies the same three layers, in this order, and accepts a document only if all three pass. `tools/contracts/validate.mjs` is the reference implementation; the Rust writer (P0-16) and the player's loader (P0-29) apply the same rules. The one difference is a trace with a newer minor version, described under [Versioning and migration](#versioning-and-migration).
+
+1. **Raw bounds.** Byte size; nesting depth; no duplicate keys (a normal JSON parser silently keeps the last one), no `__proto__` key and no string with a lone surrogate; every number is a plain integer, with no fraction, exponent or `-0`.
+2. **Schema.** JSON Schema draft 2020-12. Unknown fields are errors everywhere.
+3. **Rules the schema can't state:**
+   - `seq` is 0 for the first event and goes up by 1; `t` never goes down.
+   - Every actor, edge and fault target is declared; ids are unique.
+   - A `send` starts at its edge's `from` actor; a `receive` ends at its edge's `to` actor and names a message sent earlier on the same edge; a `drop` or `timeout` names a message sent earlier.
+   - A message id is sent once. A duplicate gets its own id and `duplicate_of`.
+   - A marker is used once. A `concurrent` group has at least two events.
+   - An `invariant`'s three amounts share one currency, `discrepancy` equals `measured` minus `expected`, and `status` is `holds` exactly when the discrepancy is zero.
+   - No currency without a minor unit (`XAU`, `XXX` and the other `X` codes).
+   - Keys appear in the fixed order of the schema, so one trace has one spelling and golden files compare byte for byte.
+
+## Values
+
+| Type     | Example                                   | Rule                                                                                                |
+| -------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Money    | `{"minor": "12000", "currency": "EUR"}`   | Integer minor units as a canonical string (`^(0\|-?[1-9][0-9]*)$`, no `-0`), plus an ISO 4217 code. |
+| Rate     | `{"rate": "0.0025"}`                      | A decimal string with at most 18 fractional digits. Interest, FX and fee rates.                     |
+| Quantity | `{"qty": "1000", "unit": "milliseconds"}` | An integer string and a unit slug.                                                                  |
+| Seed     | `"42"`                                    | An unsigned 64-bit integer as a string, so JavaScript never rounds it.                              |
+| Time     | `1031`                                    | Integer simulated milliseconds since the run started.                                               |
+| Slug     | `"client-to-api"`                         | Lower case letters, digits and single hyphens, starting with a letter.                              |
+| Text     | `"tr-1"`                                  | Free text, never rendered as HTML.                                                                  |
+
+A field value in a store row or a parameter map is text, a boolean, null, money, a rate or a quantity. An object with `minor` is money, one with `rate` is a rate, and any other object is a quantity.
+
+## Events
+
+Every event has `seq`, `t`, `kind` and `payload`. Most have `actor`, and the message kinds have `edge`. `marker` names a narration point a lesson step binds to; `concurrent` groups events the timeline draws in one bracket. The examples below come from [`idempotent-retry.json`](contracts/examples/idempotent-retry.json) and [`toy-request-response.json`](contracts/examples/toy-request-response.json).
+
+**`send`.** An actor sends a message on an edge. `op` is the operation; `ref`, `key`, `amount` and `attempt` are optional. `injected` marks a message a fault created; `duplicate_of` marks a copy.
+
+```json
+{
+  "seq": 1,
+  "t": 0,
+  "kind": "send",
+  "actor": "client",
+  "edge": "client-to-api",
+  "marker": "first-attempt",
+  "payload": {
+    "msg": "m1",
+    "op": "pay",
+    "ref": "tr-1",
+    "key": "k-7f3a",
+    "amount": { "minor": "12000", "currency": "EUR" },
+    "attempt": 1
+  }
+}
+```
+
+**`receive`.** An actor receives a message. Optional `delayed_by`, `duplicate` and `reordered` show what a fault did to it.
+
+```json
+{
+  "seq": 2,
+  "t": 30,
+  "kind": "receive",
+  "actor": "api",
+  "edge": "client-to-api",
+  "payload": { "msg": "m1" }
+}
+```
+
+**`drop`.** A message is lost on an edge. `reason` is `fault`, `partition`, `crash` or `overflow`.
+
+```json
+{
+  "seq": 9,
+  "t": 33,
+  "kind": "drop",
+  "edge": "api-to-client",
+  "marker": "reply-lost",
+  "payload": { "msg": "m2", "reason": "fault" }
+}
+```
+
+**`timeout`.** An actor stops waiting for the reply to a message.
+
+```json
+{
+  "seq": 10,
+  "t": 1000,
+  "kind": "timeout",
+  "actor": "client",
+  "marker": "client-gives-up",
+  "payload": { "msg": "m1", "after": 1000 }
+}
+```
+
+**`state`.** An actor, or the entity named by `ref` or `key`, moves between states. A crash is a move to `crashed` with `cause: "fault"`.
+
+```json
+{
+  "seq": 13,
+  "t": 1031,
+  "kind": "state",
+  "actor": "api",
+  "marker": "key-found",
+  "payload": { "from": "checking-key", "to": "replaying", "key": "k-7f3a" }
+}
+```
+
+**`row-insert`.** A store inserts a row.
+
+```json
+{
+  "seq": 3,
+  "t": 31,
+  "kind": "row-insert",
+  "actor": "keys",
+  "payload": {
+    "table": "idempotency-keys",
+    "key": "k-7f3a",
+    "row": {
+      "status": "in-progress",
+      "amount": { "minor": "12000", "currency": "EUR" },
+      "fee-rate": { "rate": "0.0025" }
+    }
+  }
+}
+```
+
+**`row-update`.** A store changes fields of a row; each change has `field`, `from` and `to`.
+
+```json
+{
+  "seq": 7,
+  "t": 33,
+  "kind": "row-update",
+  "actor": "keys",
+  "payload": {
+    "table": "idempotency-keys",
+    "key": "k-7f3a",
+    "changes": [{ "field": "status", "from": "in-progress", "to": "done" }]
+  }
+}
+```
+
+**`post-entry`.** A ledger posts one side (`Dr` or `Cr`) of a journal entry. The two sides of one entry share a `concurrent` group.
+
+```json
+{
+  "seq": 4,
+  "t": 32,
+  "kind": "post-entry",
+  "actor": "ledger",
+  "concurrent": "post-e1",
+  "payload": {
+    "entry": "e1",
+    "transfer": "tr-1",
+    "account": "customer-deposit",
+    "side": "Dr",
+    "amount": { "minor": "12000", "currency": "EUR" }
+  }
+}
+```
+
+**`invariant`.** A rule is checked after an event. The [duplicate-without-key](contracts/examples/duplicate-without-key.json) example shows one `violated`.
+
+```json
+{
+  "seq": 6,
+  "t": 32,
+  "kind": "invariant",
+  "payload": {
+    "id": "debits-equal-credits",
+    "status": "holds",
+    "measured": { "minor": "12000", "currency": "EUR" },
+    "expected": { "minor": "12000", "currency": "EUR" },
+    "discrepancy": { "minor": "0", "currency": "EUR" }
+  }
+}
+```
+
+**`marker`.** A narration point with no other effect; `marker` is required and the payload is empty.
+
+```json
+{ "seq": 0, "t": 0, "kind": "marker", "actor": "client", "marker": "intro", "payload": {} }
+```
+
+## Versioning and migration
+
+`schema_version` is `major.minor`; version 1.0 is this page.
+
+- **Minor (additive).** A new optional field, or a new event kind an old player can skip. Old traces stay valid.
+- **Producers are strict.** The engine writes exactly the version it was built for, and `validate.mjs` checks committed traces against that version only: a newer minor is refused (`invalid/newer-minor.json`).
+- **Players are tolerant of a newer minor of a known major.** A player built for 1.N that reads 1.M, with M greater than N, still applies the raw bounds and every rule to the kinds and fields it knows. It skips an event of an unknown kind, and says so in the transcript, and it ignores an unknown field on a known object. Everything else stays strict: a known field with a bad value, an unknown required field or a broken rule still rejects the trace. This is how ADR-002 rule 7 lets an old player read a newer additive trace. The engine and player ship together, so in practice this happens only with a cached or embedded trace from a newer build.
+- **Major (breaking).** Anything else, including any change to the WASM ABI (ADR-002 rule 5). It ships in one pull request with: the new schema file (`trace-v2.schema.json`, the old one kept), a migration in `sdc` that rewrites every committed golden trace, the regenerated types, and a dated amendment line in ADR-002.
+- A reader refuses a major version it doesn't know: the engine answers `unsupported-version`, and the player falls back to the lesson's default trace (P0-29).
+- `version()` in the WASM module returns `(major << 16) | minor`.
+- `run` returns a packed `u64`, `(ptr << 32) | len`, which JavaScript receives as a `BigInt`. Split it before converting: `Number(r >> 32n)` and `Number(r & 0xffffffffn)`. `Number(r)` loses precision once the pointer reaches 2^21.
+
+## TypeScript types
+
+`pnpm contracts:types` generates `packages/player/src/generated/trace-v1.ts` from the schema. The file is git-ignored, like every generated file (AGENTS.md), and the root `typecheck`, `lint` and `test` scripts generate it first. Wire money is `WireMoney`: its `minor` is the player's `MinorUnits` brand, and the other integer strings are branded too, so a plain string or a number can't take their place. The loader turns `WireMoney` into the player's `Money` with `parseMoney`, which also checks the currency. [`large-values.json`](contracts/examples/large-values.json) carries the largest seed and amounts above 2^53, so the examples show that no reader rounds them. `pnpm contracts:check` runs the checker on every example, and it runs in the web CI job.
+
+## Changing the contract
+
+1. Change the schema and, if needed, the rules in `tools/contracts/validate.mjs`.
+2. Add a valid example, and an invalid one in `examples/invalid/` with its expected reason in `reasons.tsv`. An invalid example must fail for that reason, not any reason.
+3. Run `pnpm contracts:check` and `pnpm typecheck`, which regenerates the types.
+4. Raise `schema_version` by the rules above. A contract change needs the architecture gate (Solution Architect), and a major version also needs the ADR-002 amendment line.

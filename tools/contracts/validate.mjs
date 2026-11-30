@@ -1,0 +1,418 @@
+#!/usr/bin/env node
+// Trace contract checker (P0-10, docs/trace-contract.md). `pnpm contracts:check` runs it.
+//
+// Every file in docs/contracts/examples/ must be accepted and every file in
+// docs/contracts/examples/invalid/ must be rejected, for the reason that invalid/reasons.tsv
+// names. A file whose name starts with `request-` is checked as a run request, `error-` as an
+// error object, and anything else as a trace.
+//
+// A document is accepted only if it passes all three layers, the same ones every reader applies:
+//   1. raw bounds: byte size, nesting depth, duplicate keys (JSON.parse would hide them);
+//   2. the JSON Schema (draft 2020-12, Ajv in strict mode);
+//   3. the rules a schema cannot state: sequence and time order, declared identifiers, edge
+//      direction, message causality, unique markers, concurrency groups, the invariant
+//      arithmetic, currencies without a minor unit, and the fixed key order that keeps output
+//      byte-stable.
+// Usage: node tools/contracts/validate.mjs [FILE...]   (no arguments: the examples above)
+import { readFileSync, readdirSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Ajv2020 from 'ajv/dist/2020.js';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const schemaPath = join(root, 'docs/contracts/trace-v1.schema.json');
+const schema = JSON.parse(readFileSync(schemaPath, 'utf8'));
+
+/** The minor version of the v1 schema this checker implements. */
+export const READER_MINOR = 0;
+
+export const LIMITS = Object.freeze({
+  traceBytes: 16 * 1024 * 1024,
+  requestBytes: 64 * 1024,
+  depth: 10,
+});
+// ISO 4217 codes with no defined minor unit (ADR-002 rule 3): never valid in money.
+// u64 max: the seed is a u64 in the engine; a longer decimal string fits the schema but not Rust.
+const U64_MAX = 18446744073709551615n;
+const checkSeed = (seed, problems) => {
+  if (BigInt(seed) > U64_MAX) problems.push(`seed ${seed} is larger than a u64`);
+};
+const NO_MINOR_UNIT = new Set([
+  'XAG',
+  'XAU',
+  'XBA',
+  'XBB',
+  'XBC',
+  'XBD',
+  'XDR',
+  'XPD',
+  'XPT',
+  'XSU',
+  'XTS',
+  'XUA',
+  'XXX',
+]);
+
+const ajv = new Ajv2020({ strict: true, allowUnionTypes: true, allErrors: false });
+ajv.addSchema(schema, 'trace-v1');
+const validators = {
+  trace: ajv.getSchema('trace-v1#/$defs/trace'),
+  error: ajv.getSchema('trace-v1#/$defs/error'),
+  request: ajv.getSchema('trace-v1#/$defs/request'),
+};
+
+// Layer 1. A small JSON parser that also enforces depth and rejects duplicate keys.
+function parseStrict(text) {
+  let i = 0;
+  const fail = (msg) => {
+    throw new Error(`${msg} at byte ${i}`);
+  };
+  const ws = () => {
+    while (i < text.length && ' \t\n\r'.includes(text[i])) i++;
+  };
+  const value = (depth) => {
+    if (depth > LIMITS.depth) fail(`nesting deeper than ${LIMITS.depth}`);
+    ws();
+    const c = text[i];
+    if (c === '{') {
+      i++;
+      const out = {};
+      const seen = new Set();
+      ws();
+      if (text[i] === '}') return (i++, out);
+      for (;;) {
+        ws();
+        if (text[i] !== '"') fail('expected a key');
+        const key = string();
+        if (seen.has(key)) fail(`duplicate key "${key}"`);
+        // `out.__proto__ = v` would set the prototype instead of a key, and the schema would then
+        // see inherited fields. No contract key is `__proto__`, so it is refused outright, and every
+        // key is defined as an own property.
+        if (key === '__proto__') fail('key "__proto__" is not allowed');
+        seen.add(key);
+        ws();
+        if (text[i++] !== ':') fail('expected ":"');
+        Object.defineProperty(out, key, {
+          value: value(depth + 1),
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
+        ws();
+        if (text[i] === ',') {
+          i++;
+          continue;
+        }
+        if (text[i] === '}') return (i++, out);
+        fail('expected "," or "}"');
+      }
+    }
+    if (c === '[') {
+      i++;
+      const out = [];
+      ws();
+      if (text[i] === ']') return (i++, out);
+      for (;;) {
+        out.push(value(depth + 1));
+        ws();
+        if (text[i] === ',') {
+          i++;
+          continue;
+        }
+        if (text[i] === ']') return (i++, out);
+        fail('expected "," or "]"');
+      }
+    }
+    if (c === '"') return string();
+    const m = /^(-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?|true|false|null)/.exec(
+      text.slice(i, i + 400),
+    );
+    if (!m) fail('unexpected token');
+    // The contract has no fractional numbers: every JSON number is a plain integer, so one value
+    // has one spelling (no 1.0, 1e3 or -0) and output stays byte-stable.
+    if (m[3] !== undefined || m[4] !== undefined || m[0] === '-0')
+      fail(`number ${m[0]} is not a plain integer`);
+    i += m[0].length;
+    return JSON.parse(m[0]);
+  };
+  const string = () => {
+    const start = i;
+    i++;
+    while (i < text.length && text[i] !== '"') i += text[i] === '\\' ? 2 : 1;
+    if (i >= text.length) fail('unterminated string');
+    i++;
+    const str = JSON.parse(text.slice(start, i));
+    // A lone surrogate (\ud800 with no pair) is valid JSON but not valid UTF-8, so a Rust reader
+    // would refuse what this one accepts.
+    if (!str.isWellFormed()) fail('string with a lone surrogate');
+    return str;
+  };
+  const out = value(1);
+  ws();
+  if (i !== text.length) fail('trailing data');
+  return out;
+}
+
+// Layer 3 helpers.
+const ORDER = {
+  trace: ['schema_version', 'model', 'scenario', 'seed', 'faults', 'actors', 'edges', 'events'],
+  request: ['schema_version', 'model', 'scenario', 'seed', 'params', 'faults'],
+  error: ['schema_version', 'error'],
+  errorBody: ['code', 'message', 'path'],
+  event: ['seq', 't', 'kind', 'actor', 'edge', 'concurrent', 'marker', 'payload'],
+  actor: ['id', 'kind'],
+  edge: ['id', 'from', 'to'],
+  fault: ['id', 'kind', 'target', 'params'],
+  money: ['minor', 'currency'],
+  quantity: ['qty', 'unit'],
+  change: ['field', 'from', 'to'],
+};
+const payloadOrder = (kind) =>
+  Object.keys(schema.$defs[`event-${kind}`].properties.payload.properties);
+
+function checkOrder(obj, order, where, problems) {
+  const keys = Object.keys(obj);
+  const ranked = keys.map((k) => order.indexOf(k));
+  for (let n = 1; n < ranked.length; n++) {
+    if (ranked[n] < ranked[n - 1]) {
+      problems.push(
+        `${where}: key "${keys[n]}" is out of order (expected ${order.filter((k) => keys.includes(k)).join(', ')})`,
+      );
+      return;
+    }
+  }
+}
+
+function checkValue(v, where, problems) {
+  if (v && typeof v === 'object') {
+    if ('minor' in v) checkMoney(v, where, problems);
+    if ('qty' in v) checkOrder(v, ORDER.quantity, where, problems);
+  }
+}
+
+function checkMoney(m, where, problems) {
+  checkOrder(m, ORDER.money, where, problems);
+  if (NO_MINOR_UNIT.has(m.currency))
+    problems.push(`${where}: currency ${m.currency} has no minor unit`);
+}
+
+function checkFields(fields, where, problems) {
+  for (const [k, v] of Object.entries(fields ?? {})) checkValue(v, `${where}.${k}`, problems);
+}
+
+function semanticTrace(trace) {
+  const problems = [];
+  checkOrder(trace, ORDER.trace, 'trace', problems);
+  checkSeed(trace.seed, problems);
+  const actors = new Map();
+  const edges = new Map();
+  for (const [n, a] of trace.actors.entries()) {
+    checkOrder(a, ORDER.actor, `actors[${n}]`, problems);
+    if (actors.has(a.id)) problems.push(`actors[${n}]: duplicate id ${a.id}`);
+    actors.set(a.id, a);
+  }
+  for (const [n, e] of trace.edges.entries()) {
+    checkOrder(e, ORDER.edge, `edges[${n}]`, problems);
+    if (edges.has(e.id) || actors.has(e.id)) problems.push(`edges[${n}]: duplicate id ${e.id}`);
+    if (!actors.has(e.from) || !actors.has(e.to))
+      problems.push(`edges[${n}]: unknown actor in ${e.from} -> ${e.to}`);
+    edges.set(e.id, e);
+  }
+  for (const [n, f] of trace.faults.entries()) {
+    checkOrder(f, ORDER.fault, `faults[${n}]`, problems);
+    if (!actors.has(f.target) && !edges.has(f.target))
+      problems.push(`faults[${n}]: unknown target ${f.target}`);
+    checkFields(f.params, `faults[${n}].params`, problems);
+  }
+  const sent = new Map();
+  const markers = new Set();
+  const groups = new Map();
+  let lastT = 0;
+  for (const [n, ev] of trace.events.entries()) {
+    const at = `events[${n}]`;
+    checkOrder(ev, ORDER.event, at, problems);
+    checkOrder(ev.payload, payloadOrder(ev.kind), `${at}.payload`, problems);
+    if (ev.seq !== n) problems.push(`${at}: seq ${ev.seq}, expected ${n}`);
+    if (ev.t < lastT) problems.push(`${at}: time ${ev.t} is before the previous event's ${lastT}`);
+    lastT = ev.t;
+    if (ev.actor !== undefined && !actors.has(ev.actor))
+      problems.push(`${at}: unknown actor ${ev.actor}`);
+    if (ev.edge !== undefined && !edges.has(ev.edge))
+      problems.push(`${at}: unknown edge ${ev.edge}`);
+    if (ev.marker !== undefined) {
+      if (markers.has(ev.marker)) problems.push(`${at}: marker ${ev.marker} is used twice`);
+      markers.add(ev.marker);
+    }
+    if (ev.concurrent !== undefined)
+      groups.set(ev.concurrent, (groups.get(ev.concurrent) ?? 0) + 1);
+    const p = ev.payload;
+    const edge = edges.get(ev.edge);
+    switch (ev.kind) {
+      case 'send':
+        if (edge && edge.from !== ev.actor)
+          problems.push(`${at}: ${ev.actor} sends on ${ev.edge}, which starts at ${edge.from}`);
+        if (sent.has(p.msg))
+          problems.push(
+            `${at}: msg ${p.msg} was already sent; a duplicate gets its own msg and duplicate_of`,
+          );
+        if (p.duplicate_of !== undefined && !sent.has(p.duplicate_of))
+          problems.push(`${at}: duplicate_of ${p.duplicate_of} was never sent`);
+        if (p.amount) checkMoney(p.amount, `${at}.payload.amount`, problems);
+        sent.set(p.msg, ev);
+        break;
+      case 'receive':
+      case 'drop': {
+        const s = sent.get(p.msg);
+        if (!s) problems.push(`${at}: msg ${p.msg} was never sent`);
+        else if (s.edge !== ev.edge)
+          problems.push(`${at}: msg ${p.msg} was sent on ${s.edge}, not ${ev.edge}`);
+        if (ev.kind === 'receive' && edge && edge.to !== ev.actor)
+          problems.push(`${at}: ${ev.actor} receives on ${ev.edge}, which ends at ${edge.to}`);
+        break;
+      }
+      case 'timeout':
+        if (!sent.has(p.msg))
+          problems.push(`${at}: timeout for msg ${p.msg}, which was never sent`);
+        break;
+      case 'row-insert':
+        checkFields(p.row, `${at}.payload.row`, problems);
+        break;
+      case 'row-update':
+        for (const [c, ch] of p.changes.entries()) {
+          checkOrder(ch, ORDER.change, `${at}.payload.changes[${c}]`, problems);
+          checkValue(ch.from, `${at}.payload.changes[${c}].from`, problems);
+          checkValue(ch.to, `${at}.payload.changes[${c}].to`, problems);
+        }
+        break;
+      case 'post-entry':
+        checkMoney(p.amount, `${at}.payload.amount`, problems);
+        break;
+      case 'invariant': {
+        for (const k of ['measured', 'expected', 'discrepancy'])
+          checkMoney(p[k], `${at}.payload.${k}`, problems);
+        const cur = new Set([p.measured.currency, p.expected.currency, p.discrepancy.currency]);
+        if (cur.size !== 1)
+          problems.push(`${at}: measured, expected and discrepancy must share one currency`);
+        else if (
+          BigInt(p.measured.minor) - BigInt(p.expected.minor) !==
+          BigInt(p.discrepancy.minor)
+        )
+          problems.push(`${at}: discrepancy must equal measured minus expected`);
+        const zero = BigInt(p.discrepancy.minor) === 0n;
+        if (zero !== (p.status === 'holds'))
+          problems.push(
+            `${at}: status ${p.status} disagrees with discrepancy ${p.discrepancy.minor}`,
+          );
+        break;
+      }
+      default:
+        break;
+    }
+  }
+  for (const [g, count] of groups)
+    if (count < 2) problems.push(`concurrent group ${g} has only one event`);
+  return problems;
+}
+
+function semanticRequest(req) {
+  const problems = [];
+  checkOrder(req, ORDER.request, 'request', problems);
+  checkSeed(req.seed, problems);
+  checkFields(req.params, 'request.params', problems);
+  for (const [n, f] of (req.faults ?? []).entries()) {
+    checkOrder(f, ORDER.fault, `faults[${n}]`, problems);
+    checkFields(f.params, `faults[${n}].params`, problems);
+  }
+  return problems;
+}
+
+/** Check one document. Returns a list of problems; empty means accepted. */
+export function check(text, type) {
+  const limit = type === 'request' ? LIMITS.requestBytes : LIMITS.traceBytes;
+  if (Buffer.byteLength(text, 'utf8') > limit) return [`larger than ${limit} bytes`];
+  let doc;
+  try {
+    doc = parseStrict(text);
+  } catch (err) {
+    return [err.message];
+  }
+  // Version rule (docs/trace-contract.md, "Versioning and migration"): this checker is for
+  // producers and committed examples, so it accepts only the minor version it was built for. A
+  // player reading a newer minor of a known major uses the tolerant rules described there.
+  const version = /^1\.(\d+)$/.exec(doc?.schema_version ?? '');
+  if (version && Number(version[1]) > READER_MINOR)
+    return [`schema_version ${doc.schema_version} is newer than this checker (1.${READER_MINOR})`];
+  const validate = validators[type];
+  if (!validate(doc)) {
+    return (validate.errors ?? []).map((e) => `schema: ${e.instancePath || '/'} ${e.message}`);
+  }
+  if (type === 'trace') return semanticTrace(doc);
+  if (type === 'request') return semanticRequest(doc);
+  const problems = [];
+  checkOrder(doc, ORDER.error, 'error', problems);
+  checkOrder(doc.error, ORDER.errorBody, 'error.error', problems);
+  return problems;
+}
+
+const typeOf = (file) =>
+  basename(file).startsWith('request-')
+    ? 'request'
+    : basename(file).startsWith('error-')
+      ? 'error'
+      : 'trace';
+
+function main(args) {
+  const dir = join(root, 'docs/contracts/examples');
+  const listed = (d) =>
+    readdirSync(d)
+      .filter((f) => f.endsWith('.json'))
+      .sort()
+      .map((f) => join(d, f));
+  const cases = args.length
+    ? args.map((f) => ({ file: f, valid: true }))
+    : [
+        ...listed(dir).map((file) => ({ file, valid: true })),
+        ...listed(join(dir, 'invalid')).map((file) => ({ file, valid: false })),
+      ];
+  // Each invalid example names the phrase its rejection must contain (reasons.tsv).
+  const reasons = new Map();
+  if (!args.length) {
+    for (const line of readFileSync(join(dir, 'invalid', 'reasons.tsv'), 'utf8').split('\n')) {
+      if (!line || line.startsWith('#')) continue;
+      const [file, phrase] = line.split('\t');
+      reasons.set(file, phrase);
+    }
+  }
+  let failed = 0;
+  for (const { file, valid } of cases) {
+    const problems = check(readFileSync(file, 'utf8'), typeOf(file));
+    const name = file.slice(root.length + 1);
+    const phrase = reasons.get(basename(file));
+    if (valid && problems.length) {
+      failed++;
+      console.log(`FAIL ${name} should be valid:\n  ${problems.join('\n  ')}`);
+    } else if (!valid && !problems.length) {
+      failed++;
+      console.log(`FAIL ${name} should be rejected but passed`);
+    } else if (!valid && phrase === undefined) {
+      failed++;
+      console.log(`FAIL ${name} has no line in invalid/reasons.tsv`);
+    } else if (!valid && !problems.some((p) => p.includes(phrase))) {
+      failed++;
+      console.log(
+        `FAIL ${name} was rejected for another reason:\n  ${problems.join('\n  ')}\n  expected: ${phrase}`,
+      );
+    } else {
+      console.log(`ok   ${name}${valid ? '' : ` (rejected: ${problems[0]})`}`);
+    }
+  }
+  console.log(
+    failed
+      ? `${failed} of ${cases.length} failed`
+      : `all ${cases.length} contract cases behave as expected`,
+  );
+  return failed ? 1 : 0;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url))
+  process.exitCode = main(process.argv.slice(2));
