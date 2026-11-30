@@ -22,7 +22,13 @@ else
   changed="$(git diff --name-only "$base"...HEAD)"
 fi
 
-match() { grep -qE "$1" <<<"$changed" && echo true || echo false; }
+# grep exits 0 (match), 1 (no match) or 2+ (error, such as an invalid regex). An error is fatal,
+# never "false", so a broken rule cannot silently skip a job.
+match() {
+  local rc=0
+  grep -qE "$1" <<<"$changed" || rc=$?
+  case $rc in 0) echo true ;; 1) echo false ;; *) echo "changed-paths.sh: grep failed on: $1" >&2; exit 2 ;; esac
+}
 
 # A change to the build, CI or container setup runs every check.
 always='^(Makefile$|\.github/workflows/|\.github/actions/|tools/ci/|\.devcontainer/|\.editorconfig$)'
@@ -33,7 +39,7 @@ rust='^(crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|rustfmt\.toml$|clippy\
 # Web job: fail closed. Prettier checks many file types (see prettier --support-info), so the
 # web job runs for every changed path except those known to be outside Prettier and the
 # TypeScript packages. Add to this skip list only file types Prettier does not format.
-web_skip='^(crates/.*\.rs|LICENSE[^/]*|NOTICE|\.gitignore|\.gitattributes|\.vale\.ini|rust-toolchain\.toml|Cargo\.(toml|lock))$|\.(rs|toml|py|txt|ini|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|wasm|pdf|zip|gz)$'
+web_skip='^(LICENSE[^/]*|NOTICE|\.gitignore|\.gitattributes|\.vale\.ini|rust-toolchain\.toml|Cargo\.(toml|lock))$|\.(rs|toml|py|txt|ini|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|wasm|pdf|zip|gz)$'
 
 # Docs job: Markdown anywhere, docs/, prose and link-check configs.
 docs='\.md$|^(docs/|tools/plan-site/|\.vale\.ini$|styles/|lychee\.toml$)'
@@ -44,12 +50,22 @@ plan='^(docs/plan/|tools/plan-site/)'
 # Workflow and shell lint (actionlint, shellcheck).
 lint='^\.github/(workflows|actions)/|\.sh$'
 
-echo "rust=$(match "$rust|$always")"
 web_any() { # true when some changed path is not on the web skip list, or always matches
-  if grep -qE "$always|^tools/" <<<"$changed"; then echo true; return; fi
-  if grep -vE "$web_skip" <<<"$changed" | grep -q .; then echo true; else echo false; fi
+  if [[ "$(match "$always|^tools/")" == true ]]; then echo true; return; fi
+  local rest rc=0
+  rest="$(grep -vE "$web_skip" <<<"$changed")" || rc=$?
+  if [[ $rc -ge 2 ]]; then echo "changed-paths.sh: grep failed on the web skip list" >&2; exit 2; fi
+  if [[ -n "${rest//[$'\n']/}" ]]; then echo true; else echo false; fi
 }
-echo "web=$(web_any)"
-echo "docs=$(match "$docs|$always")"
-echo "plan=$(match "$plan|$always")"
-echo "lint=$(match "$lint|$always")"
+
+# Build all five flags first, so a failure in any rule prints nothing (callers fail closed).
+out="rust=$(match "$rust|$always")
+web=$(web_any)
+docs=$(match "$docs|$always")
+plan=$(match "$plan|$always")
+lint=$(match "$lint|$always")"
+if [[ "$(grep -cE '^(rust|web|docs|plan|lint)=(true|false)$' <<<"$out")" != 5 ]]; then
+  echo "changed-paths.sh: malformed flags" >&2
+  exit 2
+fi
+echo "$out"

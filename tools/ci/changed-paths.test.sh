@@ -56,6 +56,8 @@ check tools/ci/changed-paths.sh "$all"
 check .devcontainer/Dockerfile "$all"
 # A path no job checks.
 check LICENSE ""
+check NOTICE ""
+check docs/diagram.png docs
 
 # Fail closed with no usable base.
 if [[ "$("$classify" "" | grep -c '=true$')" != 5 ]]; then echo "FAIL empty base must set every flag"; fail=1; fi
@@ -76,8 +78,25 @@ if command -v node >/dev/null 2>&1 && [[ -d "$here/../../node_modules/prettier" 
     fi
   done <<<"$list"
   if [[ $missed -eq 0 ]]; then echo "ok   every Prettier file type ($(wc -l <<<"$list") paths) sets web"; else fail=1; fi
+elif [[ "${REQUIRE_PRETTIER_CHECK:-0}" == 1 ]]; then
+  echo "FAIL Prettier support-info check cannot run (node or node_modules missing)"
+  fail=1
 else
   echo "skip Prettier support-info check (node_modules not installed)"
+fi
+
+# A broken rule fails the classifier with no output (callers then fail closed).
+broken="$(mktemp)"
+trap 'rm -f -- "$broken"' EXIT
+sed "s/^rust='\\^(crates/rust='^((crates/" "$classify" > "$broken"
+if out="$(printf 'crates/a.rs\n' | bash "$broken" --stdin 2>/dev/null)"; then
+  echo "FAIL an invalid regex must make the classifier fail (got: $out)"
+  fail=1
+elif [[ -n "$out" ]]; then
+  echo "FAIL a failing classifier must print no flags (got: $out)"
+  fail=1
+else
+  echo "ok   invalid regex fails with no output"
 fi
 
 exit "$fail"
