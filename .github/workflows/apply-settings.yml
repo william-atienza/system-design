@@ -13,7 +13,8 @@
 # the files (drift). Run one before the first apply to preview the change.
 #
 # Token: a GitHub App installation token minted here with openssl from the App's private key (no
-# third-party action handles the key). It is scoped to this repository with administration:write,
+# third-party action handles the key). It is scoped to this repository with administration:write
+# (administration:read for a dry run),
 # lives at most an hour, is masked, never printed, and revoked in the last step.
 name: apply-settings
 
@@ -79,6 +80,8 @@ jobs:
           APP_KEY: ${{ secrets.SETTINGS_APP_PRIVATE_KEY }}
           API: ${{ github.api_url }}
           REPO: ${{ github.repository }}
+          # A dry run (schedule, or dispatch with dry_run ticked) gets a read-only token.
+          ACCESS: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run)) && 'read' || 'write' }}
         run: |
           [[ "$APP_ID" =~ ^[0-9]+$ ]] || { echo "::error::variable SETTINGS_APP_ID is not set in the admin environment"; exit 1; }
           [[ -n "$APP_KEY" ]] || { echo "::error::secret SETTINGS_APP_PRIVATE_KEY is not set in the admin environment"; exit 1; }
@@ -93,7 +96,7 @@ jobs:
           installation="$(curl -fsS -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
             "$API/repos/$REPO/installation" | jq -r .id)"
           [[ "$installation" =~ ^[0-9]+$ ]] || { echo "::error::the App is not installed on $REPO"; exit 1; }
-          token="$(jq -n --arg repo "${REPO#*/}" '{repositories: [$repo], permissions: {administration: "write"}}' \
+          token="$(jq -n --arg repo "${REPO#*/}" --arg access "$ACCESS" '{repositories: [$repo], permissions: {administration: $access}}' \
             | curl -fsS -X POST -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
                 --data @- "$API/app/installations/$installation/access_tokens" | jq -r .token)"
           [[ -n "$token" && "$token" != null ]] || { echo "::error::could not mint an installation token"; exit 1; }
