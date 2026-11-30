@@ -32,6 +32,8 @@ Only crates.io and the npm registry are allowed. Git dependencies are denied in 
 
 Dependabot (`.github/dependabot.yml`) checks Cargo, npm and GitHub Actions weekly. It groups minor and patch updates and waits a 7-day cooling-off period before proposing a new release. It never auto-merges. Its pull requests carry `gate:security-product`.
 
+A bump that pulls in a new transitive package counts as a new dependency: `check-dependency-issue.sh` fails until the pull request body links a dependency issue, including on Dependabot pull requests.
+
 ## Daily scan
 
 The scheduled run repeats the Rust and npm checks. On a finding, it opens one issue titled "Supply-chain advisory scan failed" with `needs:security`, or comments on the open one. It never pushes changes. That job is the only one with a write permission (`issues: write`), and a comment says why.
@@ -43,6 +45,8 @@ Every workflow sets `permissions: contents: read` at the top. A job that needs m
 ## Required status checks
 
 Branch protection (P0-48) requires these checks from this workflow: `actions pinned and permissions declared`, `cargo deny and cargo audit`, `pnpm audit and frozen lockfile` and `dependency review`.
+
+Prerequisite: `dependency review` needs **Dependency graph** turned on in the repository's code security settings (an owner setting). Without it, `actions/dependency-review-action` fails with 403 and the required check stays red. The dependency-issue step still runs (`if: !cancelled()`).
 
 ## Tests
 
