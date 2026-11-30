@@ -22,6 +22,14 @@ export default tseslint.config(
           message: 'Use DOM APIs or textContent; innerHTML is banned (CSP and XSS).',
         },
         { property: 'outerHTML', message: 'Banned for the same reason as innerHTML.' },
+        { property: 'insertAdjacentHTML', message: 'HTML sink; build nodes with DOM APIs.' },
+        { object: 'document', property: 'write', message: 'HTML sink; build nodes with DOM APIs.' },
+        {
+          object: 'document',
+          property: 'writeln',
+          message: 'HTML sink; build nodes with DOM APIs.',
+        },
+        { property: 'srcdoc', message: 'HTML sink; the lab runner (P4) owns iframe content.' },
       ],
       'no-restricted-syntax': [
         'error',
