@@ -1,0 +1,38 @@
+name: Dependency request
+description: Add or change a dependency or a toolchain pin. The product-security gate applies.
+title: 'Dependency: <name> <version>'
+labels: ['gate:security-product']
+body:
+  - type: input
+    id: package
+    attributes:
+      label: Package and exact version
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: Need
+      description: What it does for us, and why the standard library or an existing dependency is not enough.
+    validations:
+      required: true
+  - type: input
+    id: licence
+    attributes:
+      label: Licence
+      description: SPDX identifier. It must be on the allow list in deny.toml.
+    validations:
+      required: true
+  - type: textarea
+    id: health
+    attributes:
+      label: Maintenance health
+      description: Last release, maintainers, open advisories, download trend, transitive dependency count.
+    validations:
+      required: true
+  - type: input
+    id: task
+    attributes:
+      label: Task that needs it
+    validations:
+      required: true

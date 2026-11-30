@@ -12,7 +12,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 |---|---|---|---|---|---|---|---|---|
 | P0-01 | Monorepo skeleton and toolchain pins | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.2 | Under testing |
 | P0-02 | Licences, contribution policy and disclaimer | M0 | Technical Writer | Haiku 5.5 | low | 0.9 h | 0.0 | Pending |
-| P0-03 | Issue forms, pull request template, labels and board | M0 | Platform Engineer | Haiku 5.5 | low | 0.9 h | 0.2 | Pending |
+| P0-03 | Issue forms, pull request template, labels and board | M0 | Platform Engineer | Haiku 5.5 | low | 0.9 h | 0.2 | Under testing |
 | P0-04 | ADR-001 to ADR-004 | M0 | Solution Architect | Opus 5.5 | high | 8.6 h | 0.4 | Under testing |
 | P0-74 | `docs/standards.md` | M0 | Solution Architect | Opus 5.5 | medium | 4.3 h | 0.3 | Pending |
 | P0-73 | Root `AGENTS.md` and `CLAUDE.md` pointer | M0 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 0.7 | Pending |
