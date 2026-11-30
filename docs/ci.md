@@ -2,37 +2,71 @@
 
 Workflow: `.github/workflows/ci.yml` (P0-39). It runs on every pull request, in the merge queue and on pushes to `main`. Each job runs a `make` target, so an agent reproduces any job locally with the same command.
 
+## One path classifier
+
+`tools/ci/changed-paths.sh` decides which checks a change needs. CI calls it with the base SHA, and `make verify` pipes the locally changed paths into it with `--stdin`, so the two can never disagree. `tools/ci/changed-paths.test.sh` holds one test case per rule and runs in `make ci-lint`. With no usable base (first push, new branch, all-zero SHA) every flag is true.
+
+| Flag   | Set when these paths change                                                                                              |
+| ------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `rust` | `crates/`, Cargo files, Rust configs, `lessons/`, `kb/`, `guides/`                                                       |
+| `web`  | `packages/`, pnpm, TypeScript, ESLint and Prettier configs, anything under `tools/`, and every file type Prettier checks |
+| `docs` | any Markdown file, `docs/`, `tools/plan-site/`, `.vale.ini`, `styles/`, `lychee.toml`                                    |
+| `plan` | `docs/plan/`, `tools/plan-site/`                                                                                         |
+| `lint` | `.github/workflows/`, `.github/actions/`, any `*.sh`                                                                     |
+
+Changes to `Makefile`, `.github/workflows/`, `.github/actions/`, `tools/ci/`, `.devcontainer/` or `.editorconfig` set every flag.
+
 ## Job map
 
-| Job       | Runs when these paths change                           | Local command                                                  | Owner of later additions                 |
-| --------- | ------------------------------------------------------ | -------------------------------------------------------------- | ---------------------------------------- |
-| `changes` | always                                                 | `tools/ci/changed-paths.sh <base-sha>`                         | P0-39                                    |
-| `rust`    | `crates/`, Cargo files, Rust configs, content folders  | `make rust` (fmt, clippy `-D warnings`, tests, WASM build)     | P0-41 adds size budgets                  |
-| `content` | as `rust`, plus docs                                   | `make content` (`sdc check`, `sdc build`, `sdc graph --check`) | P0-19, P0-20, P0-36 replace the stubs    |
-| `web`     | `packages/`, pnpm and TypeScript configs               | `make web` (Prettier, typecheck, ESLint, `node:test`)          | P0-43 adds e2e, visual and accessibility |
-| `docs`    | Markdown, `docs/`, plan tools, Vale and lychee configs | `make plan-check` then `make docs-lint` (Vale, lychee offline) | P0-32 adds Pagefind once the site builds |
-| `ci-ok`   | always                                                 | none                                                           | the single required status check         |
+| Job       | Runs when        | Local command                                                                         | Budget | Owner of later additions                 |
+| --------- | ---------------- | ------------------------------------------------------------------------------------- | ------ | ---------------------------------------- |
+| `changes` | always           | `tools/ci/changed-paths.sh <base-sha>`                                                | 5 min  | P0-39                                    |
+| `rust`    | `rust`           | `make rust` (fmt, clippy `-D warnings`, tests, WASM build)                            | 30 min | P0-41 adds size budgets                  |
+| `content` | `rust` or `docs` | `make content` (`sdc check`, `sdc build`, `sdc graph --check`)                        | 20 min | P0-19, P0-20, P0-36 replace the stubs    |
+| `web`     | `web`            | `make web` (Prettier, typecheck, ESLint, `node:test`, site build, WASM build, size)   | 20 min | P0-43 adds e2e, visual and accessibility |
+| `docs`    | `docs` or `plan` | `make plan-check` (when `plan`), `make docs-lint` (when `docs`: Vale, lychee offline) | 15 min | P0-32 adds Pagefind once the site builds |
+| `ci-lint` | `lint`           | `make ci-lint` (actionlint, shellcheck, classifier tests)                             | 10 min | P0-50 adds the unsafe-code policy check  |
+| `ci-ok`   | always           | none                                                                                  | 5 min  | the single required status check         |
 
-Changes to `Makefile`, `.github/workflows/`, `tools/ci/` or `.devcontainer/` run every job.
+**Required check.** Branch protection (P0-48) requires only `ci-ok`. It fails when any job failed or was cancelled, and passes when a job was skipped only because none of its paths changed. A check that cannot run is a failure, never a skip: `make docs-lint` and `make ci-lint` stop with an error when a tool is missing.
 
-**Required check.** Branch protection (P0-48) requires only `ci-ok`. It fails when any job failed or was cancelled, and passes when a job was skipped only because none of its paths changed. A check that cannot run is a failure, never a skip.
+**Cancellation.** A new push to a pull request cancels the superseded run. Runs on `main` and in the merge queue are never cancelled, so `ci-ok` on `main` reflects every merge.
+
+## Scope wired now and scope owned by later tasks
+
+| P0-39 scope item                           | State                                                                                       | Owner        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------- | ------------ |
+| fmt, clippy, tests, WASM target build      | wired (`make rust`)                                                                         | P0-39        |
+| `sdc check`, `build`, `graph --check`      | wired; commands are stubs until the compiler lands                                          | P0-19        |
+| Prettier, typecheck, ESLint, unit test     | wired (`make web`)                                                                          | P0-39        |
+| `pnpm --filter site build`                 | wired; stub until the Astro shell lands                                                     | P0-30        |
+| `pnpm wasm:build`, `pnpm budget:size`      | wired; stubs until the WASM build and budgets land                                          | P0-16, P0-41 |
+| Golden traces (`cargo insta test --check`) | deferred: no snapshot tests exist yet; the task that adds `insta` wires it into `make rust` | P0-17        |
+| Playwright browser cache, e2e              | deferred                                                                                    | P0-43        |
+| Pagefind index check                       | deferred until the site builds                                                              | P0-32        |
 
 ## Toolchain in CI
 
-The plan prefers running jobs inside the dev container image. That image is not published yet, so CI uses setup steps with the same pins instead (the fallback named in P0-39):
+**Decision record (P0-39 escalate-if, `needs:arch`).** The task prefers running jobs inside the dev container image. That image is not published yet, so the two options were:
+
+- Option A: run jobs with `container:` on the dev container image. Blocked until P0-52 publishes the image to GHCR with a digest.
+- Option B: setup steps with the same pins as the dev container, then switch to option A when the image is published.
+
+Option B is in use now and option A is the target. The Solution Architect agent signs off on this record in the review of P0-39; P0-52 carries the switch to `container:` with the image digest.
+
+Pins used by the setup steps:
 
 - Rust: `rust-toolchain.toml` (1.100.1) via the runner's `rustup`.
 - Node and pnpm: `.nvmrc` (24.22.3) and `packageManager` (pnpm 10.34.9).
-- Vale 3.29.0 and lychee 0.24.2: `tools/ci/install-doc-tools.sh` (Vale checked against its release checksum file; lychee built with `cargo install --locked`).
-
-When P0-81 or a later task publishes the dev container image, switch the jobs to `container:` with the image digest.
+- Vale 3.29.0, lychee 0.24.2 and actionlint 1.7.12: release binaries installed by `tools/ci/install-doc-tools.sh`, each checked against a sha256 pinned in that script.
+- shellcheck: the version preinstalled on the `ubuntu-24.04` runner image; pandoc: the Ubuntu 24.04 archive version. Both move with the runner image and are pinned in the dev container.
 
 ## Caches
 
-| Cache                             | Key includes                         | Holds                                                       |
-| --------------------------------- | ------------------------------------ | ----------------------------------------------------------- |
-| Cargo (`Swatinem/rust-cache`)     | `Cargo.lock`, toolchain version, job | registry and git dependencies only (`cache-targets: false`) |
-| pnpm store (`actions/setup-node`) | `pnpm-lock.yaml`                     | downloaded packages only                                    |
+| Cache                             | Key includes                         | Holds                                                       | Saved on        |
+| --------------------------------- | ------------------------------------ | ----------------------------------------------------------- | --------------- |
+| Cargo (`Swatinem/rust-cache`)     | `Cargo.lock`, toolchain version, job | registry and git dependencies only (`cache-targets: false`) | `main` only     |
+| pnpm store (`actions/setup-node`) | `pnpm-lock.yaml`                     | downloaded packages only                                    | on a cache miss |
 
 Caches never hold our own build outputs, so a stale cache cannot hide a failure.
 
@@ -42,16 +76,26 @@ Caches never hold our own build outputs, so a stale cache cannot hide a failure.
 - `permissions: contents: read` at the top of every workflow. A job that needs more says why in a comment.
 - `actions/checkout` runs with `persist-credentials: false`.
 - No `pull_request_target`. No secrets in pull-request jobs.
+- Every job sets `timeout-minutes`.
 
 ## Reproduce locally
 
 ```sh
-make verify          # only the checks for paths changed against origin/main
-make verify ALL=1    # everything that make verify can run
-make docs-lint       # needs vale and lychee (in the dev container)
-actionlint && shellcheck tools/ci/*.sh
+make verify          # only the checks for paths changed against origin/main (same classifier as CI)
+make verify ALL=1    # everything
+make docs-lint       # needs vale and lychee (dev container, or tools/ci/install-doc-tools.sh)
+make ci-lint         # needs actionlint and shellcheck
 ```
 
 ## Timings
 
-Wall time and cache-hit rates are recorded here after the first runs on GitHub.
+Measured on the first two runs of this workflow (pull request 6, `ubuntu-24.04`).
+
+| Run                                                                                      | Commit    | Wall time | Slowest job   | Cache                                                                                  |
+| ---------------------------------------------------------------------------------------- | --------- | --------- | ------------- | -------------------------------------------------------------------------------------- |
+| [46499105401](https://github.com/william-atienza/system-design/actions/runs/46499105401) | `5e98e58` | 4m 08s    | `docs` 3m 48s | first run: Cargo and pnpm caches created                                               |
+| [46500258063](https://github.com/william-atienza/system-design/actions/runs/46500258063) | `97ee7c8` | 3m 29s    | `docs` 3m 02s | unchanged lockfiles: Cargo cache full match (`rust` job), pnpm store cache hit (`web`) |
+
+In both runs `rust`, `content` and `web` finished in under 30 seconds. Building lychee from source took 2m 30s to 3m 13s of the `docs` job; the job now installs the pinned release binary instead, which removes that time from the critical path.
+
+Deliberate-failure check: see the throwaway draft pull request linked in the P0-39 pull request, where a clippy warning fails the `rust` job and `ci-ok`, and reverting it turns both green.

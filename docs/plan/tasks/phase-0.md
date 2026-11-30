@@ -97,14 +97,14 @@ Goal: a governed, reproducible repository where agents can take, build, review a
 
 #### P0-03 · Issue forms, pull request template, labels and board
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Haiku 5.5  ·  **Effort:** low  ·  **Estimate:** 0.9 agent-hours (elapsed about the same); planned finish day 0.2
 - **Depends on:** P0-01
 - **Goal:** Every task can be filed, labelled, tracked and reviewed in GitHub using one consistent template set.
 - **Context:** "Operating model" (definition of done, Tracking); "Task status workflow"; "Escalation"; "Branching and commit conventions".
 - **Scope:**
   - In: issue forms, pull request template, label definitions, milestones, project board description.
-  - Out: status-label automation and merge queue (P0-75), branch protection (P0-48), creating the 314 issues.
+  - Out: status-label automation and merge queue (P0-75), branch protection (P0-48), creating the 315 issues.
 - **Deliverables:**
   - `.github/ISSUE_TEMPLATE/task.yml`, `dependency.yml`, `epic.yml`, `config.yml`.
   - `.github/PULL_REQUEST_TEMPLATE.md`: outcome, checks run with output, budgets, gates, out of scope.
@@ -131,7 +131,7 @@ Goal: a governed, reproducible repository where agents can take, build, review a
 
 #### P0-04 · ADR-001 to ADR-004
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 0.4
 - **Depends on:** none
 - **Goal:** Four accepted ADRs fix the stack, the trace contract and WASM ABI, the content formats and the deterministic graph, so engineers build against settled decisions.
@@ -158,7 +158,7 @@ Goal: a governed, reproducible repository where agents can take, build, review a
 
 #### P0-74 · `docs/standards.md`
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** medium  ·  **Estimate:** 4.3 agent-hours (elapsed about the same); planned finish day 0.3
 - **Depends on:** P0-01
 - **Goal:** One standards document tells every agent how to write, name, handle errors, branch and commit in each language.
@@ -2119,6 +2119,47 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
   - [ ] Method documented for P1-124.
 - **Escalate if:** a design-language element cannot hold a 30% longer label at 12 px (for example two-to-four character packet labels) -> `needs:lead`; propose that such labels are marked non-translatable codes.
 
+#### P0-81 · Local container install (Docker and Podman)
+
+- **Status:** Pending
+- **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.6
+- **Depends on:** P0-30, P0-33, P0-40, P0-43, P0-51
+- **Goal:** Anyone can run the whole course locally with one `docker run` or `podman run`, including inside a closed bank network.
+- **Context:** "Running the app locally in Docker or Podman"; "Repo layout"; "Embed contract"; S6 (Containers and Kubernetes guidance); S8 (meta-tag CSP, `_headers`, supply chain); ADR-001 (no cross-origin isolation); "Performance budget".
+- **Scope:**
+  - In: `Containerfile`, `.dockerignore`, nginx configuration generated from the site's `_headers`, `compose.yaml` with a `labs` profile, `deploy/k8s/` manifest, `docs/install-local.md`, a CI job that builds and smoke-tests the image on amd64 and arm64.
+  - Out: publishing the image to GHCR with signatures, SBOM and provenance (P0-52, M2); lab images themselves (Phase 4); a backend of any kind; Helm charts.
+- **Deliverables:**
+  - `Containerfile` (multi-stage; run stage `nginxinc/nginx-unprivileged` `alpine-slim` pinned by digest, port 8080, non-root).
+  - `tools/container/headers-to-nginx.mjs`: turns the generated `_headers` into per-route nginx `add_header` blocks at image build time.
+  - `compose.yaml`: `site` service; `labs` profile with PostgreSQL and `apache/kafka` pinned by digest, bound to `127.0.0.1`; `.env.example` with placeholders, `.env` git-ignored.
+  - `deploy/k8s/sda.yaml`: Deployment, Service, NetworkPolicy.
+  - `.github/workflows/container.yml`: build for amd64 and arm64, smoke test, manifest checks, image scan.
+  - `docs/install-local.md`; a link from `README.md`.
+- **Implementation notes:**
+  - The run stage copies only `packages/site/dist` and the generated nginx configuration. No source, no toolchain, no package manager.
+  - Read-only root file system; nginx temp paths point to `/tmp`, mounted as tmpfs.
+  - Headers come only from `_headers`, per route, so the CSP equals each page's meta-tag CSP (including `'wasm-unsafe-eval'` only on pages that load WASM). The container adds `frame-ancestors` (`'none'` on site pages; embed-contract origins on `/embed/` routes) and a reporting directive, which a meta tag cannot carry.
+  - Never send `Cross-Origin-Embedder-Policy`. `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy` only where they do not break the embed contract.
+  - The service worker must work from `http://localhost:8080`; document that other hostnames need HTTPS for offline mode.
+  - Podman parity: no Docker-only flags; test rootless.
+  - Corporate proxies: build arguments for `HTTP_PROXY` and an optional extra CA bundle, never baked into the run stage.
+  - Kubernetes pod: `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`, `seccompProfile: RuntimeDefault`, `automountServiceAccountToken: false`, resource requests and limits. NetworkPolicy: default-deny ingress and egress, ingress on TCP 8080 only, no egress.
+- **Acceptance checks:**
+  - `docker build -t sda:test -f Containerfile .` and `podman build` -> succeed; image under 40 MB.
+  - `docker run -d -p 8080:8080 --read-only --tmpfs /tmp --cap-drop=ALL --security-opt no-new-privileges sda:test`, then for each route class (site page, lesson page, `/embed/`): `curl -fsSI` -> 200, and the CSP equals the route's `_headers` entry plus `frame-ancestors`; no `Cross-Origin-Embedder-Policy` header.
+  - `curl -fsSI http://localhost:8080/<bundle>.wasm` -> `Content-Type: application/wasm`.
+  - `pnpm e2e --base-url http://localhost:8080` -> the toy lesson plays, and an embed page loads inside a test host page.
+  - `docker compose config` and `docker compose --profile labs config` -> valid; labs ports bound to `127.0.0.1` only; no password in committed files.
+  - `kubeconform -strict deploy/k8s/` -> valid; `kubectl apply --dry-run=server` into a `kind` namespace labelled `pod-security.kubernetes.io/enforce=restricted` -> admitted with no warnings.
+  - Image scan in CI -> no high or critical finding.
+- **Definition of done:**
+  - [ ] All acceptance checks pass in CI on amd64 and arm64.
+  - [ ] Peer review by the Senior Front-End Developer (`sda-product-bot`).
+  - [ ] Product-security gate passed; two-key approval recorded (`.github/`, CSP).
+  - [ ] `docs/install-local.md` merged and linked from `README.md`.
+- **Escalate if:** the container's headers and the Pages meta-tag CSP disagree for any route -> `needs:security`. The image cannot meet 40 MB -> `needs:arch` with measurements.
+
 #### P0-45 · Walking skeleton review
 
 - **Status:** Pending
@@ -2447,16 +2488,16 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 
 - **Status:** Pending
 - **Milestone:** M2  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 2.4
-- **Depends on:** P0-40, P0-49
-- **Goal:** Produce a CycloneDX SBOM and signed build attestations for each release build, reach SLSA build level 2, and document the path to level 3.
+- **Depends on:** P0-40, P0-49, P0-81
+- **Goal:** Produce a CycloneDX SBOM and signed build attestations for each release build, reach SLSA build level 2, document the path to level 3, and publish the signed container image.
 - **Context:** "S8" (Releases row; SAMM targets); M2 exit gate ("Signed release with SBOM"); "Merge authority" (only the release workflow publishes a release); "S12" risk on AI-authored provenance.
 - **Scope:**
-  - In: SBOM generation for the Rust workspace and the pnpm workspace in CycloneDX; build provenance attestation for the site artefact and WASM bundles, signed through Sigstore with the workflow's OIDC identity; a verification command and CI self-check; SBOM published with the site or as a build artefact; a gap analysis against SLSA build level 3 with tasks to file; documentation.
+  - In: SBOM generation for the Rust workspace and the pnpm workspace in CycloneDX; build provenance attestation for the site artefact and WASM bundles, signed through Sigstore with the workflow's OIDC identity; a verification command and CI self-check; SBOM published with the site or as a build artefact; a gap analysis against SLSA build level 3 with tasks to file; documentation; publishing the P0-81 image to `ghcr.io/william-atienza/system-design:<version>` for amd64 and arm64, signed keylessly, with its SBOM and provenance attached.
   - Out: reaching level 3 (target M4); lab artefact provenance (Phase 4); publishing a GitHub release, which the Maintainer agent does.
 - **Deliverables:**
   - provenance and SBOM jobs in `.github/workflows/deploy.yml` (or `release.yml`)
   - `sbom/` build outputs (generated, not committed): `sbom-rust.cdx.json`, `sbom-web.cdx.json`
-  - `tools/ci/verify-provenance.sh`
+  - `tools/ci/verify-provenance.sh` (also verifies the image: `cosign verify` with `--certificate-identity-regexp` for this repository's release workflow and `--certificate-oidc-issuer https://token.actions.githubusercontent.com`)
   - `docs/security/provenance.md` (how to verify, what level 2 means here, level 3 gap list)
 - **Implementation notes:**
   - Level 2 needs a hosted build platform and signed provenance generated by it. Use GitHub's attestation action or the SLSA generator, pinned by SHA.

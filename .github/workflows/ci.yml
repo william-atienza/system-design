@@ -13,7 +13,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Cancel superseded pull-request runs only. A cancelled run on main would turn ci-ok red.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -23,10 +24,13 @@ jobs:
   changes:
     name: changes
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       rust: ${{ steps.filter.outputs.rust }}
       web: ${{ steps.filter.outputs.web }}
       docs: ${{ steps.filter.outputs.docs }}
+      plan: ${{ steps.filter.outputs.plan }}
+      lint: ${{ steps.filter.outputs.lint }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,13 +39,14 @@ jobs:
       - id: filter
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
-        run: tools/ci/changed-paths.sh "$BASE_SHA" >> "$GITHUB_OUTPUT"
+        run: tools/ci/changed-paths.sh "$BASE_SHA" | tee -a "$GITHUB_OUTPUT"
 
   rust:
     name: rust (fmt, clippy, test, wasm)
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,6 +56,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           cache-targets: false # dependencies only; never cache our own build outputs
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: make rust
 
   content:
@@ -58,6 +64,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,13 +73,15 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           cache-targets: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: make content
 
   web:
-    name: web (format, typecheck, lint, test)
+    name: web (format, typecheck, lint, test, build)
     needs: changes
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,26 +96,46 @@ jobs:
   docs:
     name: docs (plan check, links, prose)
     needs: changes
-    if: needs.changes.outputs.docs == 'true'
+    if: needs.changes.outputs.docs == 'true' || needs.changes.outputs.plan == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install pandoc
-        run: sudo apt-get update -q && sudo apt-get install -y -q pandoc
-      - run: make plan-check
-      - name: Install Vale and lychee at the pinned versions
-        run: tools/ci/install-doc-tools.sh
-      - run: make docs-lint
+      - name: Install pandoc (Ubuntu 24.04 archive version)
+        if: needs.changes.outputs.plan == 'true'
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends pandoc
+      - if: needs.changes.outputs.plan == 'true'
+        run: make plan-check
+      - name: Install Vale and lychee (release binaries, sha256 pinned)
+        if: needs.changes.outputs.docs == 'true'
+        run: tools/ci/install-doc-tools.sh vale lychee
+      - if: needs.changes.outputs.docs == 'true'
+        run: make docs-lint
+
+  ci-lint:
+    name: ci-lint (actionlint, shellcheck, path classifier tests)
+    needs: changes
+    if: needs.changes.outputs.lint == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install actionlint (release binary, sha256 pinned)
+        run: tools/ci/install-doc-tools.sh actionlint
+      - run: make ci-lint
 
   # One stable required check. It fails if any job failed or was cancelled,
   # and passes when a job was skipped only because its paths did not change.
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, rust, content, web, docs]
+    needs: [changes, rust, content, web, docs, ci-lint]
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - name: Summarise
         env:
