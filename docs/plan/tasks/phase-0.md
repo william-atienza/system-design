@@ -467,7 +467,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-10 · Trace contract
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** max  ·  **Estimate:** 34.5 agent-hours (elapsed about the same); planned finish day 1.8
 - **Depends on:** P0-04
 - **Goal:** A versioned, machine-checked trace contract that the engine, player, compiler, tests and labs all read identically, with money that can never be a number.
@@ -2204,7 +2204,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 
 #### P0-46 · Product threat model and ADR-005
 
-- **Status:** Under testing
+- **Status:** Done
 - **Milestone:** M0  ·  **Owner:** Application Security Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 0.7
 - **Depends on:** P0-04
 - **Goal:** Write the product threat model, with a data-flow diagram and a STRIDE table, and record the security architecture as ADR-005.
