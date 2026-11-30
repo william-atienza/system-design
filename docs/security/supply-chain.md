@@ -50,4 +50,4 @@ Prerequisite: `dependency review` needs **Dependency graph** turned on in the re
 
 ## Tests
 
-`tools/ci/check-dependency-issue.test.sh` runs both enforcement scripts against a scratch repository: pnpm v9 version bumps (quoted, scoped and peer-suffixed keys) and Cargo bumps pass; a new package without `Dependency issue: #<n>` fails; a tag-pinned action, `permissions: write-all`, a missing top-level `permissions` block and a job without `timeout-minutes` each fail. `make ci-lint` runs it.
+`tools/ci/check-dependency-issue.test.sh` runs both enforcement scripts against a scratch repository: pnpm v9 version bumps (quoted, scoped and peer-suffixed keys) and Cargo bumps pass; a new registry or git package without `Dependency issue: #<n>` fails, while a new workspace crate (a `Cargo.lock` entry with no `source`, kept inside `crates/` by `check-unsafe.sh`) needs no issue; a tag-pinned action, `permissions: write-all`, a missing top-level `permissions` block and a job without `timeout-minutes` each fail. `make ci-lint` runs it.
