@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # DCO check (P0-02, CONTRIBUTING.md). Every commit in BASE..HEAD, merge commits included, needs a
 # `Signed-off-by:` trailer whose email matches the commit's author email, with two exceptions:
-# - Commits listed in EXEMPT_FILE are skipped. The dco workflow lists commits whose GitHub author
-#   is dependabot[bot] or github-actions[bot] AND whose signature GitHub verified, from the commits
-#   API. GitHub writes and signs those commits, and their sign-off email never matches the author
-#   email. Neither the author email nor the login alone is trusted: both can be spoofed.
+# - Commits listed in EXEMPT_FILE are skipped. The dco workflow builds it with
+#   tools/ci/dco-exempt.jq from the commits API: commits GitHub itself wrote and signed for
+#   dependabot[bot] or github-actions[bot] in a pull request opened by that bot. Their sign-off
+#   email never matches the author email. No field a contributor controls is enough on its own.
 # - A commit is remediated, without rewriting history, by a later signed-off commit in the range
 #   from the same author whose message holds the line
 #   `I, <name> <email>, hereby add my Signed-off-by to this commit: <full sha>`.
@@ -32,8 +32,8 @@ while IFS= read -r sha; do
   author="$(git log -1 --format='%ae' "$sha" | tr '[:upper:]' '[:lower:]')"
   while IFS= read -r target; do
     [[ -n "$target" ]] && remediated+="$author $target"$'\n'
-  done < <(git log -1 --format='%B' "$sha" \
-    | sed -nE "s/^I, .* <([^>]+)>, hereby add my Signed-off-by to this commit: ([0-9a-f]{40})[[:space:]]*$/\1 \2/p" \
+  done < <(git log -1 --format='%b' "$sha" \
+    | sed -nE "s/^I, [^<]+ <([^>]+)>, hereby add my Signed-off-by to this commit: ([0-9a-f]{40})[[:space:]]*$/\1 \2/p" \
     | awk -v a="$author" 'tolower($1) == a { print $2 }')
 done <<<"$commits"
 

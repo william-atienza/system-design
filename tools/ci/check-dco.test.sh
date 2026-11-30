@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Tests for check-dco.sh in a throwaway repository.
 set -euo pipefail
-script="$(cd "$(dirname "$0")" && pwd)/check-dco.sh"
+here="$(cd "$(dirname "$0")" && pwd)"
+script="$here/check-dco.sh"
+filter="$here/dco-exempt.jq"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
 git init -q -b main
@@ -41,4 +43,15 @@ git reset -q --hard HEAD~1
 GIT_AUTHOR_NAME=B GIT_AUTHOR_EMAIL=b@example.com git commit -q --allow-empty -m "DCO remediation" \
   -m "I, A <a@example.com>, hereby add my Signed-off-by to this commit: $forgot" -m "Signed-off-by: B <b@example.com>"
 expect "remediation by another author does not count" fail
+
+# dco-exempt.jq against commits-API fixtures.
+c() { # sha author_login committer_login committer_email verified reason
+  printf '{"sha":"%s","author":{"login":"%s"},"committer":{"login":"%s"},"commit":{"committer":{"email":"%s"},"verification":{"verified":%s,"reason":"%s"}}}' "$@"
+}
+api="[$(c a1 'dependabot[bot]' web-flow noreply@github.com true valid),$(c a2 'dependabot[bot]' mallory mallory@example.com true valid),$(c a3 'dependabot[bot]' web-flow noreply@github.com false unsigned),$(c a4 'dependabot[bot]' web-flow noreply@github.com true unknown_key),$(c a5 mallory web-flow noreply@github.com true valid)]"
+exempt_of() { jq -r --arg pr_author "$1" -f "$filter" <<<"$api" | tr '\n' ' '; }
+check() { if [[ "$2" == "$3" ]]; then echo "ok   $1"; else echo "FAIL $1: got '$2', want '$3'"; fails=1; fi; }
+check "only the web-flow-signed bot commit in a bot's PR is exempt" "$(exempt_of 'dependabot[bot]')" "a1 "
+check "nothing is exempt in a PR opened by a person" "$(exempt_of mallory)" ""
+check "a PR author outside the bot list exempts nothing" "$(exempt_of 'evil[bot]')" ""
 exit "$fails"
