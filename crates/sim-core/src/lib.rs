@@ -14,3 +14,8 @@ mod tests {
         assert_eq!(super::NAME, "sim-core");
     }
 }
+
+/// Deliberate clippy warning for the P0-39 acceptance check. Never merge.
+pub fn deliberate_warning(x: u32) -> bool {
+    if x == 0 { return true } else { return false }
+}
