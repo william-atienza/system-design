@@ -1841,7 +1841,7 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 
 #### P0-39 · CI pipeline
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 0.3
 - **Depends on:** P0-01
 - **Goal:** Create the GitHub Actions pipeline that runs Rust tests, the WASM build, content compile, TypeScript tests, Vale, lychee and Pagefind, with caching. Each job calls the same command an agent runs locally.
