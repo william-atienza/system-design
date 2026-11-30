@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Enforce the unsafe policy (P0-50):
-# 1. No `unsafe` block, fn, impl, trait or extern outside files in tools/ci/unsafe-allowlist.txt.
+# 1. No `unsafe` token, allow/expect(unsafe_code), include! or #[path] in any tracked file under
+#    crates/ (any extension) outside the files in tools/ci/unsafe-allowlist.txt.
 # 2. Every crate root forbids unsafe code, except crates that hold an allow-listed file,
 #    whose root must deny it.
-# 3. Every `unsafe` block in an allow-listed file has a `// SAFETY:` comment on the line above.
+# 3. Every `unsafe` block in an allow-listed file has a SAFETY: comment in the comment block above.
+# 4. An allow-listed crate's [lints] copy matches the workspace and denies unsafe_code and
+#    undocumented_unsafe_blocks.
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
@@ -13,9 +16,12 @@ status=0
 # 1. Any `unsafe` token (blocks, fns, impls, traits, extern blocks and unsafe attributes such as
 #    #[unsafe(no_mangle)]) and any allow/expect of unsafe_code, outside allow-listed files.
 #    Line comments are stripped first, so prose that mentions the word does not count.
-code_hits() { # pattern: git grep over Rust files with `//` comments removed
-  git ls-files -z -- 'crates/**/*.rs' | while IFS= read -r -d '' f; do
-    sed -E 's#//.*$##' "$f" | grep -nE "$1" | sed "s#^#$f:#" || true
+code_hits() { # pattern: grep every text file under crates/ with `//` comments (and `#` comments in TOML) removed
+  # Every tracked file under crates/, not only *.rs: include! and #[path] can pull in any file.
+  git ls-files -z -- 'crates/**' | while IFS= read -r -d '' f; do
+    grep -Iq . "$f" 2>/dev/null || continue # skip binary files
+    if [[ "$f" == *.toml ]]; then strip='s/(^|[[:space:]])#.*$//'; else strip='s#//.*$##'; fi
+    sed -E "$strip" "$f" | grep -nE "$1" | sed "s#^#$f:#" || true
   done
 }
 while IFS= read -r hit; do
@@ -24,7 +30,8 @@ while IFS= read -r hit; do
   if ! grep -qxF "$file" <<<"$allow"; then
     echo "unsafe outside the allow-list: $hit"; status=1
   fi
-done < <(code_hits '(^|[^[:alnum:]_])unsafe([^[:alnum:]_]|$)'; code_hits '(allow|expect)[[:space:]]*\([^)]*unsafe_code')
+done < <(code_hits '(^|[^[:alnum:]_])unsafe([^[:alnum:]_]|$)'; code_hits '(allow|expect)[[:space:]]*\([^)]*unsafe_code'
+  code_hits '(^|[^[:alnum:]_])include![[:space:]]*\(|#!?[[:space:]]*\[[[:space:]]*path[[:space:]]*=')
 
 for manifest in crates/*/Cargo.toml; do
   dir="${manifest%/Cargo.toml}"
