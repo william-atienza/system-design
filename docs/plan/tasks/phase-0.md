@@ -158,7 +158,7 @@ Goal: a governed, reproducible repository where agents can take, build, review a
 
 #### P0-74 · `docs/standards.md`
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** medium  ·  **Estimate:** 4.3 agent-hours (elapsed about the same); planned finish day 0.3
 - **Depends on:** P0-01
 - **Goal:** One standards document tells every agent how to write, name, handle errors, branch and commit in each language.
