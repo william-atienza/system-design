@@ -11,17 +11,16 @@
 #   include        (.rs) the identifier `include`, whatever follows it: include!(), include![],
 #                  include!{}, `include !`, a `use ... include as x` rename
 #   path-attr      (.rs) `path =` (not `==` or `=>`) anywhere: #[path], cfg_attr(..., path)
-# Every other file: .rs and .toml files only, after stripping a `//` comment (`#` in TOML) that
-# has no quote character before it on its line (so a string or a lifetime before a trailing
-# comment makes the comment count as code; that fails closed). Rules there:
-#   unsafe, allow-unsafe  as above
-#   include        (.rs) as above. It stays banned in every crate, not only the shim: include!
-#                  resolves where a macro is called, so a macro_rules! macro exported from another
-#                  crate could otherwise carry an un-scanned file into the shim.
+# Every other file: .rs and .toml files only, with nothing stripped either (a heuristic comment
+# stripper was beaten by `/* // */ unsafe`, and rustc does not lint unsafe code that arrives through
+# another crate's macro_rules!). Prose that needs the words writes "unsafety" or "un-safe" and
+# "includes" or "pull in". Rules there:
+#   unsafe, allow-unsafe, include   as above
 #   path-attr      (.rs) `path =` inside an attribute: #[path = ...], #![path ...],
 #                  cfg_attr(..., path = ...). Plain `let path = ...` is fine there.
-# Prose such as "unsafe to retry" or "include" in a comment is fine outside the shim.
-# Every file: binary  a NUL byte or invalid UTF-8 (rustc reads such a file; a text scan cannot).
+# Every .rs file, and every file outside tests/ and fuzz/ directories: binary  a NUL byte or
+# invalid UTF-8 (rustc reads such a file; a text scan cannot). Fixtures and fuzz corpora under
+# tests/ or fuzz/ may be binary: with include! banned, no .rs file can compile them in.
 use strict;
 use warnings;
 use Encode qw(decode FB_CROAK);
@@ -31,24 +30,18 @@ for my $file (@ARGV) {
     my $bytes = do { local $/; <$fh> };
     close $fh;
     $bytes = '' unless defined $bytes;
-    if ($bytes =~ /\0/ || !eval { decode('UTF-8', my $copy = $bytes, FB_CROAK); 1 }) {
+    my $is_rs = $file =~ /\.rs$/;
+    my $fixture = !$is_rs && $file =~ m{(?:^|/)(?:tests|fuzz)/};
+    if (!$fixture && ($bytes =~ /\0/ || !eval { decode('UTF-8', my $copy = $bytes, FB_CROAK); 1 })) {
         print "$file:1:binary: NUL byte or invalid UTF-8\n";
         next;
     }
     my @shim = split ' ', ($ENV{SHIM_DIRS} // '');
     my $strict = grep { index($file, "$_/") == 0 } @shim;
-    my $is_rs = $file =~ /\.rs$/;
     next unless $strict || $is_rs || $file =~ /\.toml$/;
+    next if $fixture && !$strict;
     my @lines = split /\n/, $bytes, -1;
     my $text = $bytes;
-    unless ($strict) {
-        my $marker = $is_rs ? '//' : '#';
-        for my $line (@lines) {
-            my $at = index $line, $marker;
-            $line = substr $line, 0, $at if $at >= 0 && substr($line, 0, $at) !~ /["']/;
-        }
-        $text = join "\n", @lines;
-    }
     my @rules = (
         [ 'unsafe',       qr/(?<![A-Za-z0-9_])unsafe(?![A-Za-z0-9_])/ ],
         [ 'allow-unsafe', qr/(?<![A-Za-z0-9_])(?:allow|expect)\s*\([^)]*unsafe_code/ ],

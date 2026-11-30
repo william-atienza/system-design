@@ -35,12 +35,23 @@ while IFS= read -r link; do
 done < <(git ls-files -s -- crates | awk '$1 == "120000" { print $4 }'; find crates -type l)
 # Only Rust sources, manifests, Markdown and insta snapshots live under crates/. With include! and
 # #[path] banned everywhere no other file can be compiled in; this keeps it that way if a rule slips.
+# Fixtures and fuzz corpora under a crate's tests/ or fuzz/ may be any type.
 while IFS= read -r -d '' file; do
   case "$file" in
-    *.rs | */Cargo.toml | *.md | *.snap) ;;
-    *) echo "file type not allowed under crates/ (only .rs, Cargo.toml, .md, .snap): $file"; status=1 ;;
+    *.rs | */Cargo.toml | *.md | *.snap | crates/*/tests/* | crates/*/fuzz/*) ;;
+    *) echo "file type not allowed under crates/ (only .rs, Cargo.toml, .md, .snap, or anything under tests/ or fuzz/): $file"; status=1 ;;
   esac
 done < <(git ls-files -z -- crates; git ls-files -z --others --exclude-standard -- crates)
+# No Cargo config anywhere in the repository: `[build] rustflags = ["--cap-lints", "allow"]` there
+# would switch off the command-line forbid for every crate. CI sets no RUSTFLAGS either.
+while IFS= read -r -d '' file; do
+  case "/$file" in
+    */.cargo/config | */.cargo/config.toml) echo "Cargo config file not allowed (it can change lint levels): $file"; status=1 ;;
+  esac
+done < <(git ls-files -z; git ls-files -z --others --exclude-standard)
+if grep -rnE '(CARGO_ENCODED_)?RUSTFLAGS|cap-lints' .github/workflows Makefile 2>/dev/null; then
+  echo "RUSTFLAGS or --cap-lints set in a workflow or the Makefile (can change lint levels)"; status=1
+fi
 while IFS= read -r hit; do
   [[ -z "$hit" ]] && continue
   file="${hit%%:*}"
@@ -92,6 +103,9 @@ while IFS=$'\t' read -r kind pkg dir path; do
       fi
       library=1
       for k in ${kind//,/ }; do
+        if [[ "$k" =~ ^(cdylib|staticlib|dylib)$ ]] && ! grep -q "^$dir_rel/" <<<"$allow"; then
+          echo "$rel: only the shim crate builds a $k (the WASM module); $pkg may not"; status=1
+        fi
         case "$k" in lib | rlib | cdylib | staticlib | dylib) ;; bin | test | bench | example) library=0 ;;
           *) echo "$rel: unknown target kind $k in $pkg"; status=1 ;; esac
       done
