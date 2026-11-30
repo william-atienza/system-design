@@ -19,39 +19,43 @@ These rules come from lesson B7 and the decimal failures MF-46 to MF-57. They ap
 1. Store money as integer minor units or a fixed-scale decimal. **Never binary floating point.**
 2. Amounts, rates and quantities are **different types** with their own precision. Never store a rate in an amount column or type.
 3. Every calculation names its **rounding mode and rounding point**, documented in the product's rounding policy.
-4. Allocate rounding remainders **deterministically**: largest remainder, or a named rounding account.
-5. On the wire and in files, money is an **integer minor-unit string plus a currency code**, beside each other: `{"minor": "12000", "currency": "EUR"}`. Never a JSON, TOML or YAML number.
-6. Use the ISO 4217 exponent per currency. Never assume two decimals (JPY has 0, KWD and BHD have 3).
-7. Format for display only at the edge. Never parse a display string back into money.
+4. Allocate rounding remainders **deterministically**: largest remainder, or a named rounding account. Ties between equal remainders go to the lowest index, so every implementation gives the same split.
+5. Round negative amounts **symmetrically**: round the absolute value, then apply the sign (or use a symmetric mode such as half-even), so a charge and its full refund net to zero (MF-54).
+6. On the wire and in files, money is an **integer minor-unit string plus a currency code**, beside each other: `{"minor": "12000", "currency": "EUR"}`. Never a JSON, TOML or YAML number.
+7. Use the ISO 4217 exponent per currency. Never assume two decimals (JPY has 0, KWD and BHD have 3).
+8. Format for display only at the edge. Never parse a display string back into money.
 
 Bad:
 
 ```ts
-const total = 19.99 + 5.01; // binary float; 25.000000000000004 is one bad compare away
+const minor = 19.99 * 100; // 1998.9999999999998, not 1999 (MF-46)
+const sum = 0.1 + 0.2; // 0.30000000000000004
 ```
 
 Good:
 
 ```ts
-const total = addMinor({ minor: '1999', currency: 'EUR' }, { minor: '501', currency: 'EUR' });
+const total = addMinor({ minor: '1999', currency: 'EUR' }, { minor: '501', currency: 'EUR' }); // { minor: '2500', currency: 'EUR' }
 ```
 
 ## Rust
 
 Applies to `crates/*` (engine, models, WASM export, schema, `sdc`).
 
-| Rule                                                                                 | Enforced by                                                                                          |
-| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `rustfmt`; `clippy` with warnings denied                                             | `make rust`, CI                                                                                      |
-| `#![forbid(unsafe_code)]` outside modules reviewed under the `unsafe` policy (P0-50) | workspace lint `unsafe_code = "forbid"`                                                              |
-| No floats in money paths                                                             | workspace lints `float_arithmetic`, `float_cmp`, `lossy_float_literal`, `cast_precision_loss` (deny) |
-| No `unwrap`, `expect` or `panic!` outside tests                                      | workspace lints `unwrap_used`, `expect_used`, `panic` (deny); `clippy.toml` allows them in tests     |
-| Checked arithmetic only                                                              | workspace lint `arithmetic_side_effects` (deny); use `checked_*` and return a typed error            |
-| No unchecked indexing                                                                | workspace lint `indexing_slicing` (deny); use `get`                                                  |
-| Ordered maps only, for determinism                                                   | review; a `clippy.toml` `disallowed-types` entry for `HashMap` and `HashSet` arrives with P0-11      |
-| `no_std` plus `alloc` in library builds                                              | `#![no_std]` in `sim-core`, `sim-models`, `sim-wasm`; WASM build in `make rust`                      |
-| Errors are typed enums                                                               | review; no `Box<dyn Error>` or string errors in library crates                                       |
-| Public items are documented                                                          | workspace lint `missing_docs` (warn, denied in CI)                                                   |
+| Rule                                                                                 | Enforced by                                                                                                                   |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `rustfmt`; `clippy` with warnings denied                                             | `make rust`, CI                                                                                                               |
+| `#![forbid(unsafe_code)]` outside modules reviewed under the `unsafe` policy (P0-50) | workspace lint `unsafe_code = "forbid"`; see the note below on `sim-wasm`                                                     |
+| No floats in money paths                                                             | workspace lints `float_arithmetic`, `float_cmp`, `lossy_float_literal`, `cast_precision_loss` (deny)                          |
+| No `unwrap`, `expect` or `panic!` outside tests                                      | workspace lints `unwrap_used`, `expect_used`, `panic` (deny); `clippy.toml` allows them in tests                              |
+| Checked arithmetic only                                                              | workspace lint `arithmetic_side_effects` (deny); use `checked_*` and return a typed error                                     |
+| No unchecked indexing                                                                | workspace lint `indexing_slicing` (deny); use `get`                                                                           |
+| Ordered maps only, for determinism                                                   | `clippy.toml` `disallowed-types` bans `std::collections::HashMap` and `HashSet` in every crate; use `BTreeMap` and `BTreeSet` |
+| `no_std` plus `alloc` in library builds                                              | `#![no_std]` in `sim-core`, `sim-models`, `sim-wasm`; WASM build in `make rust`                                               |
+| Errors are typed enums                                                               | review; no `Box<dyn Error>` or string errors in library crates                                                                |
+| Public items are documented                                                          | workspace lint `missing_docs` (warn, denied in CI)                                                                            |
+
+How the `unsafe` exception works: a workspace `forbid` cannot be relaxed by `#[allow]` inside a crate. P0-50 therefore gives `sim-wasm` its own `[lints]` table (a copy of the workspace lints with `unsafe_code = "deny"`) and allows `unsafe` only on the export-shim module, with `#[allow(unsafe_code)]`, a `// SAFETY:` comment on every block and an entry in `tools/ci/unsafe-allowlist.txt`. Every other crate keeps `forbid`.
 
 Bad:
 
@@ -73,17 +77,17 @@ let total = a.checked_add(b).ok_or(LedgerError::Overflow)?;
 
 Applies to `packages/*`.
 
-| Rule                                                                          | Enforced by                                                                           |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Prettier; ESLint with type-aware security rules                               | `make web`, CI                                                                        |
-| `strict` on, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` | `tsconfig.base.json`                                                                  |
-| No `any`                                                                      | `@typescript-eslint/no-explicit-any` (error)                                          |
-| No `eval`, `new Function` or string timers                                    | `no-eval`, `no-implied-eval`, `no-new-func`                                           |
-| No `innerHTML` or `outerHTML`                                                 | `no-restricted-properties`                                                            |
-| No inline styles; style through classes and CSS variables                     | `no-restricted-syntax` on `.style`; the CSP check (P0-51) rejects `style=` attributes |
-| Money is a minor-unit string, never a `number`                                | review; branded `Money` type arrives with P0-23                                       |
-| No timers or animation frames while the player is paused                      | review; the idle-CPU budget check (P0-41)                                             |
-| Tests with `node:test`, colocated as `*.test.ts`                              | `pnpm test`                                                                           |
+| Rule                                                                          | Enforced by                                                                                                                   |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Prettier; ESLint with type-aware security rules                               | `make web`, CI                                                                                                                |
+| `strict` on, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` | `tsconfig.base.json`                                                                                                          |
+| No `any`                                                                      | `@typescript-eslint/no-explicit-any` (error)                                                                                  |
+| No `eval`, `new Function` or string timers                                    | `no-eval`, `no-implied-eval`, `no-new-func`                                                                                   |
+| No `innerHTML` or `outerHTML`                                                 | `no-restricted-properties`                                                                                                    |
+| No inline styles; style through classes and CSS variables                     | `no-restricted-syntax` on `.style`; the CSP check (P0-51) rejects `style=` attributes                                         |
+| Money is a minor-unit string, never a `number`                                | review now; the branded `Money` string type and the lint on arithmetic over `amount`, `minor` and `balance` arrive with P0-50 |
+| No timers or animation frames while the player is paused                      | review; the idle-CPU budget check (P0-41)                                                                                     |
+| Tests with `node:test`, colocated as `*.test.ts`                              | `pnpm test`                                                                                                                   |
 
 Bad:
 
@@ -98,7 +102,13 @@ Good:
 const b = document.createElement('b');
 b.textContent = step.title;
 card.replaceChildren(b);
-el.classList.add('is-moving'); // position set by a CSS variable in a stylesheet
+// Position: SVG geometry attributes, not CSS properties.
+node.setAttribute('transform', `translate(${x} ${y})`);
+// Motion: the Web Animations API on transform and opacity only (ADR-001).
+node.animate([{ transform: 'translate(0px, 0px)' }, { transform: `translate(${dx}px, ${dy}px)` }], {
+  duration: 400,
+  fill: 'forwards',
+});
 ```
 
 ## Svelte 5 islands
