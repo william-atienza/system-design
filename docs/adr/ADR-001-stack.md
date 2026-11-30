@@ -1,0 +1,65 @@
+# ADR-001: Technology stack
+
+- **Status:** Accepted
+- **Date:** 2026-11-30
+- **Deciders:** Solution Architect (author), Product and Team Lead, Principal Software Engineer
+- **Task:** P0-04
+- **Review date:** 2027-05-31
+- **Supersedes / Superseded by:** none
+
+## Context
+
+The product animates system designs for banking and fintech teams. A scene has a handful of actors (about nine nodes at most), packets moving between them, faults that break the design, and an invariant bar such as "charged exactly once" or "debits equal credits". Learners scrub, step, inject faults and compare two designs side by side.
+
+Requirements that shape the stack:
+
+- **Correctness of money.** A lesson that teaches double-entry must never lose a minor unit to a float.
+- **Determinism.** The same lesson, seed and faults must give the same run everywhere: in CI, at build time and in the browser. Golden traces are reviewed like code.
+- **Low CPU and memory.** No idle work. A paused lesson costs nothing. It must run on old laptops and inside locked-down bank networks.
+- **Accessibility.** WCAG 2.2 AA, a text transcript, keyboard control and reduced motion.
+- **Static hosting.** GitHub Pages behind a custom domain, plus a local container (P0-81). No backend, no cross-origin isolation headers, no threads.
+- **Reuse.** The simulation feeds Phase 4 parity checks against real code labs.
+
+## Decision
+
+1. **Simulation core in Rust**, compiled to `wasm32-unknown-unknown`: a discrete-event engine with a simulated clock, a seeded PRNG, ordered maps only, and integer minor-unit money. Library crates are `no_std` plus `alloc`; tests use `std`. Toolchain pinned in `rust-toolchain.toml` (1.100.1 at the time of writing).
+2. **Crates:** `sim-core` (engine, money, PRNG, faults, invariants, trace recorder; no I/O), `sim-models` (one module per design, grouped by Cargo features per curriculum module), `sim-wasm` (thin export, one bundle per curriculum module), `lesson-schema` (shared types, JSON Schema emit), `sdc` (content compiler CLI). Later: `sim-blocks` (Phase 5) and `napkin`.
+3. **Player in framework-free TypeScript**, published as the custom element `<sd-player>`. It renders SVG in the DOM and animates with the Web Animations API, animating only `transform` and `opacity`. No timers or animation frames run while paused.
+4. **Shell in Astro**, generating static HTML. Lesson prose ships with zero JavaScript; the player hydrates only where present. **Svelte 5 islands only** for the stack wizard, fit matrices and map view. The player never depends on Svelte, so it embeds anywhere.
+5. **Build-time reuse:** the same Rust crates run natively in `sdc` to execute every scenario, bind narration to trace markers and produce golden traces. The site build runs the player's renderer in Node to prerender each lesson's first frame, so there is one renderer.
+6. **Hosting:** static output on GitHub Pages behind a custom domain, with a service worker for offline use, and the same output served from the local container image.
+7. **Contributor friction is contained** with a prebuilt WASM artefact (P0-44): front-end and content contributors need no Rust toolchain.
+
+## Options considered
+
+| Option | CPU and memory | Bundle | Accessibility | Contributor friction | Verdict |
+|---|---|---|---|---|---|
+| Rust WASM sim core, TypeScript SVG player, Astro shell | Low; idle is zero | About 150 KB WASM per lesson plus 60 KB JS | Strong; real DOM and SVG | Medium; Rust only for model authors | **Chosen** |
+| Pure Rust UI (Leptos or Dioxus) | Low to medium; many small boundary calls for DOM work | 300 to 600 KB WASM typical | Good in principle; more effort for SVG animation | High; small contributor pool, slower builds | Rejected |
+| Rust with wgpu or a canvas engine | Low per frame, but a constant render loop and GPU memory | 1 MB or more | Poor; canvas needs a parallel accessibility tree | High | Rejected: wrong tool for nine-node diagrams |
+| Plain TypeScript for everything | Similar in practice | Smallest | Strong | Lowest | Runner-up: loses native reuse and money-type rigour |
+| React with a flow-diagram and motion library | Medium; reconciliation plus library overhead | 200 KB JS or more | Good | Low | Rejected: heavy, and library aesthetics leak through |
+| Prerendered video or Lottie | Low | Large per lesson | Poor; not inspectable | Low | Rejected: no fault injection or compare mode |
+
+**An honest note on CPU.** For this workload, plain TypeScript would use about the same CPU: browser rendering dominates, not our code. Low resource use comes mainly from discipline: no idle loop, `transform` and `opacity` animation only, small scenes. Rust earns its place through determinism, type safety for money, native reuse in `sdc` and Phase 4 parity, and the owner's preference. Its cost is contributor friction, which point 7 contains.
+
+Smaller choices:
+
+- **Astro over a single-page app:** static prose, partial hydration, built-in i18n routing.
+- **Svelte 5 for islands only:** compiles small and reads easily; kept out of the player.
+- **No threads:** Pages cannot set cross-origin isolation headers, and the design needs none.
+
+## Consequences
+
+- Easier: exact money arithmetic, reproducible runs, golden-trace review, native execution in CI, Phase 4 parity checks, small idle cost.
+- Harder: two languages in the core path; a WASM boundary to keep narrow (ADR-002); Rust skills needed for model authors.
+- Follow-up: P0-10 (trace schema), P0-11 to P0-17 (engine), P0-16 (`sim-wasm`), P0-23 (player architecture), P0-30 (site shell), P0-44 (prebuilt WASM), P0-41 (size budgets).
+
+## Compatibility
+
+New project; nothing to migrate. Replacing any of the five layers needs a superseding ADR.
+
+## Open points
+
+- Exact bundle budgets per module: P0-41.
+- Player internals (scheduler, scene graph, WAAPI driver): P0-23.
