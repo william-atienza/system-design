@@ -25,4 +25,3 @@ Each ADR records one decision that engineers build against. ADRs are short and d
 | [ADR-003](ADR-003-content-formats.md)             | Content formats               | Accepted | P0-04 |
 | [ADR-004](ADR-004-deterministic-graph.md)         | Deterministic knowledge graph | Accepted | P0-04 |
 | [ADR-005](ADR-005-security-architecture.md)       | Security architecture         | Accepted | P0-46 |
-| ADR-005                                           | Security architecture         | Reserved | P0-46 |
