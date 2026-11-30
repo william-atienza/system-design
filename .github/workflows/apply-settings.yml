@@ -1,0 +1,115 @@
+# Apply the repository settings in .github/settings/ (P0-48, docs/security/repo-settings.md).
+# Settings are code: they change only through a pull request with two keys, and this workflow
+# applies them from `main`.
+#
+# Guard: the `apply` job runs in the protected `admin` environment, whose deployment-branch rule
+# allows `main` only. A run from any other ref (a task branch, refs/pull/*, a workflow_dispatch on a
+# branch, or a copy of this file edited in a pull request) is refused by GitHub before the job
+# starts, so it never sees the App key. Pull-request runs never get here: the triggers are push to
+# `main` and manual dispatch, and the `check` job is the only one that runs on pull requests.
+#
+# Dry run: the weekly schedule, and a manual dispatch unless dry_run is unticked, run
+# `apply-settings.sh --dry-run`, which changes nothing and fails if any live setting differs from
+# the files (drift). Run one before the first apply to preview the change.
+#
+# Token: a GitHub App installation token minted here with openssl from the App's private key (no
+# third-party action handles the key). It is scoped to this repository with administration:write,
+# lives at most an hour, is masked, never printed, and revoked in the last step.
+name: apply-settings
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/settings/**
+      - .github/workflows/apply-settings.yml
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Report what would change, and change nothing
+        type: boolean
+        default: true
+  schedule:
+    - cron: '17 6 * * 1' # weekly drift check: a dry run that fails if a live setting differs
+  pull_request:
+    paths:
+      - .github/settings/**
+      - .github/workflows/apply-settings.yml
+      - tools/ci/check-settings.sh
+      - tools/ci/apply-settings.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apply-settings
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: settings files are valid
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: tools/ci/check-settings.sh
+      - run: tools/ci/apply-settings.test.sh
+
+  apply:
+    name: apply settings
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: admin # deployment branches: main only (repo-settings.md, owner checklist)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Mint a short-lived installation token for this repository
+        id: token
+        env:
+          APP_ID: ${{ vars.SETTINGS_APP_ID }}
+          APP_KEY: ${{ secrets.SETTINGS_APP_PRIVATE_KEY }}
+          API: ${{ github.api_url }}
+          REPO: ${{ github.repository }}
+        run: |
+          [[ "$APP_ID" =~ ^[0-9]+$ ]] || { echo "::error::variable SETTINGS_APP_ID is not set in the admin environment"; exit 1; }
+          [[ -n "$APP_KEY" ]] || { echo "::error::secret SETTINGS_APP_PRIVATE_KEY is not set in the admin environment"; exit 1; }
+          b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+          now="$(date +%s)"
+          header="$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)"
+          payload="$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' "$((now - 60))" "$((now + 540))" "$APP_ID" | b64url)"
+          signature="$(printf '%s.%s' "$header" "$payload" \
+            | openssl dgst -sha256 -binary -sign <(printf '%s\n' "$APP_KEY") | b64url)"
+          jwt="$header.$payload.$signature"
+          echo "::add-mask::$jwt"
+          installation="$(curl -fsS -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
+            "$API/repos/$REPO/installation" | jq -r .id)"
+          [[ "$installation" =~ ^[0-9]+$ ]] || { echo "::error::the App is not installed on $REPO"; exit 1; }
+          token="$(jq -n --arg repo "${REPO#*/}" '{repositories: [$repo], permissions: {administration: "write"}}' \
+            | curl -fsS -X POST -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
+                --data @- "$API/app/installations/$installation/access_tokens" | jq -r .token)"
+          [[ -n "$token" && "$token" != null ]] || { echo "::error::could not mint an installation token"; exit 1; }
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+      - name: Apply and verify (or dry run)
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          REPO: ${{ github.repository }}
+          # push applies; schedule is always a dry run; dispatch is a dry run unless unticked.
+          DRY: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: |
+          flag=(); [[ "$DRY" == true ]] && flag=(--dry-run)
+          tools/ci/apply-settings.sh "${flag[@]}" "$REPO" >> "$GITHUB_STEP_SUMMARY"
+      - name: Revoke the token
+        if: always() && steps.token.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: gh api -X DELETE installation/token >/dev/null || echo "::warning::token revoke failed; it expires within an hour"

@@ -1,17 +1,22 @@
 # DCO sign-off check (P0-02, CONTRIBUTING.md). Every commit in the pull request, merge commits
-# included, needs a Signed-off-by trailer for its author. Read-only token, no secrets.
-# The check script runs from the base branch's copy, so a pull request cannot weaken the script
-# it is checked by. The workflow file itself still comes from the pull request; running it from
-# main (the safe pull_request_target pattern, ASP-82) and making `dco` required are P0-48.
+# included, needs a Signed-off-by trailer for its author.
+#
+# Safe pull_request_target pattern (ASP-82, P0-48). This workflow file, the check script and its
+# filter all come from the default branch (`main`), never from the pull request, so a pull request
+# cannot weaken the check it is held to. Nothing from the pull request is checked out or fetched:
+# the job reads each commit's message and author email from the REST API as data and checks them
+# with `check-dco.sh --api`. The result is posted as the commit status `dco` on the pull request's
+# head SHA, which is what the `main` ruleset requires. No secrets are used. `edited` is a trigger
+# so that retargeting a pull request to another base re-runs the check on the new commit list.
 name: dco
 
 on:
-  pull_request:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
   merge_group:
 
 permissions:
   contents: read
-  pull-requests: read
 
 concurrency:
   group: dco-${{ github.event.pull_request.number || github.ref }}
@@ -24,46 +29,52 @@ defaults:
 jobs:
   dco:
     name: dco
+    # The pull request run already checked every commit, and queue commits are GitHub's own, so the
+    # merge-queue run is skipped (a skipped required check counts as passing).
+    if: github.event_name == 'pull_request_target'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # the commits API, for the verified-bot exemption list
+      statuses: write # posts the `dco` commit status on the pull request's head SHA
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the default branch (never the pull request)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
-      - name: Take the check script from the base branch
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-        run: |
-          if git cat-file -e "$BASE:tools/ci/check-dco.sh" 2>/dev/null; then
-            git show "$BASE:tools/ci/check-dco.sh" > "$RUNNER_TEMP/check-dco.sh"
-          elif ! git cat-file -e "$BASE:.github/workflows/dco.yml" 2>/dev/null; then
-            # Bootstrap only: the pull request that introduces the check (P0-02).
-            echo "::warning::the base branch has no DCO check yet; using this pull request's copy"
-            cp tools/ci/check-dco.sh "$RUNNER_TEMP/check-dco.sh"
-          else
-            echo "::error::the base branch has dco.yml but no check-dco.sh"; exit 1
-          fi
-      - name: List verified GitHub bot commits (exempt)
-        if: github.event_name == 'pull_request'
+      - name: Read the pull request's commits from the API (data only)
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-        # The filter also comes from the base branch (tools/ci/dco-exempt.jq explains the rules).
-        # The API lists at most 250 commits per pull request; later commits get no exemption.
+          HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          git show "$BASE:tools/ci/dco-exempt.jq" > "$RUNNER_TEMP/dco-exempt.jq" 2>/dev/null \
-            || cp tools/ci/dco-exempt.jq "$RUNNER_TEMP/dco-exempt.jq"
-          gh api "repos/$REPO/pulls/$PR/commits?per_page=100" --paginate \
-            | jq -s 'add' | jq -r --arg pr_author "$PR_AUTHOR" -f "$RUNNER_TEMP/dco-exempt.jq" \
+          [[ "$PR" =~ ^[0-9]+$ && "$HEAD" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad event fields"; exit 1; }
+          gh api "repos/$REPO/pulls/$PR/commits?per_page=100" --paginate | jq -s 'add // []' > "$RUNNER_TEMP/commits.json"
+          jq -e --arg h "$HEAD" 'any(.[]; .sha == $h)' "$RUNNER_TEMP/commits.json" >/dev/null \
+            || { echo "::error::head $HEAD is not in the pull request's commits (pushed again?); the newer run checks it"; exit 1; }
+      - name: List verified GitHub bot commits (exempt)
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        # The filter's rules are in tools/ci/dco-exempt.jq.
+        run: |
+          jq -r --arg pr_author "$PR_AUTHOR" -f tools/ci/dco-exempt.jq "$RUNNER_TEMP/commits.json" \
             > "$RUNNER_TEMP/dco-exempt.txt"
       - name: Every commit is signed off by its author
+        id: check
+        run: bash tools/ci/check-dco.sh --api "$RUNNER_TEMP/commits.json" "$RUNNER_TEMP/dco-exempt.txt"
+      - name: Post the dco status on the head SHA
+        if: always()
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-          HEAD: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          OUTCOME: ${{ steps.check.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          touch "$RUNNER_TEMP/dco-exempt.txt"
-          bash "$RUNNER_TEMP/check-dco.sh" "$BASE" "$HEAD" "$RUNNER_TEMP/dco-exempt.txt"
+          if [[ "$OUTCOME" == success ]]; then state=success; text="every commit is signed off"
+          else state=failure; text="a commit lacks its author's Signed-off-by (see the run)"; fi
+          gh api -X POST "repos/$REPO/statuses/$HEAD" -f state="$state" -f context=dco \
+            -f description="$text" -f target_url="$RUN_URL" >/dev/null
