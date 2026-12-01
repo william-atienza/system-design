@@ -1,6 +1,6 @@
 # Phase 1: general system design (part 1 of 3)
 
-Covers sub-phases 1a and 1b: 45 tasks (P1-01 to P1-35, P1-53, P1-56 to P1-61, P1-69, P1-118, P1-119). Source of truth: `full-plan.md`. Task IDs, owners, models, effort, dependencies and milestones are copied from the plan and must not change.
+Covers sub-phases 1a and 1b: 46 tasks (P1-01 to P1-35, P1-53, P1-56 to P1-61, P1-69, P1-118, P1-119, P1-139). Source of truth: `full-plan.md`. Task IDs, owners, models, effort, dependencies and milestones are copied from the plan and must not change.
 
 **Status lifecycle.** Every task moves Pending -> In progress -> Under testing -> Done, as defined in "Agent implementation guide: Task status workflow". Pending means the issue exists and work has not started. In progress means branch `task/<ID>-<slug>` and a linked draft pull request exist. Under testing means the pull request is ready, CI runs and gate holders are requested. Done means merged through the queue, post-merge checks green, documentation updated and the issue closed. "Blocked" is a `needs:*` label, not a status. Agents update the **Status** line in this file and the GitHub `status:*` label together; a task carries exactly one `status:*` label.
 
@@ -1442,6 +1442,41 @@ Goal: Release 1 passes every gate and is judged against the M2 exit gate. Accoun
   - [ ] Threat model is current.
   - [ ] Product-security gate passed on P1-23 and P1-28; sign-off recorded.
 - **Escalate if:** a vulnerability is found; stop, label `needs:security` and inform the Maintainer agent privately. A design-level gap in the embed contract goes to `needs:arch`.
+
+#### P1-139 · Home page polish: animated hero, lessons grid and one clear call to action
+
+- **Status:** Pending
+- **Milestone:** M2  ·  **Owner:** Senior Front-End Developer, with design sign-off by the Motion and Visual Designer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 7.3
+- **Depends on:** P0-30, P1-18, P1-34
+- **Goal:** The home page is the most visually compelling system-design teaching home page for Banking and Fintech architecture teams. A visitor sees one real payment flow, one clear next step and the lessons that exist.
+- **Context:** "Summary", "First release slice and its order", "Design language" (Ledger Sheet), "Performance budgets", "Accessibility". Home page copy from P1-34; lessons from P1-18; site shell from P0-30. Owner direction of 2026-12-01: the home page is the window of the project, so it must attract an audience by itself.
+- **Scope:** In: a larger animated hero that plays a real mini-flow from the engine (one payment of 120.00 EUR through a retry), a real lessons grid built from lesson metadata once lessons exist, less text density, one clear primary call to action, a calm secondary path. Out: new lesson content, new copy claims (P1-34 owns copy), marketing claims, new dependencies, a repository screenshot (separate follow-up once this lands).
+- **Deliverables:**
+  - Redesigned home page in `packages/site`, using the existing player for the hero mini-flow.
+  - Lessons grid generated from lesson metadata: title, one-line summary, status badge, no hand-kept list.
+  - Reduced-motion variant of the hero that shows the same flow as a static, labelled sequence.
+  - Design review notes with before and after captures, attached to the pull request.
+- **Implementation notes:**
+  - One primary call to action, labelled in plain words, with one visual weight above everything else. Other links are quiet.
+  - The hero plays a real mini-flow from a golden trace, not a decorative loop. Amounts are never cut on screen.
+  - Cut text density: keep headings and one-line summaries; move explanation to the guide page from P1-34.
+  - The lessons grid shows only lessons that exist; a planned lesson shows the honest "unreviewed" or "planned" badge from the content status rules.
+  - Respect the Ledger Sheet tokens and the motion rules in `docs/design-language.md`. Animation uses transform and opacity only.
+  - No script from a third party, no analytics, no web fonts beyond the approved set. Progress stays in the browser.
+  - Sentences under 25 words. No superlatives in page copy, no vendor comparisons.
+- **Acceptance checks:**
+  - `pnpm --filter site build && pnpm csp:check` pass.
+  - The Lighthouse CI budgets hold on the home page: LCP and CLS within the budgets set by P0-30 and P1-32, with the hero animation running.
+  - `pnpm e2e` passes for the home page with no axe violation, in both normal and reduced-motion modes.
+  - Reduced-motion parity: every fact the animation shows is also available without motion; verified by test.
+  - `vale . && lychee --offline .` pass.
+  - Manual: design gate sign-off recorded by the Motion and Visual Designer.
+- **Definition of done:**
+  - [ ] Home page, lessons grid and reduced-motion variant are merged.
+  - [ ] Every lesson in the grid exists in the build.
+  - [ ] Design gate passed by the Motion and Visual Designer; accessibility gate passed.
+  - [ ] Merged through the queue.
+- **Escalate if:** the hero needs engine output that no golden trace provides: `needs:arch`. A budget cannot be met with the hero animation: `needs:lead`. A change to page claims or audience goes to `needs:lead`.
 
 #### P1-35 · Release 1 go or no-go review
 

@@ -2204,6 +2204,25 @@
   "Estimate": "3.8 agent-hours (elapsed about the same)"
  },
  {
+  "ID": "P1-139",
+  "Task": "Home page polish: animated hero that plays a real mini-flow, a real lessons grid, less text density and one clear call to action.",
+  "Owner persona": "Senior Front-End Developer",
+  "Model": "Sonnet 5.5",
+  "Effort": "high",
+  "Depends on": "P0-30, P1-18, P1-34",
+  "Milestone": "M2",
+  "Status": "Pending",
+  "phase": "Phase 1: general system design",
+  "subphase": "Sub-phase 1b Failure catalogue and Release 1 hardening",
+  "epic": "E1.4 Release 1 hardening.** Accountable: Product and Team Lead. Label: `epic:E1.4`.",
+  "Title": "Home page polish: animated hero, lessons grid and one clear call to action",
+  "Estimate (agent-hours)": 7.5,
+  "Elapsed (hours)": 7.5,
+  "Planned start (day, 8 agents)": 6.4,
+  "Planned finish (day, 8 agents)": 7.3,
+  "Estimate": "7.5 agent-hours (elapsed about the same)"
+ },
+ {
   "ID": "P1-53",
   "Task": "Security review of the embeddable player and URL scenario state.",
   "Owner persona": "Application Security Engineer",
