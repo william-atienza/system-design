@@ -862,7 +862,7 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
 
 #### P0-18 · `lesson-schema` crate
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 2.2
 - **Depends on:** P0-10
 - **Goal:** Typed definitions for lessons, scenes, scenarios, steps and invariants, with emitted JSON Schema, so content is validated before anything runs.
