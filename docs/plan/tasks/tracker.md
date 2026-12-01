@@ -51,7 +51,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-21 | Prerendered first frame | M0 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 4.3 | Pending |
 | P0-22 | Lesson authoring guide | M0 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 4.1 | Pending |
 | P0-58 | Catalogue entry type and binding checks | M2 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 2.7 | Pending |
-| P0-70 | `guide` content type | M3a | Solution Architect | Opus 5.5 | high | 8.6 h | 2.8 | Pending |
+| P0-70 | `guide` content type | M3a | Solution Architect | Opus 5.5 | high | 8.6 h | 2.8 | Under testing |
 | P0-71 | Extension note types | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 3.2 | Pending |
 
 ### Sub-phase 0d Player and shell

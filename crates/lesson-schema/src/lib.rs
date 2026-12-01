@@ -1,6 +1,9 @@
 //! `lesson-schema`: the typed shape of `lesson.toml` (P0-18, ADR-003) and of knowledge notes
 //! (P0-34, ADR-004).
 //!
+//! Guides (P0-70): [`parse_guide`] reads one `guide.toml` into a [`Guide`], a content type
+//! with four parts and no simulation; [`schema::guide_json_schema`] emits its schema.
+//!
 //! Notes: [`parse_note`] reads one note's frontmatter into a [`Note`]; [`Relation`] is the
 //! closed relation vocabulary and [`Fit`] the fit-note shape; [`schema::note_json_schema`]
 //! emits the same vocabulary as JSON Schema. `docs/knowledge-model.md` is the reference.
@@ -64,6 +67,7 @@ macro_rules! words {
 
 mod fit;
 pub mod frontmatter;
+mod guide;
 mod ident;
 mod invariant;
 mod lesson;
@@ -78,6 +82,11 @@ mod status;
 mod step;
 
 pub use fit::{FIT_SEPARATOR, FIT_SOURCE, FIT_TARGETS, Fit, FitLevel, OpsCost};
+pub use guide::{
+    Figure, GUIDE_SCHEMA_VERSION, Guide, GuideChecklist, GuideError, GuideId, GuidePart,
+    GuideParts, GuideRule, GuideSchemaVersion, GuideSet, GuideStakes, GuideTemplate,
+    GuideViolation, MAX_FIGURES, SIMULATION_FIELDS, WorkedExample, parse_guide,
+};
 pub use ident::{Date, LessonId, List, Slug, Text};
 pub use invariant::Invariant;
 pub use lesson::{

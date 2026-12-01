@@ -1055,7 +1055,7 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
 
 #### P0-70 · `guide` content type
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 2.8
 - **Depends on:** P0-18
 - **Goal:** `lesson-schema` and `sdc` support a `guide` content type with four parts and no simulation, ready for guide sets NM and TK.

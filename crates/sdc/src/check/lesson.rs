@@ -229,7 +229,7 @@ fn check_steps_prose(
 }
 
 /// The code for a shape error, from the reader's message.
-fn shape_code(msg: &str) -> Code {
+pub(super) fn shape_code(msg: &str) -> Code {
     const MONEY: [&str; 5] = [
         "minor units",
         "struct Money",
@@ -283,7 +283,7 @@ fn rule_diag(file: &str, src: &str, table: &Spanned<DeTable<'_>>, v: &Violation)
 /// The rule-style path (`scene.actors[9].x`) of the deepest key or value whose span holds
 /// byte `offset`, or `None` when no key or value holds it. Table headers such as `[scene]` do
 /// not span their keys, so tables and arrays are searched even when their own span misses.
-fn path_at(table: &Spanned<DeTable<'_>>, offset: usize) -> Option<String> {
+pub(super) fn path_at(table: &Spanned<DeTable<'_>>, offset: usize) -> Option<String> {
     fn in_value(v: &Spanned<DeValue<'_>>, offset: usize, depth: usize) -> Option<String> {
         // The TOML reader already bounds nesting; this keeps the walk bounded on its own.
         if depth > 64 {
@@ -333,7 +333,7 @@ fn segments(path: &str) -> Vec<Seg<'_>> {
 /// The span of the deepest value along a rule path such as `scenarios[1].faults[0].target`.
 /// When the path ends at something absent (a missing part), the span of the nearest present
 /// parent is returned; `None` when not even the first key exists.
-fn locate(table: &Spanned<DeTable<'_>>, path: &str) -> Option<Range<usize>> {
+pub(super) fn locate(table: &Spanned<DeTable<'_>>, path: &str) -> Option<Range<usize>> {
     let segs = segments(path);
     let mut iter = segs.iter();
     let Some(Seg::Key(first)) = iter.next() else {

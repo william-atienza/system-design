@@ -86,6 +86,28 @@ pub enum Code {
     ReviewFields,
     /// Two notes share an id.
     DuplicateNoteId,
+    /// A guide folder is not named `<guide-id>-<slug>` from its `guide.toml`.
+    GuideFolder,
+    /// A required guide file is missing.
+    GuideMissingFile,
+    /// Two guide folders declare the same guide id.
+    DuplicateGuide,
+    /// A guide carries a simulation field: a scene, scenario, step, invariant, fault or marker.
+    GuideSimulation,
+    /// Any other `guide.toml` shape error: unknown field, wrong type, bad id, a limit.
+    GuideShape,
+    /// One of the four parts is missing, in `guide.toml` or in a prose file.
+    GuideMissingPart,
+    /// A prose section that is not a part, is repeated, or is out of order.
+    GuideSection,
+    /// A guide rule across fields.
+    GuideRule,
+    /// Markdown in a guide that the compiled prose has no node for.
+    GuideMarkdown,
+    /// A part with no text, or a checklist with no list.
+    GuideEmptyPart,
+    /// The guide's files together exceed the raw guide data limit.
+    GuideDataSize,
 }
 
 impl Code {
@@ -133,6 +155,17 @@ impl Code {
             Self::RelationTarget => "SDC049",
             Self::ReviewFields => "SDC050",
             Self::DuplicateNoteId => "SDC051",
+            Self::GuideFolder => "SDC060",
+            Self::GuideMissingFile => "SDC061",
+            Self::DuplicateGuide => "SDC062",
+            Self::GuideSimulation => "SDC063",
+            Self::GuideShape => "SDC064",
+            Self::GuideMissingPart => "SDC065",
+            Self::GuideSection => "SDC066",
+            Self::GuideRule => "SDC067",
+            Self::GuideMarkdown => "SDC068",
+            Self::GuideEmptyPart => "SDC069",
+            Self::GuideDataSize => "SDC070",
         }
     }
 
@@ -202,6 +235,13 @@ impl Code {
             Self::FrontmatterMoney => {
                 "write money as { minor: \"12000\", currency: \"EUR\" }: minor units in a string"
             }
+            other => other.note_or_guide_hint(),
+        }
+    }
+
+    /// The hints for the note codes (SDC042 to SDC051) and the guide codes (SDC060 to SDC070).
+    fn note_or_guide_hint(self) -> &'static str {
+        match self {
             Self::UnknownNoteType => "set type to one of the note types in docs/knowledge-model.md",
             Self::FrontmatterSyntax => {
                 "use only `key: value`, quoted strings and one-level lists; docs/knowledge-model.md shows the forms"
@@ -228,6 +268,34 @@ impl Code {
             Self::DuplicateNoteId => {
                 "rename one of the two notes: an id is unique across the whole vault"
             }
+            Self::GuideFolder => {
+                "rename the folder to <id>-<slug> using the id and slug in guide.toml"
+            }
+            Self::GuideMissingFile => "add the file: every guide has guide.toml and guide.en.md",
+            Self::DuplicateGuide => "give each guide its own id",
+            Self::GuideSimulation => {
+                "remove the field: a guide has four parts of prose and no simulation; use a lesson for an animation"
+            }
+            Self::GuideShape => {
+                "match the type shown; guides/README.md lists every field of guide.toml"
+            }
+            Self::GuideMissingPart => {
+                "add the [parts.<name>] table and the \"## <name>\" section for all four parts"
+            }
+            Self::GuideSection => {
+                "keep exactly four sections, in order: stakes, worked-example, template, checklist"
+            }
+            Self::GuideRule => "see the message; guides/README.md lists the rules",
+            Self::GuideMarkdown => {
+                "use headings (### and deeper), paragraphs, emphasis, lists, code, links and tables only"
+            }
+            Self::GuideEmptyPart => {
+                "write the part's text; the checklist is a list with one item per check"
+            }
+            Self::GuideDataSize => {
+                "shorten the guide: guide.toml and its prose files are capped at 64 KiB together"
+            }
+            _ => "see docs/sdc-errors.md",
         }
     }
 }

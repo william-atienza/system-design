@@ -94,6 +94,7 @@ version = "0.0.0"
 dependencies = [
  "lesson-schema",
  "pulldown-cmark",
+ "serde_json",
  "toml",
 ]
 

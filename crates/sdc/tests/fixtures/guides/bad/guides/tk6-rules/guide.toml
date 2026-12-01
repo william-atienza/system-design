@@ -1,0 +1,15 @@
+schema_version = "1.1"
+id = "tk6"
+slug = "rules"
+title = "Fixture guide"
+set = "nm"
+status = "verified"
+duration_minutes = 10
+prerequisites = ["b1", "tk6"]
+[parts.stakes]
+
+[parts.worked-example]
+
+[parts.template]
+
+[parts.checklist]

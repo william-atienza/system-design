@@ -26,3 +26,6 @@ export const lessonSchema = () => JSON.parse(emit());
 
 /** The knowledge-note JSON Schema (P0-34), freshly emitted from the Rust vocabulary. */
 export const noteSchema = () => JSON.parse(emit(['--note']));
+
+/** The guide JSON Schema (P0-70): guide.toml at the root, the compiled guide under $defs. */
+export const guideSchema = () => JSON.parse(emit(['--guide']));

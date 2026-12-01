@@ -596,7 +596,7 @@
   "Effort": "high",
   "Depends on": "P0-18",
   "Milestone": "M3a",
-  "Status": "Pending",
+  "Status": "Under testing",
   "phase": "Phase 0: foundation",
   "subphase": "Sub-phase 0c Engine and contracts",
   "epic": "E0.4 Lesson schema and content compiler.** Accountable: Solution Architect. Label: `epic:E0.4`.",

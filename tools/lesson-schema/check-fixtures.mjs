@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Schema parity check for the lesson schema (P0-18) and the note schema (P0-34).
+// Schema parity check for the lesson schema (P0-18), the guide schema (P0-70) and the note
+// schema (P0-34).
 // `pnpm lesson:check` runs it.
 //
 // The emitted JSON Schema must judge every fixture in crates/lesson-schema/tests/ the way the
@@ -12,49 +13,98 @@
 // the same bytes. A TOML float reaches JSON as a number like 120.0, which JSON.parse would
 // turn into the integer 120; every float is replaced with a marker object first, so it fails
 // the schema as Rust fails it (no lesson field accepts a float).
-import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { emit, lessonSchema, noteSchema, root } from './emit.mjs';
+import { emit, guideSchema, lessonSchema, noteSchema, root } from './emit.mjs';
 
 const dir = join(root, 'crates/lesson-schema/tests');
 const expect = { valid: true, invalid: false, rules: true };
-const files = Object.keys(expect).flatMap((sub) =>
-  readdirSync(join(dir, sub))
-    .filter((f) => f.endsWith('.toml'))
-    .sort()
-    .map((f) => join(dir, sub, f)),
-);
-
-const docs = JSON.parse(emit(['--toml-to-json', ...files]), (_key, value, ctx) =>
-  typeof value === 'number' && !/^-?(0|[1-9][0-9]*)$/.test(ctx.source)
-    ? { $float: ctx.source }
-    : value,
-);
-
 const ajv = new Ajv2020({ strict: true, allErrors: true, allowUnionTypes: true });
-const validate = ajv.compile(lessonSchema());
-
+const files = [];
 let failures = 0;
-for (const file of files) {
-  const rel = relative(dir, file);
-  const want = expect[rel.split('/')[0]];
-  const ok = validate(docs[file]);
-  const errors = validate.errors ?? [];
-  let problem = '';
-  if (ok !== want) {
-    problem = want ? `rejected: ${ajv.errorsText(errors)}` : 'accepted, but Rust rejects it';
-  } else if (!want) {
-    const m = /^# schema-path: ?(.*)$/m.exec(readFileSync(file, 'utf8'));
-    if (!m) problem = 'missing # schema-path: header';
-    else if (!errors.some((e) => e.instancePath === m[1] || e.instancePath.startsWith(`${m[1]}/`)))
-      problem = `no error at ${m[1] || '(root)'}: ${ajv.errorsText(errors)}`;
+
+/** Runs the valid/, invalid/ and rules/ TOML fixtures under `base` through `validate`. */
+function checkToml(base, validate) {
+  const tomls = Object.keys(expect).flatMap((sub) =>
+    readdirSync(join(base, sub))
+      .filter((f) => f.endsWith('.toml'))
+      .sort()
+      .map((f) => join(base, sub, f)),
+  );
+  const docs = JSON.parse(emit(['--toml-to-json', ...tomls]), (_key, value, ctx) =>
+    typeof value === 'number' && !/^-?(0|[1-9][0-9]*)$/.test(ctx.source)
+      ? { $float: ctx.source }
+      : value,
+  );
+  for (const file of tomls) {
+    const rel = relative(dir, file);
+    const want = expect[relative(base, file).split('/')[0]];
+    const ok = validate(docs[file]);
+    const errors = validate.errors ?? [];
+    let problem = '';
+    if (ok !== want) {
+      problem = want ? `rejected: ${ajv.errorsText(errors)}` : 'accepted, but Rust rejects it';
+    } else if (!want) {
+      const m = /^# schema-path: ?(.*)$/m.exec(readFileSync(file, 'utf8'));
+      if (!m) problem = 'missing # schema-path: header';
+      else if (
+        !errors.some((e) => e.instancePath === m[1] || e.instancePath.startsWith(`${m[1]}/`))
+      )
+        problem = `no error at ${m[1] || '(root)'}: ${ajv.errorsText(errors)}`;
+    }
+    if (problem) {
+      failures += 1;
+      console.log(`FAIL ${rel}: ${problem}`);
+    } else console.log(`ok   ${rel}`);
   }
-  if (problem) {
-    failures += 1;
-    console.log(`FAIL ${rel}: ${problem}`);
-  } else console.log(`ok   ${rel}`);
+  files.push(...tomls);
 }
+
+checkToml(dir, ajv.compile(lessonSchema()));
+
+// Guides (P0-70): crates/lesson-schema/tests/guides/, with the same three folders and headers.
+const guides = guideSchema();
+const validateGuide = ajv.compile(guides);
+checkToml(join(dir, 'guides'), validateGuide);
+
+// The compiled guide: `sdc build` on the fixture tree must emit guide.json files that the
+// schema's guideJson definition accepts, and emit the same bytes twice.
+const validateGuideJson = ajv.compile({ $ref: `${guides.$id}#/$defs/guideJson` });
+const builds = [1, 2].map((n) => {
+  const out = mkdtempSync(join(tmpdir(), `sdc-guides-${n}-`));
+  execFileSync(
+    'cargo',
+    [
+      ...['run', '--quiet', '--locked', '-p', 'sdc', '--', 'build'],
+      ...['--root', join(root, 'crates/sdc/tests/fixtures/guides/ok'), '--out', out],
+    ],
+    { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] },
+  );
+  return out;
+});
+const emitted = readdirSync(join(builds[0], 'guides')).sort();
+if (emitted.length === 0) {
+  failures += 1;
+  console.log('FAIL sdc build emitted no guide.json for the fixture tree');
+}
+for (const id of emitted) {
+  const [first, second] = builds.map((b) =>
+    readFileSync(join(b, 'guides', id, 'guide.json'), 'utf8'),
+  );
+  const rel = `sdc build: guides/${id}/guide.json`;
+  if (first !== second) {
+    failures += 1;
+    console.log(`FAIL ${rel}: two builds gave different bytes`);
+  } else if (!validateGuideJson(JSON.parse(first))) {
+    failures += 1;
+    console.log(`FAIL ${rel}: ${ajv.errorsText(validateGuideJson.errors ?? [])}`);
+  } else console.log(`ok   ${rel}`);
+  files.push(rel);
+}
+for (const b of builds) rmSync(b, { recursive: true, force: true });
 
 // Knowledge notes (P0-34): crates/lesson-schema/tests/fixtures/notes/ and the seed vault kb/.
 // The frontmatter is read by the Rust reader (emit-schema --note-to-json), so both sides see
