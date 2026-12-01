@@ -65,7 +65,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-27 | Timeline track | M0 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 3.2 | Pending |
 | P0-28 | Accessibility layer | M0 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 3.4 | Pending |
 | P0-29 | WASM loader with fallback to default traces | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 4.1 | Pending |
-| P0-30 | Astro site shell | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 1.9 | Pending |
+| P0-30 | Astro site shell | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 1.9 | Under testing |
 | P0-31 | Local progress with file export and validated import | M0 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 2.1 | Pending |
 | P0-32 | Pagefind search and command palette | M0 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 4.2 | Pending |
 | P0-33 | Service worker: precache, offline indicator, update flow | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 2.1 | Pending |

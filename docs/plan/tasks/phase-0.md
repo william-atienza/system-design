@@ -1398,7 +1398,7 @@ Goal: a static Astro site with themes, routes, local progress, search and offlin
 
 #### P0-30 · Astro site shell
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 1.9
 - **Depends on:** P0-06
 - **Goal:** Create the Astro app with a base layout, theme switch, lesson route, catalogue route and i18n routing with English as the only locale.

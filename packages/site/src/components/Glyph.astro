@@ -1,0 +1,24 @@
+---
+// State cue glyphs (design language, "Palette roles"): 16 px, 1.5 px stroke, currentColor, no
+// fill. Decorative: the word beside a glyph carries its meaning, so each is aria-hidden.
+// P0-07 ships the sprite; these few hand-drawn marks serve the shell until it lands.
+export type GlyphName = 'chevron' | 'tick' | 'cross' | 'back' | 'hourglass' | 'arrow' | 'note';
+interface Props {
+  name: GlyphName;
+}
+const { name } = Astro.props;
+---
+
+<svg class="glyph" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+  {name === 'chevron' && <path d="M6 3.5 10.5 8 6 12.5" />}
+  {name === 'tick' && <path d="M3 8.5 6.5 12 13 4.5" />}
+  {name === 'cross' && <path d="M4 4l8 8M12 4l-8 8" />}
+  {name === 'back' && <path d="M6.5 3 2.5 7l4 4M2.5 6h7.5a3.5 3.5 0 0 1 0 7H8M2.5 8h7.5" />}
+  {
+    name === 'hourglass' && (
+      <path d="M4 2.5h8M4 13.5h8M5 2.5c0 3 6 3.5 6 5.5s-6 2.5-6 5.5M11 2.5c0 3-6 3.5-6 5.5s6 2.5 6 5.5" />
+    )
+  }
+  {name === 'arrow' && <path d="M3 8h10M9 4l4 4-4 4" />}
+  {name === 'note' && <path d="M8 7v5M8 4.25v.5M2.5 8a5.5 5.5 0 1 0 11 0 5.5 5.5 0 1 0-11 0" />}
+</svg>

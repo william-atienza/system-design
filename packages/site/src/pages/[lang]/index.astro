@@ -1,0 +1,163 @@
+---
+// Home and catalogue (P0-30): what the course is, how a lesson works, how to read a scene, and
+// the lessons built from compiled lesson data. Static HTML; the only script is the theme switch.
+import Base from '../../layouts/Base.astro';
+import Glyph, { type GlyphName } from '../../components/Glyph.astro';
+import HeroScene from '../../components/HeroScene.astro';
+import StatusBadge from '../../components/StatusBadge.astro';
+import { LOCALES, strings, type Locale, type StringKey } from '../../i18n/index.ts';
+import { buildLessons, isCurriculum, lessonSegment, type SiteLesson } from '../../lib/lessons.ts';
+import { lessonPath } from '../../lib/paths.ts';
+
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Locale;
+const s = strings(lang);
+const base = import.meta.env.BASE_URL;
+const lessons = buildLessons();
+const curriculum = lessons.filter(isCurriculum);
+const samples = lessons.filter((l) => !isCurriculum(l));
+const sample = samples[0];
+
+const KIND: Record<SiteLesson['kind'], StringKey> = {
+  design: 'lesson.kind.design',
+  concept: 'lesson.kind.concept',
+  application: 'lesson.kind.application',
+};
+const DIFFICULTY: Record<SiteLesson['difficulty'], StringKey> = {
+  introductory: 'lesson.difficulty.introductory',
+  intermediate: 'lesson.difficulty.intermediate',
+  advanced: 'lesson.difficulty.advanced',
+};
+const STEPS: { n: string; title: StringKey; body: StringKey }[] = [
+  { n: '01', title: 'steps.watch.title', body: 'steps.watch.body' },
+  { n: '02', title: 'steps.break.title', body: 'steps.break.body' },
+  { n: '03', title: 'steps.fix.title', body: 'steps.fix.body' },
+  { n: '04', title: 'steps.choose.title', body: 'steps.choose.body' },
+];
+const LEGEND: { role: string; glyph: GlyphName; label: StringKey }[] = [
+  { role: 'in-flight', glyph: 'chevron', label: 'legend.in-flight' },
+  { role: 'committed', glyph: 'tick', label: 'legend.committed' },
+  { role: 'failed', glyph: 'cross', label: 'legend.failed' },
+  { role: 'compensating', glyph: 'back', label: 'legend.compensating' },
+  { role: 'waiting', glyph: 'hourglass', label: 'legend.waiting' },
+];
+---
+
+<Base lang={lang} title={s('home.title')}>
+  <section class="hero shell" aria-labelledby="hero-heading">
+    <div class="hero-copy">
+      <p class="eyebrow">{s('home.eyebrow')}</p>
+      <h1 id="hero-heading">{s('home.heading')}</h1>
+      <p class="lead">{s('home.lead')}</p>
+      <div class="actions">
+        {
+          sample && (
+            <a class="button button-primary" href={lessonPath(base, lang, lessonSegment(sample))}>
+              {s('home.cta.sample')}
+              <Glyph name="arrow" />
+            </a>
+          )
+        }
+        <a class="button" href="#lessons">{s('home.cta.lessons')}</a>
+      </div>
+    </div>
+    <HeroScene lang={lang} />
+  </section>
+
+  <section class="band-section" aria-labelledby="steps-heading">
+    <div class="shell">
+      <h2 id="steps-heading">{s('steps.heading')}</h2>
+      <ol class="step-grid">
+        {
+          STEPS.map((step) => (
+            <li class="card step-card">
+              <span class="step-number" aria-hidden="true">{step.n}</span>
+              <h3>{s(step.title)}</h3>
+              <p>{s(step.body)}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="shell legend" aria-labelledby="legend-heading">
+    <div class="legend-copy">
+      <h2 id="legend-heading">{s('legend.heading')}</h2>
+      <p>{s('legend.body')}</p>
+    </div>
+    <ul class="legend-list">
+      {
+        LEGEND.map((item) => (
+          <li>
+            <span class="chip" data-role={item.role}>
+              <Glyph name={item.glyph} />
+              {s(item.label)}
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section id="lessons" class="shell catalogue" aria-labelledby="catalogue-heading" tabindex="-1">
+    <div class="section-head">
+      <h2 id="catalogue-heading">{s('catalogue.heading')}</h2>
+      <p>{s('catalogue.lead')}</p>
+    </div>
+    {
+      curriculum.length > 0 ? (
+        <ul class="lesson-grid">
+          {curriculum.map((lesson) => (
+            <li class="card lesson-card">
+              <p class="card-kind">{s(KIND[lesson.kind])}</p>
+              <h3>
+                <a href={lessonPath(base, lang, lessonSegment(lesson))}>{lesson.title}</a>
+              </h3>
+              <p>{lesson.prose.summary}</p>
+              <p class="lesson-meta">
+                <span>{s(DIFFICULTY[lesson.difficulty])}</span>
+                <span>{s('catalogue.minutes', { minutes: String(lesson.duration_minutes) })}</span>
+                <StatusBadge lang={lang} status={lesson.status} />
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div class="empty-state">
+          <h3>{s('catalogue.empty.title')}</h3>
+          <p>{s('catalogue.empty.body')}</p>
+        </div>
+      )
+    }
+    {
+      samples.length > 0 && (
+        <div class="sample">
+          <h3 class="sample-heading">
+            {s('catalogue.sample.heading')}
+            <span class="sample-note">{s('catalogue.sample.note')}</span>
+          </h3>
+          <ul class="lesson-grid">
+            {samples.map((lesson) => (
+              <li class="card lesson-card" data-lesson={lesson.id}>
+                <p class="card-kind">{s(KIND[lesson.kind])}</p>
+                <h4>
+                  <a href={lessonPath(base, lang, lessonSegment(lesson))}>{lesson.title}</a>
+                </h4>
+                <p>{lesson.prose.summary}</p>
+                <p class="lesson-meta">
+                  <span>{s(DIFFICULTY[lesson.difficulty])}</span>
+                  <span>{s('catalogue.minutes', { minutes: String(lesson.duration_minutes) })}</span>
+                  <StatusBadge lang={lang} status={lesson.status} />
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+  </section>
+</Base>

@@ -1,0 +1,37 @@
+---
+// Renders inline prose nodes (guide schema, P0-70) as elements. Never parses Markdown (issue #51).
+import type { Inline } from '../lib/lessons.ts';
+interface Props {
+  nodes: readonly Inline[];
+}
+const { nodes } = Astro.props;
+---
+
+{
+  nodes.map((node) => {
+    switch (node.kind) {
+      case 'text':
+        return node.text;
+      case 'code':
+        return <code>{node.text}</code>;
+      case 'emphasis':
+        return (
+          <em>
+            <Astro.self nodes={node.children} />
+          </em>
+        );
+      case 'strong':
+        return (
+          <strong>
+            <Astro.self nodes={node.children} />
+          </strong>
+        );
+      case 'link':
+        return (
+          <a href={node.href}>
+            <Astro.self nodes={node.children} />
+          </a>
+        );
+    }
+  })
+}
