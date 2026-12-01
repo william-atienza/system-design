@@ -4,8 +4,9 @@
 //! insertion ([`queue`]), one seeded generator ([`rng`]) and a recorder that builds a trace
 //! matching contract v1.0 ([`trace`], `docs/trace-contract.md`). [`engine::Engine`] ties
 //! them together. [`money`] holds the exact money, currency and rate types. [`fault`] holds
-//! the declarative fault plan the engine applies. Invariants (P0-14), the `Model` trait
-//! (P0-15) and JSON writing (P0-16) build on this crate.
+//! the declarative fault plan the engine applies, and [`invariant`] the rules a model keeps,
+//! checked after every event. The `Model` trait (P0-15) and JSON writing (P0-16) build on
+//! this crate.
 //!
 //! The crate is `no_std` with `alloc`, has no floats, wall clock, threads, I/O, global
 //! state or unordered maps, and never panics: every failure is an [`Error`].
@@ -19,6 +20,7 @@ pub mod engine;
 pub mod error;
 pub mod fault;
 pub mod ids;
+pub mod invariant;
 pub mod money;
 pub mod queue;
 pub mod rng;
@@ -29,6 +31,7 @@ pub use engine::{Config, Delivery, Engine, Forged, Next, Outgoing, TimerId, Wake
 pub use error::Error;
 pub use fault::{CrashPoint, FaultKind, FaultPlan, FaultReport};
 pub use ids::{ActorId, EdgeId, MsgId, Slug, Text};
+pub use invariant::{Evaluator, Invariant, Outcome};
 pub use money::{Currency, Money, Rate, RoundingMode};
 pub use rng::Rng;
 pub use trace::Trace;

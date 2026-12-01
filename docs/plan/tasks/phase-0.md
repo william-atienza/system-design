@@ -637,7 +637,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-14 · Invariant trait and evaluator
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 3.2
 - **Depends on:** P0-12
 - **Goal:** Models declare invariants that the engine evaluates after every event, recording each violation in the trace with its money discrepancy.
