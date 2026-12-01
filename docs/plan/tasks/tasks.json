@@ -3237,7 +3237,7 @@
   "Effort": "high",
   "Depends on": "P0-12",
   "Milestone": "M3c",
-  "Status": "Pending",
+  "Status": "Under testing",
   "phase": "Phase 1: general system design",
   "subphase": "Sub-phase 1f Extension modules and curriculum completion",
   "epic": "E1.9 Napkin math.** Accountable: Product Engineer. Label: `epic:E1.9`.",

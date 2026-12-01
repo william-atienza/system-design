@@ -238,7 +238,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 
 | ID | Task | Milestone | Owner | Model | Effort | Estimate | Finish by (day) | Status |
 |---|---|---|---|---|---|---|---|---|
-| P1-80 | `napkin` crate | M3c | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.6 | Pending |
+| P1-80 | `napkin` crate | M3c | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.6 | Under testing |
 | P1-81 | Guides NM1 to NM4 | M3c | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 7.1 | Pending |
 | P1-82 | Calculator sheets and range bars design | M3c | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 2.0 | Pending |
 | P1-83 | Calculator UI | M3c | Product Engineer | Sonnet 5.5 | high | 7.5 h | 3.9 | Pending |
