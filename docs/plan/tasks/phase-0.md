@@ -363,7 +363,7 @@ Goal: one visual and motion system that every scene, page and lesson uses withou
 
 #### P0-07 · Actor icon set and money glyph sprite
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 2.0
 - **Depends on:** P0-05
 - **Goal:** A single SVG sprite holds the 21 actor icons and the money glyph marks, each with an accessible title.

@@ -1,0 +1,143 @@
+// Builds the one SVG sprite of the Ledger Sheet icon family (P0-07; ICO-1 to ICO-7, PERF-4):
+// the 21 actor icons, the state cue glyphs and the static money marks. `manifest.json` lists the
+// symbols in sprite order; `src/<id>.svg` holds the artwork of each. The output is a pure function
+// of those files, so two builds give the same bytes.
+//
+// Every source is checked against a closed list of elements and attributes before it is copied, so
+// a source file can't bring a script, a style, a fill, an external reference or raster data into
+// the page that inlines the sprite.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import process from 'node:process';
+import { fileURLToPath, URL } from 'node:url';
+
+const here = new URL('./', import.meta.url);
+
+/** The attributes every source root must carry, exactly (ICO-1). */
+export const ROOT_ATTRS = Object.freeze({
+  xmlns: 'http://www.w3.org/2000/svg',
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  'stroke-width': '1.5',
+  'stroke-linecap': 'round',
+  'stroke-linejoin': 'round',
+});
+
+/** The shape elements a symbol may hold, each with the geometry attributes it may carry. */
+export const SHAPES = Object.freeze({
+  path: ['d'],
+  circle: ['cx', 'cy', 'r'],
+  ellipse: ['cx', 'cy', 'rx', 'ry'],
+  rect: ['x', 'y', 'width', 'height', 'rx'],
+});
+
+const ID = /^(actor|glyph)-[a-z0-9]+(-[a-z0-9]+)*$/;
+const PREFIX = /^([a-z][a-z0-9]*-)*$/;
+const TITLE = /^[A-Za-z0-9][A-Za-z0-9 -]*$/;
+const NUMBER = /^-?(\d+(\.\d+)?|\.\d+)$/;
+const PATH_DATA = /^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$/;
+const ZONES = ['customer', 'edge', 'services', 'data', 'external'];
+
+/** The attributes of one tag, in source order. Throws on anything that is not `name="value"`. */
+function attributes(text, where) {
+  const attrs = [];
+  let rest = text;
+  for (;;) {
+    rest = rest.replace(/^\s+/, '');
+    if (rest === '') return attrs;
+    const m = /^([A-Za-z][A-Za-z-]*)="([^"<>&]*)"/.exec(rest);
+    if (!m) throw new Error(`${where}: malformed attribute near "${rest.slice(0, 24)}"`);
+    if (attrs.some(([name]) => name === m[1])) throw new Error(`${where}: duplicate ${m[1]}`);
+    attrs.push([m[1], m[2]]);
+    rest = rest.slice(m[0].length);
+  }
+}
+
+/**
+ * Parses and checks one source file. Returns its title and its shapes, normalised.
+ * @param {string} source
+ * @param {string} where
+ * @returns {{ title: string, shapes: string[] }}
+ */
+export function parseSymbol(source, where) {
+  const outer = /^<svg((?:\s+[^<>]*)?)>\n {2}<title>([^<>&]*)<\/title>\n([\s\S]*)<\/svg>\n$/.exec(
+    source,
+  );
+  if (!outer) throw new Error(`${where}: expected <svg>, then <title>, then shapes`);
+  const root = attributes(outer[1], where);
+  const want = Object.entries(ROOT_ATTRS);
+  if (root.length !== want.length || want.some(([k, v], i) => root[i][0] !== k || root[i][1] !== v))
+    throw new Error(`${where}: the root attributes must be exactly those of ROOT_ATTRS, in order`);
+  const title = outer[2];
+  if (!TITLE.test(title)) throw new Error(`${where}: bad title "${title}"`);
+  const shapes = [];
+  for (const line of outer[3].split('\n')) {
+    if (line === '') continue;
+    const m = /^ {2}<([a-z]+)((?:\s+[^<>]*)?)\/>$/.exec(line);
+    if (!m) throw new Error(`${where}: expected one self-closing shape per line, got "${line}"`);
+    const allowed = SHAPES[m[1]];
+    if (!Object.hasOwn(SHAPES, m[1])) throw new Error(`${where}: element <${m[1]}> is not allowed`);
+    const attrs = attributes(m[2], where);
+    for (const [name, value] of attrs) {
+      if (!allowed.includes(name))
+        throw new Error(`${where}: attribute ${name} is not allowed on <${m[1]}>`);
+      if (!(name === 'd' ? PATH_DATA : NUMBER).test(value))
+        throw new Error(`${where}: bad value for ${name}`);
+    }
+    if (attrs.length === 0) throw new Error(`${where}: <${m[1]}> has no geometry`);
+    shapes.push(`<${m[1]} ${attrs.map(([k, v]) => `${k}="${v}"`).join(' ')}/>`);
+  }
+  if (shapes.length === 0) throw new Error(`${where}: no shapes`);
+  return { title, shapes };
+}
+
+/**
+ * The manifest, checked: ids are unique and well formed, zones are known.
+ * @returns {{ id: string, title: string, zones: string[] }[]}
+ */
+export function readManifest() {
+  const { symbols } = JSON.parse(readFileSync(new URL('manifest.json', here), 'utf8'));
+  const seen = new Set();
+  for (const s of symbols) {
+    if (!ID.test(s.id) || seen.has(s.id)) throw new Error(`manifest: bad or repeated id ${s.id}`);
+    seen.add(s.id);
+    if (!Array.isArray(s.zones) || s.zones.some((z) => !ZONES.includes(z)))
+      throw new Error(`manifest: bad zones for ${s.id}`);
+    if (s.id.startsWith('actor-') !== s.zones.length > 0)
+      throw new Error(`manifest: an actor has a default zone and a glyph has none (${s.id})`);
+  }
+  return symbols;
+}
+
+/**
+ * The sprite markup. `prefix` is put before every symbol id, so that a page holding several
+ * players can give each its own ids; it must match the `prefix` scene option of the player.
+ * @param {{ prefix?: string }} [options]
+ * @returns {string}
+ */
+export function buildSprite({ prefix = '' } = {}) {
+  if (!PREFIX.test(prefix)) throw new Error(`bad id prefix "${prefix}"`);
+  // The stroke rules sit on each symbol: a <use> instance inherits from the element that uses it,
+  // not from the sprite's root.
+  const stroke = Object.entries(ROOT_ATTRS)
+    .filter(([k]) => k !== 'xmlns')
+    .map(([k, v]) => `${k}="${v}"`)
+    .join(' ');
+  const lines = [`<svg xmlns="${ROOT_ATTRS.xmlns}" width="0" height="0" aria-hidden="true">`];
+  for (const { id, title } of readManifest()) {
+    const where = `src/${id}.svg`;
+    const symbol = parseSymbol(readFileSync(new URL(where, here), 'utf8'), where);
+    if (symbol.title !== title) throw new Error(`${where}: title differs from the manifest`);
+    lines.push(
+      `<symbol id="${prefix}${id}" ${stroke}><title>${title}</title>${symbol.shapes.join('')}</symbol>`,
+    );
+  }
+  lines.push('</svg>', '');
+  return lines.join('\n');
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  mkdirSync(new URL('dist/', here), { recursive: true });
+  writeFileSync(new URL('dist/sprite.svg', here), buildSprite());
+  process.stdout.write('icons: wrote dist/sprite.svg\n');
+}
