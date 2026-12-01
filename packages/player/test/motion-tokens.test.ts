@@ -1,5 +1,6 @@
 // The motion constants in src/scheduler/motion.ts must equal the tokens of the Ledger Sheet
-// specification (docs/design-language/tokens.md), the source of every value (P0-05).
+// specification (docs/design-language/tokens.md), the source of every value (P0-05), and the
+// CSS custom properties the page loads (packages/tokens/src/motion.css, P0-06).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -57,5 +58,41 @@ void test('player constants match the Player constants table', () => {
     const [, value = ''] = row(name);
     const numbers = (value.match(/[0-9.]+/g) ?? []).map(Number);
     assert.deepEqual(numbers.slice(0, values.length), values, name);
+  }
+});
+
+const css = readFileSync(new URL('../../tokens/src/motion.css', import.meta.url), 'utf8');
+
+/** The declarations of the first CSS block whose selector line starts with `selector`. */
+function block(selector: string): Map<string, string> {
+  const start = css.indexOf(`${selector} {`);
+  assert.ok(start >= 0, `motion.css has a ${selector} block`);
+  const body = css.slice(start, css.indexOf('}', start));
+  return new Map(
+    [...body.matchAll(/(--ls-[a-z-]+):\s*([^;]+);/g)].map((m) => [m[1] ?? '', (m[2] ?? '').trim()]),
+  );
+}
+
+void test('durations and easings match packages/tokens motion.css, normal and reduced', () => {
+  const full = block(':root');
+  const reduced = block("[data-motion='reduce']");
+  const names: [keyof motion.DurationTokens, string][] = [
+    ['instant', '--ls-motion-instant'],
+    ['quick', '--ls-motion-quick'],
+    ['travelMin', '--ls-motion-travel-min'],
+    ['travelMax', '--ls-motion-travel-max'],
+    ['settle', '--ls-motion-settle'],
+    ['scene', '--ls-motion-scene'],
+    ['gap', '--ls-motion-gap'],
+  ];
+  for (const [key, token] of names) {
+    assert.equal(full.get(token), `${String(motion.MOTION[key])}ms`, token);
+    assert.equal(reduced.get(token), `${String(motion.MOTION_REDUCED[key])}ms`, token);
+  }
+  for (const key of ['travel', 'arrive', 'stop', 'fade'] as const) {
+    assert.equal(full.get(`--ls-ease-${key}`), motion.EASING[key], key);
+  }
+  for (const key of ['arrive', 'fade'] as const) {
+    assert.equal(reduced.get(`--ls-ease-${key}`), motion.EASING_REDUCED[key], key);
   }
 });

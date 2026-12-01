@@ -11,7 +11,7 @@
   },
   "scripts": {
     "pretypecheck": "node ../../tools/contracts/gen-types.mjs",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.core.json",
     "prelint": "node ../../tools/contracts/gen-types.mjs",
     "lint": "eslint src test",
     "pretest": "node ../../tools/contracts/gen-types.mjs",

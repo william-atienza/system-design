@@ -5,6 +5,12 @@
  */
 export const packageName = '@sda/player';
 export * from './core.ts';
+export {
+  createWaapiDriver,
+  documentClock,
+  type ClockFactory,
+  type WaapiDriverOptions,
+} from './anim/waapi-driver.ts';
 export { ELEMENT_EVENTS, ELEMENT_NAME, defineSdPlayer, type SdPlayerElement } from './element.ts';
 
 import { defineSdPlayer } from './element.ts';

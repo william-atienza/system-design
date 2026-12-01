@@ -160,7 +160,10 @@ void test('a duplicate delivery is a ghost and a void strikes a row', () => {
       ['absorb', 'packet:m1#2', 120],
     ],
   );
-  assert.equal(t.frames.at(-1)?.messages.get('m1')?.received, 2);
+  const after = (t.stepOfSeq[3] ?? 0) + 1;
+  assert.equal(t.frames[after]?.messages.get('m1')?.received, 2);
+  // Once no later event refers to it and it shows no packet, the message leaves the scene.
+  assert.equal(t.frames.at(-1)?.messages.has('m1'), false);
   // A fault-made copy is a ghost for its whole life (NEP-28); its amount stays exact.
   const large = buildTimeline({ trace: example('large-values.json') });
   const copy = large.frames[1]?.messages.get('m2');

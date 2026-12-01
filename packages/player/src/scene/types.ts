@@ -175,6 +175,8 @@ export interface MessageInfo {
   readonly injected: boolean;
   /** How many times it has been received on its edge. */
   readonly received: number;
+  /** The last seq that refers to it. After that step, with no packet left, it leaves the scene. */
+  readonly last: number;
 }
 
 /**
@@ -194,14 +196,19 @@ export interface SceneState {
   readonly rows: ReadonlyMap<string, readonly RowState[]>;
   /** Journal legs per ledger node, in posting order. */
   readonly journal: ReadonlyMap<string, readonly EntryLine[]>;
+  /**
+   * Rows (a store) or legs (a ledger) trimmed from the front of the lists above: a scene keeps
+   * the last ROWS_KEPT of each and counts the rest, so its size does not grow with the trace.
+   */
+  readonly trimmed: ReadonlyMap<string, number>;
   readonly invariants: ReadonlyMap<string, InvariantState>;
   /**
    * PAL-11: scene ids that the current step lit: `node:<id>`, `edge:<id>` and
    * `packet:<id>`. Empty means nothing is dimmed.
    */
   readonly lit: ReadonlySet<string>;
-  /** Seqs of events skipped because their kind is unknown (K-4), for the transcript. */
-  readonly skipped: readonly number[];
+  /** How many events so far were skipped because their kind is unknown (K-4). */
+  readonly skipped: number;
   readonly messages: ReadonlyMap<string, MessageInfo>;
   /**
    * K-15 bookkeeping per ordered pair `X>Y` of actors: messages X received from Y on sync edges,
