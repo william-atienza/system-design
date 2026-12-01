@@ -93,7 +93,7 @@ impl Writer {
                 '\n' => self.out.push_str("\\n"),
                 '\r' => self.out.push_str("\\r"),
                 '\t' => self.out.push_str("\\t"),
-                c if u32::from(c) < 0x20 => {
+                c if u32::from(c) < 0x20 || c == '\u{7f}' => {
                     let _ = write!(self.out, "\\u{:04x}", u32::from(c));
                 }
                 c => self.out.push(c),
@@ -380,5 +380,20 @@ impl Writer {
         }
         e.close();
         o.close();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    extern crate std;
+
+    #[test]
+    fn strings_escape_like_the_build_writer() {
+        let mut w = super::Writer::new();
+        w.string("a\"b\\c\n\r\t\u{1}\u{7f}é");
+        assert_eq!(
+            std::str::from_utf8(&w.into_bytes()).unwrap(),
+            r#""a\"b\\c\n\r\t\u0001\u007fé""#
+        );
     }
 }
