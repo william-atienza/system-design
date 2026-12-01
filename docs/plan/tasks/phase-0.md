@@ -294,7 +294,7 @@ Goal: one visual and motion system that every scene, page and lesson uses withou
 
 #### P0-05 · Ledger Sheet design language specification
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** max  ·  **Estimate:** 37.5 agent-hours (elapsed about the same); planned finish day 1.6
 - **Depends on:** none
 - **Goal:** A complete, testable specification of the Ledger Sheet language that engineers can implement without asking the designer, and that the design gate can check against.
