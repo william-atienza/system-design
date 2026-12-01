@@ -1,11 +1,15 @@
 // The scene reducer: scene state at any point is a pure function of the trace prefix and the
 // step boundaries (K-2). Seek, replay, the Node prerender (P0-21) and the transcript (P0-28) all
-// use these functions, so they cannot drift. The functions never mutate their input.
+// use these functions, so they cannot drift. `reduceEvent` and `beginStep` never mutate their
+// input. Inside a step the scheduler and `applyStep` use `thaw`, `applyEvent` and `freeze`
+// instead, so a step costs time linear in its events and a scene's size stays bounded by what
+// it can show (ROWS_KEPT rows per store, live messages only), not by the trace's length.
 import { parseMoney, type Money } from '../money.ts';
 import { wireMoney } from '../scheduler/trace-check.ts';
 import type { EdgeStyle, TraceEvent, Value } from '../types/index.ts';
 import type {
   CellValue,
+  InvariantState,
   EdgeState,
   EntryLine,
   MessageInfo,
@@ -18,16 +22,21 @@ import type {
 } from './types.ts';
 import { isCompensatingOp, isVoidWord, packetLabel, roleOfWord } from './vocabulary.ts';
 
-/** Lookups the reducer needs from the static scene. */
+/** Rows of a store, and legs of a ledger, a scene keeps; older ones are counted in `trimmed`. */
+export const ROWS_KEPT = 32;
+
+/** Lookups the reducer needs from the static scene and the checked trace. */
 export interface SceneIndex {
   readonly edges: ReadonlyMap<
     string,
     { readonly from: string; readonly to: string; readonly style: EdgeStyle }
   >;
+  /** The last seq that refers to each message; after it the message leaves the scene. */
+  readonly lastSeq: ReadonlyMap<string, number>;
 }
 
-export function sceneIndex(spec: SceneSpec): SceneIndex {
-  return { edges: new Map(spec.edges.map((e) => [e.id, e])) };
+export function sceneIndex(spec: SceneSpec, lastSeq?: ReadonlyMap<string, number>): SceneIndex {
+  return { edges: new Map(spec.edges.map((e) => [e.id, e])), lastSeq: lastSeq ?? new Map() };
 }
 
 /** The scene before any event: all nodes, edges and zones, with no state (PERF-6). */
@@ -48,53 +57,85 @@ export function initialScene(spec: SceneSpec): SceneState {
     packets: new Map(),
     rows,
     journal,
+    trimmed: new Map(),
     invariants: new Map(),
     lit: new Set(),
-    skipped: [],
+    skipped: 0,
     messages: new Map(),
     open: new Map(),
   };
 }
 
-function withEntry<K, V>(map: ReadonlyMap<K, V>, key: K, value: V): Map<K, V> {
-  const next = new Map(map);
-  next.set(key, value);
-  return next;
+/** A scene being reduced: the same fields, owned and mutable. Never shared until frozen. */
+export interface WorkState {
+  applied: number;
+  step: number;
+  readonly nodes: Map<string, NodeState>;
+  readonly edges: Map<string, EdgeState>;
+  readonly packets: Map<string, PacketState>;
+  readonly rows: Map<string, RowState[]>;
+  readonly journal: Map<string, EntryLine[]>;
+  readonly trimmed: Map<string, number>;
+  readonly invariants: Map<string, InvariantState>;
+  readonly lit: Set<string>;
+  skipped: number;
+  readonly messages: Map<string, MessageInfo>;
+  readonly open: Map<string, number>;
 }
 
-function without<K, V>(map: ReadonlyMap<K, V>, key: K): Map<K, V> {
-  const next = new Map(map);
-  next.delete(key);
-  return next;
+/** A private, mutable copy of a scene. Its size is the scene's, which is bounded. */
+export function thaw(state: SceneState): WorkState {
+  return {
+    applied: state.applied,
+    step: state.step,
+    nodes: new Map(state.nodes),
+    edges: new Map(state.edges),
+    packets: new Map(state.packets),
+    rows: new Map([...state.rows].map(([id, list]) => [id, [...list]])),
+    journal: new Map([...state.journal].map(([id, list]) => [id, [...list]])),
+    trimmed: new Map(state.trimmed),
+    invariants: new Map(state.invariants),
+    lit: new Set(state.lit),
+    skipped: state.skipped,
+    messages: new Map(state.messages),
+    open: new Map(state.open),
+  };
 }
 
-function lightUp(lit: ReadonlySet<string>, ...ids: string[]): ReadonlySet<string> {
-  if (ids.every((id) => lit.has(id))) return lit;
-  return new Set([...lit, ...ids]);
+/** End the work on a scene: the caller must not change `work` afterwards. */
+export function freeze(work: WorkState): SceneState {
+  return { ...work };
 }
 
 /**
  * Start step `index`: clear what lasts one step only. Nothing is lit, dropped packets leave,
- * edge badges clear, and row and journal gutter glyphs clear (NEP-15).
+ * edge badges clear, row and journal gutter glyphs clear (NEP-15), and messages that no later
+ * event refers to and that show no packet leave the scene.
  */
+export function beginStepWork(w: WorkState, index: number): void {
+  w.step = index;
+  w.lit.clear();
+  for (const [id, p] of w.packets) if (p.form === 'failed') w.packets.delete(id);
+  for (const [id, e] of w.edges) if (e.badge !== null) w.edges.set(id, { badge: null });
+  for (const list of w.rows.values()) {
+    list.forEach((r, n) => {
+      if (r.glyph !== null) list[n] = { ...r, glyph: null };
+    });
+  }
+  for (const list of w.journal.values()) {
+    list.forEach((l, n) => {
+      if (l.fresh) list[n] = { ...l, fresh: false };
+    });
+  }
+  for (const [msg, info] of w.messages) {
+    if (info.last < w.applied && !w.packets.has(msg)) w.messages.delete(msg);
+  }
+}
+
 export function beginStep(state: SceneState, index: number): SceneState {
-  const packets = new Map([...state.packets].filter(([, p]) => p.form !== 'failed'));
-  const edges = new Map(
-    [...state.edges].map(([id, e]) => [id, e.badge === null ? e : { badge: null }]),
-  );
-  const rows = new Map(
-    [...state.rows].map(([id, list]) => [
-      id,
-      list.map((r) => (r.glyph === null ? r : { ...r, glyph: null })),
-    ]),
-  );
-  const journal = new Map(
-    [...state.journal].map(([id, list]) => [
-      id,
-      list.map((l) => (l.fresh ? { ...l, fresh: false } : l)),
-    ]),
-  );
-  return { ...state, step: index, lit: new Set(), packets, edges, rows, journal };
+  const w = thaw(state);
+  beginStepWork(w, index);
+  return freeze(w);
 }
 
 /** A field value from the wire, with money parsed (an object with `minor` is money). */
@@ -117,7 +158,12 @@ function pair(x: string, y: string): string {
   return `${x}\u0000${y}`;
 }
 
-function shapeOf(state: SceneState, style: EdgeStyle, from: string, to: string): PacketShape {
+function shapeOf(
+  state: SceneState | WorkState,
+  style: EdgeStyle,
+  from: string,
+  to: string,
+): PacketShape {
   if (style !== 'sync') return 'event';
   return (state.open.get(pair(from, to)) ?? 0) > 0 ? 'response' : 'request';
 }
@@ -141,26 +187,50 @@ function packetOf(info: MessageInfo, id: string): PacketState {
   };
 }
 
+/** Append to a store's rows or a ledger's legs, keeping the last ROWS_KEPT. */
+function pushKept<T>(w: WorkState, list: T[], node: string, item: T): void {
+  list.push(item);
+  if (list.length > ROWS_KEPT) {
+    list.shift();
+    w.trimmed.set(node, (w.trimmed.get(node) ?? 0) + 1);
+  }
+}
+
+function listOf<T>(map: Map<string, T[]>, key: string): T[] {
+  const list = map.get(key);
+  if (list) return list;
+  const fresh: T[] = [];
+  map.set(key, fresh);
+  return fresh;
+}
+
 /**
- * Apply one event. `index` is the scene's edge lookup; `unknown` is true for an event of a kind
- * this player does not know, which changes nothing but the skipped list (K-4).
+ * Apply one event to a working scene, in place. `index` holds the scene's edges and each
+ * message's last seq; `unknown` is true for an event of a kind this player does not know, which
+ * changes nothing but the skipped count (K-4).
  */
-export function reduceEvent(
-  state: SceneState,
+export function applyEvent(
+  w: WorkState,
   event: TraceEvent,
   index: SceneIndex,
   unknown = false,
-): SceneState {
-  const applied = event.seq + 1;
+): void {
+  w.applied = event.seq + 1;
   const path = `/events/${String(event.seq)}`;
-  if (unknown) return { ...state, applied, skipped: [...state.skipped, event.seq] };
+  if (unknown) {
+    w.skipped += 1;
+    return;
+  }
+  const light = (...ids: string[]) => {
+    for (const id of ids) w.lit.add(id);
+  };
   switch (event.kind) {
     case 'send': {
       const edge = index.edges.get(event.edge);
       const from = edge?.from ?? event.actor;
       const to = edge?.to ?? '';
       const { style = 'sync' } = edge ?? {};
-      const shape = shapeOf(state, style, from, to);
+      const shape = shapeOf(w, style, from, to);
       const p = event.payload;
       const info: MessageInfo = {
         msg: p.msg,
@@ -174,61 +244,40 @@ export function reduceEvent(
         attempt: p.attempt ?? null,
         injected: p.injected === true,
         received: 0,
+        last: index.lastSeq.get(p.msg) ?? Number.MAX_SAFE_INTEGER,
       };
-      const open =
-        shape === 'response'
-          ? withEntry(state.open, pair(from, to), (state.open.get(pair(from, to)) ?? 1) - 1)
-          : state.open;
-      return {
-        ...state,
-        applied,
-        messages: withEntry(state.messages, p.msg, info),
-        packets: withEntry(state.packets, p.msg, packetOf(info, p.msg)),
-        open,
-        lit: lightUp(state.lit, `node:${from}`, `edge:${event.edge}`, `packet:${p.msg}`),
-      };
+      if (shape === 'response') w.open.set(pair(from, to), (w.open.get(pair(from, to)) ?? 1) - 1);
+      w.messages.set(p.msg, info);
+      w.packets.set(p.msg, packetOf(info, p.msg));
+      light(`node:${from}`, `edge:${event.edge}`, `packet:${p.msg}`);
+      return;
     }
     case 'receive': {
-      const info = state.messages.get(event.payload.msg);
-      if (!info) return { ...state, applied };
+      const info = w.messages.get(event.payload.msg);
+      if (!info) return;
       const edge = index.edges.get(event.edge);
       const received = info.received + 1;
       const id = info.received === 0 ? info.msg : `${info.msg}#${String(received)}`;
       // K-17: every delivery on a sync edge, redeliveries included, opens a request.
       const { style = 'sync' } = edge ?? {};
-      const back = edge ? pair(edge.to, edge.from) : null;
-      const open =
-        style === 'sync' && back !== null
-          ? withEntry(state.open, back, (state.open.get(back) ?? 0) + 1)
-          : state.open;
-      return {
-        ...state,
-        applied,
-        messages: withEntry(state.messages, info.msg, { ...info, received }),
-        packets: without(state.packets, info.msg),
-        open,
-        lit: lightUp(state.lit, `node:${event.actor}`, `edge:${event.edge}`, `packet:${id}`),
-      };
+      if (style === 'sync' && edge) {
+        const back = pair(edge.to, edge.from);
+        w.open.set(back, (w.open.get(back) ?? 0) + 1);
+      }
+      w.messages.set(info.msg, { ...info, received });
+      w.packets.delete(info.msg);
+      light(`node:${event.actor}`, `edge:${event.edge}`, `packet:${id}`);
+      return;
     }
     case 'drop': {
-      const packet = state.packets.get(event.payload.msg);
-      const packets = packet
-        ? withEntry(state.packets, packet.id, {
-            ...packet,
-            place: 'mid' as const,
-            form: 'failed' as const,
-          })
-        : state.packets;
-      return {
-        ...state,
-        applied,
-        packets,
-        edges: withEntry(state.edges, event.edge, { badge: 'cross' }),
-        lit: lightUp(state.lit, `edge:${event.edge}`, `packet:${event.payload.msg}`),
-      };
+      const packet = w.packets.get(event.payload.msg);
+      if (packet) w.packets.set(packet.id, { ...packet, place: 'mid', form: 'failed' });
+      w.edges.set(event.edge, { badge: 'cross' });
+      light(`edge:${event.edge}`, `packet:${event.payload.msg}`);
+      return;
     }
     case 'timeout': {
-      const info = state.messages.get(event.payload.msg);
+      const info = w.messages.get(event.payload.msg);
       const chip = {
         word: 'timeout',
         role: 'waiting' as const,
@@ -236,17 +285,13 @@ export function reduceEvent(
         ref: null,
         fault: false,
       };
-      let next: SceneState = {
-        ...state,
-        applied,
-        nodes: withEntry(state.nodes, event.actor, { chip }),
-      };
-      const ids = [`node:${event.actor}`];
-      if (info && state.edges.has(info.edge)) {
-        next = { ...next, edges: withEntry(next.edges, info.edge, { badge: 'hourglass' }) };
-        ids.push(`edge:${info.edge}`);
+      w.nodes.set(event.actor, { chip });
+      light(`node:${event.actor}`);
+      if (info && w.edges.has(info.edge)) {
+        w.edges.set(info.edge, { badge: 'hourglass' });
+        light(`edge:${info.edge}`);
       }
-      return { ...next, lit: lightUp(state.lit, ...ids) };
+      return;
     }
     case 'state': {
       const p = event.payload;
@@ -257,12 +302,9 @@ export function reduceEvent(
         ref: p.ref ?? null,
         fault: p.cause === 'fault',
       };
-      return {
-        ...state,
-        applied,
-        nodes: withEntry(state.nodes, event.actor, { chip }),
-        lit: lightUp(state.lit, `node:${event.actor}`),
-      };
+      w.nodes.set(event.actor, { chip });
+      light(`node:${event.actor}`);
+      return;
     }
     case 'row-insert': {
       const p = event.payload;
@@ -270,20 +312,18 @@ export function reduceEvent(
         ([field, value]) => [field, cellValue(value, `${path}/payload/row/${field}`)] as const,
       );
       const row: RowState = { table: p.table, key: p.key, fields, struck: false, glyph: 'tick' };
-      return {
-        ...state,
-        applied,
-        rows: withEntry(state.rows, event.actor, [...(state.rows.get(event.actor) ?? []), row]),
-        lit: lightUp(state.lit, `node:${event.actor}`),
-      };
+      pushKept(w, listOf(w.rows, event.actor), event.actor, row);
+      light(`node:${event.actor}`);
+      return;
     }
     case 'row-update': {
       const p = event.payload;
-      const list = state.rows.get(event.actor) ?? [];
+      const list = listOf(w.rows, event.actor);
       let at = -1;
       list.forEach((r, n) => {
         if (r.table === p.table && r.key === p.key) at = n;
       });
+      // A row trimmed from the scene, or never inserted, comes back with the changed fields.
       const old: RowState = list[at] ?? {
         table: p.table,
         key: p.key,
@@ -301,20 +341,17 @@ export function reduceEvent(
         if (typeof change.to === 'string' && isVoidWord(change.to)) struck = true;
       }
       const row: RowState = { ...old, fields, struck, glyph: struck ? 'cross' : 'tick' };
-      const next = at >= 0 ? list.map((r, n) => (n === at ? row : r)) : [...list, row];
-      return {
-        ...state,
-        applied,
-        rows: withEntry(state.rows, event.actor, next),
-        lit: lightUp(state.lit, `node:${event.actor}`),
-      };
+      if (at >= 0) list[at] = row;
+      else pushKept(w, list, event.actor, row);
+      light(`node:${event.actor}`);
+      return;
     }
     case 'post-entry': {
       const p = event.payload;
       const amount = wireMoney(p.amount, `${path}/payload/amount`);
-      const legs = state.journal.get(event.actor) ?? [];
+      const legs = listOf(w.journal, event.actor);
       // MON-16: a leg reverses an earlier leg of another entry with the same transfer, account
-      // and amount on the opposite side.
+      // and amount on the opposite side (among the legs the scene keeps).
       const reversal = legs.some(
         (l) =>
           l.entry !== p.entry &&
@@ -333,32 +370,38 @@ export function reduceEvent(
         reversal,
         fresh: true,
       };
-      return {
-        ...state,
-        applied,
-        journal: withEntry(state.journal, event.actor, [...legs, line]),
-        lit: lightUp(state.lit, `node:${event.actor}`),
-      };
+      pushKept(w, legs, event.actor, line);
+      light(`node:${event.actor}`);
+      return;
     }
     case 'invariant': {
       const p = event.payload;
-      const prev = state.invariants.get(p.id);
-      const violatedAtStep = prev?.violatedAtStep ?? (p.status === 'violated' ? state.step : null);
-      return {
-        ...state,
-        applied,
-        invariants: withEntry(state.invariants, p.id, {
-          status: p.status,
-          measured: wireMoney(p.measured, `${path}/payload/measured`),
-          expected: wireMoney(p.expected, `${path}/payload/expected`),
-          discrepancy: wireMoney(p.discrepancy, `${path}/payload/discrepancy`),
-          violatedAtStep,
-        }),
-      };
+      const prev = w.invariants.get(p.id);
+      const violatedAtStep = prev?.violatedAtStep ?? (p.status === 'violated' ? w.step : null);
+      w.invariants.set(p.id, {
+        status: p.status,
+        measured: wireMoney(p.measured, `${path}/payload/measured`),
+        expected: wireMoney(p.expected, `${path}/payload/expected`),
+        discrepancy: wireMoney(p.discrepancy, `${path}/payload/discrepancy`),
+        violatedAtStep,
+      });
+      return;
     }
     case 'marker':
-      return { ...state, applied };
+      return;
   }
+}
+
+/** Apply one event and return the new scene. Pure: `state` is not changed. */
+export function reduceEvent(
+  state: SceneState,
+  event: TraceEvent,
+  index: SceneIndex,
+  unknown = false,
+): SceneState {
+  const w = thaw(state);
+  applyEvent(w, event, index, unknown);
+  return freeze(w);
 }
 
 /** K-5: true when an invariant event repeats the cell's current status and measured value. */

@@ -1,5 +1,7 @@
 // `@sda/player/core`: the DOM-free player core. It imports cleanly in Node with no DOM globals,
-// because the build-time prerender (P0-21) runs the same code.
+// because the build-time prerender (P0-21) runs the same code, and it type-checks with no DOM
+// library (`tsconfig.core.json`). The WAAPI driver needs the DOM, so it is exported from
+// `@sda/player` only.
 export { PlayerError, isPlayerError, type PlayerErrorCode } from './errors.ts';
 export {
   CURRENCY_EXPONENT,
@@ -14,6 +16,7 @@ export {
   type Money,
 } from './money.ts';
 export * from './scheduler/motion.ts';
+export * from './scheduler/budgets.ts';
 export {
   TRACE_SCHEMA_MINOR,
   checkTrace,
@@ -34,7 +37,13 @@ export {
 export type * from './scene/types.ts';
 export { STORE_ROWS_MAX, ZONES, buildSceneSpec } from './scene/spec.ts';
 export {
+  ROWS_KEPT,
+  applyEvent,
   beginStep,
+  beginStepWork,
+  freeze,
+  thaw,
+  type WorkState,
   cellValue,
   initialScene,
   invariantUnchanged,
@@ -52,12 +61,6 @@ export {
 export type * from './anim/driver.ts';
 export { animatedPropertyError } from './anim/driver.ts';
 export { nullDriver } from './anim/null-driver.ts';
-export {
-  createWaapiDriver,
-  documentClock,
-  type ClockFactory,
-  type WaapiDriverOptions,
-} from './anim/waapi-driver.ts';
 export {
   nullRenderer,
   type Frame,

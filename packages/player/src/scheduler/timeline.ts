@@ -8,13 +8,17 @@ import type { Lesson, TraceEvent } from '../types/index.ts';
 import type { CardType } from '../generated/lesson-v1.ts';
 import { buildSceneSpec } from '../scene/spec.ts';
 import {
-  beginStep,
+  applyEvent,
+  beginStepWork,
+  freeze,
   initialScene,
   invariantUnchanged,
-  reduceEvent,
   sceneIndex,
+  thaw,
   type SceneIndex,
 } from '../scene/reducer.ts';
+import { PlayerError } from '../errors.ts';
+import { INTENTS_PER_STEP_MAX, STEPS_MAX } from './budgets.ts';
 import type { PacketPlace, SceneSpec, SceneState } from '../scene/types.ts';
 import {
   durations,
@@ -107,7 +111,7 @@ export interface Timeline {
   readonly stepOfSeq: readonly number[];
   /** Lesson step ids whose marker is missing from the trace or out of order: they hold no events. */
   readonly unbound: readonly string[];
-  /** Seqs of events skipped because their kind is unknown (K-4). */
+  /** Seqs of events skipped because their kind is unknown (K-4), for the transcript. */
   readonly skipped: readonly number[];
   readonly checked: CheckedTrace;
   readonly index: SceneIndex;
@@ -139,6 +143,13 @@ function partition(
     if (e.marker !== undefined && !markerSeq.has(e.marker)) markerSeq.set(e.marker, e.seq);
   const bounds: StepBounds[] = [];
   const unbound: string[] = [];
+  if (lesson && lesson.steps.length > STEPS_MAX) {
+    throw new PlayerError(
+      'scale-limit',
+      `a timeline has at most ${String(STEPS_MAX)} steps`,
+      '/steps',
+    );
+  }
   if (lesson && lesson.steps.length > 0) {
     const claimed = new Set<string>();
     let last = -1;
@@ -170,6 +181,13 @@ function partition(
     });
     for (const e of events) {
       if (e.seq > 0 && e.marker !== undefined) {
+        if (bounds.length >= STEPS_MAX) {
+          throw new PlayerError(
+            'scale-limit',
+            `a timeline has at most ${String(STEPS_MAX)} steps; each marker opens one`,
+            `/events/${String(e.seq)}/marker`,
+          );
+        }
         bounds.push({ id: null, card: null, marker: e.marker, bound: true, first: e.seq, end: -1 });
       }
     }
@@ -376,7 +394,8 @@ function scheduleStep(
       easing: 'travel',
     });
   }
-  let state = beginStep(start, index);
+  const state = thaw(start);
+  beginStepWork(state, index);
   let cursor = 0;
   let first = true;
   let group: { id: string; start: number; kind: string } | null = null;
@@ -394,7 +413,7 @@ function scheduleStep(
       order = orderNo;
     }
     const drafts = unknown ? [] : eventIntents(event, state, checked, bounds, d, motion, order);
-    state = reduceEvent(state, event, sceneIdx, unknown);
+    applyEvent(state, event, sceneIdx, unknown);
     if (drafts.length === 0) continue;
     const together: boolean =
       group !== null &&
@@ -421,6 +440,13 @@ function scheduleStep(
       event.concurrent === undefined ? null : { id: event.concurrent, start: at, kind: event.kind };
     cursor = Math.max(cursor, end);
     first = false;
+    if (intents.length > INTENTS_PER_STEP_MAX) {
+      throw new PlayerError(
+        'scale-limit',
+        `a step has at most ${String(INTENTS_PER_STEP_MAX)} animation intents`,
+        `/events/${String(event.seq)}`,
+      );
+    }
   }
   const duration = intents.reduce((m, i) => Math.max(m, i.start + i.duration), 0);
   const step: TimelineStep = {
@@ -434,7 +460,7 @@ function scheduleStep(
     duration,
     maxConcurrent: maxOverlap(intents.filter((i) => i.seq >= 0)),
   };
-  return { step, end: state };
+  return { step, end: freeze(state) };
 }
 
 /**
@@ -442,10 +468,23 @@ function scheduleStep(
  * deeply equal timeline. Throws a PlayerError for a trace it cannot play.
  */
 export function buildTimeline(input: TimelineInput): Timeline {
+  try {
+    return build(input);
+  } catch (e) {
+    if (e instanceof PlayerError) throw e;
+    // The checks are a subset of the contract (P0-29 runs all of it). A shape they do not cover
+    // still ends as a typed error, never a bare TypeError.
+    const detail = e instanceof Error ? e.message.slice(0, 200) : 'unreadable trace';
+    throw new PlayerError('invalid-trace', `the trace cannot be read: ${detail}`);
+  }
+}
+
+function build(input: TimelineInput): Timeline {
   const motion = input.motion ?? 'full';
   const checked = checkTrace(input.trace);
   const spec = buildSceneSpec(checked, input.lesson);
-  const idx = sceneIndex(spec);
+  const lastSeq = new Map([...checked.messages].map(([msg, m]) => [msg, m.lastSeq]));
+  const idx = sceneIndex(spec, lastSeq);
   const d = durations(motion);
   const { bounds, unbound } = partition(input.trace, input.lesson);
   const frames: SceneState[] = [initialScene(spec)];
@@ -493,11 +532,11 @@ export function buildTimeline(input: TimelineInput): Timeline {
 export function applyStep(timeline: Timeline, state: SceneState, index: number): SceneState {
   const step = timeline.steps[index];
   if (!step) return state;
-  let next = beginStep(state, index);
+  const next = thaw(state);
+  beginStepWork(next, index);
   for (let seq = step.first; seq < step.end; seq++) {
     const event = timeline.checked.trace.events[seq];
-    if (event)
-      next = reduceEvent(next, event, timeline.index, timeline.checked.unknown[seq] === true);
+    if (event) applyEvent(next, event, timeline.index, timeline.checked.unknown[seq] === true);
   }
-  return next;
+  return freeze(next);
 }

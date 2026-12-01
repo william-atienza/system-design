@@ -31,9 +31,20 @@ export interface AnimationHandle {
   cancel(): void;
 }
 
-/** Something that can be animated: a DOM `Element`, or a test fake. */
+/**
+ * The options the driver passes to `animate`: the part of the DOM's `KeyframeAnimationOptions`
+ * it uses, declared here so the core type-checks with no DOM library.
+ */
+export interface MotionAnimationOptions {
+  readonly delay: number;
+  readonly duration: number;
+  readonly easing: string;
+  readonly fill: 'both';
+}
+
+/** Something that can be animated: a DOM `Element` (through the renderer), or a test fake. */
 export interface Animatable {
-  animate(keyframes: MotionKeyframe[], options: KeyframeAnimationOptions): AnimationHandle;
+  animate(keyframes: MotionKeyframe[], options: MotionAnimationOptions): AnimationHandle;
 }
 
 /** How a running batch ended. */

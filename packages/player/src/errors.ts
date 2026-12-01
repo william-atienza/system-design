@@ -23,11 +23,16 @@ export type PlayerErrorCode =
   /** An animation that changes a property other than transform and opacity (MOT-8). */
   | 'animated-property'
   /** An API call that needs a loaded trace, or a seek outside the steps. */
-  | 'invalid-call';
+  | 'invalid-call'
+  /** A trace whose shape the player cannot read: a missing payload, a field of the wrong type. */
+  | 'invalid-trace';
 
 export class PlayerError extends Error {
   readonly code: PlayerErrorCode;
-  /** Where in the input the problem is, as a JSON Pointer when it is in the trace. */
+  /**
+   * Where in the input the problem is, as a JSON Pointer: into the trace, or into the lesson for a
+   * scene-limit error that the lesson's scene causes (`/scene/actors`, `/scene/edges`).
+   */
   readonly path: string | undefined;
 
   constructor(code: PlayerErrorCode, message: string, path?: string) {

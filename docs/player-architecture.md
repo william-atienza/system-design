@@ -38,7 +38,27 @@ trace JSON ──┘                                        │                 
 
 `reduceEvent(state, event)` and `beginStep(state, index)` are the only functions that change a scene, and they never mutate their input. Seek, continuous play, the build-time prerender (P0-21) and the transcript (P0-28) all use them, so they cannot drift (K-2). Continuous play applies each step event by event with `applyStep`; seek reads the precomputed frame. A test checks that both give deeply equal scenes at every step of every example trace.
 
-`beginStep` clears what lasts one step only: lit elements (PAL-11), dropped packets, edge badges and gutter glyphs.
+`beginStep` clears what lasts one step only: lit elements (PAL-11), dropped packets, edge badges and gutter glyphs. It also drops each message that no later event refers to and that shows no packet.
+
+Inside a step, the scheduler and `applyStep` do not call `reduceEvent` once per event. They copy the scene once with `thaw`, apply the events in place with `applyEvent`, and close the step with `freeze`. A step therefore costs time linear in its events. A scene keeps only what it can show, so its size does not grow with the trace:
+
+- the last `ROWS_KEPT` (32) rows of each store and legs of each ledger, with the rest counted in `trimmed`;
+- live messages only;
+- a count of skipped events, not their list.
+
+## Budgets
+
+The trace contract allows 100,000 events. Some contract-valid traces would cost minutes of CPU or gigabytes of memory to animate, so the player sets its own budgets (`src/scheduler/budgets.ts`). Exceeding one is a typed `scale-limit` error with a JSON Pointer, raised before or while the timeline is built:
+
+| Budget                 | Value   | Checked                                                  |
+| ---------------------- | ------- | -------------------------------------------------------- |
+| `EVENTS_MAX`           | 100,000 | `checkTrace`, before any other work                      |
+| `LIVE_MESSAGES_MAX`    | 64      | `checkTrace`: sent, and in flight or referred to later   |
+| `INVARIANTS_MAX`       | 32      | `checkTrace`: distinct invariant ids                     |
+| `STEPS_MAX`            | 1,000   | Partition: lesson steps, or markers without a lesson     |
+| `INTENTS_PER_STEP_MAX` | 2,000   | Scheduling; the WAAPI driver refuses twice as many specs |
+
+The scene limits (9 nodes, 12 edges, 400 SVG elements, 12 elements animating at once) also give `scale-limit`. Their path is `/actors` or `/edges` in the trace, or `/scene/actors` or `/scene/edges` in the lesson. A 100,000-event trace builds in well under a second (`test/budgets.test.ts`).
 
 ## No timers
 
@@ -110,7 +130,7 @@ The renderer refuses a scene over the limits with `scale-limit`: more than 9 nod
 
 ## Public API
 
-Import the DOM-free core from `@sda/player/core`. `@sda/player` adds the `<sd-player>` element and registers it when the host has custom elements.
+Import the DOM-free core from `@sda/player/core`. It loads in Node with no DOM, and it type-checks with no DOM library (`tsconfig.core.json`, run by `pnpm --filter player typecheck`). `@sda/player` adds the WAAPI driver (`createWaapiDriver`, `documentClock`) and the `<sd-player>` element, which it registers when the host has custom elements.
 
 | Call                                                                      | Does                                                                                                                                  |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -135,13 +155,15 @@ The element forwards the same calls and dispatches each event as a bubbling `Cus
 
 Every failure the player foresees is a `PlayerError` with a stable `code` and, for a trace problem, a JSON Pointer `path`:
 
-`unsupported-version`, `invalid-version`, `unknown-event-kind`, `unknown-reference`, `event-order`, `invalid-money`, `scene-mismatch`, `scale-limit`, `animated-property`, `invalid-call`.
+`unsupported-version`, `invalid-version`, `invalid-trace`, `unknown-event-kind`, `unknown-reference`, `event-order`, `invalid-money`, `scene-mismatch`, `scale-limit`, `animated-property`, `invalid-call`.
 
-An unknown event kind is `unknown-event-kind` in a trace of a minor version this player knows (1.0). In a newer minor version of a known major (1.1 and later), the event is skipped: it changes nothing in the scene, and its seq is listed in `timeline.skipped` and `scene.skipped` for the transcript (K-4, trace contract "Versioning and migration").
+`checkTrace` is a subset of the contract checks; P0-29 runs all of them. A trace shape that the subset does not cover still ends as `invalid-trace`, never as a bare `TypeError`. Examples are an event that is not an object, a kind that is not a string, or a missing payload.
+
+An unknown event kind is `unknown-event-kind` in a trace of a minor version this player knows (1.0). In a newer minor version of a known major (1.1 and later), the event is skipped. It changes nothing in the scene, though its `marker` still opens a step and its `concurrent` group still counts. Its seq is listed in `timeline.skipped`, and `scene.skipped` counts the skipped events so far. A kind that is not a string is `invalid-trace` at every version (K-4, trace contract "Versioning and migration").
 
 ### Money
 
-Amounts stay a minor-unit string plus a currency code from the trace to the screen. `checkTrace` parses each amount with `parseMoney`, and the scene holds `Money`. `formatAmount` writes `12 000.00 EUR` with narrow no-break spaces, a full stop and U+2212 for minus (TYP-10 to TYP-13), from the string and the ISO 4217 exponent. No amount passes through a JavaScript number.
+Amounts stay a minor-unit string plus a currency code from the trace to the screen. `checkTrace` parses each amount with `parseMoney`, and the scene holds `Money`. `CURRENCY_EXPONENT` mirrors the engine's pinned ISO 4217 table (`crates/sim-core/src/money/iso4217.rs`), and `test/iso4217.test.ts` fails when they differ. So the player formats every currency the engine can write. `formatAmount` writes `12 000.00 EUR` with narrow no-break spaces, a full stop and U+2212 for minus (TYP-10 to TYP-13), from the string and the ISO 4217 exponent. No amount passes through a JavaScript number.
 
 ## Compatibility
 
@@ -151,19 +173,22 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 
 ## Checks
 
-| Check                                        | Where                                         |
-| -------------------------------------------- | --------------------------------------------- |
-| Same trace gives an identical timeline       | `test/scheduler.test.ts`                      |
-| seek(N) equals play-to-N                     | `test/scene.test.ts`                          |
-| Unknown event kind is a typed error          | `test/scheduler.test.ts`                      |
-| Idle: no timer, frame callback or animation  | `test/idle.test.ts`                           |
-| Imports in Node with no DOM                  | `test/node-import.test.ts`                    |
-| No timer, `innerHTML`, inline style, storage | `test/source-rules.test.ts`, ESLint           |
-| Motion constants equal the tokens            | `test/motion-tokens.test.ts`                  |
-| Player JavaScript within 60 KB gzipped       | `test/size.test.ts` (upper bound until P0-41) |
-| Golden frames, toy trace in both themes      | `test/render/golden.test.ts`                  |
-| Node string equals the patched DOM           | `test/render/dom.test.ts`                     |
-| No `style=` or `<style` in any output        | `test/render/rules.test.ts`                   |
-| 10 nodes or 13 edges is `scale-limit`        | `test/render/rules.test.ts`                   |
+| Check                                        | Where                                                                         |
+| -------------------------------------------- | ----------------------------------------------------------------------------- |
+| Same trace gives an identical timeline       | `test/scheduler.test.ts`                                                      |
+| seek(N) equals play-to-N                     | `test/scene.test.ts`                                                          |
+| Unknown event kind is a typed error          | `test/scheduler.test.ts`                                                      |
+| Idle: no timer, frame callback or animation  | `test/idle.test.ts`                                                           |
+| Imports in Node with no DOM                  | `test/node-import.test.ts`                                                    |
+| No timer, `innerHTML`, inline style, storage | `test/source-rules.test.ts`, ESLint                                           |
+| Motion constants equal the tokens            | `test/motion-tokens.test.ts` (tokens.md and `packages/tokens/src/motion.css`) |
+| Currency table equals the engine's ISO 4217  | `test/iso4217.test.ts`                                                        |
+| Budgets, 100k-event load, malformed shapes   | `test/budgets.test.ts`                                                        |
+| `/core` type-checks without the DOM library  | `tsconfig.core.json`                                                          |
+| Player JavaScript within 60 KB gzipped       | `test/size.test.ts` (upper bound until P0-41)                                 |
+| Golden frames, toy trace in both themes      | `test/render/golden.test.ts`                                                  |
+| Node string equals the patched DOM           | `test/render/dom.test.ts`                                                     |
+| No `style=` or `<style` in any output        | `test/render/rules.test.ts`                                                   |
+| 10 nodes or 13 edges is `scale-limit`        | `test/render/rules.test.ts`                                                   |
 
 All of them run under `pnpm --filter player test`, which `make web` and CI run.

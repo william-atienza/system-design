@@ -4,6 +4,7 @@
 // PlayerError instead of a crash. It also indexes each message's send and end.
 import { PlayerError } from '../errors.ts';
 import { parseMoney, type Money } from '../money.ts';
+import { EVENTS_MAX, INVARIANTS_MAX, LIVE_MESSAGES_MAX } from './budgets.ts';
 import { EVENT_KINDS, TRACE_SCHEMA_MAJOR, type Trace, type TraceEvent } from '../types/index.ts';
 
 /** The newest minor version of trace contract 1 that this player knows. */
@@ -23,6 +24,8 @@ export interface MessageIndex {
   readonly endKind: 'receive' | 'drop' | null;
   /** delayed_by on the first receive, or 0. */
   readonly delayedBy: number;
+  /** The last event that refers to the message: its send, a receive, a drop or a timeout. */
+  readonly lastSeq: number;
 }
 
 export interface CheckedTrace {
@@ -53,6 +56,30 @@ function money(value: unknown, path: string): Money {
     return parseMoney(minor, currency);
   } catch (e) {
     throw fail('invalid-money', e instanceof Error ? e.message : 'invalid amount', path);
+  }
+}
+
+/**
+ * LIVE_MESSAGES_MAX: count the messages live at each seq. A message is live from its send to the
+ * last event that refers to it, and to the end of the run while its packet rests in flight.
+ */
+function checkLiveMessages(messages: ReadonlyMap<string, MessageIndex>, events: number): void {
+  const delta = new Array<number>(events + 1).fill(0);
+  for (const m of messages.values()) {
+    const until = m.endKind === null ? events : m.lastSeq + 1;
+    delta[m.sendSeq] = (delta[m.sendSeq] ?? 0) + 1;
+    delta[until] = (delta[until] ?? 0) - 1;
+  }
+  let live = 0;
+  for (const [seq, d] of delta.entries()) {
+    live += d;
+    if (live > LIVE_MESSAGES_MAX) {
+      throw fail(
+        'scale-limit',
+        `at most ${String(LIVE_MESSAGES_MAX)} messages may be live at once`,
+        `/events/${String(seq)}`,
+      );
+    }
   }
 }
 
@@ -109,8 +136,23 @@ export function checkTrace(trace: Trace): CheckedTrace {
   const received = new Map<string, number>();
   const redeliveries = new Set<number>();
   let lastT = 0;
+  if (trace.events.length > EVENTS_MAX) {
+    throw fail('scale-limit', `a trace has at most ${String(EVENTS_MAX)} events`, '/events');
+  }
+  const invariants = new Set<string>();
+  const touch = (msg: string, seq: number) => {
+    const m = messages.get(msg);
+    if (m && seq > m.lastSeq) messages.set(msg, { ...m, lastSeq: seq });
+  };
   for (const [i, raw] of trace.events.entries()) {
     const path = `/events/${String(i)}`;
+    const shape: unknown = raw;
+    if (typeof shape !== 'object' || shape === null || Array.isArray(shape)) {
+      throw fail('invalid-trace', 'an event must be an object', path);
+    }
+    if (typeof Reflect.get(shape, 'kind') !== 'string') {
+      throw fail('invalid-trace', 'an event kind must be a string', `${path}/kind`);
+    }
     const event: TraceEvent = raw;
     if (event.seq !== i)
       throw fail('event-order', `seq ${String(event.seq)}, expected ${String(i)}`, `${path}/seq`);
@@ -135,6 +177,10 @@ export function checkTrace(trace: Trace): CheckedTrace {
       continue;
     }
     unknown.push(false);
+    const payload: unknown = Reflect.get(event, 'payload');
+    if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+      throw fail('invalid-trace', 'an event payload must be an object', `${path}/payload`);
+    }
     const actor: string | undefined = 'actor' in event ? event.actor : undefined;
     if (actor !== undefined && !actors.has(actor)) {
       throw fail('unknown-reference', `unknown actor ${actor}`, `${path}/actor`);
@@ -160,6 +206,7 @@ export function checkTrace(trace: Trace): CheckedTrace {
           endT: null,
           endKind: null,
           delayedBy: 0,
+          lastSeq: event.seq,
         });
         break;
       }
@@ -184,14 +231,17 @@ export function checkTrace(trace: Trace): CheckedTrace {
           }
           const count = received.get(sent.msg) ?? 0;
           received.set(sent.msg, count + 1);
+          touch(sent.msg, event.seq);
           if (count > 0) {
             redeliveries.add(event.seq);
             break;
           }
         }
-        if (sent.endSeq === null) {
+        touch(sent.msg, event.seq);
+        const current = messages.get(sent.msg) ?? sent;
+        if (current.endSeq === null) {
           messages.set(sent.msg, {
-            ...sent,
+            ...current,
             endSeq: event.seq,
             endT: event.t,
             endKind: event.kind,
@@ -204,6 +254,7 @@ export function checkTrace(trace: Trace): CheckedTrace {
         if (!messages.has(event.payload.msg)) {
           throw fail('unknown-reference', `timeout for unsent message ${event.payload.msg}`, path);
         }
+        touch(event.payload.msg, event.seq);
         break;
       case 'row-insert':
         for (const [field, value] of Object.entries(event.payload.row)) {
@@ -226,6 +277,14 @@ export function checkTrace(trace: Trace): CheckedTrace {
         money(event.payload.amount, `${path}/payload/amount`);
         break;
       case 'invariant':
+        invariants.add(event.payload.id);
+        if (invariants.size > INVARIANTS_MAX) {
+          throw fail(
+            'scale-limit',
+            `a trace has at most ${String(INVARIANTS_MAX)} invariants`,
+            `${path}/payload/id`,
+          );
+        }
         money(event.payload.measured, `${path}/payload/measured`);
         money(event.payload.expected, `${path}/payload/expected`);
         money(event.payload.discrepancy, `${path}/payload/discrepancy`);
@@ -235,5 +294,6 @@ export function checkTrace(trace: Trace): CheckedTrace {
         break;
     }
   }
+  checkLiveMessages(messages, trace.events.length);
   return { trace, version, unknown, messages, redeliveries };
 }

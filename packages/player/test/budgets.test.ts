@@ -1,0 +1,305 @@
+// Untrusted traces (AppSec review on #83): building a timeline costs time and memory linear in
+// the trace, and every player budget is a typed scale-limit error, never a frozen tab.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { buildTimeline, applyStep } from '../src/scheduler/timeline.ts';
+import {
+  EVENTS_MAX,
+  INTENTS_PER_STEP_MAX,
+  INVARIANTS_MAX,
+  LIVE_MESSAGES_MAX,
+  STEPS_MAX,
+} from '../src/scheduler/budgets.ts';
+import { ROWS_KEPT } from '../src/scene/reducer.ts';
+import { createWaapiDriver } from '../src/anim/waapi-driver.ts';
+import { isPlayerError } from '../src/errors.ts';
+import type { MotionSpec } from '../src/render/renderer.ts';
+import type { Trace, TraceEvent } from '../src/types/index.ts';
+import { FakeTimeline, example, lesson, traceExamples } from './helpers.ts';
+
+type Make = (seq: number) => Record<string, unknown>;
+
+/** A trace on the toy scene, with events made by `make` for each seq. */
+function trace(count: number, make: Make, version = '1.0'): Trace {
+  const toy = example('toy-request-response.json');
+  const events = Array.from({ length: count }, (_, seq) => ({ seq, t: seq, ...make(seq) }));
+  return { ...toy, schema_version: version, events: events as unknown as TraceEvent[] };
+}
+
+const send = (msg: string, marker?: string) => ({
+  kind: 'send',
+  actor: 'client',
+  edge: 'client-to-service',
+  payload: { msg, op: 'get-balance' },
+  ...(marker === undefined ? {} : { marker }),
+});
+const receive = (msg: string) => ({
+  kind: 'receive',
+  actor: 'service',
+  edge: 'client-to-service',
+  payload: { msg },
+});
+const insert = (seq: number, marker?: string) => ({
+  kind: 'row-insert',
+  actor: 'service',
+  payload: { table: 'balances', key: `k${String(seq)}`, row: { status: 'new' } },
+  ...(marker === undefined ? {} : { marker }),
+});
+
+function scaleLimit(path?: string) {
+  return (e: unknown) => isPlayerError(e, 'scale-limit') && (path === undefined || e.path === path);
+}
+
+void test('a 100,000-event trace loads within a time and heap budget', () => {
+  // A send, its receive and two row inserts per group; a marker every 100 events: 1,000 steps.
+  const big = trace(EVENTS_MAX, (seq) => {
+    const marker = seq > 0 && seq % 100 === 0 ? `s${String(seq)}` : undefined;
+    const msg = `m${String(Math.floor(seq / 4))}`;
+    switch (seq % 4) {
+      case 0:
+        return send(msg, marker);
+      case 1:
+        return receive(msg);
+      default:
+        return insert(seq);
+    }
+  });
+  const heap = process.memoryUsage().heapUsed;
+  const started = performance.now();
+  const t = buildTimeline({ trace: big });
+  const elapsed = performance.now() - started;
+  const grown = process.memoryUsage().heapUsed - heap;
+  assert.equal(t.steps.length, STEPS_MAX);
+  assert.ok(elapsed < 5_000, `built in ${String(Math.round(elapsed))} ms`);
+  assert.ok(grown < 512 * 1024 * 1024, `heap grew ${String(Math.round(grown / 2 ** 20))} MiB`);
+  // The scene keeps what it can show: the last rows and a count, and only live messages.
+  const end = t.frames.at(-1);
+  assert.ok(end);
+  assert.equal(end.rows.get('service')?.length, ROWS_KEPT);
+  assert.equal(end.trimmed.get('service'), EVENTS_MAX / 2 - ROWS_KEPT);
+  assert.ok(end.messages.size <= 25 + LIVE_MESSAGES_MAX);
+  // Continuous play reaches the same scene as the precomputed frame.
+  const last = t.steps.length - 1;
+  const before = t.frames[last];
+  assert.ok(before);
+  assert.deepEqual(applyStep(t, before, last), end);
+});
+
+void test('20,000 sends in one step stop at the intent budget', () => {
+  const started = performance.now();
+  assert.throws(
+    () =>
+      buildTimeline({
+        trace: trace(40_000, (seq) =>
+          seq % 2 === 0 ? send(`m${String(seq)}`) : receive(`m${String(seq - 1)}`),
+        ),
+      }),
+    scaleLimit(),
+  );
+  assert.ok(performance.now() - started < 5_000);
+});
+
+void test('a marker on every event stops at the step budget', () => {
+  assert.throws(
+    () => buildTimeline({ trace: trace(20_000, (seq) => insert(seq, `s${String(seq)}`)) }),
+    scaleLimit(`/events/${String(STEPS_MAX)}/marker`),
+  );
+});
+
+void test('more events than the contract allows is a scale-limit before any work', () => {
+  const t = trace(1, () => send('m0'));
+  const events = new Array<TraceEvent>(EVENTS_MAX + 1);
+  assert.throws(() => buildTimeline({ trace: { ...t, events } }), scaleLimit('/events'));
+});
+
+void test('too many messages live at once is a scale-limit', () => {
+  const n = LIVE_MESSAGES_MAX + 1;
+  assert.throws(
+    () =>
+      buildTimeline({
+        trace: trace(2 * n, (seq) =>
+          seq < n ? send(`m${String(seq)}`) : receive(`m${String(seq - n)}`),
+        ),
+      }),
+    scaleLimit(`/events/${String(LIVE_MESSAGES_MAX)}`),
+  );
+  // Messages that never arrive stay live to the end of the run.
+  assert.throws(
+    () => buildTimeline({ trace: trace(n, (seq) => send(`m${String(seq)}`)) }),
+    scaleLimit(),
+  );
+});
+
+void test('too many invariants is a scale-limit', () => {
+  const money = { minor: '0', currency: 'EUR' };
+  assert.throws(
+    () =>
+      buildTimeline({
+        trace: trace(INVARIANTS_MAX + 1, (seq) => ({
+          kind: 'invariant',
+          actor: 'service',
+          payload: {
+            id: `i${String(seq)}`,
+            status: 'holds',
+            measured: money,
+            expected: money,
+            discrepancy: money,
+          },
+        })),
+      }),
+    scaleLimit(`/events/${String(INVARIANTS_MAX)}/payload/id`),
+  );
+});
+
+void test('the WAAPI driver refuses more animations than a step may have', () => {
+  const clock = new FakeTimeline();
+  const target = clock.element();
+  const spec: MotionSpec = {
+    intent: 0,
+    target,
+    keyframes: [{ opacity: 0 }, { opacity: 1 }],
+    timing: { delay: 0, duration: 0, easing: 'linear' },
+  };
+  const specs = Array.from({ length: 2 * INTENTS_PER_STEP_MAX + 1 }, () => spec);
+  assert.throws(() => createWaapiDriver({ clock: clock.clock }).play(specs, 100, 1), scaleLimit());
+  assert.equal(clock.animations.length, 0, 'nothing started');
+});
+
+void test('an empty trace and a one-event trace load', () => {
+  const empty = buildTimeline({ trace: trace(0, () => ({})) });
+  assert.equal(empty.steps.length, 1);
+  assert.equal(empty.steps[0]?.intents.length, 0);
+  const one = buildTimeline({ trace: trace(1, () => send('m0')) });
+  assert.equal(one.steps.length, 1);
+  assert.equal(one.frames.at(-1)?.packets.get('m0')?.place, 'mid');
+});
+
+void test('malformed shapes are typed errors, not TypeErrors', () => {
+  const bad: [string, Trace][] = [
+    ['null event', trace(1, () => ({}))],
+    [
+      'missing payload',
+      trace(1, () => ({ kind: 'send', actor: 'client', edge: 'client-to-service' })),
+    ],
+    [
+      'row null',
+      trace(1, () => ({
+        kind: 'row-insert',
+        actor: 'service',
+        payload: { table: 't', key: 'k', row: null },
+      })),
+    ],
+    [
+      'changes not a list',
+      trace(1, () => ({
+        kind: 'row-update',
+        actor: 'service',
+        payload: { table: 't', key: 'k', changes: 3 },
+      })),
+    ],
+    ['op not a string', trace(1, () => ({ ...send('m0'), payload: { msg: 'm0', op: 7 } }))],
+  ];
+  const nullEvent = bad[0]?.[1];
+  assert.ok(nullEvent);
+  (nullEvent.events as unknown[])[0] = null;
+  for (const [name, t] of bad) {
+    assert.throws(
+      () => buildTimeline({ trace: t }),
+      (e: unknown) => isPlayerError(e) && e.code !== 'scale-limit',
+      name,
+    );
+  }
+});
+
+void test('a kind must be a string at every minor version (K-4)', () => {
+  for (const version of ['1.0', '1.1']) {
+    assert.throws(
+      () =>
+        buildTimeline({
+          trace: trace(1, () => ({ kind: 7, actor: 'client', payload: {} }), version),
+        }),
+      (e: unknown) => isPlayerError(e, 'invalid-trace') && e.path === '/events/0/kind',
+      version,
+    );
+  }
+});
+
+void test('a skipped kind still places its marker; a known kind is still checked (K-4)', () => {
+  const t = buildTimeline({
+    trace: trace(
+      3,
+      (seq) =>
+        seq === 1
+          ? { kind: 'future-kind', actor: 'client', marker: 'later', payload: { anything: 1 } }
+          : send(`m${String(seq)}`),
+      '1.3',
+    ),
+  });
+  assert.deepEqual(t.skipped, [1]);
+  assert.equal(t.steps.length, 2, 'the skipped event opens a step with its marker');
+  assert.equal(t.markers.get('later'), 1);
+  assert.equal(t.frames.at(-1)?.skipped, 1);
+  assert.throws(
+    () =>
+      buildTimeline({
+        trace: trace(1, () => ({ ...send('m0'), edge: 'no-such-edge' }), '1.3'),
+      }),
+    (e: unknown) => isPlayerError(e, 'unknown-reference'),
+  );
+});
+
+void test('an empty trace with a lesson gives one unbound step per lesson step', () => {
+  const t = buildTimeline({ trace: trace(0, () => ({})), lesson: lesson('toy-lesson.json') });
+  assert.equal(t.steps.length, 3);
+  assert.equal(t.unbound.length, 3, 'no marker exists to bind to');
+  assert.ok(t.steps.every((s) => s.first === s.end));
+});
+
+void test('full and reduced motion give equal frames and step bounds (A11Y-5)', () => {
+  for (const file of traceExamples()) {
+    const full = buildTimeline({ trace: example(file), motion: 'full' });
+    const reduce = buildTimeline({ trace: example(file), motion: 'reduce' });
+    assert.deepEqual(reduce.frames, full.frames, file);
+    assert.deepEqual(
+      reduce.steps.map((s) => [s.first, s.end]),
+      full.steps.map((s) => [s.first, s.end]),
+      file,
+    );
+  }
+});
+
+void test('row fields keep the wire order of payload.row (K-7)', () => {
+  const t = buildTimeline({
+    trace: trace(1, () => ({
+      kind: 'row-insert',
+      actor: 'service',
+      payload: { table: 'balances', key: 'k', row: { zeta: 'z', alpha: 'a', mid: 'm' } },
+    })),
+  });
+  const row = t.frames.at(-1)?.rows.get('service')?.[0];
+  assert.deepEqual(
+    row?.fields.map(([f]) => f),
+    ['zeta', 'alpha', 'mid'],
+  );
+});
+
+void test('newer minor versions load; a skipped event still advances applied (K-4)', () => {
+  const newer = JSON.parse(
+    readFileSync(
+      new URL('../../../docs/contracts/examples/invalid/newer-minor.json', import.meta.url),
+      'utf8',
+    ),
+  ) as Trace;
+  assert.equal(newer.schema_version, '1.1');
+  assert.equal(buildTimeline({ trace: newer }).skipped.length, 0);
+  const far = buildTimeline({
+    trace: trace(
+      2,
+      (seq) => (seq === 1 ? { kind: 'from-the-future', payload: {} } : send('m0')),
+      '1.9999',
+    ),
+  });
+  assert.deepEqual(far.skipped, [1]);
+  assert.equal(far.frames.at(-1)?.applied, 2);
+});

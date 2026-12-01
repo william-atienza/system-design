@@ -116,17 +116,20 @@ function shifts(
   return out;
 }
 
-function checkScale(nodes: number, edges: number): void {
+/** `base` is the JSON Pointer of the lists counted: '' for the trace, '/scene' for the lesson. */
+function checkScale(nodes: number, edges: number, base: '' | '/scene'): void {
   if (nodes > NODES_MAX) {
     throw new PlayerError(
       'scale-limit',
       `a scene has at most ${String(NODES_MAX)} nodes, not ${String(nodes)}`,
+      `${base}/actors`,
     );
   }
   if (edges > EDGES_MAX) {
     throw new PlayerError(
       'scale-limit',
       `a scene has at most ${String(EDGES_MAX)} edges, not ${String(edges)}`,
+      `${base}/edges`,
     );
   }
 }
@@ -160,7 +163,7 @@ function fromLesson(lesson: Lesson, checked: CheckedTrace, use: Usage): SceneSpe
       );
     }
   }
-  checkScale(lesson.scene.actors.length, lessonEdges.length);
+  checkScale(lesson.scene.actors.length, lessonEdges.length, '/scene');
   const nodes: NodeSpec[] = lesson.scene.actors.map((a) => {
     const kind = nodeKind(a.id, traceKinds.get(a.id), use);
     return {
@@ -195,7 +198,7 @@ function fromLesson(lesson: Lesson, checked: CheckedTrace, use: Usage): SceneSpe
  */
 function fromTrace(checked: CheckedTrace, use: Usage): SceneSpec {
   const { actors, edges: traceEdges } = checked.trace;
-  checkScale(actors.length, traceEdges.length);
+  checkScale(actors.length, traceEdges.length, '');
   const placed = actors.map((a) => ({ actor: a, ...kindDefaults(a.kind) }));
   const used = ZONES.filter((z) => placed.some((p) => p.zone === z.id));
   const rowHeight = grid(640 / Math.max(1, used.length));

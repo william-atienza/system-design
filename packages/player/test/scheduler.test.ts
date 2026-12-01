@@ -224,7 +224,7 @@ void test('an unknown event kind in a newer minor version is skipped (K-4)', () 
     0,
   );
   const end = t.frames[t.frames.length - 1];
-  assert.deepEqual(end?.skipped, [3]);
+  assert.equal(end?.skipped, 1);
   // The skipped state change left the chip as the next known event set it.
   assert.equal(end.nodes.get('service')?.chip?.word, 'idle');
 });
@@ -287,7 +287,7 @@ void test('a scene over nine nodes is a typed scale-limit error', () => {
         trace: retry,
         lesson: { ...l, scene: { ...l.scene, actors: [...l.scene.actors, ...extra] } },
       }),
-    (e: unknown) => isPlayerError(e, 'scale-limit'),
+    (e: unknown) => isPlayerError(e, 'scale-limit') && e.path === '/scene/actors',
   );
 });
 

@@ -6,6 +6,7 @@
 import { PlayerError } from '../errors.ts';
 import type { MotionSpec } from '../render/renderer.ts';
 import { ANIMATING_MAX } from '../scheduler/motion.ts';
+import { INTENTS_PER_STEP_MAX } from '../scheduler/budgets.ts';
 import { maxOverlap } from '../scheduler/timeline.ts';
 import {
   animatedPropertyError,
@@ -87,6 +88,12 @@ export function createWaapiDriver(options: WaapiDriverOptions = {}): AnimationDr
   const clock = options.clock ?? documentClock;
   return {
     play(specs: readonly MotionSpec[], duration: number, rate: number): AnimationBatch {
+      if (specs.length > 2 * INTENTS_PER_STEP_MAX) {
+        throw new PlayerError(
+          'scale-limit',
+          `a step plays at most ${String(2 * INTENTS_PER_STEP_MAX)} animations, not ${String(specs.length)}`,
+        );
+      }
       const bad = animatedPropertyError(specs);
       if (bad !== null) {
         throw new PlayerError(
