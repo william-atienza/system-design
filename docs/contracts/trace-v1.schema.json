@@ -320,7 +320,7 @@
               "$ref": "#/$defs/time"
             },
             "duplicate": {
-              "description": "true for a second or later delivery of the same msg.",
+              "description": "Required on a second or later delivery of the same msg on the same edge. The first delivery should not carry it.",
               "const": true
             },
             "reordered": {

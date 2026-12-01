@@ -35,7 +35,9 @@ const RATE_MAX: usize = 40;
 const RATE_FRACTION_MAX: usize = 18;
 
 /// ISO 4217 codes with no minor unit (precious metals, testing and fund codes). The contract
-/// refuses them. P0-12 replaces this list with the pinned exponent table.
+/// refuses them. This is the contract's rule (`validate.mjs`, `docs/trace-contract.md`); the
+/// money types apply the stricter pinned table in `money::iso4217` on top of it. Moving the
+/// contract to the table is a separate, architecture-gated change.
 const NO_MINOR_UNIT: [&str; 13] = [
     "XAG", "XAU", "XBA", "XBB", "XBC", "XBD", "XDR", "XPD", "XPT", "XSU", "XTS", "XUA", "XXX",
 ];
@@ -107,6 +109,11 @@ impl WireRate {
             None => (unsigned, None),
         };
         let whole_ok = whole == "0" || is_digits_no_leading_zero(whole);
+        // A negative zero ("-0", "-0.00") is refused, as `Money` refuses "-0".
+        let is_zero = whole == "0" && fraction.is_none_or(|f| f.bytes().all(|b| b == b'0'));
+        if s.starts_with('-') && is_zero {
+            return Err(Error::InvalidRate);
+        }
         let fraction_ok = fraction.is_none_or(|f| {
             !f.is_empty() && f.len() <= RATE_FRACTION_MAX && f.bytes().all(|b| b.is_ascii_digit())
         });

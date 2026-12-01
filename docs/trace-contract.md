@@ -73,7 +73,7 @@ Every event has `seq`, `t`, `kind` and `payload`. Most have `actor`, and the mes
 }
 ```
 
-**`receive`.** An actor receives a message. Optional `delayed_by`, `duplicate` and `reordered` show what a fault did to it. `duplicate: true` marks a second or later delivery of the same `msg` on the same edge, and is required on it; the first delivery never carries it. [`duplicate-delivery.json`](contracts/examples/duplicate-delivery.json) shows one.
+**`receive`.** An actor receives a message. Optional `delayed_by`, `duplicate` and `reordered` show what a fault did to it. `duplicate: true` marks a second or later delivery of the same `msg` on the same edge, and is required on it. The first delivery should not carry it; neither the checker nor the engine enforces that yet (queued with P0-13). [`duplicate-delivery.json`](contracts/examples/duplicate-delivery.json) shows one.
 
 ```json
 {
@@ -221,6 +221,12 @@ Every event has `seq`, `t`, `kind` and `payload`. Most have `actor`, and the mes
   - P5-01 (block composition). Block identity on actors and edges is an optional field. The spike records any change that is not additive as a major version proposal.
 - `version()` in the WASM module returns `(major << 16) | minor`.
 - `run` returns a packed `u64`, `(ptr << 32) | len`, which JavaScript receives as a `BigInt`. Split it before converting: `Number(r >> 32n)` and `Number(r & 0xffffffffn)`. `Number(r)` loses precision once the pointer reaches 2^21.
+
+### Pre-release corrections
+
+Until the first release, a rule of 1.0 that was wrong can be corrected without a version change, because no producer has shipped and no committed trace breaks. Each correction is listed here and gets a dated amendment line in ADR-002.
+
+- 2026-12-01: a second `receive` of one `msg` on one edge needs `duplicate: true` (`invalid/receive-twice.json`). The checker and the engine's recorder apply the same rule.
 
 ## TypeScript types
 

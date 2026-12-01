@@ -15,7 +15,9 @@ pub enum Error {
     InvalidSlug,
     /// Free text is longer than 256 characters.
     InvalidText,
-    /// A currency code is not three upper-case letters, or has no minor unit.
+    /// A wire currency code is not three upper-case letters, or is one of the codes the
+    /// contract refuses for having no minor unit. A code can be valid on the wire and still
+    /// be [`Error::UnknownCurrency`] to the money types.
     InvalidCurrency,
     /// A rate string is not a decimal with at most 18 fractional digits.
     InvalidRate,
@@ -75,6 +77,15 @@ pub enum Error {
     UnknownTimer,
     /// The run ended with no actor declared; the contract needs at least one.
     NoActors,
+    /// A currency code is not in the pinned ISO 4217 table, so the engine cannot do
+    /// arithmetic in it ([`crate::money::Currency`]).
+    UnknownCurrency,
+    /// Money or rate arithmetic would overflow.
+    AmountOverflow,
+    /// Division by zero, or an allocation whose weights sum to zero.
+    DivideByZero,
+    /// A minor-unit string is not `^(0|-?[1-9][0-9]*)$` or is longer than 40 characters.
+    InvalidAmount,
 }
 
 impl Error {
@@ -114,6 +125,10 @@ impl Error {
             Self::EmptyRange => "empty random range",
             Self::UnknownTimer => "unknown timer",
             Self::NoActors => "no actor declared",
+            Self::UnknownCurrency => "currency not in the ISO 4217 table",
+            Self::AmountOverflow => "amount out of range",
+            Self::DivideByZero => "division by zero",
+            Self::InvalidAmount => "invalid minor-unit amount",
         }
     }
 }

@@ -16,7 +16,7 @@ cat > "$tmp/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >> "$GH_LOG"
 [[ "$1" == api ]] || exit 1; shift
-method=GET; path=""; jqf=""; body=""
+method=""; path=""; jqf=""; body=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -X) method="$2"; shift 2;;
@@ -24,13 +24,20 @@ while [[ $# -gt 0 ]]; do
     --method) method="$2"; shift 2;;
     --method=*) method="${1#--method=}"; shift;;
     --input) body=1; if [[ "$2" == - ]]; then cat >/dev/null; fi; shift 2;;
+    --input=*) body=1; if [[ "$1" == --input=- ]]; then cat >/dev/null; fi; shift;;
     -f|-F|--field|--raw-field) body=1; shift 2;;
     --field=*|--raw-field=*|-f?*|-F?*) body=1; shift;;
     --jq) jqf="$2"; shift 2;;
+    --jq=*) jqf="${1#--jq=}"; shift;;
+    # Fail closed: a flag the stub does not model (for example a combined -iXPOST) is counted as
+    # a write, so a new call form can't slip past the dry-run check unnoticed.
+    -*) echo "UNKNOWN-FLAG $1" >> "$GH_LOG.writes"; exit 2;;
     *) path="$1"; shift;;
   esac
 done
-[[ -z "$body" || "$method" != GET ]] || method=POST
+# gh sends a POST when given a body and no explicit method; an explicit method always wins
+# (an explicit -X GET with -f sends the fields as query parameters).
+if [[ -z "$method" ]]; then if [[ -n "$body" ]]; then method=POST; else method=GET; fi; fi
 [[ "$method" == GET ]] || echo "$method $path" >> "$GH_LOG.writes"
 d=.github/settings
 out() { if [[ -n "$jqf" ]]; then jq -r "$jqf"; else cat; fi; }
@@ -97,11 +104,19 @@ done
 check "the stub does not count an explicit GET as a write" "$(wc -l < "$GH_LOG.writes" | tr -d " ")" 0
 : > "$GH_LOG.writes"; gh api repos/o/r/x -f a=b > /dev/null
 check "the stub counts an implicit POST (-f) as a write" "$(wc -l < "$GH_LOG.writes" | tr -d " ")" 1
-for form in "-F a=b" "-fa=b" "-Fa=b" "--field=a=b" "--raw-field=a=b" "--field a=b" "--raw-field a=b" "--input /dev/null"; do
+for form in "-F a=b" "-fa=b" "-Fa=b" "--field=a=b" "--raw-field=a=b" "--field a=b" "--raw-field a=b" "--input /dev/null" "--input=/dev/null"; do
   : > "$GH_LOG.writes"
   # shellcheck disable=SC2086
   gh api repos/o/r/x $form > /dev/null
   check "the stub counts an implicit POST ('$form') as a write" "$(wc -l < "$GH_LOG.writes" | tr -d " ")" 1
+done
+: > "$GH_LOG.writes"; gh api -X GET repos/o/r/x -f a=b > /dev/null
+check "the stub keeps an explicit GET with -f as a GET" "$(wc -l < "$GH_LOG.writes" | tr -d " ")" 0
+for form in "-iXPOST" "-i" "--paginate"; do
+  : > "$GH_LOG.writes"
+  # shellcheck disable=SC2086
+  if gh api $form repos/o/r/x > /dev/null; then rc=0; else rc=$?; fi
+  check "the stub fails closed on an unmodelled flag ('$form')" "$rc/$(wc -l < "$GH_LOG.writes" | tr -d " ")" 2/1
 done
 
 if "$here/apply-settings.sh" o/r extra >/dev/null 2>&1; then check "extra arguments are refused" pass fail; else check "extra arguments are refused" fail fail; fi
