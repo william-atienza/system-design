@@ -3,14 +3,17 @@
   "private": true,
   "license": "MIT",
   "version": "0.0.0",
-  "description": "Astro static shell (P0-30).",
+  "description": "Astro static site shell: layout, themes, i18n, catalogue and lesson routes (P0-30).",
   "type": "module",
-  "exports": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "lint": "eslint src",
-    "test": "node --test 'src/**/*.test.ts'",
-    "build": "node ../../tools/stub.mjs \"site build\" P0-30"
+    "lint": "eslint src test scripts astro.config.mjs",
+    "test": "node --test 'test/**/*.test.ts'",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build && node scripts/check-dist.ts",
+    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview"
   },
-  "devDependencies": {}
+  "dependencies": {
+    "@sda/tokens": "workspace:*",
+    "astro": "7.4.13"
+  }
 }

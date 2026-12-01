@@ -1,0 +1,78 @@
+// Compiled lesson data (P0-30): the loader reads, checks and filters lessons; bad data fails.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import {
+  checkBlock,
+  checkInline,
+  checkLesson,
+  isCurriculum,
+  lessonSegment,
+  loadLessons,
+} from '../src/lib/lessons.ts';
+
+const fixtures = fileURLToPath(new URL('../fixtures/lessons/', import.meta.url));
+const toy = JSON.parse(readFileSync(`${fixtures}toy/lesson.json`, 'utf8')) as Record<
+  string,
+  unknown
+>;
+
+void test('the toy lesson fixture loads, with prose for every step', () => {
+  const lessons = loadLessons(fixtures);
+  assert.equal(lessons.length, 1);
+  const [lesson] = lessons;
+  assert.ok(lesson);
+  assert.equal(lessonSegment(lesson), 'toy-request-response');
+  assert.equal(isCurriculum(lesson), false);
+  for (const step of lesson.steps) assert.ok(lesson.prose.steps[step.id], step.id);
+});
+
+void test('a draft lesson is not published', () => {
+  assert.equal(checkLesson({ ...toy, status: 'draft' }, 't').status, 'draft');
+  assert.ok(isCurriculum({ id: 'b1' }));
+});
+
+void test('malformed lesson data fails with its location', () => {
+  assert.throws(() => checkLesson({ ...toy, id: 'B 1' }, 't'), /t\.id/);
+  assert.throws(() => checkLesson({ ...toy, status: 'published' }, 't'), /t\.status/);
+  assert.throws(() => checkLesson({ ...toy, duration_minutes: 2.5 }, 't'), /duration_minutes/);
+  assert.throws(
+    () => checkLesson({ ...toy, prose: { summary: 'x', steps: {} } }, 't'),
+    /prose\.steps\.one-request/,
+  );
+});
+
+void test('prose is a typed structure: unknown kinds and raw HTML text never render as markup', () => {
+  assert.throws(() => checkBlock({ kind: 'html', text: '<script>' }, 'b'), /unknown block kind/);
+  assert.throws(() => checkInline({ kind: 'raw', text: 'x' }, 'i'), /unknown inline kind/);
+  // Text that looks like HTML is just text: Astro escapes it.
+  assert.equal(checkInline({ kind: 'text', text: '<b>x</b>' }, 'i').kind, 'text');
+});
+
+void test('only safe link destinations pass', () => {
+  const link = (href: string): unknown => ({
+    kind: 'link',
+    href,
+    children: [{ kind: 'text', text: 'x' }],
+  });
+  for (const ok of [
+    'https://example.org/',
+    'http://example.org',
+    'mailto:a@example.org',
+    '../b1/',
+    '#step',
+    'notes/x',
+  ]) {
+    assert.doesNotThrow(() => checkInline(link(ok), 'i'), ok);
+  }
+  for (const bad of [
+    'javascript:alert(1)',
+    'JavaScript:x',
+    'data:text/html,x',
+    'vbscript:x',
+    '//evil.example/',
+  ]) {
+    assert.throws(() => checkInline(link(bad), 'i'), /not allowed/, bad);
+  }
+});

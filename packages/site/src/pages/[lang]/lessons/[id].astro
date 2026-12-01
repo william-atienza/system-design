@@ -1,0 +1,124 @@
+---
+// A lesson page (P0-30): `/<lang>/lessons/<id>-<slug>/`. The prose is static HTML with zero
+// JavaScript, so the steps, the disclaimer and (after P0-21) the first frame read with script off.
+// <sd-player> (P0-23) upgrades the scene in place when its module is present; until then its
+// fallback text shows.
+import Base from '../../../layouts/Base.astro';
+import Glyph from '../../../components/Glyph.astro';
+import Prose from '../../../components/Prose.astro';
+import StatusBadge from '../../../components/StatusBadge.astro';
+import { LOCALES, strings, type Locale, type StringKey } from '../../../i18n/index.ts';
+import { buildLessons, lessonSegment, type SiteLesson } from '../../../lib/lessons.ts';
+import { cataloguePath } from '../../../lib/paths.ts';
+
+export function getStaticPaths() {
+  const lessons = buildLessons();
+  return LOCALES.flatMap((lang) =>
+    lessons.map((lesson) => ({ params: { lang, id: lessonSegment(lesson) }, props: { lesson } })),
+  );
+}
+
+interface Props {
+  lesson: SiteLesson;
+}
+const { lesson } = Astro.props;
+const lang = Astro.params.lang as Locale;
+const s = strings(lang);
+const base = import.meta.env.BASE_URL;
+
+const KIND: Record<SiteLesson['kind'], StringKey> = {
+  design: 'lesson.kind.design',
+  concept: 'lesson.kind.concept',
+  application: 'lesson.kind.application',
+};
+const DIFFICULTY: Record<SiteLesson['difficulty'], StringKey> = {
+  introductory: 'lesson.difficulty.introductory',
+  intermediate: 'lesson.difficulty.intermediate',
+  advanced: 'lesson.difficulty.advanced',
+};
+const PART: Record<SiteLesson['steps'][number]['part'], StringKey> = {
+  stakes: 'part.stakes',
+  naive: 'part.naive',
+  break: 'part.break',
+  fix: 'part.fix',
+  alternatives: 'part.alternatives',
+  'trade-offs': 'part.trade-offs',
+  'when-not': 'part.when-not',
+  compliance: 'part.compliance',
+  decide: 'part.decide',
+};
+const CARD: Record<SiteLesson['steps'][number]['card'], StringKey> = {
+  situation: 'card.situation',
+  failure: 'card.failure',
+  mechanism: 'card.mechanism',
+  'trade-off': 'card.trade-off',
+  decision: 'card.decision',
+  evidence: 'card.evidence',
+};
+
+// Steps grouped by part, in authored order; a part starts a new group when it changes.
+const groups: { part: SiteLesson['steps'][number]['part']; steps: { index: number; step: SiteLesson['steps'][number] }[] }[] = [];
+lesson.steps.forEach((step, index) => {
+  const last = groups.at(-1);
+  if (last?.part === step.part) last.steps.push({ index, step });
+  else groups.push({ part: step.part, steps: [{ index, step }] });
+});
+const count = String(lesson.steps.length);
+---
+
+<Base lang={lang} title={lesson.title} description={lesson.prose.summary}>
+  <article class="lesson shell" data-lesson={lesson.id}>
+    <header class="lesson-head">
+      <a class="back-link" href={`${cataloguePath(base, lang)}#lessons`}>
+        <Glyph name="back" />
+        {s('lesson.back')}
+      </a>
+      <p class="eyebrow">{s(KIND[lesson.kind])}</p>
+      <h1>{lesson.title}</h1>
+      <p class="lead">{lesson.prose.summary}</p>
+      <p class="lesson-meta">
+        <span>{s(DIFFICULTY[lesson.difficulty])}</span>
+        <span>{s('catalogue.minutes', { minutes: String(lesson.duration_minutes) })}</span>
+        <StatusBadge lang={lang} status={lesson.status} />
+      </p>
+    </header>
+
+    <sd-player class="player" lesson={lessonSegment(lesson)} aria-label={s('lesson.player.label', { title: lesson.title })}>
+      <div class="player-fallback">
+        <p>{s('lesson.player.fallback')}</p>
+      </div>
+    </sd-player>
+
+    <section class="lesson-steps" aria-labelledby="steps-heading">
+      <h2 id="steps-heading" class="visually-hidden">{s('lesson.steps')}</h2>
+      {
+        groups.map((group) => (
+          <section class="part" aria-label={s(PART[group.part])}>
+            <h2 class="part-title">{s(PART[group.part])}</h2>
+            <ol class="step-list">
+              {group.steps.map(({ index, step }) => {
+                const prose = lesson.prose.steps[step.id];
+                return (
+                  prose && (
+                    <li class="card step" id={`step-${step.id}`} data-card={step.card}>
+                      <p class="card-type">
+                        <span class="visually-hidden">
+                          {s('lesson.step', { number: String(index + 1), count })}
+                        </span>
+                        {s(CARD[step.card])}
+                      </p>
+                      <h3>{prose.title}</h3>
+                      <div class="prose">
+                        <Prose blocks={prose.body} />
+                      </div>
+                    </li>
+                  )
+                );
+              })}
+            </ol>
+          </section>
+        ))
+      }
+    </section>
+  </article>
+</Base>

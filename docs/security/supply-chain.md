@@ -18,6 +18,14 @@ Owner: P0-49. Plan reference: S8 (Rust dependencies, npm dependencies, Updates, 
 
 Permissive licences compatible with MIT, the project's code licence (owner decision 1): MIT, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0 and Zlib. Dependency review also allows 0BSD, BlueOak-1.0.0, CC0-1.0 and Python-2.0, which appear in common npm tooling. An unknown licence fails. An exception is granted per crate or package, with a reason, through a dependency issue.
 
+Exceptions granted:
+
+| Package                                                   | Licence | Reason                                                                                                               | Issue |
+| --------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------- | ----- |
+| `lightningcss` and its `lightningcss-*` platform packages | MPL-2.0 | Vite's CSS transformer, a direct dependency of Vite 8 (Astro, P0-30). Build time only; never modified, never shipped | #81   |
+
+Exceptions are listed in `allow-dependencies-licenses` of the dependency-review step in `.github/workflows/supply-chain.yml`.
+
 ## Sources
 
 Only crates.io and the npm registry are allowed. Git dependencies are denied in `deny.toml`. npm install scripts are off (`ignore-scripts=true` in `.npmrc`); a package that needs one gets an explicit, reviewed allow-list entry.

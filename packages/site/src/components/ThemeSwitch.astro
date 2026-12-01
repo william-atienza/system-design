@@ -1,0 +1,35 @@
+---
+// Theme switch (P0-30, ID-19): System, Sheet or Vault. Hidden until its script runs, because
+// without script the system preference applies and a dead control would mislead.
+import { strings, type Locale, type StringKey } from '../i18n/index.ts';
+import { THEME_CHOICES, type ThemeChoice } from '../lib/theme.ts';
+interface Props {
+  lang: Locale;
+}
+const s = strings(Astro.props.lang);
+const LABELS: Record<ThemeChoice, StringKey> = {
+  system: 'theme.system',
+  sheet: 'theme.sheet',
+  vault: 'theme.vault',
+};
+---
+
+<form class="theme-switch" data-theme-switch hidden>
+  <fieldset>
+    <legend>{s('theme.legend')}</legend>
+    <div class="theme-options">
+      {
+        THEME_CHOICES.map((choice) => (
+          <label class="theme-option">
+            <input type="radio" name="theme" value={choice} />
+            <span>{s(LABELS[choice])}</span>
+          </label>
+        ))
+      }
+    </div>
+  </fieldset>
+</form>
+
+<script>
+  import '../scripts/theme-switch.ts';
+</script>

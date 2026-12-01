@@ -1,2 +1,7 @@
 packages:
   - 'packages/*'
+
+# Astro lists sharp (image optimisation, LGPL libvips binaries) as optional. The site uses no
+# astro:assets image processing, so it is never installed (P0-30, dependency issue).
+ignoredOptionalDependencies:
+  - sharp

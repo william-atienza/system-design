@@ -1,0 +1,298 @@
+{
+  "schema_version": "1.0",
+  "id": "toy",
+  "slug": "request-response",
+  "title": "Request and response",
+  "kind": "concept",
+  "status": "unreviewed",
+  "duration_minutes": 5,
+  "difficulty": "introductory",
+  "scene": {
+    "actors": [
+      {
+        "id": "client",
+        "name": "Mobile app",
+        "icon": "mobile-app",
+        "zone": "customer",
+        "x": 600,
+        "y": 96
+      },
+      {
+        "id": "api",
+        "name": "Payments API",
+        "icon": "payments-service",
+        "zone": "services",
+        "x": 600,
+        "y": 336
+      },
+      {
+        "id": "ledger",
+        "name": "Ledger",
+        "icon": "ledger",
+        "zone": "data",
+        "x": 600,
+        "y": 576
+      }
+    ],
+    "edges": [
+      {
+        "id": "client-to-api",
+        "from": "client",
+        "to": "api",
+        "style": "sync"
+      },
+      {
+        "id": "api-to-client",
+        "from": "api",
+        "to": "client",
+        "style": "sync"
+      },
+      {
+        "id": "api-to-ledger",
+        "from": "api",
+        "to": "ledger",
+        "style": "sync"
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "happy",
+      "model": "request-response",
+      "seed": "1",
+      "params": {
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        }
+      }
+    },
+    {
+      "id": "reply-lost",
+      "model": "request-response",
+      "seed": "1",
+      "params": {
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        }
+      },
+      "faults": [
+        {
+          "id": "lose-reply",
+          "kind": "drop",
+          "target": "api-to-client"
+        }
+      ]
+    }
+  ],
+  "invariants": [
+    {
+      "id": "posted-once",
+      "label": "Each payment is posted once"
+    }
+  ],
+  "parts": {
+    "stakes": {
+      "amount": {
+        "minor": "12000",
+        "currency": "EUR"
+      }
+    },
+    "trade-offs": {},
+    "when-not": {},
+    "decide": {
+      "questions": [
+        {
+          "id": "retry",
+          "options": ["retry-blindly", "retry-with-key"],
+          "answer": "retry-with-key"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "id": "one-request",
+      "part": "stakes",
+      "card": "situation",
+      "marker": "request-sent"
+    },
+    {
+      "id": "reply-confirms",
+      "part": "trade-offs",
+      "card": "mechanism",
+      "marker": "reply-received"
+    },
+    {
+      "id": "reply-lost",
+      "part": "when-not",
+      "card": "failure",
+      "marker": "reply-dropped"
+    },
+    {
+      "id": "take-away",
+      "part": "decide",
+      "card": "decision",
+      "marker": "end"
+    }
+  ],
+  "prose": {
+    "summary": "A payment request crosses three trust zones and a reply comes back. Then the reply is lost.",
+    "steps": {
+      "one-request": {
+        "title": "One request, one reply",
+        "body": [
+          {
+            "kind": "paragraph",
+            "children": [
+              {
+                "kind": "text",
+                "text": "The mobile app asks the payments API to pay "
+              },
+              {
+                "kind": "strong",
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "120.00 EUR"
+                  }
+                ]
+              },
+              {
+                "kind": "text",
+                "text": "."
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "children": [
+              {
+                "kind": "text",
+                "text": "The API writes the payment to the ledger. Then it replies to the app."
+              }
+            ]
+          }
+        ]
+      },
+      "reply-confirms": {
+        "title": "The reply confirms the write",
+        "body": [
+          {
+            "kind": "paragraph",
+            "children": [
+              {
+                "kind": "text",
+                "text": "The app learns the result only from the reply. A reply that arrives says the ledger holds the payment."
+              }
+            ]
+          },
+          {
+            "kind": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "kind": "paragraph",
+                  "children": [
+                    {
+                      "kind": "text",
+                      "text": "The app sends the request."
+                    }
+                  ]
+                }
+              ],
+              [
+                {
+                  "kind": "paragraph",
+                  "children": [
+                    {
+                      "kind": "text",
+                      "text": "The ledger posts the payment."
+                    }
+                  ]
+                }
+              ],
+              [
+                {
+                  "kind": "paragraph",
+                  "children": [
+                    {
+                      "kind": "text",
+                      "text": "The API replies with the result."
+                    }
+                  ]
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "reply-lost": {
+        "title": "When the reply is lost",
+        "body": [
+          {
+            "kind": "paragraph",
+            "children": [
+              {
+                "kind": "text",
+                "text": "Drop the reply on the way back. The ledger has posted the payment, but the app never hears so."
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "children": [
+              {
+                "kind": "text",
+                "text": "The app cannot tell a lost request from a lost reply. A blind retry can post the payment twice."
+              }
+            ]
+          }
+        ]
+      },
+      "take-away": {
+        "title": "What to take away",
+        "body": [
+          {
+            "kind": "paragraph",
+            "children": [
+              {
+                "kind": "text",
+                "text": "A timeout tells you nothing about the money. Retry only with a key that lets the server spot a repeat, such as an "
+              },
+              {
+                "kind": "code",
+                "text": "Idempotency-Key"
+              },
+              {
+                "kind": "text",
+                "text": " header."
+              }
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 3,
+            "children": [
+              {
+                "kind": "text",
+                "text": "Next"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "children": [
+              {
+                "kind": "text",
+                "text": "Lesson B1 builds idempotency keys on this scene."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+---
+// Root page (P0-30): a static redirect to the default locale. A meta refresh, not a script, so it
+// works with JavaScript off and needs no CSP exception. It uses the base layout, so it carries the
+// disclaimer, the trademark line and the security link like every other page.
+import Base from '../layouts/Base.astro';
+import { DEFAULT_LOCALE, strings } from '../i18n/index.ts';
+import { cataloguePath } from '../lib/paths.ts';
+const s = strings(DEFAULT_LOCALE);
+const target = cataloguePath(import.meta.env.BASE_URL, DEFAULT_LOCALE);
+---
+
+<Base lang={DEFAULT_LOCALE} title={s('redirect.title')}>
+  <Fragment slot="head">
+    <meta name="robots" content="noindex" />
+    <meta http-equiv="refresh" content={`0; url=${target}`} />
+    <link rel="canonical" href={target} />
+  </Fragment>
+  <div class="shell redirect">
+    <p><a class="button" href={target}>{s('redirect.link')}</a></p>
+  </div>
+</Base>

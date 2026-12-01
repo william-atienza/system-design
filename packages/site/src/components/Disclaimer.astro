@@ -1,0 +1,18 @@
+---
+// The "not legal or compliance advice" disclaimer on every page (owner decision 8). The text is
+// read from docs/disclaimer.md at build time, exactly as written there.
+import { strings, type Locale } from '../i18n/index.ts';
+import { extractDisclaimer } from '../lib/disclaimer.ts';
+import { readRepoFile } from '../lib/repo.ts';
+import Glyph from './Glyph.astro';
+interface Props {
+  lang: Locale;
+}
+const s = strings(Astro.props.lang);
+const text = extractDisclaimer(readRepoFile('docs/disclaimer.md'));
+---
+
+<aside class="disclaimer" aria-label={s('disclaimer.label')} data-disclaimer>
+  <Glyph name="note" />
+  <p>{text}</p>
+</aside>
