@@ -6,13 +6,14 @@ import {
   CHIP_HEIGHT,
   CHIP_PADDING_X,
   CHIP_WORD_MAX,
+  DATA_CHAR_WIDTH,
   DOUBLE_OUTLINE_GAP,
   GLYPH_SIZE,
   MONO_CHAR_WIDTH,
 } from './constants.ts';
 import { classes, type DrawContext } from './context.ts';
-import { ROLE_GLYPH, dataWidth, keyHash, useGlyph } from './glyphs.ts';
-import { h, t, type VNode } from './vtree.ts';
+import { ROLE_GLYPH, dataText, dataWidth, keyHash, useGlyph } from './glyphs.ts';
+import { cut, h, t, type VNode } from './vtree.ts';
 
 /** NEP-8: the chip word, at most 14 characters. */
 export function chipText(chip: Chip): string {
@@ -29,9 +30,17 @@ export function chipWidth(chip: Chip): number {
  * is an outlined box on the card with an ink word; Committed alone is a solid fill. The outline
  * style carries the role: solid, broken (Failed), dotted (Waiting) or double (Compensating).
  * The word is fitted to its box with `textLength`, so a fallback font or user text spacing
- * (WCAG 1.4.12) cannot push it out of the box.
+ * (WCAG 1.4.12) cannot push it out of the box. `room` is the px from x to the node's right edge:
+ * the reference beside the chip (a key hash or a ref) is cut to fit it, by code point (QA #86).
  */
-export function drawChip(ctx: DrawContext, chip: Chip, x: number, y: number, id: string): VNode {
+export function drawChip(
+  ctx: DrawContext,
+  chip: Chip,
+  x: number,
+  y: number,
+  id: string,
+  room: number,
+): VNode {
   const width = chipWidth(chip);
   const glyph = chip.role ? ROLE_GLYPH[chip.role] : null;
   const wordX = CHIP_PADDING_X + (glyph ? GLYPH_SIZE + CHIP_GLYPH_GAP : 0);
@@ -76,8 +85,17 @@ export function drawChip(ctx: DrawContext, chip: Chip, x: number, y: number, id:
       },
       word,
     ),
-    extra !== null ? t('text', { class: 'ls-chip__ref', x: width + 6, y: 14 }, extra) : null,
+    refText(extra, width + 6, room - width - 6 - REF_MARGIN),
   );
+}
+
+/** Space kept between the reference and the node's right edge. */
+const REF_MARGIN = 8;
+
+function refText(ref: string | null, x: number, room: number): VNode | null {
+  const fits = Math.floor(room / DATA_CHAR_WIDTH);
+  if (ref === null || fits < 2) return null;
+  return dataText({ class: 'ls-chip__ref', x, y: 14 }, cut(ref, fits));
 }
 
 export { dataWidth };

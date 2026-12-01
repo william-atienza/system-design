@@ -48,10 +48,8 @@
 <g class="ls-node ls-node--node ls-role--waiting" data-id="node:client" transform="translate(168 64)">
 <rect class="ls-node__box" width="272" height="64">
 </rect>
-<g>
 <rect class="ls-node__spine" x="0" y="8" height="48">
 </rect>
-</g>
 <g class="ls-node__content" transform="translate(0 0)">
 <use class="ls-icon" href="#ls-actor-mobile-app" x="16" y="12" width="24" height="24" aria-hidden="true">
 </use>
@@ -68,10 +66,8 @@
 <g class="ls-node ls-node--node ls-role--none ls-dim" data-id="node:api" transform="translate(168 304)">
 <rect class="ls-node__box" width="272" height="64">
 </rect>
-<g>
 <rect class="ls-node__spine" x="0" y="8" height="48">
 </rect>
-</g>
 <g class="ls-node__content" transform="translate(0 0)">
 <use class="ls-icon" href="#ls-actor-payments-service" x="16" y="12" width="24" height="24" aria-hidden="true">
 </use>
@@ -80,52 +76,48 @@
 <rect class="ls-chip__box" width="81.12" height="20">
 </rect>
 <text class="ls-chip__word" x="6" y="14" textLength="69.12" lengthAdjust="spacingAndGlyphs">REPLAYING</text>
-<text class="ls-chip__ref" x="87.12" y="14">k:7f3a</text>
+<text class="ls-chip__ref" x="87.12" y="14" textLength="43.2" lengthAdjust="spacingAndGlyphs">k:7f3a</text>
 </g>
 </g>
 </g>
 <g class="ls-node ls-node--ledger ls-role--none ls-dim" data-id="node:ledger" transform="translate(664 264)">
 <rect class="ls-node__box" width="352" height="144">
 </rect>
-<g>
 <rect class="ls-node__spine" x="0" y="8" height="128">
 </rect>
-</g>
 <g class="ls-node__content" transform="translate(0 0)">
 <use class="ls-icon" href="#ls-actor-ledger" x="16" y="12" width="24" height="24" aria-hidden="true">
 </use>
 <text class="ls-node__name" x="48" y="26">Ledger</text>
-<text class="ls-table__head" x="20" y="80">ACCOUNT</text>
-<text class="ls-table__head ls-table__head--side" x="244" y="80" text-anchor="end">Dr</text>
-<text class="ls-table__head ls-table__head--side" x="348" y="80" text-anchor="end">Cr</text>
+<text class="ls-table__head" x="20" y="80" textLength="56" lengthAdjust="spacingAndGlyphs">ACCOUNT</text>
+<text class="ls-table__head ls-table__head--side" x="244" y="80" text-anchor="end" textLength="14.4" lengthAdjust="spacingAndGlyphs">Dr</text>
+<text class="ls-table__head ls-table__head--side" x="348" y="80" text-anchor="end" textLength="14.4" lengthAdjust="spacingAndGlyphs">Cr</text>
 <line class="ls-taccount__rule" x1="0" y1="88" x2="352" y2="88">
 </line>
 <line class="ls-taccount__rule" x1="248" y1="68" x2="248" y2="136">
 </line>
 <g class="ls-row ls-row--leg" data-id="leg:ledger/4" role="group" aria-label="debit 120.00 EUR to customer-deposit, entry e1">
-<text class="ls-table__cell" x="20" y="104">customer deposit</text>
-<text class="ls-table__cell ls-amount" x="244" y="104" text-anchor="end">120.00 EUR</text>
+<text class="ls-table__cell" x="20" y="104" textLength="115.2" lengthAdjust="spacingAndGlyphs">customer deposit</text>
+<text class="ls-table__cell ls-amount" x="244" y="104" text-anchor="end" textLength="72" lengthAdjust="spacingAndGlyphs">120.00 EUR</text>
 </g>
 <g class="ls-row ls-row--leg" data-id="leg:ledger/5" role="group" aria-label="credit 120.00 EUR to merchant-payable, entry e1">
-<text class="ls-table__cell" x="20" y="128">merchant payable</text>
-<text class="ls-table__cell ls-amount" x="348" y="128" text-anchor="end">120.00 EUR</text>
+<text class="ls-table__cell" x="20" y="128" textLength="115.2" lengthAdjust="spacingAndGlyphs">merchant payable</text>
+<text class="ls-table__cell ls-amount" x="348" y="128" text-anchor="end" textLength="72" lengthAdjust="spacingAndGlyphs">120.00 EUR</text>
 </g>
 </g>
 </g>
 <g class="ls-node ls-node--store ls-role--none ls-dim" data-id="node:keys" transform="translate(424 492)">
 <rect class="ls-node__box" width="352" height="120">
 </rect>
-<g>
 <rect class="ls-node__spine" x="0" y="8" height="104">
 </rect>
-</g>
 <g class="ls-node__content" transform="translate(0 0)">
 <use class="ls-icon" href="#ls-actor-database" x="16" y="12" width="24" height="24" aria-hidden="true">
 </use>
 <text class="ls-node__name" x="48" y="26">Key store</text>
-<text class="ls-table__head" x="20" y="80">KEY</text>
-<text class="ls-table__head" x="132" y="80">STATUS</text>
-<text class="ls-table__head" x="244" y="80">AMOUNT</text>
+<text class="ls-table__head" x="20" y="80" textLength="24" lengthAdjust="spacingAndGlyphs">KEY</text>
+<text class="ls-table__head" x="132" y="80" textLength="48" lengthAdjust="spacingAndGlyphs">STATUS</text>
+<text class="ls-table__head" x="244" y="80" textLength="48" lengthAdjust="spacingAndGlyphs">AMOUNT</text>
 <g class="ls-row" data-id="row:keys/idempotency-keys/k-7f3a" role="group" aria-label="k-7f3a, status done, amount 120.00 EUR, fee-rate 0.0025">
 <line class="ls-table__rule" x1="0" y1="88" x2="352" y2="88">
 </line>
@@ -136,10 +128,10 @@
 </use>
 <rect class="ls-tag__swatch" x="22" y="-6" width="12" height="12" fill="url(#ls-key-0-dim)">
 </rect>
-<text class="ls-tag__text" x="38" y="4">k:7f3a</text>
+<text class="ls-tag__text" x="38" y="4" textLength="43.2" lengthAdjust="spacingAndGlyphs">k:7f3a</text>
 </g>
-<text class="ls-table__cell" x="132" y="104">done</text>
-<text class="ls-table__cell ls-amount" x="244" y="104">120.00 EUR</text>
+<text class="ls-table__cell" x="132" y="104" textLength="28.8" lengthAdjust="spacingAndGlyphs">done</text>
+<text class="ls-table__cell ls-amount" x="244" y="104" textLength="72" lengthAdjust="spacingAndGlyphs">120.00 EUR</text>
 </g>
 </g>
 </g>

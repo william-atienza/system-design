@@ -15,7 +15,7 @@ import {
 } from './constants.ts';
 import { classes, dimClass, spriteAt, type DrawContext } from './context.ts';
 import { along, placeDistance, type Point } from './edge-router.ts';
-import { amountTag, dataWidth, keyTag, stamp, useGlyph } from './glyphs.ts';
+import { amountTag, dataText, dataWidth, keyTag, stamp, useGlyph } from './glyphs.ts';
 import { codePoints, h, num, t, type VNode } from './vtree.ts';
 
 export function packetWidth(label: string): number {
@@ -131,7 +131,7 @@ export function drawPacket(
           width: w,
           height: PACKET_HEIGHT,
         }),
-        t('text', { class: 'ls-tag__text', x: 6, y: 4 }, label),
+        dataText({ class: 'ls-tag__text', x: 6, y: 4 }, label),
       ),
     );
   }

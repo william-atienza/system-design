@@ -76,6 +76,11 @@ sd-player {
   --ls-color-scrim: rgb(0 0 0 / 0.6);
 }
 
+/* A themed scene paints its own canvas, so its colours never sit on a page of the other theme. */
+.ls-scene[data-theme] {
+  background-color: var(--ls-color-canvas);
+}
+
 /* Role colours (PAL-1 to PAL-8). */
 .ls-scene .ls-role--in-flight,
 .ls-scene .ls-packet--in-flight {

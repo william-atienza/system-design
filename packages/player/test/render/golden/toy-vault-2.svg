@@ -33,10 +33,8 @@
 <g class="ls-node ls-node--node ls-role--none ls-dim" data-id="node:client" transform="translate(464 64)">
 <rect class="ls-node__box" width="272" height="64">
 </rect>
-<g>
 <rect class="ls-node__spine" x="0" y="8" height="48">
 </rect>
-</g>
 <g class="ls-node__content" transform="translate(0 0)">
 <use class="ls-icon" href="#ls-actor-mobile-app" x="16" y="12" width="24" height="24" aria-hidden="true">
 </use>
@@ -46,10 +44,8 @@
 <g class="ls-node ls-node--node ls-role--none" data-id="node:service" transform="translate(464 304)">
 <rect class="ls-node__box" width="272" height="64">
 </rect>
-<g>
 <rect class="ls-node__spine" x="0" y="8" height="48">
 </rect>
-</g>
 <g class="ls-node__content" transform="translate(0 0)">
 <use class="ls-icon" href="#ls-actor-payments-service" x="16" y="12" width="24" height="24" aria-hidden="true">
 </use>

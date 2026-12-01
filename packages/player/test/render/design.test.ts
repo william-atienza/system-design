@@ -140,6 +140,10 @@ void test('5. dimming is colour only and reaches every element of a dimmed subtr
   ])
     assert.match(dim, new RegExp(`--ls-color-${token}: var\\(--ls-color-dim\\)`), token);
   assert.doesNotMatch(css, /opacity/, 'nothing in player.css uses opacity');
+  // Nor does dimming change geometry: no rule on a dimmed subtree sets a stroke width.
+  for (const m of css.matchAll(/([^{}]+)\{([^}]*)\}/g))
+    if ((m[1] ?? '').includes('.ls-dim'))
+      assert.doesNotMatch(m[2] ?? '', /stroke-width|stroke-dasharray/, (m[1] ?? '').trim());
   const b1 = named(all, 'b1');
   let dimmed = 0;
   for (let p = 1; p < b1.frames.length; p++) {
@@ -259,6 +263,9 @@ void test('11. reduced motion uses the reduced easings', () => {
 void test('12. "no fill" is the card colour', () => {
   assert.match(rule('.ls-packet--ghost .ls-packet__shape'), /fill: var\(--ls-color-card\)/);
   assert.match(rule('.ls-packet--failed .ls-packet__shape'), /fill: var\(--ls-color-card\)/);
+  assert.match(rule('.ls-packet--waiting .ls-packet__shape'), /fill: var\(--ls-color-card\)/);
+  assert.match(rule('.ls-packet--waiting .ls-packet__label'), /fill: var\(--ls-color-waiting\)/);
+  assert.match(rule('.ls-scene[data-theme]'), /background-color: var\(--ls-color-canvas\)/);
   assert.doesNotMatch(css, /fill: transparent/);
 });
 

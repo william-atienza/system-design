@@ -7,6 +7,7 @@ import type { CellValue, EntryLine, RowState } from '../../scene/types.ts';
 import {
   DATA_CHAR_WIDTH,
   GLYPH_SIZE,
+  KEY_HASH_LENGTH,
   NODE_HEIGHT,
   STORE_COLUMNS_MAX,
   STORE_GUTTER_WIDTH,
@@ -14,8 +15,8 @@ import {
   STORE_WIDTH,
 } from './constants.ts';
 import { classes, px, type DrawContext } from './context.ts';
-import { keyHash, keyTag, useGlyph, type GlyphName } from './glyphs.ts';
-import { cut, h, t, type VNode } from './vtree.ts';
+import { dataText, keyHash, keyTag, keyTagWidth, useGlyph, type GlyphName } from './glyphs.ts';
+import { codePoints, cut, h, t, type VNode } from './vtree.ts';
 
 /**
  * Table geometry in px inside the node's content group (ID-8). Row heights and the table width
@@ -25,18 +26,42 @@ interface Layout {
   readonly width: number;
   readonly headerY: number;
   readonly row: number;
+  /** The key column: wide enough for a key tag (MON-4), so a tag never runs into the next cell. */
+  readonly key: number;
+  /** Each of the other columns. */
   readonly column: number;
 }
 
+/** The widest key tag: `k:` and KEY_HASH_LENGTH characters, plus a 4 px gap to the next cell. */
+const KEY_COLUMN_MIN = keyTagWidth(`k:${'0'.repeat(KEY_HASH_LENGTH)}`) + 4;
+
 function layout(ctx: DrawContext): Layout {
   const width = px(ctx, STORE_WIDTH);
+  const inner = width - STORE_GUTTER_WIDTH;
+  const key = Math.max(inner / STORE_COLUMNS_MAX, KEY_COLUMN_MIN);
   return {
     width,
     headerY: px(ctx, NODE_HEIGHT),
     row: px(ctx, STORE_ROW_HEIGHT),
-    column: (width - STORE_GUTTER_WIDTH) / STORE_COLUMNS_MAX,
+    key,
+    column: (inner - key) / (STORE_COLUMNS_MAX - 1),
   };
 }
+
+/** The left edge of column `c` (0 is the key). */
+function columnX(l: Layout, c: number): number {
+  return c === 0 ? STORE_GUTTER_WIDTH : STORE_GUTTER_WIDTH + l.key + l.column * (c - 1);
+}
+
+function columnWidth(l: Layout, c: number): number {
+  return c === 0 ? l.key : l.column;
+}
+
+/**
+ * Width of one character of a table header (Sans 12 at 600, caps tracking), rounded up; the
+ * header's `textLength` holds it to this, whatever the font.
+ */
+const HEAD_CHAR_WIDTH = 8;
 
 /** The top of body row `i` (0 is the first row under the header). */
 function rowTop(l: Layout, i: number): number {
@@ -49,8 +74,17 @@ function baseline(l: Layout, top: number): number {
 }
 
 /** NEP-13: a cell that does not fit is shortened with an ellipsis; the transcript has it whole. */
-function fit(text: string, width: number): string {
-  return cut(text, Math.floor((width - 8) / DATA_CHAR_WIDTH));
+function fit(text: string, width: number, char = DATA_CHAR_WIDTH): string {
+  return cut(text, Math.floor((width - 8) / char));
+}
+
+/** A table cell: fitted to its column, with its advance fixed by textLength (WCAG 1.4.12). */
+function cell(
+  attrs: Readonly<Record<string, string | number | undefined>>,
+  text: string,
+  width: number,
+): VNode {
+  return dataText(attrs, fit(text, width));
 }
 
 /** A row's accessible name holds at most this many code points (AppSec #86). */
@@ -97,17 +131,25 @@ export function storeColumns(rows: readonly RowState[]): string[] {
   return [...picks];
 }
 
+/** A header fitted to its column, its advance fixed by textLength (ID-8, WCAG 1.4.12). */
+function headText(x: number, y: number, label: string, width: number): VNode {
+  const shown = fit(label, width, HEAD_CHAR_WIDTH);
+  return t(
+    'text',
+    {
+      class: 'ls-table__head',
+      x,
+      y,
+      textLength: codePoints(shown).length * HEAD_CHAR_WIDTH,
+      lengthAdjust: 'spacingAndGlyphs',
+    },
+    shown,
+  );
+}
+
 function header(l: Layout, labels: readonly string[]): VNode[] {
   return labels.map((label, i) =>
-    t(
-      'text',
-      {
-        class: 'ls-table__head',
-        x: STORE_GUTTER_WIDTH + l.column * i + 4,
-        y: baseline(l, l.headerY),
-      },
-      label,
-    ),
+    headText(columnX(l, i) + 4, baseline(l, l.headerY), label, columnWidth(l, i)),
   );
 }
 
@@ -147,21 +189,20 @@ export function storeRow(
   if (keyIsTag) cells.push(keyTag(ctx, row.key, STORE_GUTTER_WIDTH, y + l.row / 2, dim).node);
   else
     cells.push(
-      t(
-        'text',
+      cell(
         { class: 'ls-table__cell', x: STORE_GUTTER_WIDTH + 4, y: baseline(l, y) },
-        fit(row.key, l.column),
+        row.key,
+        l.key,
       ),
     );
   columns.forEach((f, c) => {
     const value = row.fields.find(([g]) => g === f)?.[1];
     if (!value) return;
-    const x = STORE_GUTTER_WIDTH + l.column * (c + 1);
+    const x = columnX(l, c + 1);
     const hold = value.type === 'money' && isHold(f);
     const text = hold ? holdText(value) : cellText(value);
     cells.push(
-      t(
-        'text',
+      cell(
         {
           class: classes(
             'ls-table__cell',
@@ -171,7 +212,8 @@ export function storeRow(
           x: x + 4,
           y: baseline(l, y),
         },
-        fit(text, l.column),
+        text,
+        l.column,
       ),
     );
   });
@@ -274,20 +316,20 @@ export function ledgerRow(
         })
       : null,
     gutter(ctx, l, glyph, y),
-    t(
-      'text',
+    cell(
       { class: 'ls-table__cell', x: STORE_GUTTER_WIDTH + 4, y: baseline(l, y) },
-      fit(line.account.replace(/-/g, ' '), tl.account),
+      line.account.replace(/-/g, ' '),
+      tl.account,
     ),
-    t(
-      'text',
+    cell(
       {
         class: 'ls-table__cell ls-amount',
         x: x + tl.side - 4,
         y: baseline(l, y),
         'text-anchor': 'end',
       },
-      fit(formatAmount(line.amount), tl.side),
+      formatAmount(line.amount),
+      tl.side,
     ),
   );
 }
@@ -309,9 +351,8 @@ export function tAccount(
   const bottom = rowTop(l, rowsHigh);
   const head = baseline(l, l.headerY);
   return [
-    t('text', { class: 'ls-table__head', x: STORE_GUTTER_WIDTH + 4, y: head }, 'ACCOUNT'),
-    t(
-      'text',
+    headText(STORE_GUTTER_WIDTH + 4, head, 'ACCOUNT', tl.account),
+    dataText(
       {
         class: 'ls-table__head ls-table__head--side',
         x: tl.dr + tl.side - 4,
@@ -320,8 +361,7 @@ export function tAccount(
       },
       'Dr',
     ),
-    t(
-      'text',
+    dataText(
       {
         class: 'ls-table__head ls-table__head--side',
         x: tl.cr + tl.side - 4,

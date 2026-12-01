@@ -12,7 +12,7 @@ import { drawChip } from './chip.ts';
 import { makeContext, type DrawContext } from './context.ts';
 import { badgeId } from './edge.ts';
 import { along, ease, placeDistance } from './edge-router.ts';
-import { NAME_X, chipId, chipY } from './node.ts';
+import { NAME_X, chipId, chipRoom, chipY } from './node.ts';
 import { rowId, storeColumns, storeRow, visibleRows } from './store-table.ts';
 import { sceneTree, type Extras, type SceneOptions } from './scene.ts';
 import type { VNode } from './vtree.ts';
@@ -173,7 +173,9 @@ export function stageTree(
         const node = i.target.slice('node:'.length);
         const old = before.nodes.get(node)?.chip ?? null;
         if (old) {
-          chips.set(node, drawChip(ctx, old, NAME_X, chipY(ctx), `old:${chipId(node)}`));
+          const spec = ctx.nodes.get(node);
+          const room = spec ? chipRoom(ctx, spec) : 0;
+          chips.set(node, drawChip(ctx, old, NAME_X, chipY(ctx), `old:${chipId(node)}`, room));
           fade(`old:${chipId(node)}`, n, i, 1, 0);
         }
         fade(chipId(node), n, i, 0, 1);

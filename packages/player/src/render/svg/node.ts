@@ -9,7 +9,7 @@ import { nodeBox } from './edge-router.ts';
 import { useIcon } from './glyphs.ts';
 import { storeTable, tAccount } from './store-table.ts';
 import { STORE_ROWS_MAX } from '../../scene/spec.ts';
-import { h, t, type VNode } from './vtree.ts';
+import { cut, h, t, type VNode } from './vtree.ts';
 
 export const NAME_X = 48;
 /** Name baseline and chip top, in px from the box's top: at scale 1, and below 0.86 (ID-8). */
@@ -21,6 +21,20 @@ export const CHIP_Y_COMPACT = 22;
 export function chipY(ctx: DrawContext): number {
   return compact(ctx) ? CHIP_Y_COMPACT : CHIP_Y;
 }
+
+/** The px from the chip's left edge to the node's right edge. */
+export function chipRoom(ctx: DrawContext, node: NodeSpec): number {
+  return px(ctx, nodeBox(node).width) - NAME_X;
+}
+
+/**
+ * Width of one character of the node name (Sans at 600) at 14 px, and at 12 px below scale 0.86,
+ * rounded up, so a cut name never reaches the node's right edge.
+ */
+const NAME_CHAR_WIDTH = 9;
+const NAME_CHAR_WIDTH_COMPACT = 8;
+/** Room kept right of the name for the hidden-row count. */
+const NAME_MARGIN = 48;
 
 export function chipId(node: string): string {
   return `chip:${node}`;
@@ -47,10 +61,17 @@ export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | n
         x: NAME_X,
         y: nameY,
       },
-      node.name,
+      cut(
+        node.name,
+        Math.floor(
+          (px(ctx, box.width) - NAME_X - NAME_MARGIN) /
+            (small ? NAME_CHAR_WIDTH_COMPACT : NAME_CHAR_WIDTH),
+        ),
+      ),
     ),
   ];
-  if (chip) content.push(drawChip(ctx, chip, NAME_X, chipY(ctx), chipId(node.id)));
+  if (chip)
+    content.push(drawChip(ctx, chip, NAME_X, chipY(ctx), chipId(node.id), chipRoom(ctx, node)));
   if (extraChip) content.push(extraChip);
   if (node.kind !== 'node') {
     const shown =
@@ -92,11 +113,13 @@ export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | n
           height: box.height - 2 * gap,
         })
       : null,
-    h(
-      'g',
-      { transform: k === 1 ? null : `scale(${String(k)} 1)` },
-      h('rect', { class: 'ls-node__spine', x: 0, y: 8, height: box.height - 16 }),
-    ),
+    k === 1
+      ? h('rect', { class: 'ls-node__spine', x: 0, y: 8, height: box.height - 16 })
+      : h(
+          'g',
+          { transform: `scale(${String(k)} 1)` },
+          h('rect', { class: 'ls-node__spine', x: 0, y: 8, height: box.height - 16 }),
+        ),
     h('g', { class: 'ls-node__content', transform: spriteAt(ctx, 0, 0) }, ...content),
   );
 }

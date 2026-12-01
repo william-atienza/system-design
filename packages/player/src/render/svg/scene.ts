@@ -11,7 +11,7 @@ import {
 } from '../../scheduler/motion.ts';
 import type { PacketState, Role } from '../../scene/types.ts';
 import type { Frame } from '../renderer.ts';
-import { KEY_PATTERNS_MAX, ORDER_BADGE_OFFSET, STAMP_SIZE } from './constants.ts';
+import { KEY_PATTERNS_MAX, ORDER_BADGE_OFFSET, STAMP_SIZE, TAG_GAP } from './constants.ts';
 import { makeContext, spriteAt, type DrawContext } from './context.ts';
 import { drawEdge } from './edge.ts';
 import { nodeBox } from './edge-router.ts';
@@ -75,6 +75,8 @@ function orderBadges(ctx: DrawContext): VNode[] {
   if (ctx.motion !== 'reduce' || !ctx.step) return [];
   const out: VNode[] = [];
   const seen = new Set<string>();
+  /** Badges already placed on each edge: the next one stacks further along the route. */
+  const onEdge = new Map<string, number>();
   for (const intent of ctx.step.intents) {
     if (intent.kind !== 'appear' || intent.order === undefined) continue;
     const msg = intent.target.slice('packet:'.length).split('#')[0] ?? '';
@@ -82,14 +84,18 @@ function orderBadges(ctx: DrawContext): VNode[] {
     const r = edge === undefined ? undefined : ctx.routes.get(edge);
     const start = r?.points[0];
     const next = r?.points[1];
-    if (!r || !start || !next || seen.has(intent.target)) continue;
+    if (edge === undefined || !r || !start || !next || seen.has(intent.target)) continue;
     seen.add(intent.target);
+    const k = onEdge.get(edge) ?? 0;
+    onEdge.set(edge, k + 1);
     const dx = Math.sign(next.x - start.x);
     const dy = Math.sign(next.y - start.y);
     // Beside the route, just outside the node: 8 px off the side, along the route by a stamp.
+    // A second message on the same edge stacks one stamp and a gap further along (A11Y-3).
     const off = ORDER_BADGE_OFFSET + STAMP_SIZE / 2;
-    const x = start.x + dx * off * ctx.sprite + dy * off * ctx.sprite;
-    const y = start.y + dy * off * ctx.sprite - dx * off * ctx.sprite;
+    const along = off + k * (STAMP_SIZE + TAG_GAP);
+    const x = start.x + dx * along * ctx.sprite + dy * off * ctx.sprite;
+    const y = start.y + dy * along * ctx.sprite - dx * off * ctx.sprite;
     out.push(
       h(
         'g',

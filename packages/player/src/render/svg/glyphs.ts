@@ -72,6 +72,26 @@ export function dataWidth(text: string): number {
   return codePoints(text).length * DATA_CHAR_WIDTH;
 }
 
+/**
+ * Mono data text with its advance fixed by `textLength` (WCAG 1.4.12): user letter or word
+ * spacing then compresses the glyphs instead of pushing the text into the next column or tag.
+ */
+export function dataText(
+  attrs: Readonly<Record<string, string | number | undefined>>,
+  text: string,
+): VNode {
+  return t(
+    'text',
+    { ...attrs, textLength: dataWidth(text), lengthAdjust: 'spacingAndGlyphs' },
+    text,
+  );
+}
+
+/** The width of a key tag for `hash`: key mark, swatch, hash and padding. */
+export function keyTagWidth(hash: string): number {
+  return 6 + GLYPH_SIZE + TAG_GAP + KEY_SWATCH_SIZE + TAG_GAP + dataWidth(hash) + 6;
+}
+
 /** MON-1: an amount tag, a pill with the amount then the currency code. Left edge at x. */
 export function amountTag(money: Money, x: number, y: number): { node: VNode; width: number } {
   const text = formatAmount(money);
@@ -80,7 +100,7 @@ export function amountTag(money: Money, x: number, y: number): { node: VNode; wi
     'g',
     { class: 'ls-tag ls-tag--amount', transform: `translate(${String(x)} ${String(y)})` },
     h('rect', { class: 'ls-tag__box', x: 0, y: -PACKET_HEIGHT / 2, width, height: PACKET_HEIGHT }),
-    t('text', { class: 'ls-tag__text ls-amount', x: 6, y: 4 }, text),
+    dataText({ class: 'ls-tag__text ls-amount', x: 6, y: 4 }, text),
   );
   return { node, width };
 }
@@ -102,7 +122,7 @@ export function keyTag(
   const n = ctx.keys.get(key);
   const swatchX = 6 + GLYPH_SIZE + TAG_GAP;
   const textX = swatchX + KEY_SWATCH_SIZE + TAG_GAP;
-  const width = textX + dataWidth(hash) + 6;
+  const width = keyTagWidth(hash);
   const node = h(
     'g',
     { class: 'ls-tag ls-tag--key', transform: `translate(${String(x)} ${String(y)})` },
@@ -118,14 +138,14 @@ export function keyTag(
           height: KEY_SWATCH_SIZE,
           fill: `url(#${ctx.prefix}key-${String(n)}${dim ? '-dim' : ''})`,
         }),
-    t('text', { class: 'ls-tag__text', x: textX, y: 4 }, hash),
+    dataText({ class: 'ls-tag__text', x: textX, y: 4 }, hash),
   );
   return { node, width };
 }
 
 /** MON-12 and R11: a hold marker, `[120.00 EUR]`. */
 export function holdMarker(money: Money, x: number, y: number): VNode {
-  return t('text', { class: 'ls-hold ls-amount', x, y }, `[${formatAmount(money)}]`);
+  return dataText({ class: 'ls-hold ls-amount', x, y }, `[${formatAmount(money)}]`);
 }
 
 /** MON-9: a sequence stamp, a number in a 16 px circle; above 99 it reads `99+`. */

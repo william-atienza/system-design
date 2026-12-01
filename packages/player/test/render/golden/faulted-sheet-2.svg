@@ -62,10 +62,8 @@
 <g class="ls-node ls-node--node ls-role--none" data-id="node:client" transform="translate(168 64)">
 <rect class="ls-node__box" width="272" height="64">
 </rect>
-<g>
 <rect class="ls-node__spine" x="0" y="8" height="48">
 </rect>
-</g>
 <g class="ls-node__content" transform="translate(0 0)">
 <use class="ls-icon" href="#ls-actor-mobile-app" x="16" y="12" width="24" height="24" aria-hidden="true">
 </use>
@@ -75,10 +73,8 @@
 <g class="ls-node ls-node--node ls-role--in-flight" data-id="node:api" transform="translate(168 304)">
 <rect class="ls-node__box" width="272" height="64">
 </rect>
-<g>
 <rect class="ls-node__spine" x="0" y="8" height="48">
 </rect>
-</g>
 <g class="ls-node__content" transform="translate(0 0)">
 <use class="ls-icon" href="#ls-actor-payments-service" x="16" y="12" width="24" height="24" aria-hidden="true">
 </use>
@@ -95,31 +91,27 @@
 <g class="ls-node ls-node--store ls-role--none ls-dim" data-id="node:broker" transform="translate(664 276)">
 <rect class="ls-node__box" width="352" height="120">
 </rect>
-<g>
 <rect class="ls-node__spine" x="0" y="8" height="104">
 </rect>
-</g>
 <g class="ls-node__content" transform="translate(0 0)">
 <use class="ls-icon" href="#ls-actor-message-broker" x="16" y="12" width="24" height="24" aria-hidden="true">
 </use>
 <text class="ls-node__name" x="48" y="26">Broker</text>
-<text class="ls-table__head" x="20" y="80">KEY</text>
+<text class="ls-table__head" x="20" y="80" textLength="24" lengthAdjust="spacingAndGlyphs">KEY</text>
 </g>
 </g>
 <g class="ls-node ls-node--store ls-role--none" data-id="node:wallets" transform="translate(128 492)">
 <rect class="ls-node__box" width="352" height="120">
 </rect>
-<g>
 <rect class="ls-node__spine" x="0" y="8" height="104">
 </rect>
-</g>
 <g class="ls-node__content" transform="translate(0 0)">
 <use class="ls-icon" href="#ls-actor-database" x="16" y="12" width="24" height="24" aria-hidden="true">
 </use>
 <text class="ls-node__name" x="48" y="26">Wallets</text>
-<text class="ls-table__head" x="20" y="80">KEY</text>
-<text class="ls-table__head" x="132" y="80">STATUS</text>
-<text class="ls-table__head" x="244" y="80">FUNDS HOLD</text>
+<text class="ls-table__head" x="20" y="80" textLength="24" lengthAdjust="spacingAndGlyphs">KEY</text>
+<text class="ls-table__head" x="132" y="80" textLength="48" lengthAdjust="spacingAndGlyphs">STATUS</text>
+<text class="ls-table__head" x="244" y="80" textLength="80" lengthAdjust="spacingAndGlyphs">FUNDS HOLD</text>
 <g class="ls-row" data-id="row:wallets/wallets/w-1" role="group" aria-label="w-1, status active, funds-hold 50.00 EUR, balance 200.00 EUR">
 <line class="ls-table__rule" x1="0" y1="88" x2="352" y2="88">
 </line>
@@ -132,25 +124,23 @@
 </use>
 <rect class="ls-tag__swatch" x="22" y="-6" width="12" height="12" fill="url(#ls-key-0)">
 </rect>
-<text class="ls-tag__text" x="38" y="4">k:w-1</text>
+<text class="ls-tag__text" x="38" y="4" textLength="36" lengthAdjust="spacingAndGlyphs">k:w-1</text>
 </g>
-<text class="ls-table__cell" x="132" y="104">active</text>
-<text class="ls-table__cell ls-amount ls-hold" x="244" y="104">[50.00 EUR]</text>
+<text class="ls-table__cell" x="132" y="104" textLength="43.2" lengthAdjust="spacingAndGlyphs">active</text>
+<text class="ls-table__cell ls-amount ls-hold" x="244" y="104" textLength="79.2" lengthAdjust="spacingAndGlyphs">[50.00 EUR]</text>
 </g>
 </g>
 </g>
 <g class="ls-node ls-node--store ls-role--none ls-dim" data-id="node:replica" transform="translate(664 492)">
 <rect class="ls-node__box" width="352" height="120">
 </rect>
-<g>
 <rect class="ls-node__spine" x="0" y="8" height="104">
 </rect>
-</g>
 <g class="ls-node__content" transform="translate(0 0)">
 <use class="ls-icon" href="#ls-actor-database" x="16" y="12" width="24" height="24" aria-hidden="true">
 </use>
 <text class="ls-node__name" x="48" y="26">Replica</text>
-<text class="ls-table__head" x="20" y="80">KEY</text>
+<text class="ls-table__head" x="20" y="80" textLength="24" lengthAdjust="spacingAndGlyphs">KEY</text>
 </g>
 </g>
 </g>

@@ -197,14 +197,16 @@ void test('bidi controls, format characters, separators, lone surrogates and non
   const unsafe = bad.map((cp, i) => `${String(i)}${String.fromCodePoint(cp)}`).join('');
   const svg = renderFrameSvg(markupFrame(unsafe, unsafe));
   const expected = bad.map((_, i) => `${String(i)}${String.fromCodePoint(0xfffd)}`).join('');
-  assert.ok(svg.includes(`>${expected}</text>`), 'node name cleaned');
+  // The node name is also cut to the node; its first 20 code points are all BMP here.
+  assert.ok(svg.includes(`>${expected.slice(0, 20)}`), 'node name cleaned');
   assert.ok(svg.includes(`aria-label="${expected}, `), 'row label cleaned');
   // Only data-id keeps the raw key: it names the element for the patcher and is never shown.
   const shown = svg.replace(/ data-id="[^"]*"/g, '');
   for (const cp of bad)
     assert.ok(!shown.includes(String.fromCodePoint(cp)), `U+${cp.toString(16)} is gone`);
   // Ordinary text, a no-break space and an astral character are kept.
-  const fine = `caf${String.fromCodePoint(0xe9, 0xa0)}${String.fromCodePoint(0x1f4b6)}`;
+  // ZWNJ and ZWJ are kept by ruling: emoji sequences and Persian and Indic scripts need them.
+  const fine = `caf${String.fromCodePoint(0xe9, 0xa0)}${String.fromCodePoint(0x1f4b6)}${String.fromCodePoint(0x1f469, 0x200d, 0x1f4bb)}${String.fromCodePoint(0x645, 0x200c, 0x6cc)}`;
   assert.ok(renderFrameSvg(markupFrame('k', fine)).includes(`>${fine}</text>`));
 });
 
