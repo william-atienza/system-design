@@ -27,7 +27,7 @@ Every reader applies the same three layers, in this order, and accepts a documen
    - Every actor, edge and fault target is declared; ids are unique.
    - A `send` starts at its edge's `from` actor; a `receive` ends at its edge's `to` actor and names a message sent earlier on the same edge; a `drop` or `timeout` names a message sent earlier.
    - A message id is sent once. A duplicate gets its own id and `duplicate_of`.
-   - A message id is received at most once on an edge. A second `receive` of the same id on the same edge is an error; a fault that delivers a message twice produces a copy with its own id.
+   - A message id is received once per edge. A second `receive` of the same id on the same edge is allowed only when its payload has `duplicate: true` (a later delivery of the same message); without it, it is an error. This is the rule the Rust recorder enforces. A fault that creates a new message, rather than redelivering one, makes a copy with its own id and `duplicate_of`.
    - A marker is used once. A `concurrent` group has at least two events.
    - An `invariant`'s three amounts share one currency, `discrepancy` equals `measured` minus `expected`, and `status` is `holds` exactly when the discrepancy is zero.
    - No currency without a minor unit (`XAU`, `XXX` and the other `X` codes).
@@ -73,7 +73,7 @@ Every event has `seq`, `t`, `kind` and `payload`. Most have `actor`, and the mes
 }
 ```
 
-**`receive`.** An actor receives a message. Optional `delayed_by`, `duplicate` and `reordered` show what a fault did to it.
+**`receive`.** An actor receives a message. Optional `delayed_by`, `duplicate` and `reordered` show what a fault did to it. `duplicate: true` marks a second or later delivery of the same `msg` on the same edge, and is required on it; the first delivery never carries it. [`duplicate-delivery.json`](contracts/examples/duplicate-delivery.json) shows one.
 
 ```json
 {

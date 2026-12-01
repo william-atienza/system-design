@@ -25,6 +25,7 @@ while [[ $# -gt 0 ]]; do
     --method=*) method="${1#--method=}"; shift;;
     --input) body=1; if [[ "$2" == - ]]; then cat >/dev/null; fi; shift 2;;
     -f|-F|--field|--raw-field) body=1; shift 2;;
+    --field=*|--raw-field=*|-f?*|-F?*) body=1; shift;;
     --jq) jqf="$2"; shift 2;;
     *) path="$1"; shift;;
   esac
@@ -86,7 +87,7 @@ check "the missing bypass_actors dry run still writes nothing" "$(wc -l < "$GH_L
 
 # The stub itself must see every spelling of a non-GET method as a write, or the "no write" checks
 # above would pass for the wrong reason.
-for form in "-X PUT" "-XPUT" "--method PUT" "--method=PUT" "-X POST" "-XPOST" "--method=DELETE"; do
+for form in "-X PUT" "-XPUT" "-XPATCH" "-XDELETE" "--method PUT" "--method=PUT" "-X POST" "-XPOST" "--method=DELETE"; do
   : > "$GH_LOG.writes"
   # shellcheck disable=SC2086
   gh api $form repos/o/r/x > /dev/null
@@ -96,6 +97,12 @@ done
 check "the stub does not count an explicit GET as a write" "$(wc -l < "$GH_LOG.writes" | tr -d " ")" 0
 : > "$GH_LOG.writes"; gh api repos/o/r/x -f a=b > /dev/null
 check "the stub counts an implicit POST (-f) as a write" "$(wc -l < "$GH_LOG.writes" | tr -d " ")" 1
+for form in "-F a=b" "-fa=b" "-Fa=b" "--field=a=b" "--raw-field=a=b" "--field a=b" "--raw-field a=b" "--input /dev/null"; do
+  : > "$GH_LOG.writes"
+  # shellcheck disable=SC2086
+  gh api repos/o/r/x $form > /dev/null
+  check "the stub counts an implicit POST ('$form') as a write" "$(wc -l < "$GH_LOG.writes" | tr -d " ")" 1
+done
 
 if "$here/apply-settings.sh" o/r extra >/dev/null 2>&1; then check "extra arguments are refused" pass fail; else check "extra arguments are refused" fail fail; fi
 exit "$fails"
