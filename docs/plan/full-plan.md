@@ -95,14 +95,14 @@ This is the only owner-decision table in the plan. Other sections cite it by num
 |---|---|---|---|---|
 | 1 | Licence | Decided 2026-11-30: MIT for code, CC BY 4.0 for lesson content and artwork (the plan's default was Apache-2.0 for code). | M0 | Decided |
 | 2 | Domain and brand name | A custom domain, chosen before M0, for origin isolation. Keep the repo name; choose the brand before M2. | M0 | Open |
-| 3 | Naming vendor products | Allow open-source and cloud products by name; describe core-banking vendors generically as "core banking system". | M2 | Open |
+| 3 | Naming vendor products | Allow open-source and cloud products by name; describe core-banking vendors generically as "core banking system". | M2 | Adopted default 2026-12-01 (delegated) |
 | 4 | Fintech SME review | No human SME. The Fintech SME Reviewer (Fable 5.2) and an independent SME Verifier on a different model (Opus 5.5) review every lesson. Content shows an "AI-verified, not professional advice" note. | Decided | Decided |
 | 5 | Agent budget and compute | Set a monthly token cap and a per-task ceiling; allow at most three `max` effort tasks per milestone. | M0 | Open |
 | 6 | Analytics | None. Progress is stored in the browser only. Any change needs a new owner decision and a threat-model update. | M2 | Open |
 | 7 | i18n languages | English at launch; architecture ready from day one; add one language the owner's teams need at M3c. | M3a | Open |
 | 8 | Contribution policy | DCO sign-off, no CLA; each bot account signs off its own commits under the owner's DCO delegation; AI-authorship notice in the licence files; code of conduct; a "not legal or compliance advice" disclaimer on every page. Decided 2026-11-30 as recommended. | M0 | Decided |
 | 9 | Jurisdictions to cover first | Global frameworks, then Philippines, then EU. Add Singapore or the United Kingdom on demand. | M3a | Open |
-| 10 | Vulnerability disclosure channel | GitHub private vulnerability reporting at first. Publish an email only once someone monitors it. | M0 | Open |
+| 10 | Vulnerability disclosure channel | GitHub private vulnerability reporting at first. Publish an email only once someone monitors it. | M0 | Decided 2026-12-01: private reporting only, no email (`docs/security/disclosure-process.md`) |
 | 11 | Security review | No human reviewer. A Security Red-Team Reviewer agent (Fable 5.2) co-signs the threat model and module F, independently of the Application Security Engineer (Opus 5.5). | Decided | Decided |
 | 12 | Local rails to model first | Generic instant and batch rails, with Philippine examples (InstaPay, PESONet, QR Ph) as the first named set. Add a second region at M4. | M3a | Open |
 | 13 | Catalogue in Release 1 | Yes. Ship all entries at M2, with a clear "lesson planned" status where the fix lesson is not yet built. | M2 | Open |
@@ -111,7 +111,26 @@ This is the only owner-decision table in the plan. Other sections cite it by num
 | 16 | Lab languages | Java, Kotlin, Rust, Go and TypeScript, in that order. Front-end labs use TypeScript with React. C# and Python are out; add them only if the audience asks. | Decided | Decided |
 | 17 | Extensions in scope | All five stay: Design Lab, decision toolkit, napkin math, domain-driven design, modernisation. | Decided | Decided |
 
+**Decision 3, adopted 2026-12-01.** The recommended default is adopted: open-source and cloud products are named, and core-banking vendors appear only as "core banking system".
+Basis: the owner's standing delegation rule of 2026-12-01 (recorded below, "Owner delegation rule"). It is applied ahead of M2 because P2-02 (PR #55) and the Phase 2 fit notes depend on it now.
+Ruling on commercial self-managed products: general-purpose commercial infrastructure that passes the ADR-006 gate is named. The first list has three such entries: Oracle Database, SQL Server and IBM MQ. Reason: fit evidence must cite a product and version (fit rubric 2b; P2-19 and P2-20), and these are the engines bank teams choose between.
+Conditions:
+
+- each note states the version and the deployment form;
+- statements are factual and cited to public vendor documentation;
+- names appear in plain text with no logos;
+- the project publishes no benchmark figures of its own for commercial products;
+- no lab or CI image uses them.
+
+The technology list carries, and the site footer will carry (issue #62, P0-30): "Product names are trademarks of their owners. Inclusion is not endorsement."
+Recorded in ADR-006 rule 4, which also states the fallback. Listed in the weekly digest for the week of 2026-11-30 (issue #57). The Supervisor's own ruling is posted on PR #55. The owner can override; the change then becomes a normal task.
+Signed: Program Supervisor (delegated by owner rule of 2026-12-01)
+
 Decisions 4, 11, 14 and 15 were decided on 2026-11-30: no human maintainer or reviewer takes part in development. See "Autonomous governance" below.
+
+**Owner delegation rule, 2026-12-01.** The owner, in the project chat on 2026-12-01, verbatim: "for every questions for me, ask Fable to suggest recommendations and pick the one more suited to our purpose and intent".
+
+Interpretation (Program Supervisor; agents' reading, not the owner's words): "Fable" means the Program Supervisor. The Supervisor considers the options, picks the one best suited to the project's purpose and intent, acts on it, and reports it in the weekly digest. When work depends on an open owner decision, the Supervisor may adopt its default before the "Needed before" milestone. The rule does not reopen decisions the owner has marked Decided. It does not change ASP-20 to ASP-29 or the owner-only steps in P0-00 and "Escalation": repository settings, accounts, secrets, releases and spend above the cap still go to the owner.
 
 Open decisions never block work. When a decision is still open at its "Needed before" milestone, the Program Supervisor adopts the recommended default, records it in an ADR, and lists it in the weekly digest. The owner can override any default later; the change then becomes a normal task.
 

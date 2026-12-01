@@ -36,7 +36,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-10 | Trace contract | M0 | Solution Architect | Opus 5.5 | max | 34.5 h | 1.8 | Done |
 | P0-11 | Deterministic discrete-event engine | M0 | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 2.5 | Under testing |
 | P0-12 | `Money`, `Currency` and `Rate` types | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 2.9 | Under testing |
-| P0-61 | Property tests for `Money` | M0 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 3.0 | Pending |
+| P0-61 | Property tests for `Money` | M0 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 3.0 | Under testing |
 | P0-13 | Fault plan | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 2.9 | Under testing |
 | P0-14 | Invariant trait and evaluator | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.2 | Pending |
 | P0-15 | `Model` trait and toy reference model | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.6 | Pending |
@@ -98,7 +98,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-80 | Pseudo-localisation build and clipping check | M2 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 4.8 | Pending |
 | P0-45 | Walking skeleton review | M0 | Product and Team Lead | Fable 5.2 | medium | 4.7 h | 4.6 | Pending |
 | P0-46 | Product threat model and ADR-005 | M0 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 0.7 | Done |
-| P0-47 | `SECURITY.md`, disclosure policy and private reporting | M0 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 0.2 | Pending |
+| P0-47 | `SECURITY.md`, disclosure policy and private reporting | M0 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 0.2 | Under testing |
 | P0-48 | Repository hardening | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.4 | Under testing |
 | P0-49 | Supply-chain checks in CI | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.5 | Under testing |
 | P0-50 | Static analysis, workflow linting and the `unsafe` policy | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.5 | Under testing |
@@ -238,7 +238,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 
 | ID | Task | Milestone | Owner | Model | Effort | Estimate | Finish by (day) | Status |
 |---|---|---|---|---|---|---|---|---|
-| P1-80 | `napkin` crate | M3c | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.6 | Pending |
+| P1-80 | `napkin` crate | M3c | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.6 | Under testing |
 | P1-81 | Guides NM1 to NM4 | M3c | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 7.1 | Pending |
 | P1-82 | Calculator sheets and range bars design | M3c | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 2.0 | Pending |
 | P1-83 | Calculator UI | M3c | Product Engineer | Sonnet 5.5 | high | 7.5 h | 3.9 | Pending |
@@ -282,7 +282,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 
 | ID | Task | Milestone | Owner | Model | Effort | Estimate | Finish by (day) | Status |
 |---|---|---|---|---|---|---|---|---|
-| P2-02 | Select the initial technology list and record the lab languages | M4 | Solution Architect | Opus 5.5 | high | 8.6 h | 0.4 | Pending |
+| P2-02 | Select the initial technology list and record the lab languages | M4 | Solution Architect | Opus 5.5 | high | 8.6 h | 0.4 | Under testing |
 | P2-03 | Create technology and language notes with capability properties | M4 | Knowledge Curator | Sonnet 5.5 | medium | 3.8 h | 0.5 | Pending |
 | P2-14 | Security technology and capability notes | M4 | Knowledge Curator | Sonnet 5.5 | medium | 3.8 h | 0.7 | Pending |
 | P2-40 | Author runtime-profile notes for JVM, Go, Rust and Node | M4 | Knowledge Curator | Sonnet 5.5 | high | 7.5 h | 7.7 | Pending |
