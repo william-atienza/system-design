@@ -25,7 +25,9 @@ export type PlayerErrorCode =
   /** An API call that needs a loaded trace, or a seek outside the steps. */
   | 'invalid-call'
   /** A trace whose shape the player cannot read: a missing payload, a field of the wrong type. */
-  | 'invalid-trace';
+  | 'invalid-trace'
+  /** A lesson whose scene the player cannot read: a missing actor name, a field of the wrong type. */
+  | 'invalid-lesson';
 
 export class PlayerError extends Error {
   readonly code: PlayerErrorCode;
