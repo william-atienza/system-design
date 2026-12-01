@@ -56,7 +56,10 @@ export function rowKey(actor: string, table: string, key: string): string {
 /** The contract's slug: lower-case letters, digits and single hyphens, at most 64 long. */
 const SLUG = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 export const SLUG_MAX = 64;
-/** The contract's text: at most 256 UTF-16 code units. */
+/**
+ * The contract's text: at most 256 code points, as the schema's maxLength (Ajv) and the
+ * engine's Text::new count them, not UTF-16 code units.
+ */
 export const TEXT_MAX = 256;
 /** A row-update changes 1 to 32 fields (trace-v1.schema.json). */
 export const CHANGES_MAX = 32;
@@ -68,9 +71,31 @@ function slug(value: unknown, path: string): string {
   return value;
 }
 
+/**
+ * Whether `value` has more than `max` code points; stops counting past the limit. A surrogate
+ * pair is one code point and a lone surrogate is one, as a for-of loop counts them.
+ */
+function longerThan(value: string, max: number): boolean {
+  if (value.length <= max) return false;
+  let n = 0;
+  for (let i = 0; i < value.length; i++) {
+    const c = value.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const d = value.charCodeAt(i + 1);
+      if (d >= 0xdc00 && d <= 0xdfff) i++;
+    }
+    if (++n > max) return true;
+  }
+  return false;
+}
+
 function text(value: unknown, path: string): string {
-  if (typeof value !== 'string' || value.length > TEXT_MAX) {
-    throw fail('invalid-trace', `text must be a string of at most ${String(TEXT_MAX)}`, path);
+  if (typeof value !== 'string' || longerThan(value, TEXT_MAX)) {
+    throw fail(
+      'invalid-trace',
+      `text must be a string of at most ${String(TEXT_MAX)} code points`,
+      path,
+    );
   }
   return value;
 }
@@ -250,8 +275,18 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
     }
     const actor: string | undefined = 'actor' in event ? event.actor : undefined;
     if (actor !== undefined) slug(actor, `${path}/actor`);
-    if ('edge' in event) slug(event.edge, `${path}/edge`);
-    if (Object.hasOwn(payload, 'msg')) slug(Reflect.get(payload, 'msg'), `${path}/payload/msg`);
+    // Only the kinds whose 1.0 schema has these fields: a later minor may add them elsewhere (K-4).
+    if (event.kind === 'send' || event.kind === 'receive' || event.kind === 'drop') {
+      slug(event.edge, `${path}/edge`);
+    }
+    if (
+      event.kind === 'send' ||
+      event.kind === 'receive' ||
+      event.kind === 'drop' ||
+      event.kind === 'timeout'
+    ) {
+      slug(event.payload.msg, `${path}/payload/msg`);
+    }
     if (actor !== undefined && !actors.has(actor)) {
       throw fail('unknown-reference', `unknown actor ${idText(actor)}`, `${path}/actor`);
     }
