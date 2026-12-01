@@ -4,7 +4,7 @@ Thank you for helping keep System-Design Animator and its users safe. This page 
 
 ## Report a vulnerability
 
-Use GitHub private vulnerability reporting:
+Use GitHub private vulnerability reporting. The direct link is <https://github.com/william-atienza/system-design/security/advisories/new>. Or:
 
 1. Open the repository's **Security** tab.
 2. Choose **Report a vulnerability**.

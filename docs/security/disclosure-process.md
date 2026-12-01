@@ -6,7 +6,7 @@ Owner: P0-47. Plan reference: S8 (Disclosure row), owner decision 10, "Escalatio
 
 Owner decision 10 (2026-12-01): GitHub private vulnerability reporting is the only channel. There is no security email address. One is published only after the owner names a monitored mailbox. The `apply-settings` workflow turns private reporting on from code (P0-48, `docs/security/repo-settings.md`). The owner may turn it on by hand first.
 
-**Status:** not yet enabled. On 2026-11-30 `gh api repos/{owner}/{repo}/private-vulnerability-reporting` returned `{"enabled":false}`. The Maintainer agent replaces this line with "verified on <date>" once the API returns `{"enabled":true}`. Until then reporters have no channel, so P0-47 is not Done.
+**Status:** verified on 2026-12-01: `gh api repos/{owner}/{repo}/private-vulnerability-reporting` returned `{"enabled":true}` after the owner turned it on.
 
 A report arrives as a draft security advisory. Only the owner's account and the maintainers can see it.
 
@@ -18,7 +18,7 @@ A report arrives as a draft security advisory. Only the owner's account and the 
 | Application Security Engineer agent | Triages: reproduces, scores severity, drafts replies and the advisory, and plans the fix.                                               |
 | Maintainer agent                    | Runs the daily check, confirms private reporting is on, and holds the second key on the fix pull request.                               |
 
-Until P0-75 every agent works through the owner's account. An agent therefore never replies to a reporter or publishes anything on its own. The Application Security Engineer posts each draft reply in the project chat, referring to the report only by its advisory ID. The owner approves or edits it there, then posts it in the advisory.
+Until P0-75 every agent works through the owner's account. An agent therefore never replies to a reporter or publishes anything on its own. The Application Security Engineer writes each draft reply in the advisory's private comments and posts only "draft ready for GHSA-…" in the project chat. The chat message carries no report detail beyond the advisory ID. The owner approves or edits the draft in the advisory, then posts it there.
 
 ## Daily check
 
@@ -32,7 +32,7 @@ A scheduled agent session, set up by the coordinator, runs each working day at 0
 4. **Decide** within 10 working days whether it is a vulnerability in scope (see `SECURITY.md`). If it is not, the owner says why and closes it. Content errors move to a normal issue, with the reporter's consent.
 5. **Assess** first: send the reporter the severity, the plan and an expected fix date.
 
-A report that shows active exploitation, or a leaked secret, is a compromise: follow ASP-62 at once. The agent stops, tells the owner at once in the project chat with the advisory ID and no detail, and the owner rotates the credential. All discussion stays in the advisory's private comments or its temporary private fork. Never open a public issue: in a public repository it would announce the compromise.
+A report that shows active exploitation, or a leaked secret, is a compromise: follow ASP-62 at once, except its `needs:security` label step, which is skipped because an advisory has no public object to label (never open an issue just to label it). The agent stops, tells the owner at once in the project chat with the advisory ID and no detail, and the owner rotates the credential. All discussion stays in the advisory's private comments or its temporary private fork. Never open a public issue: in a public repository it would announce the compromise.
 
 ## Fixing
 
