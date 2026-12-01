@@ -122,13 +122,15 @@ Conditions:
 - the project publishes no benchmark figures of its own for commercial products;
 - no lab or CI image uses them.
 
-The technology list and the site footer carry: "Product names are trademarks of their owners. Inclusion is not endorsement."
+The technology list carries, and the site footer will carry (issue #62, P0-30): "Product names are trademarks of their owners. Inclusion is not endorsement."
 Recorded in ADR-006 rule 4, which also states the fallback. Listed in the weekly digest for the week of 2026-11-30 (issue #57). The Supervisor's own ruling is posted on PR #55. The owner can override; the change then becomes a normal task.
 Signed: Program Supervisor (delegated by owner rule of 2026-12-01)
 
 Decisions 4, 11, 14 and 15 were decided on 2026-11-30: no human maintainer or reviewer takes part in development. See "Autonomous governance" below.
 
-**Owner delegation rule, 2026-12-01.** The owner, in the project chat on 2026-12-01: questions meant for the owner go to the Program Supervisor (a Fable agent), which considers the options, picks the one best suited to the project's purpose and intent, acts on it, and tells the owner through the weekly digest. Owner-only actions (repository settings, accounts, secrets, spend above the cap) still go to the owner. Under this rule the Supervisor may adopt an owner-decision default before its "Needed before" milestone when work depends on it.
+**Owner delegation rule, 2026-12-01.** The owner, in the project chat on 2026-12-01, verbatim: "for every questions for me, ask Fable to suggest recommendations and pick the one more suited to our purpose and intent".
+
+Interpretation (Program Supervisor; agents' reading, not the owner's words): "Fable" means the Program Supervisor. The Supervisor considers the options, picks the one best suited to the project's purpose and intent, acts on it, and reports it in the weekly digest. When work depends on an open owner decision, the Supervisor may adopt its default before the "Needed before" milestone. The rule does not reopen decisions the owner has marked Decided. It does not change ASP-20 to ASP-29 or the owner-only steps in P0-00 and "Escalation": repository settings, accounts, secrets, releases and spend above the cap still go to the owner.
 
 Open decisions never block work. When a decision is still open at its "Needed before" milestone, the Program Supervisor adopts the recommended default, records it in an ADR, and lists it in the weekly digest. The owner can override any default later; the change then becomes a normal task.
 
