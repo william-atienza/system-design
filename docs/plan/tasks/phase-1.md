@@ -3242,7 +3242,7 @@ Goal: a small integer-arithmetic crate powers a six-sheet calculator, four NM gu
 
 #### P1-80 · `napkin` crate
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3c  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 3.6
 - **Depends on:** P0-12
 - **Goal:** A `napkin` crate holds six formula sets in integer arithmetic. It builds to its own WASM of 30 KB gzipped or less.

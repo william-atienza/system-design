@@ -1,0 +1,22 @@
+[package]
+name = "napkin"
+description = "Napkin math and cost formulas in integer arithmetic, with shown working (no_std + alloc)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[features]
+# The JSON request and response boundary for the calculator's WebAssembly module (P1-83).
+wasm = []
+
+[dependencies]
+sim-core = { path = "../sim-core", version = "=0.0.0" }
+
+[dev-dependencies]
+# Tests always exercise the `wasm` boundary, so `cargo test -p napkin` covers it.
+napkin = { path = ".", version = "=0.0.0", features = ["wasm"] }
+
+[lints]
+workspace = true
