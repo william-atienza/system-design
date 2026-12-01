@@ -515,3 +515,21 @@ void test('trace hardening: slugs, change counts, row shape, pointer escaping, r
   assert.notEqual(rowKey('a', 'b', 'c\u0000d'), rowKey('a', 'b\u0000c', 'd'));
   assert.equal(pointerToken('~/'), '~0~1');
 });
+
+void test('a row key is text of at most 256 code points, not UTF-16 code units', () => {
+  const astral = String.fromCodePoint(0x1f4b6);
+  const keyed = (key: string) => ({
+    ...insert(0),
+    payload: { table: 'balances', key, row: { status: 'new' } },
+  });
+  // 256 non-BMP characters are 512 code units: the contract accepts them.
+  assert.doesNotThrow(() => buildTimeline({ trace: trace(1, () => keyed(astral.repeat(256))) }));
+  assert.throws(
+    () => buildTimeline({ trace: trace(1, () => keyed(astral.repeat(257))) }),
+    (e: unknown) => isPlayerError(e, 'invalid-trace') && e.path === '/events/0/payload/key',
+  );
+  assert.throws(
+    () => buildTimeline({ trace: trace(1, () => keyed('k'.repeat(257))) }),
+    (e: unknown) => isPlayerError(e, 'invalid-trace') && e.path === '/events/0/payload/key',
+  );
+});
