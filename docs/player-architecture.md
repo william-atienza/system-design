@@ -10,7 +10,7 @@ The player turns a precomputed trace into an animated scene. Each part depends o
 | Scene graph | `src/scene/`     | The static scene (zones, nodes, edges) and a pure reducer per trace event              | No                 |
 | Scheduler   | `src/scheduler/` | Trace to timeline: steps, marker index, animation intents with times, step frames      | No                 |
 | Driver      | `src/anim/`      | Plays one step's animations: the Web Animations API driver, or the null driver         | Only when it plays |
-| Renderer    | `src/render/`    | The interface a renderer implements (P0-24 draws SVG)                                  | Yes                |
+| Renderer    | `src/render/`    | The renderer interface, and the SVG renderer in `src/render/svg/` (P0-24)              | Only when it draws |
 | Player core | `src/player/`    | Load, seek, play, pause, speed, events out                                             | No                 |
 | Element     | `src/element.ts` | `<sd-player>`: a thin custom element around the core                                   | Yes                |
 
@@ -98,6 +98,50 @@ interface Renderer {
 
 Scene ids that intents target: `step`, `node:<id>`, `edge:<id>`, `packet:<id>` (a redelivery is `packet:<msg>#<n>`), `row:<node>/<table>/<key>`, `leg:<node>/<seq>` and `invariant:<id>`.
 
+## SVG renderer
+
+The SVG renderer (P0-24) implements the renderer interface. It builds a small virtual tree of SVG elements for each frame and has two outputs for that one tree, so a prerendered frame and a live frame cannot drift:
+
+- In Node, `renderFrameSvg(frame, options)` serialises the tree to a string (the P0-21 prerender).
+- In the browser, `createSvgRenderer({ document, host })` patches the tree into one live `<svg>` in `host`, with `createElementNS`, `setAttribute` and `textContent` only. Elements are matched by tag and `data-id`, so an element that stays in the scene keeps its identity and can be animated.
+
+```ts
+import { Player, createSvgRenderer, createWaapiDriver } from '@sda/player/core';
+
+const renderer = createSvgRenderer({ document, host: container, label: 'Payment scene' });
+const player = new Player({ renderer, driver: createWaapiDriver() });
+player.load({ lesson, trace });
+```
+
+`<sd-player>` does this itself when it is connected, unless the host has called `setRenderer`. It then observes its own width with a `ResizeObserver` and calls `setScale(sceneScale(width))`, clamped to 0.72 to 1; below 0.72 the element scrolls instead (ID-5, ID-7). The page loads `@sda/tokens` (`tokens.css`, `motion.css`) and `packages/player/src/styles/player.css`. The renderer writes classes and token variables only: no `style` attribute and no `<style>` element (S8). Options:
+
+| Option   | Default | Does                                                                                         |
+| -------- | ------- | -------------------------------------------------------------------------------------------- |
+| `prefix` | `ls-`   | Prefix of `id` attributes (key patterns) and of the sprite references, unique per player     |
+| `scale`  | 1       | Scene scale, 0.72 to 1 (ID-5). Text, icons, chips, packets and tags are drawn at device size |
+| `theme`  | none    | Writes `data-theme` on the root `<svg>`; `player.css` scopes the theme's colour tokens to it |
+| `label`  | `Scene` | The scene's accessible name                                                                  |
+
+Layers, in order (ID-4): key pattern definitions, zones, edges with their badges, nodes and their tables, packets with their tags, and the reduced-motion order badges. Icons and glyphs are `<use>` references to `#<prefix>actor-<icon>` and `#<prefix>glyph-<name>`, which the P0-07 sprite provides.
+
+Frames (boxes, edge lines, zone rules) scale with the scene and keep their stroke width (`vector-effect: non-scaling-stroke`). Sprites (text, icons, chips, packets, tags, arrowheads, chevrons, the spine) are drawn at 1 / scale, so they keep their device size; below scale 0.86 the node name drops to 12 / 16 and the chip moves up, so the content stays in the box (ID-8). State is never colour alone: node and chip outlines are broken, dotted or double by role, a travelling or lit edge has chevrons, and a compensating message carries a back-arrow tag and edge badge. Dimming redefines the colour tokens for the dimmed subtree; nothing uses opacity.
+
+Text from a lesson or trace is shown through `textContent` and escaped attributes only. Before it is drawn, C0 and C1 controls, format characters (bidi embeddings, overrides, isolates and marks, zero-width characters, U+FEFF, tag characters), U+2028, U+2029, lone surrogates and noncharacters (U+FFFE, U+FFFF and the rest, which XML forbids) become U+FFFD. By ruling, ZWNJ (U+200C) and ZWJ (U+200D) are kept: emoji sequences and Persian and Indic scripts need them, and they cannot reorder text. Cuts (cell text, key hashes, the row label of at most 160 code points) count code points, so no surrogate pair is split. An icon outside the schema's list draws as the generic worker.
+
+Every table header, cell, tag text and chip reference is cut to its column or node by code point, with an ellipsis, and carries `textLength` with `lengthAdjust`, so neither a fallback font nor user text spacing (WCAG 1.4.12) pushes it into its neighbour. Headers may take an ellipsis (NEP-13 applies to headers).
+
+Amounts are never cut (TYP-10). A store table's column widths never add up to more than the table. Each amount column gets its widest amount first, a hold with its brackets. Each other column then gets up to its even share, and the key column takes what is left, with no floor: a key tag that no longer fits falls back to the plain key, cut, or to nothing. If the amounts alone do not fit, the last amount column is left out whole and the header shows `+n`, a group named "1 more column". The row's accessible name keeps a dropped amount outside its ROW_LABEL_MAX cap, and the transcript keeps every field. A store's hidden-row count `+n` is likewise a group named "12 more rows". Widths are sums of 7.2 px advances, so a width divided back into characters takes a small tolerance (`charsIn`), and a column sized to its amount never cuts it. A stage sizes the columns over the old rows its crossfade twins show, too. A T-account gives each side at least its widest amount. When that needs more than half the table (an amount over 15 code points at 0.72, or 22 at 1), the T switches to journal form (MON-7): one line per leg, with a `Dr` or `Cr` label, the account and one right-aligned amount column. Journal form holds 28 code points at 0.72 and 42 at 1 (`journalCapacity`). A longer amount is still cut, and a lint for it is requested from P0-19.
+
+A node name is never cut by width (NEP-4: it fits one line at 0.72, about 20 characters). `sdc check` does not enforce that yet: the lesson schema allows 32 characters and the NEP-4 lint is pending in P0-19, and a trace played without a lesson names a node by its slug. Until the lint exists, a name of more than 20 code points is cut to 20 as a safety net, and the node then carries the full name, up to 256 code points, as its accessible name. A name that text spacing could push past the node edge, or into the hidden-row count, gets a `textLength` with `lengthAdjust="spacing"`.
+
+In reduced motion, each order badge takes the first free slot on a grid beside its route. The search runs along the straight part of the first segment, then into lanes on alternate sides (along the port side), then into rows beyond the segment. A slot is free when it lies inside the scene, keeps `ORDER_BADGE_OFFSET` from every node, covers no packet, tag or retry stamp, and keeps `TAG_GAP` from every other badge (A11Y-3, A11Y-5, NEP-30). A first segment of zero length takes the port side's outward normal as its direction. The search is bounded: 12 lanes on each side, then 8 rows beyond the segment. If no slot is free, the badge takes the first slot, the one nearest its port. Edges that fan out of one port share its slots (NEP-18 rule 5). A scene drawn with a `theme` paints its own canvas.
+
+`stage` draws the step's start: packets that appear in the step, the failed twin of a dropped packet, and the old chip or row under the new one for a crossfade. A twin's id is the original's with an `old:` or `failed:` prefix, which no primary id has. It returns one opacity and one transform animation at most per element. A packet's travel is sampled along its route with the step's easing, so it turns at the corners and never rotates (NEP-27). Reduced motion places packets at their end and fades only.
+
+After an intended change to the drawing, rewrite the golden frames with `UPDATE_GOLDEN=1 pnpm --filter player test` and review their diff.
+
+The renderer refuses a scene over the limits with `scale-limit`: more than 9 nodes, 12 edges or 400 SVG elements. The driver refuses more than 12 elements animating at once; an element's opacity and transform animations count once.
+
 ## Public API
 
 Import the DOM-free core from `@sda/player/core`. It loads in Node with no DOM, and it type-checks with no DOM library (`tsconfig.core.json`, run by `pnpm --filter player typecheck`). `@sda/player` adds the WAAPI driver (`createWaapiDriver`, `documentClock`) and the `<sd-player>` element, which it registers when the host has custom elements.
@@ -143,18 +187,25 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 
 ## Checks
 
-| Check                                        | Where                                                                         |
-| -------------------------------------------- | ----------------------------------------------------------------------------- |
-| Same trace gives an identical timeline       | `test/scheduler.test.ts`                                                      |
-| seek(N) equals play-to-N                     | `test/scene.test.ts`                                                          |
-| Unknown event kind is a typed error          | `test/scheduler.test.ts`                                                      |
-| Idle: no timer, frame callback or animation  | `test/idle.test.ts`                                                           |
-| Imports in Node with no DOM                  | `test/node-import.test.ts`                                                    |
-| No timer, `innerHTML`, inline style, storage | `test/source-rules.test.ts`, ESLint                                           |
-| Motion constants equal the tokens            | `test/motion-tokens.test.ts` (tokens.md and `packages/tokens/src/motion.css`) |
-| Currency table equals the engine's ISO 4217  | `test/iso4217.test.ts`                                                        |
-| Budgets, 100k-event load, malformed shapes   | `test/budgets.test.ts`                                                        |
-| `/core` type-checks without the DOM library  | `tsconfig.core.json`                                                          |
-| Player JavaScript within 60 KB gzipped       | `test/size.test.ts` (upper bound until P0-41)                                 |
+| Check                                         | Where                                                                         |
+| --------------------------------------------- | ----------------------------------------------------------------------------- |
+| Same trace gives an identical timeline        | `test/scheduler.test.ts`                                                      |
+| seek(N) equals play-to-N                      | `test/scene.test.ts`                                                          |
+| Unknown event kind is a typed error           | `test/scheduler.test.ts`                                                      |
+| Idle: no timer, frame callback or animation   | `test/idle.test.ts`                                                           |
+| Imports in Node with no DOM                   | `test/node-import.test.ts`                                                    |
+| No timer, `innerHTML`, inline style, storage  | `test/source-rules.test.ts`, ESLint                                           |
+| Motion constants equal the tokens             | `test/motion-tokens.test.ts` (tokens.md and `packages/tokens/src/motion.css`) |
+| Currency table equals the engine's ISO 4217   | `test/iso4217.test.ts`                                                        |
+| Budgets, 100k-event load, malformed shapes    | `test/budgets.test.ts`                                                        |
+| `/core` type-checks without the DOM library   | `tsconfig.core.json`                                                          |
+| Player JavaScript within 60 KB gzipped        | `test/size.test.ts` (upper bound until P0-41)                                 |
+| Golden frames: toy, B1 and a faulted run      | `test/render/golden.test.ts`                                                  |
+| Each design review item                       | `test/render/design.test.ts`                                                  |
+| Theme blocks and constants match their source | `test/render/theme.test.ts`                                                   |
+| Node string equals the patched DOM, any pair  | `test/render/dom.test.ts`                                                     |
+| Markup escaped, unsafe code points replaced   | `test/render/dom.test.ts`                                                     |
+| No `style=` or `<style` in any output         | `test/render/rules.test.ts`                                                   |
+| 10 nodes or 13 edges is `scale-limit`         | `test/render/rules.test.ts`                                                   |
 
 All of them run under `pnpm --filter player test`, which `make web` and CI run.

@@ -1,0 +1,191 @@
+// Node boxes, ports and edge routes (NEP-1, NEP-10, NEP-17, NEP-18). Pure functions of the
+// scene spec, so the Node prerender and the browser compute the same geometry.
+import type { EdgeSpec, NodeSpec } from '../../scene/types.ts';
+import { EASING, type EasingToken } from '../../scheduler/motion.ts';
+import {
+  ARROWHEAD_LENGTH,
+  EDGE_BEND_OFFSET,
+  EDGE_PORT_SHIFT,
+  EDGE_RADIUS,
+  EDGE_VERTICAL_MIN,
+  NODE_HEIGHT,
+  NODE_WIDTH,
+  STORE_BASE_HEIGHT,
+  STORE_ROW_HEIGHT,
+  STORE_WIDTH,
+} from './constants.ts';
+import { num } from './vtree.ts';
+
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The node's box: 272 by 64, or a store of 352 by 96 + 24 n (NEP-1, NEP-11). */
+export function nodeBox(node: NodeSpec): Box {
+  const width = node.kind === 'node' ? NODE_WIDTH : STORE_WIDTH;
+  const height =
+    node.kind === 'node' ? NODE_HEIGHT : STORE_BASE_HEIGHT + STORE_ROW_HEIGHT * node.rows;
+  return { x: node.x - width / 2, y: node.y - height / 2, width, height };
+}
+
+/** Which sides a route uses. */
+export type RouteAxis = 'vertical' | 'horizontal';
+
+export interface Route {
+  /** Polyline: the from port, the bends, the to port. */
+  readonly points: readonly Point[];
+  readonly axis: RouteAxis;
+  /** SVG path data, with rounded corners, ending one arrowhead short of the to port. */
+  readonly d: string;
+  /** The filled arrowhead at the to port (NEP-20). */
+  readonly arrow: string;
+  readonly length: number;
+  readonly mid: Point;
+  /** Unit direction of the route's middle: where chevrons point (NEP-22). */
+  readonly midDir: Point;
+}
+
+function dist(a: Point, b: Point): number {
+  return Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
+}
+
+function unit(a: Point, b: Point): Point {
+  const d = dist(a, b);
+  return d === 0 ? { x: 0, y: 0 } : { x: (b.x - a.x) / d, y: (b.y - a.y) / d };
+}
+
+/** The point at distance `s` along an orthogonal polyline, and its direction. */
+export function along(points: readonly Point[], s: number): { p: Point; dir: Point } {
+  let left = Math.max(0, s);
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    if (!a || !b) break;
+    const len = dist(a, b);
+    const dir = unit(a, b);
+    if (left <= len || i === points.length - 1) {
+      const k = Math.min(left, len);
+      return { p: { x: a.x + dir.x * k, y: a.y + dir.y * k }, dir };
+    }
+    left -= len;
+  }
+  const last = points[points.length - 1] ?? { x: 0, y: 0 };
+  return { p: last, dir: { x: 0, y: 0 } };
+}
+
+function polylineLength(points: readonly Point[]): number {
+  let n = 0;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    if (a && b) n += dist(a, b);
+  }
+  return n;
+}
+
+/** Path data for a polyline with corners rounded to `r` (NEP-17, NEP-18 rule 4). */
+function roundedPath(points: readonly Point[], r: number): string {
+  const first = points[0];
+  if (!first) return '';
+  let d = `M${num(first.x)},${num(first.y)}`;
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i];
+    if (!p) break;
+    const next = points[i + 1];
+    if (!next || r <= 0) {
+      d += ` L${num(p.x)},${num(p.y)}`;
+      continue;
+    }
+    const prev = points[i - 1] ?? p;
+    const din = unit(prev, p);
+    const dout = unit(p, next);
+    const a = { x: p.x - din.x * r, y: p.y - din.y * r };
+    const cross = din.x * dout.y - din.y * dout.x;
+    d += ` L${num(a.x)},${num(a.y)} a${num(r)},${num(r)} 0 0 ${cross > 0 ? '1' : '0'} ${num(din.x * r + dout.x * r)},${num(din.y * r + dout.y * r)}`;
+  }
+  return d;
+}
+
+/**
+ * Route an edge between two nodes (NEP-18). `shift` is the edge spec's pair shift: -1 moves the
+ * ports 8 scene px towards the top or left, 1 towards the bottom or right.
+ */
+export function route(from: NodeSpec, to: NodeSpec, shift: EdgeSpec['shift']): Route {
+  const a = nodeBox(from);
+  const b = nodeBox(to);
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const off = shift * EDGE_PORT_SHIFT;
+  let points: Point[];
+  let axis: RouteAxis;
+  let r: number;
+  if (Math.abs(dy) >= EDGE_VERTICAL_MIN) {
+    axis = 'vertical';
+    const p0 = { x: from.x + off, y: dy > 0 ? a.y + a.height : a.y };
+    const p3 = { x: to.x + off, y: dy > 0 ? b.y : b.y + b.height };
+    if (p0.x === p3.x) points = [p0, p3];
+    else {
+      const bend = Math.max(p0.y, p3.y) - EDGE_BEND_OFFSET;
+      points = [p0, { x: p0.x, y: bend }, { x: p3.x, y: bend }, p3];
+    }
+    r = Math.min(EDGE_RADIUS, Math.abs(dx) / 2);
+  } else {
+    axis = 'horizontal';
+    const p0 = { x: dx > 0 ? a.x + a.width : a.x, y: from.y + off };
+    const p3 = { x: dx > 0 ? b.x : b.x + b.width, y: to.y + off };
+    if (p0.y === p3.y) points = [p0, p3];
+    else {
+      const bend = Math.floor((p0.x + p3.x) / 2 / 8) * 8;
+      points = [p0, { x: bend, y: p0.y }, { x: bend, y: p3.y }, p3];
+    }
+    r = Math.min(EDGE_RADIUS, Math.abs(dy) / 2);
+  }
+  const length = polylineLength(points);
+  const end = along(points, length - ARROWHEAD_LENGTH);
+  const tip = points[points.length - 1] ?? end.p;
+  const lineEnd = [...points.slice(0, -1), end.p];
+  const dir = unit(end.p, tip);
+  const nx = -dir.y * 3;
+  const ny = dir.x * 3;
+  const arrow = `M${num(tip.x)},${num(tip.y)} L${num(end.p.x + nx)},${num(end.p.y + ny)} L${num(end.p.x - nx)},${num(end.p.y - ny)} Z`;
+  const mid = along(points, length / 2);
+  return { points, axis, d: roundedPath(lineEnd, r), arrow, length, mid: mid.p, midDir: mid.dir };
+}
+
+/** Distance along a route of a packet place. */
+export function placeDistance(r: Route, place: 'from' | 'mid' | 'to'): number {
+  return place === 'from' ? 0 : place === 'mid' ? r.length / 2 : r.length;
+}
+
+/** Parse an easing token's cubic-bezier, or null for linear. */
+function bezier(token: EasingToken): [number, number, number, number] | null {
+  const m = /cubic-bezier\(([^)]+)\)/.exec(EASING[token]);
+  if (!m?.[1]) return null;
+  const [x1 = 0, y1 = 0, x2 = 1, y2 = 1] = m[1].split(',').map((v) => Number(v.trim()));
+  return [x1, y1, x2, y2];
+}
+
+/** Eased progress (0 to 1) at time fraction `x` for an easing token: a cubic Bézier, solved by bisection. */
+export function ease(token: EasingToken, x: number): number {
+  const c = bezier(token);
+  if (!c) return x;
+  const [x1, y1, x2, y2] = c;
+  const at = (p1: number, p2: number, s: number) =>
+    3 * (1 - s) * (1 - s) * s * p1 + 3 * (1 - s) * s * s * p2 + s * s * s;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (at(x1, x2, mid) < x) lo = mid;
+    else hi = mid;
+  }
+  return at(y1, y2, (lo + hi) / 2);
+}

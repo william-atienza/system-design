@@ -1,0 +1,331 @@
+// Turn a step's intents into Web Animations keyframes on the staged scene. Only transform and
+// opacity change (MOT-8). Each element gets at most one opacity and one transform animation,
+// merged from its intents, so two fills never fight. Travel follows the route: the eased
+// progress is sampled and laid along the polyline, so the packet turns at the bends and never
+// rotates (NEP-27).
+import type { Intent } from '../../scheduler/timeline.ts';
+import { easings, type EasingToken } from '../../scheduler/motion.ts';
+import type { PacketState, RowState, SceneState } from '../../scene/types.ts';
+import type { MotionKeyframe } from '../../anim/driver.ts';
+import type { MotionSpec, StepTransition } from '../renderer.ts';
+import { drawChip } from './chip.ts';
+import { clampScale, makeContext, type DrawContext } from './context.ts';
+import { badgeId } from './edge.ts';
+import { along, ease, placeDistance } from './edge-router.ts';
+import { NAME_X, chipId, chipRoom, chipY } from './node.ts';
+import { rowId, storeRow, tableColumns, visibleRows } from './store-table.ts';
+import { sceneTree, type Extras, type SceneOptions } from './scene.ts';
+import type { VNode } from './vtree.ts';
+
+/** Samples per travel segment. */
+const TRAVEL_SAMPLES = 12;
+
+interface Fade {
+  readonly kind: 'opacity';
+  readonly intent: number;
+  readonly start: number;
+  readonly duration: number;
+  readonly easing: EasingToken;
+  readonly from: number;
+  readonly to: number;
+}
+
+interface Move {
+  readonly kind: 'transform';
+  readonly intent: number;
+  readonly start: number;
+  readonly duration: number;
+  readonly easing: EasingToken;
+  readonly edge: string;
+  readonly from: PacketState['place'];
+  readonly to: PacketState['place'];
+}
+
+type Segment = Fade | Move;
+
+function packetFromMessage(state: SceneState, target: string): PacketState | null {
+  const id = target.slice('packet:'.length);
+  const [msg = '', copy] = id.split('#');
+  const info = state.messages.get(msg);
+  if (!info) return null;
+  return {
+    id,
+    msg,
+    edge: info.edge,
+    op: info.op,
+    label:
+      info.op.length <= 4 && !info.op.includes('-')
+        ? info.op.toUpperCase()
+        : (state.packets.get(msg)?.label ?? labelOf(info.op)),
+    shape: info.shape,
+    role: info.role,
+    ghost: info.ghost || copy !== undefined,
+    place: 'from',
+    form: 'flight',
+    amount: info.amount,
+    key: info.key,
+    attempt: info.attempt,
+    injected: info.injected,
+  };
+}
+
+function labelOf(op: string): string {
+  const initials = op
+    .split('-')
+    .filter((p) => p.length > 0)
+    .map((p) => p.charAt(0))
+    .slice(0, 4)
+    .join('');
+  return (initials.length > 1 ? initials : op.replace(/-/g, '').slice(0, 3)).toUpperCase();
+}
+
+/** The last place a packet reaches in this step, for reduced motion (A11Y-1: shown at rest at its end). */
+function finalPlace(
+  intents: readonly Intent[],
+  target: string,
+  fallback: PacketState['place'],
+): PacketState['place'] {
+  let place = fallback;
+  for (const i of intents) if (i.target === target && i.kind === 'travel' && i.to) place = i.to;
+  return place;
+}
+
+/** The row a `row:` target updates: its store, its old state and its index among the shown rows. */
+function updatedRow(
+  target: string,
+  before: SceneState,
+  after: SceneState,
+): { node: string; row: RowState; index: number } | null {
+  const [node = '', table = '', ...rest] = target.slice('row:'.length).split('/');
+  const key = rest.join('/');
+  const shown = visibleRows(after.rows.get(node) ?? []).rows;
+  const index = shown.findIndex((r) => r.table === table && r.key === key);
+  const row = (before.rows.get(node) ?? []).find((r) => r.table === table && r.key === key);
+  return row && index >= 0 ? { node, row, index } : null;
+}
+
+/** The staged scene of a transition: what the step shows at its start, twins included. */
+export function stageTree(
+  tr: StepTransition,
+  options: SceneOptions,
+): { tree: VNode; segments: Map<string, Segment[]> } {
+  const { before, after, step } = tr;
+  const reduce = tr.motion === 'reduce';
+  const scale = clampScale(options.scale);
+  const ctx: DrawContext = makeContext(
+    tr.timeline.spec,
+    after,
+    tr.motion,
+    step,
+    options.prefix ?? 'ls-',
+    scale,
+  );
+  const packets = new Map<string, PacketState>();
+  for (const p of before.packets.values()) {
+    const target = `packet:${p.id}`;
+    packets.set(p.id, reduce ? { ...p, place: finalPlace(step.intents, target, p.place) } : p);
+  }
+  const extraPackets: { packet: PacketState; id: string }[] = [];
+  const chips = new Map<string, VNode>();
+  const rows: { node: string; row: VNode }[] = [];
+  const segments = new Map<string, Segment[]>();
+  const add = (id: string, seg: Segment) => {
+    segments.set(id, [...(segments.get(id) ?? []), seg]);
+  };
+  const fade = (id: string, intent: number, i: Intent, from: number, to: number) => {
+    add(id, {
+      kind: 'opacity',
+      intent,
+      start: i.start,
+      duration: i.duration,
+      easing: i.easing,
+      from,
+      to,
+    });
+  };
+  const events = tr.timeline.checked.trace.events;
+  // The old rows this stage crossfades out, by store: the columns are sized over them too.
+  const twinRows = new Map<string, RowState[]>();
+  for (const i of step.intents) {
+    if (i.seq < 0 || i.kind !== 'row-update') continue;
+    const old = updatedRow(i.target, before, after);
+    if (old) twinRows.set(old.node, [...(twinRows.get(old.node) ?? []), old.row]);
+  }
+  step.intents.forEach((i, n) => {
+    if (i.seq < 0) return;
+    switch (i.kind) {
+      case 'appear':
+      case 'travel':
+      case 'wait':
+      case 'absorb':
+      case 'fail': {
+        const id = i.target.slice('packet:'.length);
+        if (!packets.has(id)) {
+          const p = packetFromMessage(after, i.target);
+          if (!p) return;
+          packets.set(id, reduce ? { ...p, place: finalPlace(step.intents, i.target, 'from') } : p);
+        }
+        const packet = packets.get(id);
+        if (!packet) return;
+        if (i.kind === 'appear') fade(i.target, n, i, 0, 1);
+        else if (i.kind === 'absorb') fade(i.target, n, i, 1, 0);
+        else if (i.kind === 'travel' && !reduce && i.from && i.to) {
+          add(i.target, {
+            kind: 'transform',
+            intent: n,
+            start: i.start,
+            duration: i.duration,
+            easing: i.easing,
+            edge: packet.edge,
+            from: i.from,
+            to: i.to,
+          });
+        } else if (i.kind === 'fail') {
+          const twin = `failed:${i.target}`;
+          extraPackets.push({ packet: { ...packet, place: 'mid', form: 'failed' }, id: twin });
+          fade(i.target, n, i, 1, 0);
+          fade(twin, n, i, 0, 1);
+          fade(badgeId(packet.edge), n, i, 0, 1);
+        }
+        return;
+      }
+      case 'chip':
+      case 'timeout': {
+        const node = i.target.slice('node:'.length);
+        const old = before.nodes.get(node)?.chip ?? null;
+        if (old) {
+          const spec = ctx.nodes.get(node);
+          const room = spec ? chipRoom(ctx, spec) : 0;
+          chips.set(node, drawChip(ctx, old, NAME_X, chipY(ctx), `old:${chipId(node)}`, room));
+          fade(`old:${chipId(node)}`, n, i, 1, 0);
+        }
+        fade(chipId(node), n, i, 0, 1);
+        const event = events[i.seq];
+        if (i.kind === 'timeout' && event?.kind === 'timeout') {
+          const edge = after.messages.get(event.payload.msg)?.edge;
+          if (edge !== undefined) fade(badgeId(edge), n, i, 0, 1);
+        }
+        return;
+      }
+      case 'row-insert':
+      case 'post-entry':
+        fade(i.target, n, i, 0, 1);
+        return;
+      case 'row-update': {
+        const found = updatedRow(i.target, before, after);
+        if (found) {
+          const { node, row: old, index } = found;
+          const beforeCtx = makeContext(
+            tr.timeline.spec,
+            { ...before, lit: after.lit },
+            tr.motion,
+            step,
+            options.prefix ?? 'ls-',
+            scale,
+          );
+          rows.push({
+            node,
+            row: storeRow(
+              beforeCtx,
+              node,
+              old,
+              tableColumns(beforeCtx, after.rows.get(node) ?? [], twinRows.get(node)),
+              index,
+              'old:',
+            ),
+          });
+          fade(`old:${rowId(node, old)}`, n, i, 1, 0);
+        }
+        fade(i.target, n, i, 0, 1);
+        return;
+      }
+      default:
+        return;
+    }
+  });
+  const staged: SceneState = { ...after, packets };
+  const extras: Extras = { packets: extraPackets, chips, rows, twinRows };
+  const tree = sceneTree(
+    { spec: tr.timeline.spec, state: staged, motion: tr.motion, step },
+    options,
+    extras,
+  );
+  return { tree, segments };
+}
+
+function clamp01(x: number): number {
+  return Math.min(1, Math.max(0, x));
+}
+
+/** One MotionSpec per element and property, from its segments. */
+export function motionSpecs(
+  tr: StepTransition,
+  options: SceneOptions,
+  segments: ReadonlyMap<string, Segment[]>,
+  elements: ReadonlyMap<string, MotionSpec['target']>,
+): MotionSpec[] {
+  const scale = clampScale(options.scale);
+  const ctx = makeContext(
+    tr.timeline.spec,
+    tr.after,
+    tr.motion,
+    tr.step,
+    options.prefix ?? 'ls-',
+    scale,
+  );
+  const k = Math.round((1 / scale) * 1000) / 1000;
+  // Reduced motion uses the reduced curves (tokens.md, Motion): its fades are linear.
+  const curve = easings(tr.motion);
+  const specs: MotionSpec[] = [];
+  for (const [id, segs] of segments) {
+    const target = elements.get(id);
+    if (!target) continue;
+    for (const kind of ['opacity', 'transform'] as const) {
+      const list = segs.filter((s) => s.kind === kind).sort((a, b) => a.start - b.start);
+      const first = list[0];
+      if (!first) continue;
+      const t0 = first.start;
+      const t1 = Math.max(...list.map((s) => s.start + s.duration));
+      const span = t1 - t0;
+      const at = (time: number) => (span === 0 ? 0 : clamp01((time - t0) / span));
+      const frames: MotionKeyframe[] = [];
+      let last = 0;
+      const push = (frame: MotionKeyframe & { offset: number }) => {
+        const offset = Math.max(last, frame.offset);
+        last = offset;
+        frames.push({ ...frame, offset });
+      };
+      for (const s of list) {
+        if (s.kind === 'opacity') {
+          push({ offset: at(s.start), opacity: s.from, easing: curve[s.easing] });
+          push({ offset: at(s.start + s.duration), opacity: s.to });
+        } else {
+          const r = ctx.routes.get(s.edge);
+          if (!r) continue;
+          const d0 = placeDistance(r, s.from);
+          const d1 = placeDistance(r, s.to);
+          for (let n = 0; n <= TRAVEL_SAMPLES; n++) {
+            const u = n / TRAVEL_SAMPLES;
+            const p = along(r.points, d0 + (d1 - d0) * ease(s.easing, u)).p;
+            const scalePart = k === 1 ? '' : ` scale(${String(k)})`;
+            push({
+              offset: at(s.start + s.duration * u),
+              transform: `translate(${String(Math.round(p.x * 100) / 100)}px, ${String(Math.round(p.y * 100) / 100)}px)${scalePart}`,
+            });
+          }
+        }
+      }
+      if (frames.length === 0) continue;
+      const intent = first.intent;
+      specs.push({
+        intent,
+        target,
+        keyframes: frames,
+        timing: { delay: t0, duration: span, easing: 'linear' },
+      });
+    }
+  }
+  return specs;
+}
+
+export type { Segment };

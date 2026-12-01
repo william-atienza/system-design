@@ -106,8 +106,20 @@ export function createWaapiDriver(options: WaapiDriverOptions = {}): AnimationDr
           `only transform and opacity may be animated, not ${bad}`,
         );
       }
+      // MOT-13 counts elements: an element's opacity and transform animations count once.
+      const spans = new Map<MotionSpec['target'], { start: number; end: number }>();
+      for (const s of specs) {
+        const end = s.timing.delay + s.timing.duration;
+        const span = spans.get(s.target);
+        spans.set(
+          s.target,
+          span
+            ? { start: Math.min(span.start, s.timing.delay), end: Math.max(span.end, end) }
+            : { start: s.timing.delay, end },
+        );
+      }
       const overlap = maxOverlap(
-        specs.map((s) => ({ start: s.timing.delay, duration: s.timing.duration })),
+        [...spans.values()].map((s) => ({ start: s.start, duration: s.end - s.start })),
       );
       if (overlap > ANIMATING_MAX) {
         throw new PlayerError(
