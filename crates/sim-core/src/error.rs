@@ -1,0 +1,129 @@
+//! Typed errors. The engine never panics; every failure is one of these.
+
+use core::fmt;
+
+use crate::trace::Kind;
+
+/// Everything that can go wrong while building or running a simulation.
+///
+/// Each variant names one broken rule, so a caller (and later the WASM error object,
+/// P0-16) can map it to a contract error code without parsing text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Error {
+    /// A slug is empty, too long or not `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`.
+    InvalidSlug,
+    /// Free text is longer than 256 characters.
+    InvalidText,
+    /// A currency code is not three upper-case letters, or has no minor unit.
+    InvalidCurrency,
+    /// A rate string is not a decimal with at most 18 fractional digits.
+    InvalidRate,
+    /// An integer string is outside the contract's 40-character limit.
+    InvalidInteger,
+    /// A simulated time or duration is above 2^53 - 1 milliseconds.
+    TimeOverflow,
+    /// The clock was asked to move backwards.
+    TimeWentBackwards,
+    /// The run recorded as many events as its limit allows.
+    EventLimit,
+    /// The run processed as many queue items as its limit allows.
+    StepLimit,
+    /// The configured event limit is above the contract's 100,000.
+    LimitTooHigh,
+    /// An internal counter would overflow.
+    CounterOverflow,
+    /// More than 64 actors, 256 edges, 32 faults or 32 fields.
+    TooMany,
+    /// An actor or edge id is declared twice, or an edge reuses an actor id.
+    DuplicateId,
+    /// An event names an actor that was never declared.
+    UnknownActor,
+    /// An event names an edge that was never declared.
+    UnknownEdge,
+    /// A fault targets something that is neither a declared actor nor a declared edge.
+    UnknownTarget,
+    /// A `send` does not start at the edge's `from` actor.
+    WrongSender,
+    /// A `receive` does not end at the edge's `to` actor.
+    WrongReceiver,
+    /// A message id is sent twice. A copy gets its own id and `duplicate_of`.
+    DuplicateMessage,
+    /// A message id was never sent, or `duplicate_of` names one that was never sent.
+    UnknownMessage,
+    /// A `receive` or `drop` names a message sent on a different edge.
+    WrongEdge,
+    /// A message is received a second time without the `duplicate` flag.
+    AlreadyReceived,
+    /// A message has no scheduled delivery to drop.
+    NotInFlight,
+    /// A marker slug is used twice.
+    DuplicateMarker,
+    /// A `concurrent` group has fewer than two events.
+    LoneConcurrent,
+    /// An event has an `actor`, `edge` or `marker` its kind does not allow, or lacks one it needs.
+    Shape(Kind),
+    /// Send, receive and drop go through the engine's message primitives, not `record`.
+    UsePrimitive(Kind),
+    /// Invariant amounts are in different currencies.
+    CurrencyMismatch,
+    /// Invariant `discrepancy` is not `measured` minus `expected`, or `status` disagrees with it.
+    InvariantArithmetic,
+    /// A random range was empty.
+    EmptyRange,
+    /// A timer id is unknown or already fired.
+    UnknownTimer,
+}
+
+impl Error {
+    /// A short, stable description, safe to show a learner.
+    #[must_use]
+    pub const fn message(self) -> &'static str {
+        match self {
+            Self::InvalidSlug => "invalid slug",
+            Self::InvalidText => "text longer than 256 characters",
+            Self::InvalidCurrency => "invalid currency code",
+            Self::InvalidRate => "invalid rate",
+            Self::InvalidInteger => "invalid integer string",
+            Self::TimeOverflow => "simulated time out of range",
+            Self::TimeWentBackwards => "simulated time went backwards",
+            Self::EventLimit => "event limit reached",
+            Self::StepLimit => "step limit reached",
+            Self::LimitTooHigh => "configured limit above the contract maximum",
+            Self::CounterOverflow => "counter overflow",
+            Self::TooMany => "too many actors, edges, faults or fields",
+            Self::DuplicateId => "duplicate id",
+            Self::UnknownActor => "unknown actor",
+            Self::UnknownEdge => "unknown edge",
+            Self::UnknownTarget => "unknown fault target",
+            Self::WrongSender => "send does not start at the edge's from actor",
+            Self::WrongReceiver => "receive does not end at the edge's to actor",
+            Self::DuplicateMessage => "message id sent twice",
+            Self::UnknownMessage => "message was never sent",
+            Self::WrongEdge => "message was sent on a different edge",
+            Self::AlreadyReceived => "message received twice without the duplicate flag",
+            Self::NotInFlight => "message is not in flight",
+            Self::DuplicateMarker => "marker used twice",
+            Self::LoneConcurrent => "concurrent group has fewer than two events",
+            Self::Shape(_) => "event fields do not fit its kind",
+            Self::UsePrimitive(_) => "use the engine's message primitives for this kind",
+            Self::CurrencyMismatch => "currencies differ",
+            Self::InvariantArithmetic => "invariant arithmetic does not add up",
+            Self::EmptyRange => "empty random range",
+            Self::UnknownTimer => "unknown timer",
+        }
+    }
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Shape(kind) | Self::UsePrimitive(kind) => {
+                write!(f, "{}: {}", self.message(), kind.as_str())
+            }
+            _ => f.write_str(self.message()),
+        }
+    }
+}
+
+impl core::error::Error for Error {}

@@ -1,0 +1,974 @@
+//! Trace types that mirror trace contract v1.0 (`docs/trace-contract.md`,
+//! `docs/contracts/trace-v1.schema.json`), and the recorder that builds them.
+//!
+//! The recorder checks the contract's rules as each event arrives, so a model cannot produce
+//! a trace the checker (`tools/contracts/validate.mjs`) would refuse. A change to these types
+//! is a contract change and needs the architecture gate.
+
+use alloc::collections::{BTreeMap, BTreeSet};
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use crate::clock::{Duration, Time};
+use crate::error::Error;
+use crate::ids::{ActorId, EdgeId, MsgId, Slug, Text};
+
+/// The contract version this crate writes.
+pub const SCHEMA_VERSION: (u16, u16) = (1, 0);
+/// Most events in one trace.
+pub const MAX_EVENTS: u32 = 100_000;
+/// Most actors in one trace.
+pub const MAX_ACTORS: usize = 64;
+/// Most edges in one trace.
+pub const MAX_EDGES: usize = 256;
+/// Most faults in one trace.
+pub const MAX_FAULTS: usize = 32;
+/// Most fields in a row or parameter map.
+pub const MAX_FIELDS: usize = 32;
+/// Most parameters on one fault.
+pub const MAX_FAULT_PARAMS: usize = 16;
+/// Most field changes in one `row-update`.
+pub const MAX_CHANGES: usize = 32;
+/// Longest rate string on the wire.
+const RATE_MAX: usize = 40;
+/// Most fractional digits in a rate.
+const RATE_FRACTION_MAX: usize = 18;
+
+/// ISO 4217 codes with no minor unit (precious metals, testing and fund codes). The contract
+/// refuses them. P0-12 replaces this list with the pinned exponent table.
+const NO_MINOR_UNIT: [&str; 13] = [
+    "XAG", "XAU", "XBA", "XBB", "XBC", "XBD", "XDR", "XPD", "XPT", "XSU", "XTS", "XUA", "XXX",
+];
+
+/// An ISO 4217 alphabetic code: three upper-case letters, with a minor unit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct CurrencyCode([u8; 3]);
+
+impl CurrencyCode {
+    /// Checks and wraps a code.
+    ///
+    /// # Errors
+    /// [`Error::InvalidCurrency`] if `s` is not `^[A-Z]{3}$` or has no minor unit.
+    pub fn new(s: &str) -> Result<Self, Error> {
+        let bytes: [u8; 3] = s
+            .as_bytes()
+            .try_into()
+            .map_err(|_| Error::InvalidCurrency)?;
+        if !bytes.iter().all(u8::is_ascii_uppercase) || NO_MINOR_UNIT.contains(&s) {
+            return Err(Error::InvalidCurrency);
+        }
+        Ok(Self(bytes))
+    }
+
+    /// The code as a string.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        core::str::from_utf8(&self.0).unwrap_or("")
+    }
+}
+
+/// Money as the contract writes it: integer minor units and a currency code.
+///
+/// The engine's arithmetic type is `Money` (P0-12); this is only the wire shape.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct WireMoney {
+    /// Amount in minor units of `currency`.
+    pub minor: i128,
+    /// The currency.
+    pub currency: CurrencyCode,
+}
+
+impl WireMoney {
+    /// An amount in minor units.
+    #[must_use]
+    pub const fn new(minor: i128, currency: CurrencyCode) -> Self {
+        Self { minor, currency }
+    }
+}
+
+/// A rate or ratio as a decimal string with at most 18 fractional digits (`"0.0025"`).
+///
+/// The arithmetic type is `Rate` (P0-12); this is only the wire shape.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct WireRate(String);
+
+impl WireRate {
+    /// Checks and wraps a decimal string (`^-?(0|[1-9][0-9]*)(\.[0-9]{1,18})?$`).
+    ///
+    /// # Errors
+    /// [`Error::InvalidRate`] if `s` has another shape or is longer than 40 characters.
+    pub fn new(s: &str) -> Result<Self, Error> {
+        if s.len() > RATE_MAX {
+            return Err(Error::InvalidRate);
+        }
+        let unsigned = s.strip_prefix('-').unwrap_or(s);
+        let (whole, fraction) = match unsigned.split_once('.') {
+            Some((w, f)) => (w, Some(f)),
+            None => (unsigned, None),
+        };
+        let whole_ok = whole == "0" || is_digits_no_leading_zero(whole);
+        let fraction_ok = fraction.is_none_or(|f| {
+            !f.is_empty() && f.len() <= RATE_FRACTION_MAX && f.bytes().all(|b| b.is_ascii_digit())
+        });
+        if whole_ok && fraction_ok {
+            Ok(Self(String::from(s)))
+        } else {
+            Err(Error::InvalidRate)
+        }
+    }
+
+    /// The rate as a string.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+fn is_digits_no_leading_zero(s: &str) -> bool {
+    let mut bytes = s.bytes();
+    matches!(bytes.next(), Some(b'1'..=b'9')) && bytes.all(|b| b.is_ascii_digit())
+}
+
+/// A counted quantity with a unit (`{"qty": "1000", "unit": "milliseconds"}`).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Quantity {
+    /// The count.
+    pub qty: i128,
+    /// The unit slug.
+    pub unit: Slug,
+}
+
+/// A value in a store row, a parameter map or a row change.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum Value {
+    /// Free text.
+    Text(Text),
+    /// A boolean.
+    Bool(bool),
+    /// No value.
+    Null,
+    /// Money.
+    Money(WireMoney),
+    /// A rate.
+    Rate(WireRate),
+    /// A quantity.
+    Quantity(Quantity),
+}
+
+/// A map of field slug to value, at most 32 entries. Keys are kept sorted, so iteration
+/// order never depends on insertion order.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Fields(BTreeMap<Slug, Value>);
+
+impl Fields {
+    /// An empty map.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self(BTreeMap::new())
+    }
+
+    /// Sets `key` to `value`.
+    ///
+    /// # Errors
+    /// [`Error::TooMany`] if this would make more than [`MAX_FIELDS`] entries.
+    pub fn insert(&mut self, key: Slug, value: Value) -> Result<(), Error> {
+        if !self.0.contains_key(&key) && self.0.len() >= MAX_FIELDS {
+            return Err(Error::TooMany);
+        }
+        self.0.insert(key, value);
+        Ok(())
+    }
+
+    /// The entries in key order.
+    pub fn iter(&self) -> impl Iterator<Item = (&Slug, &Value)> {
+        self.0.iter()
+    }
+
+    /// Number of entries.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    /// `true` when empty.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+/// A declared participant. `kind` is a role slug the player maps to an icon.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Actor {
+    /// Unique id.
+    pub id: ActorId,
+    /// Role slug (client, service, store, queue, ledger, rail, external).
+    pub kind: Slug,
+}
+
+/// A declared directed channel between two actors.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Edge {
+    /// Unique id, distinct from every actor id.
+    pub id: EdgeId,
+    /// Sending end.
+    pub from: ActorId,
+    /// Receiving end.
+    pub to: ActorId,
+}
+
+/// The echo of one fault from the request's fault plan. Fault kinds are defined by P0-13.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct FaultEcho {
+    /// Unique fault id.
+    pub id: Slug,
+    /// Fault kind slug.
+    pub kind: Slug,
+    /// The actor or edge it targets.
+    pub target: Slug,
+    /// Parameters, at most 16; `None` writes no `params` key.
+    pub params: Option<Fields>,
+}
+
+/// The ten event kinds of contract v1.0.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Kind {
+    /// `send`
+    Send,
+    /// `receive`
+    Receive,
+    /// `drop`
+    Drop,
+    /// `timeout`
+    Timeout,
+    /// `state`
+    State,
+    /// `row-insert`
+    RowInsert,
+    /// `row-update`
+    RowUpdate,
+    /// `post-entry`
+    PostEntry,
+    /// `invariant`
+    Invariant,
+    /// `marker`
+    Marker,
+}
+
+impl Kind {
+    /// The wire name.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Send => "send",
+            Self::Receive => "receive",
+            Self::Drop => "drop",
+            Self::Timeout => "timeout",
+            Self::State => "state",
+            Self::RowInsert => "row-insert",
+            Self::RowUpdate => "row-update",
+            Self::PostEntry => "post-entry",
+            Self::Invariant => "invariant",
+            Self::Marker => "marker",
+        }
+    }
+}
+
+/// `send` payload.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct SendPayload {
+    /// Message id, unique in the run.
+    pub msg: MsgId,
+    /// Operation slug.
+    pub op: Slug,
+    /// Business reference, such as a transfer id.
+    pub reference: Option<Text>,
+    /// Idempotency key.
+    pub key: Option<Text>,
+    /// Amount carried.
+    pub amount: Option<WireMoney>,
+    /// Attempt number, 1 to 1000.
+    pub attempt: Option<u16>,
+    /// `true` when a fault injected this message.
+    pub injected: bool,
+    /// The original message when a fault duplicated it.
+    pub duplicate_of: Option<MsgId>,
+}
+
+impl SendPayload {
+    /// A payload with only `msg` and `op`.
+    #[must_use]
+    pub const fn new(msg: MsgId, op: Slug) -> Self {
+        Self {
+            msg,
+            op,
+            reference: None,
+            key: None,
+            amount: None,
+            attempt: None,
+            injected: false,
+            duplicate_of: None,
+        }
+    }
+}
+
+/// `receive` payload.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct ReceivePayload {
+    /// The message received.
+    pub msg: MsgId,
+    /// Extra milliseconds a delay fault added.
+    pub delayed_by: Option<Duration>,
+    /// `true` for a second or later delivery of the same message.
+    pub duplicate: bool,
+    /// `true` when a reorder fault delivered it out of send order.
+    pub reordered: bool,
+}
+
+/// Why a message was lost.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DropReason {
+    /// A fault dropped it.
+    Fault,
+    /// A network partition.
+    Partition,
+    /// The receiver crashed.
+    Crash,
+    /// A queue or buffer was full.
+    Overflow,
+}
+
+impl DropReason {
+    /// The wire name.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Fault => "fault",
+            Self::Partition => "partition",
+            Self::Crash => "crash",
+            Self::Overflow => "overflow",
+        }
+    }
+}
+
+/// `drop` payload.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct DropPayload {
+    /// The message lost.
+    pub msg: MsgId,
+    /// Why.
+    pub reason: DropReason,
+}
+
+/// `timeout` payload.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct TimeoutPayload {
+    /// The message whose reply the actor stopped waiting for.
+    pub msg: MsgId,
+    /// How long it waited, in milliseconds.
+    pub after: Duration,
+}
+
+/// `state` payload.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct StatePayload {
+    /// State before.
+    pub from: Slug,
+    /// State after.
+    pub to: Slug,
+    /// `true` when a fault caused the transition (writes `"cause": "fault"`).
+    pub caused_by_fault: bool,
+    /// The entity's business reference.
+    pub reference: Option<Text>,
+    /// The entity's key.
+    pub key: Option<Text>,
+}
+
+/// `row-insert` payload.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct RowInsertPayload {
+    /// Table slug.
+    pub table: Slug,
+    /// Row key.
+    pub key: Text,
+    /// The row.
+    pub row: Fields,
+}
+
+/// One field change in a `row-update`.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Change {
+    /// Field slug.
+    pub field: Slug,
+    /// Value before.
+    pub from: Value,
+    /// Value after.
+    pub to: Value,
+}
+
+/// `row-update` payload.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct RowUpdatePayload {
+    /// Table slug.
+    pub table: Slug,
+    /// Row key.
+    pub key: Text,
+    /// One to 32 changes.
+    pub changes: Vec<Change>,
+}
+
+/// Debit or credit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Side {
+    /// Debit (`Dr`).
+    Dr,
+    /// Credit (`Cr`).
+    Cr,
+}
+
+/// `post-entry` payload.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct PostEntryPayload {
+    /// Journal entry slug.
+    pub entry: Slug,
+    /// Transfer reference.
+    pub transfer: Text,
+    /// Account slug.
+    pub account: Slug,
+    /// Debit or credit.
+    pub side: Side,
+    /// Amount posted.
+    pub amount: WireMoney,
+}
+
+/// Whether an invariant held.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum InvariantStatus {
+    /// The discrepancy is zero.
+    Holds,
+    /// The discrepancy is not zero.
+    Violated,
+}
+
+/// `invariant` payload.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct InvariantPayload {
+    /// Invariant slug.
+    pub id: Slug,
+    /// Derived from `discrepancy`.
+    pub status: InvariantStatus,
+    /// What the system shows.
+    pub measured: WireMoney,
+    /// What it should show.
+    pub expected: WireMoney,
+    /// `measured - expected`.
+    pub discrepancy: WireMoney,
+}
+
+impl InvariantPayload {
+    /// Builds the payload, computing `discrepancy` and `status`.
+    ///
+    /// # Errors
+    /// [`Error::CurrencyMismatch`] if the currencies differ, or
+    /// [`Error::InvariantArithmetic`] if the subtraction overflows.
+    pub fn check(id: Slug, measured: WireMoney, expected: WireMoney) -> Result<Self, Error> {
+        if measured.currency != expected.currency {
+            return Err(Error::CurrencyMismatch);
+        }
+        let diff = measured
+            .minor
+            .checked_sub(expected.minor)
+            .ok_or(Error::InvariantArithmetic)?;
+        Ok(Self {
+            id,
+            status: if diff == 0 {
+                InvariantStatus::Holds
+            } else {
+                InvariantStatus::Violated
+            },
+            measured,
+            expected,
+            discrepancy: WireMoney::new(diff, measured.currency),
+        })
+    }
+}
+
+/// What happened, by kind.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum Payload {
+    /// An actor sends a message on an edge.
+    Send(SendPayload),
+    /// An actor receives a message.
+    Receive(ReceivePayload),
+    /// A message is lost on an edge.
+    Drop(DropPayload),
+    /// An actor stops waiting for a reply.
+    Timeout(TimeoutPayload),
+    /// An actor or entity changes state.
+    State(StatePayload),
+    /// A store inserts a row.
+    RowInsert(RowInsertPayload),
+    /// A store changes a row.
+    RowUpdate(RowUpdatePayload),
+    /// A ledger posts one side of an entry.
+    PostEntry(PostEntryPayload),
+    /// A rule is checked.
+    Invariant(InvariantPayload),
+    /// A narration point.
+    Marker,
+}
+
+impl Payload {
+    /// The event kind.
+    #[must_use]
+    pub const fn kind(&self) -> Kind {
+        match self {
+            Self::Send(_) => Kind::Send,
+            Self::Receive(_) => Kind::Receive,
+            Self::Drop(_) => Kind::Drop,
+            Self::Timeout(_) => Kind::Timeout,
+            Self::State(_) => Kind::State,
+            Self::RowInsert(_) => Kind::RowInsert,
+            Self::RowUpdate(_) => Kind::RowUpdate,
+            Self::PostEntry(_) => Kind::PostEntry,
+            Self::Invariant(_) => Kind::Invariant,
+            Self::Marker => Kind::Marker,
+        }
+    }
+}
+
+/// Optional narration fields on any event.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Annotations {
+    /// Events sharing this slug are drawn in one bracket. A group needs two or more.
+    pub concurrent: Option<Slug>,
+    /// A narration marker a lesson step binds to; unique in the run.
+    pub marker: Option<Slug>,
+}
+
+impl Annotations {
+    /// No annotations.
+    pub const NONE: Self = Self {
+        concurrent: None,
+        marker: None,
+    };
+
+    /// Only a marker.
+    #[must_use]
+    pub const fn marker(marker: Slug) -> Self {
+        Self {
+            concurrent: None,
+            marker: Some(marker),
+        }
+    }
+
+    /// Only a concurrent group.
+    #[must_use]
+    pub const fn concurrent(group: Slug) -> Self {
+        Self {
+            concurrent: Some(group),
+            marker: None,
+        }
+    }
+}
+
+/// One recorded event.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Event {
+    /// Position in the trace, from 0.
+    pub seq: u32,
+    /// Simulated time.
+    pub t: Time,
+    /// The acting actor, where the kind has one.
+    pub actor: Option<ActorId>,
+    /// The edge, for `send`, `receive` and `drop`.
+    pub edge: Option<EdgeId>,
+    /// Narration fields.
+    pub annotations: Annotations,
+    /// What happened.
+    pub payload: Payload,
+}
+
+/// The run's header: what was run, with which seed and faults.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Header {
+    /// Model slug.
+    pub model: Slug,
+    /// Scenario slug.
+    pub scenario: Slug,
+    /// The seed.
+    pub seed: u64,
+}
+
+/// A complete, valid trace. Only the [`Recorder`] makes one.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Trace {
+    header: Header,
+    faults: Vec<FaultEcho>,
+    actors: Vec<Actor>,
+    edges: Vec<Edge>,
+    events: Vec<Event>,
+}
+
+impl Trace {
+    /// `(major, minor)` of the contract this trace follows.
+    #[must_use]
+    pub const fn schema_version(&self) -> (u16, u16) {
+        SCHEMA_VERSION
+    }
+
+    /// Model, scenario and seed.
+    #[must_use]
+    pub const fn header(&self) -> &Header {
+        &self.header
+    }
+
+    /// Faults in declaration order.
+    #[must_use]
+    pub fn faults(&self) -> &[FaultEcho] {
+        &self.faults
+    }
+
+    /// Actors in declaration order.
+    #[must_use]
+    pub fn actors(&self) -> &[Actor] {
+        &self.actors
+    }
+
+    /// Edges in declaration order.
+    #[must_use]
+    pub fn edges(&self) -> &[Edge] {
+        &self.edges
+    }
+
+    /// Events in `seq` order.
+    #[must_use]
+    pub fn events(&self) -> &[Event] {
+        &self.events
+    }
+}
+
+/// Builds a [`Trace`], checking every contract rule as events arrive.
+#[derive(Clone, Debug)]
+pub struct Recorder {
+    trace: Trace,
+    max_events: u32,
+    last_t: Time,
+    actors: BTreeMap<ActorId, usize>,
+    edges: BTreeMap<EdgeId, usize>,
+    sent: BTreeMap<MsgId, EdgeId>,
+    received: BTreeSet<MsgId>,
+    markers: BTreeSet<Slug>,
+    groups: BTreeMap<Slug, u32>,
+}
+
+impl Recorder {
+    /// A recorder for one run, holding at most `max_events` events.
+    ///
+    /// # Errors
+    /// [`Error::LimitTooHigh`] if `max_events` is above [`MAX_EVENTS`].
+    pub fn new(header: Header, max_events: u32) -> Result<Self, Error> {
+        if max_events > MAX_EVENTS {
+            return Err(Error::LimitTooHigh);
+        }
+        Ok(Self {
+            trace: Trace {
+                header,
+                faults: Vec::new(),
+                actors: Vec::new(),
+                edges: Vec::new(),
+                events: Vec::new(),
+            },
+            max_events,
+            last_t: Time::ZERO,
+            actors: BTreeMap::new(),
+            edges: BTreeMap::new(),
+            sent: BTreeMap::new(),
+            received: BTreeSet::new(),
+            markers: BTreeSet::new(),
+            groups: BTreeMap::new(),
+        })
+    }
+
+    fn id_taken(&self, s: &Slug) -> bool {
+        self.actors.contains_key(&ActorId::from(s.clone()))
+            || self.edges.contains_key(&EdgeId::from(s.clone()))
+    }
+
+    /// Declares an actor.
+    ///
+    /// # Errors
+    /// [`Error::DuplicateId`] or [`Error::TooMany`].
+    pub fn declare_actor(&mut self, actor: Actor) -> Result<(), Error> {
+        if self.id_taken(actor.id.slug()) {
+            return Err(Error::DuplicateId);
+        }
+        if self.trace.actors.len() >= MAX_ACTORS {
+            return Err(Error::TooMany);
+        }
+        self.actors
+            .insert(actor.id.clone(), self.trace.actors.len());
+        self.trace.actors.push(actor);
+        Ok(())
+    }
+
+    /// Declares an edge between two declared actors.
+    ///
+    /// # Errors
+    /// [`Error::DuplicateId`], [`Error::UnknownActor`] or [`Error::TooMany`].
+    pub fn declare_edge(&mut self, edge: Edge) -> Result<(), Error> {
+        if self.id_taken(edge.id.slug()) {
+            return Err(Error::DuplicateId);
+        }
+        if !self.actors.contains_key(&edge.from) || !self.actors.contains_key(&edge.to) {
+            return Err(Error::UnknownActor);
+        }
+        if self.trace.edges.len() >= MAX_EDGES {
+            return Err(Error::TooMany);
+        }
+        self.edges.insert(edge.id.clone(), self.trace.edges.len());
+        self.trace.edges.push(edge);
+        Ok(())
+    }
+
+    /// Records the echo of a fault whose target is a declared actor or edge.
+    ///
+    /// # Errors
+    /// [`Error::UnknownTarget`], [`Error::DuplicateId`] or [`Error::TooMany`].
+    pub fn declare_fault(&mut self, fault: FaultEcho) -> Result<(), Error> {
+        if !self.id_taken(&fault.target) {
+            return Err(Error::UnknownTarget);
+        }
+        if self.trace.faults.iter().any(|f| f.id == fault.id) {
+            return Err(Error::DuplicateId);
+        }
+        if self.trace.faults.len() >= MAX_FAULTS
+            || fault
+                .params
+                .as_ref()
+                .is_some_and(|p| p.len() > MAX_FAULT_PARAMS)
+        {
+            return Err(Error::TooMany);
+        }
+        self.trace.faults.push(fault);
+        Ok(())
+    }
+
+    /// The edge declared under `id`.
+    #[must_use]
+    pub fn edge(&self, id: &EdgeId) -> Option<&Edge> {
+        self.edges.get(id).and_then(|&n| self.trace.edges.get(n))
+    }
+
+    /// `true` if `id` is a declared actor.
+    #[must_use]
+    pub fn has_actor(&self, id: &ActorId) -> bool {
+        self.actors.contains_key(id)
+    }
+
+    /// The edge a message was sent on, if it was sent.
+    #[must_use]
+    pub fn sent_on(&self, msg: &MsgId) -> Option<&EdgeId> {
+        self.sent.get(msg)
+    }
+
+    /// Number of events recorded so far.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.trace.events.len()
+    }
+
+    /// `true` before the first event.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.trace.events.is_empty()
+    }
+
+    /// Checks and appends one event at time `t`, returning its `seq`.
+    ///
+    /// # Errors
+    /// Any rule the contract states for this kind; see [`Error`]. On error nothing is
+    /// recorded.
+    pub fn record(
+        &mut self,
+        t: Time,
+        actor: Option<ActorId>,
+        edge: Option<EdgeId>,
+        annotations: Annotations,
+        payload: Payload,
+    ) -> Result<u32, Error> {
+        let seq = u32::try_from(self.trace.events.len()).map_err(|_| Error::EventLimit)?;
+        if seq >= self.max_events {
+            return Err(Error::EventLimit);
+        }
+        if t < self.last_t {
+            return Err(Error::TimeWentBackwards);
+        }
+        Self::check_shape(payload.kind(), actor.as_ref(), edge.as_ref(), &annotations)?;
+        if actor.as_ref().is_some_and(|a| !self.actors.contains_key(a)) {
+            return Err(Error::UnknownActor);
+        }
+        let edge_decl = match &edge {
+            Some(e) => Some(self.edge(e).ok_or(Error::UnknownEdge)?),
+            None => None,
+        };
+        if annotations
+            .marker
+            .as_ref()
+            .is_some_and(|m| self.markers.contains(m))
+        {
+            return Err(Error::DuplicateMarker);
+        }
+        self.check_payload(&payload, actor.as_ref(), edge_decl)?;
+
+        // Every check passed: commit.
+        match &payload {
+            Payload::Send(p) => {
+                if let Some(e) = &edge {
+                    self.sent.insert(p.msg.clone(), e.clone());
+                }
+            }
+            Payload::Receive(p) => {
+                self.received.insert(p.msg.clone());
+            }
+            _ => {}
+        }
+        if let Some(m) = &annotations.marker {
+            self.markers.insert(m.clone());
+        }
+        if let Some(g) = &annotations.concurrent {
+            let count = self.groups.entry(g.clone()).or_insert(0);
+            *count = count.checked_add(1).ok_or(Error::CounterOverflow)?;
+        }
+        self.last_t = t;
+        self.trace.events.push(Event {
+            seq,
+            t,
+            actor,
+            edge,
+            annotations,
+            payload,
+        });
+        Ok(seq)
+    }
+
+    /// Which of `actor`, `edge` and `marker` each kind needs (N), allows (A) or forbids (F).
+    fn check_shape(
+        kind: Kind,
+        actor: Option<&ActorId>,
+        edge: Option<&EdgeId>,
+        annotations: &Annotations,
+    ) -> Result<(), Error> {
+        #[derive(PartialEq)]
+        enum Rule {
+            Needs,
+            Allows,
+            Forbids,
+        }
+        use Rule::{Allows, Forbids, Needs};
+        let (actor_rule, edge_rule, marker_rule) = match kind {
+            Kind::Send | Kind::Receive => (Needs, Needs, Allows),
+            Kind::Drop => (Forbids, Needs, Allows),
+            Kind::Timeout | Kind::State | Kind::RowInsert | Kind::RowUpdate | Kind::PostEntry => {
+                (Needs, Forbids, Allows)
+            }
+            Kind::Invariant => (Forbids, Forbids, Allows),
+            Kind::Marker => (Allows, Forbids, Needs),
+        };
+        let fits = |rule: &Rule, present: bool| match rule {
+            Needs => present,
+            Allows => true,
+            Forbids => !present,
+        };
+        if fits(&actor_rule, actor.is_some())
+            && fits(&edge_rule, edge.is_some())
+            && fits(&marker_rule, annotations.marker.is_some())
+        {
+            Ok(())
+        } else {
+            Err(Error::Shape(kind))
+        }
+    }
+
+    fn check_payload(
+        &self,
+        payload: &Payload,
+        actor: Option<&ActorId>,
+        edge: Option<&Edge>,
+    ) -> Result<(), Error> {
+        match payload {
+            Payload::Send(p) => {
+                if edge.is_some_and(|e| Some(&e.from) != actor) {
+                    return Err(Error::WrongSender);
+                }
+                if self.sent.contains_key(&p.msg) {
+                    return Err(Error::DuplicateMessage);
+                }
+                if p.duplicate_of
+                    .as_ref()
+                    .is_some_and(|d| !self.sent.contains_key(d))
+                {
+                    return Err(Error::UnknownMessage);
+                }
+                if p.attempt.is_some_and(|a| !(1..=1000).contains(&a)) {
+                    return Err(Error::Shape(Kind::Send));
+                }
+            }
+            Payload::Receive(p) => {
+                self.check_sent_on(&p.msg, edge)?;
+                if edge.is_some_and(|e| Some(&e.to) != actor) {
+                    return Err(Error::WrongReceiver);
+                }
+                if !p.duplicate && self.received.contains(&p.msg) {
+                    return Err(Error::AlreadyReceived);
+                }
+            }
+            Payload::Drop(p) => self.check_sent_on(&p.msg, edge)?,
+            Payload::Timeout(p) => {
+                if !self.sent.contains_key(&p.msg) {
+                    return Err(Error::UnknownMessage);
+                }
+            }
+            Payload::RowUpdate(p) => {
+                if p.changes.is_empty() || p.changes.len() > MAX_CHANGES {
+                    return Err(Error::Shape(Kind::RowUpdate));
+                }
+            }
+            Payload::Invariant(p) => {
+                let currency = p.measured.currency;
+                if p.expected.currency != currency || p.discrepancy.currency != currency {
+                    return Err(Error::CurrencyMismatch);
+                }
+                let diff = p.measured.minor.checked_sub(p.expected.minor);
+                let holds = p.discrepancy.minor == 0;
+                if diff != Some(p.discrepancy.minor)
+                    || holds != (p.status == InvariantStatus::Holds)
+                {
+                    return Err(Error::InvariantArithmetic);
+                }
+            }
+            Payload::State(_) | Payload::RowInsert(_) | Payload::PostEntry(_) | Payload::Marker => {
+            }
+        }
+        Ok(())
+    }
+
+    fn check_sent_on(&self, msg: &MsgId, edge: Option<&Edge>) -> Result<(), Error> {
+        let sent_on = self.sent.get(msg).ok_or(Error::UnknownMessage)?;
+        if edge.is_some_and(|e| &e.id != sent_on) {
+            return Err(Error::WrongEdge);
+        }
+        Ok(())
+    }
+
+    /// Ends the run and returns the trace.
+    ///
+    /// # Errors
+    /// [`Error::LoneConcurrent`] if a `concurrent` group has only one event.
+    pub fn finish(self) -> Result<Trace, Error> {
+        if self.groups.values().any(|&n| n < 2) {
+            return Err(Error::LoneConcurrent);
+        }
+        Ok(self.trace)
+    }
+}

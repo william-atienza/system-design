@@ -514,7 +514,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-11 · Deterministic discrete-event engine
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 2.5
 - **Depends on:** P0-10
 - **Goal:** `sim-core` runs a discrete-event simulation with a simulated clock and seeded PRNG, and records a trace that is byte-identical for the same inputs on every platform.
