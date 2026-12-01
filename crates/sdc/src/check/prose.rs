@@ -1,8 +1,9 @@
 //! Markdown checks shared by lessons and notes: step sections, word counts, raw HTML and
 //! link targets (ADR-003 rule 4; S7).
 //!
-//! The Markdown is parsed with `pulldown-cmark` and [`options`]: the crate, version and
-//! options the player's renderer (P0-24) must use too (ADR-003 amendment, docs/sdc-errors.md).
+//! The Markdown is parsed with `pulldown-cmark` and [`options`]. Markdown is parsed only in
+//! `sdc`: `sdc build` (P0-20) reuses [`options`] and emits a safe structure that the step card
+//! (P0-26) and site (P0-30) render without parsing (ADR-003 amendment, docs/sdc-errors.md).
 //! So the checks see exactly the HTML, links and destinations a reader would get: entities and
 //! backslash escapes are decoded, code spans and fences follow `CommonMark`, and definitions
 //! inside block quotes and lists are found. There is no hand-written markup scanning here.

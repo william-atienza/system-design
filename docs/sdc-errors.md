@@ -74,13 +74,19 @@ These come from `Lesson::validate`. The message starts with the rule path, such 
 
 ### Parser
 
-The Markdown checks parse each file with a real CommonMark parser, not a line scanner. The parser is the [`pulldown-cmark`](https://crates.io/crates/pulldown-cmark) crate, version `=0.13.6`, with default features off, and these options: `ENABLE_TABLES` only (CommonMark plus GFM tables; no HTML renderer, footnotes, strikethrough, task lists, math, wikilinks or metadata blocks). The options live in `options()` in [`crates/sdc/src/check/prose.rs`](../crates/sdc/src/check/prose.rs). The player's renderer (P0-24) must use the same crate, version and options (ADR-003 amendment), so that what `sdc check` accepts is exactly what the reader sees: no parser differential.
+The Markdown checks parse each file with a real CommonMark parser, not a line scanner. The parser is the [`pulldown-cmark`](https://crates.io/crates/pulldown-cmark) crate, version `=0.13.6`, with default features off, and these options: `ENABLE_TABLES` only (CommonMark plus GFM tables; no HTML renderer, footnotes, strikethrough, task lists, math, wikilinks or metadata blocks). The options live in `options()` in [`crates/sdc/src/check/prose.rs`](../crates/sdc/src/check/prose.rs). Markdown is parsed once, in Rust (ADR-003 amendment). `sdc build` (P0-20) uses the same crate, version and `options()`, and emits the prose as a typed node structure, never HTML text. The step card (P0-26) and the site (P0-30) render that structure with DOM nodes or Astro components and never parse Markdown, so what `sdc check` accepts is exactly what the reader sees: no parser differential.
+
+How parity is kept, for P0-20 and P0-30:
+
+- A shared prose fixture corpus is run by both `sdc check` and `sdc build`. Every accepted fixture must emit a structure with no raw HTML and only allowed schemes; every rejected fixture must fail both.
+- `packages/site` and `packages/player` take no Markdown-parser dependency (remark, micromark, markdown-it, marked); P0-30 adds a check for this.
+- Images, block quotes, thematic breaks and hard breaks are parsed but are outside rule 4's list. P0-20 either refuses them or maps them to the subset; an image destination is never fetched off-site (CSP `img-src`, P0-51).
 
 - Every `Html` and `InlineHtml` event is SDC034. Code spans and code blocks are code by the CommonMark rules (matched backtick runs, fence info strings), so examples of HTML stay possible inside code.
 - Every link, image and autolink destination, and every reference definition, is checked after the parser decodes entities and backslash escapes and joins continuation lines. Definitions inside block quotes and list items count.
 - The scheme is taken the WHATWG way: leading C0 controls and spaces are stripped, tabs and newlines removed, and the scheme lower-cased. Only `https`, `http` and `mailto` are allowed; a destination with no scheme (a relative path or `#fragment`) is allowed. Percent-encoding stays encoded (`javascript%3A` is a relative path to a browser).
 - Email autolinks (`<a@example.org>`) are allowed; the renderer adds `mailto:`.
-- Note frontmatter and `lesson.toml` strings are not Markdown and do not go through these rules. The renderer must show them strictly as text.
+- Note frontmatter and `lesson.toml` strings are not Markdown and do not go through these rules. Every consumer (P0-20, P0-26, P0-30) must show them strictly as text.
 
 ## Notes
 
