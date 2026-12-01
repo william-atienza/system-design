@@ -103,6 +103,10 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      # The lesson JSON Schema, and the TypeScript types generated from it, come from the
+      # lesson-schema crate at build time (P0-18), so the web job needs the pinned toolchain.
+      - name: Install the pinned toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
       - run: make web
 
   docs:

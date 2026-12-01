@@ -1,0 +1,300 @@
+{
+  "schema_version": "1.0",
+  "model": "idempotency",
+  "scenario": "lost-reply-retry",
+  "seed": "7",
+  "faults": [
+    {
+      "id": "drop-first-reply",
+      "kind": "drop",
+      "target": "api-to-client",
+      "params": {
+        "nth": {
+          "qty": "1",
+          "unit": "messages"
+        }
+      }
+    }
+  ],
+  "actors": [
+    {
+      "id": "client",
+      "kind": "client"
+    },
+    {
+      "id": "api",
+      "kind": "service"
+    },
+    {
+      "id": "keys",
+      "kind": "store"
+    },
+    {
+      "id": "ledger",
+      "kind": "ledger"
+    }
+  ],
+  "edges": [
+    {
+      "id": "client-to-api",
+      "from": "client",
+      "to": "api"
+    },
+    {
+      "id": "api-to-client",
+      "from": "api",
+      "to": "client"
+    }
+  ],
+  "events": [
+    {
+      "seq": 0,
+      "t": 0,
+      "kind": "marker",
+      "actor": "client",
+      "marker": "intro",
+      "payload": {}
+    },
+    {
+      "seq": 1,
+      "t": 0,
+      "kind": "send",
+      "actor": "client",
+      "edge": "client-to-api",
+      "marker": "first-attempt",
+      "payload": {
+        "msg": "m1",
+        "op": "pay",
+        "ref": "tr-1",
+        "key": "k-7f3a",
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        },
+        "attempt": 1
+      }
+    },
+    {
+      "seq": 2,
+      "t": 30,
+      "kind": "receive",
+      "actor": "api",
+      "edge": "client-to-api",
+      "payload": {
+        "msg": "m1"
+      }
+    },
+    {
+      "seq": 3,
+      "t": 31,
+      "kind": "row-insert",
+      "actor": "keys",
+      "payload": {
+        "table": "idempotency-keys",
+        "key": "k-7f3a",
+        "row": {
+          "status": "in-progress",
+          "amount": {
+            "minor": "12000",
+            "currency": "EUR"
+          },
+          "fee-rate": {
+            "rate": "0.0025"
+          }
+        }
+      }
+    },
+    {
+      "seq": 4,
+      "t": 32,
+      "kind": "post-entry",
+      "actor": "ledger",
+      "concurrent": "post-e1",
+      "payload": {
+        "entry": "e1",
+        "transfer": "tr-1",
+        "account": "customer-deposit",
+        "side": "Dr",
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        }
+      }
+    },
+    {
+      "seq": 5,
+      "t": 32,
+      "kind": "post-entry",
+      "actor": "ledger",
+      "concurrent": "post-e1",
+      "payload": {
+        "entry": "e1",
+        "transfer": "tr-1",
+        "account": "merchant-payable",
+        "side": "Cr",
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        }
+      }
+    },
+    {
+      "seq": 6,
+      "t": 32,
+      "kind": "invariant",
+      "payload": {
+        "id": "debits-equal-credits",
+        "status": "holds",
+        "measured": {
+          "minor": "12000",
+          "currency": "EUR"
+        },
+        "expected": {
+          "minor": "12000",
+          "currency": "EUR"
+        },
+        "discrepancy": {
+          "minor": "0",
+          "currency": "EUR"
+        }
+      }
+    },
+    {
+      "seq": 7,
+      "t": 33,
+      "kind": "row-update",
+      "actor": "keys",
+      "payload": {
+        "table": "idempotency-keys",
+        "key": "k-7f3a",
+        "changes": [
+          {
+            "field": "status",
+            "from": "in-progress",
+            "to": "done"
+          }
+        ]
+      }
+    },
+    {
+      "seq": 8,
+      "t": 33,
+      "kind": "send",
+      "actor": "api",
+      "edge": "api-to-client",
+      "payload": {
+        "msg": "m2",
+        "op": "paid",
+        "ref": "tr-1"
+      }
+    },
+    {
+      "seq": 9,
+      "t": 33,
+      "kind": "drop",
+      "edge": "api-to-client",
+      "marker": "reply-lost",
+      "payload": {
+        "msg": "m2",
+        "reason": "fault"
+      }
+    },
+    {
+      "seq": 10,
+      "t": 1000,
+      "kind": "timeout",
+      "actor": "client",
+      "marker": "client-gives-up",
+      "payload": {
+        "msg": "m1",
+        "after": 1000
+      }
+    },
+    {
+      "seq": 11,
+      "t": 1000,
+      "kind": "send",
+      "actor": "client",
+      "edge": "client-to-api",
+      "marker": "retry",
+      "payload": {
+        "msg": "m3",
+        "op": "pay",
+        "ref": "tr-1",
+        "key": "k-7f3a",
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        },
+        "attempt": 2
+      }
+    },
+    {
+      "seq": 12,
+      "t": 1030,
+      "kind": "receive",
+      "actor": "api",
+      "edge": "client-to-api",
+      "payload": {
+        "msg": "m3",
+        "delayed_by": 0
+      }
+    },
+    {
+      "seq": 13,
+      "t": 1031,
+      "kind": "state",
+      "actor": "api",
+      "marker": "key-found",
+      "payload": {
+        "from": "checking-key",
+        "to": "replaying",
+        "key": "k-7f3a"
+      }
+    },
+    {
+      "seq": 14,
+      "t": 1031,
+      "kind": "invariant",
+      "payload": {
+        "id": "charged-once",
+        "status": "holds",
+        "measured": {
+          "minor": "12000",
+          "currency": "EUR"
+        },
+        "expected": {
+          "minor": "12000",
+          "currency": "EUR"
+        },
+        "discrepancy": {
+          "minor": "0",
+          "currency": "EUR"
+        }
+      }
+    },
+    {
+      "seq": 15,
+      "t": 1032,
+      "kind": "send",
+      "actor": "api",
+      "edge": "api-to-client",
+      "payload": {
+        "msg": "m4",
+        "op": "paid",
+        "ref": "tr-1"
+      }
+    },
+    {
+      "seq": 16,
+      "t": 1062,
+      "kind": "receive",
+      "actor": "client",
+      "edge": "api-to-client",
+      "marker": "done",
+      "payload": {
+        "msg": "m4"
+      }
+    }
+  ]
+}

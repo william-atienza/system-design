@@ -1,0 +1,67 @@
+//! Writes the lesson JSON Schema (P0-18). Run at build time; the output is never committed.
+//!
+//! ```text
+//! emit-schema                      print the schema to standard output
+//! emit-schema --out <file>         write the schema to <file>, creating its folder
+//! emit-schema --toml-to-json <f>…  print {"<f>": <the TOML read as JSON>, …} for the
+//!                                  schema parity check (tools/lesson-schema/check-fixtures.mjs)
+//! ```
+#![forbid(unsafe_code)]
+
+use std::collections::BTreeMap;
+use std::io::Write as _;
+use std::path::Path;
+use std::process::ExitCode;
+
+fn pretty(v: &serde_json::Value) -> Result<String, String> {
+    serde_json::to_string_pretty(v)
+        .map(|s| s + "\n")
+        .map_err(|e| e.to_string())
+}
+
+/// Each file read as TOML and converted to JSON; a file that is not TOML maps to
+/// `{"$tomlError": "<message>"}`, which no schema accepts.
+fn toml_to_json(files: &[String]) -> Result<serde_json::Value, String> {
+    let mut out = BTreeMap::new();
+    for f in files {
+        let src = std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?;
+        let v = match toml::from_str::<toml::Table>(&src) {
+            Ok(t) => serde_json::to_value(t).map_err(|e| format!("{f}: {e}"))?,
+            Err(e) => serde_json::json!({ "$tomlError": e.to_string() }),
+        };
+        out.insert(f.clone(), v);
+    }
+    serde_json::to_value(out).map_err(|e| e.to_string())
+}
+
+fn run(args: &[String]) -> Result<(), String> {
+    let text = match args {
+        [] => pretty(&lesson_schema::schema::json_schema())?,
+        [flag, out] if flag == "--out" => {
+            let text = pretty(&lesson_schema::schema::json_schema())?;
+            if let Some(dir) = Path::new(out).parent() {
+                std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+            }
+            std::fs::write(out, text).map_err(|e| format!("{out}: {e}"))?;
+            return Ok(());
+        }
+        [flag, files @ ..] if flag == "--toml-to-json" && !files.is_empty() => {
+            pretty(&toml_to_json(files)?)?
+        }
+        _ => return Err("usage: emit-schema [--out <file> | --toml-to-json <file>...]".into()),
+    };
+    std::io::stdout()
+        .write_all(text.as_bytes())
+        .map_err(|e| e.to_string())
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match run(&args) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("emit-schema: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}

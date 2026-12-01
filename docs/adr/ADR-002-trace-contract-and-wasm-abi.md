@@ -6,7 +6,11 @@
 - **Task:** P0-04
 - **Review date:** 2027-05-31
 - **Supersedes / Superseded by:** none
-- **Amendments:** none yet
+- **Amendments:**
+  - 2026-11-30 (P0-50), rule 5 boundary: the export shim is its own one-file crate, `crates/sim-wasm-abi/src/lib.rs`, which is the WASM build target, rather than a module inside `sim-wasm`. `sim-wasm` keeps the safe side and forbids `unsafe`, so the compiler enforces the boundary. The decision (one shim, the only `unsafe` code) is unchanged. See `docs/security/unsafe-policy.md`.
+  - 2026-11-30 (P0-10): fills the open points. The final field list, limits and error codes of version 1.0 are in [`docs/trace-contract.md`](../trace-contract.md) and [`trace-v1.schema.json`](../contracts/trace-v1.schema.json). Request at most 64 KiB, trace at most 16 MiB, nesting depth 10. Error codes: `invalid-json`, `invalid-request`, `unsupported-version`, `unknown-model`, `unknown-scenario`, `limit-exceeded`, `internal`. `run` returns a packed `u64`, `(ptr << 32) | len`, not a caller-supplied slot: one return value keeps the ABI to five exports with no out-pointer. Rates are `{"rate": "<decimal string>"}` with at most 18 fractional digits; quantities are `{"qty": "<integer string>", "unit": "<slug>"}`; every JSON number in the contract is a plain integer. The migration rule for a major version, and how rule 7's "old players can ignore" works (producers and the checker stay strict at their own minor; a player reading a newer minor of a known major skips unknown event kinds and ignores unknown fields, and applies every other rule), are in the contract page under "Versioning and migration".
+  - 2026-12-01 (P0-12), rule 3: the money range is `i128` minor units. The contract's `intString` keeps its 40-character limit (the length of `i128::MIN`); the engine refuses a value outside `i128` as out of range (the checker does not yet; tightening it is a separate change). The exponent table is pinned in `crates/sim-core/src/money/iso4217.rs`. Trace currency codes still follow the contract rule (three upper-case letters, no code without a minor unit); moving the contract to the table is a separate change. No decision changed.
+  - 2026-12-01 (batch 2 follow-ups), P0-10 open point (field rules): a second `receive` of one message id on one edge is valid only with `payload.duplicate: true`. This corrects the 1.0 rules on the contract page before any release and is not a version change under rule 7; see "Pre-release corrections" in [`docs/trace-contract.md`](../trace-contract.md). No decision changed.
 
 ## Context
 

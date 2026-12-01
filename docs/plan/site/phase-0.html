@@ -551,7 +551,7 @@ pinned linters -&gt; record the gap and ask the Product and Team Lead,
 <h4 id="p0-73--root-agentsmd-and-claudemd-pointer">P0-73 · Root
 <code>AGENTS.md</code> and <code>CLAUDE.md</code> pointer</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Done</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> Technical
 Writer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
@@ -1173,7 +1173,7 @@ Accountable: Principal Software Engineer. Label:
 <code>epic:E0.3</code>.</p>
 <h4 id="p0-10--trace-contract">P0-10 · Trace contract</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Done</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> Solution
 Architect · <strong>Model:</strong> Opus 5.5 · <strong>Effort:</strong>
 max · <strong>Estimate:</strong> 34.5 agent-hours (elapsed about the
@@ -1303,7 +1303,7 @@ Assumed: expressed through payload fields on existing kinds.</li>
 <h4 id="p0-11--deterministic-discrete-event-engine">P0-11 ·
 Deterministic discrete-event engine</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 17.2
@@ -1385,7 +1385,7 @@ Architect; do not alter the schema locally.</li>
 <code>Money</code>, <code>Currency</code> and <code>Rate</code>
 types</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
@@ -1789,6 +1789,15 @@ all; no <code>wasm-bindgen</code>.</li>
 <code>sim-wasm-abi</code> crate, the WASM build target
 (<code>cdylib</code>), with a documented safety contract. Everything
 else forbids it.</li>
+<li>A <code>no_std</code> <code>cdylib</code> for
+<code>wasm32-unknown-unknown</code> needs a
+<code>#[panic_handler]</code> and a <code>#[global_allocator]</code>.
+Gate both on <code>cfg(target_arch = "wasm32")</code> so host
+<code>cargo test</code> keeps <code>std</code>.</li>
+<li>ABI soundness review before merge: alignment, size overflow, zero
+length, <code>dealloc</code> layout matching <code>alloc</code>,
+<code>alloc</code> returning 0 on failure, and <code>run</code> freeing
+its input on every path.</li>
 <li>Input is model id, parameters, fault plan and seed. Parsing is
 bounded: maximum bytes, depth, faults and steps. Bad input returns a
 structured error, never a trap.</li>
@@ -1997,8 +2006,9 @@ enumeration beyond two requests.</li>
 <li><code>crates/sim-core/src/explore/{mod.rs,enumerate.rs,result.rs}</code>;
 <code>crates/sim-core/tests/enumerate.rs</code>;
 <code>crates/sim-core/benches/enumerate.rs</code>.</li>
-<li>Export addition in <code>crates/sim-wasm</code> for the summary
-call; <code>docs/wasm-abi.md</code> and ADR-002 updated.</li>
+<li>Export addition in <code>crates/sim-wasm-abi</code> (the raw export)
+and <code>crates/sim-wasm</code> (the safe code) for the summary call;
+<code>docs/wasm-abi.md</code> and ADR-002 updated.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
@@ -2145,7 +2155,7 @@ Accountable: Solution Architect. Label: <code>epic:E0.4</code>.</p>
 <h4 id="p0-18--lesson-schema-crate">P0-18 · <code>lesson-schema</code>
 crate</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> Solution
 Architect · <strong>Model:</strong> Opus 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 8.6 agent-hours (elapsed about the
@@ -2230,7 +2240,7 @@ constants; <code>sdc check</code> (P0-19) enforces them.</li>
 </ul>
 <h4 id="p0-19--sdc-check">P0-19 · <code>sdc check</code></h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
@@ -3411,6 +3421,12 @@ call <code>run</code>, copy the trace out, free the buffers. Never call
 back during playback.</li>
 <li>Treat output as untrusted: check schema version and size and step
 limits before handing it to the scheduler.</li>
+<li>The tolerant loader reads parsed JSON maps (rows, params,
+<code>fields</code>) with <code>Object.hasOwn</code>, never
+<code>in</code> or a plain property read, so a key such as
+<code>constructor</code> or <code>toString</code> is data and never
+reaches the prototype chain. Raw bounds already reject
+<code>__proto__</code> (<code>docs/trace-contract.md</code>).</li>
 <li>Fetch the hashed WASM URL from the build manifest, same origin only.
 No third-party origin.</li>
 <li>Money in <code>params</code> is a minor-unit string plus currency
@@ -5513,7 +5529,7 @@ Accountable: Application Security Engineer. Label:
 <h4 id="p0-46--product-threat-model-and-adr-005">P0-46 · Product threat
 model and ADR-005</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Done</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> Application
 Security Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
@@ -5682,7 +5698,7 @@ uncertain -&gt; use the neutral default and record it,
 </ul>
 <h4 id="p0-48--repository-hardening">P0-48 · Repository hardening</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> Platform
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
@@ -5734,10 +5750,10 @@ service worker, the lab runner, licence files and security files.</li>
 them. Later tasks add their jobs to the list.</li>
 <li>Make <code>dco</code> (P0-02) a required check, and move its
 workflow to the safe <code>pull_request_target</code> pattern (ASP-82)
-so it runs from <code>main</code>. Test it in the merge queue first:
-<code>merge_group</code> runs check GitHub's temporary queue commits,
-and their author and sign-off must still match, or the required check
-deadlocks the queue.</li>
+so it runs from <code>main</code>. The <code>dco</code> job skips
+<code>merge_group</code> runs (the pull request run already checked
+every commit), and a skipped required check passes; confirm that once
+the queue is on.</li>
 <li>Squash merge is the only allowed merge method. Administrators are
 not exempt.</li>
 <li>Signed commits are required for every bot account. Document how each
@@ -5918,9 +5934,11 @@ configuration or <code>semgrep.yml</code> rules under
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
-<li><code>sim-wasm</code> needs <code>unsafe</code> for the raw
-pointer-and-length ABI. That module is the first allow-list entry; each
-entry names a reviewer and a safety comment requirement.</li>
+<li>The raw pointer-and-length ABI needs <code>unsafe</code>. It lives
+in its own one-file crate, <code>sim-wasm-abi</code>, the first
+allow-list entry; each entry names a reviewer and a safety comment
+requirement. Every other crate, <code>sim-wasm</code> included, forbids
+<code>unsafe</code>.</li>
 <li>Every other crate carries <code>#![forbid(unsafe_code)]</code>. The
 check fails on any <code>unsafe</code> token outside the
 allow-list.</li>
@@ -6373,7 +6391,7 @@ options. A signing step would need a stored key -&gt; stop,
 <h4 id="p0-53--openssf-scorecard-workflow-badge-and-triage">P0-53 ·
 OpenSSF Scorecard workflow, badge and triage</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Platform
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the

@@ -1,0 +1,1007 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/william-atienza/system-design/docs/contracts/trace-v1.schema.json",
+  "title": "Trace contract v1",
+  "description": "Normative text: docs/trace-contract.md. A document is a trace, an error, or (for run input) a request; examples say which by file location.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/trace"
+    },
+    {
+      "$ref": "#/$defs/error"
+    }
+  ],
+  "$defs": {
+    "slug": {
+      "description": "Stable lower-case identifier: letters, digits and single hyphens, starting with a letter.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "text": {
+      "description": "Short free text, never rendered as HTML.",
+      "type": "string",
+      "maxLength": 256
+    },
+    "intString": {
+      "description": "A signed integer as a decimal string: no leading zeros, no plus sign, no negative zero, no decimal point, no exponent.",
+      "type": "string",
+      "pattern": "^(0|-?[1-9][0-9]*)$",
+      "maxLength": 40
+    },
+    "uintString": {
+      "description": "An unsigned 64-bit integer as a decimal string.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)$",
+      "maxLength": 20
+    },
+    "time": {
+      "description": "Simulated time in integer milliseconds since the run started.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "currency": {
+      "description": "ISO 4217 alphabetic code with a defined minor unit (the pinned table in sim-core).",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "money": {
+      "type": "object",
+      "description": "An amount in integer minor units of its currency. Never a JSON number.",
+      "properties": {
+        "minor": {
+          "$ref": "#/$defs/intString"
+        },
+        "currency": {
+          "$ref": "#/$defs/currency"
+        }
+      },
+      "required": ["minor", "currency"],
+      "additionalProperties": false
+    },
+    "rate": {
+      "type": "object",
+      "description": "A rate or ratio (interest, FX, fee rate). Never a JSON number.",
+      "properties": {
+        "rate": {
+          "description": "A decimal string with at most 18 fractional digits, for example \"0.0325\".",
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]{1,18})?$",
+          "maxLength": 40
+        }
+      },
+      "required": ["rate"],
+      "additionalProperties": false
+    },
+    "quantity": {
+      "type": "object",
+      "description": "A counted quantity with a unit slug (for example messages, attempts, shares).",
+      "properties": {
+        "qty": {
+          "$ref": "#/$defs/intString"
+        },
+        "unit": {
+          "$ref": "#/$defs/slug"
+        }
+      },
+      "required": ["qty", "unit"],
+      "additionalProperties": false
+    },
+    "value": {
+      "description": "A field value: text, boolean, null, money, rate or quantity. An object is read as money if it has `minor`, a rate if it has `rate`, and a quantity otherwise, so a validator reports errors against that shape only.",
+      "type": ["string", "boolean", "null", "object"],
+      "if": {
+        "type": "string"
+      },
+      "then": {
+        "$ref": "#/$defs/text"
+      },
+      "else": {
+        "if": {
+          "type": "object",
+          "properties": {
+            "minor": true
+          },
+          "required": ["minor"]
+        },
+        "then": {
+          "$ref": "#/$defs/money"
+        },
+        "else": {
+          "if": {
+            "type": "object",
+            "properties": {
+              "rate": true
+            },
+            "required": ["rate"]
+          },
+          "then": {
+            "$ref": "#/$defs/rate"
+          },
+          "else": {
+            "if": {
+              "type": "object"
+            },
+            "then": {
+              "$ref": "#/$defs/quantity"
+            }
+          }
+        }
+      }
+    },
+    "fields": {
+      "description": "A store row: field slug to value.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/slug"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/value"
+      },
+      "maxProperties": 32
+    },
+    "actor": {
+      "type": "object",
+      "description": "A participant. kind is a role slug (client, service, store, queue, ledger, rail, external); the player maps it to an icon.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "kind": {
+          "$ref": "#/$defs/slug"
+        }
+      },
+      "required": ["id", "kind"],
+      "additionalProperties": false
+    },
+    "edge": {
+      "type": "object",
+      "description": "A directed channel between two declared actors.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "from": {
+          "$ref": "#/$defs/slug"
+        },
+        "to": {
+          "$ref": "#/$defs/slug"
+        }
+      },
+      "required": ["id", "from", "to"],
+      "additionalProperties": false
+    },
+    "fault": {
+      "type": "object",
+      "description": "Echo of one fault from the request's fault plan (kinds are defined by P0-13).",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "kind": {
+          "$ref": "#/$defs/slug"
+        },
+        "target": {
+          "$ref": "#/$defs/slug"
+        },
+        "params": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/slug"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/value"
+          },
+          "maxProperties": 16
+        }
+      },
+      "required": ["id", "kind", "target"],
+      "additionalProperties": false
+    },
+    "params": {
+      "description": "Model parameters: slug to value.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/slug"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/value"
+      },
+      "maxProperties": 32
+    },
+    "event-send": {
+      "description": "actor sends message msg over edge.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "description": "0 for the first event, then +1 for each event.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99999
+        },
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "kind": {
+          "const": "send"
+        },
+        "actor": {
+          "$ref": "#/$defs/slug"
+        },
+        "edge": {
+          "$ref": "#/$defs/slug"
+        },
+        "concurrent": {
+          "description": "Events that share this slug happen concurrently (the timeline bracket).",
+          "$ref": "#/$defs/slug"
+        },
+        "marker": {
+          "description": "Narration marker that a lesson step binds to.",
+          "$ref": "#/$defs/slug"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "msg": {
+              "$ref": "#/$defs/slug"
+            },
+            "op": {
+              "$ref": "#/$defs/slug"
+            },
+            "ref": {
+              "$ref": "#/$defs/text"
+            },
+            "key": {
+              "$ref": "#/$defs/text"
+            },
+            "amount": {
+              "$ref": "#/$defs/money"
+            },
+            "attempt": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "injected": {
+              "description": "true when a fault injected this message (inject-message).",
+              "const": true
+            },
+            "duplicate_of": {
+              "description": "msg of the original when a fault duplicated it.",
+              "$ref": "#/$defs/slug"
+            }
+          },
+          "required": ["msg", "op"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["seq", "t", "kind", "actor", "edge", "payload"],
+      "additionalProperties": false
+    },
+    "event-receive": {
+      "description": "actor receives message msg from edge.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "description": "0 for the first event, then +1 for each event.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99999
+        },
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "kind": {
+          "const": "receive"
+        },
+        "actor": {
+          "$ref": "#/$defs/slug"
+        },
+        "edge": {
+          "$ref": "#/$defs/slug"
+        },
+        "concurrent": {
+          "description": "Events that share this slug happen concurrently (the timeline bracket).",
+          "$ref": "#/$defs/slug"
+        },
+        "marker": {
+          "description": "Narration marker that a lesson step binds to.",
+          "$ref": "#/$defs/slug"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "msg": {
+              "$ref": "#/$defs/slug"
+            },
+            "delayed_by": {
+              "description": "Extra simulated milliseconds a delay fault added.",
+              "$ref": "#/$defs/time"
+            },
+            "duplicate": {
+              "description": "Required on a second or later delivery of the same msg on the same edge. May also mark the first delivery of a fault-made copy (a msg sent with duplicate_of).",
+              "const": true
+            },
+            "reordered": {
+              "description": "true when a reorder fault delivered it out of send order.",
+              "const": true
+            }
+          },
+          "required": ["msg"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["seq", "t", "kind", "actor", "edge", "payload"],
+      "additionalProperties": false
+    },
+    "event-drop": {
+      "description": "message msg is lost on edge.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "description": "0 for the first event, then +1 for each event.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99999
+        },
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "kind": {
+          "const": "drop"
+        },
+        "edge": {
+          "$ref": "#/$defs/slug"
+        },
+        "concurrent": {
+          "description": "Events that share this slug happen concurrently (the timeline bracket).",
+          "$ref": "#/$defs/slug"
+        },
+        "marker": {
+          "description": "Narration marker that a lesson step binds to.",
+          "$ref": "#/$defs/slug"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "msg": {
+              "$ref": "#/$defs/slug"
+            },
+            "reason": {
+              "enum": ["fault", "partition", "crash", "overflow"]
+            }
+          },
+          "required": ["msg", "reason"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["seq", "t", "kind", "edge", "payload"],
+      "additionalProperties": false
+    },
+    "event-timeout": {
+      "description": "actor stops waiting for a reply to msg after the given milliseconds.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "description": "0 for the first event, then +1 for each event.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99999
+        },
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "kind": {
+          "const": "timeout"
+        },
+        "actor": {
+          "$ref": "#/$defs/slug"
+        },
+        "concurrent": {
+          "description": "Events that share this slug happen concurrently (the timeline bracket).",
+          "$ref": "#/$defs/slug"
+        },
+        "marker": {
+          "description": "Narration marker that a lesson step binds to.",
+          "$ref": "#/$defs/slug"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "msg": {
+              "$ref": "#/$defs/slug"
+            },
+            "after": {
+              "$ref": "#/$defs/time"
+            }
+          },
+          "required": ["msg", "after"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["seq", "t", "kind", "actor", "payload"],
+      "additionalProperties": false
+    },
+    "event-state": {
+      "description": "actor (or the entity named by ref or key) moves between states. A crash is a transition to crashed with cause fault.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "description": "0 for the first event, then +1 for each event.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99999
+        },
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "kind": {
+          "const": "state"
+        },
+        "actor": {
+          "$ref": "#/$defs/slug"
+        },
+        "concurrent": {
+          "description": "Events that share this slug happen concurrently (the timeline bracket).",
+          "$ref": "#/$defs/slug"
+        },
+        "marker": {
+          "description": "Narration marker that a lesson step binds to.",
+          "$ref": "#/$defs/slug"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "$ref": "#/$defs/slug"
+            },
+            "to": {
+              "$ref": "#/$defs/slug"
+            },
+            "cause": {
+              "description": "fault when a fault (crash, restart, slow, down) caused the transition.",
+              "enum": ["fault"]
+            },
+            "ref": {
+              "$ref": "#/$defs/text"
+            },
+            "key": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "required": ["from", "to"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["seq", "t", "kind", "actor", "payload"],
+      "additionalProperties": false
+    },
+    "event-row-insert": {
+      "description": "store actor inserts a row.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "description": "0 for the first event, then +1 for each event.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99999
+        },
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "kind": {
+          "const": "row-insert"
+        },
+        "actor": {
+          "$ref": "#/$defs/slug"
+        },
+        "concurrent": {
+          "description": "Events that share this slug happen concurrently (the timeline bracket).",
+          "$ref": "#/$defs/slug"
+        },
+        "marker": {
+          "description": "Narration marker that a lesson step binds to.",
+          "$ref": "#/$defs/slug"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "table": {
+              "$ref": "#/$defs/slug"
+            },
+            "key": {
+              "$ref": "#/$defs/text"
+            },
+            "row": {
+              "$ref": "#/$defs/fields"
+            }
+          },
+          "required": ["table", "key", "row"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["seq", "t", "kind", "actor", "payload"],
+      "additionalProperties": false
+    },
+    "event-row-update": {
+      "description": "store actor updates fields of a row.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "description": "0 for the first event, then +1 for each event.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99999
+        },
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "kind": {
+          "const": "row-update"
+        },
+        "actor": {
+          "$ref": "#/$defs/slug"
+        },
+        "concurrent": {
+          "description": "Events that share this slug happen concurrently (the timeline bracket).",
+          "$ref": "#/$defs/slug"
+        },
+        "marker": {
+          "description": "Narration marker that a lesson step binds to.",
+          "$ref": "#/$defs/slug"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "table": {
+              "$ref": "#/$defs/slug"
+            },
+            "key": {
+              "$ref": "#/$defs/text"
+            },
+            "changes": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 32,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "$ref": "#/$defs/slug"
+                  },
+                  "from": {
+                    "$ref": "#/$defs/value"
+                  },
+                  "to": {
+                    "$ref": "#/$defs/value"
+                  }
+                },
+                "required": ["field", "from", "to"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["table", "key", "changes"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["seq", "t", "kind", "actor", "payload"],
+      "additionalProperties": false
+    },
+    "event-post-entry": {
+      "description": "ledger actor posts one side of a journal entry.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "description": "0 for the first event, then +1 for each event.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99999
+        },
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "kind": {
+          "const": "post-entry"
+        },
+        "actor": {
+          "$ref": "#/$defs/slug"
+        },
+        "concurrent": {
+          "description": "Events that share this slug happen concurrently (the timeline bracket).",
+          "$ref": "#/$defs/slug"
+        },
+        "marker": {
+          "description": "Narration marker that a lesson step binds to.",
+          "$ref": "#/$defs/slug"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "entry": {
+              "$ref": "#/$defs/slug"
+            },
+            "transfer": {
+              "$ref": "#/$defs/text"
+            },
+            "account": {
+              "$ref": "#/$defs/slug"
+            },
+            "side": {
+              "enum": ["Dr", "Cr"]
+            },
+            "amount": {
+              "$ref": "#/$defs/money"
+            }
+          },
+          "required": ["entry", "transfer", "account", "side", "amount"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["seq", "t", "kind", "actor", "payload"],
+      "additionalProperties": false
+    },
+    "event-invariant": {
+      "description": "An invariant is evaluated after an event. discrepancy equals measured minus expected.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "description": "0 for the first event, then +1 for each event.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99999
+        },
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "kind": {
+          "const": "invariant"
+        },
+        "concurrent": {
+          "description": "Events that share this slug happen concurrently (the timeline bracket).",
+          "$ref": "#/$defs/slug"
+        },
+        "marker": {
+          "description": "Narration marker that a lesson step binds to.",
+          "$ref": "#/$defs/slug"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/slug"
+            },
+            "status": {
+              "enum": ["holds", "violated"]
+            },
+            "measured": {
+              "$ref": "#/$defs/money"
+            },
+            "expected": {
+              "$ref": "#/$defs/money"
+            },
+            "discrepancy": {
+              "$ref": "#/$defs/money"
+            }
+          },
+          "required": ["id", "status", "measured", "expected", "discrepancy"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["seq", "t", "kind", "payload"],
+      "additionalProperties": false
+    },
+    "event-marker": {
+      "description": "A narration point with no other effect. marker is required.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "description": "0 for the first event, then +1 for each event.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99999
+        },
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "kind": {
+          "const": "marker"
+        },
+        "actor": {
+          "$ref": "#/$defs/slug"
+        },
+        "concurrent": {
+          "description": "Events that share this slug happen concurrently (the timeline bracket).",
+          "$ref": "#/$defs/slug"
+        },
+        "marker": {
+          "description": "Narration marker that a lesson step binds to.",
+          "$ref": "#/$defs/slug"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": ["seq", "t", "kind", "marker", "payload"],
+      "additionalProperties": false
+    },
+    "event": {
+      "description": "One event. `kind` selects the event schema, so a validator reports errors against that kind only.",
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "enum": [
+            "send",
+            "receive",
+            "drop",
+            "timeout",
+            "state",
+            "row-insert",
+            "row-update",
+            "post-entry",
+            "invariant",
+            "marker"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "send"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/event-send"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "receive"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/event-receive"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "drop"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/event-drop"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "timeout"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/event-timeout"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "state"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/event-state"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "row-insert"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/event-row-insert"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "row-update"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/event-row-update"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "post-entry"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/event-post-entry"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "invariant"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/event-invariant"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "marker"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/event-marker"
+          }
+        }
+      ]
+    },
+    "trace": {
+      "type": "object",
+      "description": "A complete run.",
+      "properties": {
+        "schema_version": {
+          "description": "major.minor of this schema.",
+          "type": "string",
+          "pattern": "^1\\.(0|[1-9][0-9]{0,3})$"
+        },
+        "model": {
+          "$ref": "#/$defs/slug"
+        },
+        "scenario": {
+          "$ref": "#/$defs/slug"
+        },
+        "seed": {
+          "$ref": "#/$defs/uintString"
+        },
+        "faults": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/fault"
+          }
+        },
+        "actors": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/actor"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/edge"
+          }
+        },
+        "events": {
+          "type": "array",
+          "maxItems": 100000,
+          "items": {
+            "$ref": "#/$defs/event"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "model",
+        "scenario",
+        "seed",
+        "faults",
+        "actors",
+        "edges",
+        "events"
+      ],
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "description": "What run returns instead of a trace when the request cannot run. Never a trap.",
+      "properties": {
+        "schema_version": {
+          "description": "major.minor of this schema.",
+          "type": "string",
+          "pattern": "^1\\.(0|[1-9][0-9]{0,3})$"
+        },
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "enum": [
+                "invalid-json",
+                "invalid-request",
+                "unsupported-version",
+                "unknown-model",
+                "unknown-scenario",
+                "limit-exceeded",
+                "internal"
+              ]
+            },
+            "message": {
+              "$ref": "#/$defs/text"
+            },
+            "path": {
+              "description": "JSON Pointer to the offending request field.",
+              "type": "string",
+              "maxLength": 256
+            }
+          },
+          "required": ["code", "message"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["schema_version", "error"],
+      "additionalProperties": false
+    },
+    "request": {
+      "type": "object",
+      "description": "The input to run: model, scenario, parameters, fault plan and seed.",
+      "properties": {
+        "schema_version": {
+          "description": "major.minor of this schema.",
+          "type": "string",
+          "pattern": "^1\\.(0|[1-9][0-9]{0,3})$"
+        },
+        "model": {
+          "$ref": "#/$defs/slug"
+        },
+        "scenario": {
+          "$ref": "#/$defs/slug"
+        },
+        "seed": {
+          "$ref": "#/$defs/uintString"
+        },
+        "params": {
+          "$ref": "#/$defs/params"
+        },
+        "faults": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/fault"
+          }
+        }
+      },
+      "required": ["schema_version", "model", "scenario", "seed", "params", "faults"],
+      "additionalProperties": false
+    }
+  }
+}

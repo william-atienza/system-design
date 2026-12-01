@@ -1,0 +1,338 @@
+//! Diagnostics: file, line, column, a stable code, a message and a one-line fix hint.
+//! Every code is documented in `docs/sdc-errors.md`; keep the two in step.
+
+use std::fmt::Write as _;
+
+/// A stable diagnostic code. The numbers never change meaning; retired codes are not reused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Code {
+    /// A file could not be read, or is not UTF-8.
+    Unreadable,
+    /// A file is larger than the per-file limit.
+    TooLarge,
+    /// A symbolic link, a path that is too deep, or too many files.
+    UnsafePath,
+    /// A lesson folder is not named `<lesson-id>-<slug>` from its `lesson.toml`.
+    FolderName,
+    /// A required lesson file is missing.
+    MissingFile,
+    /// Two lesson folders declare the same lesson id.
+    DuplicateLesson,
+    /// The lesson's files together exceed the raw lesson data limit.
+    LessonDataSize,
+    /// `lesson.toml` is not valid TOML.
+    TomlSyntax,
+    /// Money written as a number, or malformed money.
+    MoneyFormat,
+    /// A field the schema does not define.
+    UnknownField,
+    /// A list or value outside its limit (scene limits, list lengths, ranges, the grid).
+    Limit,
+    /// Any other shape error: wrong type, missing field, bad identifier.
+    Shape,
+    /// The kind requires a part that is missing.
+    MissingPart,
+    /// Part 2 has the wrong form for the kind.
+    NaiveForm,
+    /// `verified_on` does not match the review state.
+    VerifiedDate,
+    /// An id is declared twice.
+    DuplicateId,
+    /// An id names something the lesson does not declare.
+    UnknownReference,
+    /// An edge starts and ends at the same actor.
+    SelfEdge,
+    /// A scenario uses a fault the lesson does not support.
+    UnsupportedFault,
+    /// A present part has no step.
+    EmptyPart,
+    /// Steps are not in anatomy order.
+    StepOrder,
+    /// A lesson rule this version of `sdc` has no dedicated code for.
+    OtherRule,
+    /// A step in `lesson.toml` has no section in a `steps.<lang>.md` file.
+    StepWithoutProse,
+    /// A section in a `steps.<lang>.md` file matches no step.
+    ProseWithoutStep,
+    /// Two sections in one `steps.<lang>.md` file share a step id.
+    DuplicateSection,
+    /// A step card body is longer than the word limit.
+    StepTooLong,
+    /// Raw HTML in Markdown.
+    RawHtml,
+    /// A link with a script or data scheme.
+    UnsafeLink,
+    /// A note without a closed YAML frontmatter block.
+    Frontmatter,
+    /// Money written as a number in note frontmatter.
+    FrontmatterMoney,
+    /// A note `type` no registered note type handles.
+    UnknownNoteType,
+}
+
+impl Code {
+    /// The stable code, such as `SDC011`.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Unreadable => "SDC001",
+            Self::TooLarge => "SDC002",
+            Self::UnsafePath => "SDC003",
+            Self::FolderName => "SDC004",
+            Self::MissingFile => "SDC005",
+            Self::DuplicateLesson => "SDC006",
+            Self::LessonDataSize => "SDC007",
+            Self::TomlSyntax => "SDC010",
+            Self::MoneyFormat => "SDC011",
+            Self::UnknownField => "SDC012",
+            Self::Limit => "SDC013",
+            Self::Shape => "SDC014",
+            Self::MissingPart => "SDC020",
+            Self::NaiveForm => "SDC021",
+            Self::VerifiedDate => "SDC022",
+            Self::DuplicateId => "SDC023",
+            Self::UnknownReference => "SDC024",
+            Self::SelfEdge => "SDC025",
+            Self::UnsupportedFault => "SDC026",
+            Self::EmptyPart => "SDC027",
+            Self::StepOrder => "SDC028",
+            Self::OtherRule => "SDC029",
+            Self::StepWithoutProse => "SDC030",
+            Self::ProseWithoutStep => "SDC031",
+            Self::DuplicateSection => "SDC032",
+            Self::StepTooLong => "SDC033",
+            Self::RawHtml => "SDC034",
+            Self::UnsafeLink => "SDC035",
+            Self::Frontmatter => "SDC040",
+            Self::FrontmatterMoney => "SDC041",
+            Self::UnknownNoteType => "SDC042",
+        }
+    }
+
+    /// The one-line fix hint.
+    #[must_use]
+    pub fn hint(self) -> &'static str {
+        match self {
+            Self::Unreadable => "save the file as UTF-8 text",
+            Self::TooLarge => "split the content; content files are capped at 256 KiB each",
+            Self::UnsafePath => {
+                "replace links with real files inside the repository and keep folders shallow"
+            }
+            Self::FolderName => {
+                "rename the folder to <id>-<slug> using the id and slug in lesson.toml"
+            }
+            Self::MissingFile => "add the file: every lesson has lesson.toml and steps.en.md",
+            Self::DuplicateLesson => "give each lesson its own id",
+            Self::LessonDataSize => {
+                "shorten the lesson: lesson.toml and its steps files are capped at 64 KiB together"
+            }
+            Self::TomlSyntax => "fix the TOML syntax at the position shown",
+            Self::MoneyFormat => {
+                "write money as { minor = \"12000\", currency = \"EUR\" }: minor units in a string"
+            }
+            Self::UnknownField => {
+                "remove the field or fix its spelling; docs/lesson-format.md lists every field"
+            }
+            Self::Limit => {
+                "stay within the limit for the field named in the message; docs/lesson-format.md lists every limit"
+            }
+            Self::Shape => "match the type shown; docs/lesson-format.md has the field reference",
+            Self::MissingPart => {
+                "add the [parts.<name>] table and its steps for every part the kind requires"
+            }
+            Self::NaiveForm => {
+                "design and concept lessons use [parts.naive] scenario; application lessons use link"
+            }
+            Self::VerifiedDate => {
+                "set verified_on = \"YYYY-MM-DD\" only when status = \"verified\""
+            }
+            Self::DuplicateId => "rename one of the two entries",
+            Self::UnknownReference => "declare the id first, or fix its spelling",
+            Self::SelfEdge => "connect two different actors",
+            Self::UnsupportedFault => {
+                "add the fault to supported_faults, or remove it from the scenario"
+            }
+            Self::EmptyPart => "add a [[steps]] entry for the part, or remove the part",
+            Self::StepOrder => {
+                "list [[steps]] in anatomy order: stakes, naive, break, fix, alternatives, ..."
+            }
+            Self::OtherRule => "see the message; docs/lesson-format.md lists the rules",
+            Self::StepWithoutProse => "add a \"## <step-id>\" section with the step's card text",
+            Self::ProseWithoutStep => {
+                "rename the section to a step id from lesson.toml, or add that step"
+            }
+            Self::DuplicateSection => "keep one section per step id",
+            Self::StepTooLong => "cut the card text to 60 words or fewer",
+            Self::RawHtml => {
+                "use Markdown instead of HTML; raw HTML is not allowed (ADR-003 rule 4)"
+            }
+            Self::UnsafeLink => {
+                "link to an https://, http:// or mailto: address, or a relative path"
+            }
+            Self::Frontmatter => {
+                "start the note with a --- line, the YAML properties, then a closing --- line"
+            }
+            Self::FrontmatterMoney => {
+                "write money as { minor: \"12000\", currency: \"EUR\" }: minor units in a string"
+            }
+            Self::UnknownNoteType => "use a note type defined in lesson-schema",
+        }
+    }
+}
+
+/// One problem in one file.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Diag {
+    /// The file, relative to the repository root, with `/` separators.
+    pub file: String,
+    /// The line, from 1.
+    pub line: usize,
+    /// The column in characters, from 1.
+    pub column: usize,
+    /// The stable code.
+    pub code: Code,
+    /// What is wrong, in one line.
+    pub message: String,
+}
+
+impl Diag {
+    /// A diagnostic at a line and column.
+    pub fn at(
+        file: &str,
+        (line, column): (usize, usize),
+        code: Code,
+        message: impl Into<String>,
+    ) -> Self {
+        Self {
+            file: file.to_owned(),
+            line,
+            column,
+            code,
+            message: one_line(&message.into()),
+        }
+    }
+
+    /// A diagnostic about a whole file (line 1, column 1).
+    pub fn file(file: &str, code: Code, message: impl Into<String>) -> Self {
+        Self::at(file, (1, 1), code, message)
+    }
+}
+
+/// Collapses a multi-line message into one line.
+fn one_line(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Line and column (both from 1, column in characters) of byte `offset` in `src`. An offset
+/// past the end, or inside a character, maps to the nearest position before it.
+#[must_use]
+pub fn line_col(src: &str, offset: usize) -> (usize, usize) {
+    let mut end = offset.min(src.len());
+    while !src.is_char_boundary(end) {
+        end = end.saturating_sub(1);
+    }
+    let before = src.get(..end).unwrap_or_default();
+    let line = before.matches('\n').count().saturating_add(1);
+    let line_start = before.rfind('\n').map_or(0, |i| i.saturating_add(1));
+    let column = before
+        .get(line_start..)
+        .unwrap_or_default()
+        .chars()
+        .count()
+        .saturating_add(1);
+    (line, column)
+}
+
+/// Output format.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Format {
+    /// `file:line:column: error[CODE]: message` and an indented hint line.
+    Human,
+    /// One JSON array of objects, for CI annotations.
+    Json,
+}
+
+fn json_str(out: &mut String, s: &str) {
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if u32::from(c) < 0x20 => {
+                let _ = write!(out, "\\u{:04x}", u32::from(c));
+            }
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+}
+
+/// Renders sorted diagnostics. The text is deterministic: same input, same bytes.
+#[must_use]
+pub fn render(diags: &[Diag], format: Format) -> String {
+    let mut out = String::new();
+    match format {
+        Format::Human => {
+            for d in diags {
+                let _ = writeln!(
+                    out,
+                    "{}:{}:{}: error[{}]: {}\n  hint: {}",
+                    d.file,
+                    d.line,
+                    d.column,
+                    d.code.as_str(),
+                    d.message,
+                    d.code.hint()
+                );
+            }
+        }
+        Format::Json => {
+            out.push('[');
+            for (n, d) in diags.iter().enumerate() {
+                out.push_str(if n == 0 { "\n  " } else { ",\n  " });
+                out.push_str("{\"file\": ");
+                json_str(&mut out, &d.file);
+                let _ = write!(
+                    out,
+                    ", \"line\": {}, \"column\": {}, \"code\": ",
+                    d.line, d.column
+                );
+                json_str(&mut out, d.code.as_str());
+                out.push_str(", \"message\": ");
+                json_str(&mut out, &d.message);
+                out.push_str(", \"hint\": ");
+                json_str(&mut out, d.code.hint());
+                out.push('}');
+            }
+            out.push_str(if diags.is_empty() { "]\n" } else { "\n]\n" });
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn positions() {
+        let src = "a = 1\nbé = 2\n";
+        assert_eq!(line_col(src, 0), (1, 1));
+        assert_eq!(line_col(src, 6), (2, 1));
+        assert_eq!(line_col(src, 10), (2, 4));
+        assert_eq!(line_col(src, 8), (2, 2)); // inside 'é': moved back to its start
+        assert_eq!(line_col(src, 999), (3, 1));
+    }
+
+    #[test]
+    fn json_escapes() {
+        let d = Diag::file("a\"b.toml", Code::Shape, "x\ty");
+        let out = render(&[d], Format::Json);
+        assert!(out.contains("\"file\": \"a\\\"b.toml\""), "{out}");
+        assert!(out.contains("\"message\": \"x y\""), "{out}");
+        assert_eq!(render(&[], Format::Json), "[]\n");
+    }
+}

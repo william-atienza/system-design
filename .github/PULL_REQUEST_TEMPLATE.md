@@ -22,7 +22,7 @@ Closes #<issue>
 
 - [ ] Peer review by a different persona and bot account
 - [ ] Other gates on the issue: <!-- list them -->
-- [ ] Two-key approval, if this touches `.github/`, lockfiles, CSP, the service worker, the lab runner, licence or security files
+- [ ] Two-key approval, if this touches a sensitive path (ASP-35 in `docs/security/agent-security-policy.md`): `.github/`, `tools/ci/`, lockfiles, build and toolchain configuration (`Cargo.toml`, `package.json`, `.npmrc`, `deny.toml` and similar), the files that instruct agents (`AGENTS.md`, `CLAUDE.md`, `docs/standards.md`, `docs/operating-guide.md`, `docs/plan/`, `docs/adr/`, `docs/security/`), licence files, CSP, the service worker or the lab runner
 
 ### Out of scope
 

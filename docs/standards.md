@@ -38,6 +38,15 @@ Good:
 const total = addMinor({ minor: '1999', currency: 'EUR' }, { minor: '501', currency: 'EUR' }); // { minor: '2500', currency: 'EUR' }
 ```
 
+The engine's choices (P0-12, `crates/sim-core/src/money/`):
+
+- **Width.** `Money` counts minor units in an `i128`, because an `i64` overflows at 9.2 × 10^18 minor units, which aggregates in 3- and 4-decimal currencies can reach. The contract's 40-character limit is the length of `i128::MIN`, and the engine's money range is `i128`: a 40-character string outside it is refused.
+- **Currencies.** The exponent comes from the pinned ISO 4217 table in `money/iso4217.rs`, which lists its source and date. Codes without a minor unit are not in it.
+- **Rates.** `Rate` is a separate type with exactly 18 fixed decimals, held as an `i128`. Its canonical wire form has no trailing zeros. There is no implicit inverse.
+- **Rounding modes.** There are five, and all are symmetric: `toward-zero`, `away-from-zero`, `half-up`, `half-down` and `half-even`. There is no floor or ceiling mode and no default.
+- **Rounding point.** The function that produces the fraction is the rounding point: `Money::apply_rate` and `Money::mul_div` round exactly once, there.
+- **Allocation.** Largest remainder, with ties going to the lowest index. A negative total is split by its absolute value and then signed. This is Hamilton's method: the leftover units go to the largest remainders, not to the first parts in order as in Fowler's `Money.allocate`. The two agree for equal weights but not for unequal ones.
+
 ## Rust
 
 Applies to `crates/*` (engine, models, WASM export, schema, `sdc`).
@@ -45,18 +54,22 @@ Applies to `crates/*` (engine, models, WASM export, schema, `sdc`).
 | Rule                                                                                 | Enforced by                                                                                                                                                                                                                        |
 | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `rustfmt`; `clippy` with warnings denied                                             | `make rust`, CI                                                                                                                                                                                                                    |
-| `#![forbid(unsafe_code)]` outside modules reviewed under the `unsafe` policy (P0-50) | workspace lint `unsafe_code = "forbid"`; see the note below on `sim-wasm`                                                                                                                                                          |
+| `#![forbid(unsafe_code)]` outside modules reviewed under the `unsafe` policy (P0-50) | workspace lint `unsafe_code = "forbid"`; see the note below on `sim-wasm-abi`                                                                                                                                                      |
 | No floats in money paths                                                             | workspace lints `float_arithmetic`, `float_cmp`, `lossy_float_literal`, `cast_precision_loss` (deny); the one exception is the sandboxed `f64` in the naive B7 model, behind `#[expect(clippy::float_arithmetic, reason = "...")]` |
 | No `unwrap`, `expect` or `panic!` outside tests                                      | workspace lints `unwrap_used`, `expect_used`, `panic` (deny); `clippy.toml` allows them in tests                                                                                                                                   |
 | Checked arithmetic only                                                              | workspace lint `arithmetic_side_effects` (deny); use `checked_*` and return a typed error                                                                                                                                          |
 | No unchecked indexing                                                                | workspace lint `indexing_slicing` (deny); use `get`                                                                                                                                                                                |
 | Ordered maps only, for determinism                                                   | `clippy.toml` `disallowed-types` bans `std::collections::HashMap` and `HashSet` in every crate; use `BTreeMap` and `BTreeSet`                                                                                                      |
-| `no_std` plus `alloc` in library builds                                              | `#![no_std]` in `sim-core`, `sim-models`, `sim-wasm`; WASM build in `make rust`                                                                                                                                                    |
+| `no_std` plus `alloc` in library builds                                              | `#![no_std]` in `sim-core`, `sim-models`, `sim-wasm`, `sim-wasm-abi`; WASM build in `make rust`                                                                                                                                    |
 | Errors are typed enums                                                               | review; no `Box<dyn Error>` or string errors in library crates                                                                                                                                                                     |
 | Public items are documented                                                          | workspace lint `missing_docs` (warn, denied in CI)                                                                                                                                                                                 |
 | Every `#[allow]` or `#[expect]` gives `reason = "..."`                               | workspace lint `allow_attributes_without_reason` (deny); `tools/ci/check-suppressions.sh`                                                                                                                                          |
 
 How the `unsafe` exception works: a workspace `forbid` cannot be relaxed by `#[allow]` inside a crate. P0-50 therefore puts the raw exports in their own one-file crate, `sim-wasm-abi`, with its own `[lints]` table (a copy of the workspace lints with `unsafe_code = "deny"`). `unsafe` is allowed only there, with `#[allow(unsafe_code, reason = "...")]`, a `// SAFETY:` comment on every block and an entry in `tools/ci/unsafe-allowlist.txt`. Every other crate, `sim-wasm` included, keeps `forbid`, so the compiler rejects `unsafe` anywhere else. Rules, checks and the review steps are in `docs/security/unsafe-policy.md`.
+
+Words to avoid in Rust files: `tools/ci/check-unsafe.sh` scans every `.rs` file under `crates/` as raw text, comments and strings included. Outside the shim, the words `unsafe` and `include` fail the check wherever they appear, and so does a `#[path]` attribute. Write "unsafety" or "un-safe", and "includes" or "pull in", in comments and strings. Every target root (`[lib] path`, `[[bin]] path` and the rest) must be a `.rs` file. See [the unsafe policy](security/unsafe-policy.md).
+
+Adding a crate: create `crates/<name>/` with `[lints] workspace = true` in its `Cargo.toml` and `#![forbid(unsafe_code)]` at every target root, then add `"crates/<name>"` to the root `members` list (globs are not allowed). `tools/ci/check-unsafe.sh` fails on an unlisted member and points here. The root `Cargo.toml` is a sensitive path, so the pull request needs two keys. A new external dependency also needs a dependency issue ([supply-chain controls](security/supply-chain.md#adding-a-dependency)).
 
 Bad:
 

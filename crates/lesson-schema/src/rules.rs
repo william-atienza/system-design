@@ -1,0 +1,461 @@
+//! Layer 2: rules across fields ([`Lesson::validate`]).
+
+use core::fmt;
+use std::collections::BTreeSet;
+
+use crate::lesson::{Lesson, LessonKind};
+use crate::status::ReviewState;
+use crate::step::PartName;
+
+/// A rule a lesson broke. Each has a stable code that `sdc` reports.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[non_exhaustive]
+pub enum Rule {
+    /// The kind requires a part that is missing. Also stated in the JSON Schema.
+    MissingPart,
+    /// Part 2 has the wrong form for the kind: `application` needs `link` only, the other kinds
+    /// need `scenario` only. Also stated in the JSON Schema.
+    NaiveForm,
+    /// `verified_on` is missing for a `verified` lesson, or present for another state. Also
+    /// stated in the JSON Schema.
+    VerifiedDate,
+    /// Two entries share an id where ids must be unique. For lists of plain ids (such as
+    /// `supported_faults`) the JSON Schema states this too, as `uniqueItems`; for ids inside
+    /// tables (actors, steps) only this rule does.
+    DuplicateId,
+    /// An id names something the lesson does not declare.
+    UnknownReference,
+    /// An edge starts and ends at the same actor.
+    SelfEdge,
+    /// A scenario uses a fault the lesson does not list in `supported_faults`.
+    UnsupportedFault,
+    /// A present part has no step.
+    EmptyPart,
+    /// A step comes before a step of an earlier part.
+    StepOrder,
+}
+
+impl Rule {
+    /// The stable code, in kebab case.
+    #[must_use]
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::MissingPart => "missing-part",
+            Self::NaiveForm => "naive-form",
+            Self::VerifiedDate => "verified-date",
+            Self::DuplicateId => "duplicate-id",
+            Self::UnknownReference => "unknown-reference",
+            Self::SelfEdge => "self-edge",
+            Self::UnsupportedFault => "unsupported-fault",
+            Self::EmptyPart => "empty-part",
+            Self::StepOrder => "step-order",
+        }
+    }
+
+    /// Whether the emitted JSON Schema states this rule too. The others need cross-references
+    /// a schema cannot express.
+    #[must_use]
+    pub fn in_json_schema(self) -> bool {
+        matches!(
+            self,
+            Self::MissingPart | Self::NaiveForm | Self::VerifiedDate
+        )
+    }
+}
+
+impl fmt::Display for Rule {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.code())
+    }
+}
+
+/// One rule failure.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Violation {
+    /// The rule.
+    pub rule: Rule,
+    /// Where, as a dotted path with indices from 0: `scenarios[1].faults[0].target`.
+    pub path: String,
+    /// What is wrong and how to fix it, in one line.
+    pub message: String,
+}
+
+impl fmt::Display for Violation {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {} [{}]", self.path, self.message, self.rule)
+    }
+}
+
+#[derive(Default)]
+struct Out(Vec<Violation>);
+
+impl Out {
+    fn push(&mut self, rule: Rule, path: impl Into<String>, message: impl Into<String>) {
+        self.0.push(Violation {
+            rule,
+            path: path.into(),
+            message: message.into(),
+        });
+    }
+
+    /// Reports every id after its first use.
+    fn unique<'a>(&mut self, what: &str, ids: impl IntoIterator<Item = (String, &'a str)>) {
+        let mut seen = BTreeSet::new();
+        for (path, id) in ids {
+            if !seen.insert(id) {
+                self.push(
+                    Rule::DuplicateId,
+                    path,
+                    format!("{what} `{id}` is declared twice"),
+                );
+            }
+        }
+    }
+}
+
+impl Lesson {
+    /// Checks the rules no type can state. Returns every violation, in file order by check.
+    ///
+    /// # Errors
+    ///
+    /// The violations, when there is at least one.
+    pub fn validate(&self) -> Result<(), Vec<Violation>> {
+        let mut out = Out::default();
+        self.check_kind(&mut out);
+        self.check_status(&mut out);
+        self.check_ids(&mut out);
+        self.check_scene(&mut out);
+        self.check_scenarios(&mut out);
+        self.check_parts(&mut out);
+        self.check_steps(&mut out);
+        if out.0.is_empty() { Ok(()) } else { Err(out.0) }
+    }
+
+    fn check_kind(&self, out: &mut Out) {
+        for &part in self.kind.required_parts() {
+            if !self.parts.has(part) {
+                out.push(
+                    Rule::MissingPart,
+                    format!("parts.{part}"),
+                    format!(
+                        "a `{}` lesson needs part {} `{part}`: add a [parts.{part}] table",
+                        self.kind,
+                        part.number()
+                    ),
+                );
+            }
+        }
+        if let Some(naive) = &self.parts.naive {
+            let ok = match self.kind {
+                LessonKind::Application => naive.link.is_some() && naive.scenario.is_none(),
+                LessonKind::Design | LessonKind::Concept => {
+                    naive.scenario.is_some() && naive.link.is_none()
+                }
+            };
+            if !ok {
+                let want = if self.kind == LessonKind::Application {
+                    "`link` to the lesson whose naive design it builds on, and no `scenario`"
+                } else {
+                    "a `scenario`, and no `link` (only application lessons link)"
+                };
+                out.push(
+                    Rule::NaiveForm,
+                    "parts.naive",
+                    format!("part 2 of a `{}` lesson needs {want}", self.kind),
+                );
+            }
+        }
+    }
+
+    fn check_status(&self, out: &mut Out) {
+        let verified = self.status == ReviewState::Verified;
+        if verified && self.verified_on.is_none() {
+            out.push(
+                Rule::VerifiedDate,
+                "verified_on",
+                "a `verified` lesson needs verified_on = \"YYYY-MM-DD\", the date the SME Verifier signed",
+            );
+        }
+        if !verified && self.verified_on.is_some() {
+            out.push(
+                Rule::VerifiedDate,
+                "verified_on",
+                format!(
+                    "verified_on is only for `verified` lessons; this one is `{}`",
+                    self.status
+                ),
+            );
+        }
+    }
+
+    fn check_ids(&self, out: &mut Out) {
+        let s = &self.scene;
+        // Actors and edges share one namespace: a fault target names either.
+        out.unique(
+            "actor or edge id",
+            s.actors
+                .iter()
+                .enumerate()
+                .map(|(n, a)| (format!("scene.actors[{n}].id"), a.id.as_str()))
+                .chain(
+                    s.edges
+                        .iter()
+                        .enumerate()
+                        .map(|(n, e)| (format!("scene.edges[{n}].id"), e.id.as_str())),
+                ),
+        );
+        out.unique(
+            "scenario id",
+            self.scenarios
+                .iter()
+                .enumerate()
+                .map(|(n, x)| (format!("scenarios[{n}].id"), x.id.as_str())),
+        );
+        out.unique(
+            "invariant id",
+            self.invariants
+                .iter()
+                .enumerate()
+                .map(|(n, x)| (format!("invariants[{n}].id"), x.id.as_str())),
+        );
+        out.unique(
+            "step id",
+            self.steps
+                .iter()
+                .enumerate()
+                .map(|(n, x)| (format!("steps[{n}].id"), x.id.as_str())),
+        );
+        out.unique(
+            "prerequisite",
+            self.prerequisites
+                .iter()
+                .enumerate()
+                .map(|(n, x)| (format!("prerequisites[{n}]"), x.as_str())),
+        );
+        out.unique(
+            "failure mode",
+            self.mitigates
+                .iter()
+                .enumerate()
+                .map(|(n, x)| (format!("mitigates[{n}]"), x.as_str())),
+        );
+        out.unique(
+            "note",
+            self.notes
+                .iter()
+                .enumerate()
+                .map(|(n, x)| (format!("notes[{n}]"), x.as_str())),
+        );
+        out.unique(
+            "supported fault",
+            self.supported_faults
+                .iter()
+                .enumerate()
+                .map(|(n, x)| (format!("supported_faults[{n}]"), x.as_str())),
+        );
+        for (n, p) in self.prerequisites.iter().enumerate() {
+            if *p == self.id {
+                out.push(
+                    Rule::UnknownReference,
+                    format!("prerequisites[{n}]"),
+                    format!("lesson `{p}` cannot be its own prerequisite"),
+                );
+            }
+        }
+    }
+
+    fn check_scene(&self, out: &mut Out) {
+        let actors: BTreeSet<&str> = self.scene.actors.iter().map(|a| a.id.as_str()).collect();
+        for (n, e) in self.scene.edges.iter().enumerate() {
+            for (end, id) in [("from", &e.from), ("to", &e.to)] {
+                if !actors.contains(id.as_str()) {
+                    out.push(
+                        Rule::UnknownReference,
+                        format!("scene.edges[{n}].{end}"),
+                        format!(
+                            "edge `{}` names actor `{id}`, which scene.actors does not declare",
+                            e.id
+                        ),
+                    );
+                }
+            }
+            if e.from == e.to {
+                out.push(
+                    Rule::SelfEdge,
+                    format!("scene.edges[{n}]"),
+                    format!("edge `{}` starts and ends at `{}`", e.id, e.from),
+                );
+            }
+        }
+    }
+
+    fn check_scenarios(&self, out: &mut Out) {
+        let targets: BTreeSet<&str> = self
+            .scene
+            .actors
+            .iter()
+            .map(|a| a.id.as_str())
+            .chain(self.scene.edges.iter().map(|e| e.id.as_str()))
+            .collect();
+        let supported: BTreeSet<_> = self.supported_faults.iter().copied().collect();
+        for (n, sc) in self.scenarios.iter().enumerate() {
+            out.unique(
+                "fault id",
+                sc.faults
+                    .iter()
+                    .enumerate()
+                    .map(|(m, f)| (format!("scenarios[{n}].faults[{m}].id"), f.id.as_str())),
+            );
+            for (m, f) in sc.faults.iter().enumerate() {
+                if !supported.contains(&f.kind) {
+                    out.push(
+                        Rule::UnsupportedFault,
+                        format!("scenarios[{n}].faults[{m}].kind"),
+                        format!(
+                            "scenario `{}` uses fault `{}`: add it to supported_faults or remove it",
+                            sc.id, f.kind
+                        ),
+                    );
+                }
+                if !targets.contains(f.target.as_str()) {
+                    out.push(
+                        Rule::UnknownReference,
+                        format!("scenarios[{n}].faults[{m}].target"),
+                        format!(
+                            "fault `{}` targets `{}`, which is not an actor or edge of the scene",
+                            f.id, f.target
+                        ),
+                    );
+                }
+            }
+        }
+    }
+
+    fn check_parts(&self, out: &mut Out) {
+        let scenarios: BTreeSet<&str> = self.scenarios.iter().map(|s| s.id.as_str()).collect();
+        let mut refs: Vec<(String, &str)> = Vec::new();
+        let p = &self.parts;
+        if let Some(s) = p.naive.as_ref().and_then(|n| n.scenario.as_ref()) {
+            refs.push(("parts.naive.scenario".into(), s.as_str()));
+        }
+        if let Some(b) = &p.break_it {
+            refs.push(("parts.break.scenario".into(), b.scenario.as_str()));
+        }
+        if let Some(f) = &p.fix {
+            refs.push(("parts.fix.scenario".into(), f.scenario.as_str()));
+        }
+        if let Some(a) = &p.alternatives {
+            out.unique(
+                "alternative id",
+                a.designs
+                    .iter()
+                    .enumerate()
+                    .map(|(n, d)| (format!("parts.alternatives.designs[{n}].id"), d.id.as_str())),
+            );
+            for (n, d) in a.designs.iter().enumerate() {
+                refs.push((
+                    format!("parts.alternatives.designs[{n}].scenario"),
+                    d.scenario.as_str(),
+                ));
+            }
+        }
+        for (path, id) in refs {
+            if !scenarios.contains(id) {
+                out.push(
+                    Rule::UnknownReference,
+                    path,
+                    format!("scenario `{id}` is not declared in [[scenarios]]"),
+                );
+            }
+        }
+        if let Some(link) = p.naive.as_ref().and_then(|n| n.link.as_ref())
+            && *link == self.id
+        {
+            out.push(
+                Rule::UnknownReference,
+                "parts.naive.link",
+                format!("lesson `{link}` cannot link to itself"),
+            );
+        }
+        if let Some(c) = &p.compliance {
+            out.unique(
+                "control",
+                c.controls
+                    .iter()
+                    .enumerate()
+                    .map(|(n, x)| (format!("parts.compliance.controls[{n}]"), x.as_str())),
+            );
+        }
+        if let Some(d) = &p.decide {
+            out.unique(
+                "question id",
+                d.questions
+                    .iter()
+                    .enumerate()
+                    .map(|(n, q)| (format!("parts.decide.questions[{n}].id"), q.id.as_str())),
+            );
+            for (n, q) in d.questions.iter().enumerate() {
+                out.unique(
+                    "option id",
+                    q.options.iter().enumerate().map(|(m, o)| {
+                        (
+                            format!("parts.decide.questions[{n}].options[{m}]"),
+                            o.as_str(),
+                        )
+                    }),
+                );
+                if !q.options.iter().any(|o| *o == q.answer) {
+                    out.push(
+                        Rule::UnknownReference,
+                        format!("parts.decide.questions[{n}].answer"),
+                        format!(
+                            "answer `{}` is not one of the options of question `{}`",
+                            q.answer, q.id
+                        ),
+                    );
+                }
+            }
+        }
+    }
+
+    fn check_steps(&self, out: &mut Out) {
+        let mut last: Option<PartName> = None;
+        for (n, s) in self.steps.iter().enumerate() {
+            if !self.parts.has(s.part) {
+                out.push(
+                    Rule::UnknownReference,
+                    format!("steps[{n}].part"),
+                    format!(
+                        "step `{}` belongs to part `{}`, which has no [parts.{}] table",
+                        s.id, s.part, s.part
+                    ),
+                );
+            }
+            if let Some(prev) = last
+                && s.part < prev
+            {
+                out.push(
+                        Rule::StepOrder,
+                        format!("steps[{n}].part"),
+                        format!(
+                            "step `{}` (part {} `{}`) comes after a step of part {} `{prev}`: list steps in anatomy order",
+                            s.id,
+                            s.part.number(),
+                            s.part,
+                            prev.number()
+                        ),
+                    );
+            }
+            last = Some(last.map_or(s.part, |prev| prev.max(s.part)));
+        }
+        for part in PartName::ALL {
+            if self.parts.has(part) && !self.steps.iter().any(|s| s.part == part) {
+                out.push(
+                    Rule::EmptyPart,
+                    format!("parts.{part}"),
+                    format!("part {} `{part}` has no step: add a [[steps]] entry with part = \"{part}\"", part.number()),
+                );
+            }
+        }
+    }
+}

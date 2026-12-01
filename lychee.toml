@@ -1,4 +1,5 @@
 # Link check (P0-39). CI runs offline: internal links and anchors only.
 offline = true
 include_fragments = "full"
-exclude_path = ["node_modules", "target", "docs/plan/site"]
+# sdc fixtures are hostile test input (script links, raw HTML), not documentation.
+exclude_path = ["node_modules", "target", "docs/plan/site", "crates/sdc/tests/fixtures"]

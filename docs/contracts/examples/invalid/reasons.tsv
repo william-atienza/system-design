@@ -1,0 +1,43 @@
+# Each invalid example and a phrase its rejection must contain, so a case cannot pass by
+# failing for an unrelated reason. tools/contracts/validate.mjs reads this file.
+bad-slug.json	/actors/0/id must match pattern
+concurrent-group-of-one.json	has only one event
+currency-lower-case.json	/amount/currency must match pattern
+currency-without-minor-unit.json	has no minor unit
+duplicate-key.json	duplicate key "model"
+edge-to-unknown-actor.json	unknown actor in client -> ghost
+error-unknown-code.json	/error/code must be equal to one of the allowed values
+error-with-extra-field.json	/error must NOT have additional properties
+invariant-arithmetic-wrong.json	discrepancy must equal measured minus expected
+invariant-mixed-currency.json	must share one currency
+invariant-status-disagrees.json	status holds disagrees
+key-out-of-order.json	key "seq" is out of order
+marker-used-twice.json	is used twice
+money-as-number.json	/amount/minor must be string
+money-with-decimal-point.json	/amount/minor must match pattern
+nesting-too-deep.json	nesting deeper than 10
+receive-before-send.json	msg m9 was never sent
+receive-on-wrong-edge.json	not service-to-client
+request-bad-fault-target.json	/faults/0/target must match pattern
+request-money-as-number.json	/params/amount must be
+request-negative-zero.json	/params/amount/minor must match pattern
+request-too-large.json	larger than 65536 bytes
+seed-as-number.json	/seed must be string
+send-against-edge-direction.json	which starts at client
+seq-gap.json	seq 7, expected 2
+text-too-long.json	must NOT have more than 64 characters
+time-goes-backwards.json	is before the previous event's
+unknown-actor.json	unknown actor ghost
+unknown-event-kind.json	/events/1/kind must be equal to one of the allowed values
+unknown-payload-field.json	/events/1/payload must NOT have additional properties
+unsupported-major-version.json	/schema_version must match pattern
+number-with-fraction.json	number 40.0 is not a plain integer
+number-with-exponent.json	number 4e1 is not a plain integer
+proto-key.json	key "__proto__" is not allowed
+seed-above-u64.json	is larger than a u64
+proto-key-nested.json	key "__proto__" is not allowed
+proto-key-escaped.json	key "__proto__" is not allowed
+missing-version.json	must have required property 'schema_version'
+newer-minor.json	is newer than this checker (1.0)
+lone-surrogate.json	string with a lone surrogate
+receive-twice.json	was already received on client-to-service without duplicate: true

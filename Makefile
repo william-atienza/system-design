@@ -44,6 +44,8 @@ rust:
 	cargo test --workspace --locked
 	cargo build --locked -p sim-core -p sim-models -p sim-wasm -p sim-wasm-abi --target wasm32-unknown-unknown
 	tools/ci/check-unsafe.sh
+	tools/ci/check-unsafe.test.sh
+	tools/ci/check-wasm-exports.sh
 	tools/ci/check-suppressions.sh
 
 content:
@@ -54,6 +56,8 @@ content:
 web:
 	pnpm install --frozen-lockfile
 	pnpm format:check
+	pnpm contracts:check
+	pnpm lesson:check
 	pnpm typecheck
 	pnpm lint
 	pnpm test
@@ -79,7 +83,9 @@ ci-lint:
 	shellcheck $$(git ls-files '*.sh')
 	tools/ci/changed-paths.test.sh >/dev/null
 	tools/ci/check-dco.test.sh >/dev/null
+	tools/ci/apply-settings.test.sh >/dev/null
 	tools/ci/check-dependency-issue.test.sh >/dev/null
+	tools/ci/check-settings.sh
 
 plan-site:
 	python3 tools/plan-site/build.py

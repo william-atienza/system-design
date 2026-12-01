@@ -50,8 +50,13 @@ plan='^(docs/plan/|tools/plan-site/)'
 # Workflow and shell lint (actionlint, shellcheck).
 lint='^\.github/(workflows|actions)/|\.sh$'
 
+# The lesson schema crate emits the JSON Schema the generated TypeScript types come from (P0-18),
+# so a Rust-only change there still runs the web job (typecheck and the schema parity check).
+# Cargo.lock too: a dependency bump can change what emit-schema prints.
+web_always='^(tools/|crates/lesson-schema/|Cargo\.lock$)'
+
 web_any() { # true when some changed path is not on the web skip list, or always matches
-  if [[ "$(match "$always|^tools/")" == true ]]; then echo true; return; fi
+  if [[ "$(match "$always|$web_always")" == true ]]; then echo true; return; fi
   local rest rc=0
   rest="$(grep -vE "$web_skip" <<<"$changed")" || rc=$?
   if [[ $rc -ge 2 ]]; then echo "changed-paths.sh: grep failed on the web skip list" >&2; exit 2; fi

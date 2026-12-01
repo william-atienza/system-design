@@ -15,7 +15,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-03 | Issue forms, pull request template, labels and board | M0 | Platform Engineer | Haiku 5.5 | low | 0.9 h | 0.2 | Under testing |
 | P0-04 | ADR-001 to ADR-004 | M0 | Solution Architect | Opus 5.5 | high | 8.6 h | 0.4 | Under testing |
 | P0-74 | `docs/standards.md` | M0 | Solution Architect | Opus 5.5 | medium | 4.3 h | 0.3 | Under testing |
-| P0-73 | Root `AGENTS.md` and `CLAUDE.md` pointer | M0 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 0.7 | Pending |
+| P0-73 | Root `AGENTS.md` and `CLAUDE.md` pointer | M0 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 0.7 | Done |
 | P0-75 | Bot accounts, merge queue and status automation | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.7 | Pending |
 | P0-76 | Custom domain and origin migration | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 2.4 | Pending |
 
@@ -33,9 +33,9 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 
 | ID | Task | Milestone | Owner | Model | Effort | Estimate | Finish by (day) | Status |
 |---|---|---|---|---|---|---|---|---|
-| P0-10 | Trace contract | M0 | Solution Architect | Opus 5.5 | max | 34.5 h | 1.8 | Pending |
-| P0-11 | Deterministic discrete-event engine | M0 | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 2.5 | Pending |
-| P0-12 | `Money`, `Currency` and `Rate` types | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 2.9 | Pending |
+| P0-10 | Trace contract | M0 | Solution Architect | Opus 5.5 | max | 34.5 h | 1.8 | Done |
+| P0-11 | Deterministic discrete-event engine | M0 | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 2.5 | Under testing |
+| P0-12 | `Money`, `Currency` and `Rate` types | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 2.9 | Under testing |
 | P0-61 | Property tests for `Money` | M0 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 3.0 | Pending |
 | P0-13 | Fault plan | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 2.9 | Pending |
 | P0-14 | Invariant trait and evaluator | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.2 | Pending |
@@ -45,8 +45,8 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-57 | Concurrent-pair fault, schedule control and presets | M2 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.3 | Pending |
 | P0-59 | Bounded interleaving enumerator | M3b | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 4.2 | Pending |
 | P0-60 | Late-return and file-replay faults; rail adapter hooks | M3b | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.3 | Pending |
-| P0-18 | `lesson-schema` crate | M0 | Solution Architect | Opus 5.5 | high | 8.6 h | 2.2 | Pending |
-| P0-19 | `sdc check` | M0 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 2.5 | Pending |
+| P0-18 | `lesson-schema` crate | M0 | Solution Architect | Opus 5.5 | high | 8.6 h | 2.2 | Under testing |
+| P0-19 | `sdc check` | M0 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 2.5 | Under testing |
 | P0-20 | `sdc build` | M0 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 3.9 | Pending |
 | P0-21 | Prerendered first frame | M0 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 4.3 | Pending |
 | P0-22 | Lesson authoring guide | M0 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 4.1 | Pending |
@@ -97,16 +97,16 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-78 | Rollback runbook and service-worker kill switch | M2 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 2.6 | Pending |
 | P0-80 | Pseudo-localisation build and clipping check | M2 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 4.8 | Pending |
 | P0-45 | Walking skeleton review | M0 | Product and Team Lead | Fable 5.2 | medium | 4.7 h | 4.6 | Pending |
-| P0-46 | Product threat model and ADR-005 | M0 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 0.7 | Pending |
+| P0-46 | Product threat model and ADR-005 | M0 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 0.7 | Done |
 | P0-47 | `SECURITY.md`, disclosure policy and private reporting | M0 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 0.2 | Under testing |
-| P0-48 | Repository hardening | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.4 | Pending |
+| P0-48 | Repository hardening | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.4 | Under testing |
 | P0-49 | Supply-chain checks in CI | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.5 | Under testing |
 | P0-50 | Static analysis, workflow linting and the `unsafe` policy | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.5 | Under testing |
 | P0-51 | Meta CSP, SRI, build manifest check and Trusted Types | M0 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 2.3 | Pending |
 | P0-54 | Agent security policy | M0 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 0.6 | Under testing |
 | P0-56 | Harden and fuzz untrusted inputs | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 4.4 | Pending |
 | P0-52 | Release provenance: SBOM, attestations, SLSA level 2 | M2 | Platform Engineer | Sonnet 5.5 | high | 7.5 h | 2.4 | Pending |
-| P0-53 | OpenSSF Scorecard workflow, badge and triage | M2 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.6 | Pending |
+| P0-53 | OpenSSF Scorecard workflow, badge and triage | M2 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.6 | Under testing |
 | P0-79 | Threat-model review at each milestone exit | M1 to M6 | Application Security Engineer | Opus 5.5 | medium | 25.9 h | 0.9 | Pending |
 
 ## Phase 1: general system design

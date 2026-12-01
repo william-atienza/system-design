@@ -187,7 +187,7 @@ Goal: a governed, reproducible repository where agents can take, build, review a
 
 #### P0-73 · Root `AGENTS.md` and `CLAUDE.md` pointer
 
-- **Status:** Pending
+- **Status:** Done
 - **Milestone:** M0  ·  **Owner:** Technical Writer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 0.7
 - **Depends on:** P0-03, P0-54, P0-74
 - **Goal:** An agent can start any session from one short file and follow the right commands, gates, statuses and limits.
@@ -467,7 +467,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-10 · Trace contract
 
-- **Status:** Pending
+- **Status:** Done
 - **Milestone:** M0  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** max  ·  **Estimate:** 34.5 agent-hours (elapsed about the same); planned finish day 1.8
 - **Depends on:** P0-04
 - **Goal:** A versioned, machine-checked trace contract that the engine, player, compiler, tests and labs all read identically, with money that can never be a number.
@@ -514,7 +514,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-11 · Deterministic discrete-event engine
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 2.5
 - **Depends on:** P0-10
 - **Goal:** `sim-core` runs a discrete-event simulation with a simulated clock and seeded PRNG, and records a trace that is byte-identical for the same inputs on every platform.
@@ -547,7 +547,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-12 · `Money`, `Currency` and `Rate` types
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 2.9
 - **Depends on:** P0-11
 - **Goal:** Exact, currency-aware money types that make float use, silent overflow, mixed-currency arithmetic and unnamed rounding impossible in the engine. The `Money` type is final at M0.
@@ -713,6 +713,8 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 - **Implementation notes:**
   - Exports: `memory`, an allocator pair, and `run(ptr, len)` returning a pointer and length. No imports at all; no `wasm-bindgen`.
   - `unsafe` is confined to the one-file `sim-wasm-abi` crate, the WASM build target (`cdylib`), with a documented safety contract. Everything else forbids it.
+  - A `no_std` `cdylib` for `wasm32-unknown-unknown` needs a `#[panic_handler]` and a `#[global_allocator]`. Gate both on `cfg(target_arch = "wasm32")` so host `cargo test` keeps `std`.
+  - ABI soundness review before merge: alignment, size overflow, zero length, `dealloc` layout matching `alloc`, `alloc` returning 0 on failure, and `run` freeing its input on every path.
   - Input is model id, parameters, fault plan and seed. Parsing is bounded: maximum bytes, depth, faults and steps. Bad input returns a structured error, never a trap.
   - The JSON writer is hand-written, emits keys in contract order and writes money as strings. No large serialiser dependency.
   - Build one bundle per curriculum module using Cargo features. At M0 only the `toy` bundle exists.
@@ -800,7 +802,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
   - Out: the explorer UI (P1-68), the hot-account model (P1-63), any enumeration beyond two requests.
 - **Deliverables:**
   - `crates/sim-core/src/explore/{mod.rs,enumerate.rs,result.rs}`; `crates/sim-core/tests/enumerate.rs`; `crates/sim-core/benches/enumerate.rs`.
-  - Export addition in `crates/sim-wasm` for the summary call; `docs/wasm-abi.md` and ADR-002 updated.
+  - Export addition in `crates/sim-wasm-abi` (the raw export) and `crates/sim-wasm` (the safe code) for the summary call; `docs/wasm-abi.md` and ADR-002 updated.
 - **Implementation notes:**
   - Hard bound: exactly two requests, at most six steps each. The count is C(m+n, n), so at most C(12, 6) = 924. Larger inputs are a typed error.
   - Enumerate in lexicographic order of the schedule sequence. Each schedule has a stable index that never changes between runs or platforms.
@@ -860,7 +862,7 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
 
 #### P0-18 · `lesson-schema` crate
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 2.2
 - **Depends on:** P0-10
 - **Goal:** Typed definitions for lessons, scenes, scenarios, steps and invariants, with emitted JSON Schema, so content is validated before anything runs.
@@ -896,7 +898,7 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
 
 #### P0-19 · `sdc check`
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 2.5
 - **Depends on:** P0-18
 - **Goal:** One command validates every lesson and note and reports each problem with file, line and a clear fix hint.
@@ -1373,6 +1375,7 @@ Goal: a framework-free, accessible SVG player that plays a precomputed trace wit
   - The module has no imports. Instantiate with an empty import object; reject a module that declares imports.
   - Cross the boundary once per run. Write input into exported memory, call `run`, copy the trace out, free the buffers. Never call back during playback.
   - Treat output as untrusted: check schema version and size and step limits before handing it to the scheduler.
+  - The tolerant loader reads parsed JSON maps (rows, params, `fields`) with `Object.hasOwn`, never `in` or a plain property read, so a key such as `constructor` or `toString` is data and never reaches the prototype chain. Raw bounds already reject `__proto__` (`docs/trace-contract.md`).
   - Fetch the hashed WASM URL from the build manifest, same origin only. No third-party origin.
   - Money in `params` is a minor-unit string plus currency code. The loader rejects a numeric amount before it reaches WASM.
 - **Acceptance checks:**
@@ -2203,7 +2206,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 
 #### P0-46 · Product threat model and ADR-005
 
-- **Status:** Pending
+- **Status:** Done
 - **Milestone:** M0  ·  **Owner:** Application Security Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 0.7
 - **Depends on:** P0-04
 - **Goal:** Write the product threat model, with a data-flow diagram and a STRIDE table, and record the security architecture as ADR-005.
@@ -2271,7 +2274,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 
 #### P0-48 · Repository hardening
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 0.4
 - **Depends on:** P0-03
 - **Goal:** Protect `main` and the sensitive paths: branch protection, CODEOWNERS, required signed commits, and secret scanning with push protection.
@@ -2288,7 +2291,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
   - No agent changes branch protection or secrets by hand; settings are code, applied by the `apply-settings` workflow after two-key approval. This task writes the configuration and the workflow; the workflow applies it and the Maintainer agent posts the evidence. The very first run uses the App installed at the owner bootstrap (P0-00).
   - CODEOWNERS assigns the Maintainer agent and the Application Security Engineer bot accounts to `.github/`, `Cargo.lock`, `pnpm-lock.yaml`, lab lockfiles, CSP configuration, the service worker, the lab runner, licence files and security files.
   - Required checks are named exactly as the CI jobs from P0-39 report them. Later tasks add their jobs to the list.
-  - Make `dco` (P0-02) a required check, and move its workflow to the safe `pull_request_target` pattern (ASP-82) so it runs from `main`. Test it in the merge queue first: `merge_group` runs check GitHub's temporary queue commits, and their author and sign-off must still match, or the required check deadlocks the queue.
+  - Make `dco` (P0-02) a required check, and move its workflow to the safe `pull_request_target` pattern (ASP-82) so it runs from `main`. The `dco` job skips `merge_group` runs (the pull request run already checked every commit), and a skipped required check passes; confirm that once the queue is on.
   - Squash merge is the only allowed merge method. Administrators are not exempt.
   - Signed commits are required for every bot account. Document how each bot signs.
   - The workflow never prints the token, and no pull-request workflow can reach the `admin` environment.
@@ -2357,7 +2360,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
   - shared ESLint config additions under the root config; `clippy.toml` and workspace `[lints]` in `Cargo.toml`
   - `docs/security/unsafe-policy.md` and `tools/ci/unsafe-allowlist.txt`, with `tools/ci/check-unsafe.sh`
 - **Implementation notes:**
-  - `sim-wasm` needs `unsafe` for the raw pointer-and-length ABI. That module is the first allow-list entry; each entry names a reviewer and a safety comment requirement.
+  - The raw pointer-and-length ABI needs `unsafe`. It lives in its own one-file crate, `sim-wasm-abi`, the first allow-list entry; each entry names a reviewer and a safety comment requirement. Every other crate, `sim-wasm` included, forbids `unsafe`.
   - Every other crate carries `#![forbid(unsafe_code)]`. The check fails on any `unsafe` token outside the allow-list.
   - Enable Clippy restriction lints that back the money rules: `float_arithmetic`, `arithmetic_side_effects`, `unwrap_used`, `expect_used`, `indexing_slicing` where practical. Scope them so tests are exempt.
   - Findings at error level fail the build. Suppressions need an inline reason and are counted in the job summary.
@@ -2525,7 +2528,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 
 #### P0-53 · OpenSSF Scorecard workflow, badge and triage
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 0.6
 - **Depends on:** P0-48, P0-49
 - **Goal:** Run OpenSSF Scorecard weekly, show the badge, and triage findings into issues. The target is 7 at M2 and 8 at M4, excluding age-based checks.

@@ -6,13 +6,13 @@ Workflow: `.github/workflows/ci.yml` (P0-39). It runs on every pull request, in 
 
 `tools/ci/changed-paths.sh` decides which checks a change needs. CI calls it with the base SHA, and `make verify` pipes the locally changed paths into it with `--stdin`, so the two can never disagree. `tools/ci/changed-paths.test.sh` holds one test case per rule and runs in `make ci-lint`. With no usable base (first push, new branch, all-zero SHA) every flag is true.
 
-| Flag   | Set when these paths change                                                                                                                                                                                                                                            |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rust` | `crates/`, Cargo files, Rust configs, `lessons/`, `kb/`, `guides/`                                                                                                                                                                                                     |
-| `web`  | every changed path except a short skip list of types Prettier never formats (Rust sources, TOML, images, fonts, `LICENSE`); `tools/` always. Fail closed: a new file type runs the web job. `changed-paths.test.sh` checks every type from `prettier.getSupportInfo()` |
-| `docs` | any Markdown file, `docs/`, `tools/plan-site/`, `.vale.ini`, `styles/`, `lychee.toml`                                                                                                                                                                                  |
-| `plan` | `docs/plan/`, `tools/plan-site/`                                                                                                                                                                                                                                       |
-| `lint` | `.github/workflows/`, `.github/actions/`, any `*.sh`                                                                                                                                                                                                                   |
+| Flag   | Set when these paths change                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rust` | `crates/`, Cargo files, Rust configs, `lessons/`, `kb/`, `guides/`                                                                                                                                                                                                                                                                                                                                                      |
+| `web`  | every changed path except a short skip list of types Prettier never formats (Rust sources, TOML, images, fonts, `LICENSE`); `tools/`, `crates/lesson-schema/` and `Cargo.lock` always (the TypeScript lesson types are generated from the crate, and a lock change can change what it emits). Fail closed: a new file type runs the web job. `changed-paths.test.sh` checks every type from `prettier.getSupportInfo()` |
+| `docs` | any Markdown file, `docs/`, `tools/plan-site/`, `.vale.ini`, `styles/`, `lychee.toml`                                                                                                                                                                                                                                                                                                                                   |
+| `plan` | `docs/plan/`, `tools/plan-site/`                                                                                                                                                                                                                                                                                                                                                                                        |
+| `lint` | `.github/workflows/`, `.github/actions/`, any `*.sh`                                                                                                                                                                                                                                                                                                                                                                    |
 
 Changes to `Makefile`, `.github/workflows/`, `.github/actions/`, `tools/ci/`, `.devcontainer/` or `.editorconfig` set every flag.
 
@@ -28,22 +28,22 @@ Changes to `Makefile`, `.github/workflows/`, `.github/actions/`, `tools/ci/`, `.
 | `ci-lint` | `lint`           | `make ci-lint` (actionlint, shellcheck, classifier tests)                             | 10 min | P0-50 adds the unsafe-code policy check  |
 | `ci-ok`   | always           | none                                                                                  | 5 min  | the single required status check         |
 
-**Required check.** Branch protection (P0-48) requires only `ci-ok`. It fails when any job failed or was cancelled, and passes when a job was skipped only because none of its paths changed. A check that cannot run is a failure, never a skip: `make docs-lint` and `make ci-lint` stop with an error when a tool is missing.
+**Required check.** From this workflow, the `main` ruleset ([repository settings](security/repo-settings.md#required-checks), P0-48) requires only `ci-ok`. It fails when any job failed or was cancelled, and passes when a job was skipped only because none of its paths changed. A check that cannot run is a failure, never a skip: `make docs-lint` and `make ci-lint` stop with an error when a tool is missing.
 
 **Cancellation.** A new push to a pull request cancels the superseded run. Runs on `main` and in the merge queue are never cancelled, so `ci-ok` on `main` reflects every merge.
 
 ## Scope wired now and scope owned by later tasks
 
-| P0-39 scope item                           | State                                                                                       | Owner        |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------- | ------------ |
-| fmt, clippy, tests, WASM target build      | wired (`make rust`)                                                                         | P0-39        |
-| `sdc check`, `build`, `graph --check`      | wired; commands are stubs until the compiler lands                                          | P0-19        |
-| Prettier, typecheck, ESLint, unit test     | wired (`make web`)                                                                          | P0-39        |
-| `pnpm --filter site build`                 | wired; stub until the Astro shell lands                                                     | P0-30        |
-| `pnpm wasm:build`, `pnpm budget:size`      | wired; stubs until the WASM build and budgets land                                          | P0-16, P0-41 |
-| Golden traces (`cargo insta test --check`) | deferred: no snapshot tests exist yet; the task that adds `insta` wires it into `make rust` | P0-17        |
-| Playwright browser cache, e2e              | deferred                                                                                    | P0-43        |
-| Pagefind index check                       | deferred until the site builds                                                              | P0-32        |
+| P0-39 scope item                           | State                                                                                                               | Owner        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------ |
+| fmt, clippy, tests, WASM target build      | wired (`make rust`)                                                                                                 | P0-39        |
+| `sdc check`, `build`, `graph --check`      | `check` is real (P0-19, [error codes](sdc-errors.md)); `build` and `graph --check` are stubs until their tasks land | P0-20, P0-36 |
+| Prettier, typecheck, ESLint, unit test     | wired (`make web`)                                                                                                  | P0-39        |
+| `pnpm --filter site build`                 | wired; stub until the Astro shell lands                                                                             | P0-30        |
+| `pnpm wasm:build`, `pnpm budget:size`      | wired; stubs until the WASM build and budgets land                                                                  | P0-16, P0-41 |
+| Golden traces (`cargo insta test --check`) | deferred: no snapshot tests exist yet; the task that adds `insta` wires it into `make rust`                         | P0-17        |
+| Playwright browser cache, e2e              | deferred                                                                                                            | P0-43        |
+| Pagefind index check                       | deferred until the site builds                                                                                      | P0-32        |
 
 ## Toolchain in CI
 

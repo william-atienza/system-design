@@ -1,0 +1,203 @@
+{
+  "schema_version": "1.0",
+  "model": "idempotency",
+  "scenario": "duplicate-no-key",
+  "seed": "7",
+  "faults": [
+    {
+      "id": "duplicate-request",
+      "kind": "duplicate",
+      "target": "client-to-api"
+    },
+    {
+      "id": "crash-after-post",
+      "kind": "crash",
+      "target": "api"
+    }
+  ],
+  "actors": [
+    {
+      "id": "client",
+      "kind": "client"
+    },
+    {
+      "id": "api",
+      "kind": "service"
+    },
+    {
+      "id": "keys",
+      "kind": "store"
+    },
+    {
+      "id": "ledger",
+      "kind": "ledger"
+    }
+  ],
+  "edges": [
+    {
+      "id": "client-to-api",
+      "from": "client",
+      "to": "api"
+    },
+    {
+      "id": "api-to-client",
+      "from": "api",
+      "to": "client"
+    }
+  ],
+  "events": [
+    {
+      "seq": 0,
+      "t": 0,
+      "kind": "send",
+      "actor": "client",
+      "edge": "client-to-api",
+      "payload": {
+        "msg": "m1",
+        "op": "pay",
+        "ref": "tr-1",
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        },
+        "attempt": 1
+      }
+    },
+    {
+      "seq": 1,
+      "t": 30,
+      "kind": "receive",
+      "actor": "api",
+      "edge": "client-to-api",
+      "payload": {
+        "msg": "m1"
+      }
+    },
+    {
+      "seq": 2,
+      "t": 31,
+      "kind": "post-entry",
+      "actor": "ledger",
+      "payload": {
+        "entry": "e1",
+        "transfer": "tr-1",
+        "account": "customer-deposit",
+        "side": "Dr",
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        }
+      }
+    },
+    {
+      "seq": 3,
+      "t": 31,
+      "kind": "post-entry",
+      "actor": "ledger",
+      "payload": {
+        "entry": "e1",
+        "transfer": "tr-1",
+        "account": "merchant-payable",
+        "side": "Cr",
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        }
+      }
+    },
+    {
+      "seq": 4,
+      "t": 32,
+      "kind": "send",
+      "actor": "client",
+      "edge": "client-to-api",
+      "payload": {
+        "msg": "m2",
+        "op": "pay",
+        "ref": "tr-1",
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        },
+        "duplicate_of": "m1"
+      }
+    },
+    {
+      "seq": 5,
+      "t": 62,
+      "kind": "receive",
+      "actor": "api",
+      "edge": "client-to-api",
+      "payload": {
+        "msg": "m2",
+        "duplicate": true
+      }
+    },
+    {
+      "seq": 6,
+      "t": 63,
+      "kind": "post-entry",
+      "actor": "ledger",
+      "payload": {
+        "entry": "e2",
+        "transfer": "tr-1",
+        "account": "customer-deposit",
+        "side": "Dr",
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        }
+      }
+    },
+    {
+      "seq": 7,
+      "t": 63,
+      "kind": "post-entry",
+      "actor": "ledger",
+      "payload": {
+        "entry": "e2",
+        "transfer": "tr-1",
+        "account": "merchant-payable",
+        "side": "Cr",
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        }
+      }
+    },
+    {
+      "seq": 8,
+      "t": 63,
+      "kind": "invariant",
+      "marker": "charged-twice",
+      "payload": {
+        "id": "charged-once",
+        "status": "violated",
+        "measured": {
+          "minor": "24000",
+          "currency": "EUR"
+        },
+        "expected": {
+          "minor": "12000",
+          "currency": "EUR"
+        },
+        "discrepancy": {
+          "minor": "12000",
+          "currency": "EUR"
+        }
+      }
+    },
+    {
+      "seq": 9,
+      "t": 63,
+      "kind": "state",
+      "actor": "api",
+      "marker": "api-crashes",
+      "payload": {
+        "from": "up",
+        "to": "crashed",
+        "cause": "fault"
+      }
+    }
+  ]
+}
