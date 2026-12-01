@@ -2,6 +2,7 @@
 // checker (tools/contracts/validate.mjs; the player's loader in P0-29 applies all of it): it is
 // the subset whose failure would make the timeline or the scene wrong, each reported as a typed
 // PlayerError instead of a crash. It also indexes each message's send and end.
+import { forbiddenCharIn } from './text-rule.ts';
 import { PlayerError, idText, pointerToken } from '../errors.ts';
 import { parseMoney, type Money } from '../money.ts';
 import {
@@ -96,6 +97,10 @@ function text(value: unknown, path: string): string {
       `text must be a string of at most ${String(TEXT_MAX)} code points`,
       path,
     );
+  }
+  const hidden = forbiddenCharIn(value);
+  if (hidden !== undefined) {
+    throw fail('invalid-trace', `text contains a forbidden character (U+${hidden})`, path);
   }
   return value;
 }
