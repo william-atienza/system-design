@@ -1244,3 +1244,94 @@ fn golden_digests_under_every_fault() {
     ];
     assert_eq!(got, expected, "digests: {got:x?}");
 }
+
+// ---------------------------------------------------------------- ordering at equal times
+
+/// One client sends one `pay` with a `done` marker on its receive, under `faults`, and the
+/// run steps to the end.
+fn one_send(faults: Vec<FaultEcho>) -> (Trace, FaultReport) {
+    let mut e: Engine<u8> = Engine::new(Config::new(slug("toy"), slug("ties"), 0)).unwrap();
+    e.declare_actor(actor("client"), slug("client")).unwrap();
+    e.declare_actor(actor("api"), slug("service")).unwrap();
+    e.declare_edge(edge("c2a"), actor("client"), actor("api"))
+        .unwrap();
+    e.install_faults(&plan(faults), &FaultKind::ALL).unwrap();
+    e.send(Outgoing {
+        actor: actor("client"),
+        edge: edge("c2a"),
+        payload: SendPayload::new(MsgId::new("m1").unwrap(), slug("pay")),
+        latency: dur(30),
+        on_send: Annotations::NONE,
+        on_receive: Annotations::marker(slug("done")),
+        data: 0,
+    })
+    .unwrap();
+    while e.step().unwrap().is_some() {}
+    let report = e.fault_report();
+    (e.finish().unwrap(), report)
+}
+
+#[test]
+fn a_duplicate_at_the_same_time_arrives_after_the_original() {
+    let (t, r) = one_send(vec![fault(
+        "twice",
+        "duplicate",
+        "c2a",
+        &[("after", ms(0))],
+    )]);
+    let rx = receives(&t, "m1");
+    assert_eq!(rx.len(), 2);
+    assert_eq!(rx[0].t, rx[1].t);
+    // The original's narration lands on the original, not on its copy.
+    assert!(matches!(&rx[0].payload, Payload::Receive(p) if !p.duplicate));
+    assert_eq!(rx[0].annotations.marker, Some(slug("done")));
+    assert!(matches!(&rx[1].payload, Payload::Receive(p) if p.duplicate));
+    assert_eq!(rx[1].annotations.marker, None);
+    assert_eq!(effects(&r), vec![1]);
+}
+
+#[test]
+fn a_replay_at_the_same_time_is_sent_after_the_original_arrives() {
+    let (t, r) = one_send(vec![fault(
+        "again",
+        "inject-message",
+        "c2a",
+        &[("replay", Value::Bool(true)), ("after", ms(0))],
+    )]);
+    let order: Vec<(&str, &str)> = t
+        .events()
+        .iter()
+        .map(|e| match &e.payload {
+            Payload::Send(p) => ("send", p.msg.as_str()),
+            Payload::Receive(p) => ("receive", p.msg.as_str()),
+            _ => ("other", ""),
+        })
+        .collect();
+    assert_eq!(
+        order,
+        [
+            ("send", "m1"),
+            ("receive", "m1"),
+            ("send", "inj-1"),
+            ("receive", "inj-1")
+        ]
+    );
+    assert_eq!(effects(&r), vec![1]);
+}
+
+#[test]
+fn a_message_a_partition_loses_is_not_counted_as_delayed() {
+    let (t, r) = one_send(vec![
+        fault("slow", "delay", "c2a", &[("by", ms(50))]),
+        fault(
+            "cut",
+            "partition",
+            "c2a",
+            &[("at", ms(40)), ("for", ms(10))],
+        ),
+    ]);
+    assert_eq!(drops(&t).len(), 1);
+    assert!(receives(&t, "m1").is_empty());
+    // The delay never took effect; the partition did.
+    assert_eq!(effects(&r), vec![0, 1]);
+}

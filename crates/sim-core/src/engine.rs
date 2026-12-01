@@ -1,8 +1,9 @@
 //! The discrete-event engine: a clock, a queue, a seeded generator, a fault plan and a trace
 //! recorder.
 //!
-//! A model (P0-15) drives the loop: it declares actors and edges, installs its fault plan,
-//! sends messages and sets timers, then calls [`Engine::step`] until it returns `None`. Each
+//! The run loop ([`crate::model::run`]) drives it for a [`crate::Model`]: it declares actors
+//! and edges, installs the fault plan, lets the model send messages and set timers, then
+//! calls [`Engine::step`] until it returns `None`. Each
 //! step takes the earliest queued item, moves the clock to its time and hands it back. A
 //! delivered message is recorded as `receive` before it is returned, so the trace can never
 //! miss one.
@@ -324,6 +325,12 @@ impl<P: Clone> Engine<P> {
         self.recorder.declare_edge(Edge { id, from, to })
     }
 
+    /// The declared edge `id`, if there is one.
+    #[must_use]
+    pub fn edge(&self, id: &EdgeId) -> Option<&Edge> {
+        self.recorder.edge(id)
+    }
+
     /// Records the echo of one fault without applying it. Prefer
     /// [`Engine::install_faults`], which validates, echoes and applies a whole plan.
     ///
@@ -447,7 +454,9 @@ impl<P: Clone> Engine<P> {
     /// for messages the engine itself makes, which message faults never match.
     #[allow(
         clippy::too_many_arguments,
-        reason = "one private entry point for model, forged and replayed sends"
+        clippy::too_many_lines,
+        reason = "one private entry point for model, forged and replayed sends; the fault \
+                  decisions read best in send order"
     )]
     fn transmit(
         &mut self,
@@ -484,9 +493,6 @@ impl<P: Clone> Engine<P> {
             self.faults.credit(i)?;
             return Ok(msg);
         }
-        for &i in &fate.delayed_by {
-            self.faults.credit(i)?;
-        }
         let due = at.checked_add(fate.extra)?;
         let delayed_by = (!fate.delayed_by.is_empty()).then_some(fate.extra);
         let arrival = |annotations, cargo, lose| Arrival {
@@ -519,7 +525,36 @@ impl<P: Clone> Engine<P> {
             }
             None => {}
         }
-        // Copies first, while the cargo can still be cloned; the first delivery last.
+        // Credited only now: a message a partition loses was not delayed.
+        for &i in &fate.delayed_by {
+            self.faults.credit(i)?;
+        }
+        // The first delivery is queued before its copies, so at equal times it arrives
+        // first and its narration lands on it, and a replay's `send` follows it.
+        let copies = !fate.duplicates.is_empty() || !fate.replays.is_empty();
+        let (first_cargo, spare) = if copies {
+            (cargo.clone(), Some(cargo))
+        } else {
+            (cargo, None)
+        };
+        let first = Item::Deliver(arrival(on_receive, first_cargo, None));
+        if let Some((i, hold)) = fate.reorder {
+            let key = self.queue.push(due.checked_add(hold)?, first)?;
+            self.track(&msg, key);
+            self.held.push(Held {
+                msg: msg.clone(),
+                edge: edge.clone(),
+                ordinal,
+                key,
+                fault: i,
+            });
+        } else {
+            let key = self.queue.push(due, first)?;
+            self.track(&msg, key);
+        }
+        let Some(cargo) = spare else {
+            return Ok(msg);
+        };
         for &(i, after) in &fate.duplicates {
             let when = due.checked_add(after)?;
             if self.faults.cut(&decl, now, when).is_some() {
@@ -542,21 +577,6 @@ impl<P: Clone> Engine<P> {
                 }));
                 self.queue.push(due.checked_add(after)?, Item::Tick(tick))?;
             }
-        }
-        let first = Item::Deliver(arrival(on_receive, cargo, None));
-        if let Some((i, hold)) = fate.reorder {
-            let key = self.queue.push(due.checked_add(hold)?, first)?;
-            self.track(&msg, key);
-            self.held.push(Held {
-                msg: msg.clone(),
-                edge,
-                ordinal,
-                key,
-                fault: i,
-            });
-        } else {
-            let key = self.queue.push(due, first)?;
-            self.track(&msg, key);
         }
         Ok(msg)
     }

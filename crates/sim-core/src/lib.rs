@@ -5,8 +5,10 @@
 //! matching contract v1.0 ([`trace`], `docs/trace-contract.md`). [`engine::Engine`] ties
 //! them together. [`money`] holds the exact money, currency and rate types. [`fault`] holds
 //! the declarative fault plan the engine applies, and [`invariant`] the rules a model keeps,
-//! checked after every event. The `Model` trait (P0-15) and JSON writing (P0-16) build on
-//! this crate.
+//! checked after every event. [`model`] holds the [`Model`] trait every simulated design
+//! implements, its helpers, and the run loop that ties the engine, the fault plan and the
+//! invariants together; its documentation is the guide to writing a model. JSON writing
+//! (P0-16) builds on this crate.
 //!
 //! The crate is `no_std` with `alloc`, has no floats, wall clock, threads, I/O, global
 //! state or unordered maps, and never panics: every failure is an [`Error`].
@@ -21,6 +23,7 @@ pub mod error;
 pub mod fault;
 pub mod ids;
 pub mod invariant;
+pub mod model;
 pub mod money;
 pub mod queue;
 pub mod rng;
@@ -32,6 +35,7 @@ pub use error::Error;
 pub use fault::{CrashPoint, FaultKind, FaultPlan, FaultReport};
 pub use ids::{ActorId, EdgeId, MsgId, Slug, Text};
 pub use invariant::{Evaluator, Invariant, Outcome};
+pub use model::{AnyModel, Ctx, Model, Params, Request, Run};
 pub use money::{Currency, Money, Rate, RoundingMode};
 pub use rng::Rng;
 pub use trace::Trace;

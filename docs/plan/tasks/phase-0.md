@@ -666,7 +666,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-15 · `Model` trait and toy reference model
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 3.6
 - **Depends on:** P0-13, P0-14
 - **Goal:** A stable `Model` trait with actor and store helpers, proven by a toy request-and-response model that later model authors copy.

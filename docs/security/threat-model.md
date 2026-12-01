@@ -152,17 +152,17 @@ Each row names the vector, the control, the task that owns the control, and how 
 
 ## S7 coverage
 
-| S7 threat                         | Rows                         |
-| --------------------------------- | ---------------------------- |
-| 1 Malicious code reaches users    | R5 to R15, R17, R21          |
-| 2 Cross-site scripting            | R22, R23, R24, R34, R38, R62 |
-| 3 Tampered or hostile trace input | R27 to R30, R39, R43, R49    |
-| 4 Abuse of the embeddable player  | R26, R40 to R42, R44, R45    |
-| 5 Shared-origin data exposure     | R20, R33, R67                |
-| 6 Stale or poisoned offline cache | R31, R32, R66                |
-| 7 Lab runner escape               | R46 to R48, R64, R65         |
-| 8 Misleading content              | R50, R51, R57                |
-| 9 Agent manipulation              | R1 to R4, R19, R55 to R59    |
+| S7 threat                         | Rows                           |
+| --------------------------------- | ------------------------------ |
+| 1 Malicious code reaches users    | R5 to R15, R17, R21            |
+| 2 Cross-site scripting            | R22, R23, R24, R34, R38, R62   |
+| 3 Tampered or hostile trace input | R27 to R30, R39, R43, R49      |
+| 4 Abuse of the embeddable player  | R26, R40 to R42, R44, R45      |
+| 5 Shared-origin data exposure     | R20, R33, R67                  |
+| 6 Stale or poisoned offline cache | R31, R32, R66                  |
+| 7 Lab runner escape               | R46 to R48, R64, R65           |
+| 8 Misleading content              | R50, R51, R57                  |
+| 9 Agent manipulation              | R1 to R4, R19, R55 to R59, R69 |
 
 Every element (E1 to E26) and flow (F1 to F27) in the [data-flow diagram](dfd.md) is named directly in at least one row. The Status column says whether a control is in place today or planned in its owning task.
 
@@ -178,14 +178,15 @@ Every element (E1 to E26) and flow (F1 to F27) in the [data-flow diagram](dfd.md
 
 ## Residual risks
 
-| Risk                                                                                    | Rows       | Why it remains                                 | Follow-up                                                                                    |
-| --------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Until P0-75, every agent shares the owner's account and GitHub cannot enforce two keys. | R1, R3, R6 | Bot accounts do not exist yet.                 | P0-75; process rule in [Interim operation](agent-security-policy.md#interim-operation).      |
-| Owner decision 2 (domain) is still open, so the site would launch on `github.io`.       | R20, R33   | The custom domain is not chosen.               | Owner decision 2 and P0-76 before any public deploy.                                         |
-| Takeover of the owner's GitHub account or the domain registrar account.                 | R14, R20   | A single human holds both.                     | Owner keeps two-factor authentication on both; the rollback runbook (P0-78) covers recovery. |
-| A compromise of GitHub itself (Actions, Pages, the dependency graph).                   | R7, R13    | Outside the project's control.                 | Provenance lets users verify artefacts (P0-52).                                              |
-| A malicious dependency that passes review and the cooling-off period.                   | R7         | Review and scanners cannot see every backdoor. | Minimal dependencies in WASM; SBOM to scope the blast radius; daily advisory scan.           |
-| Misleading content reviewed only by agents.                                             | R50        | No human SME (owner decision 4).               | Two independent models; badges; "report an error" link.                                      |
+| Risk                                                                                                                       | Rows       | Why it remains                                               | Follow-up                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Until P0-75, every agent shares the owner's account and GitHub cannot enforce two keys.                                    | R1, R3, R6 | Bot accounts do not exist yet.                               | P0-75; process rule in [Interim operation](agent-security-policy.md#interim-operation).                               |
+| Until P0-75, the merge-time DCO guarantee rests on a process step only: the merging session recomputes `dco` before merge. | R69        | No gate App exists yet, and no ruleset is applied on `main`. | P0-75 (gate App, `merge-authority`); process step in [Interim operation](agent-security-policy.md#interim-operation). |
+| Owner decision 2 (domain) is still open, so the site would launch on `github.io`.                                          | R20, R33   | The custom domain is not chosen.                             | Owner decision 2 and P0-76 before any public deploy.                                                                  |
+| Takeover of the owner's GitHub account or the domain registrar account.                                                    | R14, R20   | A single human holds both.                                   | Owner keeps two-factor authentication on both; the rollback runbook (P0-78) covers recovery.                          |
+| A compromise of GitHub itself (Actions, Pages, the dependency graph).                                                      | R7, R13    | Outside the project's control.                               | Provenance lets users verify artefacts (P0-52).                                                                       |
+| A malicious dependency that passes review and the cooling-off period.                                                      | R7         | Review and scanners cannot see every backdoor.               | Minimal dependencies in WASM; SBOM to scope the blast radius; daily advisory scan.                                    |
+| Misleading content reviewed only by agents.                                                                                | R50        | No human SME (owner decision 4).                             | Two independent models; badges; "report an error" link.                                                               |
 
 ## Review triggers
 

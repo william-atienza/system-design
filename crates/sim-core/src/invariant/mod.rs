@@ -6,9 +6,9 @@
 //! (`expected`), and the `discrepancy` between them, all as [`Money`]. It holds exactly when
 //! the discrepancy is zero, which is the contract's rule for the `invariant` event.
 //!
-//! An [`Evaluator`] holds a model's one to four invariants. The model's run loop (P0-15)
-//! calls [`Evaluator::evaluate_into`] once after setup and again after every
-//! [`crate::Engine::step`]. It records an `invariant` event for each invariant on the first
+//! An [`Evaluator`] holds a model's one to four invariants. The run loop
+//! ([`crate::model::run`]) calls [`Evaluator::evaluate_into`] once after setup and again
+//! after every event the model handles. It records an `invariant` event for each invariant on the first
 //! evaluation and whenever its outcome changes: its status, `measured`, `expected` or
 //! `discrepancy`. That is at most one event per invariant per evaluation, and only on real
 //! money movement, so the latest event for an id always carries its current amounts: the
