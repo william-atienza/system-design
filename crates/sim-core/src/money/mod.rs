@@ -367,7 +367,10 @@ mod tests {
             for minor in -1_000..=1_000 {
                 let charge = eur(minor).apply_rate(fee, mode).unwrap();
                 let refund = eur(-minor).apply_rate(fee, mode).unwrap();
-                assert!(charge.checked_add(refund).unwrap().is_zero());
+                assert!(
+                    charge.checked_add(refund).unwrap().is_zero(),
+                    "{minor} × 0.003 {mode:?}: charge {charge} and refund {refund} do not net to zero"
+                );
             }
         }
         assert_eq!(

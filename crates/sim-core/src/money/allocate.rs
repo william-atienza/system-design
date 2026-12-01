@@ -97,8 +97,8 @@ mod tests {
         for total in -500..=500 {
             let pos = allocate(total, &[3, 5, 7]).unwrap();
             let neg = allocate(-total, &[3, 5, 7]).unwrap();
-            for (p, n) in pos.iter().zip(&neg) {
-                assert_eq!(*p, -n);
+            for (i, (p, n)) in pos.iter().zip(&neg).enumerate() {
+                assert_eq!(*p, -n, "total {total}, part {i}: {pos:?} against {neg:?}");
             }
         }
     }
