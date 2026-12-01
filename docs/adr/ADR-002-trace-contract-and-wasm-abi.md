@@ -9,6 +9,7 @@
 - **Amendments:**
   - 2026-11-30 (P0-50), rule 5 boundary: the export shim is its own one-file crate, `crates/sim-wasm-abi/src/lib.rs`, which is the WASM build target, rather than a module inside `sim-wasm`. `sim-wasm` keeps the safe side and forbids `unsafe`, so the compiler enforces the boundary. The decision (one shim, the only `unsafe` code) is unchanged. See `docs/security/unsafe-policy.md`.
   - 2026-11-30 (P0-10): fills the open points. The final field list, limits and error codes of version 1.0 are in [`docs/trace-contract.md`](../trace-contract.md) and [`trace-v1.schema.json`](../contracts/trace-v1.schema.json). Request at most 64 KiB, trace at most 16 MiB, nesting depth 10. Error codes: `invalid-json`, `invalid-request`, `unsupported-version`, `unknown-model`, `unknown-scenario`, `limit-exceeded`, `internal`. `run` returns a packed `u64`, `(ptr << 32) | len`, not a caller-supplied slot: one return value keeps the ABI to five exports with no out-pointer. Rates are `{"rate": "<decimal string>"}` with at most 18 fractional digits; quantities are `{"qty": "<integer string>", "unit": "<slug>"}`; every JSON number in the contract is a plain integer. The migration rule for a major version, and how rule 7's "old players can ignore" works (producers and the checker stay strict at their own minor; a player reading a newer minor of a known major skips unknown event kinds and ignores unknown fields, and applies every other rule), are in the contract page under "Versioning and migration".
+  - 2026-12-01 (batch 2 follow-ups): the two "Open points" at the end of the body, which P0-10 decided on 2026-11-30, now say so and point at the contract page. No decision changed.
 
 ## Context
 
@@ -74,5 +75,5 @@ Version 1.0 is the first schema. All later changes follow rule 7.
 
 ## Open points
 
-- Field names, the error object and size limits for input and output: P0-10.
-- Whether `run` returns a packed `u64` or writes the length to a caller-supplied slot: P0-10, with the choice recorded there.
+- Decided in P0-10 (see the amendment line above and [`docs/trace-contract.md`](../trace-contract.md)): the field names, the error object and the size limits for input and output.
+- Decided in P0-10: `run` returns a packed `u64`, `(ptr << 32) | len`; there is no caller-supplied length slot.

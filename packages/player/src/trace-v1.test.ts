@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { parseMinorUnits } from './money.ts';
 import {
   EVENT_KINDS,
-  type WireMoney as Money,
+  type WireMoney,
   type Trace,
   type TraceEvent,
 } from './generated/trace-v1.ts';
@@ -42,14 +42,14 @@ void test('the examples together use every event kind', () => {
 });
 
 // Type-level checks: these lines fail `tsc` if the generated types loosen.
-const eur: Money = { minor: parseMinorUnits('12000'), currency: 'EUR' };
-const asNumber: Money = {
+const eur: WireMoney = { minor: parseMinorUnits('12000'), currency: 'EUR' };
+const asNumber: WireMoney = {
   // @ts-expect-error money minor units are never a JS number
   // eslint-disable-next-line no-restricted-syntax -- deliberate: proves the type rejects a number
   minor: 12000,
   currency: 'EUR',
 };
-const asPlain: Money = {
+const asPlain: WireMoney = {
   // @ts-expect-error a plain string is not MinorUnits; only parseMinorUnits makes one
   minor: '12000',
   currency: 'EUR',

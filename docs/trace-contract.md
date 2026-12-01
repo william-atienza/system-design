@@ -27,10 +27,12 @@ Every reader applies the same three layers, in this order, and accepts a documen
    - Every actor, edge and fault target is declared; ids are unique.
    - A `send` starts at its edge's `from` actor; a `receive` ends at its edge's `to` actor and names a message sent earlier on the same edge; a `drop` or `timeout` names a message sent earlier.
    - A message id is sent once. A duplicate gets its own id and `duplicate_of`.
-   - A marker is used once. A `concurrent` group has at least two events.
-   - An `invariant`'s three amounts share one currency, `discrepancy` equals `measured` minus `expected`, and `status` is `holds` exactly when the discrepancy is zero.
-   - No currency without a minor unit (`XAU`, `XXX` and the other `X` codes).
-   - Keys appear in the fixed order of the schema, so one trace has one spelling and golden files compare byte for byte.
+
+- A message id is received at most once on an edge. A second `receive` of the same id on the same edge is an error; a fault that delivers a message twice produces a copy with its own id.
+- A marker is used once. A `concurrent` group has at least two events.
+- An `invariant`'s three amounts share one currency, `discrepancy` equals `measured` minus `expected`, and `status` is `holds` exactly when the discrepancy is zero.
+- No currency without a minor unit (`XAU`, `XXX` and the other `X` codes). - Known difference, settled by P0-12: `validate.mjs` rejects by denylist (the `X` codes), while the player's `parseMoney` accepts by allowlist (the codes in `money.ts`). P0-12 adopts one pinned ISO 4217 table with its exponents, and the checker, the Rust writer and the player all read that table, so the three agree on every code.
+- Keys appear in the fixed order of the schema, so one trace has one spelling and golden files compare byte for byte.
 
 ## Values
 
@@ -210,6 +212,13 @@ Every event has `seq`, `t`, `kind` and `payload`. Most have `actor`, and the mes
 - **Players are tolerant of a newer minor of a known major.** A player built for 1.N that reads 1.M, with M greater than N, still applies the raw bounds and every rule to the kinds and fields it knows. It skips an event of an unknown kind, and says so in the transcript, and it ignores an unknown field on a known object. Everything else stays strict: a known field with a bad value, an unknown required field or a broken rule still rejects the trace. This is how ADR-002 rule 7 lets an old player read a newer additive trace. The engine and player ship together, so in practice this happens only with a cached or embedded trace from a newer build.
 - **Major (breaking).** Anything else, including any change to the WASM ABI (ADR-002 rule 5). It ships in one pull request with: the new schema file (`trace-v2.schema.json`, the old one kept), a migration in `sdc` that rewrites every committed golden trace, the regenerated types, and a dated amendment line in ADR-002.
 - A reader refuses a major version it doesn't know: the engine answers `unsupported-version`, and the player falls back to the lesson's default trace (P0-29).
+- The engine is strict about requests too. A request whose `schema_version` has a newer minor than the engine's (for example 1.3 sent to an engine built for 1.2) gets the error `unsupported-version`, not a best-effort run. Only players are tolerant, and only of traces.
+- **How planned work lands as minor versions.** Each item below adds optional fields, new event kinds or new slug values, so it ships as a minor version with a schema change, a valid example and the regenerated types (see "Changing the contract"). A change to a rule or field above, or to an ABI export, is a major version instead.
+  - Lab parity (P4-04). The parity checker compares a lab's event log with a trace on these trace fields: `kind`, `actor`, the transfer reference (`ref`, or `transfer` on `post-entry`) or idempotency `key`, the `from` and `to` of a `state` event, and for each `post-entry` its `account`, `side`, `amount.minor` and `amount.currency`. It compares order per actor, ignores `t`, `seq`, `msg` ids and log text, and allows no money tolerance. These fields exist in 1.0, so parity needs no version change. A lab-specific field would be a minor addition.
+  - P0-59 (interleaving enumerator). Its per-schedule summary is a new document type, and a request for one full trace by schedule index is a new optional request field. Both are additive. A new WASM export would be an ABI change and so a major version; the architecture gate decides in P0-59 whether the summary goes through `run`, which keeps the five exports and the version minor.
+  - P0-60 (late-return and file-replay faults). Fault `kind` is a free slug defined by P0-13, so the two new kinds need no schema change. Any new payload field they need, such as a file identifier and control total, is optional and additive.
+  - P1-48 (threat grammar). New actor kinds and any threat or approval markers are new slug values, or new optional fields, or new event kinds an old player skips.
+  - P5-01 (block composition). Block identity on actors and edges is an optional field. The spike records any change that is not additive as a major version proposal.
 - `version()` in the WASM module returns `(major << 16) | minor`.
 - `run` returns a packed `u64`, `(ptr << 32) | len`, which JavaScript receives as a `BigInt`. Split it before converting: `Number(r >> 32n)` and `Number(r & 0xffffffffn)`. `Number(r)` loses precision once the pointer reaches 2^21.
 

@@ -467,7 +467,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-10 · Trace contract
 
-- **Status:** Under testing
+- **Status:** Done
 - **Milestone:** M0  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** max  ·  **Estimate:** 34.5 agent-hours (elapsed about the same); planned finish day 1.8
 - **Depends on:** P0-04
 - **Goal:** A versioned, machine-checked trace contract that the engine, player, compiler, tests and labs all read identically, with money that can never be a number.
@@ -1375,6 +1375,7 @@ Goal: a framework-free, accessible SVG player that plays a precomputed trace wit
   - The module has no imports. Instantiate with an empty import object; reject a module that declares imports.
   - Cross the boundary once per run. Write input into exported memory, call `run`, copy the trace out, free the buffers. Never call back during playback.
   - Treat output as untrusted: check schema version and size and step limits before handing it to the scheduler.
+  - The tolerant loader reads parsed JSON maps (rows, params, `fields`) with `Object.hasOwn`, never `in` or a plain property read, so a key such as `constructor` or `toString` is data and never reaches the prototype chain. Raw bounds already reject `__proto__` (`docs/trace-contract.md`).
   - Fetch the hashed WASM URL from the build manifest, same origin only. No third-party origin.
   - Money in `params` is a minor-unit string plus currency code. The loader rejects a numeric amount before it reaches WASM.
 - **Acceptance checks:**
@@ -2272,7 +2273,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 
 #### P0-48 · Repository hardening
 
-- **Status:** Under testing
+- **Status:** Done
 - **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 0.4
 - **Depends on:** P0-03
 - **Goal:** Protect `main` and the sensitive paths: branch protection, CODEOWNERS, required signed commits, and secret scanning with push protection.

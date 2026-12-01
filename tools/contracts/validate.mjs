@@ -225,6 +225,7 @@ function semanticTrace(trace) {
     checkFields(f.params, `faults[${n}].params`, problems);
   }
   const sent = new Map();
+  const received = new Set();
   const markers = new Set();
   const groups = new Map();
   let lastT = 0;
@@ -268,6 +269,14 @@ function semanticTrace(trace) {
           problems.push(`${at}: msg ${p.msg} was sent on ${s.edge}, not ${ev.edge}`);
         if (ev.kind === 'receive' && edge && edge.to !== ev.actor)
           problems.push(`${at}: ${ev.actor} receives on ${ev.edge}, which ends at ${edge.to}`);
+        if (ev.kind === 'receive') {
+          // A message arrives once per edge. A fault that delivers it twice makes a copy with
+          // its own id and `duplicate_of` (rule on `send`), never a second receive of one id.
+          const key = `${ev.edge}\u0000${p.msg}`;
+          if (received.has(key))
+            problems.push(`${at}: msg ${p.msg} was already received on ${ev.edge}`);
+          received.add(key);
+        }
         break;
       }
       case 'timeout':

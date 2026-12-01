@@ -7,8 +7,11 @@
   "type": "module",
   "exports": "./src/index.ts",
   "scripts": {
+    "pretypecheck": "node ../../tools/contracts/gen-types.mjs",
     "typecheck": "tsc -p tsconfig.json",
+    "prelint": "node ../../tools/contracts/gen-types.mjs",
     "lint": "eslint src",
+    "pretest": "node ../../tools/contracts/gen-types.mjs",
     "test": "node --test 'src/**/*.test.ts'"
   },
   "devDependencies": {}
