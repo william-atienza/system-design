@@ -8,21 +8,32 @@ import { sceneTree } from '../../src/render/svg/scene.ts';
 import { stageTree } from '../../src/render/svg/motion.ts';
 import { renderFrameSvg, sceneScale } from '../../src/render/svg/renderer.ts';
 import { keyHash } from '../../src/render/svg/glyphs.ts';
-import { ROW_LABEL_MAX } from '../../src/render/svg/store-table.ts';
+import {
+  ROW_LABEL_MAX,
+  journalCapacity,
+  rowId,
+  tableColumns,
+} from '../../src/render/svg/store-table.ts';
+import { makeContext } from '../../src/render/svg/context.ts';
+import { formatAmount, parseMoney } from '../../src/money.ts';
 import { attr, codePoints, walk, type VNode } from '../../src/render/svg/vtree.ts';
 import {
   DATA_CHAR_WIDTH,
   NODE_WIDTH,
   SCENE_SCALE_MIN,
   STAMP_SIZE,
+  STORE_GUTTER_WIDTH,
+  TAG_GAP,
   STORE_WIDTH,
 } from '../../src/render/svg/constants.ts';
-import { buildTimeline } from '../../src/scheduler/timeline.ts';
+import { buildTimeline, type Timeline } from '../../src/scheduler/timeline.ts';
+import { nodeBox } from '../../src/render/svg/edge-router.ts';
+import { packetWidth } from '../../src/render/svg/packet.ts';
 import type { Frame } from '../../src/render/renderer.ts';
 import type { Chip, RowState } from '../../src/scene/types.ts';
 import type { Lesson, Trace } from '../../src/types/index.ts';
 import { example, lesson } from '../helpers.ts';
-import { cases, frameAt, transitionAt } from './cases.ts';
+import { cases, faulted, frameAt, transitionAt } from './cases.ts';
 
 const SCALES = [SCENE_SCALE_MIN, 0.86, 1];
 
@@ -90,6 +101,90 @@ function assertApart(spans: readonly Span[], where: string): void {
     assert.ok(a.end <= b.start + 0.01, `${where}: "${a.what}" runs into "${b.what}"`);
   }
 }
+
+/** The B1 lesson with every amount in its trace (and so every ledger leg) set to one value. */
+function b1With(minor: string, currency: string): Timeline {
+  const money = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(money)
+      : v !== null && typeof v === 'object'
+        ? 'minor' in v && 'currency' in v
+          ? { minor, currency }
+          : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, money(x)]))
+        : v;
+  return buildTimeline({
+    trace: money(example('idempotent-retry.json')) as Trace,
+    lesson: lesson('b1-lesson.json'),
+  });
+}
+
+/** The ledger node of a frame's tree: its leg texts, side labels, amounts and Dr|Cr rule. */
+function ledgerOf(frame: Frame, scale: number) {
+  const tree = sceneTree(frame, { scale });
+  const node = all(tree, (n) => classOf(n).includes('ls-node--ledger'))[0];
+  assert.ok(node);
+  const legs = all(node, (n) => classOf(n).includes('ls-row--leg'));
+  return {
+    legs,
+    labels: legs.map((g) => attr(g, 'aria-label')),
+    sides: all(node, (n) => classOf(n).includes('ls-table__side')).map((n) => n.text),
+    amounts: all(node, (n) => classOf(n).includes('ls-amount')).map((n) => n.text),
+    divided: all(node, (n) => classOf(n).includes('ls-taccount__rule')).some(
+      (r) => attr(r, 'x1') === attr(r, 'x2'),
+    ),
+  };
+}
+
+void test('a T-account whose amounts need more than half the table switches to journal form', () => {
+  // 1 000 000.00 EUR is 16 code points: more than a side holds at 0.72, so journal form there,
+  // and the classic T at scale 1.
+  const t16 = b1With('100000000', 'EUR');
+  const last = frameAt(t16, t16.frames.length - 1);
+  const whole = formatAmount(parseMoney('100000000', 'EUR'));
+  assert.equal(codePoints(whole).length, 16);
+  const small = ledgerOf(last, SCENE_SCALE_MIN);
+  assert.ok(small.legs.length >= 2);
+  assert.ok(
+    small.amounts.every((a) => a === whole),
+    JSON.stringify(small.amounts),
+  );
+  assert.deepEqual(small.sides.toSorted(), ['Cr', 'Dr'], 'each leg has its side label');
+  assert.equal(small.divided, false, 'no Dr|Cr rule in journal form');
+  const big = ledgerOf(last, 1);
+  assert.equal(big.divided, true, 'the classic T at scale 1');
+  assert.deepEqual(big.sides, []);
+  // The legs' accessible names do not depend on the form.
+  assert.deepEqual(small.labels, big.labels);
+  for (const scale of SCALES) checkTables(last, scale, `b1 16 code points at ${String(scale)}`);
+  // 100 000 000 JPY is 15 code points: the classic T holds it whole at 0.72.
+  const t15 = b1With('100000000', 'JPY');
+  const last15 = frameAt(t15, t15.frames.length - 1);
+  const whole15 = formatAmount(parseMoney('100000000', 'JPY'));
+  assert.equal(codePoints(whole15).length, 15);
+  const classic = ledgerOf(last15, SCENE_SCALE_MIN);
+  assert.equal(classic.divided, true, 'the classic T at 0.72');
+  assert.ok(
+    classic.amounts.every((a) => a === whole15),
+    JSON.stringify(classic.amounts),
+  );
+  checkTables(last15, SCENE_SCALE_MIN, 'b1 15 code points');
+  // large-values (29 code points) is whole in journal form at scale 1.
+  const lv = cases().find((c) => c.name === 'large-values');
+  assert.ok(lv);
+  const lvFrame = frameAt(lv.timeline, lv.timeline.frames.length - 1);
+  const lvLedger = ledgerOf(lvFrame, 1);
+  assert.ok(lvLedger.amounts.length > 0);
+  const lvWhole = formatAmount(parseMoney('9007199254740993000', 'EUR'));
+  assert.equal(codePoints(lvWhole).length, 29);
+  assert.ok(
+    lvLedger.amounts.every((a) => a === lvWhole),
+    JSON.stringify(lvLedger.amounts),
+  );
+  assert.deepEqual(lvLedger.sides.length, lvLedger.legs.length);
+  // The documented capacity: 28 code points at 0.72, 42 at 1.
+  assert.equal(journalCapacity(Math.round(STORE_WIDTH * SCENE_SCALE_MIN * 100) / 100), 28);
+  assert.equal(journalCapacity(STORE_WIDTH), 42);
+});
 
 /** Check every table of a frame at one scale. Returns how many texts it checked. */
 function checkTables(frame: Frame, scale: number, name: string): number {
@@ -223,6 +318,237 @@ void test('order badges of edges that fan out of one port stack too (NEP-18 rule
     }
 });
 
+interface Rect {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+  readonly what: string;
+}
+
+function scaleOf(n: VNode): number {
+  const m = /scale\(([-\d.]+)\)/.exec(attr(n, 'transform') ?? '');
+  return Number(m?.[1] ?? 1);
+}
+
+/**
+ * Every box a badge must keep clear of, in scene px, read from the drawn tree: each packet's shape
+ * and label (12 + 8 px per character, 16 high), its tag boxes and retry stamp, and each node box.
+ */
+function obstacleRects(tree: VNode, frame: Frame): Rect[] {
+  const out: Rect[] = frame.spec.nodes.map((n) => {
+    const b = nodeBox(n);
+    return { x: b.x, y: b.y, w: b.width, h: b.height, what: `node ${n.id}` };
+  });
+  for (const p of all(tree, (n) => classOf(n).includes('ls-packet'))) {
+    const [px0, py0] = translate(p);
+    const k = scaleOf(p);
+    const label = all(p, (n) => classOf(n).includes('ls-packet__label'))[0]?.text ?? '';
+    const w = packetWidth(label);
+    const id = attr(p, 'data-id') ?? '';
+    out.push({
+      x: px0 - (w / 2) * k,
+      y: py0 - 8 * k,
+      w: w * k,
+      h: 16 * k,
+      what: `${id} "${label}"`,
+    });
+    for (const g of p.children) {
+      const cls = classOf(g);
+      if (!cls.includes('ls-tag') && !cls.includes('ls-stamp')) continue;
+      const [tx, ty] = translate(g);
+      if (cls.includes('ls-stamp')) {
+        out.push({
+          x: px0 + (tx - 8) * k,
+          y: py0 + (ty - 8) * k,
+          w: 16 * k,
+          h: 16 * k,
+          what: `${id} stamp`,
+        });
+        continue;
+      }
+      const box = all(g, (n) => classOf(n).includes('ls-tag__box'))[0];
+      if (!box) continue;
+      out.push({
+        x: px0 + (tx + Number(attr(box, 'x') ?? 0)) * k,
+        y: py0 + (ty + Number(attr(box, 'y') ?? 0)) * k,
+        w: Number(attr(box, 'width') ?? 0) * k,
+        h: Number(attr(box, 'height') ?? 0) * k,
+        what: `${id} ${cls.join(' ')}`,
+      });
+    }
+  }
+  return out;
+}
+
+/** Each badge ring that covers a packet, tag, stamp, node or another ring, as a message. */
+function badgeClashes(frame: Frame, scale: number): string[] {
+  const tree = sceneTree(frame, { scale });
+  const size = STAMP_SIZE / scale;
+  const rings = all(tree, (n) => classOf(n).includes('ls-order')).map((n): Rect => {
+    const [x, y] = translate(n);
+    return { x: x - size / 2, y: y - size / 2, w: size, h: size, what: attr(n, 'data-id') ?? '' };
+  });
+  const hit = (a: Rect, b: Rect): boolean =>
+    a.x < b.x + b.w - 0.01 &&
+    b.x < a.x + a.w - 0.01 &&
+    a.y < b.y + b.h - 0.01 &&
+    b.y < a.y + a.h - 0.01;
+  const obstacles = obstacleRects(tree, frame);
+  // Rings also keep TAG_GAP from each other (MON-9).
+  const gap = TAG_GAP / scale - 0.01;
+  const out: string[] = [];
+  rings.forEach((r, i) => {
+    for (const o of obstacles)
+      if (hit(r, o)) out.push(`${r.what} covers ${o.what} at ${String(scale)}`);
+    for (const o of rings.slice(i + 1))
+      if (hit({ ...r, x: r.x - gap, y: r.y - gap, w: r.w + 2 * gap, h: r.h + 2 * gap }, o))
+        out.push(`${r.what} is within TAG_GAP of ${o.what} at ${String(scale)}`);
+  });
+  return out;
+}
+
+/** The faulted run with QA's fan-out: the release step sends m3 to wallets, then m6 to replica. */
+function faultedFanOut(): Timeline {
+  const f = faulted();
+  const events: unknown[] = f.trace.events.flatMap((e): unknown[] =>
+    e.kind === 'send' && (e.payload as { msg?: string }).msg === 'm3'
+      ? [
+          e,
+          {
+            kind: 'send',
+            t: e.t,
+            actor: 'api',
+            edge: 'api-to-replica',
+            payload: { msg: 'm6', op: 'copy' },
+          },
+        ]
+      : [e],
+  );
+  const trace = {
+    ...f.trace,
+    edges: [...f.trace.edges, { id: 'api-to-replica', from: 'api', to: 'replica' }],
+    events: events.map((e, seq) => ({ ...(e as object), seq })),
+  } as unknown as Trace;
+  const scene = f.lesson.scene as unknown as { edges: unknown[] };
+  const l = {
+    ...f.lesson,
+    scene: {
+      ...scene,
+      edges: [...scene.edges, { id: 'api-to-replica', from: 'api', to: 'replica', style: 'sync' }],
+    },
+  } as unknown as Lesson;
+  return buildTimeline({ trace, lesson: l, motion: 'reduce' });
+}
+
+/**
+ * QA's mixed fan-out: one port, three first segments of different lengths (a node straight
+ * below, a store, a node to the side), three sends in one step.
+ */
+function mixedFanOut(): Timeline {
+  const base = example('toy-request-response.json');
+  const targets: [string, string, string, number][] = [
+    ['fraud', 'service', 'Fraud check', 600],
+    ['wallets', 'store', 'Wallets', 1032],
+    ['notifier', 'service', 'Notifier', 168],
+  ];
+  const trace = {
+    ...base,
+    actors: [{ id: 'api', kind: 'service' }, ...targets.map(([id, kind]) => ({ id, kind }))],
+    edges: targets.map(([id]) => ({ id: `api-to-${id}`, from: 'api', to: id })),
+    events: [
+      { seq: 0, t: 0, kind: 'marker', actor: 'api', marker: 'go', payload: {} },
+      ...targets.map(([id], i) => ({
+        seq: i + 1,
+        t: i + 1,
+        kind: 'send',
+        actor: 'api',
+        edge: `api-to-${id}`,
+        payload: { msg: `m${String(i + 1)}`, op: 'check' },
+      })),
+    ],
+  } as unknown as Trace;
+  const b1 = lesson('b1-lesson.json');
+  const l = {
+    ...b1,
+    scene: {
+      actors: [
+        {
+          id: 'api',
+          name: 'Payments API',
+          icon: 'payments-service',
+          zone: 'services',
+          x: 600,
+          y: 96,
+        },
+        ...targets.map(([id, kind, name, x]) => ({
+          id,
+          name,
+          icon: kind === 'store' ? 'database' : 'worker',
+          zone: 'data',
+          x,
+          y: 240,
+        })),
+      ],
+      edges: targets.map(([id]) => ({ id: `api-to-${id}`, from: 'api', to: id, style: 'sync' })),
+    },
+    invariants: [],
+    steps: [{ id: 'go', part: 'stakes', card: 'situation', marker: 'go' }],
+  } as unknown as Lesson;
+  return buildTimeline({ trace, lesson: l, motion: 'reduce' });
+}
+
+void test('order badges cover no packet, tag, stamp, node or other badge (A11Y-3, A11Y-5)', () => {
+  const base = example('toy-request-response.json');
+  const fan = (n: number): Trace => {
+    const targets = Array.from({ length: n }, (_, i) => `s${String(i)}`);
+    return {
+      ...base,
+      actors: [{ id: 'hub', kind: 'client' }, ...targets.map((id) => ({ id, kind: 'service' }))],
+      edges: targets.map((id) => ({ id: `hub-to-${id}`, from: 'hub', to: id })),
+      events: [
+        { seq: 0, t: 0, kind: 'marker', actor: 'hub', marker: 'go', payload: {} },
+        ...targets.map((id, i) => ({
+          seq: i + 1,
+          t: i + 1,
+          kind: 'send',
+          actor: 'hub',
+          edge: `hub-to-${id}`,
+          payload: { msg: `m${String(i)}`, op: 'ping' },
+        })),
+      ],
+    } as unknown as Trace;
+  };
+  const timelines: [string, Timeline][] = [
+    ['mixed fan-out', mixedFanOut()],
+    ...cases('reduce').map((c): [string, Timeline] => [c.name, c.timeline]),
+    ['fan-out 2', buildTimeline({ trace: fan(2), motion: 'reduce' })],
+    ['fan-out 8', buildTimeline({ trace: fan(8), motion: 'reduce' })],
+    ['faulted fan-out', faultedFanOut()],
+  ];
+  let badges = 0;
+  for (const [name, timeline] of timelines)
+    for (let p = 1; p < timeline.frames.length; p++)
+      for (const scale of SCALES) {
+        const frame = frameAt(timeline, p);
+        assert.deepEqual(badgeClashes(frame, scale), [], `${name} frame ${String(p)}`);
+        badges += all(sceneTree(frame, { scale }), (n) => classOf(n).includes('ls-order')).length;
+      }
+  assert.ok(badges > 0, 'some frame has badges');
+  // The QA repro has both badges in its release step.
+  const qa = faultedFanOut();
+  const release = all(sceneTree(frameAt(qa, 6), { scale: SCENE_SCALE_MIN }), (n) =>
+    classOf(n).includes('ls-order'),
+  );
+  assert.equal(release.length, 2, 'the QA repro release step has two badges');
+  for (const scale of SCALES) {
+    const mixed = all(sceneTree(frameAt(mixedFanOut(), 1), { scale }), (n) =>
+      classOf(n).includes('ls-order'),
+    );
+    assert.equal(mixed.length, 3, `the mixed fan-out has three badges at ${String(scale)}`);
+  }
+});
+
 void test('a badge stack longer than its first segment wraps beside the route, never past it', () => {
   // A short first segment: the hub sits right above its four targets.
   const base = example('toy-request-response.json');
@@ -278,7 +604,7 @@ void test('a badge stack longer than its first segment wraps beside the route, n
         y + half <= y1 + 0.01 && y - half >= y0 - 0.01,
         `badge at ${String(y)} within ${String(y0)}..${String(y1)} at ${String(scale)}`,
       );
-      assert.ok(x > x0, 'beside the route');
+      assert.ok(Math.abs(x - x0) >= half - 0.01, 'beside the route, not on it');
     }
     const lanes = new Set(at.map(([x]) => x));
     assert.ok(lanes.size > 1, `wrapped to a second lane at ${String(scale)}`);
@@ -419,9 +745,107 @@ void test('the scene scale is clamped to 0.72 to 1 (ID-5)', () => {
   assert.ok(toy);
   const frame = frameAt(toy.timeline, 0);
   assert.deepEqual(sceneTree(frame, { scale: 0.5 }), sceneTree(frame, { scale: SCENE_SCALE_MIN }));
+  assert.deepEqual(sceneTree(frame, { scale: 2 }), sceneTree(frame, { scale: 1 }));
+  // So does a stage, and its motion specs.
+  const tr = transitionAt(toy.timeline, 1);
+  assert.deepEqual(stageTree(tr, { scale: 0.5 }), stageTree(tr, { scale: SCENE_SCALE_MIN }));
+  assert.deepEqual(stageTree(tr, { scale: 2 }), stageTree(tr, { scale: 1 }));
 });
 
-void test('a node name over 20 characters (a long trace-only slug) is cut as a guard', () => {
+void test('a stage sizes its store columns over the old row it fades out too (QA #86)', () => {
+  // The hold goes from 120.00 EUR to 0.00 EUR: the old-row twin still shows the old amount whole.
+  const timeline = wallet('12000', '20000');
+  let twins = 0;
+  for (let index = 0; index < timeline.steps.length; index++) {
+    const tr = transitionAt(timeline, index);
+    if (!tr.step.intents.some((i) => i.kind === 'row-update')) continue;
+    for (const scale of SCALES) {
+      const { tree } = stageTree(tr, { scale });
+      for (const twin of all(tree, (n) => (attr(n, 'data-id') ?? '').startsWith('old:row:'))) {
+        const texts = all(twin, (n) => classOf(n).includes('ls-amount')).map((n) => n.text);
+        assert.ok(texts.includes('[120.00 EUR]'), `${JSON.stringify(texts)} at ${String(scale)}`);
+        assert.ok(texts.includes('200.00 EUR'), `${JSON.stringify(texts)} at ${String(scale)}`);
+        twins++;
+      }
+      // The live row shares the twin's columns, inside the box.
+      for (const n of all(tree, (x) => classOf(x).includes('ls-amount') && x.tag === 'text'))
+        assert.ok(!(n.text ?? '').includes('\u2026'), `"${n.text ?? ''}" at ${String(scale)}`);
+    }
+  }
+  assert.ok(twins >= SCALES.length, 'some stage fades out an old wallet row');
+});
+
+/** The last B1 frame with every node renamed, and the key store showing a hidden-row count. */
+function named(name: string): Frame {
+  const b1 = cases().find((c) => c.name === 'b1');
+  assert.ok(b1);
+  const frame = frameAt(b1.timeline, b1.timeline.frames.length - 1);
+  return {
+    ...frame,
+    spec: { ...frame.spec, nodes: frame.spec.nodes.map((n) => ({ ...n, name })) },
+    state: { ...frame.state, trimmed: new Map([['keys', 12]]) },
+  };
+}
+
+/**
+ * Each node's drawn name: its text and where its advance can end. A name without textLength is
+ * measured at the conservative spaced advance of WCAG 1.4.12 text spacing.
+ */
+function nameExtents(
+  frame: Frame,
+  scale: number,
+): { id: string; text: string; end: number; room: number; node: VNode }[] {
+  const tree = sceneTree(frame, { scale });
+  return frame.spec.nodes.map((spec) => {
+    const node = all(tree, (n) => attr(n, 'data-id') === `node:${spec.id}`)[0];
+    assert.ok(node);
+    const name = all(node, (n) => classOf(n).includes('ls-node__name'))[0];
+    const text = name?.text;
+    assert.ok(name && typeof text === 'string');
+    const spaced = scale < 0.86 ? 7.9 : 9.2;
+    const len = attr(name, 'textLength');
+    const advance = len === undefined ? codePoints(text).length * spaced : Number(len);
+    const hidden = all(node, (n) => classOf(n).includes('ls-node__hidden'))[0];
+    const width = Math.round(nodeBox(spec).width * scale * 100) / 100;
+    const room =
+      hidden === undefined
+        ? width - 8
+        : Number(attr(hidden, 'x')) - codePoints(hidden.text ?? '').length * DATA_CHAR_WIDTH - 4;
+    return { id: spec.id, text, end: Number(attr(name, 'x')) + advance, room, node };
+  });
+}
+
+void test('a 20-code-point name is whole and stays in its node with text spacing, at 0.72 too', () => {
+  const name = 'Settlement reconcile';
+  assert.equal(codePoints(name).length, 20);
+  let counted = 0;
+  for (const scale of SCALES)
+    for (const e of nameExtents(named(name), scale)) {
+      assert.equal(e.text, name, `${e.id} whole at ${String(scale)}`);
+      assert.ok(e.end <= e.room + 0.01, `${e.id} ends at ${String(e.end)}, room ${String(e.room)}`);
+      if (all(e.node, (n) => classOf(n).includes('ls-node__hidden')).length > 0) counted++;
+    }
+  assert.ok(counted > 0, 'a node shows a hidden-row count beside the name');
+});
+
+void test('a 32-code-point name is cut, stays in its node and keeps its full accessible name', () => {
+  const name = 'Settlement reconciliation worker';
+  assert.equal(codePoints(name).length, 32);
+  for (const scale of SCALES)
+    for (const e of nameExtents(named(name), scale)) {
+      const cps = codePoints(e.text);
+      assert.equal(cps.length, 20, `${e.id} cut to 20 code points at ${String(scale)}`);
+      assert.equal(cps.at(-1), '…');
+      assert.ok(e.end <= e.room + 0.01, `${e.id} ends at ${String(e.end)}, room ${String(e.room)}`);
+      assert.equal(attr(e.node, 'aria-label'), name);
+      assert.equal(attr(e.node, 'role'), 'group');
+    }
+  // A whole name adds no accessible name: P0-28 owns node semantics.
+  for (const e of nameExtents(named('Ledger'), 1))
+    assert.equal(attr(e.node, 'aria-label'), undefined);
+});
+
+void test('a long trace-only slug is cut to 20 code points as a safety net', () => {
   const base = example('toy-request-response.json');
   const long = `a${'-b'.repeat(31)}`;
   const trace = JSON.parse(
@@ -437,6 +861,7 @@ void test('a node name over 20 characters (a long trace-only slug) is cut as a g
     const cps = codePoints(name.text);
     assert.equal(cps.at(-1), '…', 'cut with an ellipsis');
     assert.equal(cps.length, 20, `20 code points with the ellipsis at ${String(scale)}`);
+    assert.equal(attr(node, 'aria-label'), long.replaceAll('-', ' '), 'the full name');
   }
 });
 
@@ -464,20 +889,110 @@ void test('NEP-4: every fixture name is drawn whole, at the smallest scale too',
   );
 });
 
-void test('amounts are never cut in a store table: the amount column takes its width first', () => {
-  const b1 = cases().find((c) => c.name === 'b1');
-  assert.ok(b1);
+/**
+ * The faulted run with its wallet row reduced to two amount columns, `{ funds-hold, balance }`
+ * (MON-12: a hold beside the balance), at the given minor amounts.
+ */
+function wallet(hold: string, balance: string): Timeline {
+  const f = faulted();
+  const eur = (minor: string) => ({ minor, currency: 'EUR' });
+  const events = f.trace.events.map((e): unknown => {
+    if (e.kind === 'row-insert')
+      return {
+        ...e,
+        payload: { ...e.payload, row: { 'funds-hold': eur(hold), balance: eur(balance) } },
+      };
+    if (e.kind === 'row-update')
+      return {
+        ...e,
+        payload: {
+          ...e.payload,
+          changes: [{ field: 'funds-hold', from: eur(hold), to: eur('0') }],
+        },
+      };
+    return e;
+  });
+  return buildTimeline({ trace: { ...f.trace, events } as unknown as Trace, lesson: f.lesson });
+}
+
+/** Every amount a frame's store rows hold, as drawn whole: plain, and as a hold in brackets. */
+function wholeAmounts(frame: Frame): Set<string> {
+  const out = new Set<string>();
+  for (const rows of frame.state.rows.values())
+    for (const r of rows)
+      for (const [, v] of r.fields)
+        if (v.type === 'money') {
+          out.add(formatAmount(v.money));
+          out.add(`[${formatAmount(v.money)}]`);
+        }
+  for (const legs of frame.state.journal.values())
+    for (const leg of legs) out.add(formatAmount(leg.amount));
+  return out;
+}
+
+void test('amounts are never cut in a store table, and its columns never leave the box', () => {
+  const big = '9007199254740993000';
+  const timelines: [string, Timeline][] = [
+    ['b1', cases().find((c) => c.name === 'b1')?.timeline as Timeline],
+    ['wallet', wallet('5000', '20000')],
+    ['wallet 120.00 twice', wallet('12000', '12000')],
+    ['large-values wallet', wallet(big, big)],
+  ];
   let amounts = 0;
-  for (let p = 0; p < b1.timeline.frames.length; p++)
-    for (const scale of SCALES) {
-      const tree = sceneTree(frameAt(b1.timeline, p), { scale });
-      for (const n of all(tree, (x) => classOf(x).includes('ls-amount') && x.tag === 'text')) {
-        assert.ok(
-          !(n.text ?? '').includes('\u2026'),
-          `"${n.text ?? ''}" at ${String(scale)} is whole`,
+  let dropped = 0;
+  for (const [name, timeline] of timelines)
+    for (let p = 0; p < timeline.frames.length; p++)
+      for (const scale of SCALES) {
+        const frame = frameAt(timeline, p);
+        checkTables(frame, scale, `${name} ${String(p)}`);
+        const ctx = makeContext(frame.spec, frame.state, frame.motion, frame.step, 'ls-', scale);
+        const inner = Math.round(STORE_WIDTH * scale * 100) / 100 - STORE_GUTTER_WIDTH;
+        for (const [node, rows] of frame.state.rows) {
+          const cols = tableColumns(ctx, rows);
+          const sum = cols.width.reduce((s, w) => s + w, 0);
+          assert.ok(
+            sum <= inner + 0.01,
+            `${name} ${node} at ${String(scale)}: ${String(sum)} > ${String(inner)}`,
+          );
+          assert.ok(cols.width.every((w) => w >= 0));
+          if (cols.dropped === 0) continue;
+          dropped++;
+          const tree = sceneTree(frame, { scale });
+          const box = all(tree, (n) => attr(n, 'data-id') === `node:${node}`)[0];
+          assert.ok(box);
+          const more = all(box, (n) => classOf(n).includes('ls-table__more'))[0];
+          assert.equal(more?.text, `+${String(cols.dropped)}`, `${name} ${node}: the +n marker`);
+          // The dropped column's value is still in each row's accessible name.
+          for (const r of rows)
+            for (const [f, v] of r.fields)
+              if (!cols.fields.includes(f) && v.type === 'money') {
+                const row = all(box, (n) => attr(n, 'data-id') === rowId(node, r))[0];
+                assert.ok(
+                  (attr(row ?? tree, 'aria-label') ?? '').includes(`${f} ${formatAmount(v.money)}`),
+                  `${name} ${node}: ${f} is in the row's accessible name`,
+                );
+              }
+        }
+        const whole = wholeAmounts(frame);
+        const cells = all(
+          sceneTree(frame, { scale }),
+          (x) => classOf(x).includes('ls-amount') && classOf(x).includes('ls-table__cell'),
         );
-        amounts++;
+        for (const n of cells) {
+          assert.ok(
+            whole.has(n.text ?? ''),
+            `${name} ${String(p)} at ${String(scale)}: "${n.text ?? ''}" is whole`,
+          );
+          amounts++;
+        }
       }
-    }
   assert.ok(amounts > 10);
+  assert.ok(dropped > 0, 'the large-values wallet drops a column');
+  // The wallet row at 0.72 shows both its amounts.
+  const w = wallet('5000', '20000');
+  const frame = frameAt(w, 2);
+  const texts = all(sceneTree(frame, { scale: SCENE_SCALE_MIN }), (n) =>
+    classOf(n).includes('ls-amount'),
+  ).map((n) => n.text);
+  assert.ok(texts.includes('[50.00 EUR]') && texts.includes('200.00 EUR'), JSON.stringify(texts));
 });

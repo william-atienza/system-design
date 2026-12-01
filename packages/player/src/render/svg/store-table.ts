@@ -52,40 +52,79 @@ export interface TableColumns {
   readonly fields: readonly string[];
   readonly x: readonly number[];
   readonly width: readonly number[];
+  /** Amount columns left out whole because the amounts alone do not fit (`+n` in the header). */
+  readonly dropped: number;
+}
+
+/** The width an amount column needs: its widest amount (a hold in brackets) and an 8 px pad. */
+function amountNeed(field: string | undefined, rows: readonly RowState[]): number {
+  let need = 0;
+  if (field === undefined) return need;
+  for (const r of rows) {
+    const v = r.fields.find(([g]) => g === field)?.[1];
+    if (v?.type === 'money')
+      need = Math.max(need, dataWidth(isHold(field) ? holdText(v) : cellText(v)) + 8);
+  }
+  return need;
 }
 
 /**
- * Column widths of a store table. An amount is never cut (TYP-10, MON-12, ruling on #86): a
- * column that holds an amount in any shown row gets the width of its widest amount first. The key
- * column is at least a key tag wide (MON-4); the other columns share what is left, and are cut.
+ * Column widths of a store table; they never add up to more than the table (ID-8). An amount is
+ * never cut (TYP-10, MON-12, ruling on #86), so the widths are given out in this order:
+ *
+ * 1. Each amount column gets its widest amount. If the amounts alone do not fit, the last amount
+ *    column is left out whole, and the header shows `+n`; the row's accessible name and the
+ *    transcript keep every field.
+ * 2. Each other column gets up to its even share.
+ * 3. The key column gets what is left, up to its share and with no floor: a key tag that no longer
+ *    fits falls back to plain key text, cut, or to nothing.
+ * 4. Anything still left widens the amount columns to their even share, then the key column.
+ *
+ * `twins` are old rows a stage crossfades out: their amounts are measured too (QA #86).
  */
-export function tableColumns(ctx: DrawContext, rows: readonly RowState[]): TableColumns {
-  const fields = storeColumns(rows);
+export function tableColumns(
+  ctx: DrawContext,
+  rows: readonly RowState[],
+  twins: readonly RowState[] = [],
+): TableColumns {
   const inner = layout(ctx).width - STORE_GUTTER_WIDTH;
-  const { rows: shown } = visibleRows(rows);
-  const key = Math.max(inner / STORE_COLUMNS_MAX, KEY_COLUMN_MIN);
-  const even = (inner - key) / (STORE_COLUMNS_MAX - 1);
-  const slots = Array.from({ length: STORE_COLUMNS_MAX - 1 }, (_, c) => {
-    const f = fields[c];
-    let need = 0;
-    for (const r of shown) {
-      const v = r.fields.find(([g]) => g === f)?.[1];
-      if (f !== undefined && v?.type === 'money')
-        need = Math.max(need, dataWidth(isHold(f) ? holdText(v) : cellText(v)) + 8);
-    }
-    return need;
+  // A stage sizes the columns over the old rows its crossfade twins show, too.
+  const shown = [...visibleRows(rows).rows, ...twins];
+  const slots = STORE_COLUMNS_MAX - 1;
+  const keyShare = Math.max(inner / STORE_COLUMNS_MAX, KEY_COLUMN_MIN);
+  const even = (inner - keyShare) / slots;
+  let fields = storeColumns(rows);
+  let dropped = 0;
+  let need = fields.map((f) => amountNeed(f, shown));
+  while (need.reduce((a, n) => a + n, 0) > inner) {
+    const last = need.findLastIndex((n) => n > 0);
+    fields = fields.filter((_, i) => i !== last);
+    need = need.filter((_, i) => i !== last);
+    dropped++;
+  }
+  // A slot with no field, or with a field that holds no amount, is an "other" column.
+  const amount = Array.from({ length: slots }, (_, c) => need[c] ?? 0);
+  let left = inner - amount.reduce((a, n) => a + n, 0);
+  const others = amount.filter((n) => n === 0).length;
+  const other = others > 0 ? Math.min(even, left / others) : 0;
+  left -= other * others;
+  let key = Math.min(keyShare, left);
+  left -= key;
+  const width = amount.map((n) => {
+    if (n === 0) return other;
+    const extra = Math.min(Math.max(0, even - n), left);
+    left -= extra;
+    return n + extra;
   });
-  const amounts = slots.reduce((a, n) => a + (n > 0 ? Math.max(n, even) : 0), 0);
-  const others = slots.filter((n) => n === 0).length;
-  const rest = others > 0 ? Math.max(0, (inner - key - amounts) / others) : 0;
-  const width = [key, ...slots.map((n) => (n > 0 ? Math.max(n, even) : rest))];
+  key += left;
+  const all = [key, ...width];
   const x: number[] = [];
   let at = STORE_GUTTER_WIDTH;
-  for (const w of width) {
+  for (const w of all) {
     x.push(at);
     at += w;
   }
-  return { fields, x, width };
+  return { fields, x, width: all, dropped };
 }
 
 /**
@@ -182,9 +221,34 @@ function headText(x: number, y: number, label: string, width: number): VNode {
 }
 
 function header(l: Layout, cols: TableColumns, labels: readonly string[]): VNode[] {
-  return labels.map((label, i) =>
-    headText((cols.x[i] ?? 0) + 4, baseline(l, l.headerY), label, cols.width[i] ?? 0),
+  const more = cols.dropped > 0 ? `+${String(cols.dropped)}` : '';
+  // The `+n` marker sits at the right end of the header; the last header gives way to it.
+  const marker = more ? codePoints(more).length * HEAD_CHAR_WIDTH + 4 : 0;
+  const last = cols.width.length - 1;
+  const heads = labels.map((label, i) =>
+    headText(
+      (cols.x[i] ?? 0) + 4,
+      baseline(l, l.headerY),
+      label,
+      (cols.width[i] ?? 0) - (i === last ? marker : 0),
+    ),
   );
+  if (more)
+    heads.push(
+      t(
+        'text',
+        {
+          class: 'ls-table__head ls-table__more',
+          x: l.width - 4,
+          y: baseline(l, l.headerY),
+          'text-anchor': 'end',
+          textLength: codePoints(more).length * HEAD_CHAR_WIDTH,
+          lengthAdjust: 'spacingAndGlyphs',
+        },
+        more,
+      ),
+    );
+  return heads;
 }
 
 function gutter(ctx: DrawContext, l: Layout, glyph: GlyphName | null, y: number): VNode | null {
@@ -218,7 +282,9 @@ export function storeRow(
   const l = layout(ctx);
   const y = rowTop(l, i);
   const dim = ctx.state.lit.size > 0 && !ctx.state.lit.has(`node:${node}`);
-  const keyIsTag = ctx.keys.has(row.key);
+  // A key tag that no longer fits its column falls back to plain key text, cut (ruling on #86).
+  const keyIsTag =
+    ctx.keys.has(row.key) && (cols.width[0] ?? 0) >= keyTagWidth(keyHash(row.key)) + 4;
   const cells: VNode[] = [];
   if (keyIsTag) cells.push(keyTag(ctx, row.key, STORE_GUTTER_WIDTH, y + l.row / 2, dim).node);
   else
@@ -289,7 +355,7 @@ export function visibleRows<T>(rows: readonly T[]): { rows: readonly T[]; hidden
 }
 
 export function storeTable(ctx: DrawContext, node: string, rows: readonly RowState[]): VNode[] {
-  const cols = tableColumns(ctx, rows);
+  const cols = tableColumns(ctx, rows, ctx.twinRows?.get(node));
   const { rows: shown } = visibleRows(rows);
   return [
     ...header(layout(ctx), cols, [
@@ -303,29 +369,43 @@ export function storeTable(ctx: DrawContext, node: string, rows: readonly RowSta
 /** MON-7 columns at scale 1: account 128 px, then Dr and Cr. A side never drops below 80 px. */
 const ACCOUNT_WIDTH = 128;
 const SIDE_WIDTH_MIN = 80;
-
-type TLayout = { side: number; dr: number; cr: number; account: number };
+/** The journal form's AMOUNT header: six characters at HEAD_CHAR_WIDTH and an 8 px pad. */
+const AMOUNT_HEAD_WIDTH = 6 * HEAD_CHAR_WIDTH + 8;
 
 /**
- * The T-account's columns. A side is at least as wide as its widest amount, which is never cut
- * (TYP-10, ruling on #86); the account column gives way first and is cut.
+ * The T-account's columns (MON-7). In the classic T, a side is at least as wide as its widest
+ * amount, which is never cut (TYP-10, ruling on #86), and the account column gives way first.
+ * When the widest amount needs more than half the table, the two sides cannot both hold it: the
+ * table switches to journal form, one line per leg with a narrow Dr or Cr label and one amount
+ * column across the rest of the table. At 0.72 that classic limit is 15 code points an amount; the
+ * journal form holds JOURNAL_CAPACITY code points (28 at 0.72, 42 at 1), and the NEP-4-style lint
+ * for amount length belongs to P0-19.
  */
+type TLayout =
+  | { readonly journal: false; side: number; dr: number; cr: number; account: number }
+  | { readonly journal: true; label: number; column: number };
+
+/** The journal form's side label column: `Dr` or `Cr` and an 8 px pad. */
+const SIDE_LABEL_WIDTH = dataWidth('Dr') + 8;
+
+/** The longest amount, in code points, the journal form holds whole at this table width. */
+export function journalCapacity(tableWidth: number): number {
+  return Math.floor((tableWidth - STORE_GUTTER_WIDTH - SIDE_LABEL_WIDTH - 8) / DATA_CHAR_WIDTH);
+}
+
 function tLayout(l: Layout, legs: readonly EntryLine[]): TLayout {
   const inner = l.width - STORE_GUTTER_WIDTH;
   const widest = legs.reduce((w, leg) => Math.max(w, dataWidth(formatAmount(leg.amount)) + 8), 0);
-  // Two sides wider than the table cannot both fit: then each takes half, and only an amount
-  // wider than that is cut (a stress case, such as large-values, that no lesson reaches).
-  const side = Math.min(
-    inner / 2,
-    Math.max(
-      SIDE_WIDTH_MIN,
-      widest,
-      (inner - (ACCOUNT_WIDTH * inner) / (STORE_WIDTH - STORE_GUTTER_WIDTH)) / 2,
-    ),
+  if (widest > inner / 2)
+    return { journal: true, label: SIDE_LABEL_WIDTH, column: inner - SIDE_LABEL_WIDTH };
+  const side = Math.max(
+    SIDE_WIDTH_MIN,
+    widest,
+    (inner - (ACCOUNT_WIDTH * inner) / (STORE_WIDTH - STORE_GUTTER_WIDTH)) / 2,
   );
   const account = inner - 2 * side;
   const dr = STORE_GUTTER_WIDTH + account;
-  return { side, dr, cr: dr + side, account };
+  return { journal: false, side, dr, cr: dr + side, account };
 }
 
 export function legId(node: string, line: EntryLine): string {
@@ -347,7 +427,6 @@ export function ledgerRow(
   const l = layout(ctx);
   const y = rowTop(l, i);
   const glyph: GlyphName | null = line.reversal ? 'back' : line.fresh ? 'tick' : null;
-  const x = line.side === 'Dr' ? tl.dr : tl.cr;
   return h(
     'g',
     {
@@ -366,9 +445,43 @@ export function ledgerRow(
         })
       : null,
     gutter(ctx, l, glyph, y),
+    ...legCells(l, line, y, tl),
+  );
+}
+
+/** A leg's cells: account and amount in its side's column, or in journal form side, account, amount. */
+function legCells(l: Layout, line: EntryLine, y: number, tl: TLayout): VNode[] {
+  const amount = formatAmount(line.amount);
+  const account = line.account.replace(/-/g, ' ');
+  if (tl.journal) {
+    const right = STORE_GUTTER_WIDTH + tl.label + tl.column;
+    return [
+      dataText(
+        { class: 'ls-table__cell ls-table__side', x: STORE_GUTTER_WIDTH + 4, y: baseline(l, y) },
+        line.side,
+      ),
+      cell(
+        { class: 'ls-table__cell', x: STORE_GUTTER_WIDTH + tl.label + 4, y: baseline(l, y) },
+        account,
+        tl.column - dataWidth(amount) - 8,
+      ),
+      cell(
+        {
+          class: 'ls-table__cell ls-amount',
+          x: right - 4,
+          y: baseline(l, y),
+          'text-anchor': 'end',
+        },
+        amount,
+        tl.column,
+      ),
+    ];
+  }
+  const x = line.side === 'Dr' ? tl.dr : tl.cr;
+  return [
     cell(
       { class: 'ls-table__cell', x: STORE_GUTTER_WIDTH + 4, y: baseline(l, y) },
-      line.account.replace(/-/g, ' '),
+      account,
       tl.account,
     ),
     cell(
@@ -378,10 +491,10 @@ export function ledgerRow(
         y: baseline(l, y),
         'text-anchor': 'end',
       },
-      formatAmount(line.amount),
+      amount,
       tl.side,
     ),
-  );
+  ];
 }
 
 /**
@@ -400,6 +513,41 @@ export function tAccount(
   const top = rowTop(l, 0);
   const bottom = rowTop(l, rowsHigh);
   const head = baseline(l, l.headerY);
+  const rows = shown.map((leg, i) =>
+    ledgerRow(ctx, node, leg, i, i > 0 && shown[i - 1]?.entry !== leg.entry, tl),
+  );
+  const underline = h('line', {
+    class: 'ls-taccount__rule',
+    x1: 0,
+    y1: top,
+    x2: l.width,
+    y2: top,
+  });
+  if (tl.journal) {
+    const widest = Math.max(0, ...shown.map((leg) => dataWidth(formatAmount(leg.amount)) + 8));
+    return [
+      headText(
+        STORE_GUTTER_WIDTH + tl.label + 4,
+        head,
+        'ACCOUNT',
+        tl.column - Math.max(widest, AMOUNT_HEAD_WIDTH),
+      ),
+      t(
+        'text',
+        {
+          class: 'ls-table__head',
+          x: STORE_GUTTER_WIDTH + tl.label + tl.column - 4,
+          y: head,
+          'text-anchor': 'end',
+          textLength: AMOUNT_HEAD_WIDTH - 8,
+          lengthAdjust: 'spacingAndGlyphs',
+        },
+        'AMOUNT',
+      ),
+      underline,
+      ...rows,
+    ];
+  }
   return [
     headText(STORE_GUTTER_WIDTH + 4, head, 'ACCOUNT', tl.account),
     dataText(
@@ -420,11 +568,9 @@ export function tAccount(
       },
       'Cr',
     ),
-    h('line', { class: 'ls-taccount__rule', x1: 0, y1: top, x2: l.width, y2: top }),
+    underline,
     h('line', { class: 'ls-taccount__rule', x1: tl.cr, y1: l.headerY + 4, x2: tl.cr, y2: bottom }),
-    ...shown.map((leg, i) =>
-      ledgerRow(ctx, node, leg, i, i > 0 && shown[i - 1]?.entry !== leg.entry, tl),
-    ),
+    ...rows,
   ];
 }
 

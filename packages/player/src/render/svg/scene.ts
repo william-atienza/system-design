@@ -9,7 +9,7 @@ import {
   SCENE_WIDTH,
   SVG_ELEMENTS_MAX,
 } from '../../scheduler/motion.ts';
-import type { PacketState, Role } from '../../scene/types.ts';
+import type { PacketState, Role, RowState } from '../../scene/types.ts';
 import type { Frame } from '../renderer.ts';
 import {
   EDGE_RADIUS,
@@ -20,10 +20,10 @@ import {
 } from './constants.ts';
 import { clampScale, makeContext, spriteAt, type DrawContext } from './context.ts';
 import { drawEdge } from './edge.ts';
-import { nodeBox } from './edge-router.ts';
+import { nodeBox, type Box } from './edge-router.ts';
 import { stamp } from './glyphs.ts';
 import { drawNode } from './node.ts';
-import { drawPacket } from './packet.ts';
+import { drawPacket, packetBoxes } from './packet.ts';
 import { drawZones } from './zones.ts';
 import { SVG_NS, countElements, h, type VNode } from './vtree.ts';
 
@@ -43,6 +43,8 @@ export interface Extras {
   readonly packets?: readonly { packet: PacketState; id: string }[];
   readonly chips?: ReadonlyMap<string, VNode>;
   readonly rows?: readonly { readonly node: string; readonly row: VNode }[];
+  /** The old rows of the crossfade twins, by store: tables size their columns over them too. */
+  readonly twinRows?: ReadonlyMap<string, readonly RowState[]>;
 }
 
 /** MON-5: hue-neutral key patterns in order: diagonal lines, dots, horizontal lines, cross-hatch. */
@@ -77,12 +79,27 @@ function defs(ctx: DrawContext): VNode | null {
 }
 
 /** A11Y-3 and NEP-30: in reduced motion, each message of the step gets an order badge at its from end. */
-function orderBadges(ctx: DrawContext): VNode[] {
+/** How many lanes beside a route a badge stack may use, on each side, before it gives up. */
+const BADGE_LANES_MAX = 8;
+
+function overlaps(a: Box, b: Box): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+/**
+ * Reduced-motion order badges (MON-9, A11Y-3, A11Y-5). Each sits beside its route, just outside
+ * the from node, in the first free slot: along the straight part of the first segment, then in
+ * further lanes beside it, then on the other side. A slot is free when the badge covers no node,
+ * no packet or tag (`obstacles`) and keeps TAG_GAP from every badge placed before it. Edges that
+ * fan out of one side share the port (NEP-18 rule 5); their first segments can differ in length,
+ * so each badge takes the first free slot rather than a slot counted per port.
+ */
+function orderBadges(ctx: DrawContext, obstacles: readonly Box[]): VNode[] {
   if (ctx.motion !== 'reduce' || !ctx.step) return [];
   const out: VNode[] = [];
   const seen = new Set<string>();
-  /** Badges already placed at each from port: the next one stacks further along (A11Y-3). */
-  const atPort = new Map<string, number>();
+  const taken: Box[] = [...obstacles, ...[...ctx.nodes.values()].map(nodeBox)];
+  const size = STAMP_SIZE * ctx.sprite;
   for (const intent of ctx.step.intents) {
     if (intent.kind !== 'appear' || intent.order === undefined) continue;
     const msg = intent.target.slice('packet:'.length).split('#')[0] ?? '';
@@ -94,28 +111,41 @@ function orderBadges(ctx: DrawContext): VNode[] {
     seen.add(intent.target);
     const dx = Math.sign(next.x - start.x);
     const dy = Math.sign(next.y - start.y);
-    // NEP-18 rule 5: edges that fan out of one side share its port, so badges stack per port
-    // (start point and first direction), not per edge.
-    const port = `${String(start.x)},${String(start.y)},${String(dx)},${String(dy)}`;
-    const k = atPort.get(port) ?? 0;
-    atPort.set(port, k + 1);
-    // Beside the route, just outside the node: 8 px off the side, along the route by a stamp.
-    // Further badges at the port stack one stamp and a gap along; a stack that would run past
-    // the first segment wraps to a second lane, further beside the route.
+    // Slots in sprite px: one stamp and a gap apart, the first 8 px off the node side, along the
+    // straight part of the first segment (it ends a corner radius before its bend).
     const pitch = STAMP_SIZE + TAG_GAP;
     const off = ORDER_BADGE_OFFSET + STAMP_SIZE / 2;
-    // The straight part of the first segment ends a corner radius before its bend.
     const bend = r.points.length > 2 ? EDGE_RADIUS : 0;
     const segment = (Math.hypot(next.x - start.x, next.y - start.y) - bend) / ctx.sprite;
     const perLane = Math.max(1, Math.floor((segment - off - STAMP_SIZE / 2) / pitch) + 1);
-    const along = off + (k % perLane) * pitch;
-    const side = off + Math.floor(k / perLane) * pitch;
-    const x = start.x + dx * along * ctx.sprite + dy * side * ctx.sprite;
-    const y = start.y + dy * along * ctx.sprite - dx * side * ctx.sprite;
+    const slot = (n: number): Box => {
+      const lane = Math.floor(n / perLane);
+      const along = off + (n % perLane) * pitch;
+      const side = (lane % 2 === 0 ? 1 : -1) * (off + Math.floor(lane / 2) * pitch);
+      const x = start.x + (dx * along + dy * side) * ctx.sprite;
+      const y = start.y + (dy * along - dx * side) * ctx.sprite;
+      return { x: x - size / 2, y: y - size / 2, width: size, height: size };
+    };
+    const slots = perLane * 2 * BADGE_LANES_MAX;
+    let n = 0;
+    while (n < slots - 1 && taken.some((b) => overlaps(slot(n), b))) n++;
+    const box = slot(n);
+    // Badges keep a TAG_GAP apart, also across ports whose slot grids differ (QA #86).
+    const gap = TAG_GAP * ctx.sprite - 0.01;
+    taken.push({
+      x: box.x - gap,
+      y: box.y - gap,
+      width: box.width + 2 * gap,
+      height: box.height + 2 * gap,
+    });
     out.push(
       h(
         'g',
-        { class: 'ls-order', 'data-id': `order:${intent.target}`, transform: spriteAt(ctx, x, y) },
+        {
+          class: 'ls-order',
+          'data-id': `order:${intent.target}`,
+          transform: spriteAt(ctx, box.x + size / 2, box.y + size / 2),
+        },
         stamp(intent.order, 0, 0),
       ),
     );
@@ -141,7 +171,7 @@ export function checkScale(frame: Frame): void {
 export function sceneTree(frame: Frame, options: SceneOptions = {}, extras: Extras = {}): VNode {
   checkScale(frame);
   const scale = clampScale(options.scale);
-  const ctx = makeContext(
+  const base = makeContext(
     frame.spec,
     frame.state,
     frame.motion,
@@ -149,6 +179,7 @@ export function sceneTree(frame: Frame, options: SceneOptions = {}, extras: Extr
     options.prefix ?? 'ls-',
     scale,
   );
+  const ctx: DrawContext = extras.twinRows ? { ...base, twinRows: extras.twinRows } : base;
   // NEP-22: an edge takes the state of a message travelling on it; ghosts do not colour it.
   const travelling = new Map<string, Role>();
   for (const p of [
@@ -157,6 +188,10 @@ export function sceneTree(frame: Frame, options: SceneOptions = {}, extras: Extr
   ]) {
     if (p.form === 'flight' && !p.ghost && !travelling.has(p.edge)) travelling.set(p.edge, p.role);
   }
+  const obstacles = [
+    ...frame.state.packets.values(),
+    ...(extras.packets ?? []).map((e) => e.packet),
+  ].flatMap((p) => packetBoxes(ctx, p));
   const packets = [
     ...[...frame.state.packets.values()].map((p) => drawPacket(ctx, p)),
     ...(extras.packets ?? []).map(({ packet, id }) => drawPacket(ctx, packet, id)),
@@ -192,7 +227,7 @@ export function sceneTree(frame: Frame, options: SceneOptions = {}, extras: Extr
     ),
     h('g', { class: 'ls-layer ls-layer--nodes' }, ...nodes, ...rows),
     h('g', { class: 'ls-layer ls-layer--packets' }, ...packets),
-    h('g', { class: 'ls-layer ls-layer--badges' }, ...orderBadges(ctx)),
+    h('g', { class: 'ls-layer ls-layer--badges' }, ...orderBadges(ctx, obstacles)),
   );
   return checkElementCount(tree);
 }

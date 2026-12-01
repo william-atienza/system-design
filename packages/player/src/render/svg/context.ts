@@ -1,7 +1,7 @@
 // What every component needs to draw one frame.
 import type { MotionMode } from '../../scheduler/motion.ts';
 import type { TimelineStep } from '../../scheduler/timeline.ts';
-import type { NodeSpec, SceneSpec, SceneState } from '../../scene/types.ts';
+import type { NodeSpec, RowState, SceneSpec, SceneState } from '../../scene/types.ts';
 import { route, type Route } from './edge-router.ts';
 import { SCENE_SCALE_MAX, SCENE_SCALE_MIN } from './constants.ts';
 
@@ -20,6 +20,11 @@ export interface DrawContext {
   readonly sprite: number;
   /** The scene scale, 0.72 to 1 (ID-5): scene px to device px. */
   readonly scale: number;
+  /**
+   * In a stage, the old rows each store's crossfade twins show: the table's columns are sized
+   * over them too, so the twin and the live row share columns and neither cuts an amount.
+   */
+  readonly twinRows?: ReadonlyMap<string, readonly RowState[]>;
 }
 
 export function makeContext(

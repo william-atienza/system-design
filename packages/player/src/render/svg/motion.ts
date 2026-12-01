@@ -5,7 +5,7 @@
 // rotates (NEP-27).
 import type { Intent } from '../../scheduler/timeline.ts';
 import { easings, type EasingToken } from '../../scheduler/motion.ts';
-import type { PacketState, SceneState } from '../../scene/types.ts';
+import type { PacketState, RowState, SceneState } from '../../scene/types.ts';
 import type { MotionKeyframe } from '../../anim/driver.ts';
 import type { MotionSpec, StepTransition } from '../renderer.ts';
 import { drawChip } from './chip.ts';
@@ -91,6 +91,20 @@ function finalPlace(
 }
 
 /** The staged scene of a transition: what the step shows at its start, twins included. */
+/** The row a `row:` target updates: its store, its old state and its index among the shown rows. */
+function updatedRow(
+  target: string,
+  before: SceneState,
+  after: SceneState,
+): { node: string; row: RowState; index: number } | null {
+  const [node = '', table = '', ...rest] = target.slice('row:'.length).split('/');
+  const key = rest.join('/');
+  const shown = visibleRows(after.rows.get(node) ?? []).rows;
+  const index = shown.findIndex((r) => r.table === table && r.key === key);
+  const row = (before.rows.get(node) ?? []).find((r) => r.table === table && r.key === key);
+  return row && index >= 0 ? { node, row, index } : null;
+}
+
 export function stageTree(
   tr: StepTransition,
   options: SceneOptions,
@@ -130,6 +144,13 @@ export function stageTree(
     });
   };
   const events = tr.timeline.checked.trace.events;
+  // The old rows this stage crossfades out, by store: the columns are sized over them too.
+  const twinRows = new Map<string, RowState[]>();
+  for (const i of step.intents) {
+    if (i.seq < 0 || i.kind !== 'row-update') continue;
+    const old = updatedRow(i.target, before, after);
+    if (old) twinRows.set(old.node, [...(twinRows.get(old.node) ?? []), old.row]);
+  }
   step.intents.forEach((i, n) => {
     if (i.seq < 0) return;
     switch (i.kind) {
@@ -191,13 +212,9 @@ export function stageTree(
         fade(i.target, n, i, 0, 1);
         return;
       case 'row-update': {
-        const [node = '', table = '', ...rest] = i.target.slice('row:'.length).split('/');
-        const key = rest.join('/');
-        const list = before.rows.get(node) ?? [];
-        const shown = visibleRows(after.rows.get(node) ?? []).rows;
-        const index = shown.findIndex((r) => r.table === table && r.key === key);
-        const old = list.find((r) => r.table === table && r.key === key);
-        if (old && index >= 0) {
+        const found = updatedRow(i.target, before, after);
+        if (found) {
+          const { node, row: old, index } = found;
           const beforeCtx = makeContext(
             tr.timeline.spec,
             { ...before, lit: after.lit },
@@ -212,7 +229,7 @@ export function stageTree(
               beforeCtx,
               node,
               old,
-              tableColumns(beforeCtx, after.rows.get(node) ?? []),
+              tableColumns(beforeCtx, after.rows.get(node) ?? [], twinRows.get(node)),
               index,
               'old:',
             ),
@@ -227,7 +244,7 @@ export function stageTree(
     }
   });
   const staged: SceneState = { ...after, packets };
-  const extras: Extras = { packets: extraPackets, chips, rows };
+  const extras: Extras = { packets: extraPackets, chips, rows, twinRows };
   const tree = sceneTree(
     { spec: tr.timeline.spec, state: staged, motion: tr.motion, step },
     options,
