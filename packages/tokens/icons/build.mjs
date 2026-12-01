@@ -38,19 +38,43 @@ const NUMBER = /^-?(\d+(\.\d+)?|\.\d+)$/;
 const PATH_DATA = /^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$/;
 const ZONES = ['customer', 'edge', 'services', 'data', 'external'];
 
-/** The attributes of one tag, in source order. Throws on anything that is not `name="value"`. */
+const NAME = /^[A-Za-z][A-Za-z-]*$/;
+
+/**
+ * The attributes of one tag, in source order. Throws on anything that is not `name="value"`.
+ * A scanner over fixed strings, not one pattern over the whole text: its time is linear.
+ */
 function attributes(text, where) {
   const attrs = [];
-  let rest = text;
+  let at = 0;
   for (;;) {
-    rest = rest.replace(/^\s+/, '');
-    if (rest === '') return attrs;
-    const m = /^([A-Za-z][A-Za-z-]*)="([^"<>&]*)"/.exec(rest);
-    if (!m) throw new Error(`${where}: malformed attribute near "${rest.slice(0, 24)}"`);
-    if (attrs.some(([name]) => name === m[1])) throw new Error(`${where}: duplicate ${m[1]}`);
-    attrs.push([m[1], m[2]]);
-    rest = rest.slice(m[0].length);
+    while (text[at] === ' ') at += 1;
+    if (at === text.length) return attrs;
+    const eq = text.indexOf('="', at);
+    const end = eq < 0 ? -1 : text.indexOf('"', eq + 2);
+    if (end < 0) throw new Error(`${where}: malformed attribute near "${text.slice(at, at + 24)}"`);
+    const name = text.slice(at, eq);
+    const value = text.slice(eq + 2, end);
+    if (!NAME.test(name) || /[<>&]/.test(value))
+      throw new Error(`${where}: malformed attribute near "${text.slice(at, at + 24)}"`);
+    if (end + 1 < text.length && text[end + 1] !== ' ')
+      throw new Error(`${where}: attributes must be one space apart`);
+    if (attrs.some(([seen]) => seen === name)) throw new Error(`${where}: duplicate ${name}`);
+    attrs.push([name, value]);
+    at = end + 1;
   }
+}
+
+/** The inside of `<name ...close` on one line: the tag name and its attribute text. */
+function tag(line, open, close) {
+  if (!line.startsWith(open) || !line.endsWith(close) || line.length < open.length + close.length)
+    return null;
+  const inner = line.slice(open.length, line.length - close.length);
+  if (inner.includes('<') || inner.includes('>')) return null;
+  const space = inner.indexOf(' ');
+  return space < 0
+    ? { name: inner, attrs: '' }
+    : { name: inner.slice(0, space), attrs: inner.slice(space) };
 }
 
 /**
@@ -60,32 +84,41 @@ function attributes(text, where) {
  * @returns {{ title: string, shapes: string[] }}
  */
 export function parseSymbol(source, where) {
-  const outer = /^<svg((?:\s+[^<>]*)?)>\n {2}<title>([^<>&]*)<\/title>\n([\s\S]*)<\/svg>\n$/.exec(
-    source,
-  );
-  if (!outer) throw new Error(`${where}: expected <svg>, then <title>, then shapes`);
-  const root = attributes(outer[1], where);
+  const lines = source.split('\n');
+  const first = tag(lines[0] ?? '', '<', '>');
+  const titleLine = lines[1] ?? '';
+  if (
+    first?.name !== 'svg' ||
+    !titleLine.startsWith('  <title>') ||
+    !titleLine.endsWith('</title>') ||
+    lines.length < 4 ||
+    lines.at(-2) !== '</svg>' ||
+    lines.at(-1) !== ''
+  )
+    throw new Error(`${where}: expected <svg>, then <title>, then shapes`);
+  const title = titleLine.slice('  <title>'.length, -'</title>'.length);
+  const root = attributes(first.attrs, where);
   const want = Object.entries(ROOT_ATTRS);
   if (root.length !== want.length || want.some(([k, v], i) => root[i][0] !== k || root[i][1] !== v))
     throw new Error(`${where}: the root attributes must be exactly those of ROOT_ATTRS, in order`);
-  const title = outer[2];
   if (!TITLE.test(title)) throw new Error(`${where}: bad title "${title}"`);
   const shapes = [];
-  for (const line of outer[3].split('\n')) {
+  for (const line of lines.slice(2, -2)) {
     if (line === '') continue;
-    const m = /^ {2}<([a-z]+)((?:\s+[^<>]*)?)\/>$/.exec(line);
+    const m = tag(line, '  <', '/>');
     if (!m) throw new Error(`${where}: expected one self-closing shape per line, got "${line}"`);
-    const allowed = SHAPES[m[1]];
-    if (!Object.hasOwn(SHAPES, m[1])) throw new Error(`${where}: element <${m[1]}> is not allowed`);
-    const attrs = attributes(m[2], where);
+    if (!Object.hasOwn(SHAPES, m.name))
+      throw new Error(`${where}: element <${m.name}> is not allowed`);
+    const allowed = SHAPES[m.name];
+    const attrs = attributes(m.attrs, where);
     for (const [name, value] of attrs) {
       if (!allowed.includes(name))
-        throw new Error(`${where}: attribute ${name} is not allowed on <${m[1]}>`);
+        throw new Error(`${where}: attribute ${name} is not allowed on <${m.name}>`);
       if (!(name === 'd' ? PATH_DATA : NUMBER).test(value))
         throw new Error(`${where}: bad value for ${name}`);
     }
-    if (attrs.length === 0) throw new Error(`${where}: <${m[1]}> has no geometry`);
-    shapes.push(`<${m[1]} ${attrs.map(([k, v]) => `${k}="${v}"`).join(' ')}/>`);
+    if (attrs.length === 0) throw new Error(`${where}: <${m.name}> has no geometry`);
+    shapes.push(`<${m.name} ${attrs.map(([k, v]) => `${k}="${v}"`).join(' ')}/>`);
   }
   if (shapes.length === 0) throw new Error(`${where}: no shapes`);
   return { title, shapes };

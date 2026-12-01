@@ -178,6 +178,16 @@ void test('a source that breaks the rules is refused', () => {
   assert.throws(() => parseSymbol('<svg><title>T</title></svg>', 't'), /expected <svg>/);
   assert.throws(
     () => parseSymbol(source('<path d="M4 4h16"/>').replace('Test', 'T<b>'), 't'),
-    /expected <svg>/,
+    /bad title/,
   );
+});
+
+void test('a long hostile source is refused in linear time', () => {
+  // The parser scans fixed strings, so runs of spaces or of near-matches cost one pass.
+  const started = performance.now();
+  for (const filler of [' '.repeat(1 << 20), ' a="'.repeat(1 << 18), ' a'.repeat(1 << 19)]) {
+    assert.throws(() => parseSymbol(source(`<path d="M4 4h16"${filler}x/>`), 't'));
+    assert.throws(() => parseSymbol(source('<path d="M4 4h16"/>', `xmlns="x"${filler}!`), 't'));
+  }
+  assert.ok(performance.now() - started < 2000);
 });
