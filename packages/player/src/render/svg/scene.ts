@@ -11,8 +11,14 @@ import {
 } from '../../scheduler/motion.ts';
 import type { PacketState, Role } from '../../scene/types.ts';
 import type { Frame } from '../renderer.ts';
-import { KEY_PATTERNS_MAX, ORDER_BADGE_OFFSET, STAMP_SIZE, TAG_GAP } from './constants.ts';
-import { makeContext, spriteAt, type DrawContext } from './context.ts';
+import {
+  EDGE_RADIUS,
+  KEY_PATTERNS_MAX,
+  ORDER_BADGE_OFFSET,
+  STAMP_SIZE,
+  TAG_GAP,
+} from './constants.ts';
+import { clampScale, makeContext, spriteAt, type DrawContext } from './context.ts';
 import { drawEdge } from './edge.ts';
 import { nodeBox } from './edge-router.ts';
 import { stamp } from './glyphs.ts';
@@ -75,8 +81,8 @@ function orderBadges(ctx: DrawContext): VNode[] {
   if (ctx.motion !== 'reduce' || !ctx.step) return [];
   const out: VNode[] = [];
   const seen = new Set<string>();
-  /** Badges already placed on each edge: the next one stacks further along the route. */
-  const onEdge = new Map<string, number>();
+  /** Badges already placed at each from port: the next one stacks further along (A11Y-3). */
+  const atPort = new Map<string, number>();
   for (const intent of ctx.step.intents) {
     if (intent.kind !== 'appear' || intent.order === undefined) continue;
     const msg = intent.target.slice('packet:'.length).split('#')[0] ?? '';
@@ -84,18 +90,28 @@ function orderBadges(ctx: DrawContext): VNode[] {
     const r = edge === undefined ? undefined : ctx.routes.get(edge);
     const start = r?.points[0];
     const next = r?.points[1];
-    if (edge === undefined || !r || !start || !next || seen.has(intent.target)) continue;
+    if (!r || !start || !next || seen.has(intent.target)) continue;
     seen.add(intent.target);
-    const k = onEdge.get(edge) ?? 0;
-    onEdge.set(edge, k + 1);
     const dx = Math.sign(next.x - start.x);
     const dy = Math.sign(next.y - start.y);
+    // NEP-18 rule 5: edges that fan out of one side share its port, so badges stack per port
+    // (start point and first direction), not per edge.
+    const port = `${String(start.x)},${String(start.y)},${String(dx)},${String(dy)}`;
+    const k = atPort.get(port) ?? 0;
+    atPort.set(port, k + 1);
     // Beside the route, just outside the node: 8 px off the side, along the route by a stamp.
-    // A second message on the same edge stacks one stamp and a gap further along (A11Y-3).
+    // Further badges at the port stack one stamp and a gap along; a stack that would run past
+    // the first segment wraps to a second lane, further beside the route.
+    const pitch = STAMP_SIZE + TAG_GAP;
     const off = ORDER_BADGE_OFFSET + STAMP_SIZE / 2;
-    const along = off + k * (STAMP_SIZE + TAG_GAP);
-    const x = start.x + dx * along * ctx.sprite + dy * off * ctx.sprite;
-    const y = start.y + dy * along * ctx.sprite - dx * off * ctx.sprite;
+    // The straight part of the first segment ends a corner radius before its bend.
+    const bend = r.points.length > 2 ? EDGE_RADIUS : 0;
+    const segment = (Math.hypot(next.x - start.x, next.y - start.y) - bend) / ctx.sprite;
+    const perLane = Math.max(1, Math.floor((segment - off - STAMP_SIZE / 2) / pitch) + 1);
+    const along = off + (k % perLane) * pitch;
+    const side = off + Math.floor(k / perLane) * pitch;
+    const x = start.x + dx * along * ctx.sprite + dy * side * ctx.sprite;
+    const y = start.y + dy * along * ctx.sprite - dx * side * ctx.sprite;
     out.push(
       h(
         'g',
@@ -124,7 +140,7 @@ export function checkScale(frame: Frame): void {
 
 export function sceneTree(frame: Frame, options: SceneOptions = {}, extras: Extras = {}): VNode {
   checkScale(frame);
-  const scale = Math.min(1, Math.max(0.72, options.scale ?? 1));
+  const scale = clampScale(options.scale);
   const ctx = makeContext(
     frame.spec,
     frame.state,

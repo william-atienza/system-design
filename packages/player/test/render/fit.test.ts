@@ -5,7 +5,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sceneTree } from '../../src/render/svg/scene.ts';
-import { sceneScale } from '../../src/render/svg/renderer.ts';
+import { stageTree } from '../../src/render/svg/motion.ts';
+import { renderFrameSvg, sceneScale } from '../../src/render/svg/renderer.ts';
 import { keyHash } from '../../src/render/svg/glyphs.ts';
 import { ROW_LABEL_MAX } from '../../src/render/svg/store-table.ts';
 import { attr, codePoints, walk, type VNode } from '../../src/render/svg/vtree.ts';
@@ -19,8 +20,9 @@ import {
 import { buildTimeline } from '../../src/scheduler/timeline.ts';
 import type { Frame } from '../../src/render/renderer.ts';
 import type { Chip, RowState } from '../../src/scene/types.ts';
-import { example } from '../helpers.ts';
-import { cases, frameAt } from './cases.ts';
+import type { Lesson, Trace } from '../../src/types/index.ts';
+import { example, lesson } from '../helpers.ts';
+import { cases, frameAt, transitionAt } from './cases.ts';
 
 const SCALES = [SCENE_SCALE_MIN, 0.86, 1];
 
@@ -168,6 +170,121 @@ void test('reduced-motion order badges never cover each other (A11Y-3, A11Y-5)',
   assert.ok(stacked > 0, 'some step has two badges');
 });
 
+/** Badge positions of every reduced frame of a trace played without a lesson. */
+function badgePositions(trace: Trace, scale: number): [number, number][][] {
+  const timeline = buildTimeline({ trace, motion: 'reduce' });
+  return timeline.frames
+    .slice(1)
+    .map((_, p) =>
+      all(sceneTree(frameAt(timeline, p + 1), { scale }), (n) =>
+        classOf(n).includes('ls-order'),
+      ).map(translate),
+    );
+}
+
+void test('order badges of edges that fan out of one port stack too (NEP-18 rule 5, A11Y-3)', () => {
+  // One node sends to many nodes below it in one step: every edge leaves the same bottom port.
+  const base = example('toy-request-response.json');
+  const fan = (n: number): Trace => {
+    const targets = Array.from({ length: n }, (_, i) => `s${String(i)}`);
+    return {
+      ...base,
+      actors: [{ id: 'hub', kind: 'client' }, ...targets.map((id) => ({ id, kind: 'service' }))],
+      edges: targets.map((id) => ({ id: `hub-to-${id}`, from: 'hub', to: id })),
+      events: [
+        { seq: 0, t: 0, kind: 'marker', actor: 'hub', marker: 'go', payload: {} },
+        ...targets.map((id, i) => ({
+          seq: i + 1,
+          t: i + 1,
+          kind: 'send',
+          actor: 'hub',
+          edge: `hub-to-${id}`,
+          payload: { msg: `m${String(i)}`, op: 'ping' },
+        })),
+      ],
+    } as unknown as Trace;
+  };
+  for (const n of [2, 8])
+    for (const scale of SCALES) {
+      const frames = badgePositions(fan(n), scale);
+      const at = frames[0] ?? [];
+      assert.equal(at.length, n, `${String(n)} badges`);
+      const size = STAMP_SIZE / scale;
+      for (let i = 0; i < at.length; i++)
+        for (let j = i + 1; j < at.length; j++) {
+          const a = at[i];
+          const b = at[j];
+          assert.ok(a && b);
+          assert.ok(
+            Math.abs(a[0] - b[0]) >= size - 0.01 || Math.abs(a[1] - b[1]) >= size - 0.01,
+            `fan-out of ${String(n)} at ${String(scale)}: badges ${String(i)} and ${String(j)} overlap`,
+          );
+        }
+    }
+});
+
+void test('a badge stack longer than its first segment wraps beside the route, never past it', () => {
+  // A short first segment: the hub sits right above its four targets.
+  const base = example('toy-request-response.json');
+  const targets = ['s0', 's1', 's2', 's3'];
+  const trace = {
+    ...base,
+    actors: [{ id: 'hub', kind: 'client' }, ...targets.map((id) => ({ id, kind: 'service' }))],
+    edges: targets.map((id) => ({ id: `hub-to-${id}`, from: 'hub', to: id })),
+    events: [
+      { seq: 0, t: 0, kind: 'marker', actor: 'hub', marker: 'go', payload: {} },
+      ...targets.map((id, i) => ({
+        seq: i + 1,
+        t: i + 1,
+        kind: 'send',
+        actor: 'hub',
+        edge: `hub-to-${id}`,
+        payload: { msg: `m${String(i)}`, op: 'ping' },
+      })),
+    ],
+  } as unknown as Trace;
+  const b1 = lesson('b1-lesson.json');
+  const l = {
+    ...b1,
+    scene: {
+      actors: [
+        { id: 'hub', name: 'Hub', icon: 'mobile-app', zone: 'customer', x: 600, y: 96 },
+        ...targets.map((id, i) => ({
+          id,
+          name: id,
+          icon: 'worker',
+          zone: 'edge',
+          x: 168 + 288 * i,
+          y: 240,
+        })),
+      ],
+      edges: targets.map((id) => ({ id: `hub-to-${id}`, from: 'hub', to: id, style: 'sync' })),
+    },
+    invariants: [],
+    steps: [{ id: 'go', part: 'stakes', card: 'situation', marker: 'go' }],
+  } as unknown as Lesson;
+  const timeline = buildTimeline({ trace, lesson: l, motion: 'reduce' });
+  for (const scale of SCALES) {
+    const tree = sceneTree(frameAt(timeline, 1), { scale });
+    const at = all(tree, (n) => classOf(n).includes('ls-order')).map(translate);
+    assert.equal(at.length, 4);
+    const d = attr(all(tree, (n) => classOf(n).includes('ls-edge__line'))[0] ?? tree, 'd') ?? '';
+    const m = /^M([\d.]+),([\d.]+) L([\d.]+),([\d.]+)/.exec(d);
+    assert.ok(m, d);
+    const [x0, y0, y1] = [Number(m[1]), Number(m[2]), Number(m[4])];
+    const half = STAMP_SIZE / scale / 2;
+    for (const [x, y] of at) {
+      assert.ok(
+        y + half <= y1 + 0.01 && y - half >= y0 - 0.01,
+        `badge at ${String(y)} within ${String(y0)}..${String(y1)} at ${String(scale)}`,
+      );
+      assert.ok(x > x0, 'beside the route');
+    }
+    const lanes = new Set(at.map(([x]) => x));
+    assert.ok(lanes.size > 1, `wrapped to a second lane at ${String(scale)}`);
+  }
+});
+
 /** The last frame of the faulted run with every node given a chip with this ref. */
 function withRef(ref: string): Frame {
   const faulted = cases().find((c) => c.name === 'faulted');
@@ -205,6 +322,25 @@ void test('a 256-code-point chip ref is cut to its node, in store and plain node
       seen++;
     }
     assert.ok(seen >= 2);
+  }
+  // The staged twin of the old chip is cut the same way.
+  const faulted = cases().find((c) => c.name === 'faulted');
+  assert.ok(faulted);
+  const index = faulted.timeline.steps.findIndex((s) => s.intents.some((i) => i.kind === 'chip'));
+  const tr = transitionAt(faulted.timeline, index);
+  const target = tr.step.intents.find((i) => i.kind === 'chip')?.target.slice('node:'.length);
+  assert.ok(target);
+  const old: Chip = { word: 'processing', role: 'in-flight', key: null, ref, fault: false };
+  const before = { ...tr.before, nodes: new Map([...tr.before.nodes, [target, { chip: old }]]) };
+  for (const scale of [SCENE_SCALE_MIN, 1]) {
+    const { tree } = stageTree({ ...tr, before }, { scale });
+    const twin = all(tree, (x) => attr(x, 'data-id') === `old:chip:${target}`)[0];
+    const text = twin && all(twin, (x) => classOf(x).includes('ls-chip__ref'))[0];
+    assert.ok(twin && text, 'the old chip twin has its ref');
+    const spec = faulted.timeline.spec.nodes.find((x) => x.id === target);
+    assert.ok(spec);
+    const width = Math.round((spec.kind === 'node' ? NODE_WIDTH : STORE_WIDTH) * scale);
+    assert.ok(textSpan(text, translate(twin)[0]).end <= width, `twin ref at ${String(scale)}`);
   }
 });
 
@@ -285,7 +421,7 @@ void test('the scene scale is clamped to 0.72 to 1 (ID-5)', () => {
   assert.deepEqual(sceneTree(frame, { scale: 0.5 }), sceneTree(frame, { scale: SCENE_SCALE_MIN }));
 });
 
-void test('a node name from a long actor slug is cut to the node', () => {
+void test('a node name over 20 characters (a long trace-only slug) is cut as a guard', () => {
   const base = example('toy-request-response.json');
   const long = `a${'-b'.repeat(31)}`;
   const trace = JSON.parse(
@@ -300,6 +436,48 @@ void test('a node name from a long actor slug is cut to the node', () => {
     assert.ok(name?.text);
     const cps = codePoints(name.text);
     assert.equal(cps.at(-1), '…', 'cut with an ellipsis');
-    assert.ok(48 + cps.length * 9 <= NODE_WIDTH * scale, `fits at ${String(scale)}`);
+    assert.equal(cps.length, 20, `20 code points with the ellipsis at ${String(scale)}`);
   }
+});
+
+void test('NEP-4: every fixture name is drawn whole, at the smallest scale too', () => {
+  let names = 0;
+  for (const c of cases())
+    for (const scale of [SCENE_SCALE_MIN, 1]) {
+      const frame = frameAt(c.timeline, 0);
+      const tree = sceneTree(frame, { scale });
+      for (const spec of frame.spec.nodes) {
+        const node = all(tree, (n) => attr(n, 'data-id') === `node:${spec.id}`)[0];
+        const name = node && all(node, (n) => classOf(n).includes('ls-node__name'))[0];
+        assert.equal(name?.text, spec.name, `${c.name} ${spec.id} at ${String(scale)}`);
+        names++;
+      }
+    }
+  assert.ok(names > 20);
+  // "Balance service" (toy) in particular, the name the design gate saw cut at 0.72.
+  const toy = cases().find((c) => c.name === 'toy');
+  assert.ok(toy);
+  assert.ok(
+    renderFrameSvg(frameAt(toy.timeline, 0), { scale: SCENE_SCALE_MIN }).includes(
+      '>Balance service<',
+    ),
+  );
+});
+
+void test('amounts are never cut in a store table: the amount column takes its width first', () => {
+  const b1 = cases().find((c) => c.name === 'b1');
+  assert.ok(b1);
+  let amounts = 0;
+  for (let p = 0; p < b1.timeline.frames.length; p++)
+    for (const scale of SCALES) {
+      const tree = sceneTree(frameAt(b1.timeline, p), { scale });
+      for (const n of all(tree, (x) => classOf(x).includes('ls-amount') && x.tag === 'text')) {
+        assert.ok(
+          !(n.text ?? '').includes('\u2026'),
+          `"${n.text ?? ''}" at ${String(scale)} is whole`,
+        );
+        amounts++;
+      }
+    }
+  assert.ok(amounts > 10);
 });

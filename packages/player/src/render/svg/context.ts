@@ -3,6 +3,7 @@ import type { MotionMode } from '../../scheduler/motion.ts';
 import type { TimelineStep } from '../../scheduler/timeline.ts';
 import type { NodeSpec, SceneSpec, SceneState } from '../../scene/types.ts';
 import { route, type Route } from './edge-router.ts';
+import { SCENE_SCALE_MAX, SCENE_SCALE_MIN } from './constants.ts';
 
 export interface DrawContext {
   readonly spec: SceneSpec;
@@ -72,4 +73,9 @@ export function spriteAt(ctx: DrawContext, x: number, y: number): string {
 function fmt(n: number): string {
   const r = Math.round(n * 100) / 100;
   return Object.is(r, -0) ? '0' : String(r);
+}
+
+/** The scene scale an option asks for, clamped to SCENE_SCALE_MIN to SCENE_SCALE_MAX (ID-5). */
+export function clampScale(scale: number | undefined): number {
+  return Math.min(SCENE_SCALE_MAX, Math.max(SCENE_SCALE_MIN, scale ?? 1));
 }

@@ -197,8 +197,8 @@ void test('bidi controls, format characters, separators, lone surrogates and non
   const unsafe = bad.map((cp, i) => `${String(i)}${String.fromCodePoint(cp)}`).join('');
   const svg = renderFrameSvg(markupFrame(unsafe, unsafe));
   const expected = bad.map((_, i) => `${String(i)}${String.fromCodePoint(0xfffd)}`).join('');
-  // The node name is also cut to the node; its first 20 code points are all BMP here.
-  assert.ok(svg.includes(`>${expected.slice(0, 20)}`), 'node name cleaned');
+  // A name over 20 code points is cut (NEP-4 guard); its first 19 are all BMP here.
+  assert.ok(svg.includes(`>${expected.slice(0, 19)}`), 'node name cleaned');
   assert.ok(svg.includes(`aria-label="${expected}, `), 'row label cleaned');
   // Only data-id keeps the raw key: it names the element for the patcher and is never shown.
   const shown = svg.replace(/ data-id="[^"]*"/g, '');

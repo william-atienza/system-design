@@ -28,13 +28,11 @@ export function chipRoom(ctx: DrawContext, node: NodeSpec): number {
 }
 
 /**
- * Width of one character of the node name (Sans at 600) at 14 px, and at 12 px below scale 0.86,
- * rounded up, so a cut name never reaches the node's right edge.
+ * NEP-4: a name must never be cut; `sdc check` holds lesson names to about 20 characters, which
+ * fit at scale 0.72. A name beyond that (an actor slug in a trace played without a lesson) is cut
+ * as a guard, so it cannot run off the node.
  */
-const NAME_CHAR_WIDTH = 9;
-const NAME_CHAR_WIDTH_COMPACT = 8;
-/** Room kept right of the name for the hidden-row count. */
-const NAME_MARGIN = 48;
+const NAME_MAX = 20;
 
 export function chipId(node: string): string {
   return `chip:${node}`;
@@ -61,13 +59,7 @@ export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | n
         x: NAME_X,
         y: nameY,
       },
-      cut(
-        node.name,
-        Math.floor(
-          (px(ctx, box.width) - NAME_X - NAME_MARGIN) /
-            (small ? NAME_CHAR_WIDTH_COMPACT : NAME_CHAR_WIDTH),
-        ),
-      ),
+      cut(node.name, NAME_MAX),
     ),
   ];
   if (chip)

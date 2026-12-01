@@ -9,11 +9,11 @@ import type { PacketState, SceneState } from '../../scene/types.ts';
 import type { MotionKeyframe } from '../../anim/driver.ts';
 import type { MotionSpec, StepTransition } from '../renderer.ts';
 import { drawChip } from './chip.ts';
-import { makeContext, type DrawContext } from './context.ts';
+import { clampScale, makeContext, type DrawContext } from './context.ts';
 import { badgeId } from './edge.ts';
 import { along, ease, placeDistance } from './edge-router.ts';
 import { NAME_X, chipId, chipRoom, chipY } from './node.ts';
-import { rowId, storeColumns, storeRow, visibleRows } from './store-table.ts';
+import { rowId, storeRow, tableColumns, visibleRows } from './store-table.ts';
 import { sceneTree, type Extras, type SceneOptions } from './scene.ts';
 import type { VNode } from './vtree.ts';
 
@@ -97,7 +97,7 @@ export function stageTree(
 ): { tree: VNode; segments: Map<string, Segment[]> } {
   const { before, after, step } = tr;
   const reduce = tr.motion === 'reduce';
-  const scale = Math.min(1, Math.max(0.72, options.scale ?? 1));
+  const scale = clampScale(options.scale);
   const ctx: DrawContext = makeContext(
     tr.timeline.spec,
     after,
@@ -212,7 +212,7 @@ export function stageTree(
               beforeCtx,
               node,
               old,
-              storeColumns(after.rows.get(node) ?? []),
+              tableColumns(beforeCtx, after.rows.get(node) ?? []),
               index,
               'old:',
             ),
@@ -247,7 +247,7 @@ export function motionSpecs(
   segments: ReadonlyMap<string, Segment[]>,
   elements: ReadonlyMap<string, MotionSpec['target']>,
 ): MotionSpec[] {
-  const scale = Math.min(1, Math.max(0.72, options.scale ?? 1));
+  const scale = clampScale(options.scale);
   const ctx = makeContext(
     tr.timeline.spec,
     tr.after,
