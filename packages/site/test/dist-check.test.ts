@@ -89,6 +89,37 @@ const PAYLOADS: [string, string, string][] = [
     '',
   ],
   [
+    'fractional-delay meta refresh',
+    '<meta http-equiv="refresh" content=".5;url=https://evil.example/">',
+    '',
+  ],
+  [
+    'malformed-delay meta refresh',
+    '<meta http-equiv="refresh" content="0.5.5;url=https://evil.example/">',
+    '',
+  ],
+  [
+    'open-quote meta refresh',
+    '<meta http-equiv="refresh" content="0; url=\'https://evil.example/">',
+    '',
+  ],
+  [
+    'quote-cut-short meta refresh',
+    '<meta http-equiv="refresh" content="0; url=\'/en/\'x;url=//evil.example/">',
+    '',
+  ],
+  [
+    'double-quoted meta refresh with trailing junk',
+    '<meta http-equiv="refresh" content="0;url=&quot;https://evil.example/&quot;junk">',
+    '',
+  ],
+  [
+    'comma-separated meta refresh',
+    '<meta http-equiv="refresh" content="0, url=//evil.example">',
+    '',
+  ],
+  ['meta refresh without url=', '<meta http-equiv="refresh" content="0;https://evil.example">', ''],
+  [
     'iframe srcdoc with encoded script',
     '',
     '<iframe srcdoc="&lt;script&gt;alert(1)&lt;/script&gt;"></iframe>',
