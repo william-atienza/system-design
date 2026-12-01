@@ -112,8 +112,8 @@ This is the only owner-decision table in the plan. Other sections cite it by num
 | 17 | Extensions in scope | All five stay: Design Lab, decision toolkit, napkin math, domain-driven design, modernisation. | Decided | Decided |
 
 **Decision 3, adopted 2026-12-01.** The recommended default is adopted: open-source and cloud products are named, and core-banking vendors appear only as "core banking system".
-Basis: the owner's standing delegation rule of 2026-12-01. It is applied ahead of M2 because P2-02 (PR #55) and the Phase 2 fit notes depend on it now.
-Ruling on commercial self-managed products: general-purpose commercial infrastructure that passes the ADR-006 gate is named. The first list has three such entries: Oracle Database, SQL Server and IBM MQ. Reason: fit evidence must cite a product and version (ADR-004), and these are the engines bank teams choose between.
+Basis: the owner's standing delegation rule of 2026-12-01 (recorded below, "Owner delegation rule"). It is applied ahead of M2 because P2-02 (PR #55) and the Phase 2 fit notes depend on it now.
+Ruling on commercial self-managed products: general-purpose commercial infrastructure that passes the ADR-006 gate is named. The first list has three such entries: Oracle Database, SQL Server and IBM MQ. Reason: fit evidence must cite a product and version (fit rubric 2b; P2-19 and P2-20), and these are the engines bank teams choose between.
 Conditions:
 
 - each note states the version and the deployment form;
@@ -123,10 +123,12 @@ Conditions:
 - no lab or CI image uses them.
 
 The technology list and the site footer carry: "Product names are trademarks of their owners. Inclusion is not endorsement."
-Recorded in ADR-006 rule 4, which also states the fallback. Listed in the weekly digest. The owner can override; the change then becomes a normal task.
+Recorded in ADR-006 rule 4, which also states the fallback. Listed in the weekly digest for the week of 2026-11-30 (issue #57). The Supervisor's own ruling is posted on PR #55. The owner can override; the change then becomes a normal task.
 Signed: Program Supervisor (delegated by owner rule of 2026-12-01)
 
 Decisions 4, 11, 14 and 15 were decided on 2026-11-30: no human maintainer or reviewer takes part in development. See "Autonomous governance" below.
+
+**Owner delegation rule, 2026-12-01.** The owner, in the project chat on 2026-12-01: questions meant for the owner go to the Program Supervisor (a Fable agent), which considers the options, picks the one best suited to the project's purpose and intent, acts on it, and tells the owner through the weekly digest. Owner-only actions (repository settings, accounts, secrets, spend above the cap) still go to the owner. Under this rule the Supervisor may adopt an owner-decision default before its "Needed before" milestone when work depends on it.
 
 Open decisions never block work. When a decision is still open at its "Needed before" milestone, the Program Supervisor adopts the recommended default, records it in an ADR, and lists it in the weekly digest. The owner can override any default later; the change then becomes a normal task.
 
