@@ -294,7 +294,7 @@ Goal: one visual and motion system that every scene, page and lesson uses withou
 
 #### P0-05 · Ledger Sheet design language specification
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** max  ·  **Estimate:** 37.5 agent-hours (elapsed about the same); planned finish day 1.6
 - **Depends on:** none
 - **Goal:** A complete, testable specification of the Ledger Sheet language that engineers can implement without asking the designer, and that the design gate can check against.
@@ -608,7 +608,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-13 · Fault plan
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 2.9
 - **Depends on:** P0-11
 - **Goal:** A declarative, deterministic fault plan lets any model run under the standard faults, with each fault visible in the trace.
@@ -637,7 +637,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-14 · Invariant trait and evaluator
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 3.2
 - **Depends on:** P0-12
 - **Goal:** Models declare invariants that the engine evaluates after every event, recording each violation in the trace with its money discrepancy.

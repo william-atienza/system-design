@@ -26,8 +26,8 @@ Every reader applies the same three layers, in this order, and accepts a documen
    - `seq` is 0 for the first event and goes up by 1; `t` never goes down.
    - Every actor, edge and fault target is declared; ids are unique.
    - A `send` starts at its edge's `from` actor; a `receive` ends at its edge's `to` actor and names a message sent earlier on the same edge; a `drop` or `timeout` names a message sent earlier.
-   - A message id is sent once. A duplicate gets its own id and `duplicate_of`.
-   - A message id is received once per edge. A second `receive` of the same id on the same edge is allowed only when its payload has `duplicate: true` (a later delivery of the same message); without it, it is an error. This is the rule the Rust recorder enforces. A fault that creates a new message, rather than redelivering one, makes a copy with its own id and `duplicate_of`.
+   - A message id is sent once. A copy a fault sends gets its own id and `duplicate_of`.
+   - A message id is received once per edge. A second `receive` of the same id on the same edge is allowed only when its payload has `duplicate: true` (a later delivery of the same message); without it, it is an error. A first `receive` may carry `duplicate: true` only when that message's `send` had `duplicate_of` (a copy a fault made); on the first delivery of an original message it is an error. The Rust recorder enforces both rules. Each fault kind has one trace form, listed under [Fault kinds](#fault-kinds).
    - A marker is used once. A `concurrent` group has at least two events.
    - An `invariant`'s three amounts share one currency, `discrepancy` equals `measured` minus `expected`, and `status` is `holds` exactly when the discrepancy is zero.
    - No currency without a minor unit (`XAU`, `XXX` and the other `X` codes).
@@ -73,7 +73,7 @@ Every event has `seq`, `t`, `kind` and `payload`. Most have `actor`, and the mes
 }
 ```
 
-**`receive`.** An actor receives a message. Optional `delayed_by`, `duplicate` and `reordered` show what a fault did to it. `duplicate: true` marks a second or later delivery of the same `msg` on the same edge, and is required on it. It may also mark the first delivery of a copy that a fault made (a `msg` sent with `duplicate_of`), as [`duplicate-without-key.json`](contracts/examples/duplicate-without-key.json) shows. The first delivery of an original message should not carry it; neither the checker nor the engine enforces that yet (queued with P0-13). [`duplicate-delivery.json`](contracts/examples/duplicate-delivery.json) shows one.
+**`receive`.** An actor receives a message. Optional `delayed_by`, `duplicate` and `reordered` show what a fault did to it. `duplicate: true` marks a second or later delivery of the same `msg` on the same edge, and is required on it, as [`duplicate-without-key.json`](contracts/examples/duplicate-without-key.json) and [`duplicate-delivery.json`](contracts/examples/duplicate-delivery.json) show. On a first delivery it is allowed only for a copy a fault made (a `msg` sent with `duplicate_of`), as [`large-values.json`](contracts/examples/large-values.json) shows; the engine always sets it there. The first delivery of an original message never carries it (`invalid/duplicate-flag-on-original.json`).
 
 ```json
 {
@@ -180,7 +180,7 @@ Every event has `seq`, `t`, `kind` and `payload`. Most have `actor`, and the mes
 }
 ```
 
-**`invariant`.** A rule is checked after an event. The [duplicate-without-key](contracts/examples/duplicate-without-key.json) example shows one `violated`.
+**`invariant`.** A rule is checked after an event. The engine's evaluator (P0-14) checks a model's one to four invariants after every simulation event and records this event for each invariant on the first check and whenever its outcome changes (status, `measured`, `expected` or `discrepancy`), at most once per invariant per check. The latest event for an id therefore always carries its current amounts. The [duplicate-without-key](contracts/examples/duplicate-without-key.json) example shows one `violated`.
 
 ```json
 {
@@ -203,6 +203,28 @@ Every event has `seq`, `t`, `kind` and `payload`. Most have `actor`, and the mes
 { "seq": 0, "t": 0, "kind": "marker", "actor": "client", "marker": "intro", "payload": {} }
 ```
 
+## Fault kinds
+
+A request's `faults` list is the fault plan, and the trace echoes it unchanged. The engine (P0-13, `crates/sim-core/src/fault/`) defines the standard kinds below; the names match `lesson-schema`'s `FaultKind`. Each kind has exactly one trace form, so one plan and seed can never give two different valid traces, which golden traces (P0-42) and lab parity (P4-04) rely on. A fault the run never applied is reported by the engine, not hidden. Kinds and parameter names are stable identifiers; a plan whose kind the model does not support is an error.
+
+| Kind                  | Target        | Trace form                                                                                                                                         |
+| --------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `drop`                | edge          | `send`, then `drop` with `reason: "fault"` at the same time.                                                                                       |
+| `delay`               | edge          | `receive` with `delayed_by`.                                                                                                                       |
+| `duplicate`           | edge          | A same-id redelivery: no second `send`; a second `receive` of the same `msg` with `duplicate: true`.                                               |
+| `reorder`             | edge          | The held message's `receive` comes after the later message's, with `reordered: true`.                                                              |
+| `crash-before-commit` | actor         | `state` from `up` to `crashed`, `cause: "fault"`, before the commit; later arrivals `drop` with `reason: "crash"`; a restart is `crashed` to `up`. |
+| `crash-after-commit`  | actor         | The same, after the commit and before the reply.                                                                                                   |
+| `dependency-slow`     | actor         | `state` `up` to `slow` and back; what the actor sends arrives with `delayed_by`.                                                                   |
+| `dependency-down`     | actor         | `state` `up` to `down` and back; what arrives meanwhile is a `drop` with `reason: "fault"`.                                                        |
+| `partition`           | actor or edge | `drop` with `reason: "partition"` for each message in transit; an actor also gets `state` `connected` to `partitioned` and back.                   |
+| `clock-skew`          | actor         | `state` `in-sync` to `skewed` and back.                                                                                                            |
+| `inject-message`      | edge          | A forged `send` with `injected: true` and a fresh id; or, with `replay`, a copy with its own id, `injected: true` and `duplicate_of`.              |
+| `replica-lag`         | actor         | `state` `in-sync` to `lagging` and back.                                                                                                           |
+| `policy-bypass`       | actor         | `state` `enforcing` to `bypassed` and back.                                                                                                        |
+
+Every `state` a fault causes carries `cause: "fault"`. The parameters (`nth`, `count`, `op`, `chance`, `by`, `after`, `hold`, `at`, `for`, `restart-after`, `latency`, `replay`, `ref`, `key`, `amount`) and their ranges are documented in the engine's rustdoc for `sim_core::fault`.
+
 ## Versioning and migration
 
 `schema_version` is `major.minor`; version 1.0 is this page.
@@ -216,7 +238,7 @@ Every event has `seq`, `t`, `kind` and `payload`. Most have `actor`, and the mes
 - **How planned work lands as minor versions.** Each item below adds optional fields, new event kinds or new slug values, so it ships as a minor version with a schema change, a valid example and the regenerated types (see "Changing the contract"). A change to a rule or field above, or to an ABI export, is a major version instead.
   - Lab parity (P4-04). The parity checker compares a lab's event log with a trace on these trace fields: `kind`, `actor`, the transfer reference (`ref`, or `transfer` on `post-entry`) or idempotency `key`, the `from` and `to` of a `state` event, and for each `post-entry` its `account`, `side`, `amount.minor` and `amount.currency`. It compares order per actor, ignores `t`, `seq`, `msg` ids and log text, and allows no money tolerance. These fields exist in 1.0, so parity needs no version change. A lab-specific field would be a minor addition.
   - P0-59 (interleaving enumerator). Its per-schedule summary is a new document type, and a request for one full trace by schedule index is a new optional request field. Both are additive. A new WASM export would be an ABI change and so a major version; the architecture gate decides in P0-59 whether the summary goes through `run`, which keeps the five exports and the version minor.
-  - P0-60 (late-return and file-replay faults). Fault `kind` is a free slug defined by P0-13, so the two new kinds need no schema change. Any new payload field they need, such as a file identifier and control total, is optional and additive.
+  - P0-60 (late-return and file-replay faults). Fault `kind` is a free slug in the schema (P0-13 defines the standard kinds under [Fault kinds](#fault-kinds)), so the two new kinds need no schema change. Any new payload field they need, such as a file identifier and control total, is optional and additive.
   - P1-48 (threat grammar). New actor kinds and any threat or approval markers are new slug values, or new optional fields, or new event kinds an old player skips.
   - P5-01 (block composition). Block identity on actors and edges is an optional field. The spike records any change that is not additive as a major version proposal.
 - `version()` in the WASM module returns `(major << 16) | minor`.
@@ -224,9 +246,10 @@ Every event has `seq`, `t`, `kind` and `payload`. Most have `actor`, and the mes
 
 ### Pre-release corrections
 
-Until the first release, a rule of 1.0 that was wrong can be corrected without a version change, because no producer has shipped and no committed trace breaks. Each correction is listed here and gets a dated amendment line in ADR-002.
+Until the window closes, a rule of 1.0 that was wrong can be corrected without a version change, because no producer has shipped and no committed trace breaks. The window closes at the first of two events: the first golden trace committed under `lessons/` (P0-42), or the first tagged release. After that, every rule change follows the version rules above. Each correction is listed here and gets a dated amendment line in ADR-002.
 
 - 2026-12-01: a second `receive` of one `msg` on one edge needs `duplicate: true` (`invalid/receive-twice.json`). The checker and the engine's recorder apply the same rule.
+- 2026-12-01 (P0-13): a first `receive` may carry `duplicate: true` only when that message's `send` had `duplicate_of` (`invalid/duplicate-flag-on-original.json`); the checker and the recorder apply it. Each fault kind has one trace form ([Fault kinds](#fault-kinds)): `duplicate` is a same-id redelivery, and a replay is a copy with its own id and `duplicate_of`. The examples `duplicate-without-key.json` and `large-values.json` now use those forms and the standard kind names.
 
 ## TypeScript types
 

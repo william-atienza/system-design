@@ -271,12 +271,23 @@ function semanticTrace(trace) {
           problems.push(`${at}: ${ev.actor} receives on ${ev.edge}, which ends at ${edge.to}`);
         if (ev.kind === 'receive') {
           // A second receive of one message id on one edge is a later delivery of the same
-          // message (a duplicate-delivery fault) and must say so with `duplicate: true`. The Rust
-          // recorder enforces the same rule (AlreadyReceived).
+          // message (a duplicate-delivery fault) and must say so with `duplicate: true`. On a
+          // first receive the flag is allowed only for a copy a fault made, whose send had
+          // `duplicate_of`. The Rust recorder enforces both (AlreadyReceived,
+          // DuplicateFlagOnOriginal).
           const key = `${ev.edge}\u0000${p.msg}`;
           if (received.has(key) && p.duplicate !== true)
             problems.push(
               `${at}: msg ${p.msg} was already received on ${ev.edge} without duplicate: true`,
+            );
+          if (
+            !received.has(key) &&
+            p.duplicate === true &&
+            s &&
+            s.payload.duplicate_of === undefined
+          )
+            problems.push(
+              `${at}: msg ${p.msg} is a first delivery marked duplicate: true, but its send has no duplicate_of`,
             );
           received.add(key);
         }

@@ -23,7 +23,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 
 | ID | Task | Milestone | Owner | Model | Effort | Estimate | Finish by (day) | Status |
 |---|---|---|---|---|---|---|---|---|
-| P0-05 | Ledger Sheet design language specification | M0 | Motion and Visual Designer | Fable 5.2 | max | 37.5 h | 1.6 | Pending |
+| P0-05 | Ledger Sheet design language specification | M0 | Motion and Visual Designer | Fable 5.2 | max | 37.5 h | 1.6 | Under testing |
 | P0-06 | Design tokens as CSS variables | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 1.7 | Pending |
 | P0-07 | Actor icon set and money glyph sprite | M0 | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 2.0 | Pending |
 | P0-08 | Static style-guide page | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 2.1 | Pending |
@@ -37,8 +37,8 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-11 | Deterministic discrete-event engine | M0 | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 2.5 | Under testing |
 | P0-12 | `Money`, `Currency` and `Rate` types | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 2.9 | Under testing |
 | P0-61 | Property tests for `Money` | M0 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 3.0 | Under testing |
-| P0-13 | Fault plan | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 2.9 | Pending |
-| P0-14 | Invariant trait and evaluator | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.2 | Pending |
+| P0-13 | Fault plan | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 2.9 | Under testing |
+| P0-14 | Invariant trait and evaluator | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.2 | Under testing |
 | P0-15 | `Model` trait and toy reference model | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.6 | Pending |
 | P0-16 | `sim-wasm` export and compact JSON writer | M0 | Principal Software Engineer | Sonnet 5.5 | high | 7.5 h | 3.9 | Pending |
 | P0-17 | Engine property tests: determinism and conservation | M0 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 3.9 | Pending |

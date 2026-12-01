@@ -219,6 +219,37 @@ fn receive_rules() {
     receive(&mut r, "m1", false).unwrap();
     assert_eq!(receive(&mut r, "m1", false), Err(Error::AlreadyReceived));
     receive(&mut r, "m1", true).unwrap();
+
+    // A first delivery may carry `duplicate: true` only for a copy a fault made.
+    send(&mut r, 10, "m2").unwrap();
+    assert_eq!(
+        receive(&mut r, "m2", true),
+        Err(Error::DuplicateFlagOnOriginal)
+    );
+    receive(&mut r, "m2", false).unwrap();
+    let mut copy = SendPayload::new(msg("m3"), slug("pay"));
+    copy.duplicate_of = Some(msg("m2"));
+    r.record(
+        at(10),
+        Some(actor("client")),
+        Some(edge("c2a")),
+        Annotations::NONE,
+        Payload::Send(copy),
+    )
+    .unwrap();
+    receive(&mut r, "m3", true).unwrap();
+    // A copy's first delivery without the flag is also valid; the engine always sets it.
+    let mut plain = SendPayload::new(msg("m4"), slug("pay"));
+    plain.duplicate_of = Some(msg("m2"));
+    r.record(
+        at(10),
+        Some(actor("client")),
+        Some(edge("c2a")),
+        Annotations::NONE,
+        Payload::Send(plain),
+    )
+    .unwrap();
+    receive(&mut r, "m4", false).unwrap();
 }
 
 #[test]

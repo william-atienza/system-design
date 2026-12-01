@@ -79,6 +79,17 @@ impl Duration {
     pub const fn as_millis(self) -> u64 {
         self.0
     }
+
+    /// `self + other`, checked against [`MAX_MILLIS`].
+    ///
+    /// # Errors
+    /// [`Error::TimeOverflow`] if the sum is out of range.
+    pub fn checked_add(self, other: Self) -> Result<Self, Error> {
+        self.0
+            .checked_add(other.0)
+            .ok_or(Error::TimeOverflow)
+            .and_then(Self::from_millis)
+    }
 }
 
 /// The run's clock. It only moves forward, and only when the engine takes the next queue item.

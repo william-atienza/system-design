@@ -5,14 +5,27 @@
   "seed": "18446744073709551615",
   "faults": [
     {
-      "id": "duplicate-request",
-      "kind": "duplicate",
-      "target": "client-to-api"
+      "id": "replay-request",
+      "kind": "inject-message",
+      "target": "client-to-api",
+      "params": {
+        "replay": true,
+        "after": {
+          "qty": "2",
+          "unit": "milliseconds"
+        }
+      }
     },
     {
       "id": "crash-after-post",
-      "kind": "crash",
-      "target": "api"
+      "kind": "crash-after-commit",
+      "target": "api",
+      "params": {
+        "nth": {
+          "qty": "2",
+          "unit": "commits"
+        }
+      }
     }
   ],
   "actors": [
@@ -119,6 +132,7 @@
           "minor": "9007199254740993000",
           "currency": "EUR"
         },
+        "injected": true,
         "duplicate_of": "m1"
       }
     },

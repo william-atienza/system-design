@@ -174,7 +174,7 @@
     },
     "fault": {
       "type": "object",
-      "description": "Echo of one fault from the request's fault plan (kinds are defined by P0-13).",
+      "description": "Echo of one fault from the request's fault plan. Kinds and their trace forms are listed in docs/trace-contract.md under Fault kinds.",
       "properties": {
         "id": {
           "$ref": "#/$defs/slug"
@@ -268,7 +268,7 @@
               "const": true
             },
             "duplicate_of": {
-              "description": "msg of the original when a fault duplicated it.",
+              "description": "msg of the original when a fault sent a copy of it (an inject-message replay). A same-id redelivery (the duplicate fault) has no send of its own.",
               "$ref": "#/$defs/slug"
             }
           },
@@ -320,7 +320,7 @@
               "$ref": "#/$defs/time"
             },
             "duplicate": {
-              "description": "Required on a second or later delivery of the same msg on the same edge. May also mark the first delivery of a fault-made copy (a msg sent with duplicate_of).",
+              "description": "Required on a second or later delivery of the same msg on the same edge. On a first delivery it is allowed only for a fault-made copy (a msg sent with duplicate_of).",
               "const": true
             },
             "reordered": {

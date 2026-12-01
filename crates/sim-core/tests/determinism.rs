@@ -9,17 +9,46 @@
     reason = "test code: a failure should stop the test"
 )]
 
+use std::boxed::Box;
 use std::collections::BTreeMap;
 use std::format;
 use std::string::String;
+use std::vec::Vec;
 
+use sim_core::invariant::{
+    ChargedExactlyOnce, DebitsEqualCredits, Ledger, Payment, Payments, Posting,
+};
 use sim_core::trace::{
     Annotations, CurrencyCode, DropReason, InvariantPayload, Kind, Payload, PostEntryPayload,
     SendPayload, Side, TimeoutPayload, WireMoney,
 };
 use sim_core::{
-    ActorId, Config, Duration, EdgeId, Engine, MsgId, Next, Outgoing, Slug, Text, Trace,
+    ActorId, Config, Currency, Duration, EdgeId, Engine, Evaluator, Invariant, Money, MsgId, Next,
+    Outgoing, Slug, Text, Trace,
 };
+
+/// The toy's ledger and payments, for the built-in invariants.
+#[derive(Default)]
+struct Books {
+    postings: Vec<Posting>,
+    requested: Vec<Payment>,
+    charged: Vec<Payment>,
+}
+
+impl Ledger for Books {
+    fn postings(&self) -> &[Posting] {
+        &self.postings
+    }
+}
+
+impl Payments for Books {
+    fn requested(&self) -> &[Payment] {
+        &self.requested
+    }
+    fn charged(&self) -> &[Payment] {
+        &self.charged
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Data {
@@ -52,7 +81,20 @@ fn ms(n: u64) -> Duration {
 
 /// Runs the toy flow: `transfers` payments, each retried up to three times.
 fn run(seed: u64, transfers: u32) -> Trace {
+    run_with(seed, transfers, false)
+}
+
+/// The toy flow, with the two built-in invariants evaluated after every event when
+/// `invariants` is set.
+fn run_with(seed: u64, transfers: u32, invariants: bool) -> Trace {
     let eur = CurrencyCode::new("EUR").unwrap();
+    let euro = Currency::from_code("EUR").unwrap();
+    let mut books = Books::default();
+    let rules: Vec<Box<dyn Invariant<Books>>> = vec![
+        Box::new(DebitsEqualCredits::new(euro).unwrap()),
+        Box::new(ChargedExactlyOnce::new(euro).unwrap()),
+    ];
+    let mut evaluator = Evaluator::new(rules).unwrap();
     let mut e: Engine<Data> =
         Engine::new(Config::new(slug("toy-retry"), slug("lossy-replies"), seed)).unwrap();
     for (id, kind) in [
@@ -107,10 +149,17 @@ fn run(seed: u64, transfers: u32) -> Trace {
     for transfer in 0..transfers {
         acked.insert(transfer, false);
         expected_minor += 1_000 * i128::from(transfer + 1);
+        books.requested.push(Payment {
+            transfer: Text::new(&format!("tr-{transfer}")).unwrap(),
+            amount: Money::from_minor(1_000 * i128::from(transfer + 1), euro),
+        });
         let msg = fresh();
         send_pay(&mut e, msg, transfer, 1);
     }
 
+    if invariants {
+        evaluator.evaluate_into(&books, &mut e).unwrap();
+    }
     while let Some(next) = e.step().unwrap() {
         match next {
             Next::Delivered(d) => match d.data {
@@ -133,6 +182,17 @@ fn run(seed: u64, transfers: u32) -> Trace {
                         .unwrap();
                     }
                     posted_minor += amount.minor;
+                    let money = Money::from_minor(amount.minor, euro);
+                    for side in [Side::Dr, Side::Cr] {
+                        books.postings.push(Posting {
+                            side,
+                            amount: money,
+                        });
+                    }
+                    books.charged.push(Payment {
+                        transfer: Text::new(&format!("tr-{transfer}")).unwrap(),
+                        amount: money,
+                    });
                     let reply = fresh();
                     let latency = ms(e.rng().between(5, 120).unwrap());
                     let mut payload = SendPayload::new(reply.clone(), slug("ack"));
@@ -180,6 +240,10 @@ fn run(seed: u64, transfers: u32) -> Trace {
                     }
                 }
             }
+            Next::Forged(_) => unreachable!("this run injects no messages"),
+        }
+        if invariants {
+            evaluator.evaluate_into(&books, &mut e).unwrap();
         }
     }
     e.record(
@@ -250,6 +314,57 @@ fn some_runs_lose_money_integrity() {
             Payload::Invariant(ref p) if p.discrepancy.minor != 0
         )
     });
+    assert!(violated);
+}
+
+#[test]
+fn same_seed_same_trace_with_invariants_enabled() {
+    let mut violated = false;
+    for seed in 0..300 {
+        let a = run_with(seed, 5, true);
+        let b = run_with(seed, 5, true);
+        assert_eq!(a, b, "seed {seed}");
+        assert_eq!(digest(&a), digest(&b));
+        let checks: Vec<&InvariantPayload> = a
+            .events()
+            .iter()
+            .filter_map(|e| match &e.payload {
+                Payload::Invariant(p) if p.id.as_str() != "posted-equals-requested" => Some(p),
+                _ => None,
+            })
+            .collect();
+        // Both invariants are reported on the first evaluation, at time zero.
+        assert!(checks.len() >= 2);
+        assert_eq!(checks[0].id.as_str(), "debits-equal-credits");
+        assert_eq!(checks[1].id.as_str(), "charged-once");
+        // Every posting has both sides, so the ledger always balances.
+        assert!(
+            checks
+                .iter()
+                .filter(|p| p.id.as_str() == "debits-equal-credits")
+                .all(|p| p.discrepancy.minor == 0)
+        );
+        violated |= checks
+            .iter()
+            .any(|p| p.id.as_str() == "charged-once" && p.discrepancy.minor > 0);
+        // Invariants only add events; the rest of the run is the same as without them.
+        let plain = run(seed, 5);
+        let without: Vec<_> = a
+            .events()
+            .iter()
+            .filter(|e| {
+                !matches!(&e.payload, Payload::Invariant(p) if p.id.as_str() != "posted-equals-requested")
+            })
+            .map(|e| (e.t, e.payload.clone()))
+            .collect();
+        let reference: Vec<_> = plain
+            .events()
+            .iter()
+            .map(|e| (e.t, e.payload.clone()))
+            .collect();
+        assert_eq!(without, reference, "seed {seed}");
+    }
+    // A retry after a lost reply charges twice for some seed, and the invariant says so.
     assert!(violated);
 }
 

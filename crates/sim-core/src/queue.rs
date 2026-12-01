@@ -65,6 +65,17 @@ impl<T> EventQueue<T> {
         self.items.pop_first().map(|(k, v)| (k.at, v))
     }
 
+    /// Removes and returns the earliest item with its key.
+    pub fn pop_entry(&mut self) -> Option<(QueueKey, T)> {
+        self.items.pop_first()
+    }
+
+    /// The item at `key`, if it is still queued.
+    #[must_use]
+    pub fn get(&self, key: QueueKey) -> Option<&T> {
+        self.items.get(&key)
+    }
+
     /// Removes the item at `key`, if it is still queued.
     pub fn remove(&mut self, key: QueueKey) -> Option<T> {
         self.items.remove(&key)
