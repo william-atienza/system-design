@@ -1021,6 +1021,8 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
   - `make -C labs test LANG=swift DESIGN=_template`, with the same `BUG=1` switch as the other templates.
   - A Swift cell in the labs workflow, on the pinned open-source toolchain image.
   - A Swift job in `labs-security.yml`: an advisory scan of each `Package.resolved` (for example OSV-Scanner), a CycloneDX SBOM per lab through `labs/_shared/ci/sbom.sh`, the lab licence policy, and the secret scan extended to `labs/**/swift/`.
+  - `tools/ci/check-dependency-issue.sh` extended to read lab `Package.swift` and `Package.resolved` files, so a new Swift package needs a linked dependency issue like any other.
+  - A `.github/CODEOWNERS` entry for `labs/**/Package.resolved` and `labs/**/Package.swift`, so lab lockfiles get two-key review.
   - A `swift` package-ecosystem entry in `.github/dependabot.yml`, grouped and cooled off like the other entries.
   - The Swift row in the "Toolchain pins" table of `docs/standards.md`.
   - A "Swift" section in `docs/labs/conventions.md` and `docs/labs/ci.md`.
@@ -1029,11 +1031,14 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
   - Each platform service is a protocol in the lab (secure store, attestation, push, network). Tests use fakes written in the lab.
   - The toolchain image is pinned by digest. The exact Swift version is recorded in `docs/standards.md` through a dependency issue.
   - Format and lint with the toolchain's own `swift format`. The lab compiles in Swift 6 language mode.
-  - Warnings become errors through `-Xswiftc -warnings-as-errors`, passed by `labs/Makefile` to both build and test. It is not set with `unsafeFlags` in the manifest.
+  - Warnings become errors in the lab's own targets only, never in dependencies. Each lab target sets `treatAllWarnings(as: .error)` in `Package.swift`, which needs Swift 6.2 or later.
+  - A global `-Xswiftc -warnings-as-errors` is not used: it also reaches dependencies and clashes with the warning suppression SwiftPM applies to them.
   - The template has no third-party package. A later lab that needs one files a dependency issue first.
-  - Dependencies are pinned: exact versions in `Package.swift`, `Package.resolved` committed, and CI resolves only from that file and fails on drift.
+  - Dependencies are pinned: exact versions in `Package.swift` and a committed `Package.resolved`. CI runs `swift package resolve --force-resolved-versions` and fails on drift.
+  - A manifest that declares a dependency with no committed `Package.resolved` fails the build and the scan. Neither job creates the file.
   - `binaryTarget` is forbidden; a check in the Swift job fails the build when a manifest declares one.
-  - The scan job runs on every Swift lab, including one with no dependencies; it then reports an empty SBOM and passes.
+  - The scan job runs on every Swift lab. With no `Package.resolved`, it first confirms that the manifest declares no dependency; only then does it report an empty SBOM and pass.
+  - Licences are read from the resolved checkouts, not from registry metadata. A package with no licence file fails the policy.
   - An open advisory or a denied licence fails the job, as P4-19 defines. SBOMs are artefacts, never committed.
   - The cell runs twice, as P4-03 defines: `BUG=1` must fail the bug test; the default run must pass.
   - Actions stay pinned by commit SHA. The token is read-only. No secret is needed.
@@ -1044,11 +1049,13 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
   - A scratch branch with a known-vulnerable Swift package fails the scan.
   - A scratch branch with a fake committed key under `labs/_template/swift/` fails the secret scan.
   - A scratch branch whose `Package.resolved` differs from the manifest's resolution fails the build.
+  - A scratch branch that adds a dependency and no `Package.resolved` fails the build and the scan.
+  - A scratch branch that adds a Swift package with no linked dependency issue fails `check-dependency-issue.sh`.
   - Manual: a change under `labs/_template/swift/` triggers the Swift cell and no other language cell.
 - **Definition of done:**
-  - [ ] Template, Makefile path, workflow cell, security scan job and Dependabot entry merged; the scan job is required for Swift lab paths.
+  - [ ] Template, Makefile path, workflow cell, security scan job, Dependabot entry, CODEOWNERS entry and the extended dependency-issue check merged; the scan job is required for Swift lab paths.
   - [ ] Peer review by the Principal Software Engineer approved.
-  - [ ] QA gate and product-security gate passed; two-key approval recorded for the `.github/` and `docs/standards.md` changes.
+  - [ ] QA gate and product-security gate passed; two-key approval recorded for the `.github/`, `tools/ci/` and `docs/standards.md` changes.
   - [ ] Dependency issue for the Swift toolchain image merged, stating need, licence and maintenance health.
   - [ ] `docs/standards.md` records the exact Swift version in its "Toolchain pins" table.
 - **Escalate if:** the pinned toolchain cannot build in the dev container after three attempts; label `needs:arch`. Any step needs a macOS runner or an Apple SDK; stop and label `needs:arch` (ADR-008 rule 3).
@@ -1071,13 +1078,15 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
   - Restart case: the app is killed after the send and before the reply. On restart the same key is reused and the status is asked first.
   - Unknown outcome: a timeout shows "pending" and starts a status inquiry. It never shows "failed" and never mints a new key.
   - Offline queue: a durable on-device queue replays in order with the stored keys. Each entry has an expiry; an expired payment asks the customer again.
+  - Locked device: the queue is not replayed while the device is locked. The storage protocol reports "locked", the entry waits, and its expiry is checked again on unlock. A test covers it.
   - Server truth: optimistic state is marked. The server's balance replaces it, including after a failure.
   - Decimal input: parse the typed string once to minor units, with the locale's separator. Format at the edge only. Never parse a display string back.
   - Strict parsing: validate the whole string before parsing. `Decimal(string:)` accepts a valid prefix, so "19.99abc" must be rejected by the lab's own check.
   - Reject trailing characters, a second decimal separator, grouping separators in unexpected places and more fraction digits than the currency allows. Each has a test.
+  - Fraction digits come from the ISO 4217 minor-unit exponent, not a fixed two: JPY has 0 and KWD has 3. The vectors hold both.
   - Amounts are `Decimal` built from validated strings, or integer minor units. No `Double` holds money.
   - The MF-46 bug test uses `Double` arithmetic: 19.99 times 100, truncated, gives 1998 minor units. It does not rely on `Decimal(19.99)`, whose result differs between Foundation implementations.
-  - The offline queue sits behind a storage protocol. The README states the file protection class a real app needs; the fake cannot show it.
+  - The offline queue sits behind a storage protocol. The README states the storage class a real app needs: device-only, never in a backup or a device transfer, and unreadable while locked. The fake cannot show it.
   - Actor state is re-checked after every `await`. The naive submit shows the check-then-act race.
   - The labs test view-model logic. They ship no view code and import no Apple-only framework (ADR-008 rule 3).
   - Each README names SwiftUI and shows how a view binds to the view model. The snippet is prose; it is not built (ADR-008 rule 7).
@@ -1242,13 +1251,15 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, and 
 - **Implementation notes:**
   - Secure storage: the naive code keeps the token in a plain preferences store. The fix uses the secure-store protocol, device-only and unlocked-only.
   - Pinning: the naive code pins one leaf certificate and locks customers out at renewal. The fix pins public keys, with a backup pin and a tested rotation.
-  - Step-up signing: the naive code signs a bare "approve". The fix signs amount, payee and a server nonce with a hardware-backed key (dynamic linking).
+  - Step-up signing: the naive code signs a bare "approve". The fix signs amount, payee and a server nonce with a key the signing protocol never exports (dynamic linking).
   - Attestation: the naive client reports "device is fine" itself. The fix sends an attestation bound to a server nonce, and the verifier decides.
   - Push as a hint: the naive code approves from the push payload. The fix fetches the challenge from the server over the pinned channel.
   - Keychain, Secure Enclave, App Attest and push are protocols with fakes in the lab. The README shows the real call beside each protocol, citing Apple's documentation.
   - Signing and test-time certificates use `swift-crypto` and, if certificate building needs it, `swift-certificates`. Each needs its own dependency issue before the first commit that adds it.
-  - The README has a "What this lab cannot show" section. The key is a software key behind a protocol, not a hardware key. Pinning is a check on a set of public-key hashes, with no TLS handshake.
+  - `swift-asn1` arrives as a transitive package of both. It is allowed, and the dependency issue lists it with every other transitive package.
+  - The README has a "What this lab cannot show" section. The key is a software key behind a protocol; a real app uses a key held in the Secure Enclave. Pinning is a check on a set of public-key hashes, with no TLS handshake.
   - That section also names, with one line each and a link to the P2-52 stack note: the biometric pitfall (a returned "true" versus a key the platform gates on biometry), logs and personal data, deep links, app-switcher snapshot masking, and App Transport Security.
+  - Enrolment change: the fake signing key is invalidated when the fake reports a change of biometric enrolment. The fix then re-registers the key through step-up; a test covers it.
   - Keys and certificates in tests are generated at test time. No key material is committed.
   - Content-safety rules apply: effects and defences only; synthetic data; no bypass technique.
 - **Acceptance checks:**

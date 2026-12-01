@@ -36,7 +36,7 @@ Three forces shape the scope:
 
 7. **SwiftUI is the named view layer, and it is not built in CI.** The `swift` note and each lab README name SwiftUI as the current iOS view framework and show how a SwiftUI view binds to the lab's view model. SwiftUI, UIKit and Jetpack Compose are not fit targets and no lab ships view code: a view layer does not change a money outcome, and SwiftUI is part of Apple's proprietary SDK, which rule 3 above and ADR-006 rule 4 keep out of lab and CI images.
 
-8. **Six tasks carry the work.** P2-51 and P2-52 (fit and security fit notes) ship at M4 with the other fit notes. P4-60 to P4-63 (template and CI cell, client labs, security lab, Android parity) are "After M5" expansion work and gate no milestone. Each task names its review in its own definition of done, so no existing review task changes.
+8. **Six tasks carry the work.** P2-51 and P2-52 (fit and security fit notes) ship at M4 with the other fit notes. P4-60 to P4-63 (template and CI cell, client labs, security lab, Android parity) are "After M5" expansion work and gate no milestone. Two existing review tasks widen to cover the new fit notes: P2-06 audits the P2-51 cells and P2-07 reviews their extreme ratings, and P2-17 reviews the P2-52 notes. Their dates do not move. The labs name their reviews in their own definitions of done, by the methods of P4-26 and P4-31, because those tasks finish before the mobile labs start.
 
 ## Options considered
 

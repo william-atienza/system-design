@@ -51,7 +51,7 @@ Goal: a reviewed, typed set of target notes for the fit lenses. Accountable: Kno
 - **Depends on:** P2-02
 - **Goal:** One typed note per listed technology and language exists in the vault, with the capability properties the fit notes and lenses read.
 - **Context:** "Tooling" (Obsidian); "Phase 2 to 4 impact"; "Components and call graph" items 5 and 8; "Content status"; "Coding standards per language" (TOML and Markdown row).
-- **Scope:** In: notes for every P2-02 entry, the five languages and their main frameworks; capability properties. Out: security products (P2-14), filter properties (P3-03), fit notes.
+- **Scope:** In: notes for every P2-02 entry, every listed language (the five lab languages and `swift`) and the main frameworks; capability properties. Out: security products (P2-14), filter properties (P3-03), fit notes.
 - **Deliverables:**
   - `kb/technologies/<id>.md` and `kb/languages/<id>.md`, created from `kb/templates/`.
   - Template updates in `kb/templates/` for capability properties.
@@ -434,7 +434,8 @@ Goal: fit edges for the R1 designs against the listed technologies, the five lab
   - B1: the key is minted when the screen opens and is stored before the first send, so a retry after the app is killed reuses it.
   - A2: retries carry the same key, back off with jitter and stop at a deadline. An unknown outcome is shown as pending, never as failed.
   - Offline queue: queued payments keep their order and their keys. A queued payment expires and asks the customer again; it is never sent hours later unseen.
-  - Offline queue storage: state the file protection class the queue needs, and that queued payees and amounts are personal data at rest.
+  - Offline queue storage: the queue needs a device-only storage class that is unreadable while locked and never enters a backup. Queued payees and amounts are personal data at rest.
+  - Locked device: state that replay waits for unlock and re-checks expiry, and name the platform rule that forces it.
   - Money caveat: amounts are `Decimal` parsed from a string with a fixed locale, or integer minor units. `Double` never holds money (MF-46).
   - Parsing caveat: `Decimal(string:)` accepts a valid prefix such as "19.99abc". The note states that input is validated in full before it is parsed.
   - Concurrency caveat: an actor can interleave at every `await`. Check-then-act across an `await` is the client-side double submit.
@@ -489,7 +490,7 @@ Goal: fit edges for the R1 designs against the listed technologies, the five lab
 - **Depends on:** P2-06
 - **Goal:** Every extreme rating in E2.3 is confirmed or changed by a reviewer who did not author it.
 - **Context:** "Definition of done per phase" (Phase 2, item 2); `docs/fit-rubric.md`; "Task status workflow" (review tasks); "Milestones" (M4 exit).
-- **Scope:** In: all level "native" and "avoid" notes from P2-04, P2-05 and P2-43 to P2-47. Out: middle levels, E2.4 notes (P2-21), security notes (P2-17).
+- **Scope:** In: all level "native" and "avoid" notes from P2-04, P2-05, P2-43 to P2-47 and P2-51. Out: middle levels, E2.4 notes (P2-21), security notes (P2-17).
 - **Deliverables:**
   - A review record in the issue: one line per note with verdict and reason.
   - Linked issues for each rating the reviewer disputes.
@@ -732,6 +733,7 @@ Goal: evidenced security fit edges per stack, independently reviewed. Accountabl
   - `kb/fits/<security-design>--swift.md` for every cell with a client part; a not-applicable record for the rest.
   - One mobile stack note for the S6 Swift row, linking each pitfall to the lesson that covers it.
   - A parity table in the stack note: iOS capability, Android capability, and where they differ.
+  - A "Resilience and its limits" section in the stack note (ADR-008 rule 5): jailbreak and root detection, obfuscation and app shielding. It says what each raises the cost of and what it cannot prove. No lab builds them.
 - **Implementation notes:**
   - Rate against capability properties: hardware-backed key storage, device-only secret storage, certificate pinning support, attestation service, biometric-gated key use.
   - Secure storage: tokens sit in the Keychain with a device-only, unlocked-only accessibility class. Android parity: Keystore-wrapped storage.
@@ -741,6 +743,7 @@ Goal: evidenced security fit edges per stack, independently reviewed. Accountabl
   - Attestation: App Attest on iOS, Play Integrity on Android. The server issues the nonce and verifies the result; the client never decides.
   - State what attestation does not prove: it does not authenticate the customer and does not replace step-up.
   - Biometric pitfall: a biometric result that only returns "true" can be bypassed. Rate the key whose use the platform gates on biometry.
+  - Enrolment change: the key is invalidated when biometric enrolment changes, and the customer re-registers through step-up. State the platform setting on each side.
   - The stack note also covers, each with its lesson link: no token, account number or personal data in logs; deep links treated as untrusted input that never approves a payment; the app-switcher snapshot masked on money screens; platform transport rules (App Transport Security, Android Network Security Configuration) left at their strict defaults.
   - Say plainly what the labs cannot show: P4-62 and P4-63 use software keys behind an interface and check pin sets without a TLS handshake.
   - ADR-006 rule 4 conditions apply to every named Apple and Google product: version stated, vendor documentation cited, plain text names, no benchmarks.
@@ -748,7 +751,7 @@ Goal: evidenced security fit edges per stack, independently reviewed. Accountabl
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` and `cargo run -p sdc -- graph --check` pass.
   - `vale . && lychee --offline .` passes.
-  - Manual: no empty security cell for `swift`; every row of the parity table cites both platforms' documentation.
+  - Manual: no empty security cell for `swift`; every row of the parity table cites both platforms' documentation; the resilience section names no bypass technique.
 - **Definition of done:**
   - [ ] All cells merged with reason, caveat and evidence.
   - [ ] Peer review approved by a different bot account.

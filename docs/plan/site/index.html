@@ -3593,8 +3593,8 @@ container, so every run uses the same tools.</p>
 </tr>
 <tr class="odd">
 <td>Swift (mobile client labs only)</td>
-<td>One exact stable 6.x version of the open-source toolchain, on
-Linux</td>
+<td>One exact stable version, 6.2 or later, of the open-source
+toolchain, on Linux</td>
 <td><code>.swift-version</code> and the lab CI image digest</td>
 </tr>
 <tr class="even">
@@ -3690,12 +3690,12 @@ call. Integer minor units. Tests run with <code>-race</code>.</td>
 <tr class="odd">
 <td>Swift (mobile client labs)</td>
 <td><code>swift format</code>, strict; Swift 6 language mode, warnings
-as errors</td>
-<td><code>Decimal</code> from strings only, or integer minor units;
-never <code>Double</code> for money. No <code>!</code>,
-<code>try!</code> or <code>as!</code>. Actor state is re-checked after
-every <code>await</code>. Secrets only through the secure-store
-protocol. No Apple-only framework in lab code.</td>
+as errors in lab targets</td>
+<td><code>Decimal</code> from fully validated strings only, or integer
+minor units; never <code>Double</code> for money. No postfix
+<code>!</code>, <code>try!</code> or <code>as!</code>. Actor state is
+re-checked after every <code>await</code>. Secrets only through the
+secure-store protocol. No Apple-only framework in lab code.</td>
 </tr>
 <tr class="even">
 <td>TypeScript and React (labs)</td>
@@ -9992,7 +9992,8 @@ in server routes</td>
 MASTG tests before each store release</td>
 <td>Keychain with device-only items, Secure Enclave keys, App Attest,
 public-key pinning with a backup pin, passkeys; on Android: Keystore,
-StrongBox, Play Integrity</td>
+StrongBox, Play Integrity; OSV-Scanner on <code>Package.resolved</code>
+for dependency scanning, with a CycloneDX SBOM</td>
 <td>Tokens in a preferences store, a single pinned leaf certificate with
 no rotation plan, a retry that mints a new idempotency key, approval
 taken from a push payload, attestation judged on the device,

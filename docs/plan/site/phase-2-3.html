@@ -241,9 +241,10 @@ notes and lenses read.</li>
 <li><strong>Context:</strong> "Tooling" (Obsidian); "Phase 2 to 4
 impact"; "Components and call graph" items 5 and 8; "Content status";
 "Coding standards per language" (TOML and Markdown row).</li>
-<li><strong>Scope:</strong> In: notes for every P2-02 entry, the five
-languages and their main frameworks; capability properties. Out:
-security products (P2-14), filter properties (P3-03), fit notes.</li>
+<li><strong>Scope:</strong> In: notes for every P2-02 entry, every
+listed language (the five lab languages and <code>swift</code>) and the
+main frameworks; capability properties. Out: security products (P2-14),
+filter properties (P3-03), fit notes.</li>
 <li><strong>Deliverables:</strong>
 <ul>
 <li><code>kb/technologies/&lt;id&gt;.md</code> and
@@ -1070,9 +1071,11 @@ deadline. An unknown outcome is shown as pending, never as failed.</li>
 <li>Offline queue: queued payments keep their order and their keys. A
 queued payment expires and asks the customer again; it is never sent
 hours later unseen.</li>
-<li>Offline queue storage: state the file protection class the queue
-needs, and that queued payees and amounts are personal data at
-rest.</li>
+<li>Offline queue storage: the queue needs a device-only storage class
+that is unreadable while locked and never enters a backup. Queued payees
+and amounts are personal data at rest.</li>
+<li>Locked device: state that replay waits for unlock and re-checks
+expiry, and name the platform rule that forces it.</li>
 <li>Money caveat: amounts are <code>Decimal</code> parsed from a string
 with a fixed locale, or integer minor units. <code>Double</code> never
 holds money (MF-46).</li>
@@ -1199,8 +1202,8 @@ changed by a reviewer who did not author it.</li>
 item 2); <code>docs/fit-rubric.md</code>; "Task status workflow" (review
 tasks); "Milestones" (M4 exit).</li>
 <li><strong>Scope:</strong> In: all level "native" and "avoid" notes
-from P2-04, P2-05 and P2-43 to P2-47. Out: middle levels, E2.4 notes
-(P2-21), security notes (P2-17).</li>
+from P2-04, P2-05, P2-43 to P2-47 and P2-51. Out: middle levels, E2.4
+notes (P2-21), security notes (P2-17).</li>
 <li><strong>Deliverables:</strong>
 <ul>
 <li>A review record in the issue: one line per note with verdict and
@@ -1732,6 +1735,10 @@ cell with a client part; a not-applicable record for the rest.</li>
 the lesson that covers it.</li>
 <li>A parity table in the stack note: iOS capability, Android
 capability, and where they differ.</li>
+<li>A "Resilience and its limits" section in the stack note (ADR-008
+rule 5): jailbreak and root detection, obfuscation and app shielding. It
+says what each raises the cost of and what it cannot prove. No lab
+builds them.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
@@ -1756,6 +1763,9 @@ decides.</li>
 customer and does not replace step-up.</li>
 <li>Biometric pitfall: a biometric result that only returns "true" can
 be bypassed. Rate the key whose use the platform gates on biometry.</li>
+<li>Enrolment change: the key is invalidated when biometric enrolment
+changes, and the customer re-registers through step-up. State the
+platform setting on each side.</li>
 <li>The stack note also covers, each with its lesson link: no token,
 account number or personal data in logs; deep links treated as untrusted
 input that never approves a payment; the app-switcher snapshot masked on
@@ -1777,7 +1787,8 @@ secrets.</li>
 <code>cargo run -p sdc -- graph --check</code> pass.</li>
 <li><code>vale . &amp;&amp; lychee --offline .</code> passes.</li>
 <li>Manual: no empty security cell for <code>swift</code>; every row of
-the parity table cites both platforms' documentation.</li>
+the parity table cites both platforms' documentation; the resilience
+section names no bypass technique.</li>
 </ul></li>
 <li><strong>Definition of done:</strong>
 <ul class="task-list">
