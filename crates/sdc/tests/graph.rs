@@ -164,9 +164,10 @@ fn an_orphan_is_reported() {
 }
 
 #[test]
-fn a_fit_without_evidence_is_an_error() {
+fn a_fit_without_evidence_is_refused_with_its_line() {
     let root = vault("evidence");
-    edit(&root, "kb/fits/idempotency-keys--postgresql.md", |t| {
+    let file = "kb/fits/idempotency-keys--postgresql.md";
+    edit(&root, file, |t| {
         let start = t.find("evidence:").unwrap();
         let end = t.find("ops_cost:").unwrap();
         format!(
@@ -175,9 +176,35 @@ fn a_fit_without_evidence_is_an_error() {
             t.get(end..).unwrap()
         )
     });
-    let o = graph(&root, &["--check"]);
-    assert_eq!(o.status.code(), Some(1));
-    assert!(out_of(&o).contains("kb/fits/idempotency-keys--postgresql.md"));
+    // The note reader (SDC045) refuses empty evidence before the graph runs; SDC084 is the
+    // backstop for a reader that ever lets one through.
+    let text = fails(&root);
+    let line = std::fs::read_to_string(root.join(file))
+        .unwrap()
+        .lines()
+        .position(|l| l.starts_with("evidence:"))
+        .unwrap()
+        + 1;
+    assert!(text.contains(&format!("{file}:{line}:")), "{text}");
+    assert!(text.contains("error[SDC045]"), "{text}");
+}
+
+#[test]
+fn a_bad_today_is_a_usage_error() {
+    let root = vault("today");
+    for bad in ["garbage", "2026-13-01"] {
+        let o = Command::new(env!("CARGO_BIN_EXE_sdc"))
+            .args(["graph", "--check", "--today", bad, "--root"])
+            .arg(&root)
+            .output()
+            .unwrap();
+        assert_eq!(o.status.code(), Some(2), "{bad}");
+        assert!(
+            err_of(&o).contains("--today takes a date"),
+            "{}",
+            err_of(&o)
+        );
+    }
 }
 
 #[test]

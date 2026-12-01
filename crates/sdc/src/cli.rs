@@ -52,6 +52,22 @@ commands:
 exit status: 0 no problems, 1 problems found, 2 usage error
 ";
 
+/// Whether `s` is `YYYY-MM-DD` with a month of 1 to 12 and a day of 1 to 31.
+fn is_date(s: &str) -> bool {
+    let parts: Vec<&str> = s.split('-').collect();
+    let [y, m, d] = parts.as_slice() else {
+        return false;
+    };
+    let num = |p: &str, len: usize| {
+        (p.len() == len && p.bytes().all(|b| b.is_ascii_digit()))
+            .then(|| p.parse::<u32>().ok())
+            .flatten()
+    };
+    num(y, 4).is_some()
+        && num(m, 2).is_some_and(|m| (1..=12).contains(&m))
+        && num(d, 2).is_some_and(|d| (1..=31).contains(&d))
+}
+
 /// Reads the arguments after the program name.
 ///
 /// # Errors
@@ -106,7 +122,13 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
                     "--root" => root = it.next().ok_or("--root needs a directory")?.into(),
                     "--out" => out = Some(it.next().ok_or("--out needs a directory")?.into()),
                     "--today" => {
-                        today = Some(it.next().ok_or("--today needs a date")?.clone());
+                        let date = it.next().ok_or("--today needs a date")?;
+                        if !is_date(date) {
+                            return Err(format!(
+                                "--today takes a date such as 2026-12-01, not `{date}`"
+                            ));
+                        }
+                        today = Some(date.clone());
                     }
                     other => return Err(format!("unknown option for graph: {other}")),
                 }
@@ -178,6 +200,20 @@ mod tests {
             })
         );
         assert!(parse(&args("graph --today")).is_err());
+        for bad in [
+            "garbage",
+            "2026-13-01",
+            "2026-1-01",
+            "2026-12-32",
+            "20261201",
+            "",
+        ] {
+            assert!(
+                parse(&["graph".into(), "--today".into(), bad.into()]).is_err(),
+                "{bad}"
+            );
+        }
+        assert!(parse(&args("graph --today 2026-12-01")).is_ok());
         assert_eq!(parse(&args("parity x")), Ok(Command::Stub("parity".into())));
     }
 }
