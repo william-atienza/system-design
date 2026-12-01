@@ -656,7 +656,7 @@ repo name; choose the brand before M2.</td>
 <td>Allow open-source and cloud products by name; describe core-banking
 vendors generically as "core banking system".</td>
 <td>M2</td>
-<td>Open</td>
+<td>Adopted default 2026-12-01 (delegated)</td>
 </tr>
 <tr class="even">
 <td>4</td>
@@ -781,9 +781,50 @@ domain-driven design, modernisation.</td>
 </tr>
 </tbody>
 </table>
+<p><strong>Decision 3, adopted 2026-12-01.</strong> The recommended
+default is adopted: open-source and cloud products are named, and
+core-banking vendors appear only as "core banking system". Basis: the
+owner's standing delegation rule of 2026-12-01 (recorded below, "Owner
+delegation rule"). It is applied ahead of M2 because P2-02 (PR #55) and
+the Phase 2 fit notes depend on it now. Ruling on commercial
+self-managed products: general-purpose commercial infrastructure that
+passes the ADR-006 gate is named. The first list has three such entries:
+Oracle Database, SQL Server and IBM MQ. Reason: fit evidence must cite a
+product and version (fit rubric 2b; P2-19 and P2-20), and these are the
+engines bank teams choose between. Conditions:</p>
+<ul>
+<li>each note states the version and the deployment form;</li>
+<li>statements are factual and cited to public vendor
+documentation;</li>
+<li>names appear in plain text with no logos;</li>
+<li>the project publishes no benchmark figures of its own for commercial
+products;</li>
+<li>no lab or CI image uses them.</li>
+</ul>
+<p>The technology list carries, and the site footer will carry (issue
+#62, P0-30): "Product names are trademarks of their owners. Inclusion is
+not endorsement." Recorded in ADR-006 rule 4, which also states the
+fallback. Listed in the weekly digest for the week of 2026-11-30 (issue
+#57). The Supervisor's own ruling is posted on PR #55. The owner can
+override; the change then becomes a normal task. Signed: Program
+Supervisor (delegated by owner rule of 2026-12-01)</p>
 <p>Decisions 4, 11, 14 and 15 were decided on 2026-11-30: no human
 maintainer or reviewer takes part in development. See "Autonomous
 governance" below.</p>
+<p><strong>Owner delegation rule, 2026-12-01.</strong> The owner, in the
+project chat on 2026-12-01, verbatim: "for every questions for me, ask
+Fable to suggest recommendations and pick the one more suited to our
+purpose and intent".</p>
+<p>Interpretation (Program Supervisor; agents' reading, not the owner's
+words): "Fable" means the Program Supervisor. The Supervisor considers
+the options, picks the one best suited to the project's purpose and
+intent, acts on it, and reports it in the weekly digest. When work
+depends on an open owner decision, the Supervisor may adopt its default
+before the "Needed before" milestone. The rule does not reopen decisions
+the owner has marked Decided. It does not change ASP-20 to ASP-29 or the
+owner-only steps in P0-00 and "Escalation": repository settings,
+accounts, secrets, releases and spend above the cap still go to the
+owner.</p>
 <p>Open decisions never block work. When a decision is still open at its
 "Needed before" milestone, the Program Supervisor adopts the recommended
 default, records it in an ADR, and lists it in the weekly digest. The
