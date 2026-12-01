@@ -2,7 +2,7 @@
 
 - **Task:** P2-02
 - **List date:** 2026-12-01
-- **Decision record:** [ADR-006](../adr/ADR-006-technology-list-and-lab-languages.md)
+- **Decision record:** [ADR-006](../adr/ADR-006-technology-list-and-lab-languages.md); [ADR-008](../adr/ADR-008-swift-for-ios-client-labs.md) for the mobile client language
 - **Owner decisions applied:** 3 (naming vendor products) and 16 (lab languages)
 
 Phases 2 and 3 rate designs against technologies and languages. Phase 2 answers "we run this stack, which designs fit?". Phase 3 answers "we chose this design, what should we build it with?". Both read one set of fit edges, and every edge targets an entry on this page. The list is for Banking and Fintech architecture and development teams, so it favours what those teams run and what changes the outcome of a money design.
@@ -118,6 +118,25 @@ Owner decision 16, recorded as decided. The order is binding: it is the order in
 | 4     | `go`         | Go         | native        | BSD-3-Clause                               | Service-side labs.                                               |
 | 5     | `typescript` | TypeScript | Node, browser | Apache-2.0                                 | Service-side labs on Node; front-end labs with React.            |
 
+### Mobile client language
+
+Added on 2026-12-01 at the owner's request, recorded in [ADR-008](../adr/ADR-008-swift-for-ios-client-labs.md). It is outside the order above: "the five lab languages" still means the five service-side languages.
+
+| Id      | Language | Runtime                          | Licence                                   | Use                                                                                               |
+| ------- | -------- | -------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `swift` | Swift    | native (iOS; Linux for lab runs) | Apache-2.0 with Runtime Library Exception | Mobile client labs for iOS only. Android parity uses `kotlin`; there is no second id for Android. |
+
+Gate check for `swift`, as [Changing the list](#changing-the-list) requires:
+
+- Banking use: banks and payment institutions publish iOS apps, and iOS apps are written in Swift or Objective-C. P2-03 records one public source by a named institution in the note, and one public, dated source for Swift's share of iOS development, or labels `needs:arch`.
+- Maintenance: the Swift project publishes releases several times a year; a release falls inside the 18 months before the list date.
+- Documentation: The Swift Programming Language book and the toolchain documentation are public and versioned.
+- Licence: Apache-2.0 with Runtime Library Exception, for the open-source toolchain the labs use.
+
+Selection reason: teaching value. The mobile client decides whether a retry reuses its idempotency key, whether a queued payment is sent late, and whether an amount passes through a binary float. The plan's "Mobile app" actor had no language behind it.
+
+Apple and Google platform services are not list entries. Keychain Services, Secure Enclave, App Attest, Android Keystore and Play Integrity are cited capabilities inside the `swift` fit notes and the mobile stack note (P2-51, P2-52). ADR-006 rule 4 conditions apply to each: version stated, vendor documentation cited, plain text names, no benchmark figures, and no lab or CI image uses them.
+
 Front-end work uses TypeScript with React. C# and Python are out of scope. They come back only through a new owner decision, if the audience asks. Mainframe languages appear as integration context in P2-42, not as lab languages.
 
 ## Main frameworks
@@ -166,6 +185,8 @@ Security-only target outside the count: `buildah` (Buildah, Apache-2.0), the roo
 | P2-47 | `typescript` (on Node), `react`.                                                                                                                                                                            |
 | P2-49 | Schedulers and job queues: all five; databases: the six relational and distributed SQL entries. Read "listed databases" as these six; P2-49 may add `amazon-dynamodb` (conditional writes) as an extension. |
 | P2-50 | "Listed databases" read as the six relational and distributed SQL entries, plus the five lab languages. `mongodb` (`Decimal128`) is a candidate extension.                                                  |
+| P2-51 | `swift`, as a mobile client language. Android differences are a line in each cell, against `kotlin`; no second note.                                                                                        |
+| P2-52 | `swift`, for security designs with a client part; a parity table covers Kotlin on Android.                                                                                                                  |
 | P2-15 | The five lab languages and all nine frameworks.                                                                                                                                                             |
 | P2-18 | `kubernetes`, `docker`, `podman`, and the security-only target `buildah`.                                                                                                                                   |
 | P2-40 | None directly: runtime profiles `jvm`, `go`, `rust`, `node` link to the language notes.                                                                                                                     |
@@ -200,6 +221,9 @@ Each line names the reason. "Alias" means the product is named in the kept entry
 | Debezium, Kafka Connect                      | Change data capture | The usual log-tailing outbox relay for D1. A connector, not a store or broker: P2-04 states log-tailing support on each database note. First candidate when relay behaviour needs its own target (P3-05).                                                                |
 | OpenTelemetry, Prometheus                    | Observability       | Not a fit target for R1 designs: they observe a design rather than change its money outcome. Stuck-saga, relay-lag and reconciliation alarms are taught in lessons.                                                                                                      |
 | Security products                            | Security            | Extra to this list; P2-14.                                                                                                                                                                                                                                               |
+| Objective-C                                  | Languages           | Legacy iOS language. New banking app code is written in Swift; Objective-C stays as a line of legacy context in the `swift` note, with no id, cells or labs (ADR-008).                                                                                                   |
+| SwiftUI, UIKit, Jetpack Compose              | Mobile UI           | View layers do not change a money outcome, and they are proprietary or platform-bound SDKs that no lab or CI image may use. SwiftUI is named in the `swift` note as the current iOS view framework; the labs test the view-model logic it binds to (ADR-008).            |
+| Flutter, React Native, Kotlin Multiplatform  | Mobile              | Cross-platform toolkits. React Native is close to `react` for the rated client behaviours; the others would add a language for no new money lesson. Candidates if the audience asks.                                                                                     |
 | C# and .NET, Python                          | Languages           | Out by owner decision 16 until the audience asks.                                                                                                                                                                                                                        |
 
 ## Changing the list

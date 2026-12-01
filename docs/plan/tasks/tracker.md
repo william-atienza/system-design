@@ -1,6 +1,6 @@
 # Task tracker
 
-Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 2,872 agent-hours, about 16 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
+Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 2,919 agent-hours, about 16 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
 
 
 ## Phase 0: foundation
@@ -305,6 +305,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P2-05 | Fit notes: R1 designs against Java and Kotlin and their main frameworks | M4 | Fintech Domain SME and Content Author | Opus 5.5 | high | 8.6 h | 8.0 | Pending |
 | P2-46 | Fit notes: R1 designs against Rust and Go and their main frameworks | M4 | Fintech Domain SME and Content Author | Opus 5.5 | high | 8.6 h | 10.3 | Pending |
 | P2-47 | Fit notes: R1 designs against TypeScript on Node and React | M4 | Fintech Domain SME and Content Author | Opus 5.5 | high | 8.6 h | 10.3 | Pending |
+| P2-51 | Fit notes: client side of R1 designs against Swift on iOS | M4 | Fintech Domain SME and Content Author | Opus 5.5 | high | 8.6 h | 10.7 | Pending |
 | P2-06 | Graphify audit of fit coverage | M4 | Knowledge Curator | Sonnet 5.5 | medium | 3.8 h | 11.6 | Pending |
 | P2-07 | Independent review of every "native" and "avoid" rating | M4 | Solution Architect | Opus 5.5 | high | 8.6 h | 11.9 | Pending |
 | P2-19 | Fit notes: balance-race controls against listed databases | M4 | Fintech Domain SME and Content Author | Opus 5.5 | high | 8.6 h | 10.9 | Pending |
@@ -314,6 +315,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P2-21 | Independent review of P2-19, P2-20, P2-49 and P2-50 ratings | M4 | Solution Architect | Opus 5.5 | high | 8.6 h | 12.0 | Pending |
 | P2-15 | Security fit notes for the five lab languages and their frameworks | M4 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 7.9 | Pending |
 | P2-18 | Security fit notes for Kubernetes and container runtimes | M4 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 10.9 | Pending |
+| P2-52 | Security fit notes for mobile clients: Swift on iOS and Kotlin on Android | M4 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 11.3 | Pending |
 | P2-17 | Independent review of all security fit ratings | M4 | Security and Compliance Reviewer | Opus 5.5 | high | 8.6 h | 12.0 | Pending |
 
 ### Sub-phase 2d "Start from your stack" wizard
@@ -438,9 +440,13 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P4-31 | Expert review of race, transfer, decimal, scheduler, loan and front-end labs | M5 | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 15.6 | Pending |
 | P4-15 | Labs for the remaining R1 designs | After M5 | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | 37.5 h | 15.5 | Pending |
 | P4-16 | Link labs into the knowledge graph | After M5 | Knowledge Curator | Haiku 5.5 | low | 0.9 h | 15.5 | Pending |
+| P4-60 | Swift lab template, toolchain pin and CI cell | After M5 | Platform Engineer | Sonnet 5.5 | high | 7.5 h | 15.9 | Pending |
+| P4-61 | Swift mobile client labs: submit, offline queue, decimal input | After M5 | Lab Engineer (Swift) | Sonnet 5.5 | high | 7.5 h | 16.2 | Pending |
+| P4-63 | Kotlin on Android parity for the mobile client labs | After M5 | Lab Engineer (Kotlin) | Sonnet 5.5 | high | 7.5 h | 16.8 | Pending |
 | P4-18 | Secure-coding labs in Java, Rust, Go and TypeScript | M5 | Lab Engineer (Java, Rust, Go, TypeScript) | Sonnet 5.5 | high | 30 h | 14.6 | Pending |
 | P4-22 | Secure-coding labs in Kotlin | M5 | Lab Engineer (Kotlin) | Sonnet 5.5 | high | 7.5 h | 14.9 | Pending |
 | P4-23 | React front-end security lab | M5 | Lab Engineer (TypeScript) | Sonnet 5.5 | high | 7.5 h | 14.4 | Pending |
+| P4-62 | Mobile client security lab in Swift | After M5 | Lab Engineer (Swift) | Sonnet 5.5 | high | 7.5 h | 16.5 | Pending |
 | P4-24 | Container hardening lab | M5 | Platform Engineer | Sonnet 5.5 | high | 7.5 h | 14.1 | Pending |
 | P4-25 | Kubernetes hardening lab | M5 | Platform Engineer | Sonnet 5.5 | high | 7.5 h | 14.4 | Pending |
 | P4-26 | Expert security review of stack, container and Kubernetes labs | M5 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 15.3 | Pending |

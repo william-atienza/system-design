@@ -1,5 +1,13 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-01: Swift for iOS mobile client labs (owner request)
+
+- Owner decision 16 gains Swift as the mobile client lab language for iOS, with Kotlin parity for Android. Record: ADR-008. "The five lab languages" still means the five service-side languages.
+- New tasks: P2-51 and P2-52 (fit and security fit notes, M4), P4-60 to P4-63 (template and CI cell, client labs, security lab, Android parity; after M5, gating nothing). Six tasks, 47.2 h. Counts are now 321 tasks and 2,919 agent-hours.
+- Plan text: Swift rows in the Phase 4 language table, the toolchain pins, the coding standards and "S6. Security by stack". The labs are Swift packages tested on Linux, with platform services behind protocols; no lab or CI image uses a proprietary SDK.
+- After review: P4-60 also adds a Swift job to the lab security workflow (advisory scan, SBOM, licence policy, secret scan) and a Dependabot entry, and now depends on P4-19. P2-06 depends on P2-51 and P2-17 on P2-52, so the audit and the security review cover the Swift cells; P2-07 and P2-03 name them in scope. No date moves.
+- Also after review: ADR-006 rule 3 gains one sentence pointing to ADR-008 (ADR-006 is still Proposed). The P0-03 spec in `phase-0.md` no longer states an issue count. P4-60 also extends `check-dependency-issue.sh` and CODEOWNERS to lab Swift lockfiles.
+
 ## 2026-11-30: local container install (owner request)
 
 - New section "Running the app locally in Docker or Podman" under the technology stack: multi-stage `Containerfile`, non-root read-only run image, Docker, Podman and Compose commands, a `labs` profile, a signed GHCR image from the first release, air-gapped install, an optional Kubernetes manifest.

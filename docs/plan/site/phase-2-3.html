@@ -241,9 +241,10 @@ notes and lenses read.</li>
 <li><strong>Context:</strong> "Tooling" (Obsidian); "Phase 2 to 4
 impact"; "Components and call graph" items 5 and 8; "Content status";
 "Coding standards per language" (TOML and Markdown row).</li>
-<li><strong>Scope:</strong> In: notes for every P2-02 entry, the five
-languages and their main frameworks; capability properties. Out:
-security products (P2-14), filter properties (P3-03), fit notes.</li>
+<li><strong>Scope:</strong> In: notes for every P2-02 entry, every
+listed language (the five lab languages and <code>swift</code>) and the
+main frameworks; capability properties. Out: security products (P2-14),
+filter properties (P3-03), fit notes.</li>
 <li><strong>Deliverables:</strong>
 <ul>
 <li><code>kb/technologies/&lt;id&gt;.md</code> and
@@ -612,9 +613,10 @@ shipped.</li>
 <li>The author never reviews their own ratings.</li>
 </ul>
 <h3 id="e23-core-fit-data">E2.3 Core fit data</h3>
-<p>Goal: fit edges for the R1 designs against the listed technologies
-and the five lab languages. Accountable: Fintech Domain SME and Content
-Author. Label: <code>epic:E2.3</code>.</p>
+<p>Goal: fit edges for the R1 designs against the listed technologies,
+the five lab languages and Swift as the mobile client language.
+Accountable: Fintech Domain SME and Content Author. Label:
+<code>epic:E2.3</code>.</p>
 <h4
 id="p2-04--fit-notes-r1-designs-against-relational-and-distributed-sql-databases">P2-04
 · Fit notes: R1 designs against relational and distributed SQL
@@ -1035,6 +1037,90 @@ for P2-07.</label></li>
 does not fit a React cell, label <code>needs:lead</code>. A library
 licence is unclear, label <code>needs:security</code>.</li>
 </ul>
+<h4
+id="p2-51--fit-notes-client-side-of-r1-designs-against-swift-on-ios">P2-51
+· Fit notes: client side of R1 designs against Swift on iOS</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M4 · <strong>Owner:</strong> Fintech
+Domain SME and Content Author · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 10.7</li>
+<li><strong>Depends on:</strong> P2-01, P2-03</li>
+<li><strong>Goal:</strong> Every R1 design with a client part has an
+evidenced fit note against Swift on iOS, and every other design has a
+not-applicable record.</li>
+<li><strong>Context:</strong> ADR-008
+(<code>docs/adr/ADR-008-swift-for-ios-client-labs.md</code>); "Phase 4:
+best-practice sample code" (mobile client labs); "Coding standards per
+language" (Swift row); "S6. Security by stack" (Swift row); MF-01,
+MF-02, MF-30, MF-46, MF-55; <code>docs/fit-rubric.md</code>.</li>
+<li><strong>Scope:</strong> In: ten designs against <code>swift</code>
+as a mobile client language. Out: security fit (P2-52), SwiftUI and
+other view-layer advice, service-side Swift, labs.</li>
+<li><strong>Deliverables:</strong>
+<code>kb/fits/&lt;design&gt;--swift.md</code> for every cell.</li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Swift is a client here, as React is in P2-47. Rate only designs with
+a client part, for example B1 key creation and A2 retry behaviour.</li>
+<li>B1: the key is minted when the screen opens and is stored before the
+first send, so a retry after the app is killed reuses it.</li>
+<li>A2: retries carry the same key, back off with jitter and stop at a
+deadline. An unknown outcome is shown as pending, never as failed.</li>
+<li>Offline queue: queued payments keep their order and their keys. A
+queued payment expires and asks the customer again; it is never sent
+hours later unseen.</li>
+<li>Offline queue storage: the queue needs a device-only storage class
+that is unreadable while locked and never enters a backup. Queued payees
+and amounts are personal data at rest.</li>
+<li>Locked device: state that replay waits for unlock and re-checks
+expiry, and name the platform rule that forces it.</li>
+<li>Money caveat: amounts are <code>Decimal</code> parsed from a string
+with a fixed locale, or integer minor units. <code>Double</code> never
+holds money (MF-46).</li>
+<li>Parsing caveat: <code>Decimal(string:)</code> accepts a valid prefix
+such as "19.99abc". The note states that input is validated in full
+before it is parsed.</li>
+<li>Concurrency caveat: an actor can interleave at every
+<code>await</code>. Check-then-act across an <code>await</code> is the
+client-side double submit.</li>
+<li>Each cell ends with one "Kotlin on Android" line: same rating, or
+the difference and its source. Do not create second notes for
+Android.</li>
+<li>Objective-C is named once in the language note as legacy context. It
+gets no cells.</li>
+<li>Evidence cites the Swift language and Apple platform documentation
+by version. ADR-006 rule 4 conditions apply to every named Apple
+product.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check</code> and
+<code>cargo run -p sdc -- graph --check</code> pass.</li>
+<li><code>vale . &amp;&amp; lychee --offline .</code> passes.</li>
+<li>Manual: every Swift cell is a note or a not-applicable record; each
+note has its "Kotlin on Android" line.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />All cells merged with reason, caveat
+and evidence.</label></li>
+<li><label><input type="checkbox" />Peer review approved by a different
+bot account.</label></li>
+<li><label><input type="checkbox" />SME gate passed;
+<code>reviewed_by</code> set.</label></li>
+<li><label><input type="checkbox" />"Native" and "avoid" ratings listed
+for P2-07; the cells are in the P2-06 audit.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> The rubric's not-applicable record
+does not fit a mobile cell, label <code>needs:lead</code>. A behaviour
+differs between iOS versions and no versioned source settles it, label
+<code>needs:sme</code>.</li>
+<li><strong>Open questions:</strong> The plan does not say whether
+Android needs its own fit target. Default: no; <code>kotlin</code> stays
+one id, and the Android difference is a line in each Swift cell.</li>
+</ul>
 <h4 id="p2-06--graphify-audit-of-fit-coverage">P2-06 · Graphify audit of
 fit coverage</h4>
 <ul>
@@ -1043,7 +1129,7 @@ fit coverage</h4>
 Curator · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
 same); planned finish day 11.6</li>
-<li><strong>Depends on:</strong> P2-04, P2-05, P2-43 to P2-47,
+<li><strong>Depends on:</strong> P2-04, P2-05, P2-43 to P2-47, P2-51,
 P0-38</li>
 <li><strong>Goal:</strong> An audit lists missing cells, contradictions
 and unsupported claims in the fit data, and every finding is
@@ -1116,8 +1202,8 @@ changed by a reviewer who did not author it.</li>
 item 2); <code>docs/fit-rubric.md</code>; "Task status workflow" (review
 tasks); "Milestones" (M4 exit).</li>
 <li><strong>Scope:</strong> In: all level "native" and "avoid" notes
-from P2-04, P2-05 and P2-43 to P2-47. Out: middle levels, E2.4 notes
-(P2-21), security notes (P2-17).</li>
+from P2-04, P2-05, P2-43 to P2-47 and P2-51. Out: middle levels, E2.4
+notes (P2-21), security notes (P2-17).</li>
 <li><strong>Deliverables:</strong>
 <ul>
 <li>A review record in the issue: one line per note with verdict and
@@ -1618,6 +1704,114 @@ design this task rates, label <code>needs:lead</code>. A benchmark
 version is superseded during authoring, label
 <code>needs:sme</code>.</li>
 </ul>
+<h4
+id="p2-52--security-fit-notes-for-mobile-clients-swift-on-ios-and-kotlin-on-android">P2-52
+· Security fit notes for mobile clients: Swift on iOS and Kotlin on
+Android</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M4 · <strong>Owner:</strong> Application
+Security Engineer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 11.3</li>
+<li><strong>Depends on:</strong> P2-01, P2-14</li>
+<li><strong>Goal:</strong> Security fit notes and one mobile stack note
+exist for Swift on iOS, each with evidence and a Kotlin on Android
+parity line.</li>
+<li><strong>Context:</strong> ADR-008
+(<code>docs/adr/ADR-008-swift-for-ios-client-labs.md</code>); "S6.
+Security by stack" (Swift row); "S3" (Mobile banking app rows); "S1"
+(OWASP MASVS, MASTG, PSD2 RTS on SCA, EMV 3-D Secure); lesson F11;
+<code>docs/fit-rubric.md</code>.</li>
+<li><strong>Scope:</strong> In: security designs and controls against
+<code>swift</code> as a mobile client; the parity table for Android.
+Out: service-side languages (P2-15), the labs (P4-62, P4-63), the
+profile filter (P2-16).</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>kb/fits/&lt;security-design&gt;--swift.md</code> for every
+cell with a client part; a not-applicable record for the rest.</li>
+<li>One mobile stack note for the S6 Swift row, linking each pitfall to
+the lesson that covers it.</li>
+<li>A parity table in the stack note: iOS capability, Android
+capability, and where they differ.</li>
+<li>A "Resilience and its limits" section in the stack note (ADR-008
+rule 5): jailbreak and root detection, obfuscation and app shielding. It
+says what each raises the cost of and what it cannot prove. No lab
+builds them.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Rate against capability properties: hardware-backed key storage,
+device-only secret storage, certificate pinning support, attestation
+service, biometric-gated key use.</li>
+<li>Secure storage: tokens sit in the Keychain with a device-only,
+unlocked-only accessibility class. Android parity: Keystore-wrapped
+storage.</li>
+<li>Hardware keys: a Secure Enclave key signs the step-up challenge and
+never leaves the device. Android parity: Keystore with StrongBox where
+present.</li>
+<li>Pinning: pin the public key, ship a backup pin, and state the
+rotation plan. A pin with no rotation plan is rated "avoid".</li>
+<li>Step-up: the signature covers amount and payee (dynamic linking). A
+push message is a hint to fetch the challenge; it carries no secret and
+proves nothing.</li>
+<li>Attestation: App Attest on iOS, Play Integrity on Android. The
+server issues the nonce and verifies the result; the client never
+decides.</li>
+<li>State what attestation does not prove: it does not authenticate the
+customer and does not replace step-up.</li>
+<li>Biometric pitfall: a biometric result that only returns "true" can
+be bypassed. Rate the key whose use the platform gates on biometry.</li>
+<li>Enrolment change: the key is invalidated when biometric enrolment
+changes, and the customer re-registers through step-up. State the
+platform setting on each side.</li>
+<li>The stack note also covers, each with its lesson link: no token,
+account number or personal data in logs; deep links treated as untrusted
+input that never approves a payment; the app-switcher snapshot masked on
+money screens; platform transport rules (App Transport Security, Android
+Network Security Configuration) left at their strict defaults.</li>
+<li>Say plainly what the labs cannot show: P4-62 and P4-63 use software
+keys behind an interface and check pin sets without a TLS
+handshake.</li>
+<li>ADR-006 rule 4 conditions apply to every named Apple and Google
+product: version stated, vendor documentation cited, plain text names,
+no benchmarks.</li>
+<li>Write "commonly mapped to", never "compliant". Never copy paid
+standard text. Notes contain no bypass technique, no exploit code and no
+secrets.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check</code> and
+<code>cargo run -p sdc -- graph --check</code> pass.</li>
+<li><code>vale . &amp;&amp; lychee --offline .</code> passes.</li>
+<li>Manual: no empty security cell for <code>swift</code>; every row of
+the parity table cites both platforms' documentation; the resilience
+section names no bypass technique.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />All cells merged with reason, caveat
+and evidence.</label></li>
+<li><label><input type="checkbox" />Peer review approved by a different
+bot account.</label></li>
+<li><label><input type="checkbox" />Handed to P2-17 for the independent
+security review.</label></li>
+<li><label><input type="checkbox" />Security Red-Team Reviewer co-signed
+the attestation and step-up cells.</label></li>
+<li><label><input type="checkbox" />SME gate requested; badge state
+recorded.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> A regulatory reading of SCA or dynamic
+linking is uncertain, label <code>needs:sme</code> and omit the claim. A
+platform capability differs by OS version with no versioned source,
+label <code>needs:sme</code>.</li>
+<li><strong>Open questions:</strong> Platform security services have no
+id in the technology list. Default: they are cited capabilities inside
+the fit notes and the stack note, not new list entries (ADR-008 rule
+4).</li>
+</ul>
 <h4 id="p2-17--independent-review-of-all-security-fit-ratings">P2-17 ·
 Independent review of all security fit ratings</h4>
 <ul>
@@ -1626,16 +1820,16 @@ Independent review of all security fit ratings</h4>
 and Compliance Reviewer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
 agent-hours (elapsed about the same); planned finish day 12.0</li>
-<li><strong>Depends on:</strong> P2-15, P2-18</li>
+<li><strong>Depends on:</strong> P2-15, P2-18, P2-52</li>
 <li><strong>Goal:</strong> Every security fit rating is confirmed or
 returned by the content security gate holder, with no unsupported
 regulatory claim left.</li>
 <li><strong>Context:</strong> "Operating model" (security and compliance
 content gate); "S5. Security in Phases 2, 3 and 4"; "S6. Security by
 stack"; "S12. Risks"; <code>docs/fit-rubric.md</code>.</li>
-<li><strong>Scope:</strong> In: every note and stack note from P2-15 and
-P2-18, and the security capability values from P2-14. Out: re-rating,
-product security checks.</li>
+<li><strong>Scope:</strong> In: every note and stack note from P2-15,
+P2-18 and P2-52, and the security capability values from P2-14. Out:
+re-rating, product security checks.</li>
 <li><strong>Deliverables:</strong>
 <ul>
 <li>A review record in the issue, one line per note.</li>

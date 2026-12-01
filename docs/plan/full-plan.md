@@ -33,34 +33,34 @@ What the plan adds to that core:
 | Design Lab challenges | 6 (DL1 to DL6) |
 | Phases | 6 (Phase 0 to Phase 5) |
 | Milestones | 7 (M0 to M6); M3 ships in three parts, M3a, M3b and M3c |
-| Tasks | 315 |
+| Tasks | 321 |
 | Owner decisions | 17, of which 6 are decided |
-| Estimated effort | 2,872 agent-hours, including 25% contingency |
+| Estimated effort | 2,919 agent-hours, including 25% contingency |
 | Estimated time to complete | About 16 days with 8 agents in parallel around the clock; about 6 to 7 weeks if agents run 8 hours a day |
 
 | Phase | Tasks |
 |---|---|
 | Phase 0: foundation | 73 |
 | Phase 1: general system design | 133 |
-| Phase 2: design to technology fit | 32 |
+| Phase 2: design to technology fit | 34 |
 | Phase 3: technology to design fit | 18 |
-| Phase 4: best-practice sample code | 42 |
+| Phase 4: best-practice sample code | 46 |
 | Phase 5: Design Lab | 17 |
-| **Total** | **315** |
+| **Total** | **321** |
 
-Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (2,872.1 hours), so rows may not add exactly.
+Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (2,919.3 hours), so rows may not add exactly.
 
 | Phase | Estimated agent-hours |
 |---|---|
 | Phase 0: foundation | 521 |
 | Phase 1: general system design | 1,411 |
-| Phase 2: design to technology fit | 247 |
+| Phase 2: design to technology fit | 264 |
 | Phase 3: technology to design fit | 136 |
-| Phase 4: best-practice sample code | 382 |
+| Phase 4: best-practice sample code | 412 |
 | Phase 5: Design Lab | 175 |
-| **Total** | **2,872** |
+| **Total** | **2,919** |
 
-Effort split: 3 max, 36 xhigh, 179 high, 91 medium, 6 low. Every task starts in status Pending.
+Effort split: 3 max, 36 xhigh, 185 high, 91 medium, 6 low. Every task starts in status Pending.
 
 ### Identifier scheme
 
@@ -108,7 +108,7 @@ This is the only owner-decision table in the plan. Other sections cite it by num
 | 13 | Catalogue in Release 1 | Yes. Ship all entries at M2, with a clear "lesson planned" status where the fix lesson is not yet built. | M2 | Adopted default 2026-12-01 (delegated) |
 | 14 | Payments-operations review | No human reviewer. A Payments Operations Reviewer agent (Opus 5.5) co-signs module I, module N and the rail-specific rules. | Decided | Decided |
 | 15 | Merge authority | No human maintainer. The Maintainer agent and the Application Security Engineer give two-key approval on sensitive paths. The Opus lead queues all other work. The Program Supervisor is the last escalation step. | Decided | Decided |
-| 16 | Lab languages | Java, Kotlin, Rust, Go and TypeScript, in that order. Front-end labs use TypeScript with React. C# and Python are out; add them only if the audience asks. | Decided | Decided |
+| 16 | Lab languages | Java, Kotlin, Rust, Go and TypeScript, in that order. Front-end labs use TypeScript with React. Mobile client labs use Swift for iOS, with Kotlin parity for Android (owner request of 2026-12-01; ADR-008). C# and Python are out; add them only if the audience asks. | Decided | Decided; Swift added 2026-12-01 |
 | 17 | Extensions in scope | All five stay: Design Lab, decision toolkit, napkin math, domain-driven design, modernisation. | Decided | Decided |
 
 **Decision 3, adopted 2026-12-01.** The recommended default is adopted: open-source and cloud products are named, and core-banking vendors appear only as "core banking system".
@@ -356,8 +356,11 @@ Lab languages follow owner decision 16.
 | 3 | Rust | Service-side labs; also built as WASM for the in-browser runner. |
 | 4 | Go | Service-side labs. |
 | 5 | TypeScript | Service-side labs on Node; front-end labs with React. |
+| 6 | Swift | Mobile client labs for iOS only. Not a service-side language. |
 
 Front-end labs use TypeScript with React wherever a design has a client side. The first set is: idempotent submit button, optimistic UI versus server truth, back-end-for-front-end token handling, and decimal input and display. C# and Python are not in scope. They may be added later if the audience asks; that needs a new owner decision. Mainframe systems appear as integration context, not as lab languages.
+
+Mobile client labs use Swift for iOS, added at the owner's request on 2026-12-01 (ADR-008). "The five lab languages" still means the five service-side languages above; Swift joins only the client labs. The first set is: idempotent submit that survives an app restart, an offline queue that defers to server truth, and decimal input and display. A security lab covers secure storage, certificate pinning with rotation, step-up signing with dynamic linking, app attestation and push as a hint. Kotlin, already a lab language, gives Android parity from the same test vectors. The labs are Swift packages tested on Linux: platform services such as the keychain and attestation sit behind protocols with fakes, and no lab or CI image uses a proprietary SDK. Objective-C is legacy context in the Swift note, not a lab language.
 
 ### Phase 5: Design Lab
 
@@ -1002,6 +1005,7 @@ P0-01 creates the pins and a dev container. Agents and CI use the dev container,
 | Java | JDK 25 LTS | Lab build files and toolchain block |
 | Kotlin | 2.x, exact version, on the same JDK | Lab build files |
 | Go | One exact stable version | `go.mod` toolchain line |
+| Swift (mobile client labs only) | One exact stable version, 6.2 or later, of the open-source toolchain, on Linux | `.swift-version` and the lab CI image digest |
 | TypeScript | Exact version, `strict` on | `pnpm-lock.yaml` |
 | React (front-end labs only) | Exact version | Lab lockfile |
 | PostgreSQL and a Kafka-compatible broker | Image digests, not tags | Lab compose files |
@@ -1026,6 +1030,7 @@ Rules:
 | Java (labs) | Spotless with Google Java Format; Error Prone; SpotBugs with FindSecBugs | `BigDecimal` from strings only, or `long` minor units. Compare with `compareTo`. Explicit transaction boundaries. No field injection. |
 | Kotlin (labs) | ktlint; detekt | Same money rules as Java. No `!!`. Coroutines never hold a database lock across a suspension point. |
 | Go (labs) | `gofmt`; `go vet`; `staticcheck`; `gosec` | Every error handled. `context` with a deadline on every call. Integer minor units. Tests run with `-race`. |
+| Swift (mobile client labs) | `swift format`, strict; Swift 6 language mode, warnings as errors in lab targets | `Decimal` from fully validated strings only, or integer minor units; never `Double` for money. No postfix `!`, `try!` or `as!`. Actor state is re-checked after every `await`. Secrets only through the secure-store protocol. No Apple-only framework in lab code. |
 | TypeScript and React (labs) | Prettier; ESLint with React and security rules | Tokens never in web storage. No `dangerouslySetInnerHTML`. Server state is the truth; optimistic state is marked. Amounts formatted at the edge only. |
 | TOML and Markdown (lessons, notes) | `sdc check`; Vale | Sentences under 25 words. Money as a minor-unit string plus currency code. No raw HTML. "Commonly mapped to", never "compliant". |
 | Workflows and shell | `actionlint`; `shellcheck` | Actions pinned by SHA. Read-only default token. No `pull_request_target` on untrusted code. |
@@ -1178,11 +1183,11 @@ How to read the tables:
 |---|---|---|---|
 | Phase 0: foundation | 6 | 9 | 73 |
 | Phase 1: general system design | 6 | 13 | 133 |
-| Phase 2: design to technology fit | 6 | 8 | 32 |
+| Phase 2: design to technology fit | 6 | 8 | 34 |
 | Phase 3: technology to design fit | 5 | 5 | 18 |
-| Phase 4: best-practice sample code | 4 | 7 | 42 |
+| Phase 4: best-practice sample code | 4 | 7 | 46 |
 | Phase 5: Design Lab | 4 | 4 | 17 |
-| **Total** | **31** | **46** | **315** |
+| **Total** | **31** | **46** | **321** |
 
 | Milestone | Tasks |
 |---|---|
@@ -1192,14 +1197,14 @@ How to read the tables:
 | M3a | 30 |
 | M3b | 31 |
 | M3c | 36 |
-| M4 | 46 |
+| M4 | 48 |
 | M5 | 40 |
-| After M5 | 2 |
+| After M5 | 6 |
 | M6 | 15 |
 | M1 to M6 | 1 |
-| **Total** | **315** |
+| **Total** | **321** |
 
-Effort: 3 max, 36 xhigh, 179 high, 91 medium, 6 low. Models: 60 Fable 5.2, 87 Opus 5.5, 162 Sonnet 5.5, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
+Effort: 3 max, 36 xhigh, 185 high, 91 medium, 6 low. Models: 60 Fable 5.2, 89 Opus 5.5, 166 Sonnet 5.5, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
 
 ### Phase 0: foundation
 
@@ -1580,7 +1585,8 @@ Effort: 3 max, 36 xhigh, 179 high, 91 medium, 6 low. Models: 60 Fable 5.2, 87 Op
 | P2-05 | Author fit notes for R1 designs against Java and Kotlin and their main frameworks. | Fintech Domain SME and Content Author | Opus 5.5 | high | P2-01, P2-03 | M4 | 8.6 h | Pending |
 | P2-46 | Author fit notes for R1 designs against Rust and Go and their main frameworks. | Fintech Domain SME and Content Author | Opus 5.5 | high | P2-01, P2-03 | M4 | 8.6 h | Pending |
 | P2-47 | Author fit notes for R1 designs against TypeScript on Node and React. | Fintech Domain SME and Content Author | Opus 5.5 | high | P2-01, P2-03 | M4 | 8.6 h | Pending |
-| P2-06 | Graphify audit of fit coverage: missing cells, contradictions, unsupported claims; triage findings. | Knowledge Curator | Sonnet 5.5 | medium | P2-04, P2-05, P2-43 to P2-47, P0-38 | M4 | 3.8 h | Pending |
+| P2-51 | Author fit notes for the client side of R1 designs against Swift on iOS, with the Kotlin on Android difference stated per cell. | Fintech Domain SME and Content Author | Opus 5.5 | high | P2-01, P2-03 | M4 | 8.6 h | Pending |
+| P2-06 | Graphify audit of fit coverage: missing cells, contradictions, unsupported claims; triage findings. | Knowledge Curator | Sonnet 5.5 | medium | P2-04, P2-05, P2-43 to P2-47, P2-51, P0-38 | M4 | 3.8 h | Pending |
 | P2-07 | Independent review of every "native" and "avoid" rating. | Solution Architect | Opus 5.5 | high | P2-06 | M4 | 8.6 h | Pending |
 
 **E2.4 Concurrency, broker and product fit data.** Accountable: Fintech Domain SME and Content Author. Label: `epic:E2.4`.
@@ -1599,7 +1605,8 @@ Effort: 3 max, 36 xhigh, 179 high, 91 medium, 6 low. Models: 60 Fable 5.2, 87 Op
 |---|---|---|---|---|---|---|---|---|
 | P2-15 | Author security fit notes and edges for Java, Kotlin, Rust, Go and TypeScript with React, and their main frameworks, with evidence. | Application Security Engineer | Opus 5.5 | high | P2-01, P2-14 | M4 | 8.6 h | Pending |
 | P2-18 | Author security fit notes and edges for Kubernetes and container runtimes (Docker, Podman, Buildah) against R1 and module F designs. | Application Security Engineer | Opus 5.5 | high | P2-01, P2-14, P1-37, P1-52 | M4 | 8.6 h | Pending |
-| P2-17 | Independent review of all security fit ratings. | Security and Compliance Reviewer | Opus 5.5 | high | P2-15, P2-18 | M4 | 8.6 h | Pending |
+| P2-52 | Author security fit notes and a mobile stack note for Swift on iOS, with Kotlin on Android parity: secure storage, pinning, step-up signing and app attestation. | Application Security Engineer | Opus 5.5 | high | P2-01, P2-14 | M4 | 8.6 h | Pending |
+| P2-17 | Independent review of all security fit ratings. | Security and Compliance Reviewer | Opus 5.5 | high | P2-15, P2-18, P2-52 | M4 | 8.6 h | Pending |
 
 #### Sub-phase 2d "Start from your stack" wizard
 
@@ -1750,6 +1757,9 @@ Effort: 3 max, 36 xhigh, 179 high, 91 medium, 6 low. Models: 60 Fable 5.2, 87 Op
 | P4-31 | Expert review of race, transfer, decimal, scheduler, loan and front-end labs for correctness under concurrency. | Principal Software Engineer | Opus 5.5 | xhigh | P4-28 to P4-30, P4-32, P4-56 to P4-59 | M5 | 17.2 h | Pending |
 | P4-15 | Labs for the remaining R1 designs in the five lab languages, one sub-issue per language. | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | P4-08 | After M5 | 37.5 h | Pending |
 | P4-16 | Link labs into the knowledge graph as evidence for fit notes; re-run the Graphify audit. | Knowledge Curator | Haiku 5.5 | low | P4-15, P0-38 | After M5 | 0.9 h | Pending |
+| P4-60 | Swift lab template, toolchain pin, a Linux CI cell and a security scan job with SBOM for the mobile client labs; platform services behind protocols. | Platform Engineer | Sonnet 5.5 | high | P4-02, P4-03, P4-19 | After M5 | 7.5 h | Pending |
+| P4-61 | Swift mobile client labs: idempotent submit that survives an app restart (MF-01, MF-02), offline queue with server truth (MF-30), decimal input and display (MF-46, MF-55). | Lab Engineer (Swift) | Sonnet 5.5 | high | P4-60, P4-56 | After M5 | 7.5 h | Pending |
+| P4-63 | Kotlin on Android parity for the mobile client labs: the same shared vectors and security vectors as the Swift labs, with platform services behind interfaces. | Lab Engineer (Kotlin) | Sonnet 5.5 | high | P4-14, P4-61, P4-62 | After M5 | 7.5 h | Pending |
 
 **E4.6 Secure-coding and infrastructure labs.** Accountable: Application Security Engineer. Label: `epic:E4.6`.
 
@@ -1758,6 +1768,7 @@ Effort: 3 max, 36 xhigh, 179 high, 91 medium, 6 low. Models: 60 Fable 5.2, 87 Op
 | P4-18 | Secure-coding labs in Java, Rust, Go and TypeScript (service side): the seven patterns in S5, one sub-issue per language. | Lab Engineer (Java, Rust, Go, TypeScript) | Sonnet 5.5 | high | P4-17, P4-05 to P4-07, P4-55 | M5 | 30 h | Pending |
 | P4-22 | Secure-coding labs in Kotlin: the same seven patterns. | Lab Engineer (Kotlin) | Sonnet 5.5 | high | P4-18, P4-14 | M5 | 7.5 h | Pending |
 | P4-23 | React front-end security lab: back end for front end, token storage, CSP and Trusted Types, safe rendering. | Lab Engineer (TypeScript) | Sonnet 5.5 | high | P4-17, P4-07 | M5 | 7.5 h | Pending |
+| P4-62 | Mobile client security lab in Swift: secure storage, certificate pinning with rotation, step-up signing with dynamic linking, app attestation, push as a hint. | Lab Engineer (Swift) | Sonnet 5.5 | high | P4-17, P4-61 | After M5 | 7.5 h | Pending |
 | P4-24 | Container hardening lab: Containerfiles for Docker and Podman, scan, SBOM and signature checks as CI policy tests. | Platform Engineer | Sonnet 5.5 | high | P4-19 | M5 | 7.5 h | Pending |
 | P4-25 | Kubernetes hardening lab: manifests with Pod Security, NetworkPolicy, RBAC and admission policy tests in CI. | Platform Engineer | Sonnet 5.5 | high | P4-24 | M5 | 7.5 h | Pending |
 | P4-26 | Expert security review of the stack, container and Kubernetes labs. | Application Security Engineer | Opus 5.5 | high | P4-18, P4-22, P4-23, P4-25 | M5 | 8.6 h | Pending |
@@ -2023,7 +2034,7 @@ Starting positions per stack are in S6. All are subject to the fit review.
 
 ### S6. Security by stack
 
-One block per stack the owner's teams use. The language rows match owner decision 16. Each becomes a stack note, a set of fit edges and at least one lab.
+One block per stack the owner's teams use. The language rows match owner decision 16, including the Swift row for mobile clients. Each becomes a stack note, a set of fit edges and at least one lab.
 
 | Stack | Frameworks and benchmarks | Methodologies | Libraries and tools | Common fintech pitfalls | Covered by |
 |---|---|---|---|---|---|
@@ -2032,6 +2043,7 @@ One block per stack the owner's teams use. The language rows match owner decisio
 | Rust (axum, actix) | ASVS, SSDF, SLSA | Threat model the `unsafe` and FFI boundary; fuzzing; SCA | rustls, RustCrypto, ring or aws-lc-rs, `cargo-audit`, `cargo-deny`, `cargo-vet`, `cargo-fuzz`; `unsafe` forbidden by default | Panics as denial of service, unchecked arithmetic on amounts, unreviewed crates, home-made crypto composition | B2, F9; Rust secure-coding lab; this repo's engine |
 | Go | ASVS, SSDF, OWASP API Top 10 | STRIDE per service, shift-left, WSTG API tests | Standard `crypto` and `crypto/tls`, `govulncheck`, `gosec`, `staticcheck`, the race detector | Ignored errors on money paths, missing context deadlines, data races on balances, `math/rand` used for secrets | F8, F12; Go secure-coding lab |
 | TypeScript, Node and React (Next.js, Vite) | ASVS web front-end chapter, OWASP Top 10, PCI DSS 6.4.3 and 11.6.1, FAPI 2.0 for clients | STRIDE on the browser boundary, WSTG client tests, dependency governance | Back end for front end with HTTP-only same-site cookies, strict CSP with Trusted Types, `jose`, schema validation, lockfile checks, ESLint security rules | Tokens in local storage, `dangerouslySetInnerHTML`, secrets in client bundles, install scripts, server-side request forgery in server routes | F11, F12; TypeScript API lab; React front-end lab |
+| Swift (iOS mobile client; Kotlin on Android for parity) | OWASP MASVS and MASTG, ASVS for the back end, PSD2 RTS on SCA, EMV 3DS for card flows | STRIDE on the device boundary, attack trees on account takeover, MASTG tests before each store release | Keychain with device-only items, Secure Enclave keys, App Attest, public-key pinning with a backup pin, passkeys; on Android: Keystore, StrongBox, Play Integrity; OSV-Scanner on `Package.resolved` for dependency scanning, with a CycloneDX SBOM | Tokens in a preferences store, a single pinned leaf certificate with no rotation plan, a retry that mints a new idempotency key, approval taken from a push payload, attestation judged on the device, `Double` amounts | F11; Swift mobile client and mobile security labs |
 | Kubernetes | CIS Kubernetes Benchmark, NSA and CISA hardening guide, Pod Security Standards, NIST SP 800-190, CSA CCM | Zero trust, STRIDE per namespace, policy as code, purple teaming | NetworkPolicy default deny, RBAC least privilege, Kyverno or OPA Gatekeeper, External Secrets or Secrets Store CSI with Vault or KMS, service mesh mTLS, Falco, kube-bench | Secrets only base64-encoded, cluster-admin for pipelines, flat networks across PCI scope, mutable image tags, shared clusters without tenancy rules | F8, F9; Kubernetes hardening lab |
 | Containers (Docker, Podman rootless, Buildah) | CIS Docker Benchmark, NIST SP 800-190, SLSA | Shift-left image scanning, provenance verification at admission | Minimal or distroless base images, non-root user, read-only root filesystem, dropped capabilities, Trivy or Grype, cosign, Syft SBOM | Running as root, secrets baked into layers, unpinned base images, mounted container socket, stale images in production | F9; container hardening lab |
 
@@ -2884,7 +2896,7 @@ Principles:
 | Accessibility treated as late polish | Expensive rework | Accessibility layer is in Phase 0; gate applies from the first lesson |
 | Translations break layouts | Clipped labels and cards | Text limits in the compiler, 30% expansion test with pseudo-localisation (P0-80) |
 | Agent reviewers agree on a wrong claim | Author, reviewer and verifier share blind spots; errors ship as "verified" | Cross-model verification, primary sources required, "AI-verified, not professional advice" note on every page, and a public "report an error" link that opens an issue |
-| The plan is large: 315 tasks and 78 lessons | Later milestones slip or thin out | M3 split into three gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
+| The plan is large: 321 tasks and 78 lessons | Later milestones slip or thin out | M3 split into three gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
 | A bad deploy or service-worker release reaches users | Broken or stale site for offline users | Rollback runbook and kill switch (P0-78), rehearsed before M2 |
 | Agents merge weak work by reviewing each other | Quality drifts unseen | Separate bot accounts, gate holders that never author, two-key approval on sensitive paths, merge queue |
 | Core banking product details differ by bank and country | Module N reads as wrong to some teams | Generic postings against a published chart of accounts; local rules flagged "(verify with SME)"; SME Verifier gate (P1-137) |
@@ -2909,7 +2921,7 @@ Tasks split into sub-issues multiply by the number of sub-issues (for example P1
 
 | Measure | Estimate |
 |---|---|
-| Total effort | 2,872 agent-hours |
+| Total effort | 2,919 agent-hours |
 | Critical path (unlimited agents) | About 12 days: P0-04, the core engine chain (P0-10 to P0-22), the R1 lesson template and wiring (P1-11 to P1-35), then the Design Lab chain (P5-01 to P5-17) |
 | 4 agents in parallel, around the clock | About 29 days |
 | **8 agents in parallel, around the clock (plan baseline)** | **About 16 days** |
@@ -2933,11 +2945,11 @@ Days are elapsed time from the start of M0 on the plan baseline (8 agents in par
 | M3a Core curriculum | 30 | The rest of modules A to G: 29 lessons in four batches, starting with B7. Shared foundation for guides. Policy extraction (P5-01, P5-02). | Each batch passes the same gates as R1. Golden traces unchanged by the extraction. Decisions 7, 9 and 12 closed or defaulted at entry. | 389 h; days 2.1 to 11.7 |
 | M3b Security, flows and systems | 31 | F7 to F13 and the Security playbook. Module I, B4 and the race explorer. H1 to H6. Fit rubric and "Explore the map". | Each batch passes the same gates as R1. Every "(verify with SME)" tag in shipped content is cleared or badged. Graph has no broken links or orphans. Graphify audit triaged; advisory only. | 367 h; days 2.1 to 12.2 |
 | M3c Extension modules | 36 | Napkin math with the calculator. Modules J, K and N. Cheat sheets. One additional language if chosen. | Each batch passes the same gates as R1. All 78 lessons and 70 catalogue entries live. Worked examples recomputed by `napkin`. | 346 h; days 1.6 to 12.1 |
-| M4 Fit lenses | 46 | Phase 2 and 3: fit matrices, stack wizard, route pages, shortlists, comparator, decision record export, decision toolkit, cited runtime profiles. | Every shipped fit edge has evidence and a reviewer. All "native" and "avoid" ratings independently reviewed. Wizard and toolkit pass the accessibility gate. Scorecard target of 8 met. | 340 h; days 0 to 12.3 |
+| M4 Fit lenses | 48 | Phase 2 and 3: fit matrices, stack wizard, route pages, shortlists, comparator, decision record export, decision toolkit, cited runtime profiles. | Every shipped fit edge has evidence and a reviewer. All "native" and "avoid" ratings independently reviewed. Wizard and toolkit pass the accessibility gate. Scorecard target of 8 met. | 357 h; days 0 to 12.3 |
 | M5 Code labs | 40 | Phase 4: four designs in Java, Kotlin, Rust, Go and TypeScript; race, transfer, decimal, scheduler, loan, front-end, secure-coding, infrastructure, fitness and modernisation labs; code viewer with step linking; in-browser runner; benchmark. | All labs green in CI. Bug tests fail without the fix. Parity checks pass. Expert and security reviews signed. Runner sandbox tests pass. | 344 h; days 2.4 to 15.6 |
 | M6 Design Lab | 15 | Phase 5: sandbox, six challenges, sharing and export. | All lab budgets pass in CI. Every reference solution passes and every naive design fails. Existing golden traces are unchanged. Accessibility, security and SME gates are signed. | 140 h; days 12.1 to 15.3 |
 
-Three tasks sit outside that table. P4-15 and P4-16 continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). P4-15 and P4-16 add 38 h. That makes 315 tasks and 2,872 agent-hours. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
+Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 321 tasks and 2,919 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; the 16-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
 
 Sequencing notes:
 
