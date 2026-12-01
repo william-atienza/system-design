@@ -68,7 +68,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-30 | Astro site shell | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 1.9 | Under testing |
 | P0-31 | Local progress with file export and validated import | M0 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 2.1 | Pending |
 | P0-32 | Pagefind search and command palette | M0 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 4.2 | Pending |
-| P0-33 | Service worker: precache, offline indicator, update flow | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 2.1 | Pending |
+| P0-33 | Service worker: precache, offline indicator, update flow | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 2.1 | Under testing |
 | P0-72 | Browser Markdown export library | M3a | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 2.3 | Pending |
 | P0-77 | Guide route and page template | M3a | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 3.1 | Pending |
 

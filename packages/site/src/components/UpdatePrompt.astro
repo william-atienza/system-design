@@ -1,0 +1,32 @@
+---
+// Update prompt (P0-33): shown when a new version of the site waits. The learner confirms, then the
+// page reloads on the new version. It also registers the service worker, because the prompt is
+// the one control that depends on registration. Hidden until script runs.
+import { strings, type Locale } from '../i18n/index.ts';
+import { withBase } from '../lib/paths.ts';
+interface Props {
+  lang: Locale;
+}
+const s = strings(Astro.props.lang);
+const base = import.meta.env.BASE_URL;
+const scope = withBase(base, '');
+---
+
+<div
+  class="update-prompt"
+  role="status"
+  data-update-prompt
+  data-sw-url={withBase(base, 'sw.js')}
+  data-sw-scope={scope}
+  hidden
+>
+  <p>{s('update.text')}</p>
+  <button type="button" data-update-confirm>{s('update.button')}</button>
+</div>
+
+<script>
+  import { startServiceWorker } from '../sw/ui.ts';
+  for (const el of document.querySelectorAll<HTMLElement>('[data-update-prompt]')) {
+    startServiceWorker(window, el);
+  }
+</script>

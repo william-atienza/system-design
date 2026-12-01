@@ -45,6 +45,10 @@ The browser test `packages/site/e2e/security/csp.spec.ts` fails on any `security
 
 The build writes `dist/_headers` (Netlify and Cloudflare Pages syntax). It repeats the policy per page, adds `frame-ancestors 'none'`, and sets `Referrer-Policy`, `X-Content-Type-Options`, `Cross-Origin-Opener-Policy` and `Permissions-Policy`. It has one block per page and no `/*` rule, because such hosts merge matching blocks and two CSP headers would intersect, which would cancel `'wasm-unsafe-eval'` on lesson pages.
 
+## Service worker
+
+The worker (`dist/sw.js`, P0-33) runs under `script-src 'self'` and uses no `eval`. `version.json` and `sw.js` are in the manifest. A page script that registers the worker may name a variable URL; `csp:check` then requires `sw.js` in the manifest. The worker never caches an opaque or cross-origin response.
+
 ## Known gaps
 
 - `frame-ancestors`, `report-uri`, `report-to` and `sandbox` do not work in a meta tag. GitHub Pages therefore gives no clickjacking protection and no violation reports. The `_headers` file closes this on hosts that read it.

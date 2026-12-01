@@ -65,7 +65,7 @@ for (const svg of svgs) {
 }
 // Every file in dist/ is a kind this script checks, or a script bundle Astro emitted.
 const known =
-  /\.(html|css|svg)$|^_astro\/[\w.-]+\.js$|^\.well-known\/security\.txt$|^_headers$|^csp-manifest\.json$/;
+  /\.(html|css|svg)$|^_astro\/[\w.-]+\.js$|^\.well-known\/security\.txt$|^_headers$|^csp-manifest\.json$|^sw\.js$|^version\.json$/;
 for (const file of files(dist, '')) {
   const path = relative(dist, file).split(sep).join('/');
   if (!known.test(path)) problems.push(`${path}: a file kind check-dist does not check`);
