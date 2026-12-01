@@ -1,16 +1,54 @@
-//! `sim-models`: stub created by P0-01. Real code arrives in later Phase 0 tasks.
+//! `sim-models`: the simulated designs, one module per design, each implementing
+//! [`sim_core::Model`].
+//!
+//! Cargo features group the models by curriculum module, so a lesson's WASM bundle carries
+//! only its own module. [`find`] looks a model up by id among those built in; [`models`]
+//! lists them.
+//!
+//! To add a model, follow the guide in [`sim_core::model`] and copy the toy reference model,
+//! [`toy::request_response`] (feature `toy`). Register it in [`models`] under its module's
+//! feature.
 #![no_std]
 #![forbid(unsafe_code)]
 
 extern crate alloc;
 
-/// Crate name, used by the stub test until real code lands.
-pub const NAME: &str = "sim-models";
+use sim_core::AnyModel;
+
+#[cfg(feature = "toy")]
+pub mod toy;
+
+/// Every model built in with the enabled features, in a fixed order.
+static MODELS: &[&(dyn AnyModel + Sync)] = &[
+    #[cfg(feature = "toy")]
+    &toy::request_response::RequestResponse,
+];
+
+/// Every model built in with the enabled features, in a fixed order.
+pub fn models() -> impl Iterator<Item = &'static (dyn AnyModel + Sync)> {
+    MODELS.iter().copied()
+}
+
+/// The model with id `id`, if it is built in.
+#[must_use]
+pub fn find(id: &str) -> Option<&'static (dyn AnyModel + Sync)> {
+    models().find(|m| m.info().id == id)
+}
+
+#[cfg(test)]
+extern crate std;
 
 #[cfg(test)]
 mod tests {
     #[test]
-    fn stub_compiles() {
-        assert_eq!(super::NAME, "sim-models");
+    fn ids_are_unique() {
+        let all: std::vec::Vec<_> = super::models().collect();
+        for (n, m) in all.iter().enumerate() {
+            assert!(
+                all.iter().skip(n + 1).all(|o| o.info().id != m.info().id),
+                "{} twice",
+                m.info().id
+            );
+        }
     }
 }

@@ -68,6 +68,30 @@ impl<S: ?Sized> Evaluator<S> {
             .map(|(i, o)| (i.id(), o.as_ref()))
     }
 
+    /// Every invariant's outcome on `state`, in declaration order.
+    fn check_all(&self, state: &S) -> Result<Vec<Outcome>, Error> {
+        self.invariants.iter().map(|i| i.check(state)).collect()
+    }
+
+    /// The payloads the trace should show for `outcomes`: each invariant on its first
+    /// evaluation, then whenever its outcome changes. The status is derived from the
+    /// amounts, so comparing outcomes compares all four fields.
+    fn changes(&self, outcomes: &[Outcome]) -> Vec<InvariantPayload> {
+        self.invariants
+            .iter()
+            .zip(&self.last)
+            .zip(outcomes)
+            .filter(|((_, last), now)| last.as_ref() != Some(*now))
+            .map(|((inv, _), now)| now.to_payload(inv.id().clone()))
+            .collect()
+    }
+
+    fn commit(&mut self, outcomes: Vec<Outcome>) {
+        for (last, now) in self.last.iter_mut().zip(outcomes) {
+            *last = Some(now);
+        }
+    }
+
     /// Checks every invariant against `state` and returns the `invariant` payloads the
     /// trace should show now, in declaration order: each invariant on its first evaluation,
     /// then whenever its outcome changes (status, `measured`, `expected` or `discrepancy`).
@@ -77,27 +101,16 @@ impl<S: ?Sized> Evaluator<S> {
     /// The first error a check returns. On error nothing changes: the next evaluation
     /// compares against the same earlier outcomes.
     pub fn evaluate(&mut self, state: &S) -> Result<Vec<InvariantPayload>, Error> {
-        let outcomes = self
-            .invariants
-            .iter()
-            .map(|i| i.check(state))
-            .collect::<Result<Vec<_>, _>>()?;
-        let mut changes = Vec::new();
-        for ((inv, last), now) in self.invariants.iter().zip(&mut self.last).zip(outcomes) {
-            // The status is derived from the amounts, so comparing the outcomes compares all
-            // four fields.
-            let show = last.as_ref() != Some(&now);
-            if show {
-                changes.push(now.to_payload(inv.id().clone()));
-            }
-            *last = Some(now);
-        }
+        let outcomes = self.check_all(state)?;
+        let changes = self.changes(&outcomes);
+        self.commit(outcomes);
         Ok(changes)
     }
 
     /// [`Evaluator::evaluate`], then records each payload in `engine`'s trace at the current
     /// time. Returns how many `invariant` events it recorded. It never draws from the
-    /// engine's generator or moves its clock.
+    /// engine's generator or moves its clock. The new outcomes are kept only once every
+    /// payload is recorded.
     ///
     /// # Errors
     /// A check's error, or a recording error such as [`Error::EventLimit`].
@@ -106,11 +119,13 @@ impl<S: ?Sized> Evaluator<S> {
         state: &S,
         engine: &mut Engine<P>,
     ) -> Result<usize, Error> {
-        let changes = self.evaluate(state)?;
+        let outcomes = self.check_all(state)?;
+        let changes = self.changes(&outcomes);
         let count = changes.len();
         for payload in changes {
             engine.record(None, Annotations::NONE, Payload::Invariant(payload))?;
         }
+        self.commit(outcomes);
         Ok(count)
     }
 }
