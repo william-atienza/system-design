@@ -767,7 +767,7 @@
   "Effort": "medium",
   "Depends on": "P0-06",
   "Milestone": "M0",
-  "Status": "Pending",
+  "Status": "Under testing",
   "phase": "Phase 0: foundation",
   "subphase": "Sub-phase 0d Player and shell",
   "epic": "E0.6 App shell.** Accountable: Senior Front-End Developer. Label: `epic:E0.6`.",

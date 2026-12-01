@@ -1,0 +1,70 @@
+---
+// Renders prose blocks (guide schema, P0-70) as static HTML with zero JavaScript. Never parses
+// Markdown (issue #51); src/lib/lessons.ts has already checked every node and link.
+import type { Block } from '../lib/lessons.ts';
+import InlineNodes from './Inline.astro';
+interface Props {
+  blocks: readonly Block[];
+}
+const { blocks } = Astro.props;
+---
+
+{
+  blocks.map((block) => {
+    switch (block.kind) {
+      case 'paragraph':
+        return (
+          <p>
+            <InlineNodes nodes={block.children} />
+          </p>
+        );
+      case 'heading':
+        return block.level === 3 ? (
+          <h4>
+            <InlineNodes nodes={block.children} />
+          </h4>
+        ) : (
+          <h5>
+            <InlineNodes nodes={block.children} />
+          </h5>
+        );
+      case 'list': {
+        const items = block.items.map((item) => (
+          <li>
+            <Astro.self blocks={item} />
+          </li>
+        ));
+        return block.ordered ? <ol start={block.start}>{items}</ol> : <ul>{items}</ul>;
+      }
+      case 'code-block':
+        return <pre><code>{block.text}</code></pre>;
+      case 'table':
+        return (
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  {block.head.map((cell) => (
+                    <th scope="col">
+                      <InlineNodes nodes={cell} />
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {block.rows.map((row) => (
+                  <tr>
+                    {row.map((cell) => (
+                      <td>
+                        <InlineNodes nodes={cell} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+    }
+  })
+}

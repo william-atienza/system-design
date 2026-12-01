@@ -1,0 +1,4 @@
+Contact: https://github.com/william-atienza/system-design/security/advisories/new
+Expires: 2027-11-30T00:00:00.000Z
+Preferred-Languages: en
+Policy: https://github.com/william-atienza/system-design/blob/main/SECURITY.md

@@ -1,0 +1,74 @@
+---
+// Base layout (P0-30): skip link, header with the theme switch, main landmark, and the footer
+// with the disclaimer, the trademark line (ADR-006 rule 4, issue #62) and the security policy
+// link (P0-47). No inline script or style: the theme-init script is an external hashed file,
+// loaded blocking in <head> so a stored theme applies before first paint.
+import '@sda/tokens/tokens.css';
+import '@sda/tokens/motion.css';
+import '../styles/site.css';
+import themeInit from '../scripts/theme-init.js?url';
+import Disclaimer from '../components/Disclaimer.astro';
+import ThemeSwitch from '../components/ThemeSwitch.astro';
+import { strings, type Locale } from '../i18n/index.ts';
+import { cataloguePath, REPOSITORY_URL, SECURITY_POLICY_URL, withBase } from '../lib/paths.ts';
+interface Props {
+  lang: Locale;
+  title: string;
+  description?: string;
+}
+const { lang, title, description } = Astro.props;
+const s = strings(lang);
+const base = import.meta.env.BASE_URL;
+const pageTitle = title === s('site.name') ? title : `${title} · ${s('site.name')}`;
+---
+
+<!doctype html>
+<html lang={lang} dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description ?? s('site.description')} />
+    <link rel="icon" href={withBase(base, 'favicon.svg')} type="image/svg+xml" />
+    <script is:inline src={themeInit}></script>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{s('skip.content')}</a>
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="brand" href={cataloguePath(base, lang)} aria-label={s('nav.home')}>
+          <svg class="brand-mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
+            <rect class="brand-sheet" x="1" y="1" width="30" height="30" rx="8"></rect>
+            <path class="brand-rule" d="M16 7v18M8 12h16"></path>
+            <path class="brand-dr" d="M8 18h5M8 22h5"></path>
+            <path class="brand-cr" d="M19 18h5M19 22h5"></path>
+          </svg>
+          <span class="brand-name">{s('site.name')}</span>
+        </a>
+        <nav class="site-nav" aria-label={s('nav.label')}>
+          <a href={`${cataloguePath(base, lang)}#lessons`}>{s('nav.lessons')}</a>
+        </nav>
+        <ThemeSwitch lang={lang} />
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="site-footer" aria-label={s('footer.label')}>
+      <div class="shell footer-inner">
+        <Disclaimer lang={lang} />
+        <div class="footer-meta">
+          <p class="trademark" data-trademark>{s('footer.trademark')}</p>
+          <p class="licence">{s('footer.licence')}</p>
+          <ul class="footer-links">
+            <li><a href={SECURITY_POLICY_URL} data-security-link>{s('footer.security')}</a></li>
+            <li><a href={REPOSITORY_URL}>{s('footer.source')}</a></li>
+          </ul>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
