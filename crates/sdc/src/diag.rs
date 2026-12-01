@@ -134,7 +134,7 @@ impl Code {
                 "remove the field or fix its spelling; docs/lesson-format.md lists every field"
             }
             Self::Limit => {
-                "stay within the limit: at most 9 nodes, 12 edges, 4 invariants; see docs/lesson-format.md"
+                "stay within the limit for the field named in the message; docs/lesson-format.md lists every limit"
             }
             Self::Shape => "match the type shown; docs/lesson-format.md has the field reference",
             Self::MissingPart => {
@@ -166,7 +166,9 @@ impl Code {
             Self::RawHtml => {
                 "use Markdown instead of HTML; raw HTML is not allowed (ADR-003 rule 4)"
             }
-            Self::UnsafeLink => "link to an https:// address or a relative path",
+            Self::UnsafeLink => {
+                "link to an https://, http:// or mailto: address, or a relative path"
+            }
             Self::Frontmatter => {
                 "start the note with a --- line, the YAML properties, then a closing --- line"
             }

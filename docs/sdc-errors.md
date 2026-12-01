@@ -5,7 +5,7 @@ Owner: P0-19 (Product Engineer). Source: [`crates/sdc/src/diag.rs`](../crates/sd
 `sdc check` validates every lesson under `lessons/` and every note under `kb/`. Each problem is one diagnostic with a file, a line, a column, a stable code, a message and a one-line fix hint:
 
 ```text
-lessons/b1-idempotency-keys/lesson.toml:72:20: error[SDC011]: invalid type: floating point `120.0`, expected a string of integer minor units, such as minor = "12000" (never a number)
+lessons/b1-idempotency-keys/lesson.toml:72:20: error[SDC011]: parts.stakes.amount.minor: invalid type: floating point `120.0`, expected a string of integer minor units, such as minor = "12000" (never a number)
   hint: write money as { minor = "12000", currency = "EUR" }: minor units in a string
 ```
 
@@ -15,44 +15,44 @@ A code never changes meaning. A retired code is not reused.
 
 ## Files and folders
 
-| Code   | Meaning                                                                                     | Fix                                                              |
-| ------ | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| SDC001 | A file or folder cannot be read, or a file is not UTF-8.                                    | Save the file as UTF-8 text.                                     |
-| SDC002 | A content file is larger than 256 KiB.                                                      | Split the content.                                               |
-| SDC003 | A symbolic link, a folder more than 8 levels under `kb/`, or more than 20,000 entries.      | Use real files inside the repository; keep folders shallow.      |
-| SDC004 | A lesson folder is not `<lesson-id>-<slug>` in lower case, or does not match `lesson.toml`. | Rename the folder to the `id` and `slug` in `lesson.toml`.       |
-| SDC005 | A lesson folder has no `lesson.toml` or no `steps.en.md`.                                   | Add the file.                                                    |
-| SDC006 | Two lesson folders declare the same lesson id.                                              | Give each lesson its own id.                                     |
-| SDC007 | `lesson.toml` and its steps files together exceed 64 KiB.                                   | Shorten the lesson. `sdc build` checks the 20 KB gzipped budget. |
+| Code   | Meaning                                                                                                                                                                          | Fix                                                              |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| SDC001 | A file or folder cannot be read, or a file is not UTF-8.                                                                                                                         | Save the file as UTF-8 text.                                     |
+| SDC002 | A content file is larger than 256 KiB.                                                                                                                                           | Split the content.                                               |
+| SDC003 | A symbolic link (`lessons/` and `kb/` themselves included), a path outside `--root`, a folder more than 8 levels under `kb/`, or more than 20,000 entries (hidden ones counted). | Use real files inside the repository; keep folders shallow.      |
+| SDC004 | A lesson folder is not `<lesson-id>-<slug>` in lower case, or does not match `lesson.toml`.                                                                                      | Rename the folder to the `id` and `slug` in `lesson.toml`.       |
+| SDC005 | A lesson folder has no `lesson.toml` or no `steps.en.md`.                                                                                                                        | Add the file.                                                    |
+| SDC006 | Two lesson folders declare the same lesson id.                                                                                                                                   | Give each lesson its own id.                                     |
+| SDC007 | `lesson.toml` and its steps files together exceed 64 KiB. Reading stops at the cap.                                                                                              | Shorten the lesson. `sdc build` checks the 20 KB gzipped budget. |
 
 ## `lesson.toml` shape
 
-These come from reading the file into the `lesson-schema` types. The message is the reader's, with the offending value's position.
+These come from reading the file into the `lesson-schema` types. The message starts with the path of the offending field, such as `scene.actors`, followed by the reader's message; the position is the offending value's.
 
-| Code   | Meaning                                                                                                       | Fix                                                |
-| ------ | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| SDC010 | The file is not valid TOML.                                                                                   | Fix the syntax at the position shown.              |
-| SDC011 | Money written as a number, or malformed: a float, an integer, a decimal string or an `X` currency.            | Write `{ minor = "12000", currency = "EUR" }`.     |
-| SDC012 | A field the schema does not define.                                                                           | Remove it or fix its spelling.                     |
-| SDC013 | A value or list outside its limit. Examples: over 9 nodes, 12 edges or 4 invariants; a position off the grid. | Stay within the limits in `docs/lesson-format.md`. |
-| SDC014 | Any other shape error: a wrong type, a missing field, an unknown enum value, a bad slug or seed.              | Match the type shown.                              |
+| Code   | Meaning                                                                                                       | Fix                                                                                                  |
+| ------ | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| SDC010 | The file is not valid TOML.                                                                                   | Fix the syntax at the position shown.                                                                |
+| SDC011 | Money written as a number, or malformed: a float, an integer, a decimal string or an `X` currency.            | Write `{ minor = "12000", currency = "EUR" }`.                                                       |
+| SDC012 | A field the schema does not define.                                                                           | Remove it or fix its spelling.                                                                       |
+| SDC013 | A value or list outside its limit. Examples: over 9 nodes, 12 edges or 4 invariants; a position off the grid. | Stay within the limit for the field named in the message; `docs/lesson-format.md` lists every limit. |
+| SDC014 | Any other shape error: a wrong type, a missing field, an unknown enum value, a bad slug or seed.              | Match the type shown.                                                                                |
 
 ## Lesson rules
 
 These come from `Lesson::validate`. The message starts with the rule path, such as `scenarios[1].faults[0].target`, and ends with the rule code from `lesson-schema`. The position is the value at that path. When the value is missing, the position is its nearest parent.
 
-| Code   | Rule                | Meaning                                                                     |
-| ------ | ------------------- | --------------------------------------------------------------------------- |
-| SDC020 | `missing-part`      | The kind requires a part that has no `[parts.<name>]` table.                |
-| SDC021 | `naive-form`        | Part 2 is not a `scenario` (design, concept) or a `link` (application).     |
-| SDC022 | `verified-date`     | `verified_on` is missing for a `verified` lesson, or set for another state. |
-| SDC023 | `duplicate-id`      | Two entries share an id.                                                    |
-| SDC024 | `unknown-reference` | An id names something the lesson does not declare.                          |
-| SDC025 | `self-edge`         | An edge starts and ends at the same actor.                                  |
-| SDC026 | `unsupported-fault` | A scenario uses a fault that `supported_faults` does not list.              |
-| SDC027 | `empty-part`        | A present part has no step.                                                 |
-| SDC028 | `step-order`        | Steps are not in anatomy order.                                             |
-| SDC029 | any other rule      | A rule added to `lesson-schema` after this version of `sdc`.                |
+| Code   | Rule                | Meaning                                                                                                            |
+| ------ | ------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| SDC020 | `missing-part`      | The kind requires a part that has no `[parts.<name>]` table.                                                       |
+| SDC021 | `naive-form`        | Part 2 is not a `scenario` (design, concept) or a `link` (application).                                            |
+| SDC022 | `verified-date`     | `verified_on` is missing for a `verified` lesson, or set for another state.                                        |
+| SDC023 | `duplicate-id`      | Two entries share an id.                                                                                           |
+| SDC024 | `unknown-reference` | An id names something the lesson does not declare.                                                                 |
+| SDC025 | `self-edge`         | An edge starts and ends at the same actor.                                                                         |
+| SDC026 | `unsupported-fault` | A scenario uses a fault that `supported_faults` does not list.                                                     |
+| SDC027 | `empty-part`        | A present part has no step.                                                                                        |
+| SDC028 | `step-order`        | Steps are not in anatomy order.                                                                                    |
+| SDC029 | any other rule      | A rule added to `lesson-schema` after this version of `sdc`. Cannot fire yet: every current rule has its own code. |
 
 ## Lesson prose
 
@@ -67,12 +67,20 @@ These come from `Lesson::validate`. The message starts with the rule path, such 
 
 ## Markdown in lessons and notes
 
-| Code   | Meaning                                                                                                                                  | Fix                                               |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| SDC034 | Raw HTML: a tag, a closing tag or a comment outside code (ADR-003 rule 4).                                                               | Use Markdown.                                     |
-| SDC035 | A link, link definition or autolink with a `javascript:`, `vbscript:` or `data:` scheme, or an autolink that is not `https` or `mailto`. | Link to an `https://` address or a relative path. |
+| Code   | Meaning                                                                                                                                                                                                | Fix                                                                        |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| SDC034 | Raw HTML: any HTML block or inline HTML (a tag, a closing tag, a comment, a declaration) outside code (ADR-003 rule 4).                                                                                | Use Markdown.                                                              |
+| SDC035 | A link, image, link definition (used or not) or autolink whose destination has a scheme other than `https`, `http` or `mailto`, or starts with `//` (protocol-relative). The message names the scheme. | Link to an `https://`, `http://` or `mailto:` address, or a relative path. |
 
-Code spans and fenced code blocks are not checked, so examples of HTML stay possible inside code.
+### Parser
+
+The Markdown checks parse each file with a real CommonMark parser, not a line scanner. The parser is the [`pulldown-cmark`](https://crates.io/crates/pulldown-cmark) crate, version `=0.13.6`, with default features off, and these options: `ENABLE_TABLES` only (CommonMark plus GFM tables; no HTML renderer, footnotes, strikethrough, task lists, math, wikilinks or metadata blocks). The options live in `options()` in [`crates/sdc/src/check/prose.rs`](../crates/sdc/src/check/prose.rs). The player's renderer (P0-24) must use the same crate, version and options (ADR-003 amendment), so that what `sdc check` accepts is exactly what the reader sees: no parser differential.
+
+- Every `Html` and `InlineHtml` event is SDC034. Code spans and code blocks are code by the CommonMark rules (matched backtick runs, fence info strings), so examples of HTML stay possible inside code.
+- Every link, image and autolink destination, and every reference definition, is checked after the parser decodes entities and backslash escapes and joins continuation lines. Definitions inside block quotes and list items count.
+- The scheme is taken the WHATWG way: leading C0 controls and spaces are stripped, tabs and newlines removed, and the scheme lower-cased. Only `https`, `http` and `mailto` are allowed; a destination with no scheme (a relative path or `#fragment`) is allowed. Percent-encoding stays encoded (`javascript%3A` is a relative path to a browser).
+- Email autolinks (`<a@example.org>`) are allowed; the renderer adds `mailto:`.
+- Note frontmatter and `lesson.toml` strings are not Markdown and do not go through these rules. The renderer must show them strictly as text.
 
 ## Notes
 
@@ -84,4 +92,4 @@ Every Markdown file under `kb/`, except `README.md` files and hidden folders suc
 | SDC041 | A money property (`minor`, or a key ending in `amount` or `balance`) is a number.   | Write `{ minor: "12000", currency: "EUR" }`.        |
 | SDC042 | The note's `type` is not a registered note type.                                    | Use a type defined in `lesson-schema` (from P0-34). |
 
-Note types arrive with P0-34. Until then no type is registered, SDC042 cannot fire, and only the checks above apply.
+Note types arrive with P0-34. Until then no type is registered, SDC042 cannot fire, and only the checks above apply. A UTF-8 byte order mark before the frontmatter is ignored.

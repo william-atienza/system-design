@@ -45,7 +45,7 @@ fn registry() -> Vec<Box<dyn NoteType>> {
 
 /// Walks `kb/` and checks every Markdown note except `README.md` files.
 pub(super) fn check_all(root: &Path, budget: &mut usize, out: &mut Vec<Diag>) {
-    if !root.join("kb").is_dir() {
+    if !super::top_dir(root, "kb", out) {
         return;
     }
     let types = registry();
@@ -143,6 +143,8 @@ fn money_numbers(fm: &str, first_line: usize) -> Vec<(usize, usize, String)> {
 }
 
 fn check_note(file: &str, src: &str, types: &[Box<dyn NoteType>], out: &mut Vec<Diag>) {
+    // Some editors save a UTF-8 byte order mark; it is not part of the text.
+    let src = src.strip_prefix('\u{feff}').unwrap_or(src);
     let Some((fm, body, body_line)) = split(src) else {
         out.push(Diag::file(
             file,

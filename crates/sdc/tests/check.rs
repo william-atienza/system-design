@@ -41,10 +41,10 @@ fn line_of(case: &str, file: &str, needle: &str) -> usize {
 
 const LESSON: &str = "lessons/b1-idempotency-keys/lesson.toml";
 const STEPS: &str = "lessons/b1-idempotency-keys/steps.en.md";
+const BYPASS: &str = "kb/patterns/bypass.md";
 
 /// Each case: the fixture and every diagnostic it must produce, as (code, file, needle on the
 /// expected line, or "" for line 1). Nothing else may be reported.
-/// (code, file, needle on the expected line, or "" for line 1).
 type Expected = (&'static str, &'static str, &'static str);
 
 const CASES: &[(&str, &[Expected])] = &[
@@ -85,6 +85,24 @@ const CASES: &[(&str, &[Expected])] = &[
             ("SDC034", STEPS, "<span>"),
             ("SDC034", STEPS, "<span>"),
             ("SDC035", STEPS, "javascript:"),
+        ],
+    ),
+    (
+        "markup-bypass",
+        &[
+            ("SDC035", BYPASS, "Entity colon"),
+            ("SDC035", BYPASS, "Hex entity"),
+            ("SDC035", BYPASS, "Named entity"),
+            ("SDC035", BYPASS, "Backslash escape"),
+            ("SDC035", BYPASS, "Next-line destination"),
+            ("SDC035", BYPASS, "[d1]:"),
+            ("SDC035", BYPASS, "> [d2]"),
+            ("SDC035", BYPASS, "- [d3]"),
+            ("SDC035", BYPASS, "Unmatched backtick"),
+            ("SDC035", BYPASS, "Double run"),
+            ("SDC034", BYPASS, "Escaped backtick"),
+            ("SDC034", BYPASS, "Not a fence"),
+            ("SDC035", BYPASS, "Not a fence"),
         ],
     ),
     (
@@ -191,4 +209,278 @@ fn usage_errors_exit_2() {
     assert_eq!(out.status.code(), Some(2));
     let out = Command::new(env!("CARGO_BIN_EXE_sdc")).output().unwrap();
     assert_eq!(out.status.code(), Some(2));
+}
+
+// Tests that build their tree at run time, in a scratch folder under the target directory:
+// symbolic links, oversized and non-UTF-8 files, deep and wide folders, and lesson rule
+// variants of the `ok` fixture. Together with CASES they reach every code that can fire.
+// SDC029 (a lesson rule with no dedicated code) and SDC042 (an unknown note type) cannot fire
+// yet: every current rule has its own code, and no note type is registered until P0-34.
+
+/// A fresh, empty scratch folder for one test.
+fn scratch(name: &str) -> PathBuf {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join("sdc-check")
+        .join(name);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn copy_tree(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap() {
+        let e = e.unwrap();
+        let dst = to.join(e.file_name());
+        if e.file_type().unwrap().is_dir() {
+            copy_tree(&e.path(), &dst);
+        } else {
+            std::fs::copy(e.path(), dst).unwrap();
+        }
+    }
+}
+
+/// Runs `sdc check` on `root`; returns the exit code, the sorted (code, file) pairs and the
+/// raw output.
+fn check_root(root: &Path) -> (i32, Vec<(String, String)>, String) {
+    let out = Command::new(env!("CARGO_BIN_EXE_sdc"))
+        .args(["check", "--root"])
+        .arg(root)
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8(out.stdout).unwrap();
+    let mut got: Vec<(String, String)> = stdout
+        .lines()
+        .filter(|l| l.contains(": error["))
+        .map(|l| {
+            let file = l.split(':').next().unwrap().to_owned();
+            let code = l
+                .split("error[")
+                .nth(1)
+                .unwrap()
+                .get(..6)
+                .unwrap()
+                .to_owned();
+            (code, file)
+        })
+        .collect();
+    got.sort();
+    (out.status.code().unwrap(), got, stdout)
+}
+
+fn pairs(want: &[(&str, &str)]) -> Vec<(String, String)> {
+    let mut v: Vec<(String, String)> = want
+        .iter()
+        .map(|(c, f)| ((*c).to_owned(), (*f).to_owned()))
+        .collect();
+    v.sort();
+    v
+}
+
+#[cfg(unix)]
+#[test]
+fn symlinked_top_level_folders_are_refused_and_not_read() {
+    let base = scratch("symlinked-roots");
+    let outside = base.join("outside");
+    std::fs::create_dir_all(outside.join("lesson-x")).unwrap();
+    std::fs::write(
+        outside.join("secret.md"),
+        "---\ntype: x\n---\n<b>SECRET-TOKEN</b>\n",
+    )
+    .unwrap();
+    let root = base.join("root");
+    std::fs::create_dir_all(&root).unwrap();
+    std::os::unix::fs::symlink(&outside, root.join("kb")).unwrap();
+    std::os::unix::fs::symlink(&outside, root.join("lessons")).unwrap();
+    let (code, got, out) = check_root(&root);
+    assert_eq!(
+        got,
+        pairs(&[("SDC003", "kb"), ("SDC003", "lessons")]),
+        "{out}"
+    );
+    assert_eq!(code, 1);
+    assert!(!out.contains("SECRET"), "{out}");
+}
+
+#[cfg(unix)]
+#[test]
+fn symlinks_inside_content_are_refused() {
+    let root = scratch("symlink-inside");
+    copy_tree(&fixture("ok"), &root);
+    let outside = scratch("symlink-inside-outside");
+    std::fs::write(outside.join("s.md"), "<b>SECRET-TOKEN</b>\n").unwrap();
+    std::os::unix::fs::symlink(outside.join("s.md"), root.join("kb/patterns/link.md")).unwrap();
+    std::os::unix::fs::symlink(&outside, root.join("kb/linked-folder")).unwrap();
+    let (_, got, out) = check_root(&root);
+    assert_eq!(
+        got,
+        pairs(&[
+            ("SDC003", "kb/linked-folder"),
+            ("SDC003", "kb/patterns/link.md")
+        ]),
+        "{out}"
+    );
+    assert!(!out.contains("SECRET"), "{out}");
+}
+
+#[test]
+fn unreadable_and_oversized_files() {
+    let root = scratch("files");
+    std::fs::create_dir_all(root.join("kb")).unwrap();
+    std::fs::write(root.join("kb/latin1.md"), b"---\ntype: x\n---\ncaf\xe9\n").unwrap();
+    let mut big = b"---\ntype: x\n---\n".to_vec();
+    big.resize(256 * 1024 + 1, b'a');
+    std::fs::write(root.join("kb/big.md"), big).unwrap();
+    let (code, got, out) = check_root(&root);
+    assert_eq!(
+        got,
+        pairs(&[("SDC001", "kb/latin1.md"), ("SDC002", "kb/big.md")]),
+        "{out}"
+    );
+    assert_eq!(code, 1);
+}
+
+#[test]
+fn byte_order_mark_before_frontmatter_is_accepted() {
+    let root = scratch("bom");
+    std::fs::create_dir_all(root.join("kb")).unwrap();
+    std::fs::write(root.join("kb/n.md"), "\u{feff}---\ntype: x\n---\nText.\n").unwrap();
+    assert_eq!(check_root(&root).1, pairs(&[]));
+}
+
+#[test]
+fn folders_deeper_than_the_limit_are_not_walked() {
+    let root = scratch("deep");
+    let mut dir = root.join("kb");
+    for n in 0..10 {
+        dir = dir.join(format!("d{n}"));
+    }
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("n.md"), "<b>deep</b>\n").unwrap();
+    let (_, got, out) = check_root(&root);
+    assert_eq!(
+        got,
+        pairs(&[("SDC003", "kb/d0/d1/d2/d3/d4/d5/d6/d7/d8")]),
+        "{out}"
+    );
+}
+
+#[test]
+fn entry_budget_counts_hidden_entries() {
+    let root = scratch("wide");
+    let kb = root.join("kb");
+    std::fs::create_dir_all(&kb).unwrap();
+    for n in 0..=20_000 {
+        std::fs::write(kb.join(format!(".hidden-{n}")), "").unwrap();
+    }
+    let (code, got, out) = check_root(&root);
+    assert_eq!(got, pairs(&[("SDC003", "kb")]), "{out}");
+    assert!(out.contains("more than 20000 files"), "{out}");
+    assert_eq!(code, 1);
+}
+
+/// The `ok` fixture with one replacement in `lesson.toml` and text added to `steps.en.md`.
+fn lesson_variant(name: &str, from: &str, to: &str, steps_extra: &str) -> PathBuf {
+    let root = scratch(name);
+    copy_tree(&fixture("ok"), &root);
+    let toml = root.join(LESSON);
+    let src = std::fs::read_to_string(&toml).unwrap();
+    assert!(src.contains(from), "{name}: {from:?}");
+    std::fs::write(&toml, src.replacen(from, to, 1)).unwrap();
+    if !steps_extra.is_empty() {
+        let steps = root.join(STEPS);
+        let mut text = std::fs::read_to_string(&steps).unwrap();
+        text.push_str(steps_extra);
+        std::fs::write(&steps, text).unwrap();
+    }
+    root
+}
+
+#[test]
+fn lesson_rules_each_have_a_code() {
+    let cases: &[(&str, &str, &str, &str, &[&str])] = &[
+        (
+            "shape",
+            "duration_minutes = 12",
+            "duration_minutes = \"12\"",
+            "",
+            &["SDC014"],
+        ),
+        (
+            "naive-form",
+            "[parts.naive]\nscenario = \"naive-happy\"",
+            "[parts.naive]\nlink = \"a1\"",
+            "",
+            &["SDC021"],
+        ),
+        (
+            "verified-date",
+            "status = \"draft\"",
+            "status = \"verified\"",
+            "",
+            &["SDC022"],
+        ),
+        (
+            "duplicate-id",
+            "id = \"balanced\"",
+            "id = \"charged-once\"",
+            "",
+            &["SDC023"],
+        ),
+        (
+            "self-edge",
+            "from = \"api\", to = \"keys\"",
+            "from = \"api\", to = \"api\"",
+            "",
+            &["SDC025"],
+        ),
+        (
+            "unsupported-fault",
+            "supported_faults = [\"drop\", \"duplicate\", \"delay\"]",
+            "supported_faults = [\"drop\", \"duplicate\"]",
+            "",
+            &["SDC026"],
+        ),
+        (
+            "empty-part",
+            "id = \"decide\"\npart = \"decide\"",
+            "id = \"decide\"\npart = \"compliance\"",
+            "",
+            &["SDC027"],
+        ),
+        (
+            "step-order",
+            "marker = \"key-found\"\n",
+            "marker = \"key-found\"\n\n[[steps]]\nid = \"recap\"\npart = \"stakes\"\ncard = \"situation\"\nmarker = \"start\"\n",
+            "\n## recap\n\nOne more card.\n",
+            &["SDC028"],
+        ),
+    ];
+    for (name, from, to, extra, want) in cases {
+        let root = lesson_variant(name, from, to, extra);
+        let (code, got, out) = check_root(&root);
+        let want: Vec<(&str, &str)> = want.iter().map(|c| (*c, LESSON)).collect();
+        assert_eq!(got, pairs(&want), "{name}:\n{out}");
+        assert_eq!(code, 1, "{name}");
+    }
+}
+
+#[test]
+fn lesson_data_cap_stops_reading() {
+    // 70 KiB in a code block before the first section: no other rule fires.
+    let padding = format!("```\n{}\n```\n", "x".repeat(70 * 1024));
+    let root = scratch("lesson-cap");
+    copy_tree(&fixture("ok"), &root);
+    let steps = root.join(STEPS);
+    let text = std::fs::read_to_string(&steps).unwrap();
+    std::fs::write(&steps, format!("{padding}{text}")).unwrap();
+    let (code, got, out) = check_root(&root);
+    assert_eq!(got, pairs(&[("SDC007", LESSON)]), "{out}");
+    assert_eq!(code, 1);
+}
+
+#[test]
+fn limit_errors_name_the_field() {
+    let (_, out) = run("ten-nodes", "human");
+    assert!(out.contains("error[SDC013]: scene.actors"), "{out}");
 }

@@ -18,7 +18,7 @@ pub const MAX_LESSON_BYTES: usize = 64 * 1024;
 
 /// Checks every folder under `lessons/`. Plain files there (the README) are skipped.
 pub(super) fn check_all(root: &Path, budget: &mut usize, out: &mut Vec<Diag>) {
-    if !root.join("lessons").is_dir() {
+    if !super::top_dir(root, "lessons", out) {
         return;
     }
     let mut ids: BTreeMap<String, String> = BTreeMap::new();
@@ -103,7 +103,12 @@ fn check_lesson(
     let src = read(root, &toml_rel, out)?;
     let mut total = src.len();
     let mut prose_files = Vec::new();
+    // Stop reading as soon as the running total passes the cap, so one lesson folder holds at
+    // most MAX_LESSON_BYTES plus one file in memory, however many steps files it has.
     for f in &steps_files {
+        if total > MAX_LESSON_BYTES {
+            break;
+        }
         if let Some(text) = read(root, f, out) {
             total = total.saturating_add(text.len());
             prose::check_markup(f, &text, 1, out);
@@ -114,7 +119,7 @@ fn check_lesson(
         out.push(Diag::file(
             &toml_rel,
             Code::LessonDataSize,
-            format!("lesson.toml and its steps files have {total} bytes; the limit is {MAX_LESSON_BYTES}"),
+            format!("lesson.toml and its steps files have more than {MAX_LESSON_BYTES} bytes (read so far: {total}); the limit is {MAX_LESSON_BYTES}"),
         ));
     }
 
@@ -130,12 +135,12 @@ fn check_lesson(
         Ok(l) => l,
         Err(e) => {
             let pos = e.span().map_or((1, 1), |s| line_col(&src, s.start));
-            out.push(Diag::at(
-                &toml_rel,
-                pos,
-                shape_code(e.message()),
-                e.message(),
-            ));
+            // Name the field, so a limit or type error says which list or value it is about.
+            let message = match e.span().and_then(|s| path_at(&table, s.start)) {
+                Some(path) => format!("{path}: {}", e.message()),
+                None => e.message().to_owned(),
+            };
+            out.push(Diag::at(&toml_rel, pos, shape_code(e.message()), message));
             return None;
         }
     };
@@ -273,6 +278,34 @@ fn rule_diag(file: &str, src: &str, table: &Spanned<DeTable<'_>>, v: &Violation)
         rule_code(v.rule),
         format!("{}: {} [{}]", v.path, v.message, v.rule.code()),
     )
+}
+
+/// The rule-style path (`scene.actors[9].x`) of the deepest key or value whose span holds
+/// byte `offset`, or `None` when no key or value holds it. Table headers such as `[scene]` do
+/// not span their keys, so tables and arrays are searched even when their own span misses.
+fn path_at(table: &Spanned<DeTable<'_>>, offset: usize) -> Option<String> {
+    fn in_value(v: &Spanned<DeValue<'_>>, offset: usize, depth: usize) -> Option<String> {
+        // The TOML reader already bounds nesting; this keeps the walk bounded on its own.
+        if depth > 64 {
+            return None;
+        }
+        let inner = match v.get_ref() {
+            DeValue::Table(t) => in_table(t, offset, depth.saturating_add(1)),
+            DeValue::Array(a) => a.iter().enumerate().find_map(|(n, item)| {
+                in_value(item, offset, depth.saturating_add(1)).map(|rest| format!("[{n}]{rest}"))
+            }),
+            _ => None,
+        };
+        inner.or_else(|| v.span().contains(&offset).then(String::new))
+    }
+    fn in_table(t: &DeTable<'_>, offset: usize, depth: usize) -> Option<String> {
+        t.iter().find_map(|(k, v)| {
+            in_value(v, offset, depth)
+                .or_else(|| k.span().contains(&offset).then(String::new))
+                .map(|rest| format!(".{}{rest}", k.get_ref()))
+        })
+    }
+    in_table(table.get_ref(), offset, 0).map(|p| p.trim_start_matches('.').to_owned())
 }
 
 /// One step of a rule path: a key or an array index.
