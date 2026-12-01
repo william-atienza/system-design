@@ -106,7 +106,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-54 | Agent security policy | M0 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 0.6 | Under testing |
 | P0-56 | Harden and fuzz untrusted inputs | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 4.4 | Pending |
 | P0-52 | Release provenance: SBOM, attestations, SLSA level 2 | M2 | Platform Engineer | Sonnet 5.5 | high | 7.5 h | 2.4 | Pending |
-| P0-53 | OpenSSF Scorecard workflow, badge and triage | M2 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.6 | Pending |
+| P0-53 | OpenSSF Scorecard workflow, badge and triage | M2 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.6 | Under testing |
 | P0-79 | Threat-model review at each milestone exit | M1 to M6 | Application Security Engineer | Opus 5.5 | medium | 25.9 h | 0.9 | Pending |
 
 ## Phase 1: general system design

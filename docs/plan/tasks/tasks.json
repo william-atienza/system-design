@@ -1356,7 +1356,7 @@
   "Effort": "medium",
   "Depends on": "P0-48, P0-49",
   "Milestone": "M2",
-  "Status": "Pending",
+  "Status": "Under testing",
   "phase": "Phase 0: foundation",
   "subphase": "Sub-phase 0f Quality and security harness",
   "epic": "E0.9 Product security.** Accountable: Application Security Engineer. Label: `epic:E0.9`.",

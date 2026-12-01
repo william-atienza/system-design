@@ -2527,7 +2527,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 
 #### P0-53 · OpenSSF Scorecard workflow, badge and triage
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 0.6
 - **Depends on:** P0-48, P0-49
 - **Goal:** Run OpenSSF Scorecard weekly, show the badge, and triage findings into issues. The target is 7 at M2 and 8 at M4, excluding age-based checks.
