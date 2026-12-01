@@ -656,7 +656,7 @@ repo name; choose the brand before M2.</td>
 <td>Allow open-source and cloud products by name; describe core-banking
 vendors generically as "core banking system".</td>
 <td>M2</td>
-<td>Open</td>
+<td>Adopted default 2026-12-01 (delegated)</td>
 </tr>
 <tr class="even">
 <td>4</td>
@@ -781,6 +781,30 @@ domain-driven design, modernisation.</td>
 </tr>
 </tbody>
 </table>
+<p><strong>Decision 3, adopted 2026-12-01.</strong> The recommended
+default is adopted: open-source and cloud products are named, and
+core-banking vendors appear only as "core banking system". Basis: the
+owner's standing delegation rule of 2026-12-01. It is applied ahead of
+M2 because P2-02 (PR #55) and the Phase 2 fit notes depend on it now.
+Ruling on commercial self-managed products: general-purpose commercial
+infrastructure that passes the ADR-006 gate is named. The first list has
+three such entries: Oracle Database, SQL Server and IBM MQ. Reason: fit
+evidence must cite a product and version (ADR-004), and these are the
+engines bank teams choose between. Conditions:</p>
+<ul>
+<li>each note states the version and the deployment form;</li>
+<li>statements are factual and cited to public vendor
+documentation;</li>
+<li>names appear in plain text with no logos;</li>
+<li>the project publishes no benchmark figures of its own for commercial
+products;</li>
+<li>no lab or CI image uses them.</li>
+</ul>
+<p>The technology list and the site footer carry: "Product names are
+trademarks of their owners. Inclusion is not endorsement." Recorded in
+ADR-006 rule 4, which also states the fallback. Listed in the weekly
+digest. The owner can override; the change then becomes a normal task.
+Signed: Program Supervisor (delegated by owner rule of 2026-12-01)</p>
 <p>Decisions 4, 11, 14 and 15 were decided on 2026-11-30: no human
 maintainer or reviewer takes part in development. See "Autonomous
 governance" below.</p>

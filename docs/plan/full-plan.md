@@ -95,7 +95,7 @@ This is the only owner-decision table in the plan. Other sections cite it by num
 |---|---|---|---|---|
 | 1 | Licence | Decided 2026-11-30: MIT for code, CC BY 4.0 for lesson content and artwork (the plan's default was Apache-2.0 for code). | M0 | Decided |
 | 2 | Domain and brand name | A custom domain, chosen before M0, for origin isolation. Keep the repo name; choose the brand before M2. | M0 | Open |
-| 3 | Naming vendor products | Allow open-source and cloud products by name; describe core-banking vendors generically as "core banking system". | M2 | Open |
+| 3 | Naming vendor products | Allow open-source and cloud products by name; describe core-banking vendors generically as "core banking system". | M2 | Adopted default 2026-12-01 (delegated) |
 | 4 | Fintech SME review | No human SME. The Fintech SME Reviewer (Fable 5.2) and an independent SME Verifier on a different model (Opus 5.5) review every lesson. Content shows an "AI-verified, not professional advice" note. | Decided | Decided |
 | 5 | Agent budget and compute | Set a monthly token cap and a per-task ceiling; allow at most three `max` effort tasks per milestone. | M0 | Open |
 | 6 | Analytics | None. Progress is stored in the browser only. Any change needs a new owner decision and a threat-model update. | M2 | Open |
@@ -110,6 +110,21 @@ This is the only owner-decision table in the plan. Other sections cite it by num
 | 15 | Merge authority | No human maintainer. The Maintainer agent and the Application Security Engineer give two-key approval on sensitive paths. The Opus lead queues all other work. The Program Supervisor is the last escalation step. | Decided | Decided |
 | 16 | Lab languages | Java, Kotlin, Rust, Go and TypeScript, in that order. Front-end labs use TypeScript with React. C# and Python are out; add them only if the audience asks. | Decided | Decided |
 | 17 | Extensions in scope | All five stay: Design Lab, decision toolkit, napkin math, domain-driven design, modernisation. | Decided | Decided |
+
+**Decision 3, adopted 2026-12-01.** The recommended default is adopted: open-source and cloud products are named, and core-banking vendors appear only as "core banking system".
+Basis: the owner's standing delegation rule of 2026-12-01. It is applied ahead of M2 because P2-02 (PR #55) and the Phase 2 fit notes depend on it now.
+Ruling on commercial self-managed products: general-purpose commercial infrastructure that passes the ADR-006 gate is named. The first list has three such entries: Oracle Database, SQL Server and IBM MQ. Reason: fit evidence must cite a product and version (ADR-004), and these are the engines bank teams choose between.
+Conditions:
+
+- each note states the version and the deployment form;
+- statements are factual and cited to public vendor documentation;
+- names appear in plain text with no logos;
+- the project publishes no benchmark figures of its own for commercial products;
+- no lab or CI image uses them.
+
+The technology list and the site footer carry: "Product names are trademarks of their owners. Inclusion is not endorsement."
+Recorded in ADR-006 rule 4, which also states the fallback. Listed in the weekly digest. The owner can override; the change then becomes a normal task.
+Signed: Program Supervisor (delegated by owner rule of 2026-12-01)
 
 Decisions 4, 11, 14 and 15 were decided on 2026-11-30: no human maintainer or reviewer takes part in development. See "Autonomous governance" below.
 
