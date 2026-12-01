@@ -22,6 +22,7 @@ impl Currency {
     /// # Errors
     /// [`Error::UnknownCurrency`] if the code is not in the table.
     pub fn from_code(code: &str) -> Result<Self, Error> {
+        // CurrencyCode::new checks the same table; one lookup each keeps both types honest.
         let exponent = iso4217::exponent(code).ok_or(Error::UnknownCurrency)?;
         let code = CurrencyCode::new(code).map_err(|_| Error::UnknownCurrency)?;
         Ok(Self { code, exponent })

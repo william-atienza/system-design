@@ -73,12 +73,15 @@ impl Rate {
 
     /// The canonical wire form: no trailing zeros in the fraction, and no point for a whole
     /// number (`"0.0025"`, `"1"`, `"-1.5"`).
-    #[must_use]
-    pub fn to_wire(self) -> WireRate {
+    ///
+    /// # Errors
+    /// [`Error::InvalidRate`] if the rate is too large for the contract's 40 characters
+    /// (only magnitudes near the `i128` limit, above 10^20).
+    pub fn to_wire(self) -> Result<WireRate, Error> {
         let mut out = String::new();
-        // Writing to a String never fails, and Display writes only the contract shape.
+        // Writing to a String never fails.
         let _ = write!(out, "{self}");
-        WireRate::from_trusted(out)
+        WireRate::new(&out)
     }
 
     /// `self + other`.
@@ -156,7 +159,7 @@ mod tests {
             let r = Rate::parse(text).unwrap();
             assert_eq!(r.units(), units, "{text}");
             assert_eq!(r.to_string(), canonical);
-            assert_eq!(r.to_wire().as_str(), canonical);
+            assert_eq!(r.to_wire().unwrap().as_str(), canonical);
         }
     }
 
@@ -199,6 +202,10 @@ mod tests {
                 .unwrap()
                 .to_string(),
             "0.166666666666666667"
+        );
+        assert_eq!(
+            Rate::from_units(i128::MIN).to_wire(),
+            Err(Error::InvalidRate)
         );
         let huge = Rate::from_units(i128::MAX);
         assert_eq!(

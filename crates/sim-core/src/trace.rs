@@ -102,6 +102,11 @@ impl WireRate {
             None => (unsigned, None),
         };
         let whole_ok = whole == "0" || is_digits_no_leading_zero(whole);
+        // A negative zero ("-0", "-0.00") is refused, as `Money` refuses "-0".
+        let is_zero = whole == "0" && fraction.is_none_or(|f| f.bytes().all(|b| b == b'0'));
+        if s.starts_with('-') && is_zero {
+            return Err(Error::InvalidRate);
+        }
         let fraction_ok = fraction.is_none_or(|f| {
             !f.is_empty() && f.len() <= RATE_FRACTION_MAX && f.bytes().all(|b| b.is_ascii_digit())
         });
@@ -116,11 +121,6 @@ impl WireRate {
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
-    }
-
-    /// Wraps a string the caller has already put in the contract shape (`Rate`'s `Display`).
-    pub(crate) const fn from_trusted(s: String) -> Self {
-        Self(s)
     }
 }
 
