@@ -1,8 +1,11 @@
 ---
 type: pattern
+status: draft
+title: "Idempotency key"
 summary: "Store a key per request and replay the reply."
-mitigates: ["[[duplicate-charge]]"]
-example: { minor: "12000", currency: "EUR" }
+pros: ["A retry cannot charge twice."]
+cons: ["Every key is stored."]
+mitigates: ["[[mf-01]]"]
 ---
 
 # Idempotency key

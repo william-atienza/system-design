@@ -1,20 +1,22 @@
 //! Note checks for the `kb/` vault: a closed YAML frontmatter block, no money written as a
-//! number, and the shared Markdown rules on the body.
+//! number, the note type's own rules, and the shared Markdown rules on the body.
 //!
-//! Note types (P0-34) plug in through [`NoteType`] and [`registry`]: each type gets the raw
-//! frontmatter and body of the notes whose `type:` names it, and adds its own diagnostics. The
-//! CLI and the walk stay as they are when types are added.
+//! Note types plug in through [`NoteType`] and [`registry`]: each type gets the raw frontmatter
+//! and body of the notes whose `type:` names it, and adds its own diagnostics. The seven types
+//! of P0-34 are registered here; their rules live in `lesson-schema` (`parse_note`), so the
+//! vault, the JSON Schema and `sdc` share one definition (`docs/knowledge-model.md`). The CLI
+//! and the walk stay as they are when types are added.
 
+use std::collections::BTreeMap;
 use std::path::Path;
+
+use lesson_schema::frontmatter::{self, MAX_FRONTMATTER_LINES};
+use lesson_schema::{NoteKind, NoteRule, parse_note};
 
 use super::{MAX_DEPTH, list_dir, prose, read};
 use crate::diag::{Code, Diag};
 
-/// Longest frontmatter block, in lines.
-const MAX_FRONTMATTER_LINES: usize = 200;
-
 /// A note as `sdc check` hands it to a note type.
-#[expect(dead_code, reason = "the note types from P0-34 read these fields")]
 pub struct Note<'a> {
     /// The file, relative to the repository root.
     pub file: &'a str,
@@ -25,12 +27,20 @@ pub struct Note<'a> {
     /// The value of the top-level `type:` property, if present.
     pub kind: Option<&'a str>,
     /// The Markdown after the closing `---` line.
+    #[expect(
+        dead_code,
+        reason = "no registered type reads the body yet; P0-58 will"
+    )]
     pub body: &'a str,
     /// The line of the first body line.
+    #[expect(
+        dead_code,
+        reason = "no registered type reads the body yet; P0-58 will"
+    )]
     pub body_line: usize,
 }
 
-/// A note type's own checks. P0-34 implements one per type and lists it in [`registry`].
+/// A note type's own checks. One per type, listed in [`registry`].
 pub trait NoteType {
     /// The `type:` value this type handles, such as `technology`.
     fn name(&self) -> &'static str;
@@ -38,9 +48,76 @@ pub trait NoteType {
     fn check(&self, note: &Note<'_>, out: &mut Vec<Diag>);
 }
 
-/// The registered note types. Empty until P0-34; while it is empty, any `type` is accepted.
+/// A note type from the `lesson-schema` vocabulary (P0-34).
+struct Typed(NoteKind);
+
+/// The diagnostic code for a `lesson-schema` note rule.
+fn code(rule: NoteRule) -> Code {
+    match rule {
+        NoteRule::Syntax => Code::FrontmatterSyntax,
+        NoteRule::UnknownType => Code::UnknownNoteType,
+        NoteRule::UnknownProperty => Code::UnknownProperty,
+        NoteRule::MissingProperty => Code::MissingProperty,
+        NoteRule::Value => Code::PropertyValue,
+        NoteRule::Id => Code::NoteId,
+        NoteRule::RelationTarget => Code::RelationTarget,
+        NoteRule::Review => Code::ReviewFields,
+    }
+}
+
+/// The note's id: its filename without `.md`.
+fn note_id(file: &str) -> &str {
+    let name = file.rsplit('/').next().unwrap_or(file);
+    name.rfind('.').and_then(|i| name.get(..i)).unwrap_or(name)
+}
+
+impl NoteType for Typed {
+    fn name(&self) -> &'static str {
+        self.0.as_str()
+    }
+
+    fn check(&self, note: &Note<'_>, out: &mut Vec<Diag>) {
+        let id = note_id(note.file);
+        let folder = self.0.folder();
+        let in_folder = note
+            .file
+            .strip_prefix("kb/")
+            .and_then(|rest| rest.strip_prefix(folder))
+            .and_then(|rest| rest.strip_prefix('/'))
+            .is_some_and(|name| !name.contains('/'));
+        if !in_folder {
+            out.push(Diag::file(
+                note.file,
+                Code::NoteFolder,
+                format!(
+                    "a `{}` note belongs directly in kb/{folder}/",
+                    self.0.as_str()
+                ),
+            ));
+        }
+        let Err(errors) = parse_note(id, note.frontmatter) else {
+            return;
+        };
+        for e in errors {
+            let at = e.pos.map_or((1, 1), |p| {
+                (
+                    p.line
+                        .saturating_add(note.frontmatter_line)
+                        .saturating_sub(1),
+                    p.column,
+                )
+            });
+            out.push(Diag::at(note.file, at, code(e.rule), e.message));
+        }
+    }
+}
+
+/// The registered note types: the seven types of the knowledge model.
 fn registry() -> Vec<Box<dyn NoteType>> {
-    Vec::new()
+    NoteKind::ALL
+        .iter()
+        .map(|k| Box::new(Typed(*k)) as Box<dyn NoteType>)
+        .collect()
 }
 
 /// Walks `kb/` and checks every Markdown note except `README.md` files.
@@ -49,6 +126,8 @@ pub(super) fn check_all(root: &Path, budget: &mut usize, out: &mut Vec<Diag>) {
         return;
     }
     let types = registry();
+    // Every note file, to find ids used twice: a wikilink names a note by its filename alone.
+    let mut files: Vec<String> = Vec::new();
     let mut stack = vec![("kb".to_owned(), 0usize)];
     while let Some((dir, depth)) = stack.pop() {
         for e in list_dir(root, &dir, budget, out) {
@@ -68,30 +147,24 @@ pub(super) fn check_all(root: &Path, budget: &mut usize, out: &mut Vec<Diag>) {
                 && let Some(src) = read(root, &rel, out)
             {
                 check_note(&rel, &src, &types, out);
+                files.push(rel);
             }
         }
     }
-}
-
-/// Splits a note into frontmatter and body: `(frontmatter, body, body_line)`.
-fn split(src: &str) -> Option<(&str, &str, usize)> {
-    let rest = src
-        .strip_prefix("---\n")
-        .or_else(|| src.strip_prefix("---\r\n"))?;
-    let mut offset = 0usize;
-    for (n, line) in rest
-        .split_inclusive('\n')
-        .enumerate()
-        .take(MAX_FRONTMATTER_LINES)
-    {
-        if line.trim_end() == "---" {
-            let fm = rest.get(..offset)?;
-            let body = rest.get(offset.saturating_add(line.len())..)?;
-            return Some((fm, body, n.saturating_add(3)));
+    files.sort();
+    let mut seen: BTreeMap<&str, &str> = BTreeMap::new();
+    for file in &files {
+        let id = note_id(file);
+        if let Some(first) = seen.get(id) {
+            out.push(Diag::file(
+                file,
+                Code::DuplicateNoteId,
+                format!("the note id `{id}` is already used by {first}"),
+            ));
+        } else {
+            seen.insert(id, file);
         }
-        offset = offset.saturating_add(line.len());
     }
-    None
 }
 
 /// The top-level `type:` value of a frontmatter block, without quotes.
@@ -145,7 +218,7 @@ fn money_numbers(fm: &str, first_line: usize) -> Vec<(usize, usize, String)> {
 fn check_note(file: &str, src: &str, types: &[Box<dyn NoteType>], out: &mut Vec<Diag>) {
     // Some editors save a UTF-8 byte order mark; it is not part of the text.
     let src = src.strip_prefix('\u{feff}').unwrap_or(src);
-    let Some((fm, body, body_line)) = split(src) else {
+    let Some((fm, body, body_line)) = frontmatter::split(src) else {
         out.push(Diag::file(
             file,
             Code::Frontmatter,
@@ -174,16 +247,32 @@ fn check_note(file: &str, src: &str, types: &[Box<dyn NoteType>], out: &mut Vec<
     if types.is_empty() {
         return;
     }
-    match types.iter().find(|t| Some(t.name()) == note.kind) {
-        Some(t) => t.check(&note, out),
-        None => out.push(Diag::file(
+    if let Some(t) = types.iter().find(|t| Some(t.name()) == note.kind) {
+        t.check(&note, out);
+    } else if let Err(e) = frontmatter::parse(fm) {
+        // The `type` line cannot be trusted when the block is not readable.
+        out.push(Diag::at(
             file,
+            (e.pos.line.saturating_add(1), e.pos.column),
+            Code::FrontmatterSyntax,
+            e.message,
+        ));
+    } else {
+        let names: Vec<&str> = types.iter().map(|t| t.name()).collect();
+        let line = fm
+            .lines()
+            .position(|l| l.starts_with("type:"))
+            .map_or(1, |n| n.saturating_add(2));
+        out.push(Diag::at(
+            file,
+            (line, 1),
             Code::UnknownNoteType,
             format!(
-                "note type `{}` is not defined",
-                note.kind.unwrap_or("(none)")
+                "note type `{}` is not defined; the types are {}",
+                note.kind.unwrap_or("(none)"),
+                names.join(", ")
             ),
-        )),
+        ));
     }
 }
 
@@ -192,14 +281,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn frontmatter_split() {
-        let (fm, body, line) = split("---\ntype: pattern\n---\n# Title\n").unwrap();
-        assert_eq!(fm, "type: pattern\n");
-        assert_eq!(body, "# Title\n");
-        assert_eq!(line, 4);
-        assert_eq!(note_type(fm), Some("pattern"));
-        assert!(split("# no frontmatter\n").is_none());
-        assert!(split("---\ntype: x\n").is_none());
+    fn type_and_id() {
+        assert_eq!(
+            note_type("status: draft\ntype: \"pattern\"\n"),
+            Some("pattern")
+        );
+        assert_eq!(note_type("status: draft\n"), None);
+        assert_eq!(note_id("kb/patterns/row-lock.md"), "row-lock");
+        assert_eq!(note_id("kb/fits/a--b.MD"), "a--b");
+        assert_eq!(registry().len(), 7);
     }
 
     #[test]

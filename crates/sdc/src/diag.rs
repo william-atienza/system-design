@@ -68,6 +68,24 @@ pub enum Code {
     FrontmatterMoney,
     /// A note `type` no registered note type handles.
     UnknownNoteType,
+    /// Note frontmatter outside the supported YAML subset.
+    FrontmatterSyntax,
+    /// A property or relation name the vocabulary does not define for the note type.
+    UnknownProperty,
+    /// A required note property is missing or empty.
+    MissingProperty,
+    /// A note property with the wrong form or value.
+    PropertyValue,
+    /// A note filename that is not a valid id for its type.
+    NoteId,
+    /// A note outside its type's folder.
+    NoteFolder,
+    /// A relation or fit link that points at something it may not.
+    RelationTarget,
+    /// `reviewed_by` and `reviewed_on` do not match the review state.
+    ReviewFields,
+    /// Two notes share an id.
+    DuplicateNoteId,
 }
 
 impl Code {
@@ -106,6 +124,15 @@ impl Code {
             Self::Frontmatter => "SDC040",
             Self::FrontmatterMoney => "SDC041",
             Self::UnknownNoteType => "SDC042",
+            Self::FrontmatterSyntax => "SDC043",
+            Self::UnknownProperty => "SDC044",
+            Self::MissingProperty => "SDC045",
+            Self::PropertyValue => "SDC046",
+            Self::NoteId => "SDC047",
+            Self::NoteFolder => "SDC048",
+            Self::RelationTarget => "SDC049",
+            Self::ReviewFields => "SDC050",
+            Self::DuplicateNoteId => "SDC051",
         }
     }
 
@@ -175,7 +202,32 @@ impl Code {
             Self::FrontmatterMoney => {
                 "write money as { minor: \"12000\", currency: \"EUR\" }: minor units in a string"
             }
-            Self::UnknownNoteType => "use a note type defined in lesson-schema",
+            Self::UnknownNoteType => "set type to one of the note types in docs/knowledge-model.md",
+            Self::FrontmatterSyntax => {
+                "use only `key: value`, quoted strings and one-level lists; docs/knowledge-model.md shows the forms"
+            }
+            Self::UnknownProperty => {
+                "remove it or fix its spelling; docs/knowledge-model.md lists every property and relation per note type"
+            }
+            Self::MissingProperty => {
+                "add the property; docs/knowledge-model.md lists what each note type requires"
+            }
+            Self::PropertyValue => {
+                "match the form in the message; docs/knowledge-model.md has the property reference"
+            }
+            Self::NoteId => {
+                "rename the file: the filename is the note's stable id (docs/knowledge-model.md, Ids)"
+            }
+            Self::NoteFolder => "move the note to its type's folder under kb/",
+            Self::RelationTarget => {
+                "link only what the relation allows; docs/knowledge-model.md has the relation table"
+            }
+            Self::ReviewFields => {
+                "write reviewed_by and reviewed_on together, once a reviewer has passed the note"
+            }
+            Self::DuplicateNoteId => {
+                "rename one of the two notes: an id is unique across the whole vault"
+            }
         }
     }
 }

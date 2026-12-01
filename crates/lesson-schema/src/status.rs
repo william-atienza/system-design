@@ -21,9 +21,17 @@ pub enum ReviewState {
 }
 
 impl ReviewState {
+    /// Every state, in review order.
+    pub const ALL: &'static [Self] = &[
+        Self::Draft,
+        Self::Unreviewed,
+        Self::SmeReviewed,
+        Self::Verified,
+    ];
+
     /// The identifier as written in `lesson.toml`.
     #[must_use]
-    pub fn as_str(self) -> &'static str {
+    pub const fn as_str(self) -> &'static str {
         match self {
             Self::Draft => "draft",
             Self::Unreviewed => "unreviewed",

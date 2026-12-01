@@ -1,5 +1,12 @@
 ---
 type: pattern
+status: draft
+title: "Markup bypass"
+summary: "Markup the old scanner missed."
+pros:
+  - "One benefit."
+cons:
+  - "One cost."
 ---
 # Markup the security review got past the old scanner (PR #46, B1 and B2)
 

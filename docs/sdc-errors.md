@@ -1,6 +1,6 @@
 # `sdc` error codes
 
-Owner: P0-19 (Product Engineer). Source: [`crates/sdc/src/diag.rs`](../crates/sdc/src/diag.rs). Lesson fields: [`docs/lesson-format.md`](lesson-format.md).
+Owner: P0-19 (Product Engineer); note codes SDC043 to SDC051 added by P0-34. Source: [`crates/sdc/src/diag.rs`](../crates/sdc/src/diag.rs). Lesson fields: [`docs/lesson-format.md`](lesson-format.md).
 
 `sdc check` validates every lesson under `lessons/` and every note under `kb/`. Each problem is one diagnostic with a file, a line, a column, a stable code, a message and a one-line fix hint:
 
@@ -90,12 +90,25 @@ How parity is kept, for P0-20 and P0-30:
 
 ## Notes
 
-Every Markdown file under `kb/`, except `README.md` files and hidden folders such as `.obsidian/`, is a note.
+Every Markdown file under `kb/`, except `README.md` files and hidden folders such as `.obsidian/`, is a note. The note types, properties, relations and id rules are in [`docs/knowledge-model.md`](knowledge-model.md); the rules live in `lesson-schema` (`parse_note`), and `sdc check` maps each to a code. Note types plug in through the `NoteType` registry in [`crates/sdc/src/check/notes.rs`](../crates/sdc/src/check/notes.rs), so a new type needs no CLI change.
 
-| Code   | Meaning                                                                             | Fix                                                 |
-| ------ | ----------------------------------------------------------------------------------- | --------------------------------------------------- |
-| SDC040 | The note does not start with a closed `---` frontmatter block of at most 200 lines. | Start with `---`, the YAML properties, then `---`.  |
-| SDC041 | A money property (`minor`, or a key ending in `amount` or `balance`) is a number.   | Write `{ minor: "12000", currency: "EUR" }`.        |
-| SDC042 | The note's `type` is not a registered note type.                                    | Use a type defined in `lesson-schema` (from P0-34). |
+| Code   | Meaning                                                                                                                                                                                                                                 | Fix                                                   |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| SDC040 | The note does not start with a closed `---` frontmatter block of at most 200 lines.                                                                                                                                                     | Start with `---`, the YAML properties, then `---`.    |
+| SDC041 | A money property (`minor`, or a key ending in `amount` or `balance`) is a number.                                                                                                                                                       | Write `{ minor: "12000", currency: "EUR" }`.          |
+| SDC042 | The note's `type` is missing or is not a registered note type. The message lists the types.                                                                                                                                             | Set `type` to one of the note types.                  |
+| SDC043 | The frontmatter is outside the supported YAML subset: an unquoted `[[link]]`, a map, a nested list, multi-line text, an anchor, a tag, a tab, a comment after a value, or a key written twice.                                          | Use `key: value`, quoted strings and one-level lists. |
+| SDC044 | A property, or relation name, that the vocabulary does not define for this note type. The vocabulary is closed.                                                                                                                         | Remove it or fix its spelling.                        |
+| SDC045 | A required property is missing or empty, such as `cons` on a design or `evidence` on a fit. Reported at the property when it is present but empty, otherwise at line 1.                                                                 | Add the property.                                     |
+| SDC046 | A value has the wrong form: text that YAML reads as a number or boolean, a word outside its list, a `level` outside 0 to 4, a date that is not `YYYY-MM-DD`, text over its limit, or a malformed link.                                  | Match the form in the message.                        |
+| SDC047 | The filename is not a valid id for the note's type: not lower-case with hyphens, a failure mode not named `mf-NN`, another note named `mf-NN`, or a fit not named `<design>--<target>` from its links.                                  | Rename the file.                                      |
+| SDC048 | The note is not directly in its type's folder, such as a `design` note outside `kb/designs/`.                                                                                                                                           | Move the note.                                        |
+| SDC049 | A link points at something it may not: `mitigates` or `exposes_to` at a note that is not a failure mode, another relation at a failure mode, the note itself, one target twice, or one target in two relations that exclude each other. | Link only what the relation allows.                   |
+| SDC050 | `reviewed_by` and `reviewed_on` do not match the review state: one without the other, or missing on a note that is `sme-reviewed` or `verified`, or on a fit note that is not `draft`.                                                  | Write both, once a reviewer has passed the note.      |
+| SDC051 | Two notes share an id (a filename), in any folders. Reported at the later path.                                                                                                                                                         | Rename one of them.                                   |
 
-Note types arrive with P0-34. Until then no type is registered, SDC042 cannot fire, and only the checks above apply. A UTF-8 byte order mark before the frontmatter is ignored.
+SDC043 to SDC050 carry the position of the offending property or value inside the frontmatter. A syntax error (SDC043) or an unknown type (SDC042) is reported alone for its note, because nothing else can be checked without them. A UTF-8 byte order mark before the frontmatter is ignored.
+
+Frontmatter strings are plain text and are not checked as Markdown; see [Parser](#parser) and [`docs/knowledge-model.md`](knowledge-model.md#text-is-text). The body of a note goes through SDC034 and SDC035.
+
+What needs the whole vault, apart from SDC051, is checked by `sdc graph --check` (P0-36): broken links, the type of each link's target, symmetry and orphans.

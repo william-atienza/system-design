@@ -7,3 +7,5 @@ tools/plan-site/
 docs/contracts/examples/invalid/
 # sdc check fixtures: raw HTML and long cards are the test input.
 crates/sdc/tests/fixtures/
+# Note fixtures: the exact frontmatter bytes (quote styles, list forms, bad YAML) are the test input.
+crates/lesson-schema/tests/fixtures/notes/
