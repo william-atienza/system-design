@@ -21,6 +21,11 @@ use crate::trace::{
     Payload, ReceivePayload, Recorder, SendPayload, Trace,
 };
 
+/// Ceiling for [`Config::max_steps`]: ten times the contract's event limit.
+pub const MAX_STEPS: u64 = 1_000_000;
+/// Most timers that may be pending at once.
+pub const MAX_TIMERS: usize = 100_000;
+
 /// Settings for one run.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Config {
@@ -32,7 +37,8 @@ pub struct Config {
     pub seed: u64,
     /// Most events the trace may hold (at most 100,000).
     pub max_events: u32,
-    /// Most queue items the run may process, so a timer loop that records nothing still ends.
+    /// Most queue items the run may process, so a timer loop that records nothing still ends
+    /// (at most [`MAX_STEPS`]).
     pub max_steps: u64,
 }
 
@@ -45,7 +51,7 @@ impl Config {
             scenario,
             seed,
             max_events: MAX_EVENTS,
-            max_steps: 1_000_000,
+            max_steps: MAX_STEPS,
         }
     }
 }
@@ -140,8 +146,12 @@ impl<P> Engine<P> {
     /// A new run at time zero, with the generator seeded from `config.seed`.
     ///
     /// # Errors
-    /// [`Error::LimitTooHigh`] if `config.max_events` is above the contract's limit.
+    /// [`Error::LimitTooHigh`] if `config.max_events` is above the contract's limit or
+    /// `config.max_steps` is above [`MAX_STEPS`].
     pub fn new(config: Config) -> Result<Self, Error> {
+        if config.max_steps > MAX_STEPS {
+            return Err(Error::LimitTooHigh);
+        }
         let header = Header {
             model: config.model,
             scenario: config.scenario,
@@ -289,6 +299,9 @@ impl<P> Engine<P> {
         if !self.recorder.has_actor(&actor) {
             return Err(Error::UnknownActor);
         }
+        if self.timers.len() >= MAX_TIMERS {
+            return Err(Error::TooMany);
+        }
         let at = self.now().checked_add(after)?;
         let timer = TimerId(self.next_timer);
         let next = self
@@ -338,13 +351,24 @@ impl<P> Engine<P> {
     ///
     /// # Errors
     /// [`Error::StepLimit`] after `max_steps` items, [`Error::EventLimit`] when the trace is
-    /// full, or a contract rule broken by the delivery.
+    /// full, or a contract rule broken by the delivery. The limit errors leave the queue
+    /// untouched, so a delivery is never lost to them. Treat any error from `step` as the end
+    /// of the run.
     pub fn step(&mut self) -> Result<Option<Next<P>>, Error> {
         if self.queue.is_empty() {
             return Ok(None);
         }
         if self.steps >= self.max_steps {
             return Err(Error::StepLimit);
+        }
+        // A delivery records `receive`; refuse before popping, so nothing is lost.
+        if self
+            .queue
+            .peek()
+            .is_some_and(|i| matches!(i, Item::Deliver { .. }))
+            && self.recorder.is_full()
+        {
+            return Err(Error::EventLimit);
         }
         let Some((at, item)) = self.queue.pop() else {
             return Ok(None);

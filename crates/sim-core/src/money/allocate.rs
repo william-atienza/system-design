@@ -60,11 +60,11 @@ pub fn allocate(total: i128, weights: &[u64]) -> Result<Vec<i128>, Error> {
     shares
         .into_iter()
         .map(|s| {
-            let part = i128::try_from(s).map_err(|_| Error::AmountOverflow)?;
+            // Apply the sign in unsigned space, so a part of 2^127 can become i128::MIN.
             if total < 0 {
-                part.checked_neg().ok_or(Error::AmountOverflow)
+                0i128.checked_sub_unsigned(s).ok_or(Error::AmountOverflow)
             } else {
-                Ok(part)
+                i128::try_from(s).map_err(|_| Error::AmountOverflow)
             }
         })
         .collect()
@@ -112,6 +112,12 @@ mod tests {
                 assert_eq!(parts.iter().sum::<i128>(), total, "{total} {weights:?}");
             }
         }
+        assert_eq!(allocate(i128::MIN, &[1]), Ok(vec![i128::MIN]));
+        let low = allocate(i128::MIN, &[1, 1]).unwrap();
+        assert_eq!(
+            low.iter().try_fold(0i128, |a, &p| a.checked_add(p)),
+            Some(i128::MIN)
+        );
         let big = allocate(i128::MAX, &[1, 1, 1]).unwrap();
         assert_eq!(
             big.iter().try_fold(0i128, |a, &p| a.checked_add(p)),

@@ -4,8 +4,10 @@
 //!
 //! - **Integer width.** `Money` counts minor units in an `i128`. That holds any real amount
 //!   in any currency (about 1.7 × 10^38 minor units), sums of many of them, and the products
-//!   in [`Money::apply_rate`] for realistic rates, and it matches the contract's
-//!   40-character integer string exactly. An `i64` would overflow at 9.2 × 10^18 minor units,
+//!   in [`Money::apply_rate`] for realistic rates. The contract's 40-character limit is the
+//!   length of `i128::MIN`; the engine's money range is `i128`, so a 40-character string
+//!   beyond it is refused as [`Error::AmountOverflow`] (ADR-002 amendment, P0-12). An `i64`
+//!   would overflow at 9.2 × 10^18 minor units,
 //!   which a hyperinflation currency or an aggregate in a 3-decimal currency can reach.
 //! - **No floats** anywhere, tests too.
 //! - **Checked arithmetic.** Every operation returns `Result`. Overflow, currency mismatch
@@ -224,8 +226,9 @@ impl Money {
     ///
     /// # Errors
     /// [`Error::DivideByZero`] if `parts` is 0.
-    pub fn split_even(self, parts: usize) -> Result<Vec<Self>, Error> {
-        let weights: Vec<u64> = core::iter::repeat_n(1, parts).collect();
+    pub fn split_even(self, parts: u32) -> Result<Vec<Self>, Error> {
+        let count = usize::try_from(parts).map_err(|_| Error::AmountOverflow)?;
+        let weights: Vec<u64> = core::iter::repeat_n(1, count).collect();
         self.allocate(&weights)
     }
 

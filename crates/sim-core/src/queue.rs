@@ -70,6 +70,12 @@ impl<T> EventQueue<T> {
         self.items.remove(&key)
     }
 
+    /// The earliest item, without removing it.
+    #[must_use]
+    pub fn peek(&self) -> Option<&T> {
+        self.items.first_key_value().map(|(_, v)| v)
+    }
+
     /// When the earliest item is due.
     #[must_use]
     pub fn peek_time(&self) -> Option<Time> {

@@ -34,7 +34,15 @@ const RATE_MAX: usize = 40;
 /// Most fractional digits in a rate.
 const RATE_FRACTION_MAX: usize = 18;
 
-/// An ISO 4217 alphabetic code from the pinned table (so it has a minor unit).
+/// ISO 4217 codes with no minor unit (precious metals, testing and fund codes). The contract
+/// refuses them. This is the contract's rule (`validate.mjs`, `docs/trace-contract.md`); the
+/// money types apply the stricter pinned table in `money::iso4217` on top of it. Moving the
+/// contract to the table is a separate, architecture-gated change.
+const NO_MINOR_UNIT: [&str; 13] = [
+    "XAG", "XAU", "XBA", "XBB", "XBC", "XBD", "XDR", "XPD", "XPT", "XSU", "XTS", "XUA", "XXX",
+];
+
+/// An ISO 4217 alphabetic code: three upper-case letters, with a minor unit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct CurrencyCode([u8; 3]);
 
@@ -42,16 +50,15 @@ impl CurrencyCode {
     /// Checks and wraps a code.
     ///
     /// # Errors
-    /// [`Error::InvalidCurrency`] if `s` is not in the pinned ISO 4217 table
-    /// ([`crate::money::iso4217`]), which holds only codes with a minor unit.
+    /// [`Error::InvalidCurrency`] if `s` is not `^[A-Z]{3}$` or has no minor unit.
     pub fn new(s: &str) -> Result<Self, Error> {
-        if crate::money::iso4217::exponent(s).is_none() {
-            return Err(Error::InvalidCurrency);
-        }
         let bytes: [u8; 3] = s
             .as_bytes()
             .try_into()
             .map_err(|_| Error::InvalidCurrency)?;
+        if !bytes.iter().all(u8::is_ascii_uppercase) || NO_MINOR_UNIT.contains(&s) {
+            return Err(Error::InvalidCurrency);
+        }
         Ok(Self(bytes))
     }
 
@@ -778,6 +785,12 @@ impl Recorder {
         self.trace.events.len()
     }
 
+    /// `true` when the trace holds as many events as its limit allows.
+    #[must_use]
+    pub fn is_full(&self) -> bool {
+        u32::try_from(self.trace.events.len()).map_or(true, |n| n >= self.max_events)
+    }
+
     /// `true` before the first event.
     #[must_use]
     pub fn is_empty(&self) -> bool {
@@ -964,8 +977,12 @@ impl Recorder {
     /// Ends the run and returns the trace.
     ///
     /// # Errors
+    /// [`Error::NoActors`] if no actor was declared (the contract needs at least one), or
     /// [`Error::LoneConcurrent`] if a `concurrent` group has only one event.
     pub fn finish(self) -> Result<Trace, Error> {
+        if self.trace.actors.is_empty() {
+            return Err(Error::NoActors);
+        }
         if self.groups.values().any(|&n| n < 2) {
             return Err(Error::LoneConcurrent);
         }

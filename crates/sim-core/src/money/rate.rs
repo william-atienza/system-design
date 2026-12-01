@@ -58,15 +58,16 @@ impl Rate {
                 .chain(core::iter::repeat(b'0'))
                 .take(RATE_DECIMALS as usize),
         );
+        // Accumulate toward the sign, so the most negative rate parses.
         for b in digits {
             let digit = i128::from(b.checked_sub(b'0').ok_or(Error::InvalidRate)?);
-            units = units
-                .checked_mul(10)
-                .and_then(|u| u.checked_add(digit))
-                .ok_or(Error::AmountOverflow)?;
-        }
-        if negative {
-            units = units.checked_neg().ok_or(Error::AmountOverflow)?;
+            let shifted = units.checked_mul(10).ok_or(Error::AmountOverflow)?;
+            units = if negative {
+                shifted.checked_sub(digit)
+            } else {
+                shifted.checked_add(digit)
+            }
+            .ok_or(Error::AmountOverflow)?;
         }
         Ok(Self(units))
     }
@@ -206,6 +207,11 @@ mod tests {
         assert_eq!(
             Rate::from_units(i128::MIN).to_wire(),
             Err(Error::InvalidRate)
+        );
+        // Parsing accumulates toward the sign; the most negative 40-character rate parses.
+        assert_eq!(
+            Rate::parse("-170141183460469231731.68730371588410572").map(Rate::units),
+            Ok(i128::MIN + 8)
         );
         let huge = Rate::from_units(i128::MAX);
         assert_eq!(

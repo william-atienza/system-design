@@ -2,6 +2,8 @@
 
 An animated, interactive system-design course for Banking and Fintech architecture and development teams. Each lesson animates a design, breaks it with faults, and shows the trade-offs and alternatives, so teams can choose designs well. "System-Design Animator" is a working title.
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/william-atienza/system-design/badge)](https://scorecard.dev/viewer/?uri=github.com/william-atienza/system-design)
+
 **Status:** planning complete; implementation has not started. All 315 tasks start as Pending.
 
 ## The plan

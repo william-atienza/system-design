@@ -7,6 +7,9 @@
 use crate::error::Error;
 
 /// How to round a result that falls between two minor units.
+///
+/// Deliberately exhaustive (not `#[non_exhaustive]`): a new mode changes what lessons teach
+/// and needs the Fintech SME, so it should break every `match` that has to decide about it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum RoundingMode {
     /// Drop the fraction (truncate): 2.7 → 2, -2.7 → -2.
