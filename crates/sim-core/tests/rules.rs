@@ -411,7 +411,15 @@ fn values() {
     for bad in ["eur", "EU", "EURO", "XAU", "XXX", "E1R"] {
         assert_eq!(CurrencyCode::new(bad), Err(Error::InvalidCurrency), "{bad}");
     }
-    for ok in ["0", "0.0025", "-1.5", "12", "0.000000000000000001"] {
+    for ok in [
+        "0",
+        "0.0025",
+        "-1.5",
+        "-0.5",
+        "12",
+        "0.000000000000000001",
+        "-0.000000000000000001",
+    ] {
         assert!(WireRate::new(ok).is_ok(), "{ok}");
     }
     for bad in [
@@ -424,6 +432,10 @@ fn values() {
         "+1",
         "0.0000000000000000001",
         " 1",
+        // Negative zero: the engine is stricter than the schema here (follow-up to align).
+        "-0",
+        "-0.0",
+        "-0.000000000000000000",
     ] {
         assert_eq!(WireRate::new(bad), Err(Error::InvalidRate), "{bad:?}");
     }

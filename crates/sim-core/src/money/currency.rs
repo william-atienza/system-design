@@ -22,7 +22,8 @@ impl Currency {
     /// # Errors
     /// [`Error::UnknownCurrency`] if the code is not in the table.
     pub fn from_code(code: &str) -> Result<Self, Error> {
-        // CurrencyCode::new checks the same table; one lookup each keeps both types honest.
+        // The table is stricter than the wire rule CurrencyCode::new applies (the contract
+        // denylist): a code can be valid in a trace and still unknown to the money types.
         let exponent = iso4217::exponent(code).ok_or(Error::UnknownCurrency)?;
         let code = CurrencyCode::new(code).map_err(|_| Error::UnknownCurrency)?;
         Ok(Self { code, exponent })
@@ -71,6 +72,10 @@ mod tests {
         assert_eq!((kwd.exponent(), kwd.minor_per_major()), (3, 1_000));
         assert_eq!(Currency::from_code("XAU"), Err(Error::UnknownCurrency));
         assert_eq!(Currency::from_code("ZZZ"), Err(Error::UnknownCurrency));
+        // Pinned split: the wire accepts any code the contract does; money needs the table.
+        assert!(CurrencyCode::new("ZZZ").is_ok());
+        assert!(CurrencyCode::new("HRK").is_ok());
+        assert_eq!(Currency::from_code("HRK"), Err(Error::UnknownCurrency));
         let eur = Currency::from_code("EUR").unwrap();
         assert_eq!(alloc::format!("{eur}"), "EUR");
     }
