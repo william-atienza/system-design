@@ -11,7 +11,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-lesson-schema = { path = "../lesson-schema" }
+lesson-schema = { path = "../lesson-schema", version = "=0.0.0" }
 # Spans for rule paths (`scenarios[1].faults[0].target` -> line and column). Same version and
 # features as lesson-schema, so no new package (dependency issue #44).
 toml = { version = "1.2.3", default-features = false, features = ["parse", "serde", "std"] }
