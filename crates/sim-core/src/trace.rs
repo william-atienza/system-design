@@ -34,13 +34,7 @@ const RATE_MAX: usize = 40;
 /// Most fractional digits in a rate.
 const RATE_FRACTION_MAX: usize = 18;
 
-/// ISO 4217 codes with no minor unit (precious metals, testing and fund codes). The contract
-/// refuses them. P0-12 replaces this list with the pinned exponent table.
-const NO_MINOR_UNIT: [&str; 13] = [
-    "XAG", "XAU", "XBA", "XBB", "XBC", "XBD", "XDR", "XPD", "XPT", "XSU", "XTS", "XUA", "XXX",
-];
-
-/// An ISO 4217 alphabetic code: three upper-case letters, with a minor unit.
+/// An ISO 4217 alphabetic code from the pinned table (so it has a minor unit).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct CurrencyCode([u8; 3]);
 
@@ -48,15 +42,16 @@ impl CurrencyCode {
     /// Checks and wraps a code.
     ///
     /// # Errors
-    /// [`Error::InvalidCurrency`] if `s` is not `^[A-Z]{3}$` or has no minor unit.
+    /// [`Error::InvalidCurrency`] if `s` is not in the pinned ISO 4217 table
+    /// ([`crate::money::iso4217`]), which holds only codes with a minor unit.
     pub fn new(s: &str) -> Result<Self, Error> {
+        if crate::money::iso4217::exponent(s).is_none() {
+            return Err(Error::InvalidCurrency);
+        }
         let bytes: [u8; 3] = s
             .as_bytes()
             .try_into()
             .map_err(|_| Error::InvalidCurrency)?;
-        if !bytes.iter().all(u8::is_ascii_uppercase) || NO_MINOR_UNIT.contains(&s) {
-            return Err(Error::InvalidCurrency);
-        }
         Ok(Self(bytes))
     }
 
@@ -121,6 +116,11 @@ impl WireRate {
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+
+    /// Wraps a string the caller has already put in the contract shape (`Rate`'s `Display`).
+    pub(crate) const fn from_trusted(s: String) -> Self {
+        Self(s)
     }
 }
 

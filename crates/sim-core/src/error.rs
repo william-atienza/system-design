@@ -73,6 +73,14 @@ pub enum Error {
     EmptyRange,
     /// A timer id is unknown or already fired.
     UnknownTimer,
+    /// A currency code is not in the pinned ISO 4217 table.
+    UnknownCurrency,
+    /// Money or rate arithmetic would overflow.
+    AmountOverflow,
+    /// Division by zero, or an allocation whose weights sum to zero.
+    DivideByZero,
+    /// A minor-unit string is not `^(0|-?[1-9][0-9]*)$` or is longer than 40 characters.
+    InvalidAmount,
 }
 
 impl Error {
@@ -111,6 +119,10 @@ impl Error {
             Self::InvariantArithmetic => "invariant arithmetic does not add up",
             Self::EmptyRange => "empty random range",
             Self::UnknownTimer => "unknown timer",
+            Self::UnknownCurrency => "currency not in the ISO 4217 table",
+            Self::AmountOverflow => "amount out of range",
+            Self::DivideByZero => "division by zero",
+            Self::InvalidAmount => "invalid minor-unit amount",
         }
     }
 }

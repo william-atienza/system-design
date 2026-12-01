@@ -3,7 +3,7 @@
 //! A run has a simulated clock ([`clock`]), an event queue ordered by time and then by
 //! insertion ([`queue`]), one seeded generator ([`rng`]) and a recorder that builds a trace
 //! matching contract v1.0 ([`trace`], `docs/trace-contract.md`). [`engine::Engine`] ties
-//! them together. Money types (P0-12), faults (P0-13), invariants (P0-14), the `Model`
+//! them together. [`money`] holds the exact money, currency and rate types. Faults (P0-13), invariants (P0-14), the `Model`
 //! trait (P0-15) and JSON writing (P0-16) build on this crate.
 //!
 //! The crate is `no_std` with `alloc`, has no floats, wall clock, threads, I/O, global
@@ -17,6 +17,7 @@ pub mod clock;
 pub mod engine;
 pub mod error;
 pub mod ids;
+pub mod money;
 pub mod queue;
 pub mod rng;
 pub mod trace;
@@ -25,5 +26,6 @@ pub use clock::{Duration, Time};
 pub use engine::{Config, Delivery, Engine, Next, Outgoing, TimerId, Wake};
 pub use error::Error;
 pub use ids::{ActorId, EdgeId, MsgId, Slug, Text};
+pub use money::{Currency, Money, Rate, RoundingMode};
 pub use rng::Rng;
 pub use trace::Trace;
