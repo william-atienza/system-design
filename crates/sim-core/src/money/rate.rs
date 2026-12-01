@@ -3,7 +3,7 @@
 use alloc::string::String;
 use core::fmt::{self, Write as _};
 
-use super::rounding::{RoundingMode, div_round};
+use super::rounding::{RoundingMode, mul_div_round};
 use crate::error::Error;
 use crate::trace::WireRate;
 
@@ -109,11 +109,14 @@ impl Rate {
 
     /// `self × other`, rounded back to 18 decimals with `mode` (for compounding rates).
     ///
+    /// Sign-symmetric: the product is formed on unsigned magnitudes and signed after rounding
+    /// ([`mul_div_round`]).
+    ///
     /// # Errors
-    /// [`Error::AmountOverflow`] if the product does not fit.
+    /// [`Error::AmountOverflow`] if the product's magnitude exceeds `u128::MAX` or the rounded
+    /// magnitude exceeds `i128::MAX`.
     pub fn checked_mul(self, other: Self, mode: RoundingMode) -> Result<Self, Error> {
-        let product = self.0.checked_mul(other.0).ok_or(Error::AmountOverflow)?;
-        div_round(product, RATE_SCALE, mode).map(Self)
+        mul_div_round(self.0, other.0, RATE_SCALE, mode).map(Self)
     }
 }
 
