@@ -1,24 +1,39 @@
-//! The discrete-event engine: a clock, a queue, a seeded generator and a trace recorder.
+//! The discrete-event engine: a clock, a queue, a seeded generator, a fault plan and a trace
+//! recorder.
 //!
-//! A model (P0-15) drives the loop: it declares actors and edges, sends messages and sets
-//! timers, then calls [`Engine::step`] until it returns `None`. Each step takes the earliest
-//! queued item, moves the clock to its time and hands it back. A delivered message is
-//! recorded as `receive` before it is returned, so the trace can never miss one.
+//! A model (P0-15) drives the loop: it declares actors and edges, installs its fault plan,
+//! sends messages and sets timers, then calls [`Engine::step`] until it returns `None`. Each
+//! step takes the earliest queued item, moves the clock to its time and hands it back. A
+//! delivered message is recorded as `receive` before it is returned, so the trace can never
+//! miss one.
 //!
-//! Determinism: the only inputs are the seed and the calls the model makes. The queue breaks
-//! ties by insertion order; all maps are ordered; there is no wall clock, float, thread or
-//! global state. The same seed and calls give the same trace on every platform.
+//! Faults ([`crate::fault`]) act at four points: when a model sends (drop, delay, duplicate,
+//! reorder, replay, partition, a slow dependency), when a message arrives (a crashed or down
+//! receiver), at commit points the model marks ([`Engine::crash_point`]), and at the edges of
+//! time windows (state changes the trace shows). Actor faults a model reads, such as clock
+//! skew, replica lag and policy bypass, are queries on the engine.
+//!
+//! Determinism: the only inputs are the seed, the fault plan and the calls the model makes.
+//! The queue breaks ties by insertion order; all maps are ordered; there is no wall clock,
+//! float, thread or global state. The same seed, plan and calls give the same trace on every
+//! platform.
 
-use alloc::collections::BTreeMap;
+use alloc::boxed::Box;
+use alloc::collections::{BTreeMap, BTreeSet};
+use alloc::vec::Vec;
 
 use crate::clock::{Clock, Duration, Time};
 use crate::error::Error;
+use crate::fault::{
+    CrashPoint, Cut, FaultKind, FaultPlan, FaultReport, FaultState, INJECTED_PREFIX, SendFate,
+    Spec, Target,
+};
 use crate::ids::{ActorId, EdgeId, MsgId, Slug};
 use crate::queue::{EventQueue, QueueKey};
 use crate::rng::Rng;
 use crate::trace::{
     Actor, Annotations, DropPayload, DropReason, Edge, FaultEcho, Header, Kind, MAX_EVENTS,
-    Payload, ReceivePayload, Recorder, SendPayload, Trace,
+    Payload, ReceivePayload, Recorder, SendPayload, StatePayload, Trace,
 };
 
 /// Ceiling for [`Config::max_steps`]: ten times the contract's event limit.
@@ -103,6 +118,21 @@ pub struct Wake<P> {
     pub data: P,
 }
 
+/// A forged message that arrived (`inject-message`). Its `receive` is already recorded. It
+/// carries no model data, only what the forger put on the wire; the model decides whether it
+/// trusts it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Forged {
+    /// The receiving actor (the edge's `to`).
+    pub to: ActorId,
+    /// The edge it came on.
+    pub edge: EdgeId,
+    /// The message id the engine gave it (`inj-` and a number).
+    pub msg: MsgId,
+    /// What it says.
+    pub payload: SendPayload,
+}
+
 /// What [`Engine::step`] hands back.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Next<P> {
@@ -110,39 +140,123 @@ pub enum Next<P> {
     Delivered(Delivery<P>),
     /// A timer fired.
     Woke(Wake<P>),
+    /// A forged message arrived.
+    Forged(Forged),
+}
+
+/// What a queued delivery carries.
+#[derive(Clone, Debug)]
+enum Cargo<P> {
+    Model(P),
+    Forged(Box<SendPayload>),
+}
+
+/// A fault that loses a delivery when it comes due.
+#[derive(Clone, Copy, Debug)]
+struct Loss {
+    reason: DropReason,
+    fault: usize,
+}
+
+#[derive(Clone, Debug)]
+struct Arrival<P> {
+    to: ActorId,
+    edge: EdgeId,
+    msg: MsgId,
+    annotations: Annotations,
+    cargo: Cargo<P>,
+    /// Position of the send on its edge, from 1; `reorder` compares these.
+    ordinal: u64,
+    delayed_by: Option<Duration>,
+    reordered: bool,
+    lose: Option<Loss>,
+}
+
+#[derive(Clone, Debug)]
+enum Tick<P> {
+    /// A fault window opens.
+    Open(usize),
+    /// A fault window closes.
+    Close(usize),
+    /// `inject-message` forges its message.
+    Forge(usize),
+    /// A crashed actor comes back.
+    Restart(usize),
+    /// `inject-message` sends its replayed copy.
+    Replay(Box<Replay<P>>),
+}
+
+/// A replayed copy waiting to be sent.
+#[derive(Clone, Debug)]
+struct Replay<P> {
+    fault: usize,
+    original: MsgId,
+    edge: EdgeId,
+    payload: SendPayload,
+    latency: Duration,
+    data: P,
 }
 
 #[derive(Clone, Debug)]
 enum Item<P> {
-    Deliver {
-        to: ActorId,
-        edge: EdgeId,
-        msg: MsgId,
-        annotations: Annotations,
-        data: P,
-    },
+    Deliver(Arrival<P>),
     Timer {
         actor: ActorId,
         timer: TimerId,
+        epoch: u32,
         data: P,
     },
+    Tick(Tick<P>),
 }
 
-/// The simulation engine for one run. `P` is the model's own message and timer data.
+/// A message a `reorder` fault holds back until a later one on its edge arrives.
+#[derive(Clone, Debug)]
+struct Held {
+    msg: MsgId,
+    edge: EdgeId,
+    ordinal: u64,
+    key: QueueKey,
+    fault: usize,
+}
+
+/// The simulation engine for one run. `P` is the model's own message and timer data; it is
+/// `Clone` because a `duplicate` or replay fault delivers the same data twice.
 #[derive(Clone, Debug)]
 pub struct Engine<P> {
     clock: Clock,
     rng: Rng,
     queue: EventQueue<Item<P>>,
     recorder: Recorder,
-    in_flight: BTreeMap<MsgId, QueueKey>,
+    in_flight: BTreeMap<MsgId, Vec<QueueKey>>,
     timers: BTreeMap<TimerId, QueueKey>,
     next_timer: u64,
     steps: u64,
     max_steps: u64,
+    faults: FaultState,
+    installed: bool,
+    held: Vec<Held>,
+    ordinals: BTreeMap<EdgeId, u64>,
+    crashed: BTreeSet<ActorId>,
+    epochs: BTreeMap<ActorId, u32>,
+    /// Queued window and restart ticks. They change state but start nothing, so a queue
+    /// holding only these is a finished run.
+    background: usize,
 }
 
-impl<P> Engine<P> {
+/// The `state` names a fault window moves its actor between.
+const fn window_states(kind: FaultKind) -> Option<(&'static str, &'static str)> {
+    match kind {
+        FaultKind::DependencySlow => Some(("up", "slow")),
+        FaultKind::DependencyDown => Some(("up", "down")),
+        FaultKind::Partition => Some(("connected", "partitioned")),
+        FaultKind::ClockSkew => Some(("in-sync", "skewed")),
+        FaultKind::ReplicaLag => Some(("in-sync", "lagging")),
+        FaultKind::PolicyBypass => Some(("enforcing", "bypassed")),
+        _ => None,
+    }
+}
+
+impl<P: Clone> Engine<P> {
     /// A new run at time zero, with the generator seeded from `config.seed`.
     ///
     /// # Errors
@@ -167,6 +281,13 @@ impl<P> Engine<P> {
             next_timer: 0,
             steps: 0,
             max_steps: config.max_steps,
+            faults: FaultState::default(),
+            installed: false,
+            held: Vec::new(),
+            ordinals: BTreeMap::new(),
+            crashed: BTreeSet::new(),
+            epochs: BTreeMap::new(),
+            background: 0,
         })
     }
 
@@ -203,7 +324,8 @@ impl<P> Engine<P> {
         self.recorder.declare_edge(Edge { id, from, to })
     }
 
-    /// Records the echo of a fault from the request's plan (fault kinds: P0-13).
+    /// Records the echo of one fault without applying it. Prefer
+    /// [`Engine::install_faults`], which validates, echoes and applies a whole plan.
     ///
     /// # Errors
     /// [`Error::UnknownTarget`], [`Error::DuplicateId`] or [`Error::TooMany`].
@@ -211,53 +333,259 @@ impl<P> Engine<P> {
         self.recorder.declare_fault(fault)
     }
 
-    /// Sends a message: records `send` now and queues its delivery after `latency`.
+    /// Validates `plan` against the declared actors and edges and the kinds the model
+    /// `supported`s, echoes it into the trace header and arms it. Call it once, after the
+    /// declarations and before anything else happens. A window that opens at time 0 records
+    /// its `state` event now.
     ///
     /// # Errors
-    /// Any `send` rule (unknown actor or edge, wrong sender, a reused message id), or
-    /// [`Error::TimeOverflow`] if the delivery time is out of range. On error nothing is
-    /// recorded or queued.
+    /// [`Error::FaultPlanTooLate`] if an event was recorded, an item queued or the plan
+    /// installed already; [`Error::Fault`] naming the first invalid fault (including a kind
+    /// the model does not support).
+    pub fn install_faults(
+        &mut self,
+        plan: &FaultPlan,
+        supported: &[FaultKind],
+    ) -> Result<(), Error> {
+        if self.installed
+            || !self.recorder.is_empty()
+            || !self.queue.is_empty()
+            || self.now() != Time::ZERO
+        {
+            return Err(Error::FaultPlanTooLate);
+        }
+        let faults = plan.validate(self.recorder.actors(), self.recorder.edges(), supported)?;
+        for echo in plan.faults() {
+            self.recorder.declare_fault(echo.clone())?;
+        }
+        self.faults = FaultState::new(faults);
+        self.installed = true;
+        let count = self.faults.faults().len();
+        for i in 0..count {
+            let Some(fault) = self.faults.get(i) else {
+                continue;
+            };
+            let window = fault.spec.window();
+            let forge_at = match &fault.spec {
+                Spec::Forge(f) => Some(f.at),
+                _ => None,
+            };
+            if let Some(w) = window {
+                if w.start == Time::ZERO {
+                    self.open_window(i)?;
+                } else {
+                    self.push_background(w.start, Tick::Open(i))?;
+                }
+                if let Some(end) = w.end {
+                    self.push_background(end, Tick::Close(i))?;
+                }
+            }
+            if let Some(at) = forge_at {
+                self.queue.push(at, Item::Tick(Tick::Forge(i)))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// How often each fault of the installed plan took effect so far. A fault with no
+    /// effect matched nothing; the caller reports it rather than ignoring it.
+    #[must_use]
+    pub fn fault_report(&self) -> FaultReport {
+        self.faults.report()
+    }
+
+    /// Sends a message: records `send` now and queues its delivery after `latency`, as the
+    /// fault plan changes it.
+    ///
+    /// # Errors
+    /// Any `send` rule (unknown actor or edge, wrong sender, a reused message id),
+    /// [`Error::ReservedMessageId`] for an `inj-` id, [`Error::ActorCrashed`] if the sender
+    /// crashed, or [`Error::TimeOverflow`] if the delivery time is out of range. On a rule
+    /// error nothing is recorded or queued.
     pub fn send(&mut self, out: Outgoing<P>) -> Result<MsgId, Error> {
-        let at = self.now().checked_add(out.latency)?;
-        let to = self
-            .recorder
-            .edge(&out.edge)
-            .ok_or(Error::UnknownEdge)?
-            .to
-            .clone();
-        let msg = out.payload.msg.clone();
-        self.recorder.record(
-            self.now(),
-            Some(out.actor),
-            Some(out.edge.clone()),
+        if out.payload.msg.as_str().starts_with(INJECTED_PREFIX) {
+            return Err(Error::ReservedMessageId);
+        }
+        if self.crashed.contains(&out.actor) {
+            return Err(Error::ActorCrashed);
+        }
+        self.transmit(
+            out.actor,
+            out.edge,
+            out.payload,
+            out.latency,
             out.on_send,
-            Payload::Send(out.payload),
+            out.on_receive,
+            Cargo::Model(out.data),
+            true,
+        )
+    }
+
+    fn bump_ordinal(&mut self, edge: &EdgeId) -> Result<u64, Error> {
+        let n = self.ordinals.entry(edge.clone()).or_insert(0);
+        *n = n.checked_add(1).ok_or(Error::CounterOverflow)?;
+        Ok(*n)
+    }
+
+    fn record_drop(&mut self, edge: EdgeId, msg: MsgId, reason: DropReason) -> Result<(), Error> {
+        self.recorder
+            .record(
+                self.now(),
+                None,
+                Some(edge),
+                Annotations::NONE,
+                Payload::Drop(DropPayload { msg, reason }),
+            )
+            .map(|_| ())
+    }
+
+    fn track(&mut self, msg: &MsgId, key: QueueKey) {
+        self.in_flight.entry(msg.clone()).or_default().push(key);
+    }
+
+    /// Records a send and schedules what the fault plan makes of it. `matchable` is false
+    /// for messages the engine itself makes, which message faults never match.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "one private entry point for model, forged and replayed sends"
+    )]
+    fn transmit(
+        &mut self,
+        actor: ActorId,
+        edge: EdgeId,
+        payload: SendPayload,
+        latency: Duration,
+        on_send: Annotations,
+        on_receive: Annotations,
+        cargo: Cargo<P>,
+        matchable: bool,
+    ) -> Result<MsgId, Error> {
+        let now = self.now();
+        let at = now.checked_add(latency)?;
+        let decl = self.recorder.edge(&edge).ok_or(Error::UnknownEdge)?.clone();
+        let msg = payload.msg.clone();
+        let op = payload.op.clone();
+        let template = (matchable && !self.faults.faults().is_empty()).then(|| payload.clone());
+        self.recorder.record(
+            now,
+            Some(actor),
+            Some(edge.clone()),
+            on_send,
+            Payload::Send(payload),
         )?;
-        let key = self.queue.push(
-            at,
-            Item::Deliver {
-                to,
-                edge: out.edge,
+        let ordinal = self.bump_ordinal(&edge)?;
+        let fate = if matchable {
+            self.faults.on_send(&mut self.rng, &decl, &op, now)?
+        } else {
+            SendFate::default()
+        };
+        if let Some(i) = fate.lost {
+            self.record_drop(edge, msg.clone(), DropReason::Fault)?;
+            self.faults.credit(i)?;
+            return Ok(msg);
+        }
+        for &i in &fate.delayed_by {
+            self.faults.credit(i)?;
+        }
+        let due = at.checked_add(fate.extra)?;
+        let delayed_by = (!fate.delayed_by.is_empty()).then_some(fate.extra);
+        let arrival = |annotations, cargo, lose| Arrival {
+            to: decl.to.clone(),
+            edge: edge.clone(),
+            msg: msg.clone(),
+            annotations,
+            cargo,
+            ordinal,
+            delayed_by,
+            reordered: false,
+            lose,
+        };
+        match self.faults.cut(&decl, now, due) {
+            Some(Cut::Now(i)) => {
+                self.record_drop(edge.clone(), msg.clone(), DropReason::Partition)?;
+                self.faults.credit(i)?;
+                return Ok(msg);
+            }
+            Some(Cut::At(i, t)) => {
+                let lose = Some(Loss {
+                    reason: DropReason::Partition,
+                    fault: i,
+                });
+                let key = self
+                    .queue
+                    .push(t, Item::Deliver(arrival(on_receive, cargo, lose)))?;
+                self.track(&msg, key);
+                return Ok(msg);
+            }
+            None => {}
+        }
+        // Copies first, while the cargo can still be cloned; the first delivery last.
+        for &(i, after) in &fate.duplicates {
+            let when = due.checked_add(after)?;
+            if self.faults.cut(&decl, now, when).is_some() {
+                continue;
+            }
+            let item = Item::Deliver(arrival(Annotations::NONE, cargo.clone(), None));
+            let key = self.queue.push(when, item)?;
+            self.track(&msg, key);
+            self.faults.credit(i)?;
+        }
+        if let (Some(original), Cargo::Model(data)) = (&template, &cargo) {
+            for &(i, after) in &fate.replays {
+                let tick = Tick::Replay(Box::new(Replay {
+                    fault: i,
+                    original: msg.clone(),
+                    edge: edge.clone(),
+                    payload: original.clone(),
+                    latency: due.since(now)?,
+                    data: data.clone(),
+                }));
+                self.queue.push(due.checked_add(after)?, Item::Tick(tick))?;
+            }
+        }
+        let first = Item::Deliver(arrival(on_receive, cargo, None));
+        if let Some((i, hold)) = fate.reorder {
+            let key = self.queue.push(due.checked_add(hold)?, first)?;
+            self.track(&msg, key);
+            self.held.push(Held {
                 msg: msg.clone(),
-                annotations: out.on_receive,
-                data: out.data,
-            },
-        )?;
-        self.in_flight.insert(msg.clone(), key);
+                edge,
+                ordinal,
+                key,
+                fault: i,
+            });
+        } else {
+            let key = self.queue.push(due, first)?;
+            self.track(&msg, key);
+        }
         Ok(msg)
     }
 
-    /// Loses a message that is still in flight: removes its delivery and records `drop` now.
+    /// Loses a message that is still in flight: removes every pending delivery of it and
+    /// records one `drop` now.
     ///
     /// # Errors
-    /// [`Error::NotInFlight`] if the message was never sent or has already arrived or dropped.
+    /// [`Error::NotInFlight`] if the message was never sent, has already arrived or dropped,
+    /// or is a forged message with no model data.
     pub fn drop_in_flight(
         &mut self,
         msg: &MsgId,
         reason: DropReason,
         annotations: Annotations,
     ) -> Result<P, Error> {
-        let key = *self.in_flight.get(msg).ok_or(Error::NotInFlight)?;
+        let keys = self.in_flight.get(msg).ok_or(Error::NotInFlight)?.clone();
+        let carries_data = keys.iter().any(|k| {
+            matches!(
+                self.queue.get(*k),
+                Some(Item::Deliver(Arrival {
+                    cargo: Cargo::Model(_),
+                    ..
+                }))
+            )
+        });
+        if !carries_data {
+            return Err(Error::NotInFlight);
+        }
         let edge = self
             .recorder
             .sent_on(msg)
@@ -274,19 +602,32 @@ impl<P> Engine<P> {
             }),
         )?;
         self.in_flight.remove(msg);
-        match self.queue.remove(key) {
-            Some(Item::Deliver { data, .. }) => Ok(data),
-            _ => Err(Error::NotInFlight),
+        self.held.retain(|h| h.msg != *msg);
+        let mut data = None;
+        for key in keys {
+            if let Some(Item::Deliver(Arrival {
+                cargo: Cargo::Model(d),
+                ..
+            })) = self.queue.remove(key)
+            {
+                data.get_or_insert(d);
+            }
         }
+        data.ok_or(Error::NotInFlight)
     }
 
-    /// `true` if `msg` was sent and has neither arrived nor been dropped.
+    /// `true` if `msg` was sent and has a delivery still pending.
     #[must_use]
     pub fn is_in_flight(&self, msg: &MsgId) -> bool {
         self.in_flight.contains_key(msg)
     }
 
-    /// Sets a timer for `actor` that fires after `after`.
+    fn epoch(&self, actor: &ActorId) -> u32 {
+        self.epochs.get(actor).copied().unwrap_or(0)
+    }
+
+    /// Sets a timer for `actor` that fires after `after`. A crash cancels it: a timer whose
+    /// actor crashed since it was set never fires.
     ///
     /// # Errors
     /// [`Error::UnknownActor`], [`Error::TimeOverflow`] or [`Error::CounterOverflow`].
@@ -308,7 +649,16 @@ impl<P> Engine<P> {
             .next_timer
             .checked_add(1)
             .ok_or(Error::CounterOverflow)?;
-        let key = self.queue.push(at, Item::Timer { actor, timer, data })?;
+        let epoch = self.epoch(&actor);
+        let key = self.queue.push(
+            at,
+            Item::Timer {
+                actor,
+                timer,
+                epoch,
+                data,
+            },
+        )?;
         self.next_timer = next;
         self.timers.insert(timer, key);
         Ok(timer)
@@ -346,8 +696,331 @@ impl<P> Engine<P> {
             .record(self.now(), actor, None, annotations, payload)
     }
 
+    fn record_fault_state(&mut self, actor: &ActorId, from: &str, to: &str) -> Result<(), Error> {
+        let payload = StatePayload {
+            from: Slug::new(from)?,
+            to: Slug::new(to)?,
+            caused_by_fault: true,
+            reference: None,
+            key: None,
+        };
+        self.recorder
+            .record(
+                self.now(),
+                Some(actor.clone()),
+                None,
+                Annotations::NONE,
+                Payload::State(payload),
+            )
+            .map(|_| ())
+    }
+
+    /// Marks a commit point of `actor`. Returns `true` if the actor is crashed: a crash
+    /// fault struck here (recorded as `state` `up` to `crashed`), or it crashed earlier and
+    /// has not restarted. The model must then stop handling: skip the commit at
+    /// [`CrashPoint::BeforeCommit`], skip the reply at [`CrashPoint::AfterCommit`].
+    ///
+    /// While an actor is crashed, messages that arrive for it are dropped with reason
+    /// `crash`, its timers never fire and it cannot send.
+    ///
+    /// # Errors
+    /// [`Error::UnknownActor`], or a recording error.
+    pub fn crash_point(&mut self, actor: &ActorId, point: CrashPoint) -> Result<bool, Error> {
+        if !self.recorder.has_actor(actor) {
+            return Err(Error::UnknownActor);
+        }
+        if self.crashed.contains(actor) {
+            return Ok(true);
+        }
+        let Some(i) = self.faults.crash_point(actor, point)? else {
+            return Ok(false);
+        };
+        self.record_fault_state(actor, "up", "crashed")?;
+        self.crashed.insert(actor.clone());
+        let epoch = self.epochs.entry(actor.clone()).or_insert(0);
+        *epoch = epoch.checked_add(1).ok_or(Error::CounterOverflow)?;
+        self.faults.credit(i)?;
+        if let Some(Spec::Crash {
+            restart_after: Some(d),
+            ..
+        }) = self.faults.get(i).map(|f| &f.spec)
+        {
+            let at = self.now().checked_add(*d)?;
+            self.push_background(at, Tick::Restart(i))?;
+        }
+        Ok(true)
+    }
+
+    /// `true` if `actor` crashed and has not restarted.
+    #[must_use]
+    pub fn is_crashed(&self, actor: &ActorId) -> bool {
+        self.crashed.contains(actor)
+    }
+
+    /// `true` if `actor` is neither crashed nor inside a `dependency-down` window.
+    #[must_use]
+    pub fn is_up(&self, actor: &ActorId) -> bool {
+        !self.is_crashed(actor)
+            && self
+                .faults
+                .open(FaultKind::DependencyDown, actor, self.now())
+                .is_none()
+    }
+
+    /// How far `actor`'s clock is off now, in signed milliseconds (`clock-skew`); 0 when no
+    /// skew window is open.
+    #[must_use]
+    pub fn clock_skew(&self, actor: &ActorId) -> i64 {
+        match self.faults.open(FaultKind::ClockSkew, actor, self.now()) {
+            Some((_, Spec::ClockSkew { by, .. })) => *by,
+            _ => 0,
+        }
+    }
+
+    /// What `actor`'s own clock reads now: simulated time plus its skew. It can be
+    /// negative early in a run with a negative skew.
+    ///
+    /// # Errors
+    /// [`Error::TimeOverflow`] if the sum does not fit (it always does within the contract's
+    /// time range).
+    pub fn local_millis(&self, actor: &ActorId) -> Result<i64, Error> {
+        i64::try_from(self.now().as_millis())
+            .ok()
+            .and_then(|now| now.checked_add(self.clock_skew(actor)))
+            .ok_or(Error::TimeOverflow)
+    }
+
+    /// How stale `actor`'s data is now (`replica-lag`), if a lag window is open. The model
+    /// serves reads as of this long ago.
+    #[must_use]
+    pub fn replica_lag(&self, actor: &ActorId) -> Option<Duration> {
+        match self.faults.open(FaultKind::ReplicaLag, actor, self.now()) {
+            Some((_, Spec::ReplicaLag { by, .. })) => Some(*by),
+            _ => None,
+        }
+    }
+
+    /// `true` if `actor`'s policy check fails open now (`policy-bypass`). The model skips
+    /// the check and lets the request through.
+    #[must_use]
+    pub fn policy_bypassed(&self, actor: &ActorId) -> bool {
+        self.faults
+            .open(FaultKind::PolicyBypass, actor, self.now())
+            .is_some()
+    }
+
+    fn open_window(&mut self, i: usize) -> Result<(), Error> {
+        let Some(fault) = self.faults.get(i) else {
+            return Ok(());
+        };
+        if let (Target::Actor(actor), Some((from, to))) = (&fault.target, window_states(fault.kind))
+        {
+            let actor = actor.clone();
+            self.record_fault_state(&actor, from, to)?;
+            self.faults.credit(i)?;
+        }
+        Ok(())
+    }
+
+    fn close_window(&mut self, i: usize) -> Result<(), Error> {
+        let Some(fault) = self.faults.get(i) else {
+            return Ok(());
+        };
+        if let (Target::Actor(actor), Some((from, to))) = (&fault.target, window_states(fault.kind))
+        {
+            let actor = actor.clone();
+            self.record_fault_state(&actor, to, from)?;
+        }
+        Ok(())
+    }
+
+    fn push_background(&mut self, at: Time, tick: Tick<P>) -> Result<(), Error> {
+        self.queue.push(at, Item::Tick(tick))?;
+        self.background = self
+            .background
+            .checked_add(1)
+            .ok_or(Error::CounterOverflow)?;
+        Ok(())
+    }
+
+    fn tick(&mut self, tick: Tick<P>) -> Result<(), Error> {
+        if matches!(tick, Tick::Open(_) | Tick::Close(_) | Tick::Restart(_)) {
+            self.background = self.background.saturating_sub(1);
+        }
+        match tick {
+            Tick::Open(i) => self.open_window(i),
+            Tick::Close(i) => self.close_window(i),
+            Tick::Restart(i) => {
+                let Some(actor) = self.faults.get(i).and_then(|f| f.actor()).cloned() else {
+                    return Ok(());
+                };
+                self.crashed.remove(&actor);
+                self.record_fault_state(&actor, "crashed", "up")
+            }
+            Tick::Forge(i) => {
+                let Some((edge, forge)) =
+                    self.faults.get(i).and_then(|f| match (&f.target, &f.spec) {
+                        (Target::Edge(e), Spec::Forge(forge)) => Some((e.clone(), forge.clone())),
+                        _ => None,
+                    })
+                else {
+                    return Ok(());
+                };
+                let from = self
+                    .recorder
+                    .edge(&edge)
+                    .ok_or(Error::UnknownEdge)?
+                    .from
+                    .clone();
+                let payload = SendPayload {
+                    msg: self.faults.next_injected_id()?,
+                    op: forge.op,
+                    reference: forge.reference,
+                    key: forge.key,
+                    amount: forge.amount,
+                    attempt: None,
+                    injected: true,
+                    duplicate_of: None,
+                };
+                self.transmit(
+                    from,
+                    edge,
+                    payload.clone(),
+                    forge.latency,
+                    Annotations::NONE,
+                    Annotations::NONE,
+                    Cargo::Forged(Box::new(payload)),
+                    false,
+                )?;
+                self.faults.credit(i)
+            }
+            Tick::Replay(replay) => {
+                let Replay {
+                    fault,
+                    original,
+                    edge,
+                    mut payload,
+                    latency,
+                    data,
+                } = *replay;
+                let actor = self
+                    .recorder
+                    .edge(&edge)
+                    .ok_or(Error::UnknownEdge)?
+                    .from
+                    .clone();
+                payload.msg = self.faults.next_injected_id()?;
+                payload.injected = true;
+                payload.duplicate_of = Some(original);
+                self.transmit(
+                    actor,
+                    edge,
+                    payload,
+                    latency,
+                    Annotations::NONE,
+                    Annotations::NONE,
+                    Cargo::Model(data),
+                    false,
+                )?;
+                self.faults.credit(fault)
+            }
+        }
+    }
+
+    fn untrack(&mut self, msg: &MsgId, key: QueueKey) {
+        if let Some(keys) = self.in_flight.get_mut(msg) {
+            keys.retain(|k| *k != key);
+            if keys.is_empty() {
+                self.in_flight.remove(msg);
+            }
+        }
+        self.held.retain(|h| h.key != key);
+    }
+
+    /// Releases every held message on `edge` sent before `ordinal`: it arrives now, marked
+    /// `reordered`, right after the message that overtook it.
+    fn release_overtaken(&mut self, edge: &EdgeId, ordinal: u64) -> Result<(), Error> {
+        let now = self.now();
+        let (overtaken, kept): (Vec<Held>, Vec<Held>) = core::mem::take(&mut self.held)
+            .into_iter()
+            .partition(|h| h.edge == *edge && h.ordinal < ordinal);
+        self.held = kept;
+        for h in overtaken {
+            if let Some(Item::Deliver(mut a)) = self.queue.remove(h.key) {
+                a.reordered = true;
+                let key = self.queue.push(now, Item::Deliver(a))?;
+                if let Some(keys) = self.in_flight.get_mut(&h.msg) {
+                    for k in keys.iter_mut().filter(|k| **k == h.key) {
+                        *k = key;
+                    }
+                }
+                self.faults.credit(h.fault)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Handles a delivery coming due: a loss the plan scheduled, a crashed or down receiver,
+    /// or a `receive`.
+    fn arrive(&mut self, key: QueueKey, a: Arrival<P>) -> Result<Option<Next<P>>, Error> {
+        self.untrack(&a.msg, key);
+        if let Some(loss) = a.lose {
+            self.record_drop(a.edge, a.msg, loss.reason)?;
+            self.faults.credit(loss.fault)?;
+            return Ok(None);
+        }
+        if self.crashed.contains(&a.to) {
+            self.record_drop(a.edge, a.msg, DropReason::Crash)?;
+            return Ok(None);
+        }
+        if let Some((i, _)) = self
+            .faults
+            .open(FaultKind::DependencyDown, &a.to, self.now())
+        {
+            self.record_drop(a.edge, a.msg, DropReason::Fault)?;
+            self.faults.credit(i)?;
+            return Ok(None);
+        }
+        let first = !self.recorder.was_received(&a.msg);
+        // One form per fault: a later delivery of a message, or any delivery of a copy.
+        let duplicate = !first || self.recorder.is_copy(&a.msg);
+        self.recorder.record(
+            self.now(),
+            Some(a.to.clone()),
+            Some(a.edge.clone()),
+            a.annotations,
+            Payload::Receive(ReceivePayload {
+                msg: a.msg.clone(),
+                delayed_by: a.delayed_by,
+                duplicate,
+                reordered: a.reordered,
+            }),
+        )?;
+        if first && !self.held.is_empty() {
+            self.release_overtaken(&a.edge, a.ordinal)?;
+        }
+        Ok(Some(match a.cargo {
+            Cargo::Model(data) => Next::Delivered(Delivery {
+                to: a.to,
+                edge: a.edge,
+                msg: a.msg,
+                data,
+            }),
+            Cargo::Forged(payload) => Next::Forged(Forged {
+                to: a.to,
+                edge: a.edge,
+                msg: a.msg,
+                payload: *payload,
+            }),
+        }))
+    }
+
     /// Takes the earliest queued item, moves the clock to it and returns it. A delivery is
-    /// recorded as `receive` first. Returns `None` when nothing is queued.
+    /// recorded as `receive` first. Items the model never sees (fault windows, forged and
+    /// replayed sends, deliveries a fault loses, timers of a crashed actor) are handled on
+    /// the way. Returns `None` when nothing is queued but fault windows and restarts, which
+    /// start nothing: a window that would open after that never opens, and is reported as
+    /// unmatched.
     ///
     /// # Errors
     /// [`Error::StepLimit`] after `max_steps` items, [`Error::EventLimit`] when the trace is
@@ -355,62 +1028,52 @@ impl<P> Engine<P> {
     /// untouched, so a delivery is never lost to them. Treat any error from `step` as the end
     /// of the run.
     pub fn step(&mut self) -> Result<Option<Next<P>>, Error> {
-        if self.queue.is_empty() {
-            return Ok(None);
-        }
-        if self.steps >= self.max_steps {
-            return Err(Error::StepLimit);
-        }
-        // A delivery records `receive`; refuse before popping, so nothing is lost.
-        if self
-            .queue
-            .peek()
-            .is_some_and(|i| matches!(i, Item::Deliver { .. }))
-            && self.recorder.is_full()
-        {
-            return Err(Error::EventLimit);
-        }
-        let Some((at, item)) = self.queue.pop() else {
-            return Ok(None);
-        };
-        self.steps = self.steps.checked_add(1).ok_or(Error::CounterOverflow)?;
-        self.clock.advance_to(at)?;
-        match item {
-            Item::Deliver {
-                to,
-                edge,
-                msg,
-                annotations,
-                data,
-            } => {
-                self.in_flight.remove(&msg);
-                self.recorder.record(
-                    at,
-                    Some(to.clone()),
-                    Some(edge.clone()),
-                    annotations,
-                    Payload::Receive(ReceivePayload {
-                        msg: msg.clone(),
-                        delayed_by: None,
-                        duplicate: false,
-                        reordered: false,
-                    }),
-                )?;
-                Ok(Some(Next::Delivered(Delivery {
-                    to,
-                    edge,
-                    msg,
-                    data,
-                })))
+        loop {
+            // Only fault windows and restarts left: nothing more can happen to the model.
+            if self.queue.len() <= self.background {
+                return Ok(None);
             }
-            Item::Timer { actor, timer, data } => {
-                self.timers.remove(&timer);
-                Ok(Some(Next::Woke(Wake { actor, timer, data })))
+            if self.steps >= self.max_steps {
+                return Err(Error::StepLimit);
+            }
+            // A delivery or a fault tick records; refuse before popping, so nothing is lost.
+            if self
+                .queue
+                .peek()
+                .is_some_and(|i| !matches!(i, Item::Timer { .. }))
+                && self.recorder.is_full()
+            {
+                return Err(Error::EventLimit);
+            }
+            let Some((key, item)) = self.queue.pop_entry() else {
+                return Ok(None);
+            };
+            self.steps = self.steps.checked_add(1).ok_or(Error::CounterOverflow)?;
+            self.clock.advance_to(key.at())?;
+            match item {
+                Item::Deliver(a) => {
+                    if let Some(next) = self.arrive(key, a)? {
+                        return Ok(Some(next));
+                    }
+                }
+                Item::Timer {
+                    actor,
+                    timer,
+                    epoch,
+                    data,
+                } => {
+                    self.timers.remove(&timer);
+                    if !self.crashed.contains(&actor) && epoch == self.epoch(&actor) {
+                        return Ok(Some(Next::Woke(Wake { actor, timer, data })));
+                    }
+                }
+                Item::Tick(t) => self.tick(t)?,
             }
         }
     }
 
     /// Ends the run and returns the trace. Messages still in flight are left undelivered.
+    /// Read [`Engine::fault_report`] first to report faults that matched nothing.
     ///
     /// # Errors
     /// [`Error::LoneConcurrent`] if a `concurrent` group has only one event.

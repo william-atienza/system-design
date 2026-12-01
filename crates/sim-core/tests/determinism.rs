@@ -180,6 +180,7 @@ fn run(seed: u64, transfers: u32) -> Trace {
                     }
                 }
             }
+            Next::Forged(_) => unreachable!("this run injects no messages"),
         }
     }
     e.record(

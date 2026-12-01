@@ -326,7 +326,8 @@ pub struct ReceivePayload {
     pub msg: MsgId,
     /// Extra milliseconds a delay fault added.
     pub delayed_by: Option<Duration>,
-    /// `true` for a second or later delivery of the same message.
+    /// `true` for a second or later delivery of the same message. On a first delivery it is
+    /// allowed only when the message is a copy a fault made (sent with `duplicate_of`).
     pub duplicate: bool,
     /// `true` when a reorder fault delivered it out of send order.
     pub reordered: bool,
@@ -655,6 +656,14 @@ impl Trace {
     }
 }
 
+/// What the recorder keeps about each `send`: the edge it went on, and the original message
+/// when it is a fault-made copy.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Sent {
+    edge: EdgeId,
+    duplicate_of: Option<MsgId>,
+}
+
 /// Builds a [`Trace`], checking every contract rule as events arrive.
 #[derive(Clone, Debug)]
 pub struct Recorder {
@@ -663,7 +672,7 @@ pub struct Recorder {
     last_t: Time,
     actors: BTreeMap<ActorId, usize>,
     edges: BTreeMap<EdgeId, usize>,
-    sent: BTreeMap<MsgId, EdgeId>,
+    sent: BTreeMap<MsgId, Sent>,
     received: BTreeSet<MsgId>,
     markers: BTreeSet<Slug>,
     groups: BTreeMap<Slug, u32>,
@@ -767,6 +776,18 @@ impl Recorder {
         self.edges.get(id).and_then(|&n| self.trace.edges.get(n))
     }
 
+    /// The declared actors, in order.
+    #[must_use]
+    pub fn actors(&self) -> &[Actor] {
+        &self.trace.actors
+    }
+
+    /// The declared edges, in order.
+    #[must_use]
+    pub fn edges(&self) -> &[Edge] {
+        &self.trace.edges
+    }
+
     /// `true` if `id` is a declared actor.
     #[must_use]
     pub fn has_actor(&self, id: &ActorId) -> bool {
@@ -776,7 +797,19 @@ impl Recorder {
     /// The edge a message was sent on, if it was sent.
     #[must_use]
     pub fn sent_on(&self, msg: &MsgId) -> Option<&EdgeId> {
-        self.sent.get(msg)
+        self.sent.get(msg).map(|s| &s.edge)
+    }
+
+    /// `true` if `msg` was sent with `duplicate_of`, as a copy a fault made.
+    #[must_use]
+    pub fn is_copy(&self, msg: &MsgId) -> bool {
+        self.sent.get(msg).is_some_and(|s| s.duplicate_of.is_some())
+    }
+
+    /// `true` if `msg` has been received at least once.
+    #[must_use]
+    pub fn was_received(&self, msg: &MsgId) -> bool {
+        self.received.contains(msg)
     }
 
     /// Number of events recorded so far.
@@ -838,7 +871,13 @@ impl Recorder {
         match &payload {
             Payload::Send(p) => {
                 if let Some(e) = &edge {
-                    self.sent.insert(p.msg.clone(), e.clone());
+                    self.sent.insert(
+                        p.msg.clone(),
+                        Sent {
+                            edge: e.clone(),
+                            duplicate_of: p.duplicate_of.clone(),
+                        },
+                    );
                 }
             }
             Payload::Receive(p) => {
@@ -932,8 +971,13 @@ impl Recorder {
                 if edge.is_some_and(|e| Some(&e.to) != actor) {
                     return Err(Error::WrongReceiver);
                 }
-                if !p.duplicate && self.received.contains(&p.msg) {
+                let first = !self.received.contains(&p.msg);
+                if !p.duplicate && !first {
                     return Err(Error::AlreadyReceived);
+                }
+                // On a first delivery the flag is allowed only for a copy a fault made.
+                if p.duplicate && first && !self.is_copy(&p.msg) {
+                    return Err(Error::DuplicateFlagOnOriginal);
                 }
             }
             Payload::Drop(p) => self.check_sent_on(&p.msg, edge)?,
@@ -967,8 +1011,8 @@ impl Recorder {
     }
 
     fn check_sent_on(&self, msg: &MsgId, edge: Option<&Edge>) -> Result<(), Error> {
-        let sent_on = self.sent.get(msg).ok_or(Error::UnknownMessage)?;
-        if edge.is_some_and(|e| &e.id != sent_on) {
+        let sent = self.sent.get(msg).ok_or(Error::UnknownMessage)?;
+        if edge.is_some_and(|e| e.id != sent.edge) {
             return Err(Error::WrongEdge);
         }
         Ok(())

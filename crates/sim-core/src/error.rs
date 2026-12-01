@@ -2,6 +2,7 @@
 
 use core::fmt;
 
+use crate::fault::FaultError;
 use crate::trace::Kind;
 
 /// Everything that can go wrong while building or running a simulation.
@@ -49,7 +50,7 @@ pub enum Error {
     WrongSender,
     /// A `receive` does not end at the edge's `to` actor.
     WrongReceiver,
-    /// A message id is sent twice. A copy gets its own id and `duplicate_of`.
+    /// A message id is sent twice. A copy a fault sends gets its own id and `duplicate_of`.
     DuplicateMessage,
     /// A message id was never sent, or `duplicate_of` names one that was never sent.
     UnknownMessage,
@@ -57,6 +58,9 @@ pub enum Error {
     WrongEdge,
     /// A message is received a second time without the `duplicate` flag.
     AlreadyReceived,
+    /// A first `receive` carries `duplicate: true`, but its message is not a copy (its
+    /// `send` had no `duplicate_of`).
+    DuplicateFlagOnOriginal,
     /// A message has no scheduled delivery to drop.
     NotInFlight,
     /// A marker slug is used twice.
@@ -86,6 +90,14 @@ pub enum Error {
     DivideByZero,
     /// A minor-unit string is not `^(0|-?[1-9][0-9]*)$` or is longer than 40 characters.
     InvalidAmount,
+    /// A fault in the plan is invalid; the inner error names which one and why.
+    Fault(FaultError),
+    /// A fault plan was installed after the run started, or twice.
+    FaultPlanTooLate,
+    /// A crashed actor tried to send.
+    ActorCrashed,
+    /// A model used a message id in the engine's reserved `inj-` range.
+    ReservedMessageId,
 }
 
 impl Error {
@@ -115,6 +127,9 @@ impl Error {
             Self::UnknownMessage => "message was never sent",
             Self::WrongEdge => "message was sent on a different edge",
             Self::AlreadyReceived => "message received twice without the duplicate flag",
+            Self::DuplicateFlagOnOriginal => {
+                "first delivery of an original message marked as a duplicate"
+            }
             Self::NotInFlight => "message is not in flight",
             Self::DuplicateMarker => "marker used twice",
             Self::LoneConcurrent => "concurrent group has fewer than two events",
@@ -129,6 +144,10 @@ impl Error {
             Self::AmountOverflow => "amount out of range",
             Self::DivideByZero => "division by zero",
             Self::InvalidAmount => "invalid minor-unit amount",
+            Self::Fault(e) => e.problem.message(),
+            Self::FaultPlanTooLate => "fault plan installed after the run started",
+            Self::ActorCrashed => "a crashed actor cannot send",
+            Self::ReservedMessageId => "message ids starting with inj- are reserved for faults",
         }
     }
 }
@@ -139,6 +158,7 @@ impl fmt::Display for Error {
             Self::Shape(kind) | Self::UsePrimitive(kind) => {
                 write!(f, "{}: {}", self.message(), kind.as_str())
             }
+            Self::Fault(e) => fmt::Display::fmt(e, f),
             _ => f.write_str(self.message()),
         }
     }
