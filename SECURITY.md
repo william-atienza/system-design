@@ -65,4 +65,4 @@ There is no bug bounty.
 
 ## Safe harbour
 
-For research on this project that follows this policy in good faith, we will not pursue legal action against you. Good faith means three things. You avoid harm to users and their data. You stop once you confirm a problem. You give us 90 days to fix it, or the date we agree, before you tell anyone else.
+For research on this project that follows this policy in good faith, we will not pursue legal action against you. Good faith means three things. You avoid harm to users and their data. You stop once you confirm a problem. You give us 90 days to fix it, or the date we agree, before you tell anyone else. This promise covers this project only. We cannot speak for GitHub or any other third party.

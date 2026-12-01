@@ -1,0 +1,57 @@
+# ADR-007: Owner-decision defaults of 2026-12-01
+
+- **Status:** Proposed
+- **Date:** 2026-12-01
+- **Deciders:** Program Supervisor (author, under the owner's delegation rule), Solution Architect (architecture gate)
+- **Task:** none; plan, "Owner decisions"
+- **Review date:** 2027-06-01
+- **Supersedes / Superseded by:** none
+- **Amendments:** none (dated lines only; see README)
+
+## Context
+
+The plan's "Owner decisions" table lists the decisions only the owner can make. The plan's rule for open decisions reads: "Open decisions never block work. When a decision is still open at its "Needed before" milestone, the Program Supervisor adopts the recommended default, records it in an ADR, and lists it in the weekly digest. The owner can override any default later; the change then becomes a normal task."
+
+On 2026-12-01 the owner wrote, verbatim: "for every questions for me, ask Fable to suggest recommendations and pick the one more suited to our purpose and intent". The owner also wrote on 2026-12-01, verbatim: "For all decisions needed, you can ask Fable for recommendations". The plan records both under "Owner delegation rule", with the agents' reading of them.
+
+On 2026-12-01 the Program Supervisor ruled on decisions 2, 5, 6, 7, 9, 12 and 13. The test for every pick: does it help a banking or fintech architecture team learn the pros, cons and alternatives of a design, from a source they can trust and run offline? The signed record is in the plan, under the table ("Rulings of 2026-12-01"). This ADR records the defaults that engineers build against.
+
+## Decision
+
+1. **Decision 2, domain and brand.** The brand is "System-Design Animator". The site uses one registrable domain under `.dev`, used for this course only. The one origin is `https://www.<name>.dev`; the apex redirects to it. No other site and no user content is hosted on that domain or its subdomains. Until the owner buys and verifies the domain, the site stays on `github.io` and P0-76 stays Pending.
+2. **Decision 5, budget.** Recommended, owner to confirm: the per-task ceilings in the plan's "Budget control", at most three `max` effort tasks per milestone, and a monthly cap of 600 million tokens, counting input not read from cache plus output. This item is not adopted; the owner confirms or changes the numbers.
+3. **Decision 6, analytics.** None. Progress is stored in the browser only.
+4. **Decision 7, i18n languages.** English at launch, with the architecture ready (P0-80, P1-124). No second language is named. P1-125 waits for a named language and is deferred, not cancelled, if none is named by M3a entry.
+5. **Decision 9, jurisdictions.** Global frameworks, then the Philippines, then the EU. Singapore and the United Kingdom are added on demand.
+6. **Decision 12, local rails.** Generic instant and batch rails with Philippine examples first. The second region at M4 is the EU: SEPA Instant and SEPA Credit Transfer.
+7. **Decision 13, catalogue in Release 1.** Ship the 55 live entries of MF-01 to MF-57 at M2 (P1-56), with the status "described, lesson planned" where the fix lesson is not built. MF-58 to MF-72 arrive at M3c.
+
+## Options considered
+
+| Option                                          | For                                                                     | Against                                                             | Verdict     |
+| ----------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------- |
+| 2: keep the brand, dedicated `.dev` domain      | No rename; one origin for progress; `.dev` is HTTPS-only by preload     | Needs a purchase                                                    | Chosen      |
+| 2: a banking-word brand                         | Signals the audience                                                    | Restricted in several jurisdictions; looks like a financial service | Rejected    |
+| 2: stay on `github.io`                          | Free                                                                    | Shared origin for learner progress                                  | Rejected    |
+| 5: plan ceilings with a 600 million monthly cap | Covers the worst case in about two months; stops a runaway month        | Numbers rest on an estimate                                         | Recommended |
+| 5: no cap, or a tight cap of about 300 million  | Simpler, or cheaper                                                     | No guard on spend, or starves the review-heavy `xhigh` tasks        | Rejected    |
+| 6, 7, 9, 13: the plan's recommended defaults    | Already reasoned in the plan; no new scope                              | None found                                                          | Adopted     |
+| 12: default, with the EU as the second region   | Rails and jurisdictions cover the same two regions, so one set of rules | A large market (UPI, PIX) would wait                                | Adopted     |
+
+## Consequences
+
+- P0-76 can plan for one `www` origin on a `.dev` domain, and the threat model's shared-origin rows (R20, R33) keep their custom-domain control.
+- The weekly digest reports spend against the recommended cap until the owner confirms or changes it.
+- No analytics work is scheduled; any change needs a new owner decision and a threat-model update.
+- Region-specific content (P1-44 and the M4 rail work) targets the Philippines first and the EU second.
+- Owner actions left: buy and verify the domain; confirm the budget numbers and set the money limit; optionally name a second language before M3a.
+
+## Compatibility
+
+Nothing breaks. The owner can override any item; the change then becomes a normal task and a new ADR.
+
+## Open points
+
+- The domain name itself: chosen by the owner at purchase (P0-76).
+- The budget numbers: confirmed or changed by the owner.
+- The second language, if any: named by the owner before M3a.

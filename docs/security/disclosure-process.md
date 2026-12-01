@@ -55,7 +55,7 @@ A report that shows active exploitation, or a leaked secret, is a compromise: fo
 
 ## Open items
 
-- The safe-harbour paragraph in `SECURITY.md` is the neutral default from the P0-47 spec. The owner has not yet approved its wording; issue #17 (`needs:supervisor`) tracks it. Until then it stays as written, and any change needs the owner and two keys.
+- The safe-harbour paragraph in `SECURITY.md` is the neutral default from the P0-47 spec. Approved 2026-12-01 by the Program Supervisor under the owner's delegation rule, with one added limit on third parties (issue #17).
 - Testing the channel once: the owner cannot report to their own repository, and every agent uses the owner's account until P0-75. So the owner files one test report from a second GitHub account they control, or a bot account files it after P0-75. The test follows this process end to end, then the advisory is closed as a test.
 
 ## Hand-offs
