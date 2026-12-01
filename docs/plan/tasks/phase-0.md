@@ -1226,7 +1226,7 @@ Goal: a framework-free, accessible SVG player that plays a precomputed trace wit
 
 #### P0-25 · Transport controls and keyboard map
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 2.9
 - **Depends on:** P0-23
 - **Goal:** Give learners step, play, pause, scrub, speed and restart controls. Single-key shortcuts work only while the player has focus and can be turned off.
