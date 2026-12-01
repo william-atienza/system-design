@@ -8,7 +8,7 @@ import { renderFrameSvg } from '../../src/render/svg/renderer.ts';
 import { motionSpecs, stageTree } from '../../src/render/svg/motion.ts';
 import { serialize } from '../../src/render/svg/serialize.ts';
 import { countElements, h, walk } from '../../src/render/svg/vtree.ts';
-import { sceneTree } from '../../src/render/svg/scene.ts';
+import { checkElementCount, sceneTree } from '../../src/render/svg/scene.ts';
 import { ANIMATING_MAX, SVG_ELEMENTS_MAX } from '../../src/scheduler/motion.ts';
 import { maxOverlap } from '../../src/scheduler/timeline.ts';
 import type { Animatable } from '../../src/anim/driver.ts';
@@ -176,4 +176,19 @@ void test('rows the scene trimmed still count in the hidden-row label', () => {
     state: { ...frame.state, trimmed: new Map([[store.id, 40]]) },
   });
   assert.match(svg, new RegExp(`>\\+${String(hidden)}</text>`));
+});
+
+void test('PERF-1 at the boundary: 400 SVG elements draw, 401 are a scale-limit', () => {
+  const tree = (n: number) =>
+    h(
+      'svg',
+      {},
+      ...Array.from({ length: n - 1 }, (_, i) => h('rect', { 'data-id': `r${String(i)}` })),
+    );
+  assert.equal(countElements(tree(SVG_ELEMENTS_MAX)), 400);
+  assert.doesNotThrow(() => checkElementCount(tree(SVG_ELEMENTS_MAX)));
+  assert.throws(
+    () => checkElementCount(tree(SVG_ELEMENTS_MAX + 1)),
+    (e: unknown) => isPlayerError(e, 'scale-limit') && /not 401/.test((e as Error).message),
+  );
 });

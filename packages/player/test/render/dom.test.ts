@@ -189,9 +189,10 @@ void test('markup characters and U+00A0 in lesson and trace text are escaped in 
   assert.equal(normalise(html(root)), normalise(svg));
 });
 
-void test('bidi controls, format characters, separators and lone surrogates become U+FFFD', () => {
+void test('bidi controls, format characters, separators, lone surrogates and noncharacters become U+FFFD', () => {
   const bad = [
     0x202e, 0x2066, 0x200b, 0xfeff, 0xe0041, 0x2028, 0x2029, 0x07, 0xd800, 0x061c, 0x200f, 0x85,
+    0xfffe, 0xffff, 0xfdd0, 0x1fffe,
   ];
   const unsafe = bad.map((cp, i) => `${String(i)}${String.fromCodePoint(cp)}`).join('');
   const svg = renderFrameSvg(markupFrame(unsafe, unsafe));

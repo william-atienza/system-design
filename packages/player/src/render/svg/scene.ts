@@ -172,6 +172,11 @@ export function sceneTree(frame: Frame, options: SceneOptions = {}, extras: Extr
     h('g', { class: 'ls-layer ls-layer--packets' }, ...packets),
     h('g', { class: 'ls-layer ls-layer--badges' }, ...orderBadges(ctx)),
   );
+  return checkElementCount(tree);
+}
+
+/** PERF-1: a scene of more than SVG_ELEMENTS_MAX elements, the root included, is a scale-limit. */
+export function checkElementCount(tree: VNode): VNode {
   const count = countElements(tree);
   if (count > SVG_ELEMENTS_MAX) {
     throw new PlayerError(

@@ -21,10 +21,11 @@ const BANNED_ATTRS = new Set(['style']);
 /**
  * Code points a scene never shows (ruling (c) on #86): C0, DEL and C1 controls (Cc), format
  * characters (Cf: the bidi embeddings, overrides, isolates and marks, zero-width characters,
- * U+FEFF, tag characters), the line and paragraph separators, and lone surrogates (Cs). Each
+ * U+FEFF, tag characters), the line and paragraph separators, lone surrogates (Cs) and the
+ * noncharacters (U+FDD0 to U+FDEF and U+xFFFE, U+xFFFF, which XML forbids). Each
  * becomes U+FFFD, so a label cannot reorder its neighbours or hide text.
  */
-const UNSAFE_TEXT = /[\p{Cc}\p{Cf}\p{Cs}\u2028\u2029]/gu;
+const UNSAFE_TEXT = /[\p{Cc}\p{Cf}\p{Cs}\p{Noncharacter_Code_Point}\u2028\u2029]/gu;
 
 /** Text as a scene shows it: every unsafe code point replaced with U+FFFD. */
 export function cleanText(text: string): string {
