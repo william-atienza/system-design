@@ -4,6 +4,7 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use super::error::{FaultError, FaultProblem};
+use super::schedule::Schedule;
 use super::{FaultKind, TargetClass};
 use crate::clock::{Duration, Time};
 use crate::error::Error;
@@ -58,10 +59,12 @@ pub enum Param {
     Key,
     /// `amount`: the amount on a forged message (money).
     Amount,
+    /// `schedule`: the interleaving of a concurrent pair, as `a` and `b` letters (text).
+    Schedule,
 }
 
 impl Param {
-    const ALL: [Self; 15] = [
+    const ALL: [Self; 16] = [
         Self::Op,
         Self::Nth,
         Self::Count,
@@ -77,6 +80,7 @@ impl Param {
         Self::Ref,
         Self::Key,
         Self::Amount,
+        Self::Schedule,
     ];
 
     /// The stable identifier.
@@ -98,6 +102,7 @@ impl Param {
             Self::Ref => "ref",
             Self::Key => "key",
             Self::Amount => "amount",
+            Self::Schedule => "schedule",
         }
     }
 
@@ -287,6 +292,13 @@ pub enum Spec {
         /// When.
         window: Window,
     },
+    /// `concurrent-pair`.
+    ConcurrentPair {
+        /// When the two requests launch.
+        at: Time,
+        /// The interleaving; `None` lets the seed pick one.
+        schedule: Option<Schedule>,
+    },
 }
 
 impl Spec {
@@ -469,7 +481,11 @@ fn resolve_target(slug: &Slug, actors: &[Actor], edges: &[Edge]) -> Option<Targe
 
 /// `true` if the two faults can never both take effect as written.
 fn conflicts(a: &Fault, b: &Fault, edges: &[Edge]) -> bool {
-    use FaultKind::{DependencyDown, DependencySlow, Partition};
+    use FaultKind::{ConcurrentPair, DependencyDown, DependencySlow, Partition};
+    // One run launches one pair.
+    if a.kind == ConcurrentPair && b.kind == ConcurrentPair {
+        return true;
+    }
     // One commit point cannot crash twice, before and after alike.
     if let (Spec::Crash { nth: x, .. }, Spec::Crash { nth: y, .. }) = (&a.spec, &b.spec) {
         return a.target == b.target && x == y;
@@ -655,6 +671,20 @@ impl<'a> Reader<'a> {
 const MATCH: [Param; 4] = [Param::Op, Param::Nth, Param::Count, Param::Chance];
 const WINDOW: [Param; 2] = [Param::At, Param::For];
 
+fn parse_pair(fields: Option<&Fields>) -> Result<Spec, FaultProblem> {
+    let r = Reader::new(fields, &[Param::At, Param::Schedule])?;
+    let schedule = match r.text(Param::Schedule)? {
+        Some(t) => Some(
+            Schedule::parse(t.as_str()).map_err(|_| FaultProblem::OutOfRange(Param::Schedule))?,
+        ),
+        None => None,
+    };
+    Ok(Spec::ConcurrentPair {
+        at: r.time(Param::At)?,
+        schedule,
+    })
+}
+
 fn parse_spec(kind: FaultKind, fields: Option<&Fields>) -> Result<Spec, FaultProblem> {
     use Param::{After, Amount, At, By, Hold, Key, Latency, Nth, Op, Ref, Replay, RestartAfter};
     let with = |extra: &[Param], base: &[Param]| -> Vec<Param> {
@@ -725,6 +755,7 @@ fn parse_spec(kind: FaultKind, fields: Option<&Fields>) -> Result<Spec, FaultPro
                 by: r.skew(By)?,
             }
         }
+        FaultKind::ConcurrentPair => parse_pair(fields)?,
         FaultKind::InjectMessage => {
             let all = with(&[Replay, After, At, Latency, Ref, Key, Amount], &MATCH);
             let r = Reader::new(fields, &all)?;

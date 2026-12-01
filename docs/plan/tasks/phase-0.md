@@ -762,7 +762,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-57 · Concurrent-pair fault, schedule control and presets
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 3.3
 - **Depends on:** P0-11, P0-13
 - **Goal:** The engine can run two requests concurrently under a seed-chosen, repeatable interleaving, and exposes named fault presets for the catalogue.

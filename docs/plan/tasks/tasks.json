@@ -425,7 +425,7 @@
   "Effort": "high",
   "Depends on": "P0-11, P0-13",
   "Milestone": "M2",
-  "Status": "Pending",
+  "Status": "Under testing",
   "phase": "Phase 0: foundation",
   "subphase": "Sub-phase 0c Engine and contracts",
   "epic": "E0.3 Simulation core.** Accountable: Principal Software Engineer. Label: `epic:E0.3`.",
