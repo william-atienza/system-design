@@ -3507,6 +3507,10 @@ page</li>
 <li><code>src/components/ThemeSwitch</code>, <code>StatusBadge</code>,
 <code>Disclaimer</code></li>
 <li><code>src/i18n/en.json</code> and a typed lookup helper</li>
+<li>a footer link to <code>SECURITY.md</code> on every page and
+<code>public/.well-known/security.txt</code> pointing at the
+repository's private vulnerability reporting page (handed over from
+P0-47)</li>
 <li><code>packages/site/test/</code> unit tests</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
@@ -5612,7 +5616,7 @@ co-signature stands in for that gate on this pull request.</li>
 <h4 id="p0-47--securitymd-disclosure-policy-and-private-reporting">P0-47
 · <code>SECURITY.md</code>, disclosure policy and private reporting</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> Technical
 Writer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
@@ -5643,7 +5647,8 @@ the player.</li>
 <li><code>docs/security/disclosure-process.md</code> (triage, severity,
 timelines, advisory steps)</li>
 <li>footer link string in <code>packages/site/src/i18n/en.json</code>
-and the layout</li>
+and the layout (moved to P0-30, because the site did not exist when
+P0-47 ran)</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>

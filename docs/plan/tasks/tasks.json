@@ -1204,7 +1204,7 @@
   "Effort": "medium",
   "Depends on": "P0-02, owner decision 10",
   "Milestone": "M0",
-  "Status": "Pending",
+  "Status": "Under testing",
   "phase": "Phase 0: foundation",
   "subphase": "Sub-phase 0f Quality and security harness",
   "epic": "E0.9 Product security.** Accountable: Application Security Engineer. Label: `epic:E0.9`.",

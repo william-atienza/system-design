@@ -102,7 +102,7 @@ This is the only owner-decision table in the plan. Other sections cite it by num
 | 7 | i18n languages | English at launch; architecture ready from day one; add one language the owner's teams need at M3c. | M3a | Open |
 | 8 | Contribution policy | DCO sign-off, no CLA; each bot account signs off its own commits under the owner's DCO delegation; AI-authorship notice in the licence files; code of conduct; a "not legal or compliance advice" disclaimer on every page. Decided 2026-11-30 as recommended. | M0 | Decided |
 | 9 | Jurisdictions to cover first | Global frameworks, then Philippines, then EU. Add Singapore or the United Kingdom on demand. | M3a | Open |
-| 10 | Vulnerability disclosure channel | GitHub private vulnerability reporting at first. Publish an email only once someone monitors it. | M0 | Open |
+| 10 | Vulnerability disclosure channel | GitHub private vulnerability reporting at first. Publish an email only once someone monitors it. | M0 | Decided 2026-12-01: private reporting only, no email (`docs/security/disclosure-process.md`) |
 | 11 | Security review | No human reviewer. A Security Red-Team Reviewer agent (Fable 5.2) co-signs the threat model and module F, independently of the Application Security Engineer (Opus 5.5). | Decided | Decided |
 | 12 | Local rails to model first | Generic instant and batch rails, with Philippine examples (InstaPay, PESONet, QR Ph) as the first named set. Add a second region at M4. | M3a | Open |
 | 13 | Catalogue in Release 1 | Yes. Ship all entries at M2, with a clear "lesson planned" status where the fix lesson is not yet built. | M2 | Open |
