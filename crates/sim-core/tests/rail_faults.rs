@@ -29,8 +29,8 @@ use sim_core::trace::{
     WireMoney, WireRate,
 };
 use sim_core::{
-    Currency, Delivery, Duration, EdgeId, Error, FaultKind, FaultPlan, Invariant, Money, Next,
-    Outcome, Preset, RailHooks, RailItem, RailReturn, RailStatus, Slug, Text, Trace,
+    CrashPoint, Currency, Delivery, Duration, EdgeId, Error, FaultKind, FaultPlan, Invariant,
+    Money, Next, Outcome, Preset, RailHooks, RailItem, RailReturn, RailStatus, Slug, Text, Trace,
 };
 
 fn slug(s: &str) -> Slug {
@@ -183,6 +183,8 @@ impl Model for Stub {
             FaultKind::LateReturn,
             FaultKind::FileReplay,
             FaultKind::Drop,
+            FaultKind::DependencyDown,
+            FaultKind::CrashBeforeCommit,
         ]
     }
     fn actors(&self, _: &Params) -> Result<Vec<Actor>, Error> {
@@ -217,7 +219,12 @@ impl Model for Stub {
         };
         if let Next::Delivered(d) = next {
             match d.data {
-                Msg::Item(reference, minor) => take_in(self.dedupe, b, reference, minor),
+                Msg::Item(reference, minor) => {
+                    // The rail's commit point, so crash faults can strike its intake.
+                    if !ctx.crash_point(&d.to, CrashPoint::BeforeCommit)? {
+                        take_in(self.dedupe, b, reference, minor);
+                    }
+                }
                 Msg::Returned(amount) => b.bank -= amount.minor(),
                 Msg::Hello => {}
             }
@@ -578,4 +585,64 @@ fn without_rail_faults_the_stub_settles_both_files() {
     let f = run_stub(&naive(), 1, FaultPlan::new()).unwrap();
     assert_eq!((f.state.rail, f.state.bank), (35_000, 35_000));
     assert_eq!(final_discrepancy(&f.run.trace), 0);
+}
+
+fn returned_states(t: &Trace) -> usize {
+    find(
+        t,
+        |e| matches!(&e.payload, Payload::State(p) if p.to.as_str() == "returned"),
+    )
+    .len()
+}
+
+#[test]
+fn an_item_lost_at_arrival_is_never_returned() {
+    // The rail is down when both items arrive, so neither reached it; the late return
+    // that comes due after the window closes must not strike.
+    let f = run_stub(
+        &naive(),
+        1,
+        plan(vec![
+            fault("down", "dependency-down", "rail", &[("for", ms(50))]),
+            fault("late", "late-return", "b2r", &[("after", ms(100))]),
+        ]),
+    )
+    .unwrap();
+    let drops = find(&f.run.trace, |e| matches!(&e.payload, Payload::Drop(_)));
+    assert_eq!(drops.len(), 2);
+    assert_eq!(returned_states(&f.run.trace), 0);
+    assert_eq!(f.state.rail, 0);
+    let late = &f.run.faults.outcomes[1];
+    assert_eq!((late.id.as_str(), late.effects), ("late", 0));
+}
+
+#[test]
+fn a_crashed_rail_sends_no_late_return() {
+    // F-1 settles; the rail crashes taking in F-2 and stays down, so the return of F-1
+    // that comes due later must not strike.
+    let f = run_stub(
+        &naive(),
+        1,
+        plan(vec![
+            fault(
+                "crash",
+                "crash-before-commit",
+                "rail",
+                &[(
+                    "nth",
+                    Value::Quantity(Quantity {
+                        qty: 2,
+                        unit: slug("commits"),
+                    }),
+                )],
+            ),
+            fault("late", "late-return", "b2r", &[("after", ms(100))]),
+        ]),
+    )
+    .unwrap();
+    assert_eq!(f.state.rail, 25_000);
+    assert_eq!(returned_states(&f.run.trace), 0);
+    let late = &f.run.faults.outcomes[1];
+    assert_eq!((late.id.as_str(), late.effects), ("late", 0));
+    assert_eq!(f.run.faults.outcomes[0].effects, 1);
 }

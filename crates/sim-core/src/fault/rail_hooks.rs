@@ -66,6 +66,7 @@ pub enum RailEvent<P> {
 
 /// What an adapter says about an item when asked.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum RailStatus {
     /// The adapter never saw the item.
     Unknown,
