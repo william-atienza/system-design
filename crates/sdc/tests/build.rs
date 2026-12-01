@@ -211,3 +211,61 @@ fn a_check_error_stops_the_build_before_any_run() {
     });
     assert!(text.contains("error[SDC004]"), "{text}");
 }
+
+/// Pseudo-random lower-case and digit words from a fixed seed: they hardly compress.
+fn noise_steps() -> String {
+    let mut state: u64 = 0x2545_f491_4f6c_dd1d;
+    let mut next = move || {
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        state >> 33
+    };
+    let alphabet = b"abcdefghijklmnopqrstuvwxyz0123456789";
+    let mut out = String::new();
+    for id in [
+        "stakes",
+        "first-attempt",
+        "reply-lost",
+        "key-found",
+        "compare",
+        "costs",
+        "when-not",
+        "audit",
+        "decide",
+    ] {
+        out.push_str("## ");
+        out.push_str(id);
+        out.push_str("\n\n");
+        for _ in 0..40 {
+            for _ in 0..110 {
+                let i = usize::try_from(next() % 36).unwrap();
+                out.push(char::from(*alphabet.get(i).unwrap()));
+            }
+            out.push(' ');
+        }
+        out.push_str("\n\n");
+    }
+    out
+}
+
+#[test]
+fn a_lesson_over_the_size_budget_fails_the_build() {
+    let text = fails("budget", |t, _| (t.to_owned(), noise_steps()));
+    assert!(text.contains("error[SDC075]"), "{text}");
+    assert!(text.contains("lesson `toy` has about"), "{text}");
+    assert!(text.contains("the budget is 20480"), "{text}");
+}
+
+#[cfg(unix)]
+#[test]
+fn output_is_not_written_through_a_symlink() {
+    let root = root("symlink", |t, s| (t.to_owned(), s.to_owned()));
+    let real = root.join("real");
+    std::fs::create_dir_all(&real).unwrap();
+    let link = root.join("link");
+    std::os::unix::fs::symlink(&real, &link).unwrap();
+    let result = build(&root, &link);
+    assert_eq!(result.status.code(), Some(1));
+    assert_eq!(std::fs::read_dir(&real).unwrap().count(), 0);
+}
