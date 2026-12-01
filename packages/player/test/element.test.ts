@@ -131,6 +131,16 @@ void test('<sd-player> sets the scene scale from its own width with a ResizeObse
     assert.match(svg(), / scale\(1\.389\)/, 'clamped to 0.72');
     el.disconnectedCallback();
     assert.equal(observer.disconnected, true);
+    // A DOM move reconnects the element: it observes itself again and the scale still follows.
+    el.connectedCallback();
+    const again = observers[1];
+    assert.ok(again, 'a new observer after the move');
+    assert.deepEqual(again.observed, [el]);
+    assert.equal(el.children.length, 1, 'the same single scene, not a second renderer');
+    again.callback([{ contentRect: { width: 1200 } }]);
+    assert.doesNotMatch(svg(), / scale\(/, 'back to scale 1');
+    again.callback([{ contentRect: { width: 900 } }]);
+    assert.match(svg(), / scale\(1\.333\)/);
   } finally {
     delete g.HTMLElement;
     delete g.ResizeObserver;

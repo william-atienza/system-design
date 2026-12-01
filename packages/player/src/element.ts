@@ -91,7 +91,12 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     connectedCallback(): void {
       // The element draws with the SVG renderer unless the host attached its own. Children may
       // only be added once connected, never in the constructor.
-      if (this.#customRenderer || this.#ownRenderer) return;
+      if (this.#customRenderer) return;
+      // A move in the DOM disconnects and reconnects the element: keep the renderer, observe again.
+      if (this.#ownRenderer) {
+        this.#observeSize();
+        return;
+      }
       this.#ownRenderer = createSvgRenderer({
         document: this.ownerDocument,
         host: this,

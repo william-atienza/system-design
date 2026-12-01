@@ -8,7 +8,7 @@ import { sceneTree } from '../../src/render/svg/scene.ts';
 import { stageTree } from '../../src/render/svg/motion.ts';
 import { serialize } from '../../src/render/svg/serialize.ts';
 import { build, patch, type PatchDocument } from '../../src/render/svg/patch.ts';
-import { SVG_NS } from '../../src/render/svg/vtree.ts';
+import { SVG_NS, h, t } from '../../src/render/svg/vtree.ts';
 import { createWaapiDriver } from '../../src/anim/waapi-driver.ts';
 import { Player } from '../../src/player/player.ts';
 import { FakeTimeline, example, flush, lesson } from '../helpers.ts';
@@ -190,7 +190,9 @@ void test('markup characters and U+00A0 in lesson and trace text are escaped in 
 });
 
 void test('bidi controls, format characters, separators and lone surrogates become U+FFFD', () => {
-  const bad = [0x202e, 0x2066, 0x200b, 0xfeff, 0xe0041, 0x2028, 0x07, 0xd800, 0x061c, 0x200f, 0x85];
+  const bad = [
+    0x202e, 0x2066, 0x200b, 0xfeff, 0xe0041, 0x2028, 0x2029, 0x07, 0xd800, 0x061c, 0x200f, 0x85,
+  ];
   const unsafe = bad.map((cp, i) => `${String(i)}${String.fromCodePoint(cp)}`).join('');
   const svg = renderFrameSvg(markupFrame(unsafe, unsafe));
   const expected = bad.map((_, i) => `${String(i)}${String.fromCodePoint(0xfffd)}`).join('');
@@ -203,4 +205,35 @@ void test('bidi controls, format characters, separators and lone surrogates beco
   // Ordinary text, a no-break space and an astral character are kept.
   const fine = `caf${String.fromCodePoint(0xe9, 0xa0)}${String.fromCodePoint(0x1f4b6)}`;
   assert.ok(renderFrameSvg(markupFrame('k', fine)).includes(`>${fine}</text>`));
+});
+
+void test('an attribute the next frame does not have is removed from the live element', () => {
+  const doc = new FakeDocument();
+  const before = h(
+    'svg',
+    { xmlns: SVG_NS, class: 'ls-scene' },
+    h('g', { class: 'ls-row', 'data-id': 'row:a', role: 'group', 'aria-label': 'k' }),
+    t(
+      'text',
+      { class: 'ls-chip__word', 'data-id': 'w', textLength: 30, lengthAdjust: 'spacingAndGlyphs' },
+      'IDLE',
+    ),
+  );
+  const after = h(
+    'svg',
+    { xmlns: SVG_NS, class: 'ls-scene' },
+    h('g', { class: 'ls-row', 'data-id': 'row:a' }),
+    t('text', { class: 'ls-chip__word', 'data-id': 'w' }, 'IDLE'),
+  );
+  const { root } = build(dom(doc), before);
+  const [row, word] = (root as unknown as FakeElement).children;
+  assert.ok(row && word);
+  patch(dom(doc), root, after);
+  assert.equal((root as unknown as FakeElement).children[0], row, 'the row is kept, not rebuilt');
+  assert.equal((root as unknown as FakeElement).children[1], word);
+  assert.equal(row.attrs.has('role'), false, 'role removed');
+  assert.equal(row.attrs.has('aria-label'), false, 'aria-label removed');
+  assert.equal(word.attrs.has('textLength'), false, 'textLength removed');
+  assert.equal(word.attrs.has('lengthAdjust'), false, 'lengthAdjust removed');
+  assert.equal(normalise(html(root)), normalise(serialize(after)));
 });
