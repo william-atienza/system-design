@@ -778,6 +778,12 @@ impl Recorder {
         self.trace.events.len()
     }
 
+    /// `true` when the trace holds as many events as its limit allows.
+    #[must_use]
+    pub fn is_full(&self) -> bool {
+        u32::try_from(self.trace.events.len()).map_or(true, |n| n >= self.max_events)
+    }
+
     /// `true` before the first event.
     #[must_use]
     pub fn is_empty(&self) -> bool {
@@ -964,8 +970,12 @@ impl Recorder {
     /// Ends the run and returns the trace.
     ///
     /// # Errors
+    /// [`Error::NoActors`] if no actor was declared (the contract needs at least one), or
     /// [`Error::LoneConcurrent`] if a `concurrent` group has only one event.
     pub fn finish(self) -> Result<Trace, Error> {
+        if self.trace.actors.is_empty() {
+            return Err(Error::NoActors);
+        }
         if self.groups.values().any(|&n| n < 2) {
             return Err(Error::LoneConcurrent);
         }

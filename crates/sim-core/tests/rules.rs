@@ -556,3 +556,49 @@ fn engine_limits() {
     e.step().unwrap();
     assert_eq!(e.send(late), Err(Error::TimeOverflow));
 }
+
+#[test]
+fn review_fixes() {
+    // A trace needs at least one actor.
+    let empty = Recorder::new(
+        Header {
+            model: slug("toy"),
+            scenario: slug("empty"),
+            seed: 0,
+        },
+        10,
+    )
+    .unwrap();
+    assert_eq!(empty.finish(), Err(Error::NoActors));
+    let e: Engine<u8> = Engine::new(Config::new(slug("toy"), slug("empty"), 0)).unwrap();
+    assert_eq!(e.finish(), Err(Error::NoActors));
+
+    // The event limit refuses a delivery before taking it off the queue.
+    let mut config = Config::new(slug("toy"), slug("limits"), 0);
+    config.max_events = 1;
+    let mut e: Engine<u8> = Engine::new(config).unwrap();
+    e.declare_actor(actor("client"), slug("client")).unwrap();
+    e.declare_actor(actor("api"), slug("service")).unwrap();
+    e.declare_edge(edge("c2a"), actor("client"), actor("api"))
+        .unwrap();
+    e.send(outgoing("m1", 5)).unwrap();
+    assert_eq!(e.step(), Err(Error::EventLimit));
+    assert_eq!(e.pending(), 1);
+    assert!(e.is_in_flight(&msg("m1")));
+    assert_eq!(e.now().as_millis(), 0);
+
+    // max_steps has a ceiling.
+    let mut config = Config::new(slug("toy"), slug("limits"), 0);
+    config.max_steps = sim_core::engine::MAX_STEPS + 1;
+    assert!(matches!(
+        Engine::<u8>::new(config),
+        Err(Error::LimitTooHigh)
+    ));
+
+    // Pending timers are capped.
+    let mut e = engine();
+    for _ in 0..sim_core::engine::MAX_TIMERS {
+        e.set_timer(actor("client"), ms(1), 0).unwrap();
+    }
+    assert_eq!(e.set_timer(actor("client"), ms(1), 0), Err(Error::TooMany));
+}

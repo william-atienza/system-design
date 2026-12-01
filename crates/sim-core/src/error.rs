@@ -33,7 +33,7 @@ pub enum Error {
     LimitTooHigh,
     /// An internal counter would overflow.
     CounterOverflow,
-    /// More than 64 actors, 256 edges, 32 faults or 32 fields.
+    /// More than 64 actors, 256 edges, 32 faults, 32 fields or 100,000 pending timers.
     TooMany,
     /// An actor or edge id is declared twice, or an edge reuses an actor id.
     DuplicateId,
@@ -73,6 +73,8 @@ pub enum Error {
     EmptyRange,
     /// A timer id is unknown or already fired.
     UnknownTimer,
+    /// The run ended with no actor declared; the contract needs at least one.
+    NoActors,
 }
 
 impl Error {
@@ -111,6 +113,7 @@ impl Error {
             Self::InvariantArithmetic => "invariant arithmetic does not add up",
             Self::EmptyRange => "empty random range",
             Self::UnknownTimer => "unknown timer",
+            Self::NoActors => "no actor declared",
         }
     }
 }
