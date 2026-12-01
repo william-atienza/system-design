@@ -21,6 +21,12 @@ use crate::tree::{self, blocks_json};
 /// Most gzipped bytes of one lesson's data, traces excluded ("Performance budget").
 pub const LESSON_BUDGET_BYTES: usize = 20 * 1024;
 
+/// Whether `gzip` bytes are over the budget: the budget itself is allowed.
+#[must_use]
+pub const fn over_budget(gzip: usize) -> bool {
+    gzip > LESSON_BUDGET_BYTES
+}
+
 fn string(out: &mut String, s: &str) {
     out.push('"');
     for c in s.chars() {
@@ -475,6 +481,13 @@ mod tests {
         let size = gzip_size(text.as_bytes());
         assert!(size < 200, "{size}");
         assert!(gzip_size(b"") >= 18);
+    }
+
+    #[test]
+    fn the_budget_itself_passes() {
+        assert!(!over_budget(LESSON_BUDGET_BYTES));
+        assert!(over_budget(LESSON_BUDGET_BYTES + 1));
+        assert_eq!(LESSON_BUDGET_BYTES, 20480);
     }
 
     #[test]
