@@ -222,6 +222,13 @@ fn a_stale_fit_is_a_warning_not_an_error() {
             && err.contains("warning: reviewed on 2025-11-30"),
         "{err}"
     );
+    // Exactly twelve months old is not "older than twelve months": quiet.
+    let edge = vault("edge");
+    publish_fit(&edge);
+    edit(&edge, "kb/fits/idempotency-keys--postgresql.md", |t| {
+        t.replacen("2026-06-01", "2025-12-01", 1)
+    });
+    assert!(!err_of(&graph(&edge, &["--check"])).contains("twelve months"));
     // A review inside twelve months is quiet.
     let fresh = vault("fresh");
     publish_fit(&fresh);
@@ -282,4 +289,74 @@ fn two_runs_give_identical_bytes() {
             std::fs::read(b.join(f)).unwrap()
         );
     }
+}
+
+fn fit_copy(root: &Path, id: &str, design: &str, target: &str) {
+    let text =
+        std::fs::read_to_string(root.join("kb/fits/idempotency-keys--postgresql.md")).unwrap();
+    let text = text
+        .replacen("[[postgresql]]", &format!("[[{target}]]"), 1)
+        .replacen("[[idempotency-keys]]", &format!("[[{design}]]"), 1);
+    std::fs::write(root.join(format!("kb/fits/{id}.md")), text).unwrap();
+}
+
+#[test]
+fn a_fit_to_a_missing_design_names_the_line() {
+    let root = vault("fit-missing");
+    fit_copy(&root, "ghost--postgresql", "ghost", "postgresql");
+    let text = fails(&root);
+    assert!(
+        text.contains("kb/fits/ghost--postgresql.md:4:1: error[SDC080]"),
+        "{text}"
+    );
+    assert!(
+        text.contains("`design: [[ghost]]` links to no note"),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_fit_between_the_wrong_types_is_refused() {
+    let root = vault("fit-type");
+    // The design is a technology, and the target a pattern.
+    fit_copy(&root, "postgresql--row-lock", "postgresql", "row-lock");
+    let text = fails(&root);
+    assert!(
+        text.contains("kb/fits/postgresql--row-lock.md:4:1: error[SDC081]"),
+        "{text}"
+    );
+    assert!(
+        text.contains("`design` of a fit must be a `design` note"),
+        "{text}"
+    );
+    assert!(
+        text.contains("kb/fits/postgresql--row-lock.md:5:1: error[SDC081]"),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_draft_knowledge_note_is_checked_but_not_emitted() {
+    let root = vault("draft-node");
+    edit(&root, "kb/patterns/row-lock.md", |t| {
+        t.replacen("status: unreviewed", "status: draft", 1)
+    });
+    let out = root.join("out");
+    let o = graph(&root, &["--out", out.to_str().unwrap()]);
+    assert_eq!(o.status.code(), Some(0), "{}", err_of(&o));
+    let g = std::fs::read_to_string(out.join("graph.json")).unwrap();
+    assert!(!g.contains("\"id\": \"row-lock\""), "{g}");
+    assert!(g.contains("\"id\": \"conditional-update\""), "{g}");
+    // The edge from the published note to the draft is left out, with a warning.
+    assert!(!g.contains("\"to\": \"row-lock\""), "{g}");
+    assert!(
+        err_of(&o).contains("is not shipped: one end is still a draft"),
+        "{}",
+        err_of(&o)
+    );
+    // A broken link in a draft still fails.
+    edit(&root, "kb/patterns/row-lock.md", |t| {
+        t.replacen("[[mf-09]]", "[[mf-77]]", 1)
+    });
+    assert!(fails(&root).contains("error[SDC080]"));
 }

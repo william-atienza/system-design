@@ -19,7 +19,7 @@ pub struct Warning {
     pub message: String,
 }
 
-/// The date twelve months before `today` (`YYYY-MM-DD`): a review on or before it is stale.
+/// The date twelve months before `today` (`YYYY-MM-DD`): a review before it is stale; exactly twelve months old is not.
 /// 29 February moves to 28 February.
 pub fn cutoff(today: &str) -> Option<String> {
     let (year, rest) = today.split_once('-')?;
@@ -82,7 +82,7 @@ fn fits(vault: &Vault, stale_before: &str, out: &mut Vec<Diag>, warnings: &mut V
             continue;
         }
         if let Some(on) = &n.note.reviewed_on
-            && on.as_str() <= stale_before
+            && on.as_str() < stale_before
         {
             warnings.push(Warning {
                 file: n.file.clone(),
