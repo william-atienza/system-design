@@ -6,6 +6,8 @@
 - **Task:** P0-04
 - **Review date:** 2027-05-31
 - **Supersedes / Superseded by:** none
+- **Amendments:**
+  - 2026-12-01 (P0-18): fills the open point for lessons; note properties stay with P0-34. The final `lesson.toml` shape is lesson schema version 1.0, defined by the types in [`crates/lesson-schema`](../../crates/lesson-schema/src/lib.rs) and described field by field in [`docs/lesson-format.md`](../lesson-format.md). Plain keys `schema_version`, `id`, `slug`, `title`, `kind`, `status`, `verified_on`, `duration_minutes`, `difficulty`, `prerequisites`, `mitigates`, `notes`, `supported_faults`; tables `[scene]` (actors with icon, zone and grid position; edges with style), `[[scenarios]]` (model, string seed, params and faults in the trace contract's shapes), `[[invariants]]`, `[parts.<part>]` (one table per anatomy part present: `stakes`, `naive`, `break`, `fix`, `alternatives`, `trade-offs`, `when-not`, `compliance`, `decide`) and `[[steps]]` (id, part, card, marker; the step id is the prose section id). The step count is derived, not written. Rule 5's JSON Schema is emitted at build time by the crate's `emit-schema` binary and not committed; the TypeScript types are generated from it. Unknown fields are errors, and the schema version is separate from the trace contract version.
 
 ## Context
 

@@ -21,6 +21,8 @@ all=rust,web,docs,plan,lint
 
 # Rust and content.
 check crates/sim-core/src/lib.rs rust
+check crates/lesson-schema/src/lib.rs rust,web
+check crates/lesson-schema/tests/valid/design-full.toml rust,web
 check Cargo.lock rust
 check clippy.toml rust
 check lessons/001-intro/lesson.toml rust

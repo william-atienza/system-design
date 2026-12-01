@@ -57,6 +57,7 @@ web:
 	pnpm install --frozen-lockfile
 	pnpm format:check
 	pnpm contracts:check
+	pnpm lesson:check
 	pnpm typecheck
 	pnpm lint
 	pnpm test
