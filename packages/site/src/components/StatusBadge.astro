@@ -1,0 +1,20 @@
+---
+// Content-status badge (plan, "Content status"). The word carries the state; the badge never
+// uses a state colour, because colour in this design language means what happened to money.
+import { strings, type Locale } from '../i18n/index.ts';
+import { STATUS_KEYS } from '../lib/status.ts';
+import type { ReviewState } from '../lib/lessons.ts';
+import Glyph from './Glyph.astro';
+interface Props {
+  lang: Locale;
+  status: ReviewState;
+}
+const { lang, status } = Astro.props;
+const s = strings(lang);
+---
+
+<span class="badge" data-status={status}>
+  <Glyph name="note" />
+  <span class="visually-hidden">{s('status.prefix')}</span>
+  {s(STATUS_KEYS[status])}
+</span>
