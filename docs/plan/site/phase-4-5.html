@@ -138,12 +138,16 @@ post-merge checks. Agents update the Status line here and the GitHub
 <p>Conventions used in every spec below:</p>
 <ul>
 <li>Lab languages are Java, Kotlin, Rust, Go and TypeScript, in that
-order (owner decision 16). Front-end labs use TypeScript with React. C#
-and Python are out of scope.</li>
+order (owner decision 16). Front-end labs use TypeScript with React.
+Mobile client labs use Swift for iOS, with Kotlin parity for Android
+(ADR-008); "the five lab languages" still means the five above. C# and
+Python are out of scope.</li>
 <li>Lab paths are <code>labs/&lt;design&gt;/&lt;language&gt;/</code>,
 with <code>&lt;language&gt;</code> one of <code>java</code>,
 <code>kotlin</code>, <code>rust</code>, <code>go</code>,
-<code>typescript</code>, <code>react</code>.</li>
+<code>typescript</code>, <code>react</code>, <code>swift</code>.
+<code>swift</code> appears only under the <code>mobile-*</code>
+designs.</li>
 <li>"Standard checks" means the commands in "Standard acceptance-check
 commands". <code>make verify</code> runs all that apply to the changed
 paths.</li>
@@ -2263,6 +2267,260 @@ unfiled.</label></li>
 "avoid" rating; label <code>needs:sme</code> and do not edit the
 rating.</li>
 </ul>
+<h4 id="p4-60--swift-lab-template-toolchain-pin-and-ci-cell">P4-60 ·
+Swift lab template, toolchain pin and CI cell</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> After M5 · <strong>Owner:</strong>
+Platform Engineer · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 15.9</li>
+<li><strong>Depends on:</strong> P4-02, P4-03</li>
+<li><strong>Goal:</strong> Give the Swift Lab Engineer a copy-ready
+Swift package skeleton that builds and tests in CI on Linux, with no
+proprietary SDK.</li>
+<li><strong>Context:</strong> ADR-008
+(<code>docs/adr/ADR-008-swift-for-ios-client-labs.md</code>) (rules 2
+and 3); "Phase 4: best-practice sample code"; "Environment and toolchain
+pins" (Swift row); "Coding standards per language" (Swift row);
+<code>docs/labs/conventions.md</code>;
+<code>docs/labs/ci.md</code>.</li>
+<li><strong>Scope:</strong> In: <code>labs/_template/swift/</code>, the
+<code>LANG=swift</code> path in <code>labs/Makefile</code>, one Swift
+cell in <code>.github/workflows/labs.yml</code>, the conventions and CI
+documents. Out: real lab logic, an Xcode project, a macOS runner, UI
+code.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>labs/_template/swift/</code>: <code>Package.swift</code>,
+<code>Package.resolved</code>, <code>.swift-version</code>, formatter
+configuration, <code>lab.toml</code> and <code>PATTERNS.md</code>
+stubs.</li>
+<li><code>make -C labs test LANG=swift DESIGN=_template</code>, with the
+same <code>BUG=1</code> switch as the other templates.</li>
+<li>A Swift cell in the labs workflow, on the pinned open-source
+toolchain image.</li>
+<li>A "Swift" section in <code>docs/labs/conventions.md</code> and
+<code>docs/labs/ci.md</code>.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The template is a Swift package, not an app. It imports no
+Apple-only framework, so it builds on Linux.</li>
+<li>Each platform service is a protocol in the lab (secure store,
+attestation, push, network). Tests use fakes written in the lab.</li>
+<li>The toolchain image is pinned by digest. The exact Swift version is
+recorded in <code>docs/standards.md</code> through a dependency
+issue.</li>
+<li>Format and lint with the toolchain's own <code>swift format</code>;
+the lab compiles in Swift 6 language mode with warnings as errors.</li>
+<li>The template has no third-party package. A later lab that needs one
+files a dependency issue first.</li>
+<li>The cell runs twice, as P4-03 defines: <code>BUG=1</code> must fail
+the bug test; the default run must pass.</li>
+<li>Actions stay pinned by commit SHA. The token is read-only. No secret
+is needed.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=swift DESIGN=_template</code> passes;
+the <code>BUG=1</code> run fails on the bug test only.</li>
+<li><code>swift format lint --strict --recursive</code> reports no
+finding.</li>
+<li><code>actionlint</code> and <code>shellcheck</code> report no
+finding; <code>make verify</code> passes on the branch.</li>
+<li>Manual: a change under <code>labs/_template/swift/</code> triggers
+the Swift cell and no other language cell.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Template, Makefile path and workflow
+cell merged.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer approved.</label></li>
+<li><label><input type="checkbox" />QA gate and product-security gate
+passed; two-key approval recorded for the lockfile and the
+<code>.github/</code> change.</label></li>
+<li><label><input type="checkbox" />Dependency issue for the Swift
+toolchain image merged, stating need, licence and maintenance
+health.</label></li>
+<li><label><input type="checkbox" /><code>docs/standards.md</code>
+records the exact Swift version.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the pinned toolchain cannot build in
+the dev container after three attempts; label <code>needs:arch</code>.
+Any step needs a macOS runner or an Apple SDK; stop and label
+<code>needs:arch</code> (ADR-008 rule 3).</li>
+</ul>
+<h4
+id="p4-61--swift-mobile-client-labs-submit-offline-queue-decimal-input">P4-61
+· Swift mobile client labs: submit, offline queue, decimal input</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> After M5 · <strong>Owner:</strong> Lab
+Engineer (Swift) · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 16.2</li>
+<li><strong>Depends on:</strong> P4-60, P4-56</li>
+<li><strong>Goal:</strong> Show three client-side money bugs in a Swift
+mobile client, each with a failing test, a fix and the named
+pattern.</li>
+<li><strong>Context:</strong> ADR-008
+(<code>docs/adr/ADR-008-swift-for-ios-client-labs.md</code>); "Phase 4:
+best-practice sample code" (mobile client labs); MF-01, MF-02, MF-30,
+MF-46, MF-55; "Coding standards per language" (Swift row); lessons B1,
+A2, C2, B7; P4-56 (the React labs these mirror).</li>
+<li><strong>Scope:</strong> In: <code>labs/mobile-submit/swift/</code>,
+<code>labs/mobile-offline-queue/swift/</code>,
+<code>labs/mobile-decimal/swift/</code>, and shared vectors in
+<code>labs/_shared/mobile-vectors/</code>. Out: security patterns
+(P4-62); Android (P4-63); views and navigation; in-browser runner
+support.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Three Swift packages with naive and fixed code and bug tests.</li>
+<li>Scenario vectors as JSON in
+<code>labs/_shared/mobile-vectors/</code>: inputs, fault points and
+expected outcomes, written so P4-63 can replay them.</li>
+<li>A mock transfer API in each lab, behaving as the P4-07 in-memory lab
+does.</li>
+<li><code>lab.toml</code> and <code>PATTERNS.md</code> per lab.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Idempotent submit: mint the key when the screen opens and store it
+before the first send. Two taps yield one transfer.</li>
+<li>Restart case: the app is killed after the send and before the reply.
+On restart the same key is reused and the status is asked first.</li>
+<li>Unknown outcome: a timeout shows "pending" and starts a status
+inquiry. It never shows "failed" and never mints a new key.</li>
+<li>Offline queue: a durable on-device queue replays in order with the
+stored keys. Each entry has an expiry; an expired payment asks the
+customer again.</li>
+<li>Server truth: optimistic state is marked. The server's balance
+replaces it, including after a failure.</li>
+<li>Decimal input: parse the typed string once to minor units, with the
+locale's separator. Format at the edge only. Never parse a display
+string back.</li>
+<li>Amounts are <code>Decimal</code> built from strings, or integer
+minor units. No <code>Double</code> holds money;
+<code>Decimal(19.99)</code> is the bug the test shows.</li>
+<li>Actor state is re-checked after every <code>await</code>. The naive
+submit shows the check-then-act race.</li>
+<li>The labs test view-model logic. They ship no view code and import no
+Apple-only framework (ADR-008 rule 3).</li>
+<li>Patterns named only where they remove a risk: State for the payment
+status, Repository for the queue, Strategy for the retry policy.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=swift DESIGN=&lt;design&gt;</code>
+passes for the three designs.</li>
+<li>The <code>BUG=1</code> run fails on the bug tests only: MF-01 and
+MF-02, MF-30, and MF-46 and MF-55 respectively.</li>
+<li>Every vector in <code>labs/_shared/mobile-vectors/</code> is
+replayed by a test, and the outcome matches.</li>
+<li><code>swift format lint --strict --recursive</code> reports no
+finding.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Three labs merged and green in the
+matrix.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer or Platform Engineer approved.</label></li>
+<li><label><input type="checkbox" />QA gate and product-security gate
+passed; two-key approval for lockfiles.</label></li>
+<li><label><input type="checkbox" />Expert review by the Principal
+Software Engineer for correctness under concurrency, by the P4-31
+method.</label></li>
+<li><label><input type="checkbox" />Labs listed for P4-16.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a scenario cannot be made
+deterministic without a real device clock or network; label
+<code>needs:arch</code>.</li>
+<li><strong>Open questions:</strong> The parity rule targets service
+event logs. Mobile client labs are assumed exempt, as front-end labs are
+(P4-56); cross-platform parity comes from the shared vectors
+instead.</li>
+</ul>
+<h4
+id="p4-63--kotlin-on-android-parity-for-the-mobile-client-labs">P4-63 ·
+Kotlin on Android parity for the mobile client labs</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> After M5 · <strong>Owner:</strong> Lab
+Engineer (Kotlin) · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 16.8</li>
+<li><strong>Depends on:</strong> P4-14, P4-61, P4-62</li>
+<li><strong>Goal:</strong> Deliver the mobile client labs in idiomatic
+Kotlin for Android, matching the Swift labs outcome for outcome.</li>
+<li><strong>Context:</strong> ADR-008
+(<code>docs/adr/ADR-008-swift-for-ios-client-labs.md</code>) (rule 5);
+as P4-61 and P4-62; "Coding standards per language" (Kotlin row); the
+P2-52 parity table.</li>
+<li><strong>Scope:</strong> In: <code>labs/mobile-submit/kotlin/</code>,
+<code>labs/mobile-offline-queue/kotlin/</code>,
+<code>labs/mobile-decimal/kotlin/</code>,
+<code>labs/mobile-security/kotlin/</code>. Out: new scenarios; an
+Android application module; the Android SDK or an emulator in CI;
+translating Swift line by line.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Four Kotlin projects with naive and fixed code and bug tests, on the
+P4-02 Kotlin template.</li>
+<li>Tests that replay every vector in
+<code>labs/_shared/mobile-vectors/</code> and the P4-62 security
+vectors.</li>
+<li><code>lab.toml</code> and <code>PATTERNS.md</code> per lab, each
+with a short "differs from iOS" section.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The labs are plain Kotlin on the JVM. Keystore, Play Integrity,
+background work and push sit behind interfaces with fakes in the
+lab.</li>
+<li>Same money rules as the other Kotlin labs. No <code>!!</code>. No
+lock or stored state is assumed unchanged across a suspension
+point.</li>
+<li>Use sealed types for the payment status, so <code>when</code> is
+exhaustive.</li>
+<li>State where Android differs: background execution limits for the
+queue, hardware key availability by device, the attestation verdict
+format.</li>
+<li>Do not add vectors. A missing case is raised on P4-61 or P4-62, so
+both platforms gain it.</li>
+<li>Content-safety rules apply as in P4-62.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=kotlin DESIGN=&lt;design&gt;</code>
+passes for the four designs.</li>
+<li>The <code>BUG=1</code> run fails on the same bug tests as the Swift
+lab of the same design.</li>
+<li>Every shared vector is replayed, and the outcome matches the Swift
+lab.</li>
+<li>ktlint and detekt report no finding.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Four labs merged and green in the
+matrix.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer or Platform Engineer approved.</label></li>
+<li><label><input type="checkbox" />QA gate and product-security gate
+passed; two-key approval for lockfiles.</label></li>
+<li><label><input type="checkbox" />Security review of
+<code>labs/mobile-security/kotlin/</code> by the Application Security
+Engineer, by the P4-26 method.</label></li>
+<li><label><input type="checkbox" />Labs listed for P4-16.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a shared vector cannot hold on Android
+for a platform reason; raise it on P4-61 or P4-62 and label
+<code>needs:arch</code>. Never change a vector to make one platform
+pass.</li>
+</ul>
 <h3 id="e46-secure-coding-and-infrastructure-labs">E4.6 Secure-coding
 and infrastructure labs</h3>
 <p>Goal: the seven secure-coding patterns per stack, a front-end
@@ -2453,6 +2711,91 @@ passed; two-key approval for lockfiles.</label></li>
 <li><strong>Escalate if:</strong> Trusted Types cannot be tested in the
 pinned test browser; label <code>needs:security</code> with a fallback
 proposal.</li>
+</ul>
+<h4 id="p4-62--mobile-client-security-lab-in-swift">P4-62 · Mobile
+client security lab in Swift</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> After M5 · <strong>Owner:</strong> Lab
+Engineer (Swift) · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 16.5</li>
+<li><strong>Depends on:</strong> P4-17, P4-61</li>
+<li><strong>Goal:</strong> Show five mobile client security mistakes in
+Swift, each with a failing test and the fix.</li>
+<li><strong>Context:</strong> ADR-008
+(<code>docs/adr/ADR-008-swift-for-ios-client-labs.md</code>); "S6.
+Security by stack" (Swift row); "S3" (Mobile banking app rows); lesson
+F11; MASVS storage, crypto, authentication, network and resilience
+groups; <code>docs/labs/secure-coding.md</code> (P4-17).</li>
+<li><strong>Scope:</strong> In: <code>labs/mobile-security/swift/</code>
+and its security vectors under
+<code>labs/_shared/mobile-vectors/security/</code>. Out: jailbreak
+detection, obfuscation and app shielding; biometric UI; a real push or
+attestation service; Android (P4-63).</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Five bug tests and fixes, one per pattern.</li>
+<li>A small verifier stub that plays the server: it issues nonces and
+checks signatures and attestation results.</li>
+<li>Security vectors as JSON, written so P4-63 can replay them.</li>
+<li><code>lab.toml</code> and <code>PATTERNS.md</code>, mapping each
+pattern to its MASVS group as "commonly mapped to".</li>
+<li>A "Swift mobile client" section in
+<code>docs/labs/secure-coding.md</code>, with the five rules.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Secure storage: the naive code keeps the token in a plain
+preferences store. The fix uses the secure-store protocol, device-only
+and unlocked-only.</li>
+<li>Pinning: the naive code pins one leaf certificate and locks
+customers out at renewal. The fix pins public keys, with a backup pin
+and a tested rotation.</li>
+<li>Step-up signing: the naive code signs a bare "approve". The fix
+signs amount, payee and a server nonce with a hardware-backed key
+(dynamic linking).</li>
+<li>Attestation: the naive client reports "device is fine" itself. The
+fix sends an attestation bound to a server nonce, and the verifier
+decides.</li>
+<li>Push as a hint: the naive code approves from the push payload. The
+fix fetches the challenge from the server over the pinned channel.</li>
+<li>Keychain, Secure Enclave, App Attest and push are protocols with
+fakes in the lab. The README shows the real call beside each protocol,
+citing Apple's documentation.</li>
+<li>Keys and certificates in tests are generated at test time. No key
+material is committed.</li>
+<li>Content-safety rules apply: effects and defences only; synthetic
+data; no bypass technique.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=swift DESIGN=mobile-security</code>
+passes.</li>
+<li>The <code>BUG=1</code> run fails on the five bug tests only.</li>
+<li>The rotation test passes with the old pin removed; the replay test
+rejects a reused nonce.</li>
+<li><code>swift format lint --strict --recursive</code> reports no
+finding; the lab security workflow is green.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Lab merged and green in the
+matrix.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer or Platform Engineer approved.</label></li>
+<li><label><input type="checkbox" />QA gate and product-security gate
+passed; two-key approval for lockfiles.</label></li>
+<li><label><input type="checkbox" />Content-safety check by the Security
+and Compliance Reviewer passed.</label></li>
+<li><label><input type="checkbox" />Expert security review by the
+Application Security Engineer, by the P4-26 method; Security Red-Team
+Reviewer co-signed the attestation and step-up patterns.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a pattern cannot be shown without a
+new crypto dependency; file a dependency issue and label
+<code>needs:security</code>. A pattern needs an Apple-only framework to
+be meaningful; label <code>needs:arch</code>.</li>
 </ul>
 <h4 id="p4-24--container-hardening-lab">P4-24 · Container hardening
 lab</h4>

@@ -44,7 +44,7 @@ pre{overflow-x:auto;background:var(--panel);padding:12px}pre code{background:non
 </style></head><body>
 <header class="top"><span class="tab">Full plan</span><h1>System-Design
 Animator: Full
-Plan</h1><p>Consolidated plan after the Fable 5.2 review: 315 tasks, 78 lessons, phases 0 to 5.</p>
+Plan</h1><p>Consolidated plan after the Fable 5.2 review: 321 tasks, 78 lessons, phases 0 to 5.</p>
 <nav class="pages"><a href="index.html" class="on">Full plan</a> <a href="tracker.html">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html">Open questions</a> <a href="review.html">Review</a></nav></header>
 <div class="wrap"><nav id="TOC"><ul>
 <li><a href="#system-design-animator-full-plan"
@@ -433,7 +433,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Tasks</td>
-<td>315</td>
+<td>321</td>
 </tr>
 <tr class="odd">
 <td>Owner decisions</td>
@@ -441,7 +441,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Estimated effort</td>
-<td>2,872 agent-hours, including 25% contingency</td>
+<td>2,919 agent-hours, including 25% contingency</td>
 </tr>
 <tr class="odd">
 <td>Estimated time to complete</td>
@@ -468,7 +468,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
-<td>32</td>
+<td>34</td>
 </tr>
 <tr class="even">
 <td>Phase 3: technology to design fit</td>
@@ -476,7 +476,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td>Phase 4: best-practice sample code</td>
-<td>42</td>
+<td>46</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -484,12 +484,12 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>315</strong></td>
+<td><strong>321</strong></td>
 </tr>
 </tbody>
 </table>
 <p>Rows are rounded to the nearest hour; every total in this plan is the
-rounded exact sum (2,872.1 hours), so rows may not add exactly.</p>
+rounded exact sum (2,919.3 hours), so rows may not add exactly.</p>
 <table>
 <thead>
 <tr class="header">
@@ -508,7 +508,7 @@ rounded exact sum (2,872.1 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
-<td>247</td>
+<td>264</td>
 </tr>
 <tr class="even">
 <td>Phase 3: technology to design fit</td>
@@ -516,7 +516,7 @@ rounded exact sum (2,872.1 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td>Phase 4: best-practice sample code</td>
-<td>382</td>
+<td>412</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -524,11 +524,11 @@ rounded exact sum (2,872.1 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>2,872</strong></td>
+<td><strong>2,919</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort split: 3 max, 36 xhigh, 179 high, 91 medium, 6 low. Every task
+<p>Effort split: 3 max, 36 xhigh, 185 high, 91 medium, 6 low. Every task
 starts in status Pending.</p>
 <h3 id="identifier-scheme">Identifier scheme</h3>
 <p>Every identifier has one meaning. Agents must never guess from a bare
@@ -768,10 +768,11 @@ escalation step.</td>
 <td>16</td>
 <td>Lab languages</td>
 <td>Java, Kotlin, Rust, Go and TypeScript, in that order. Front-end labs
-use TypeScript with React. C# and Python are out; add them only if the
-audience asks.</td>
+use TypeScript with React. Mobile client labs use Swift for iOS, with
+Kotlin parity for Android (owner request of 2026-12-01; ADR-008). C# and
+Python are out; add them only if the audience asks.</td>
 <td>Decided</td>
-<td>Decided</td>
+<td>Decided; Swift added 2026-12-01</td>
 </tr>
 <tr class="odd">
 <td>17</td>
@@ -1670,6 +1671,11 @@ runner.</td>
 <td>TypeScript</td>
 <td>Service-side labs on Node; front-end labs with React.</td>
 </tr>
+<tr class="even">
+<td>6</td>
+<td>Swift</td>
+<td>Mobile client labs for iOS only. Not a service-side language.</td>
+</tr>
 </tbody>
 </table>
 <p>Front-end labs use TypeScript with React wherever a design has a
@@ -1678,6 +1684,18 @@ versus server truth, back-end-for-front-end token handling, and decimal
 input and display. C# and Python are not in scope. They may be added
 later if the audience asks; that needs a new owner decision. Mainframe
 systems appear as integration context, not as lab languages.</p>
+<p>Mobile client labs use Swift for iOS, added at the owner's request on
+2026-12-01 (ADR-008). "The five lab languages" still means the five
+service-side languages above; Swift joins only the client labs. The
+first set is: idempotent submit that survives an app restart, an offline
+queue that defers to server truth, and decimal input and display. A
+security lab covers secure storage, certificate pinning with rotation,
+step-up signing with dynamic linking, app attestation and push as a
+hint. Kotlin, already a lab language, gives Android parity from the same
+test vectors. The labs are Swift packages tested on Linux: platform
+services such as the keychain and attestation sit behind protocols with
+fakes, and no lab or CI image uses a proprietary SDK. Objective-C is
+legacy context in the Swift note, not a lab language.</p>
 <h3 id="phase-5-design-lab">Phase 5: Design Lab</h3>
 <p>Question answered: "Can our own design survive this load and these
 faults?"</p>
@@ -3574,21 +3592,27 @@ container, so every run uses the same tools.</p>
 <td><code>go.mod</code> toolchain line</td>
 </tr>
 <tr class="odd">
+<td>Swift (mobile client labs only)</td>
+<td>One exact stable 6.x version of the open-source toolchain, on
+Linux</td>
+<td><code>.swift-version</code> and the lab CI image digest</td>
+</tr>
+<tr class="even">
 <td>TypeScript</td>
 <td>Exact version, <code>strict</code> on</td>
 <td><code>pnpm-lock.yaml</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>React (front-end labs only)</td>
 <td>Exact version</td>
 <td>Lab lockfile</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>PostgreSQL and a Kafka-compatible broker</td>
 <td>Image digests, not tags</td>
 <td>Lab compose files</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>GitHub Actions</td>
 <td>Commit SHA, not tag</td>
 <td>Workflow files</td>
@@ -3664,19 +3688,29 @@ a database lock across a suspension point.</td>
 call. Integer minor units. Tests run with <code>-race</code>.</td>
 </tr>
 <tr class="odd">
+<td>Swift (mobile client labs)</td>
+<td><code>swift format</code>, strict; Swift 6 language mode, warnings
+as errors</td>
+<td><code>Decimal</code> from strings only, or integer minor units;
+never <code>Double</code> for money. No <code>!</code>,
+<code>try!</code> or <code>as!</code>. Actor state is re-checked after
+every <code>await</code>. Secrets only through the secure-store
+protocol. No Apple-only framework in lab code.</td>
+</tr>
+<tr class="even">
 <td>TypeScript and React (labs)</td>
 <td>Prettier; ESLint with React and security rules</td>
 <td>Tokens never in web storage. No
 <code>dangerouslySetInnerHTML</code>. Server state is the truth;
 optimistic state is marked. Amounts formatted at the edge only.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>TOML and Markdown (lessons, notes)</td>
 <td><code>sdc check</code>; Vale</td>
 <td>Sentences under 25 words. Money as a minor-unit string plus currency
 code. No raw HTML. "Commonly mapped to", never "compliant".</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Workflows and shell</td>
 <td><code>actionlint</code>; <code>shellcheck</code></td>
 <td>Actions pinned by SHA. Read-only default token. No
@@ -4122,7 +4156,7 @@ label.</li>
 <td>Phase 2: design to technology fit</td>
 <td>6</td>
 <td>8</td>
-<td>32</td>
+<td>34</td>
 </tr>
 <tr class="even">
 <td>Phase 3: technology to design fit</td>
@@ -4134,7 +4168,7 @@ label.</li>
 <td>Phase 4: best-practice sample code</td>
 <td>4</td>
 <td>7</td>
-<td>42</td>
+<td>46</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -4146,7 +4180,7 @@ label.</li>
 <td><strong>Total</strong></td>
 <td><strong>31</strong></td>
 <td><strong>46</strong></td>
-<td><strong>315</strong></td>
+<td><strong>321</strong></td>
 </tr>
 </tbody>
 </table>
@@ -4184,7 +4218,7 @@ label.</li>
 </tr>
 <tr class="odd">
 <td>M4</td>
-<td>46</td>
+<td>48</td>
 </tr>
 <tr class="even">
 <td>M5</td>
@@ -4192,7 +4226,7 @@ label.</li>
 </tr>
 <tr class="odd">
 <td>After M5</td>
-<td>2</td>
+<td>6</td>
 </tr>
 <tr class="even">
 <td>M6</td>
@@ -4204,12 +4238,12 @@ label.</li>
 </tr>
 <tr class="even">
 <td><strong>Total</strong></td>
-<td><strong>315</strong></td>
+<td><strong>321</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort: 3 max, 36 xhigh, 179 high, 91 medium, 6 low. Models: 60 Fable
-5.2, 87 Opus 5.5, 162 Sonnet 5.5, 6 Haiku 5.5. The three
+<p>Effort: 3 max, 36 xhigh, 185 high, 91 medium, 6 low. Models: 60 Fable
+5.2, 89 Opus 5.5, 166 Sonnet 5.5, 6 Haiku 5.5. The three
 <code>max</code> tasks are P0-05, P0-10 and P1-04.</p>
 <h3 id="phase-0-foundation-1">Phase 0: foundation</h3>
 <h4 id="sub-phase-0a-governance-and-repository">Sub-phase 0a Governance
@@ -7362,6 +7396,18 @@ React.</td>
 <td>Pending</td>
 </tr>
 <tr class="even">
+<td>P2-51</td>
+<td>Author fit notes for the client side of R1 designs against Swift on
+iOS, with the Kotlin on Android difference stated per cell.</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P2-01, P2-03</td>
+<td>M4</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
 <td>P2-06</td>
 <td>Graphify audit of fit coverage: missing cells, contradictions,
 unsupported claims; triage findings.</td>
@@ -7373,7 +7419,7 @@ unsupported claims; triage findings.</td>
 <td>3.8 h</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P2-07</td>
 <td>Independent review of every "native" and "avoid" rating.</td>
 <td>Solution Architect</td>
@@ -7509,6 +7555,19 @@ runtimes (Docker, Podman, Buildah) against R1 and module F designs.</td>
 <td>Pending</td>
 </tr>
 <tr class="odd">
+<td>P2-52</td>
+<td>Author security fit notes and a mobile stack note for Swift on iOS,
+with Kotlin on Android parity: secure storage, pinning, step-up signing
+and app attestation.</td>
+<td>Application Security Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P2-01, P2-14</td>
+<td>M4</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
 <td>P2-17</td>
 <td>Independent review of all security fit ratings.</td>
 <td>Security and Compliance Reviewer</td>
@@ -8468,6 +8527,44 @@ the Graphify audit.</td>
 <td>0.9 h</td>
 <td>Pending</td>
 </tr>
+<tr class="even">
+<td>P4-60</td>
+<td>Swift lab template, toolchain pin and a Linux CI cell for the mobile
+client labs; platform services behind protocols.</td>
+<td>Platform Engineer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P4-02, P4-03</td>
+<td>After M5</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P4-61</td>
+<td>Swift mobile client labs: idempotent submit that survives an app
+restart (MF-01, MF-02), offline queue with server truth (MF-30), decimal
+input and display (MF-46, MF-55).</td>
+<td>Lab Engineer (Swift)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P4-60, P4-56</td>
+<td>After M5</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P4-63</td>
+<td>Kotlin on Android parity for the mobile client labs: the same shared
+vectors and security vectors as the Swift labs, with platform services
+behind interfaces.</td>
+<td>Lab Engineer (Kotlin)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P4-14, P4-61, P4-62</td>
+<td>After M5</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
 </tbody>
 </table>
 <p><strong>E4.6 Secure-coding and infrastructure labs.</strong>
@@ -8524,6 +8621,19 @@ CSP and Trusted Types, safe rendering.</td>
 <td>Pending</td>
 </tr>
 <tr class="even">
+<td>P4-62</td>
+<td>Mobile client security lab in Swift: secure storage, certificate
+pinning with rotation, step-up signing with dynamic linking, app
+attestation, push as a hint.</td>
+<td>Lab Engineer (Swift)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P4-17, P4-61</td>
+<td>After M5</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
 <td>P4-24</td>
 <td>Container hardening lab: Containerfiles for Docker and Podman, scan,
 SBOM and signature checks as CI policy tests.</td>
@@ -8535,7 +8645,7 @@ SBOM and signature checks as CI policy tests.</td>
 <td>7.5 h</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P4-25</td>
 <td>Kubernetes hardening lab: manifests with Pod Security,
 NetworkPolicy, RBAC and admission policy tests in CI.</td>
@@ -8547,7 +8657,7 @@ NetworkPolicy, RBAC and admission policy tests in CI.</td>
 <td>7.5 h</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P4-26</td>
 <td>Expert security review of the stack, container and Kubernetes
 labs.</td>
@@ -8559,7 +8669,7 @@ labs.</td>
 <td>8.6 h</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P4-21</td>
 <td>Link labs to ASVS control notes; re-run the coverage audit.</td>
 <td>Knowledge Curator</td>
@@ -9800,8 +9910,8 @@ Text of paid standards is never copied.</li>
 </ul>
 <h3 id="s6-security-by-stack">S6. Security by stack</h3>
 <p>One block per stack the owner's teams use. The language rows match
-owner decision 16. Each becomes a stack note, a set of fit edges and at
-least one lab.</p>
+owner decision 16, including the Swift row for mobile clients. Each
+becomes a stack note, a set of fit edges and at least one lab.</p>
 <table>
 <thead>
 <tr class="header">
@@ -9874,6 +9984,21 @@ in server routes</td>
 <td>F11, F12; TypeScript API lab; React front-end lab</td>
 </tr>
 <tr class="even">
+<td>Swift (iOS mobile client; Kotlin on Android for parity)</td>
+<td>OWASP MASVS and MASTG, ASVS for the back end, PSD2 RTS on SCA, EMV
+3DS for card flows</td>
+<td>STRIDE on the device boundary, attack trees on account takeover,
+MASTG tests before each store release</td>
+<td>Keychain with device-only items, Secure Enclave keys, App Attest,
+public-key pinning with a backup pin, passkeys; on Android: Keystore,
+StrongBox, Play Integrity</td>
+<td>Tokens in a preferences store, a single pinned leaf certificate with
+no rotation plan, a retry that mints a new idempotency key, approval
+taken from a push payload, attestation judged on the device,
+<code>Double</code> amounts</td>
+<td>F11; Swift mobile client and mobile security labs</td>
+</tr>
+<tr class="odd">
 <td>Kubernetes</td>
 <td>CIS Kubernetes Benchmark, NSA and CISA hardening guide, Pod Security
 Standards, NIST SP 800-190, CSA CCM</td>
@@ -9887,7 +10012,7 @@ networks across PCI scope, mutable image tags, shared clusters without
 tenancy rules</td>
 <td>F8, F9; Kubernetes hardening lab</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Containers (Docker, Podman rootless, Buildah)</td>
 <td>CIS Docker Benchmark, NIST SP 800-190, SLSA</td>
 <td>Shift-left image scanning, provenance verification at admission</td>
@@ -13031,7 +13156,7 @@ not professional advice" note on every page, and a public "report an
 error" link that opens an issue</td>
 </tr>
 <tr class="even">
-<td>The plan is large: 315 tasks and 78 lessons</td>
+<td>The plan is large: 321 tasks and 78 lessons</td>
 <td>Later milestones slip or thin out</td>
 <td>M3 split into three gated parts; Release 1 fixed at ten lessons;
 leads re-rank after each milestone</td>
@@ -13125,7 +13250,7 @@ in parallel. P0-79 counts six reviews, one per milestone exit.</p>
 <tbody>
 <tr class="odd">
 <td>Total effort</td>
-<td>2,872 agent-hours</td>
+<td>2,919 agent-hours</td>
 </tr>
 <tr class="even">
 <td>Critical path (unlimited agents)</td>
@@ -13250,14 +13375,14 @@ catalogue entries live. Worked examples recomputed by
 </tr>
 <tr class="odd">
 <td>M4 Fit lenses</td>
-<td>46</td>
+<td>48</td>
 <td>Phase 2 and 3: fit matrices, stack wizard, route pages, shortlists,
 comparator, decision record export, decision toolkit, cited runtime
 profiles.</td>
 <td>Every shipped fit edge has evidence and a reviewer. All "native" and
 "avoid" ratings independently reviewed. Wizard and toolkit pass the
 accessibility gate. Scorecard target of 8 met.</td>
-<td>340 h; days 0 to 12.3</td>
+<td>357 h; days 0 to 12.3</td>
 </tr>
 <tr class="even">
 <td>M5 Code labs</td>
@@ -13282,11 +13407,13 @@ Accessibility, security and SME gates are signed.</td>
 </tr>
 </tbody>
 </table>
-<p>Three tasks sit outside that table. P4-15 and P4-16 continue lab
-expansion after M5 and gate nothing. P0-79 recurs at every milestone
-from M1 to M6 (26 h in total). P4-15 and P4-16 add 38 h. That makes 315
-tasks and 2,872 agent-hours. P0-00, the one-time owner bootstrap, is a
-checklist for the owner and is not counted.</p>
+<p>Seven tasks sit outside that table. P4-15, P4-16 and the mobile
+client labs (P4-60 to P4-63) continue lab expansion after M5 and gate
+nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total).
+The six expansion tasks add 68 h. That makes 321 tasks and 2,919
+agent-hours. The mobile client labs run from day 15.6 to about day 16.8;
+the 16-day baseline covers M0 to M6. P0-00, the one-time owner
+bootstrap, is a checklist for the owner and is not counted.</p>
 <p>Sequencing notes:</p>
 <ul>
 <li>Knowledge notes start in Phase 0 and grow with every lesson, so

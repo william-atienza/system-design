@@ -2,7 +2,7 @@
 
 Every pull request meets this document. It expands the plan's "Coding standards per language" and "Branching and commit conventions" with examples. Where this document and an accepted ADR disagree, the ADR wins and this document is fixed. Where a rule cannot yet be enforced by a configured linter, the row says which task adds the check.
 
-Contents: [Rules for every language](#rules-for-every-language) · [Money](#money) · [Rust](#rust) · [TypeScript (player and site)](#typescript-player-and-site) · [Svelte 5 islands](#svelte-5-islands) · [Java labs](#java-labs) · [Kotlin labs](#kotlin-labs) · [Go labs](#go-labs) · [TypeScript and React labs](#typescript-and-react-labs) · [TOML and Markdown content](#toml-and-markdown-content) · [Workflows and shell](#workflows-and-shell) · [Naming](#naming) · [Branches, commits and pull requests](#branches-commits-and-pull-requests) · [Toolchain pins](#toolchain-pins)
+Contents: [Rules for every language](#rules-for-every-language) · [Money](#money) · [Rust](#rust) · [TypeScript (player and site)](#typescript-player-and-site) · [Svelte 5 islands](#svelte-5-islands) · [Java labs](#java-labs) · [Kotlin labs](#kotlin-labs) · [Go labs](#go-labs) · [TypeScript and React labs](#typescript-and-react-labs) · [Swift labs](#swift-labs) · [TOML and Markdown content](#toml-and-markdown-content) · [Workflows and shell](#workflows-and-shell) · [Naming](#naming) · [Branches, commits and pull requests](#branches-commits-and-pull-requests) · [Toolchain pins](#toolchain-pins)
 
 ## Rules for every language
 
@@ -170,6 +170,18 @@ Bad: `resp, _ := client.Do(req)`. Good: `ctx, cancel := context.WithTimeout(ctx,
 
 Bad: `localStorage.setItem('token', t)`. Good: the token stays in an HTTP-only cookie set by the back-end-for-front-end.
 
+## Swift labs
+
+Mobile client labs only (ADR-008). P4-60 adds the template and records the exact toolchain version here.
+
+- `swift format`, strict; Swift 6 language mode; warnings are errors.
+- `Decimal` from strings only, or integer minor units. `Double` never holds money.
+- No `!`, `try!` or `as!`. Actor state is re-checked after every `await`.
+- Secrets go through the lab's secure-store protocol, never a preferences store.
+- Lab code imports no Apple-only framework. Platform services are protocols with fakes, so the labs build and test on Linux.
+
+Bad: `let amount = Decimal(19.99)`. Good: `guard let amount = Decimal(string: "19.99", locale: Locale(identifier: "en_US_POSIX")) else { return .invalidAmount }`.
+
 ## TOML and Markdown content
 
 Applies to `lessons/`, `kb/` and `guides/` (ADR-003).
@@ -191,7 +203,7 @@ Bad: `uses: actions/checkout@v4`. Good: `uses: actions/checkout@<40-character SH
 
 ## Naming
 
-- Files and identifiers follow each language's usual style: `snake_case` in Rust and Go files, `camelCase` values and `PascalCase` types in TypeScript, `PascalCase` classes in Java and Kotlin.
+- Files and identifiers follow each language's usual style: `snake_case` in Rust and Go files, `camelCase` values and `PascalCase` types in TypeScript, `PascalCase` classes in Java and Kotlin, `camelCase` values and `PascalCase` types in Swift.
 - Crates and packages: `kebab-case` (`sim-core`, `@sda/player`).
 - Lesson folders: `<lesson-id>-<slug>` in lower case, for example `b1-idempotency-keys`.
 - Knowledge notes: the filename is the stable ID. Fit notes are `<design>--<technology>.md`.
