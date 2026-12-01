@@ -11,6 +11,7 @@ use alloc::vec::Vec;
 
 use super::FaultKind;
 use super::plan::{CrashPoint, Fault, Spec, Target};
+use super::schedule::Schedule;
 use crate::clock::{Duration, Time};
 use crate::error::Error;
 use crate::ids::{ActorId, MsgId, Slug};
@@ -35,6 +36,9 @@ pub struct FaultOutcome {
 pub struct FaultReport {
     /// One outcome per fault.
     pub outcomes: Vec<FaultOutcome>,
+    /// The interleaving a `concurrent-pair` fault ran under, named or seed-picked; `None`
+    /// without one.
+    pub schedule: Option<Schedule>,
 }
 
 impl FaultReport {
@@ -243,6 +247,7 @@ impl FaultState {
                     effects,
                 })
                 .collect(),
+            schedule: None,
         }
     }
 }

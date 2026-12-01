@@ -78,11 +78,13 @@ pub enum FaultKind {
     ReplicaLag,
     /// A policy check is skipped (fail-open).
     PolicyBypass,
+    /// Two requests run concurrently and their steps interleave (P0-57).
+    ConcurrentPair,
 }
 
 impl FaultKind {
     /// Every fault kind, in declaration order; the JSON Schema enum lists the same identifiers.
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::Drop,
         Self::Delay,
         Self::Duplicate,
@@ -96,6 +98,7 @@ impl FaultKind {
         Self::InjectMessage,
         Self::ReplicaLag,
         Self::PolicyBypass,
+        Self::ConcurrentPair,
     ];
 
     /// The identifier as written in `lesson.toml` and the URL fragment.
@@ -115,6 +118,7 @@ impl FaultKind {
             Self::InjectMessage => "inject-message",
             Self::ReplicaLag => "replica-lag",
             Self::PolicyBypass => "policy-bypass",
+            Self::ConcurrentPair => "concurrent-pair",
         }
     }
 }

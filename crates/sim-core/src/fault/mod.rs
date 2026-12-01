@@ -33,6 +33,7 @@
 //! | `inject-message` | edge | Forges a message with operation `op` at time `at`; or, with `replay: true`, replays a copy of the matched message `after` milliseconds after it arrives. | `send` with `injected: true` (a replay also has its own id and `duplicate_of`, and its first `receive` has `duplicate: true`) |
 //! | `replica-lag` | actor | From `at` for `for` milliseconds, the replica serves data `by` milliseconds old ([`crate::Engine::replica_lag`]). | `state` `in-sync` to `lagging` and back |
 //! | `policy-bypass` | actor | From `at` for `for` milliseconds, the actor's policy check fails open ([`crate::Engine::policy_bypassed`]). | `state` `enforcing` to `bypassed` and back |
+//! | `concurrent-pair` | actor | At `at`, launches the model's two declared requests and hands it their atomic steps in one interleaving: the `schedule` parameter (text such as `abba`), or else the one the seed picks ([`concurrent`]). | two `state` events, one per request (`ref`), `queued` to `processing`, sharing the `concurrent` group named by the fault id; then the model's steps in schedule order |
 //!
 //! Message faults match the sends a model makes on the target edge, counted from 1, with the
 //! parameters `op` (only messages with this operation), `nth` (the first match to fault,
@@ -44,16 +45,22 @@
 //! (`commits` for a crash's `nth`).
 
 mod apply;
+pub mod concurrent;
 mod error;
 mod plan;
+pub mod preset;
+pub mod schedule;
 
 pub(crate) use apply::{Cut, FaultState, INJECTED_PREFIX, SendFate};
 pub use apply::{FaultOutcome, FaultReport};
+pub use concurrent::Step;
 pub use error::{FaultError, FaultProblem};
 pub use plan::{
     CrashPoint, Fault, FaultPlan, Forge, MAX_FAULT_MILLIS, MAX_MATCH, Match, Param, Spec, Target,
     Window,
 };
+pub use preset::Preset;
+pub use schedule::{Lane, LaneSpec, MAX_LANE_STEPS, PairShape, Schedule};
 
 use core::fmt;
 
@@ -87,6 +94,8 @@ pub enum FaultKind {
     ReplicaLag,
     /// `policy-bypass`: a policy check is skipped (fail-open).
     PolicyBypass,
+    /// `concurrent-pair`: two requests run concurrently and their steps interleave.
+    ConcurrentPair,
 }
 
 /// What a fault kind may target.
@@ -102,7 +111,7 @@ pub enum TargetClass {
 
 impl FaultKind {
     /// Every kind, in declaration order.
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::Drop,
         Self::Delay,
         Self::Duplicate,
@@ -116,6 +125,7 @@ impl FaultKind {
         Self::InjectMessage,
         Self::ReplicaLag,
         Self::PolicyBypass,
+        Self::ConcurrentPair,
     ];
 
     /// The stable identifier, as written in the trace, `lesson.toml` and the URL fragment.
@@ -135,6 +145,7 @@ impl FaultKind {
             Self::InjectMessage => "inject-message",
             Self::ReplicaLag => "replica-lag",
             Self::PolicyBypass => "policy-bypass",
+            Self::ConcurrentPair => "concurrent-pair",
         }
     }
 
@@ -158,7 +169,8 @@ impl FaultKind {
             | Self::DependencyDown
             | Self::ClockSkew
             | Self::ReplicaLag
-            | Self::PolicyBypass => TargetClass::Actor,
+            | Self::PolicyBypass
+            | Self::ConcurrentPair => TargetClass::Actor,
         }
     }
 }
