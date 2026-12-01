@@ -33,6 +33,19 @@ interface Active {
   readonly kind: 'step' | 'hold';
   readonly index: number;
   readonly batch: AnimationBatch;
+  /**
+   * A step's wall-clock account for the A11Y-6 hold: the wall ms its finished rate segments
+   * took, and where (in step ms) and at what rate the current segment began.
+   */
+  readonly pace: { wall: number; at: number; rate: number };
+}
+
+/** Close the current rate segment of a step at step time `at` and open one at `rate`. */
+function closeSegment(pace: Active['pace'], at: number, rate: number): void {
+  const t = Math.max(pace.at, at);
+  pace.wall += (t - pace.at) / pace.rate;
+  pace.at = t;
+  pace.rate = rate;
 }
 
 export function isSpeed(value: number): value is Speed {
@@ -189,7 +202,10 @@ export class Player {
     }
     this.#speed = speed;
     // A running A11Y-6 hold is wall clock and keeps rate 1.
-    if (this.#active?.kind === 'step') this.#active.batch.setRate(speed);
+    if (this.#active?.kind === 'step') {
+      closeSegment(this.#active.pace, this.#active.batch.currentTime, speed);
+      this.#active.batch.setRate(speed);
+    }
     this.#emitter.emit('speed', { speed });
   }
 
@@ -281,7 +297,7 @@ export class Player {
       const specs = this.#renderer.stage({ timeline, step, before, after, motion: this.#motion });
       const batch = this.#driver.play(specs, step.duration, this.#speed);
       this.#emitter.emit('step-start', { index });
-      return { kind: 'step', index, batch };
+      return { kind: 'step', index, batch, pace: { wall: 0, at: 0, rate: this.#speed } };
     } catch (e) {
       this.#fail(e);
       return null;
@@ -348,13 +364,16 @@ export class Player {
       }
       if (this.#motion === 'reduce' && step) {
         // A11Y-6: in reduced motion, continuous play holds each step at least 2 seconds of wall
-        // clock. The step played at the speed; the hold is a minimum, so it does not scale.
-        const rest = Math.max(0, REDUCED_STEP_HOLD_MIN - step.duration / this.#speed);
+        // clock. The step's wall time is the sum of each rate segment's step ms over its rate,
+        // so a speed change during the step counts; the hold is a minimum and does not scale.
+        closeSegment(active.pace, step.duration, active.pace.rate);
+        const rest = Math.max(0, REDUCED_STEP_HOLD_MIN - active.pace.wall);
         if (rest > 0)
           this.#active = {
             kind: 'hold',
             index: active.index,
             batch: this.#driver.hold(rest, 1),
+            pace: { wall: 0, at: 0, rate: 1 },
           };
       }
     }

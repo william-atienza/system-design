@@ -70,7 +70,7 @@ The core uses no `setTimeout`, `setInterval` or `requestAnimationFrame` (MOT-7).
 - A target-less "clock" animation spans the whole step, so a step lasts its scheduled duration even when no element moves.
 - Between steps, the core awaits the batch's `finished` promise.
 - Pause calls `pause()` on every animation of the running step. A paused or finished player has nothing running and nothing pending.
-- Continuous play in reduced motion holds each step for at least 2 seconds of wall clock (A11Y-6) with another clock animation, not a timer. The hold tops the step up to 2 s at the current speed and plays at rate 1, so a speed change does not shorten it.
+- Continuous play in reduced motion holds each step for at least 2 seconds of wall clock (A11Y-6) with another clock animation, not a timer. The hold tops the step up to 2 s of the wall time the step really took and plays at rate 1, so a speed change does not shorten it. The player sums each rate segment of the step: on every speed change during a step it reads the step clock's `currentTime` and adds that segment's step ms divided by its rate.
 - Speed is the playback rate of every step animation, so it scales every duration and the gap together (MOT-11). It does not scale the A11Y-6 hold, which is a minimum.
 
 `test/idle.test.ts` replaces the timer globals with counting fakes and runs the real driver on a fake animation clock. It asserts zero pending timers, zero frame callbacks and zero running animations while paused, after a seek, after a restart and after the last step.
@@ -127,7 +127,7 @@ Every failure the player foresees is a `PlayerError` with a stable `code` and, f
 
 `unsupported-version`, `invalid-version`, `invalid-trace`, `unknown-event-kind`, `unknown-reference`, `event-order`, `invalid-money`, `scene-mismatch`, `scale-limit`, `animated-property`, `invalid-call`.
 
-`checkTrace` is a subset of the contract checks; P0-29 runs all of them. A trace shape that the subset does not cover still ends as `invalid-trace`, never as a bare `TypeError`, with the path of the event being read. Examples are an event that is not an object, a kind that is not a string, or a missing payload. Error messages quote trace ids cut to 64 characters; show them with `textContent` only.
+`checkTrace` is a subset of the contract checks; P0-29 runs all of them. A trace shape that the subset does not cover still ends as `invalid-trace`, never as a bare `TypeError`, with the path of the event being read. Examples are an event that is not an object, a kind that is not a string, or a missing payload. Ids, tables and field names must be slugs of at most 64 characters, a row key text of at most 256, a row an object, and a row-update must change 1 to 32 fields; anything else is `invalid-trace` (or `scale-limit` for more than 32 changes). Paths escape `~` and `/` in field names as `~0` and `~1` (RFC 6901). A row's identity is the JSON array of actor, table and key. Error messages quote trace ids cut to 64 characters; show them with `textContent` only.
 
 An unknown event kind is `unknown-event-kind` in a trace of a minor version this player knows (1.0). In a newer minor version of a known major (1.1 and later), the event is skipped. It changes nothing in the scene, though its `marker` still opens a step and its `concurrent` group still counts. Its seq is listed in `timeline.skipped`, and `scene.skipped` counts the skipped events so far. A kind that is not a string is `invalid-trace` at every version (K-4, trace contract "Versioning and migration").
 

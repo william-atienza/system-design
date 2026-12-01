@@ -78,6 +78,11 @@ function batchOf(handles: readonly AnimationHandle[], rate: number): AnimationBa
     setRate(r: number) {
       for (const h of handles) h.playbackRate = r;
     },
+    get currentTime() {
+      // The first handle is the step clock, which spans the whole step.
+      const t = handles[0]?.currentTime;
+      return typeof t === 'number' ? t : 0;
+    },
     get paused() {
       return paused;
     },

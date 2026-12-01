@@ -2,7 +2,7 @@
 // checker (tools/contracts/validate.mjs; the player's loader in P0-29 applies all of it): it is
 // the subset whose failure would make the timeline or the scene wrong, each reported as a typed
 // PlayerError instead of a crash. It also indexes each message's send and end.
-import { PlayerError, idText } from '../errors.ts';
+import { PlayerError, idText, pointerToken } from '../errors.ts';
 import { parseMoney, type Money } from '../money.ts';
 import {
   ACTORS_MAX,
@@ -48,9 +48,35 @@ export interface CheckedTrace {
   readonly rowFirst: ReadonlyMap<string, number>;
 }
 
-/** The identity of a store row: actor, table and key. */
+/** The identity of a store row: actor, table and key, as a JSON array, so no two rows share it. */
 export function rowKey(actor: string, table: string, key: string): string {
-  return `${actor}\u0000${table}\u0000${key}`;
+  return JSON.stringify([actor, table, key]);
+}
+
+/** The contract's slug: lower-case letters, digits and single hyphens, at most 64 long. */
+const SLUG = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+export const SLUG_MAX = 64;
+/** The contract's text: at most 256 UTF-16 code units. */
+export const TEXT_MAX = 256;
+/** A row-update changes 1 to 32 fields (trace-v1.schema.json). */
+export const CHANGES_MAX = 32;
+
+function slug(value: unknown, path: string): string {
+  if (typeof value !== 'string' || value.length > SLUG_MAX || !SLUG.test(value)) {
+    throw fail('invalid-trace', `${idText(value)} is not a slug`, path);
+  }
+  return value;
+}
+
+function text(value: unknown, path: string): string {
+  if (typeof value !== 'string' || value.length > TEXT_MAX) {
+    throw fail('invalid-trace', `text must be a string of at most ${String(TEXT_MAX)}`, path);
+  }
+  return value;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function fail(code: ConstructorParameters<typeof PlayerError>[0], message: string, path: string) {
@@ -143,6 +169,16 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
   if (trace.events.length > EVENTS_MAX) {
     throw fail('scale-limit', `a trace has at most ${String(EVENTS_MAX)} events`, '/events');
   }
+  for (const [i, a] of trace.actors.entries()) {
+    if (!isRecord(a))
+      throw fail('invalid-trace', 'an actor must be an object', `/actors/${String(i)}`);
+    slug(a.id, `/actors/${String(i)}/id`);
+  }
+  for (const [i, e] of trace.edges.entries()) {
+    if (!isRecord(e))
+      throw fail('invalid-trace', 'an edge must be an object', `/edges/${String(i)}`);
+    for (const f of ['id', 'from', 'to'] as const) slug(e[f], `/edges/${String(i)}/${f}`);
+  }
   const actors = new Set(trace.actors.map((a) => a.id));
   const edges = new Map(trace.edges.map((e) => [e.id, e]));
   for (const [i, e] of trace.edges.entries()) {
@@ -213,6 +249,9 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
       throw fail('invalid-trace', 'an event payload must be an object', `${path}/payload`);
     }
     const actor: string | undefined = 'actor' in event ? event.actor : undefined;
+    if (actor !== undefined) slug(actor, `${path}/actor`);
+    if ('edge' in event) slug(event.edge, `${path}/edge`);
+    if (Object.hasOwn(payload, 'msg')) slug(Reflect.get(payload, 'msg'), `${path}/payload/msg`);
     if (actor !== undefined && !actors.has(actor)) {
       throw fail('unknown-reference', `unknown actor ${idText(actor)}`, `${path}/actor`);
     }
@@ -301,7 +340,12 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
         touch(event.payload.msg, event.seq);
         break;
       case 'row-insert': {
-        const fields = Object.keys(event.payload.row);
+        slug(event.payload.table, `${path}/payload/table`);
+        text(event.payload.key, `${path}/payload/key`);
+        const row: unknown = event.payload.row;
+        if (!isRecord(row))
+          throw fail('invalid-trace', 'a row must be an object', `${path}/payload/row`);
+        const fields = Object.keys(row);
         if (fields.length > ROW_FIELDS_MAX) {
           throw fail(
             'scale-limit',
@@ -309,19 +353,45 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
             `${path}/payload/row`,
           );
         }
+        for (const field of fields) slug(field, `${path}/payload/row/${pointerToken(field)}`);
         rowFields.set(rowOf(event.actor, event.payload.table, event.payload.key), new Set(fields));
-        for (const [field, value] of Object.entries(event.payload.row)) {
+        for (const [field, value] of Object.entries(row)) {
           if (typeof value === 'object' && value !== null && Object.hasOwn(value, 'minor')) {
-            money(value, `${path}/payload/row/${field}`);
+            money(value, `${path}/payload/row/${pointerToken(field)}`);
           }
         }
         break;
       }
       case 'row-update': {
+        slug(event.payload.table, `${path}/payload/table`);
+        text(event.payload.key, `${path}/payload/key`);
+        const changes: unknown = event.payload.changes;
+        if (!Array.isArray(changes) || changes.length === 0) {
+          throw fail(
+            'invalid-trace',
+            'a row-update needs 1 or more changes',
+            `${path}/payload/changes`,
+          );
+        }
+        if (changes.length > CHANGES_MAX) {
+          throw fail(
+            'scale-limit',
+            `a row-update changes at most ${String(CHANGES_MAX)} fields`,
+            `${path}/payload/changes`,
+          );
+        }
         const id = rowOf(event.actor, event.payload.table, event.payload.key);
         const fields = rowFields.get(id) ?? new Set<string>();
         rowFields.set(id, fields);
         for (const [n, change] of event.payload.changes.entries()) {
+          if (!isRecord(change)) {
+            throw fail(
+              'invalid-trace',
+              'a change must be an object',
+              `${path}/payload/changes/${String(n)}`,
+            );
+          }
+          slug(change.field, `${path}/payload/changes/${String(n)}/field`);
           fields.add(change.field);
           if (fields.size > ROW_FIELDS_MAX) {
             throw fail(

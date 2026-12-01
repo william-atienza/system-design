@@ -26,6 +26,11 @@ export interface MotionTiming {
 export interface AnimationHandle {
   readonly finished: Promise<unknown>;
   playbackRate: number;
+  /**
+   * Position in the animation's own time, in ms at 1x. The DOM types it CSSNumberish or null;
+   * only a number is read.
+   */
+  readonly currentTime: unknown;
   play(): void;
   pause(): void;
   cancel(): void;
@@ -59,6 +64,8 @@ export interface AnimationBatch {
   /** Stop and remove every animation. The renderer then draws the frame the player chose. */
   cancel(): void;
   setRate(rate: number): void;
+  /** How far the step has played, in step ms (1x), so a rate change can be accounted for. */
+  readonly currentTime: number;
   /** true while paused. */
   readonly paused: boolean;
 }
