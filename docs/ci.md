@@ -34,16 +34,16 @@ Changes to `Makefile`, `.github/workflows/`, `.github/actions/`, `tools/ci/`, `.
 
 ## Scope wired now and scope owned by later tasks
 
-| P0-39 scope item                           | State                                                                                       | Owner        |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------- | ------------ |
-| fmt, clippy, tests, WASM target build      | wired (`make rust`)                                                                         | P0-39        |
-| `sdc check`, `build`, `graph --check`      | wired; commands are stubs until the compiler lands                                          | P0-19        |
-| Prettier, typecheck, ESLint, unit test     | wired (`make web`)                                                                          | P0-39        |
-| `pnpm --filter site build`                 | wired; stub until the Astro shell lands                                                     | P0-30        |
-| `pnpm wasm:build`, `pnpm budget:size`      | wired; stubs until the WASM build and budgets land                                          | P0-16, P0-41 |
-| Golden traces (`cargo insta test --check`) | deferred: no snapshot tests exist yet; the task that adds `insta` wires it into `make rust` | P0-17        |
-| Playwright browser cache, e2e              | deferred                                                                                    | P0-43        |
-| Pagefind index check                       | deferred until the site builds                                                              | P0-32        |
+| P0-39 scope item                           | State                                                                                                               | Owner        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------ |
+| fmt, clippy, tests, WASM target build      | wired (`make rust`)                                                                                                 | P0-39        |
+| `sdc check`, `build`, `graph --check`      | `check` is real (P0-19, [error codes](sdc-errors.md)); `build` and `graph --check` are stubs until their tasks land | P0-20, P0-36 |
+| Prettier, typecheck, ESLint, unit test     | wired (`make web`)                                                                                                  | P0-39        |
+| `pnpm --filter site build`                 | wired; stub until the Astro shell lands                                                                             | P0-30        |
+| `pnpm wasm:build`, `pnpm budget:size`      | wired; stubs until the WASM build and budgets land                                                                  | P0-16, P0-41 |
+| Golden traces (`cargo insta test --check`) | deferred: no snapshot tests exist yet; the task that adds `insta` wires it into `make rust`                         | P0-17        |
+| Playwright browser cache, e2e              | deferred                                                                                                            | P0-43        |
+| Pagefind index check                       | deferred until the site builds                                                                                      | P0-32        |
 
 ## Toolchain in CI
 

@@ -1,0 +1,105 @@
+//! Command-line arguments. Hand-written: four subcommands and two flags need no parser crate.
+
+use std::path::PathBuf;
+
+use crate::diag::Format;
+
+/// What to run.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Command {
+    /// `sdc check [--root <dir>] [--format human|json]`.
+    Check {
+        /// The repository root; `lessons/` and `kb/` are read under it.
+        root: PathBuf,
+        /// How to print diagnostics.
+        format: Format,
+    },
+    /// A subcommand whose task has not landed yet (`build`, `graph`, `parity`).
+    Stub(String),
+    /// `sdc --help`.
+    Help,
+}
+
+/// The usage text.
+pub const USAGE: &str = "usage: sdc <command> [options]
+
+commands:
+  check [--root <dir>] [--format human|json]   validate every lesson and note (P0-19)
+  build                                        compile lessons and traces (P0-20, not yet)
+  graph [--check]                              build the knowledge graph (P0-36, not yet)
+  parity <lab>                                 compare a lab with the simulation (not yet)
+
+exit status: 0 no problems, 1 problems found, 2 usage error
+";
+
+/// Reads the arguments after the program name.
+///
+/// # Errors
+///
+/// A message for the user when the arguments are not valid.
+pub fn parse(args: &[String]) -> Result<Command, String> {
+    let Some((cmd, rest)) = args.split_first() else {
+        return Err("missing command".into());
+    };
+    match cmd.as_str() {
+        "check" => {
+            let mut root = PathBuf::from(".");
+            let mut format = Format::Human;
+            let mut it = rest.iter();
+            while let Some(flag) = it.next() {
+                match flag.as_str() {
+                    "--root" => {
+                        root = it.next().ok_or("--root needs a directory")?.into();
+                    }
+                    "--format" => {
+                        format = match it.next().map(String::as_str) {
+                            Some("human") => Format::Human,
+                            Some("json") => Format::Json,
+                            _ => return Err("--format takes human or json".into()),
+                        };
+                    }
+                    other => return Err(format!("unknown option for check: {other}")),
+                }
+            }
+            Ok(Command::Check { root, format })
+        }
+        "build" | "graph" | "parity" => Ok(Command::Stub(cmd.clone())),
+        "-h" | "--help" | "help" => Ok(Command::Help),
+        other => Err(format!("unknown command: {other}")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(s: &str) -> Vec<String> {
+        s.split_whitespace().map(String::from).collect()
+    }
+
+    #[test]
+    fn check_flags() {
+        assert_eq!(
+            parse(&args("check --format json --root x")),
+            Ok(Command::Check {
+                root: "x".into(),
+                format: Format::Json
+            })
+        );
+        assert_eq!(
+            parse(&args("check")),
+            Ok(Command::Check {
+                root: ".".into(),
+                format: Format::Human
+            })
+        );
+        assert!(parse(&args("check --format xml")).is_err());
+        assert!(parse(&args("check --root")).is_err());
+        assert!(parse(&args("check --verbose")).is_err());
+        assert!(parse(&args("")).is_err());
+        assert_eq!(
+            parse(&args("graph --check")),
+            Ok(Command::Stub("graph".into()))
+        );
+    }
+}

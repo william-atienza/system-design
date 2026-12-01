@@ -5,3 +5,5 @@ docs/plan/
 tools/plan-site/
 # Exact bytes are the test input (duplicate keys, 40.0, oversize lines): never reformat.
 docs/contracts/examples/invalid/
+# sdc check fixtures: raw HTML and long cards are the test input.
+crates/sdc/tests/fixtures/

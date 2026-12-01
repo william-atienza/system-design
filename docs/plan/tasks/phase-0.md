@@ -898,7 +898,7 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
 
 #### P0-19 · `sdc check`
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 2.5
 - **Depends on:** P0-18
 - **Goal:** One command validates every lesson and note and reports each problem with file, line and a clear fix hint.

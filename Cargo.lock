@@ -66,6 +66,10 @@ dependencies = [
 [[package]]
 name = "sdc"
 version = "0.0.0"
+dependencies = [
+ "lesson-schema",
+ "toml",
+]
 
 [[package]]
 name = "serde"

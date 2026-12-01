@@ -1,0 +1,384 @@
+//! Lesson checks: `lessons/<lesson-id>-<slug>/` with `lesson.toml` and `steps.<lang>.md`.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
+use std::path::Path;
+
+use lesson_schema::limits::STEP_CARD_MAX_WORDS;
+use lesson_schema::{Lesson, Rule, Violation};
+use toml::Spanned;
+use toml::de::{DeTable, DeValue};
+
+use super::{list_dir, prose, read};
+use crate::diag::{Code, Diag, line_col};
+
+/// Most raw bytes of `lesson.toml` and its steps files together. `sdc build` (P0-20) enforces
+/// the 20 KB gzipped budget on the compiled JSON; this caps the input well above it.
+pub const MAX_LESSON_BYTES: usize = 64 * 1024;
+
+/// Checks every folder under `lessons/`. Plain files there (the README) are skipped.
+pub(super) fn check_all(root: &Path, budget: &mut usize, out: &mut Vec<Diag>) {
+    if !root.join("lessons").is_dir() {
+        return;
+    }
+    let mut ids: BTreeMap<String, String> = BTreeMap::new();
+    for entry in list_dir(root, "lessons", budget, out) {
+        if entry.is_dir {
+            let dir = format!("lessons/{}", entry.name);
+            if let Some(id) = check_lesson(root, &dir, &entry.name, budget, out) {
+                if let Some(first) = ids.get(&id) {
+                    out.push(Diag::file(
+                        &format!("{dir}/lesson.toml"),
+                        Code::DuplicateLesson,
+                        format!("lesson id `{id}` is already used by {first}"),
+                    ));
+                } else {
+                    ids.insert(id, dir);
+                }
+            }
+        }
+    }
+}
+
+/// Whether a folder name has the form `<lesson-id>-<slug>`.
+fn folder_shape_ok(name: &str) -> bool {
+    let Some((id, slug)) = name.split_once('-') else {
+        return false;
+    };
+    let id_ok = id.chars().next().is_some_and(|c| c.is_ascii_lowercase())
+        && id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit());
+    let slug_ok = slug.chars().next().is_some_and(|c| c.is_ascii_lowercase())
+        && slug
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        && !slug.contains("--")
+        && !slug.ends_with('-');
+    id_ok && slug_ok
+}
+
+/// Checks one lesson folder. Returns the lesson id when `lesson.toml` has the right shape.
+fn check_lesson(
+    root: &Path,
+    dir: &str,
+    name: &str,
+    budget: &mut usize,
+    out: &mut Vec<Diag>,
+) -> Option<String> {
+    let toml_rel = format!("{dir}/lesson.toml");
+    if !folder_shape_ok(name) {
+        out.push(Diag::file(
+            &toml_rel,
+            Code::FolderName,
+            format!("folder `{name}` is not named <lesson-id>-<slug> in lower case"),
+        ));
+    }
+    let entries = list_dir(root, dir, budget, out);
+    let names: BTreeSet<&str> = entries
+        .iter()
+        .filter(|e| !e.is_dir)
+        .map(|e| e.name.as_str())
+        .collect();
+    let steps_files: Vec<String> = names
+        .iter()
+        .filter(|n| n.starts_with("steps.") && super::is_markdown(n))
+        .map(|n| format!("{dir}/{n}"))
+        .collect();
+    if !names.contains("steps.en.md") {
+        out.push(Diag::file(
+            &format!("{dir}/steps.en.md"),
+            Code::MissingFile,
+            "the lesson has no steps.en.md",
+        ));
+    }
+    if !names.contains("lesson.toml") {
+        out.push(Diag::file(
+            &toml_rel,
+            Code::MissingFile,
+            "the lesson folder has no lesson.toml",
+        ));
+        return None;
+    }
+    let src = read(root, &toml_rel, out)?;
+    let mut total = src.len();
+    let mut prose_files = Vec::new();
+    for f in &steps_files {
+        if let Some(text) = read(root, f, out) {
+            total = total.saturating_add(text.len());
+            prose::check_markup(f, &text, 1, out);
+            prose_files.push((f.as_str(), text));
+        }
+    }
+    if total > MAX_LESSON_BYTES {
+        out.push(Diag::file(
+            &toml_rel,
+            Code::LessonDataSize,
+            format!("lesson.toml and its steps files have {total} bytes; the limit is {MAX_LESSON_BYTES}"),
+        ));
+    }
+
+    let table = match DeTable::parse(&src) {
+        Ok(t) => t,
+        Err(e) => {
+            let pos = e.span().map_or((1, 1), |s| line_col(&src, s.start));
+            out.push(Diag::at(&toml_rel, pos, Code::TomlSyntax, e.message()));
+            return None;
+        }
+    };
+    let lesson: Lesson = match toml::from_str(&src) {
+        Ok(l) => l,
+        Err(e) => {
+            let pos = e.span().map_or((1, 1), |s| line_col(&src, s.start));
+            out.push(Diag::at(
+                &toml_rel,
+                pos,
+                shape_code(e.message()),
+                e.message(),
+            ));
+            return None;
+        }
+    };
+    if let Err(violations) = lesson.validate() {
+        for v in violations {
+            out.push(rule_diag(&toml_rel, &src, &table, &v));
+        }
+    }
+    let expected = lesson.folder_name();
+    if folder_shape_ok(name) && name != expected {
+        let at = locate(&table, "id").map_or((1, 1), |s| line_col(&src, s.start));
+        out.push(Diag::at(
+            &toml_rel,
+            at,
+            Code::FolderName,
+            format!(
+                "folder `{name}` does not match this lesson's id and slug: expected `{expected}`"
+            ),
+        ));
+    }
+    for (file, text) in &prose_files {
+        check_steps_prose(file, text, &lesson, &toml_rel, &src, &table, out);
+    }
+    Some(lesson.id.as_str().to_owned())
+}
+
+/// Matches the sections of one steps file with the lesson's steps, in both directions, and
+/// checks each card's length.
+fn check_steps_prose(
+    file: &str,
+    text: &str,
+    lesson: &Lesson,
+    toml_rel: &str,
+    src: &str,
+    table: &Spanned<DeTable<'_>>,
+    out: &mut Vec<Diag>,
+) {
+    let sections = prose::sections(text);
+    let steps: BTreeSet<&str> = lesson.steps.iter().map(|s| s.id.as_str()).collect();
+    let mut seen = BTreeSet::new();
+    for s in &sections {
+        if !seen.insert(s.id.as_str()) {
+            out.push(Diag::at(
+                file,
+                (s.line, 1),
+                Code::DuplicateSection,
+                format!("section `{}` appears twice", s.id),
+            ));
+        }
+        if !steps.contains(s.id.as_str()) {
+            out.push(Diag::at(
+                file,
+                (s.line, 1),
+                Code::ProseWithoutStep,
+                format!("section `{}` matches no step in lesson.toml", s.id),
+            ));
+        }
+        if s.words > STEP_CARD_MAX_WORDS {
+            out.push(Diag::at(
+                file,
+                (s.line, 1),
+                Code::StepTooLong,
+                format!(
+                    "step `{}` has {} words; the limit is {STEP_CARD_MAX_WORDS}",
+                    s.id, s.words
+                ),
+            ));
+        }
+    }
+    let lang = file.rsplit('/').next().unwrap_or(file);
+    for (n, step) in lesson.steps.iter().enumerate() {
+        if !seen.contains(step.id.as_str()) {
+            let at =
+                locate(table, &format!("steps[{n}].id")).map_or((1, 1), |s| line_col(src, s.start));
+            out.push(Diag::at(
+                toml_rel,
+                at,
+                Code::StepWithoutProse,
+                format!(
+                    "step `{}` has no \"## {}\" section in {lang}",
+                    step.id, step.id
+                ),
+            ));
+        }
+    }
+}
+
+/// The code for a shape error, from the reader's message.
+fn shape_code(msg: &str) -> Code {
+    const MONEY: [&str; 5] = [
+        "minor units",
+        "struct Money",
+        "ISO 4217",
+        "money is {",
+        "money {",
+    ];
+    const LIMIT: [&str; 5] = [
+        "entries, found",
+        "off the grid",
+        "out of range",
+        "at most",
+        "invalid value: integer",
+    ];
+    if msg.contains("unknown field") {
+        Code::UnknownField
+    } else if MONEY.iter().any(|m| msg.contains(m)) && !msg.contains("never a bare number") {
+        Code::MoneyFormat
+    } else if LIMIT.iter().any(|m| msg.contains(m)) {
+        Code::Limit
+    } else {
+        Code::Shape
+    }
+}
+
+fn rule_code(rule: Rule) -> Code {
+    match rule {
+        Rule::MissingPart => Code::MissingPart,
+        Rule::NaiveForm => Code::NaiveForm,
+        Rule::VerifiedDate => Code::VerifiedDate,
+        Rule::DuplicateId => Code::DuplicateId,
+        Rule::UnknownReference => Code::UnknownReference,
+        Rule::SelfEdge => Code::SelfEdge,
+        Rule::UnsupportedFault => Code::UnsupportedFault,
+        Rule::EmptyPart => Code::EmptyPart,
+        Rule::StepOrder => Code::StepOrder,
+        _ => Code::OtherRule,
+    }
+}
+
+fn rule_diag(file: &str, src: &str, table: &Spanned<DeTable<'_>>, v: &Violation) -> Diag {
+    let at = locate(table, &v.path).map_or((1, 1), |s| line_col(src, s.start));
+    Diag::at(
+        file,
+        at,
+        rule_code(v.rule),
+        format!("{}: {} [{}]", v.path, v.message, v.rule.code()),
+    )
+}
+
+/// One step of a rule path: a key or an array index.
+enum Seg<'a> {
+    Key(&'a str),
+    Index(usize),
+}
+
+fn segments(path: &str) -> Vec<Seg<'_>> {
+    let mut out = Vec::new();
+    for part in path.split('.') {
+        let mut pieces = part.split('[');
+        if let Some(key) = pieces.next().filter(|k| !k.is_empty()) {
+            out.push(Seg::Key(key));
+        }
+        for idx in pieces {
+            if let Ok(n) = idx.trim_end_matches(']').parse() {
+                out.push(Seg::Index(n));
+            }
+        }
+    }
+    out
+}
+
+/// The span of the deepest value along a rule path such as `scenarios[1].faults[0].target`.
+/// When the path ends at something absent (a missing part), the span of the nearest present
+/// parent is returned; `None` when not even the first key exists.
+fn locate(table: &Spanned<DeTable<'_>>, path: &str) -> Option<Range<usize>> {
+    let segs = segments(path);
+    let mut iter = segs.iter();
+    let Some(Seg::Key(first)) = iter.next() else {
+        return None;
+    };
+    let mut cur: &Spanned<DeValue<'_>> = table.get_ref().get(*first)?;
+    let mut best = cur.span();
+    for seg in iter {
+        let next = match seg {
+            Seg::Key(k) => cur.get_ref().get(*k),
+            Seg::Index(n) => cur.get_ref().get(*n),
+        };
+        match next {
+            Some(v) => {
+                cur = v;
+                if !v.span().is_empty() {
+                    best = v.span();
+                }
+            }
+            None => break,
+        }
+    }
+    Some(best)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn folder_names() {
+        for ok in ["b1-idempotency-keys", "toy-request-response", "a10-x"] {
+            assert!(folder_shape_ok(ok), "{ok}");
+        }
+        for bad in [
+            "b1",
+            "B1-keys",
+            "b1_keys",
+            "b1--keys",
+            "b1-keys-",
+            "-keys",
+            "b-1-keys-",
+        ] {
+            assert!(!folder_shape_ok(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn locates_paths() {
+        let src = "a = 1\n[[s]]\nid = \"x\"\nf = [{ t = \"y\" }, { t = \"z\" }]\n";
+        let t = DeTable::parse(src).unwrap();
+        let at = |p: &str| locate(&t, p).map(|r| line_col(src, r.start));
+        assert_eq!(at("a"), Some((1, 5)));
+        assert_eq!(at("s[0].id"), Some((3, 6)));
+        assert_eq!(at("s[0].f[1].t"), Some((4, 25)));
+        assert_eq!(at("s[0].missing"), at("s[0]"));
+        assert_eq!(at("nothing"), None);
+    }
+
+    #[test]
+    fn shape_codes() {
+        assert_eq!(
+            shape_code("unknown field `x`, expected one of `a`"),
+            Code::UnknownField
+        );
+        assert_eq!(
+            shape_code(
+                "invalid type: floating point `120.0`, expected a string of integer minor units, such as minor = \"12000\" (never a number)"
+            ),
+            Code::MoneyFormat
+        );
+        assert_eq!(
+            shape_code("expected 1 to 9 entries, found more than 9"),
+            Code::Limit
+        );
+        assert_eq!(
+            shape_code("unknown variant `robot`, expected one of"),
+            Code::Shape
+        );
+    }
+}
