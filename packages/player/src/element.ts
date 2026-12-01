@@ -1,0 +1,129 @@
+// The <sd-player> custom element: a thin shell around the Player core. It registers nothing on
+// the host page: no listener on document or window, no storage, no global state. The class is
+// created inside `defineSdPlayer`, so importing this module in Node (no HTMLElement) is safe.
+import { createWaapiDriver } from './anim/waapi-driver.ts';
+import { nullDriver } from './anim/null-driver.ts';
+import { Player } from './player/player.ts';
+import type { PlayerEventMap, PlayerEventType } from './player/events.ts';
+import type { Renderer } from './render/renderer.ts';
+import type { MotionMode } from './scheduler/motion.ts';
+import type { Lesson, Trace } from './types/index.ts';
+
+export const ELEMENT_NAME = 'sd-player';
+
+/** The events the element dispatches, each as `sd-<type>` with the detail of PlayerEventMap. */
+export const ELEMENT_EVENTS: readonly PlayerEventType[] = [
+  'load',
+  'step-start',
+  'step-complete',
+  'seek',
+  'play',
+  'pause',
+  'finish',
+  'speed',
+  'error',
+];
+
+/** The public surface of <sd-player>, beside HTMLElement's own. */
+export interface SdPlayerElement extends HTMLElement {
+  readonly player: Player;
+  load(input: { readonly lesson?: Lesson; readonly trace: Trace }): void;
+  loadLesson(lesson: Lesson): void;
+  loadTrace(trace: Trace): void;
+  seek(position: number): void;
+  play(): Promise<void>;
+  step(): Promise<void>;
+  pause(): void;
+  speed: number;
+  setRenderer(renderer: Renderer): void;
+}
+
+/**
+ * Motion for the element: reduced when the `motion="reduce"` attribute is set (the learner's
+ * setting, from the shell) or the system asks for reduced motion.
+ */
+function motionOf(el: HTMLElement): MotionMode {
+  if (el.getAttribute('motion') === 'reduce') return 'reduce';
+  const query =
+    typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  return query?.matches === true ? 'reduce' : 'full';
+}
+
+function hasWaapi(): boolean {
+  return (
+    typeof Animation === 'function' &&
+    typeof KeyframeEffect === 'function' &&
+    typeof document !== 'undefined'
+  );
+}
+
+/** Register <sd-player> if this host has custom elements and it is not registered yet. */
+export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
+  const host: { customElements?: CustomElementRegistry; HTMLElement?: unknown } = globalThis;
+  const reg = registry ?? host.customElements;
+  if (reg === undefined || host.HTMLElement === undefined) return false;
+  if (reg.get(ELEMENT_NAME)) return true;
+
+  class SdPlayer extends HTMLElement implements SdPlayerElement {
+    static readonly observedAttributes = ['motion'];
+    readonly player: Player;
+
+    constructor() {
+      super();
+      this.player = new Player({
+        driver: hasWaapi() ? createWaapiDriver() : nullDriver,
+        motion: motionOf(this),
+      });
+      for (const type of ELEMENT_EVENTS) {
+        this.player.on(type, (detail: PlayerEventMap[typeof type]) => {
+          this.dispatchEvent(
+            new CustomEvent(`sd-${type}`, { detail, bubbles: true, composed: true }),
+          );
+        });
+      }
+    }
+
+    attributeChangedCallback(name: string): void {
+      if (name === 'motion') this.player.setMotion(motionOf(this));
+    }
+
+    disconnectedCallback(): void {
+      // Leaving the page stops everything: no animation keeps running for a detached player.
+      this.player.pause();
+    }
+
+    load(input: { readonly lesson?: Lesson; readonly trace: Trace }): void {
+      this.player.load(input);
+    }
+    loadLesson(lesson: Lesson): void {
+      this.player.loadLesson(lesson);
+    }
+    loadTrace(trace: Trace): void {
+      this.player.loadTrace(trace);
+    }
+    seek(position: number): void {
+      this.player.seek(position);
+    }
+    play(): Promise<void> {
+      return this.player.play();
+    }
+    step(): Promise<void> {
+      return this.player.step();
+    }
+    pause(): void {
+      this.player.pause();
+    }
+    get speed(): number {
+      return this.player.speed;
+    }
+    set speed(value: number) {
+      this.player.setSpeed(value);
+    }
+    setRenderer(renderer: Renderer): void {
+      this.player.setRenderer(renderer);
+    }
+  }
+
+  reg.define(ELEMENT_NAME, SdPlayer);
+  return true;
+}

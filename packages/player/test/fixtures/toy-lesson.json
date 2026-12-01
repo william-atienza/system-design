@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "id": "a1",
+  "slug": "request-response",
+  "title": "Request and response",
+  "kind": "concept",
+  "status": "draft",
+  "duration_minutes": 5,
+  "difficulty": "introductory",
+  "scene": {
+    "actors": [
+      {
+        "id": "client",
+        "name": "Mobile app",
+        "icon": "mobile-app",
+        "zone": "customer",
+        "x": 600,
+        "y": 96
+      },
+      {
+        "id": "service",
+        "name": "Balance service",
+        "icon": "payments-service",
+        "zone": "services",
+        "x": 600,
+        "y": 336
+      }
+    ],
+    "edges": [
+      { "id": "client-to-service", "from": "client", "to": "service", "style": "sync" },
+      { "id": "service-to-client", "from": "service", "to": "client", "style": "sync" }
+    ]
+  },
+  "scenarios": [{ "id": "happy-path", "model": "request-response", "seed": "42" }],
+  "invariants": [],
+  "parts": {},
+  "steps": [
+    { "id": "ask", "part": "stakes", "card": "situation", "marker": "start" },
+    { "id": "answer", "part": "stakes", "card": "mechanism", "marker": "reply" },
+    { "id": "received", "part": "stakes", "card": "evidence", "marker": "done" }
+  ]
+}

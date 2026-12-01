@@ -85,3 +85,29 @@ export function formatMoney(money: Money): string {
   const cut = padded.length - digits;
   return `${negative ? '-' : ''}${padded.slice(0, cut)}.${padded.slice(cut)}`;
 }
+
+/** U+202F narrow no-break space: the digit-group separator of TYP-12. */
+const GROUP = ' ';
+/** U+2212 minus sign (PAL-4). */
+const MINUS = '−';
+
+/**
+ * An amount for display in a scene (TYP-10 to TYP-13): digits grouped in threes with a narrow
+ * no-break space, a full stop as decimal mark, U+2212 for minus, then one space and the ISO 4217
+ * code. EUR "1200000" gives "12 000.00 EUR" (the gaps are U+202F). No floating point is used.
+ */
+export function formatAmount(money: Money): string {
+  const plain = formatMoney(money);
+  const negative = plain.startsWith('-');
+  const unsigned = negative ? plain.slice(1) : plain;
+  const [whole = '', fraction] = unsigned.split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, GROUP);
+  const number = fraction === undefined ? grouped : `${grouped}.${fraction}`;
+  return `${negative ? MINUS : ''}${number} ${money.currency}`;
+}
+
+/** formatAmount with an explicit sign, "+" for a positive amount (INV-5 discrepancies). */
+export function formatSignedAmount(money: Money): string {
+  const text = formatAmount(money);
+  return compareMinorUnits(money.minor, parseMinorUnits('0')) > 0 ? `+${text}` : text;
+}
