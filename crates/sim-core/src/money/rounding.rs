@@ -86,6 +86,70 @@ pub fn div_round(numerator: i128, denominator: i128, mode: RoundingMode) -> Resu
     quotient.checked_add(step).ok_or(Error::AmountOverflow)
 }
 
+/// `value × factor ÷ divisor`, rounded once with `mode`. This is the rounding point behind
+/// [`Money::apply_rate`](super::Money::apply_rate), [`Money::mul_div`](super::Money::mul_div)
+/// and [`Rate::checked_mul`](super::Rate::checked_mul).
+///
+/// The product is formed on `u128` magnitudes (up to 2^128 − 1, twice the `i128` range), the
+/// magnitude is rounded, and only then is the sign applied. So the result is exactly
+/// sign-symmetric, errors too: negating `value`, `factor` or `divisor` negates the
+/// result or gives the same error (MF-54, issue #54). For that reason the result range is
+/// `-i128::MAX ..= i128::MAX`: a result of `i128::MIN` would have no refund, so it is
+/// refused as overflow like its positive mirror.
+///
+/// # Errors
+/// [`Error::DivideByZero`] if `divisor` is 0, or [`Error::AmountOverflow`] if the product's
+/// magnitude exceeds `u128::MAX` or the rounded magnitude exceeds `i128::MAX`.
+pub fn mul_div_round(
+    value: i128,
+    factor: i128,
+    divisor: i128,
+    mode: RoundingMode,
+) -> Result<i128, Error> {
+    if divisor == 0 {
+        return Err(Error::DivideByZero);
+    }
+    let product = value
+        .unsigned_abs()
+        .checked_mul(factor.unsigned_abs())
+        .ok_or(Error::AmountOverflow)?;
+    let magnitude = round_magnitude(product, divisor.unsigned_abs(), mode)?;
+    let positive = i128::try_from(magnitude).map_err(|_| Error::AmountOverflow)?;
+    let negative = (value < 0) ^ (factor < 0) ^ (divisor < 0);
+    if negative {
+        positive.checked_neg().ok_or(Error::AmountOverflow)
+    } else {
+        Ok(positive)
+    }
+}
+
+/// `numerator / denominator` on magnitudes, rounded with `mode`; `denominator` is not 0.
+fn round_magnitude(numerator: u128, denominator: u128, mode: RoundingMode) -> Result<u128, Error> {
+    let quotient = numerator
+        .checked_div(denominator)
+        .ok_or(Error::DivideByZero)?;
+    let rem = numerator
+        .checked_rem(denominator)
+        .ok_or(Error::DivideByZero)?;
+    if rem == 0 {
+        return Ok(quotient);
+    }
+    // The fraction is rem / denominator; compare rem with what is left to the next unit.
+    let other = denominator.checked_sub(rem).ok_or(Error::AmountOverflow)?;
+    let away = match mode {
+        RoundingMode::TowardZero => false,
+        RoundingMode::AwayFromZero => true,
+        RoundingMode::HalfUp => rem >= other,
+        RoundingMode::HalfDown => rem > other,
+        RoundingMode::HalfEven => rem > other || (rem == other && quotient % 2 != 0),
+    };
+    if away {
+        quotient.checked_add(1).ok_or(Error::AmountOverflow)
+    } else {
+        Ok(quotient)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -150,5 +214,89 @@ mod tests {
         assert_eq!(div_round(i128::MAX, 1, AwayFromZero), Ok(i128::MAX));
         assert_eq!(div_round(i128::MIN, 2, HalfDown), Ok(i128::MIN / 2));
         assert_eq!(div_round(i128::MAX, 2, HalfEven), Ok(i128::MAX / 2 + 1));
+    }
+
+    /// Issue #54: every sign combination gives the mirrored result or the same error,
+    /// including products whose signed value would be exactly `i128::MIN`.
+    #[test]
+    fn mul_div_round_is_sign_symmetric_at_the_edges() {
+        let p126 = 1i128 << 126;
+        let cases: &[(i128, i128, i128)] = &[
+            (1, i128::MIN, 1_000_000_000_000_000_000),
+            (-p126, 2, 1_000_000_000_000_000_000),
+            (1i128 << 64, -(1i128 << 63), 1_000_000_000_000_000_000),
+            (-(1i128 << 100), 1i128 << 27, 1_000_000_000_000_000_000),
+            (-p126, 2, 3),
+            (-(1i128 << 120), 128, 1000),
+            (i128::MAX, i128::MAX, i128::MAX),
+            (i128::MIN, 1, i128::MIN),
+            (7, 5, i128::MIN),
+            (-25, 1, 10),
+        ];
+        for &(v, f, d) in cases {
+            for mode in RoundingMode::ALL {
+                let base = mul_div_round(v, f, d, mode);
+                for (sv, sf, sd) in [(-1, 1, 1), (1, -1, 1), (1, 1, -1)] {
+                    let (Some(v2), Some(f2), Some(d2)) =
+                        (v.checked_mul(sv), f.checked_mul(sf), d.checked_mul(sd))
+                    else {
+                        continue;
+                    };
+                    let mirrored = mul_div_round(v2, f2, d2, mode);
+                    let want = base.and_then(|r| r.checked_neg().ok_or(Error::AmountOverflow));
+                    assert_eq!(
+                        mirrored, want,
+                        "{v} × {f} / {d} {mode:?} signs {sv},{sf},{sd}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn mul_div_round_values() {
+        let scale = 1_000_000_000_000_000_000;
+        // The #54 charges: the product is i128::MIN, its refund 2^127; both now succeed.
+        assert_eq!(
+            mul_div_round(1, i128::MIN, scale, TowardZero),
+            Ok(-170_141_183_460_469_231_731)
+        );
+        assert_eq!(
+            mul_div_round(-1, i128::MIN, scale, TowardZero),
+            Ok(170_141_183_460_469_231_731)
+        );
+        assert_eq!(
+            mul_div_round(-(1i128 << 126), 2, 3, HalfEven),
+            Ok(-56_713_727_820_156_410_577_229_101_238_628_035_243)
+        );
+        // u128 headroom: the product i128::MAX × 2 no longer overflows on the way.
+        assert_eq!(mul_div_round(i128::MAX, 2, 4, HalfUp), Ok(1i128 << 126));
+        assert_eq!(mul_div_round(i128::MAX, -2, 4, HalfUp), Ok(-(1i128 << 126)));
+        // A rounded magnitude of 2^127 overflows on both signs, so a refund always exists.
+        assert_eq!(
+            mul_div_round(-(1i128 << 126), 2, 1, TowardZero),
+            Err(Error::AmountOverflow)
+        );
+        assert_eq!(
+            mul_div_round(1i128 << 126, 2, 1, TowardZero),
+            Err(Error::AmountOverflow)
+        );
+        assert_eq!(
+            mul_div_round(i128::MIN, i128::MIN, 1, HalfUp),
+            Err(Error::AmountOverflow)
+        );
+        assert_eq!(mul_div_round(1, 1, 0, HalfUp), Err(Error::DivideByZero));
+        // Every mode on exact halves and both signs, through the magnitude path.
+        for &(n, d, expected) in CASES {
+            for (mode, want) in RoundingMode::ALL.into_iter().zip(expected) {
+                assert_eq!(mul_div_round(n, 1, d, mode), Ok(want), "{n}/{d} {mode:?}");
+                assert_eq!(div_round(n, d, mode), Ok(want), "{n}/{d} {mode:?}");
+            }
+        }
+        // Denominators above 2^126 round correctly at the half.
+        assert_eq!(mul_div_round(1i128 << 125, 1, i128::MIN, HalfEven), Ok(0));
+        assert_eq!(mul_div_round(1i128 << 125, 3, i128::MIN, HalfEven), Ok(-1));
+        assert_eq!(mul_div_round(1i128 << 126, 1, i128::MIN, HalfEven), Ok(0));
+        assert_eq!(mul_div_round(1i128 << 126, 1, i128::MIN, HalfUp), Ok(-1));
     }
 }

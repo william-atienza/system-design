@@ -333,7 +333,7 @@ Goal: one visual and motion system that every scene, page and lesson uses withou
 
 #### P0-06 · Design tokens as CSS variables
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 1.7
 - **Depends on:** P0-05
 - **Goal:** Both themes exist as CSS custom properties in one package, with contrast tests that fail CI on any regression.
@@ -666,7 +666,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-15 · `Model` trait and toy reference model
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 3.6
 - **Depends on:** P0-13, P0-14
 - **Goal:** A stable `Model` trait with actor and store helpers, proven by a toy request-and-response model that later model authors copy.

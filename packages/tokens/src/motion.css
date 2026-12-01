@@ -1,0 +1,48 @@
+/*
+ * Ledger Sheet motion tokens (P0-06), copied verbatim from docs/design-language/tokens.md (P0-05).
+ *
+ * Reduced-motion values apply under prefers-reduced-motion: reduce, and inside any element that
+ * carries data-motion="reduce" (the player's "Reduce motion" setting). Travel collapses to 0 ms;
+ * settle and scene changes become a 120 ms crossfade; nothing changes position (A11Y-2).
+ * Tokens whose reduced value is "n/a" in tokens.md keep their normal value.
+ */
+
+:root {
+  --ls-motion-instant: 120ms;
+  --ls-motion-quick: 240ms;
+  --ls-motion-travel-min: 320ms;
+  --ls-motion-travel-max: 900ms;
+  --ls-motion-settle: 480ms;
+  --ls-motion-scene: 720ms;
+  --ls-motion-gap: 80ms;
+  --ls-ease-travel: cubic-bezier(0.4, 0, 0.2, 1);
+  --ls-ease-arrive: cubic-bezier(0, 0, 0.2, 1);
+  --ls-ease-stop: cubic-bezier(0.4, 0, 1, 1);
+  --ls-ease-fade: linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ls-motion-instant: 120ms;
+    --ls-motion-quick: 120ms;
+    --ls-motion-travel-min: 0ms;
+    --ls-motion-travel-max: 0ms;
+    --ls-motion-settle: 120ms;
+    --ls-motion-scene: 120ms;
+    --ls-motion-gap: 80ms;
+    --ls-ease-arrive: linear;
+    --ls-ease-fade: linear;
+  }
+}
+
+[data-motion='reduce'] {
+  --ls-motion-instant: 120ms;
+  --ls-motion-quick: 120ms;
+  --ls-motion-travel-min: 0ms;
+  --ls-motion-travel-max: 0ms;
+  --ls-motion-settle: 120ms;
+  --ls-motion-scene: 120ms;
+  --ls-motion-gap: 80ms;
+  --ls-ease-arrive: linear;
+  --ls-ease-fade: linear;
+}
