@@ -49,8 +49,36 @@ const PARTS = [
 ] as const;
 const SLUG = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 // Link destinations sdc check allows (docs/sdc-errors.md): https, http, mailto, relative paths.
-const SAFE_HREF = /^(https?:\/\/|mailto:|[./#a-z0-9])/i;
+const LINK_PROTOCOLS = ['https:', 'http:', 'mailto:'];
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+// ASCII controls, space, DEL and backslash. The URL parser drops tab and newline anywhere and
+// trims spaces and controls, and browsers read a backslash as a slash, so "java\tscript:" or
+// "/\\evil.example" would hide a scheme or a host. None of them belongs in an authored link.
+function hasUnsafeChar(href: string): boolean {
+  for (const ch of href) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (code <= 0x20 || code === 0x7f || ch === '\\') return true;
+  }
+  return false;
+}
+const PROBE_BASE = 'https://base.invalid/en/lessons/x/';
+
+/**
+ * Whether a link destination may be rendered. It is parsed the way a browser parses it: an
+ * absolute URL must be https, http or mailto; anything without a scheme must stay on this site.
+ */
+export function isSafeHref(href: string): boolean {
+  if (href === '' || hasUnsafeChar(href)) return false;
+  let url: URL;
+  try {
+    url = new URL(href, PROBE_BASE);
+  } catch {
+    return false;
+  }
+  if (!LINK_PROTOCOLS.includes(url.protocol)) return false;
+  if (SCHEME.test(href)) return true;
+  return url.origin === new URL(PROBE_BASE).origin;
+}
 
 type Json = Readonly<Record<string, unknown>>;
 
@@ -101,11 +129,7 @@ export function checkInline(value: unknown, where: string): Inline {
       break;
     case 'link': {
       const href = text(node.href, `${where}.href`);
-      if (
-        !SAFE_HREF.test(href) ||
-        href.startsWith('//') ||
-        (SCHEME.test(href) && !/^(https?|mailto):/i.test(href))
-      ) {
+      if (!isSafeHref(href)) {
         fail(`${where}.href`, `link destination not allowed: ${href}`);
       }
       array(node.children, `${where}.children`).forEach((c, i) =>

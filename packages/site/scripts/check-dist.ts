@@ -1,9 +1,10 @@
-// Runs after `astro build` (package.json "build"): every page in dist/ must pass checkPage, and the
-// catalogue, the toy lesson page, the root redirect and security.txt must exist.
+// Runs after `astro build` (package.json "build"): every page in dist/ must pass checkPage, every
+// stylesheet checkStylesheet, and the catalogue, the toy lesson page, the root redirect and
+// security.txt must exist.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkPage } from '../src/lib/dist-check.ts';
+import { checkPage, checkStylesheet } from '../src/lib/dist-check.ts';
 import { extractDisclaimer } from '../src/lib/disclaimer.ts';
 import en from '../src/i18n/en.json' with { type: 'json' };
 
@@ -14,20 +15,27 @@ const required = {
   trademark: en['footer.trademark'],
 };
 
-function pages(dir: string): string[] {
+function files(dir: string, extension: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) return pages(path);
-    return entry.name.endsWith('.html') ? [path] : [];
+    if (entry.isDirectory()) return files(path, extension);
+    return entry.name.endsWith(extension) ? [path] : [];
   });
 }
 
 const problems: string[] = [];
-const all = pages(dist);
+const all = files(dist, '.html');
+const sheets = files(dist, '.css');
 for (const page of all) {
-  for (const p of checkPage(readFileSync(page, 'utf8'), required)) {
-    problems.push(`${relative(dist, page)}: ${p}`);
+  const path = relative(dist, page).split(sep).join('/');
+  for (const p of checkPage(readFileSync(page, 'utf8'), required, path)) {
+    problems.push(`${path}: ${p}`);
   }
+}
+for (const sheet of sheets) {
+  const path = relative(dist, sheet).split(sep).join('/');
+  for (const p of checkStylesheet(readFileSync(sheet, 'utf8'), path))
+    problems.push(`${path}: ${p}`);
 }
 for (const expected of [
   'index.html',
@@ -43,5 +51,5 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log(
-  `check-dist: ${String(all.length)} pages pass (no inline script or style, disclaimer, trademark, security link)`,
+  `check-dist: ${String(all.length)} pages and ${String(sheets.length)} stylesheets pass (parsed HTML and CSS: allowed elements and attributes only, no inline script or style, no load from another origin, disclaimer, trademark line and security link present)`,
 );

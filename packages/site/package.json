@@ -15,5 +15,9 @@
   "dependencies": {
     "@sda/tokens": "workspace:*",
     "astro": "7.4.13"
+  },
+  "devDependencies": {
+    "lightningcss": "1.33.0",
+    "parse5": "8.1.1"
   }
 }

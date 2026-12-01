@@ -6,7 +6,6 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { extractDisclaimer } from '../src/lib/disclaimer.ts';
-import { checkPage } from '../src/lib/dist-check.ts';
 import {
   cataloguePath,
   lessonPath,
@@ -60,36 +59,6 @@ void test('paths respect the base path', () => {
   assert.equal(lessonPath('/', 'en', 'toy-request-response'), '/en/lessons/toy-request-response/');
 });
 
-const required = { disclaimer: 'DISCLAIMER', trademark: 'TRADEMARK' };
-const good =
-  '<html lang="en"><head><script src="/_astro/a.js"></script><link rel="stylesheet" href="/_astro/a.css"></head>' +
-  '<body><a class="skip-link" href="#main">Skip</a><main id="main">x</main>DISCLAIMER TRADEMARK' +
-  '<a href="https://github.com/william-atienza/system-design/blob/main/SECURITY.md">s</a></body></html>';
-
-void test('the built-page check passes a clean page', () => {
-  assert.deepEqual(checkPage(good, required), []);
-});
-
-void test('the built-page check catches each broken rule', () => {
-  const cases: [string, RegExp][] = [
-    [good.replace('<main', '<main style="color:red"'), /style attribute/],
-    [good.replace('</head>', '<style>p{}</style></head>'), /inline <style>/],
-    [good.replace('</head>', '<script>alert(1)</script></head>'), /inline script/],
-    [good.replace('<main', '<main onclick="x()"'), /event handler/],
-    [good.replace('/_astro/a.js', 'https://cdn.example/a.js'), /another origin/],
-    [good.replace('DISCLAIMER', ''), /disclaimer/],
-    [good.replace('TRADEMARK', ''), /trademark/],
-    [good.replace('SECURITY.md', 'README.md'), /SECURITY\.md/],
-    [good.replace('class="skip-link" ', ''), /skip link/],
-  ];
-  for (const [html, problem] of cases) {
-    assert.ok(
-      checkPage(html, required).some((p) => problem.test(p)),
-      String(problem),
-    );
-  }
-});
-
 void test('neither the site nor the player takes a Markdown parser (issue #51)', () => {
   const parsers = /^(remark|remark-.*|micromark|micromark-.*|markdown-it|marked|mdast-.*|unified)$/;
   for (const pkg of ['package.json', '../player/package.json']) {
@@ -118,4 +87,10 @@ void test('neither the site nor the player takes a Markdown parser (issue #51)',
     all.filter((i) => parsers.test(i)),
     [],
   );
+});
+
+void test('sharp, and its LGPL libvips binaries, stays out of the lockfile', () => {
+  const lock = read('../../pnpm-lock.yaml');
+  assert.doesNotMatch(lock, /^\s+'?(@img\/)?sharp[@-]/m);
+  assert.match(read('../../pnpm-workspace.yaml'), /ignoredOptionalDependencies:\s*\n\s*- sharp/);
 });

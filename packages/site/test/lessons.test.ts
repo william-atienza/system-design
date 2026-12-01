@@ -69,10 +69,22 @@ void test('only safe link destinations pass', () => {
   for (const bad of [
     'javascript:alert(1)',
     'JavaScript:x',
+    'java\tscript:alert(document.domain)',
+    'java\nscript:alert(1)',
+    'java\rscript:alert(1)',
+    ' javascript:alert(1)',
+    '\u0000javascript:alert(1)',
+    'javascript\u0001:alert(1)',
+    '/\\evil.example',
+    '\\\\evil.example',
+    'https:\\\\evil.example',
+    '//evil.example/',
     'data:text/html,x',
     'vbscript:x',
-    '//evil.example/',
+    'file:///etc/passwd',
+    'a b',
+    '',
   ]) {
-    assert.throws(() => checkInline(link(bad), 'i'), /not allowed/, bad);
+    assert.throws(() => checkInline(link(bad), 'i'), /not allowed|non-empty/, JSON.stringify(bad));
   }
 });
