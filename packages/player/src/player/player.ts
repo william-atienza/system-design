@@ -188,7 +188,8 @@ export class Player {
       throw new PlayerError('invalid-call', `speed must be one of ${SPEEDS.join(', ')}`);
     }
     this.#speed = speed;
-    this.#active?.batch.setRate(speed);
+    // A running A11Y-6 hold is wall clock and keeps rate 1.
+    if (this.#active?.kind === 'step') this.#active.batch.setRate(speed);
     this.#emitter.emit('speed', { speed });
   }
 
@@ -346,13 +347,14 @@ export class Player {
         return;
       }
       if (this.#motion === 'reduce' && step) {
-        // A11Y-6: in reduced motion, continuous play holds each step at least 2 seconds.
-        const rest = REDUCED_STEP_HOLD_MIN - step.duration;
+        // A11Y-6: in reduced motion, continuous play holds each step at least 2 seconds of wall
+        // clock. The step played at the speed; the hold is a minimum, so it does not scale.
+        const rest = Math.max(0, REDUCED_STEP_HOLD_MIN - step.duration / this.#speed);
         if (rest > 0)
           this.#active = {
             kind: 'hold',
             index: active.index,
-            batch: this.#driver.hold(rest, this.#speed),
+            batch: this.#driver.hold(rest, 1),
           };
       }
     }

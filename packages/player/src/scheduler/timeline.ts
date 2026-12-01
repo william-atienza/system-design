@@ -374,6 +374,7 @@ function scheduleStep(
   d: DurationTokens,
   motion: MotionMode,
   withCard: boolean,
+  progress: { seq: number } = { seq: -1 },
 ): { step: TimelineStep; end: SceneState } {
   const intents: Intent[] = [];
   if (withCard && bounds.id !== null) {
@@ -403,6 +404,7 @@ function scheduleStep(
   let orderGroup: string | null = null;
   for (let seq = bounds.first; seq < bounds.end; seq++) {
     const event = checked.trace.events[seq];
+    progress.seq = seq;
     if (!event) break;
     const unknown = checked.unknown[seq] === true;
     let order: number | undefined;
@@ -468,23 +470,29 @@ function scheduleStep(
  * deeply equal timeline. Throws a PlayerError for a trace it cannot play.
  */
 export function buildTimeline(input: TimelineInput): Timeline {
+  const progress = { seq: -1 };
   try {
-    return build(input);
+    return build(input, progress);
   } catch (e) {
     if (e instanceof PlayerError) throw e;
     // The checks are a subset of the contract (P0-29 runs all of it). A shape they do not cover
-    // still ends as a typed error, never a bare TypeError.
+    // still ends as a typed error at the event being read, never a bare TypeError.
     const detail = e instanceof Error ? e.message.slice(0, 200) : 'unreadable trace';
-    throw new PlayerError('invalid-trace', `the trace cannot be read: ${detail}`);
+    throw new PlayerError(
+      'invalid-trace',
+      `the trace cannot be read: ${detail}`,
+      progress.seq >= 0 ? `/events/${String(progress.seq)}` : '',
+    );
   }
 }
 
-function build(input: TimelineInput): Timeline {
+function build(input: TimelineInput, progress: { seq: number }): Timeline {
   const motion = input.motion ?? 'full';
-  const checked = checkTrace(input.trace);
+  const checked = checkTrace(input.trace, progress);
+  progress.seq = -1;
   const spec = buildSceneSpec(checked, input.lesson);
   const lastSeq = new Map([...checked.messages].map(([msg, m]) => [msg, m.lastSeq]));
-  const idx = sceneIndex(spec, lastSeq);
+  const idx = sceneIndex(spec, lastSeq, checked.rowFirst);
   const d = durations(motion);
   const { bounds, unbound } = partition(input.trace, input.lesson);
   const frames: SceneState[] = [initialScene(spec)];
@@ -501,6 +509,7 @@ function build(input: TimelineInput): Timeline {
       d,
       motion,
       input.lesson !== undefined,
+      progress,
     );
     steps.push(step);
     frames.push(end);

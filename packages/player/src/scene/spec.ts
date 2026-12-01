@@ -1,6 +1,6 @@
 // The static scene: zones, nodes, edges and invariants, fixed for a whole run. It is derived
 // from the lesson's [scene] when there is a lesson, and from the trace alone otherwise.
-import { PlayerError } from '../errors.ts';
+import { PlayerError, idText } from '../errors.ts';
 import { EDGES_MAX, NODES_MAX, SCENE_WIDTH } from '../scheduler/motion.ts';
 import type { CheckedTrace } from '../scheduler/trace-check.ts';
 import type { EdgeStyle, Icon, Lesson, Zone } from '../types/index.ts';
@@ -146,7 +146,7 @@ function fromLesson(lesson: Lesson, checked: CheckedTrace, use: Usage): SceneSpe
     if (!lessonActors.has(a.id)) {
       throw new PlayerError(
         'scene-mismatch',
-        `trace actor ${a.id} is not in the lesson's scene`,
+        `trace actor ${idText(a.id)} is not in the lesson's scene`,
         '/actors',
       );
     }
@@ -158,7 +158,7 @@ function fromLesson(lesson: Lesson, checked: CheckedTrace, use: Usage): SceneSpe
     if (l?.from !== e.from || l.to !== e.to) {
       throw new PlayerError(
         'scene-mismatch',
-        `trace edge ${e.id} is not an edge of the lesson's scene`,
+        `trace edge ${idText(e.id)} is not an edge of the lesson's scene`,
         '/edges',
       );
     }

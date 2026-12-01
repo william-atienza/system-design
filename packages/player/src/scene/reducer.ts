@@ -5,7 +5,7 @@
 // instead, so a step costs time linear in its events and a scene's size stays bounded by what
 // it can show (ROWS_KEPT rows per store, live messages only), not by the trace's length.
 import { parseMoney, type Money } from '../money.ts';
-import { wireMoney } from '../scheduler/trace-check.ts';
+import { rowKey, wireMoney } from '../scheduler/trace-check.ts';
 import type { EdgeStyle, TraceEvent, Value } from '../types/index.ts';
 import type {
   CellValue,
@@ -33,10 +33,20 @@ export interface SceneIndex {
   >;
   /** The last seq that refers to each message; after it the message leaves the scene. */
   readonly lastSeq: ReadonlyMap<string, number>;
+  /** For each row (`rowKey`), the seq of the first event that names it. */
+  readonly rowFirst: ReadonlyMap<string, number>;
 }
 
-export function sceneIndex(spec: SceneSpec, lastSeq?: ReadonlyMap<string, number>): SceneIndex {
-  return { edges: new Map(spec.edges.map((e) => [e.id, e])), lastSeq: lastSeq ?? new Map() };
+export function sceneIndex(
+  spec: SceneSpec,
+  lastSeq?: ReadonlyMap<string, number>,
+  rowFirst?: ReadonlyMap<string, number>,
+): SceneIndex {
+  return {
+    edges: new Map(spec.edges.map((e) => [e.id, e])),
+    lastSeq: lastSeq ?? new Map(),
+    rowFirst: rowFirst ?? new Map(),
+  };
 }
 
 /** The scene before any event: all nodes, edges and zones, with no state (PERF-6). */
@@ -331,18 +341,24 @@ export function applyEvent(
         struck: false,
         glyph: null,
       };
-      const fields = [...old.fields];
+      // A Map keeps the fields' order and finds each one in constant time.
+      const byName = new Map<string, CellValue>(old.fields);
       let struck = old.struck;
       for (const [n, change] of p.changes.entries()) {
-        const value = cellValue(change.to, `${path}/payload/changes/${String(n)}/to`);
-        const i = fields.findIndex(([f]) => f === change.field);
-        if (i >= 0) fields[i] = [change.field, value];
-        else fields.push([change.field, value]);
+        byName.set(change.field, cellValue(change.to, `${path}/payload/changes/${String(n)}/to`));
         if (typeof change.to === 'string' && isVoidWord(change.to)) struck = true;
       }
+      const fields = [...byName];
       const row: RowState = { ...old, fields, struck, glyph: struck ? 'cross' : 'tick' };
       if (at >= 0) list[at] = row;
-      else pushKept(w, list, event.actor, row);
+      else {
+        // A row named before this event but not in the list was trimmed: it comes back, so it
+        // no longer counts as trimmed (the push below may trim another).
+        const first = index.rowFirst.get(rowKey(event.actor, p.table, p.key)) ?? event.seq;
+        const trimmed = w.trimmed.get(event.actor) ?? 0;
+        if (first < event.seq && trimmed > 0) w.trimmed.set(event.actor, trimmed - 1);
+        pushKept(w, list, event.actor, row);
+      }
       light(`node:${event.actor}`);
       return;
     }

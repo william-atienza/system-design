@@ -144,3 +144,43 @@ void test('reduced motion holds each step with an animation, not a timer (A11Y-6
   expected.push(steps.at(-1)?.duration ?? 0);
   assert.deepEqual(clocks, expected);
 });
+
+void test('the reduced-motion hold is wall clock at 2x: at least 2 s per step, rate 1 (A11Y-6)', async () => {
+  const { clock, player } = setup('reduce');
+  player.setSpeed(2);
+  void player.play();
+  await runToEnd(clock, player);
+  assert.equal(player.status, 'finished');
+  const steps = player.timeline?.steps ?? [];
+  const clocks = clock.animations.filter((a) => a.keyframes.length === 0);
+  // Each step clock plays at 2x; each hold tops the step up to 2 s of wall clock, at rate 1.
+  const expected: [number, number][] = [];
+  for (const s of steps.slice(0, -1)) {
+    expected.push([s.duration, 2]);
+    const rest = 2000 - s.duration / 2;
+    if (rest > 0) expected.push([rest, 1]);
+  }
+  expected.push([steps.at(-1)?.duration ?? 0, 2]);
+  assert.deepEqual(
+    clocks.map((a) => [a.end, a.playbackRate]),
+    expected,
+  );
+});
+
+void test('a speed change leaves a running hold at rate 1 (A11Y-6)', async () => {
+  const { clock, player } = setup('reduce');
+  void player.play();
+  // Run until a hold is the newest clock, then change speed.
+  for (let i = 0; i < 1000; i++) {
+    clock.advance(20);
+    await flush();
+    const last = clock.animations.filter((a) => a.keyframes.length === 0).at(-1);
+    const steps = player.timeline?.steps ?? [];
+    if (last && last.playState === 'running' && !steps.some((s) => s.duration === last.end)) break;
+  }
+  const hold = clock.animations.filter((a) => a.keyframes.length === 0).at(-1);
+  assert.ok(hold);
+  player.setSpeed(2);
+  assert.equal(hold.playbackRate, 1);
+  player.pause();
+});

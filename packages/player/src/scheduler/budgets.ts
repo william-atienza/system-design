@@ -13,3 +13,8 @@ export const INTENTS_PER_STEP_MAX = 2_000;
 export const LIVE_MESSAGES_MAX = 64;
 /** Distinct invariant ids in one trace. */
 export const INVARIANTS_MAX = 32;
+/** Actors and edges in one trace: the contract's own ceilings, checked before they are read. */
+export const ACTORS_MAX = 64;
+export const EDGES_TRACE_MAX = 256;
+/** Distinct fields of one store row across its insert and updates: the contract's row width. */
+export const ROW_FIELDS_MAX = 32;

@@ -47,3 +47,15 @@ export class PlayerError extends Error {
 export function isPlayerError(value: unknown, code?: PlayerErrorCode): value is PlayerError {
   return value instanceof PlayerError && (code === undefined || value.code === code);
 }
+
+/** Longest part of a trace id quoted in an error message. */
+export const ID_TEXT_MAX = 64;
+
+/** A trace id for an error message: quoted, and cut to ID_TEXT_MAX characters. */
+export function idText(value: unknown): string {
+  const text = typeof value === 'string' ? value : typeof value;
+  if (text.length <= ID_TEXT_MAX) return JSON.stringify(text);
+  // Never cut a surrogate pair in half.
+  const end = /[\uD800-\uDBFF]/.test(text.charAt(ID_TEXT_MAX - 1)) ? ID_TEXT_MAX - 1 : ID_TEXT_MAX;
+  return JSON.stringify(`${text.slice(0, end)}…`);
+}
