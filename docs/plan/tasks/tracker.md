@@ -34,7 +34,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | ID | Task | Milestone | Owner | Model | Effort | Estimate | Finish by (day) | Status |
 |---|---|---|---|---|---|---|---|---|
 | P0-10 | Trace contract | M0 | Solution Architect | Opus 5.5 | max | 34.5 h | 1.8 | Done |
-| P0-11 | Deterministic discrete-event engine | M0 | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 2.5 | Pending |
+| P0-11 | Deterministic discrete-event engine | M0 | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 2.5 | Under testing |
 | P0-12 | `Money`, `Currency` and `Rate` types | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 2.9 | Pending |
 | P0-61 | Property tests for `Money` | M0 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 3.0 | Pending |
 | P0-13 | Fault plan | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 2.9 | Pending |
