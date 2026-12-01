@@ -194,8 +194,9 @@ void test('a long hostile source is refused in linear time', () => {
 
 void test('a tag with very many distinct attributes is refused at its cap', () => {
   // About 1 MB of distinct letter-only names: no pair of them is ever compared.
+  // Base 26 with its digits moved to q..z, so a name is letters only.
   const letters = (n: number): string =>
-    [...n.toString(26)].map((c) => String.fromCharCode(97 + parseInt(c, 26))).join('');
+    n.toString(26).replace(/[0-9]/g, (d) => String.fromCharCode(113 + Number(d)));
   const many = Array.from({ length: 110_000 }, (_, i) => ` a${letters(i)}="1"`).join('');
   assert.ok(many.length > 900_000);
   const started = performance.now();
