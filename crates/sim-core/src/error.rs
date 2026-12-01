@@ -118,6 +118,8 @@ pub enum Error {
     InvalidPair,
     /// A schedule is not one to twelve `a` and `b` letters, or does not fit its pair.
     InvalidSchedule,
+    /// A rail fault matched a message without a reference and an amount.
+    NotRailItem,
 }
 
 impl Error {
@@ -177,6 +179,7 @@ impl Error {
             Self::TableFull => "a store table shows at most four rows",
             Self::InvalidPair => "a concurrent pair has one to six steps per request",
             Self::InvalidSchedule => "a schedule is a and b letters that fit the pair",
+            Self::NotRailItem => "a rail fault needs a message with a reference and an amount",
         }
     }
 }

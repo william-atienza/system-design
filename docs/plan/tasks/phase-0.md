@@ -827,7 +827,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-60 · Late-return and file-replay faults; rail adapter hooks
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3b  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 3.3
 - **Depends on:** P0-13
 - **Goal:** The fault plan supports late returns and file replay, with hook points a rail adapter model can implement, so module I failures reproduce by preset.

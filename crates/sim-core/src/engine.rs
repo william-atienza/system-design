@@ -26,6 +26,9 @@ use alloc::vec::Vec;
 use crate::clock::{Clock, Duration, Time};
 use crate::error::Error;
 use crate::fault::concurrent::Pair;
+use crate::fault::file_replay::check_file;
+use crate::fault::late_return::{PendingReturn, item_of, returned_amount};
+use crate::fault::rail_hooks::{RailEvent, RailReturn};
 use crate::fault::{
     CrashPoint, Cut, FaultError, FaultKind, FaultPlan, FaultProblem, FaultReport, FaultState,
     INJECTED_PREFIX, Lane, PairShape, Param, Schedule, SendFate, Spec, Step, Target,
@@ -148,12 +151,16 @@ pub enum Next<P> {
     Forged(Forged),
     /// One atomic step of a concurrent pair is due ([`crate::fault::concurrent`]).
     Step(Step),
+    /// A rail fault reached the rail adapter ([`crate::fault::rail_hooks`]).
+    Rail(RailEvent<P>),
 }
 
 /// What a queued delivery carries.
 #[derive(Clone, Debug)]
 enum Cargo<P> {
     Model(P),
+    /// A `file-replay` copy: the model's data, handed over as a rail replay.
+    FileCopy(P),
     Forged(Box<SendPayload>),
 }
 
@@ -198,6 +205,8 @@ enum Tick<P> {
 #[derive(Clone, Debug)]
 struct Replay<P> {
     fault: usize,
+    /// `file-replay` rather than `inject-message`.
+    file: bool,
     original: MsgId,
     edge: EdgeId,
     payload: SendPayload,
@@ -217,6 +226,8 @@ enum Item<P> {
     Tick(Tick<P>),
     /// A step of a concurrent pair, handed to the model.
     Step(Step),
+    /// A `late-return` coming due.
+    Return(Box<PendingReturn<P>>),
 }
 
 /// A message a `reorder` fault holds back until a later one on its edge arrives.
@@ -484,6 +495,52 @@ impl<P: Clone> Engine<P> {
         Ok(())
     }
 
+    /// A `late-return` comes due: if the item reached the rail and the rail is up, records
+    /// `settled` to `returned` for its reference and hands the rail the return.
+    fn late_return(&mut self, r: PendingReturn<P>) -> Result<Option<Next<P>>, Error> {
+        if !self.recorder.was_received(r.original()) || self.crashed.contains(&r.to) {
+            return Ok(None);
+        }
+        let Some(Spec::LateReturn {
+            amount: partial, ..
+        }) = self.faults.get(r.fault).map(|f| &f.spec)
+        else {
+            return Ok(None);
+        };
+        let partial = *partial;
+        let id = self
+            .faults
+            .get(r.fault)
+            .map(|f| f.id.clone())
+            .ok_or(Error::UnknownTarget)?;
+        let (reference, item) = item_of(&r.payload)?;
+        let amount = returned_amount(r.fault, item, partial)?;
+        let payload = StatePayload {
+            from: Slug::new("settled")?,
+            to: Slug::new("returned")?,
+            caused_by_fault: true,
+            reference: Some(reference.clone()),
+            key: None,
+        };
+        self.recorder.record(
+            self.now(),
+            Some(r.to.clone()),
+            None,
+            Annotations::NONE,
+            Payload::State(payload),
+        )?;
+        self.faults.credit(r.fault)?;
+        Ok(Some(Next::Rail(RailEvent::Return(RailReturn {
+            fault: id,
+            actor: r.to,
+            edge: r.edge,
+            original: r.payload.msg,
+            reference,
+            amount,
+            data: r.data,
+        }))))
+    }
+
     /// The interleaving the run's `concurrent-pair` fault uses, once the plan is installed.
     #[must_use]
     pub fn schedule(&self) -> Option<&Schedule> {
@@ -629,7 +686,7 @@ impl<P: Clone> Engine<P> {
         }
         // The first delivery is queued before its copies, so at equal times it arrives
         // first and its narration lands on it, and a replay's `send` follows it.
-        let copies = !fate.duplicates.is_empty() || !fate.replays.is_empty();
+        let copies = fate.needs_copy();
         let (first_cargo, spare) = if copies {
             (cargo.clone(), Some(cargo))
         } else {
@@ -667,6 +724,7 @@ impl<P: Clone> Engine<P> {
             for &(i, after) in &fate.replays {
                 let tick = Tick::Replay(Box::new(Replay {
                     fault: i,
+                    file: false,
                     original: msg.clone(),
                     edge: edge.clone(),
                     payload: original.clone(),
@@ -674,6 +732,28 @@ impl<P: Clone> Engine<P> {
                     data: data.clone(),
                 }));
                 self.queue.push(due.checked_add(after)?, Item::Tick(tick))?;
+            }
+            for &(i, after) in &fate.file_replays {
+                let tick = Tick::Replay(Box::new(Replay {
+                    fault: i,
+                    file: true,
+                    original: msg.clone(),
+                    edge: edge.clone(),
+                    payload: original.clone(),
+                    latency: due.since(now)?,
+                    data: data.clone(),
+                }));
+                self.queue.push(due.checked_add(after)?, Item::Tick(tick))?;
+            }
+            for &(i, after) in &fate.late_returns {
+                let item = Item::Return(Box::new(PendingReturn {
+                    fault: i,
+                    to: decl.to.clone(),
+                    edge: edge.clone(),
+                    payload: original.clone(),
+                    data: data.clone(),
+                }));
+                self.queue.push(due.checked_add(after)?, item)?;
             }
         }
         Ok(msg)
@@ -696,7 +776,7 @@ impl<P: Clone> Engine<P> {
             matches!(
                 self.queue.get(*k),
                 Some(Item::Deliver(Arrival {
-                    cargo: Cargo::Model(_),
+                    cargo: Cargo::Model(_) | Cargo::FileCopy(_),
                     ..
                 }))
             )
@@ -724,7 +804,7 @@ impl<P: Clone> Engine<P> {
         let mut data = None;
         for key in keys {
             if let Some(Item::Deliver(Arrival {
-                cargo: Cargo::Model(d),
+                cargo: Cargo::Model(d) | Cargo::FileCopy(d),
                 ..
             })) = self.queue.remove(key)
             {
@@ -1015,6 +1095,7 @@ impl<P: Clone> Engine<P> {
             Tick::Replay(replay) => {
                 let Replay {
                     fault,
+                    file,
                     original,
                     edge,
                     mut payload,
@@ -1027,9 +1108,17 @@ impl<P: Clone> Engine<P> {
                     .ok_or(Error::UnknownEdge)?
                     .from
                     .clone();
+                if file {
+                    check_file(&payload)?;
+                }
                 payload.msg = self.faults.next_injected_id()?;
                 payload.injected = true;
                 payload.duplicate_of = Some(original);
+                let cargo = if file {
+                    Cargo::FileCopy(data)
+                } else {
+                    Cargo::Model(data)
+                };
                 self.transmit(
                     actor,
                     edge,
@@ -1037,7 +1126,7 @@ impl<P: Clone> Engine<P> {
                     latency,
                     Annotations::NONE,
                     Annotations::NONE,
-                    Cargo::Model(data),
+                    cargo,
                     false,
                 )?;
                 self.faults.credit(fault)
@@ -1125,6 +1214,12 @@ impl<P: Clone> Engine<P> {
                 msg: a.msg,
                 data,
             }),
+            Cargo::FileCopy(data) => Next::Rail(RailEvent::Replay(Delivery {
+                to: a.to,
+                edge: a.edge,
+                msg: a.msg,
+                data,
+            })),
             Cargo::Forged(payload) => Next::Forged(Forged {
                 to: a.to,
                 edge: a.edge,
@@ -1190,6 +1285,11 @@ impl<P: Clone> Engine<P> {
                 Item::Step(step) => {
                     if !self.crashed.contains(&step.actor) {
                         return Ok(Some(Next::Step(step)));
+                    }
+                }
+                Item::Return(r) => {
+                    if let Some(next) = self.late_return(*r)? {
+                        return Ok(Some(next));
                     }
                 }
             }

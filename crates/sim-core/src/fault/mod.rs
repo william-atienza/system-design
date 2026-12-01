@@ -33,6 +33,8 @@
 //! | `inject-message` | edge | Forges a message with operation `op` at time `at`; or, with `replay: true`, replays a copy of the matched message `after` milliseconds after it arrives. | `send` with `injected: true` (a replay also has its own id and `duplicate_of`, and its first `receive` has `duplicate: true`) |
 //! | `replica-lag` | actor | From `at` for `for` milliseconds, the replica serves data `by` milliseconds old ([`crate::Engine::replica_lag`]). | `state` `in-sync` to `lagging` and back |
 //! | `policy-bypass` | actor | From `at` for `for` milliseconds, the actor's policy check fails open ([`crate::Engine::policy_bypassed`]). | `state` `enforcing` to `bypassed` and back |
+//! | `late-return` | edge | `after` milliseconds after a matched rail item is due at the rail, if it arrived, the rail returns it, in whole or for `amount` ([`late_return`]). | `state` on the rail actor for the item's `ref`, `settled` to `returned`; then the return the adapter sends ([`rail_hooks::RailHooks::on_return`]) |
+//! | `file-replay` | edge | `after` milliseconds after a matched batch file is due, delivers it again, whole: same `ref` (file identifier) and `amount` (control total) ([`file_replay`]). | a `send` with `injected: true`, its own id and `duplicate_of`; its `receive` has `duplicate: true` |
 //! | `concurrent-pair` | actor | At `at`, launches the model's two declared requests and hands it their atomic steps in one interleaving: the `schedule` parameter (text such as `abba`), or else the one the seed picks ([`concurrent`]). | two `state` events, one per request (`ref`), `queued` to `processing`, sharing the `concurrent` group named by the fault id; then the model's steps in schedule order |
 //!
 //! Message faults match the sends a model makes on the target edge, counted from 1, with the
@@ -47,8 +49,11 @@
 mod apply;
 pub mod concurrent;
 mod error;
+pub mod file_replay;
+pub mod late_return;
 mod plan;
 pub mod preset;
+pub mod rail_hooks;
 pub mod schedule;
 
 pub(crate) use apply::{Cut, FaultState, INJECTED_PREFIX, SendFate};
@@ -60,6 +65,7 @@ pub use plan::{
     Window,
 };
 pub use preset::Preset;
+pub use rail_hooks::{RailEvent, RailHooks, RailItem, RailReturn, RailStatus};
 pub use schedule::{Lane, LaneSpec, MAX_LANE_STEPS, PairShape, Schedule};
 
 use core::fmt;
@@ -96,6 +102,10 @@ pub enum FaultKind {
     PolicyBypass,
     /// `concurrent-pair`: two requests run concurrently and their steps interleave.
     ConcurrentPair,
+    /// `late-return`: a rail returns a completed item after a delay.
+    LateReturn,
+    /// `file-replay`: a batch file is delivered again, whole.
+    FileReplay,
 }
 
 /// What a fault kind may target.
@@ -111,7 +121,7 @@ pub enum TargetClass {
 
 impl FaultKind {
     /// Every kind, in declaration order.
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 16] = [
         Self::Drop,
         Self::Delay,
         Self::Duplicate,
@@ -126,6 +136,8 @@ impl FaultKind {
         Self::ReplicaLag,
         Self::PolicyBypass,
         Self::ConcurrentPair,
+        Self::LateReturn,
+        Self::FileReplay,
     ];
 
     /// The stable identifier, as written in the trace, `lesson.toml` and the URL fragment.
@@ -146,6 +158,8 @@ impl FaultKind {
             Self::ReplicaLag => "replica-lag",
             Self::PolicyBypass => "policy-bypass",
             Self::ConcurrentPair => "concurrent-pair",
+            Self::LateReturn => "late-return",
+            Self::FileReplay => "file-replay",
         }
     }
 
@@ -159,9 +173,13 @@ impl FaultKind {
     #[must_use]
     pub const fn target_class(self) -> TargetClass {
         match self {
-            Self::Drop | Self::Delay | Self::Duplicate | Self::Reorder | Self::InjectMessage => {
-                TargetClass::Edge
-            }
+            Self::Drop
+            | Self::Delay
+            | Self::Duplicate
+            | Self::Reorder
+            | Self::InjectMessage
+            | Self::LateReturn
+            | Self::FileReplay => TargetClass::Edge,
             Self::Partition => TargetClass::Either,
             Self::CrashBeforeCommit
             | Self::CrashAfterCommit
