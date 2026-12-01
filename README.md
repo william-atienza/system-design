@@ -1,4 +1,4 @@
-# System-Design Animator
+# System-Design
 
 ![Home page of System-Design Animator: the headline "See where the money goes when a system fails.", buttons to open the sample lesson or browse lessons, and an animated payment of 120.00 EUR flowing from the mobile app through the payments API to the ledger.](docs/assets/home-hero.png)
 
