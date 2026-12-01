@@ -135,6 +135,19 @@ fn compile_lesson(loaded: &LoadedLesson, diags: &mut Vec<Diag>) -> Option<Compil
 
 fn write(out: &Path, rel: &str, text: &str) -> Result<(), Error> {
     let path = out.join(rel);
+    // Never write through a symbolic link: the output folder and every folder below it that
+    // already exists must be real folders.
+    let mut at = out.to_path_buf();
+    let below = path.strip_prefix(out).unwrap_or(&path);
+    for part in std::iter::once(None).chain(below.components().map(Some)) {
+        if let Some(c) = part {
+            at.push(c);
+        }
+        if std::fs::symlink_metadata(&at).is_ok_and(|m| m.file_type().is_symlink()) {
+            let e = std::io::Error::new(std::io::ErrorKind::InvalidInput, "symbolic link");
+            return Err(Error::Write(at, e));
+        }
+    }
     path.parent()
         .map_or(Ok(()), std::fs::create_dir_all)
         .and_then(|()| std::fs::write(&path, text))
