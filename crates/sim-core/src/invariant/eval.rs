@@ -70,7 +70,8 @@ impl<S: ?Sized> Evaluator<S> {
 
     /// Checks every invariant against `state` and returns the `invariant` payloads the
     /// trace should show now, in declaration order: each invariant on its first evaluation,
-    /// then only when its status changes or, while violated, its discrepancy changes.
+    /// then whenever its outcome changes (status, `measured`, `expected` or `discrepancy`).
+    /// An invariant whose outcome is unchanged is not repeated.
     ///
     /// # Errors
     /// The first error a check returns. On error nothing changes: the next evaluation
@@ -83,13 +84,9 @@ impl<S: ?Sized> Evaluator<S> {
             .collect::<Result<Vec<_>, _>>()?;
         let mut changes = Vec::new();
         for ((inv, last), now) in self.invariants.iter().zip(&mut self.last).zip(outcomes) {
-            let show = match last {
-                None => true,
-                Some(prev) => {
-                    prev.status() != now.status()
-                        || (!now.holds() && prev.discrepancy() != now.discrepancy())
-                }
-            };
+            // The status is derived from the amounts, so comparing the outcomes compares all
+            // four fields.
+            let show = last.as_ref() != Some(&now);
             if show {
                 changes.push(now.to_payload(inv.id().clone()));
             }

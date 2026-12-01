@@ -9,8 +9,10 @@
 //! An [`Evaluator`] holds a model's one to four invariants. The model's run loop (P0-15)
 //! calls [`Evaluator::evaluate_into`] once after setup and again after every
 //! [`crate::Engine::step`]. It records an `invariant` event for each invariant on the first
-//! evaluation, whenever its status changes, and whenever a violated invariant's discrepancy
-//! changes, so the trace always carries the current amounts.
+//! evaluation and whenever its outcome changes: its status, `measured`, `expected` or
+//! `discrepancy`. That is at most one event per invariant per evaluation, and only on real
+//! money movement, so the latest event for an id always carries its current amounts: the
+//! reconciliation pair (measured against expected), not just the gap between them.
 //!
 //! The trace carries structured values only. No discrepancy text is made here: the player
 //! and the transcript format the amounts.

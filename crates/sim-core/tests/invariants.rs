@@ -250,10 +250,15 @@ fn a_model_declares_one_to_four_invariants() {
 }
 
 #[test]
-fn events_on_first_evaluation_and_on_change_only() {
+fn events_on_first_evaluation_and_on_every_change() {
     let mut ev = Evaluator::new(builtins()).unwrap();
     let mut books = Books::default();
     books.requested.push(pay("tr-1", 12_000));
+    let ids = |v: &[InvariantPayload]| {
+        v.iter()
+            .map(|p| p.id.as_str().to_owned())
+            .collect::<Vec<_>>()
+    };
 
     // First evaluation: both, holding.
     let first = ev.evaluate(&books).unwrap();
@@ -264,38 +269,53 @@ fn events_on_first_evaluation_and_on_change_only() {
     // Nothing changed: nothing to record.
     assert_eq!(ev.evaluate(&books).unwrap(), vec![]);
 
-    // Amounts move but both still hold: nothing to record.
+    // Amounts move while both hold: both are recorded with the new totals.
     books.post(12_000);
     books.charged.push(pay("tr-1", 12_000));
-    assert_eq!(ev.evaluate(&books).unwrap(), vec![]);
+    let moved = ev.evaluate(&books).unwrap();
+    assert_eq!(ids(&moved), ["debits-equal-credits", "charged-once"]);
+    assert!(moved.iter().all(|p| p.status == InvariantStatus::Holds));
+    assert!(
+        moved
+            .iter()
+            .all(|p| p.measured.minor == 12_000 && p.expected.minor == 12_000)
+    );
 
-    // Double charge: charged-once turns violated.
+    // Double charge: charged-once turns violated (the ledger moves too, still balanced).
     books.post(12_000);
     books.charged.push(pay("tr-1", 12_000));
     let changed = ev.evaluate(&books).unwrap();
-    assert_eq!(changed.len(), 1);
-    assert_eq!(changed[0].id.as_str(), "charged-once");
-    assert_eq!(changed[0].status, InvariantStatus::Violated);
-    assert_eq!(changed[0].discrepancy.minor, 12_000);
+    assert_eq!(ids(&changed), ["debits-equal-credits", "charged-once"]);
+    assert_eq!(changed[0].status, InvariantStatus::Holds);
+    assert_eq!(changed[1].status, InvariantStatus::Violated);
+    assert_eq!(changed[1].discrepancy.minor, 12_000);
 
     // Still violated, by more: the trace gets the new amounts.
     books.charged.push(pay("tr-1", 12_000));
     let worse = ev.evaluate(&books).unwrap();
-    assert_eq!(worse.len(), 1);
+    assert_eq!(ids(&worse), ["charged-once"]);
     assert_eq!(worse[0].measured.minor, 36_000);
     assert_eq!(worse[0].discrepancy.minor, 24_000);
 
-    // A second transfer charged once: amounts move, the discrepancy does not.
+    // A second transfer charged once: measured and expected move, the discrepancy does not.
+    // The event still carries the current reconciliation pair.
     books.requested.push(pay("tr-2", 5_000));
     books.charged.push(pay("tr-2", 5_000));
-    assert_eq!(ev.evaluate(&books).unwrap(), vec![]);
+    let same_gap = ev.evaluate(&books).unwrap();
+    assert_eq!(ids(&same_gap), ["charged-once"]);
+    assert_eq!(same_gap[0].status, InvariantStatus::Violated);
+    assert_eq!(same_gap[0].measured.minor, 41_000);
+    assert_eq!(same_gap[0].expected.minor, 17_000);
+    assert_eq!(same_gap[0].discrepancy.minor, 24_000);
 
-    // Refunded back to one charge each: holds again.
-    books.charged.retain(|p| p.transfer.as_str() == "tr-2");
-    books.charged.push(pay("tr-1", 12_000));
+    // Refunded back to one charge each, as reversing lines (nothing is deleted): holds again.
+    books.charged.push(pay("tr-1", -12_000));
+    books.charged.push(pay("tr-1", -12_000));
     let back = ev.evaluate(&books).unwrap();
-    assert_eq!(back.len(), 1);
+    assert_eq!(ids(&back), ["charged-once"]);
     assert_eq!(back[0].status, InvariantStatus::Holds);
+    assert_eq!(back[0].measured.minor, 17_000);
+    assert_eq!(back[0].expected.minor, 17_000);
 }
 
 struct Broken(Slug);
@@ -443,22 +463,33 @@ fn invariant_events(t: &Trace) -> Vec<(u64, &InvariantPayload)> {
 fn happy_path_holds_throughout() {
     let (t, _) = shop(7, false);
     let checks = invariant_events(&t);
-    assert_eq!(checks.len(), 2, "only the first evaluation is recorded");
+    // The first evaluation at 0 (nothing charged yet), then the charge at 30 moves both.
+    assert_eq!(checks.len(), 4);
     assert!(
         checks
             .iter()
-            .all(|(at, p)| *at == 0 && p.status == InvariantStatus::Holds)
+            .all(|(_, p)| p.status == InvariantStatus::Holds)
+    );
+    assert!(
+        checks[..2]
+            .iter()
+            .all(|(at, p)| *at == 0 && p.measured.minor == 0)
+    );
+    assert!(
+        checks[2..]
+            .iter()
+            .all(|(at, p)| *at == 30 && p.measured.minor == 12_000 && p.expected.minor == 12_000)
     );
 }
 
 #[test]
-fn a_double_charge_reports_24000_against_12000_eur() {
+fn a_double_charge_reports_24000_against_12000_minor_eur() {
     let (t, books) = shop(7, true);
     assert_eq!(books.charged.len(), 2);
     let checks = invariant_events(&t);
-    // First evaluation (both hold), then charged-once turns violated at the redelivery.
-    assert_eq!(checks.len(), 3);
-    let (at, p) = checks[2];
+    // First evaluation at 0, the first charge at 30, the redelivered charge at 60.
+    assert_eq!(checks.len(), 6);
+    let (at, p) = checks[5];
     assert_eq!(at, 60);
     assert_eq!(p.id.as_str(), "charged-once");
     assert_eq!(p.status, InvariantStatus::Violated);
