@@ -533,3 +533,34 @@ void test('a row key is text of at most 256 code points, not UTF-16 code units',
     (e: unknown) => isPlayerError(e, 'invalid-trace') && e.path === '/events/0/payload/key',
   );
 });
+
+void test('the edge and msg slug checks apply only to the kinds whose 1.0 schema has them (K-4)', () => {
+  // A 1.1 trace may add edge or msg to another known kind: it is not checked there.
+  const extra = {
+    ...insert(0),
+    edge: 'Not A Slug',
+    payload: { table: 'balances', key: 'k0', row: { status: 'new' }, msg: 'Not/A/Slug' },
+  };
+  assert.doesNotThrow(() => buildTimeline({ trace: trace(1, () => extra, '1.1') }));
+  const invalid = (path: string) => (e: unknown) =>
+    isPlayerError(e, 'invalid-trace') && e.path === path;
+  // Where the 1.0 schema has the field, a non-slug is still refused.
+  assert.throws(
+    () => buildTimeline({ trace: trace(1, () => ({ ...send('m0'), edge: 'Not A Slug' }), '1.1') }),
+    invalid('/events/0/edge'),
+  );
+  assert.throws(
+    () =>
+      buildTimeline({
+        trace: trace(
+          2,
+          (seq) =>
+            seq === 0
+              ? send('m0')
+              : { kind: 'timeout', actor: 'client', payload: { msg: 'Not/A/Slug', after: 1 } },
+          '1.1',
+        ),
+      }),
+    invalid('/events/1/payload/msg'),
+  );
+});

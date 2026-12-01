@@ -145,7 +145,7 @@ void test('reduced motion holds each step with an animation, not a timer (A11Y-6
   assert.deepEqual(clocks, expected);
 });
 
-void test('the reduced-motion hold is wall clock at 2x: at least 2 s per step, rate 1 (A11Y-6)', async () => {
+void test('the reduced-motion hold is playback time at 2x: at least 2 s per step, rate 1 (A11Y-6)', async () => {
   const { clock, player } = setup('reduce');
   player.setSpeed(2);
   void player.play();
@@ -153,7 +153,7 @@ void test('the reduced-motion hold is wall clock at 2x: at least 2 s per step, r
   assert.equal(player.status, 'finished');
   const steps = player.timeline?.steps ?? [];
   const clocks = clock.animations.filter((a) => a.keyframes.length === 0);
-  // Each step clock plays at 2x; each hold tops the step up to 2 s of wall clock, at rate 1.
+  // Each step clock plays at 2x; each hold tops the step up to 2 s of playback, at rate 1.
   const expected: [number, number][] = [];
   for (const s of steps.slice(0, -1)) {
     expected.push([s.duration, 2]);
@@ -186,10 +186,10 @@ void test('a speed change leaves a running hold at rate 1 (A11Y-6)', async () =>
 });
 
 /**
- * Play step 1 (1520 ms at 1x) in reduced motion from `from` speed, change to `to` halfway through
- * the step, and return the wall ms until step 2 begins.
+ * Play step 1 (1520 ms at 1x) in reduced motion from `from` speed, change to `to` once the step
+ * clock passes the fraction `at`, and return the playback ms until step 2 begins (no pauses).
  */
-async function wallWithSpeedChange(from: 1 | 2, to: 0.5): Promise<number> {
+async function wallWithSpeedChange(from: 1 | 2, to: 0.5, at = 0.5): Promise<number> {
   const { clock, player } = setup('reduce');
   player.seek(1);
   player.setSpeed(from);
@@ -209,7 +209,7 @@ async function wallWithSpeedChange(from: 1 | 2, to: 0.5): Promise<number> {
     clock.advance(10);
     wall += 10;
     await flush();
-    if (!changed && stepClock.currentTime >= duration / 2) {
+    if (!changed && stepClock.currentTime >= duration * at) {
       player.setSpeed(to);
       changed = true;
     }
@@ -219,16 +219,17 @@ async function wallWithSpeedChange(from: 1 | 2, to: 0.5): Promise<number> {
   return wall;
 }
 
-void test('a speed drop mid-step still holds the step 2 s of wall clock: 2x to 0.5x (A11Y-6)', async () => {
+void test('a speed drop mid-step still holds the step 2 s of playback: 2x to 0.5x (A11Y-6)', async () => {
   // 760 step ms at 2x (380 wall) and 760 at 0.5x (1520 wall): 1900 ms, so a 100 ms hold follows.
   const wall = await wallWithSpeedChange(2, 0.5);
-  assert.ok(wall >= 2000, `${String(wall)} ms of wall clock`);
+  assert.ok(wall >= 2000, `${String(wall)} ms of playback`);
   assert.ok(wall <= 2020, `no more hold than needed: ${String(wall)} ms`);
 });
 
-void test('a speed drop mid-step still holds the step 2 s of wall clock: 1x to 0.5x (A11Y-6)', async () => {
-  // 760 wall at 1x and 1520 at 0.5x: 2280 ms, already past the minimum, so no hold follows.
-  const wall = await wallWithSpeedChange(1, 0.5);
-  assert.ok(wall >= 2000, `${String(wall)} ms of wall clock`);
-  assert.ok(wall <= 2300, `no hold after a long enough step: ${String(wall)} ms`);
+void test('a speed drop late in a step still holds the step 2 s of playback: 1x to 0.5x (A11Y-6)', async () => {
+  // Switch at 1330 step ms: 1330 ms at 1x and 190 step ms at 0.5x (380 ms) is 1710 ms, so a hold
+  // of about 290 ms follows. The old formula (2000 - 1520 / 0.5 < 0) held nothing: 1710 ms.
+  const wall = await wallWithSpeedChange(1, 0.5, 0.875);
+  assert.ok(wall >= 2000, `${String(wall)} ms of playback`);
+  assert.ok(wall <= 2020, `no more hold than needed: ${String(wall)} ms`);
 });
