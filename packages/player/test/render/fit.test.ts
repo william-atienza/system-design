@@ -4,14 +4,15 @@
 // reduced-motion order badges (A11Y-3), which must never cover each other.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sceneTree } from '../../src/render/svg/scene.ts';
+import { orderBadges, sceneTree } from '../../src/render/svg/scene.ts';
 import { stageTree } from '../../src/render/svg/motion.ts';
 import { renderFrameSvg, sceneScale } from '../../src/render/svg/renderer.ts';
-import { keyHash } from '../../src/render/svg/glyphs.ts';
+import { dataWidth, keyHash } from '../../src/render/svg/glyphs.ts';
 import {
   ROW_LABEL_MAX,
   journalCapacity,
   rowId,
+  storeColumns,
   tableColumns,
 } from '../../src/render/svg/store-table.ts';
 import { makeContext } from '../../src/render/svg/context.ts';
@@ -20,6 +21,7 @@ import { attr, codePoints, walk, type VNode } from '../../src/render/svg/vtree.t
 import {
   DATA_CHAR_WIDTH,
   NODE_WIDTH,
+  ORDER_BADGE_OFFSET,
   SCENE_SCALE_MIN,
   STAMP_SIZE,
   STORE_GUTTER_WIDTH,
@@ -28,7 +30,7 @@ import {
 } from '../../src/render/svg/constants.ts';
 import { buildTimeline, type Timeline } from '../../src/scheduler/timeline.ts';
 import { nodeBox } from '../../src/render/svg/edge-router.ts';
-import { packetWidth } from '../../src/render/svg/packet.ts';
+import { packetBoxes, packetWidth } from '../../src/render/svg/packet.ts';
 import type { Frame } from '../../src/render/renderer.ts';
 import type { Chip, RowState } from '../../src/scene/types.ts';
 import type { Lesson, Trace } from '../../src/types/index.ts';
@@ -335,10 +337,18 @@ function scaleOf(n: VNode): number {
  * Every box a badge must keep clear of, in scene px, read from the drawn tree: each packet's shape
  * and label (12 + 8 px per character, 16 high), its tag boxes and retry stamp, and each node box.
  */
-function obstacleRects(tree: VNode, frame: Frame): Rect[] {
+function obstacleRects(tree: VNode, frame: Frame, scale: number): Rect[] {
+  // NEP-30: a badge keeps ORDER_BADGE_OFFSET clear of every node.
+  const pad = ORDER_BADGE_OFFSET / scale - 0.01;
   const out: Rect[] = frame.spec.nodes.map((n) => {
     const b = nodeBox(n);
-    return { x: b.x, y: b.y, w: b.width, h: b.height, what: `node ${n.id}` };
+    return {
+      x: b.x - pad,
+      y: b.y - pad,
+      w: b.width + 2 * pad,
+      h: b.height + 2 * pad,
+      what: `node ${n.id} (with its 8 px)`,
+    };
   });
   for (const p of all(tree, (n) => classOf(n).includes('ls-packet'))) {
     const [px0, py0] = translate(p);
@@ -382,8 +392,8 @@ function obstacleRects(tree: VNode, frame: Frame): Rect[] {
 }
 
 /** Each badge ring that covers a packet, tag, stamp, node or another ring, as a message. */
-function badgeClashes(frame: Frame, scale: number): string[] {
-  const tree = sceneTree(frame, { scale });
+function badgeClashes(frame: Frame, scale: number, drawn?: VNode): string[] {
+  const tree = drawn ?? sceneTree(frame, { scale });
   const size = STAMP_SIZE / scale;
   const rings = all(tree, (n) => classOf(n).includes('ls-order')).map((n): Rect => {
     const [x, y] = translate(n);
@@ -394,7 +404,7 @@ function badgeClashes(frame: Frame, scale: number): string[] {
     b.x < a.x + a.w - 0.01 &&
     a.y < b.y + b.h - 0.01 &&
     b.y < a.y + a.h - 0.01;
-  const obstacles = obstacleRects(tree, frame);
+  const obstacles = obstacleRects(tree, frame, scale);
   // Rings also keep TAG_GAP from each other (MON-9).
   const gap = TAG_GAP / scale - 0.01;
   const out: string[] = [];
@@ -498,6 +508,121 @@ function mixedFanOut(): Timeline {
   return buildTimeline({ trace, lesson: l, motion: 'reduce' });
 }
 
+/** A lesson scene from actors at positions and edges, all sync, with one step at marker `go`. */
+function scene(
+  actors: readonly [string, string, string, number, number][],
+  edges: readonly [string, string][],
+  sends: readonly {
+    edge: string;
+    msg: string;
+    amount?: [string, string];
+    key?: string;
+    attempt?: number;
+  }[],
+): Timeline {
+  const base = example('toy-request-response.json');
+  const id = (from: string, to: string) => `${from}-to-${to}`;
+  const trace = {
+    ...base,
+    actors: actors.map(([a, kind]) => ({ id: a, kind })),
+    edges: edges.map(([from, to]) => ({ id: id(from, to), from, to })),
+    events: [
+      { seq: 0, t: 0, kind: 'marker', actor: actors[0]?.[0], marker: 'go', payload: {} },
+      ...sends.map((m, i) => ({
+        seq: i + 1,
+        t: i + 1,
+        kind: 'send',
+        actor: m.edge.split('-to-')[0],
+        edge: m.edge,
+        payload: {
+          msg: m.msg,
+          op: 'pay',
+          ...(m.amount ? { amount: { minor: m.amount[0], currency: m.amount[1] } } : {}),
+          ...(m.key ? { key: m.key } : {}),
+          ...(m.attempt ? { attempt: m.attempt } : {}),
+        },
+      })),
+    ],
+  } as unknown as Trace;
+  const l = {
+    ...lesson('b1-lesson.json'),
+    scene: {
+      actors: actors.map(([a, kind, name, x, y]) => ({
+        id: a,
+        name,
+        icon: kind === 'store' ? 'database' : 'worker',
+        zone: y < 200 ? 'customer' : 'services',
+        x,
+        y,
+      })),
+      edges: edges.map(([from, to]) => ({ id: id(from, to), from, to, style: 'sync' })),
+    },
+    invariants: [],
+    steps: [{ id: 'go', part: 'stakes', card: 'situation', marker: 'go' }],
+  } as unknown as Lesson;
+  return buildTimeline({ trace, lesson: l, motion: 'reduce' });
+}
+
+/** QA's upward fan-out: the API sends up to two nodes, with tagged packets resting on the bend row. */
+function upwardFanOut(apiY: number): Timeline {
+  return scene(
+    [
+      ['api', 'service', 'Payments API', 936, apiY],
+      ['wallets', 'store', 'Wallets', 200, 160],
+      ['ledger', 'service', 'Ledger', 736, 280],
+    ],
+    [
+      ['api', 'wallets'],
+      ['api', 'ledger'],
+      ['ledger', 'api'],
+    ],
+    [
+      { edge: 'api-to-wallets', msg: 'm1', key: 'k-3' },
+      { edge: 'api-to-ledger', msg: 'm2', amount: ['414924971', 'JPY'], key: 'k-2' },
+      { edge: 'api-to-wallets', msg: 'm3', amount: ['78135', 'EUR'], key: 'k-3' },
+      { edge: 'api-to-ledger', msg: 'm4', amount: ['9', 'JPY'], key: 'k-6' },
+    ],
+  );
+}
+
+/** QA's zero-length first segment: the bend sits on the API's port. */
+function zeroLength(): Timeline {
+  return scene(
+    [
+      ['api', 'service', 'Payments API', 472, 336],
+      ['ledger', 'service', 'Ledger', 912, 416],
+    ],
+    [['api', 'ledger']],
+    [
+      { edge: 'api-to-ledger', msg: 'm1' },
+      { edge: 'api-to-ledger', msg: 'm2' },
+    ],
+  );
+}
+
+void test('with no free slot, a badge takes the first slot, nearest its port', () => {
+  const timeline = zeroLength();
+  const frame = frameAt(timeline, 1);
+  for (const scale of SCALES) {
+    const ctx = makeContext(frame.spec, frame.state, frame.motion, frame.step, 'ls-', scale);
+    const everything = { x: 0, y: 0, width: 1e4, height: 1e4 };
+    const badges = orderBadges(ctx, [everything]);
+    assert.equal(badges.length, 2);
+    const r = ctx.routes.get('api-to-ledger');
+    const start = r?.points[0];
+    assert.ok(start);
+    // The port is on the API's bottom side: the first slot is 16 px down and 16 px beside it.
+    const off = (ORDER_BADGE_OFFSET + STAMP_SIZE / 2) / scale;
+    for (const b of badges) {
+      const [x, y] = translate(b);
+      assert.ok(
+        Math.abs(x - (start.x + off)) < 0.01 && Math.abs(y - (start.y + off)) < 0.01,
+        `${String(x)},${String(y)} at ${String(scale)}`,
+      );
+    }
+  }
+});
+
 void test('order badges cover no packet, tag, stamp, node or other badge (A11Y-3, A11Y-5)', () => {
   const base = example('toy-request-response.json');
   const fan = (n: number): Trace => {
@@ -525,6 +650,9 @@ void test('order badges cover no packet, tag, stamp, node or other badge (A11Y-3
     ['fan-out 2', buildTimeline({ trace: fan(2), motion: 'reduce' })],
     ['fan-out 8', buildTimeline({ trace: fan(8), motion: 'reduce' })],
     ['faulted fan-out', faultedFanOut()],
+    ['upward fan-out with tagged packets', upwardFanOut(576)],
+    ['upward fan-out, API at y 544', upwardFanOut(544)],
+    ['zero-length first segment', zeroLength()],
   ];
   let badges = 0;
   for (const [name, timeline] of timelines)
@@ -532,6 +660,17 @@ void test('order badges cover no packet, tag, stamp, node or other badge (A11Y-3
       for (const scale of SCALES) {
         const frame = frameAt(timeline, p);
         assert.deepEqual(badgeClashes(frame, scale), [], `${name} frame ${String(p)}`);
+        // And in the stage that leads to the frame.
+        const tr = transitionAt(timeline, p - 1);
+        assert.deepEqual(
+          badgeClashes(
+            { spec: tr.timeline.spec, state: tr.after, motion: tr.motion, step: tr.step },
+            scale,
+            stageTree(tr, { scale }).tree,
+          ),
+          [],
+          `${name} stage ${String(p - 1)}`,
+        );
         badges += all(sceneTree(frame, { scale }), (n) => classOf(n).includes('ls-order')).length;
       }
   assert.ok(badges > 0, 'some frame has badges');
@@ -747,7 +886,16 @@ void test('the scene scale is clamped to 0.72 to 1 (ID-5)', () => {
   assert.deepEqual(sceneTree(frame, { scale: 0.5 }), sceneTree(frame, { scale: SCENE_SCALE_MIN }));
   assert.deepEqual(sceneTree(frame, { scale: 2 }), sceneTree(frame, { scale: 1 }));
   // So does a stage, and its motion specs.
-  const tr = transitionAt(toy.timeline, 1);
+  const b1 = cases('reduce').find((c) => c.name === 'b1');
+  assert.ok(b1);
+  const tr = transitionAt(b1.timeline, 1);
+  assert.notDeepEqual(stageTree(tr, { scale: SCENE_SCALE_MIN }), stageTree(tr, { scale: 1 }));
+  // A stage with a crossfade twin draws the twin at the clamped scale too.
+  const w = wallet('12000', '20000');
+  const update = w.steps.findIndex((st) => st.intents.some((i) => i.kind === 'row-update'));
+  const twin = transitionAt(w, update);
+  assert.deepEqual(stageTree(twin, { scale: 0.5 }), stageTree(twin, { scale: SCENE_SCALE_MIN }));
+  assert.deepEqual(stageTree(twin, { scale: 2 }), stageTree(twin, { scale: 1 }));
   assert.deepEqual(stageTree(tr, { scale: 0.5 }), stageTree(tr, { scale: SCENE_SCALE_MIN }));
   assert.deepEqual(stageTree(tr, { scale: 2 }), stageTree(tr, { scale: 1 }));
 });
@@ -767,7 +915,18 @@ void test('a stage sizes its store columns over the old row it fades out too (QA
         assert.ok(texts.includes('200.00 EUR'), `${JSON.stringify(texts)} at ${String(scale)}`);
         twins++;
       }
-      // The live row shares the twin's columns, inside the box.
+      // The live row shares the twin's columns.
+      for (const twin of all(tree, (n) => (attr(n, 'data-id') ?? '').startsWith('old:row:'))) {
+        const live = all(
+          tree,
+          (n) => attr(n, 'data-id') === (attr(twin, 'data-id') ?? '').slice(4),
+        )[0];
+        assert.ok(live);
+        const xs = (g: VNode) =>
+          all(g, (n) => classOf(n).includes('ls-table__cell')).map((n) => attr(n, 'x'));
+        assert.deepEqual(xs(live), xs(twin), `live and twin columns at ${String(scale)}`);
+      }
+      // No amount is cut, inside the box.
       for (const n of all(tree, (x) => classOf(x).includes('ls-amount') && x.tag === 'text'))
         assert.ok(!(n.text ?? '').includes('\u2026'), `"${n.text ?? ''}" at ${String(scale)}`);
     }
@@ -826,6 +985,22 @@ void test('a 20-code-point name is whole and stays in its node with text spacing
       if (all(e.node, (n) => classOf(n).includes('ls-node__hidden')).length > 0) counted++;
     }
   assert.ok(counted > 0, 'a node shows a hidden-row count beside the name');
+});
+
+void test('a 19-code-point name at 0.72 gets textLength with lengthAdjust spacing', () => {
+  const name = 'Settlement reconcil';
+  assert.equal(codePoints(name).length, 19);
+  const narrow = nameExtents(named(name), SCENE_SCALE_MIN).filter((e) =>
+    classOf(e.node).includes('ls-node--node'),
+  );
+  assert.ok(narrow.length > 0);
+  for (const e of narrow) {
+    const text = all(e.node, (n) => classOf(n).includes('ls-node__name'))[0];
+    assert.ok(text);
+    assert.ok(attr(text, 'textLength') !== undefined, `${e.id}: 19 x 7.9 spaced px pass the room`);
+    assert.equal(attr(text, 'lengthAdjust'), 'spacing', 'the glyphs keep their shape');
+    assert.ok(e.end <= e.room + 0.01);
+  }
 });
 
 void test('a 32-code-point name is cut, stays in its node and keeps its full accessible name', () => {
@@ -958,6 +1133,18 @@ void test('amounts are never cut in a store table, and its columns never leave t
     ['wallet 5.00 beside 1 000 000.00', wallet('100000000', '500')],
     ['wallet with a 200-code-point key', wallet(big, big, `w-${'x'.repeat(198)}`)],
     [
+      'QA: 9 999.99 then 1.00',
+      walletRow({ balance: '999999', available: '100' }, ['available', '200']),
+    ],
+    [
+      'QA: 1.00 then 9 999.99',
+      walletRow({ available: '100', balance: '999999' }, ['available', '200']),
+    ],
+    [
+      'QA: 1 200 000.00 beside 120.00 to 1.00',
+      walletRow({ balance: '120000000', available: '12000' }, ['available', '100']),
+    ],
+    [
       'a long header beside the +1 marker',
       walletRow({ 'pending-settlement-funds-hold': big, balance: big }, ['balance', '0']),
     ],
@@ -979,7 +1166,36 @@ void test('amounts are never cut in a store table, and its columns never leave t
             `${name} ${node} at ${String(scale)}: ${String(sum)} > ${String(inner)}`,
           );
           assert.ok(cols.width.every((w) => w >= 0));
+          // A drop happens only when the amounts alone exceed the table, and drops the last.
+          const picks = storeColumns(rows);
+          const shownRows = rows.slice(-4);
+          const need = (f: string) =>
+            Math.max(
+              0,
+              ...shownRows.map((r) => {
+                const v = r.fields.find(([g]) => g === f)?.[1];
+                return v?.type === 'money'
+                  ? dataWidth(
+                      /(^|-)(hold|held)$/.test(f)
+                        ? `[${formatAmount(v.money)}]`
+                        : formatAmount(v.money),
+                    ) + 8
+                  : 0;
+              }),
+            );
+          const amountPicks = picks.filter((f) => need(f) > 0);
+          const total = amountPicks.reduce((a, f) => a + need(f), 0);
+          assert.equal(
+            cols.dropped.length > 0,
+            total > inner + 0.01,
+            `${name} ${node}: drop iff the amounts exceed ${String(inner)}`,
+          );
           if (cols.dropped.length === 0) continue;
+          assert.deepEqual(
+            cols.dropped,
+            amountPicks.slice(amountPicks.length - cols.dropped.length),
+            `${name} ${node}: the last amount columns are dropped`,
+          );
           dropped++;
           const tree = sceneTree(frame, { scale });
           const box = all(tree, (n) => attr(n, 'data-id') === `node:${node}`)[0];
@@ -1100,4 +1316,67 @@ void test('a cell updated to a short amount is not cut (Maintainer M3 repro, 0.7
       }
     }
   assert.ok(ones > 0, 'the 1.00 EUR cell is drawn');
+});
+
+void test('packetBoxes are the boxes drawPacket draws: shape, retry stamp and every tag', () => {
+  let stamps = 0;
+  let rows = 0;
+  let stacks = 0;
+  const timelines: Timeline[] = [
+    ...cases().map((c) => c.timeline),
+    ...cases('reduce').map((c) => c.timeline),
+    upwardFanOut(576),
+    mixedFanOut(),
+    // A retried, tagged packet on a horizontal route: a stamp and a stack of tags.
+    scene(
+      [
+        ['api', 'service', 'Payments API', 300, 336],
+        ['ledger', 'service', 'Ledger', 900, 336],
+      ],
+      [['api', 'ledger']],
+      [{ edge: 'api-to-ledger', msg: 'm1', amount: ['12000', 'EUR'], key: 'k-1', attempt: 2 }],
+    ),
+  ];
+  for (const timeline of timelines)
+    for (let p = 0; p < timeline.frames.length; p++)
+      for (const scale of SCALES) {
+        const frame = frameAt(timeline, p);
+        const tree = sceneTree(frame, { scale });
+        const ctx = makeContext(frame.spec, frame.state, frame.motion, frame.step, 'ls-', scale);
+        const drawn = obstacleRects(tree, frame, scale).filter((r) => !r.what.startsWith('node '));
+        for (const packet of frame.state.packets.values()) {
+          const id = `packet:${packet.id}`;
+          const mine = drawn.filter((r) => r.what.startsWith(`${id} `));
+          const boxes = packetBoxes(ctx, packet);
+          assert.equal(
+            boxes.length,
+            mine.length,
+            `${id}: ${JSON.stringify(mine.map((m) => m.what))}`,
+          );
+          boxes.forEach((b, i) => {
+            const d = mine[i];
+            assert.ok(d);
+            for (const [u, v] of [
+              [b.x, d.x],
+              [b.y, d.y],
+              [b.width, d.w],
+              [b.height, d.h],
+            ] as const)
+              assert.ok(
+                Math.abs(u - v) < 0.01,
+                `${id} ${d.what} at ${String(scale)}: ${String(u)} vs ${String(v)}`,
+              );
+          });
+          if (mine.some((m) => m.what.endsWith('stamp'))) stamps++;
+          const tags = mine.filter((m) => m.what.includes('ls-tag'));
+          if (tags.length > 1 && tags.every((t) => Math.abs(t.y - (tags[0]?.y ?? 0)) < 0.01))
+            rows++;
+          if (tags.length > 1 && tags.every((t) => Math.abs(t.x - (tags[0]?.x ?? 0)) < 0.01))
+            stacks++;
+        }
+      }
+  assert.ok(
+    stamps > 0 && rows > 0 && stacks > 0,
+    `${String(stamps)} stamps, ${String(rows)} rows, ${String(stacks)} stacks`,
+  );
 });

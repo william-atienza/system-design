@@ -78,27 +78,57 @@ function defs(ctx: DrawContext): VNode | null {
   return h('defs', {}, ...patterns);
 }
 
-/** How many lanes beside a route a badge stack may use, on each side, before it gives up. */
-const BADGE_LANES_MAX = 8;
+/** How many lanes on each side of a route, along the port side, a badge search tries. */
+const BADGE_LANES_PER_SIDE = 12;
+/** How many rows beyond the first segment's straight part a badge search tries. */
+const BADGE_ROWS_BEYOND = 8;
 
 function overlaps(a: Box, b: Box): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
 
+function grow(b: Box, by: number): Box {
+  return { x: b.x - by, y: b.y - by, width: b.width + 2 * by, height: b.height + 2 * by };
+}
+
+/** The outward normal of the side of `box` that `p` lies on (a port). */
+function outward(box: Box, p: { x: number; y: number }): { x: number; y: number } {
+  const d = [
+    [Math.abs(p.y - (box.y + box.height)), 0, 1],
+    [Math.abs(p.y - box.y), 0, -1],
+    [Math.abs(p.x - box.x), -1, 0],
+    [Math.abs(p.x - (box.x + box.width)), 1, 0],
+  ] as const;
+  const best = d.reduce((m, c) => (c[0] < m[0] ? c : m));
+  return { x: best[1], y: best[2] };
+}
+
 /**
- * Reduced-motion order badges (MON-9, A11Y-3, A11Y-5). Each sits beside its route, just outside
- * the from node, in the first free slot: along the straight part of the first segment, then in
- * further lanes beside it, then on the other side. A slot is free when the badge covers no node,
- * no packet or tag (`obstacles`) and keeps TAG_GAP from every badge placed before it. Edges that
- * fan out of one side share the port (NEP-18 rule 5); their first segments can differ in length,
- * so each badge takes the first free slot rather than a slot counted per port.
+ * Reduced-motion order badges (MON-9, NEP-30, A11Y-3, A11Y-5). Each sits beside its route, just
+ * outside the from node, in the first free slot. Slots lie on a grid one stamp and a gap apart:
+ * along the straight part of the first segment, in lanes on alternate sides of the route (that
+ * is, along the port side), then in rows beyond the segment. A slot is free when it lies in the
+ * scene, keeps ORDER_BADGE_OFFSET from every node, covers no packet, tag or stamp (`obstacles`)
+ * and keeps TAG_GAP from every badge placed before it. A first segment of zero length takes the
+ * port side's outward normal as its direction. The search is bounded; if no slot is free, the
+ * badge takes the first slot, the one nearest its port.
  */
-function orderBadges(ctx: DrawContext, obstacles: readonly Box[]): VNode[] {
+export function orderBadges(ctx: DrawContext, obstacles: readonly Box[]): VNode[] {
   if (ctx.motion !== 'reduce' || !ctx.step) return [];
   const out: VNode[] = [];
   const seen = new Set<string>();
-  const taken: Box[] = [...obstacles, ...[...ctx.nodes.values()].map(nodeBox)];
+  const clear = ORDER_BADGE_OFFSET * ctx.sprite - 0.01;
+  const taken: Box[] = [
+    ...obstacles,
+    ...[...ctx.nodes.values()].map((n) => grow(nodeBox(n), clear)),
+  ];
   const size = STAMP_SIZE * ctx.sprite;
+  const scene: Box = { x: 0, y: 0, width: SCENE_WIDTH, height: SCENE_HEIGHT };
+  const inside = (b: Box) =>
+    b.x >= scene.x &&
+    b.y >= scene.y &&
+    b.x + b.width <= scene.width &&
+    b.y + b.height <= scene.height;
   for (const intent of ctx.step.intents) {
     if (intent.kind !== 'appear' || intent.order === undefined) continue;
     const msg = intent.target.slice('packet:'.length).split('#')[0] ?? '';
@@ -108,8 +138,14 @@ function orderBadges(ctx: DrawContext, obstacles: readonly Box[]): VNode[] {
     const next = r?.points[1];
     if (!r || !start || !next || seen.has(intent.target)) continue;
     seen.add(intent.target);
-    const dx = Math.sign(next.x - start.x);
-    const dy = Math.sign(next.y - start.y);
+    let dx = Math.sign(next.x - start.x);
+    let dy = Math.sign(next.y - start.y);
+    if (dx === 0 && dy === 0) {
+      const from = ctx.nodes.get(ctx.spec.edges.find((e) => e.id === edge)?.from ?? '');
+      const n = from ? outward(nodeBox(from), start) : { x: 0, y: 1 };
+      dx = n.x;
+      dy = n.y;
+    }
     // Slots in sprite px: one stamp and a gap apart, the first 8 px off the node side, along the
     // straight part of the first segment (it ends a corner radius before its bend).
     const pitch = STAMP_SIZE + TAG_GAP;
@@ -117,26 +153,29 @@ function orderBadges(ctx: DrawContext, obstacles: readonly Box[]): VNode[] {
     const bend = r.points.length > 2 ? EDGE_RADIUS : 0;
     const segment = (Math.hypot(next.x - start.x, next.y - start.y) - bend) / ctx.sprite;
     const perLane = Math.max(1, charsIn(segment - off - STAMP_SIZE / 2, pitch) + 1);
-    const slot = (n: number): Box => {
-      const lane = Math.floor(n / perLane);
-      const along = off + (n % perLane) * pitch;
+    const slot = (row: number, lane: number): Box => {
+      const along = off + row * pitch;
       const side = (lane % 2 === 0 ? 1 : -1) * (off + Math.floor(lane / 2) * pitch);
       const x = start.x + (dx * along + dy * side) * ctx.sprite;
       const y = start.y + (dy * along - dx * side) * ctx.sprite;
       return { x: x - size / 2, y: y - size / 2, width: size, height: size };
     };
-    const slots = perLane * 2 * BADGE_LANES_MAX;
-    let n = 0;
-    while (n < slots - 1 && taken.some((b) => overlaps(slot(n), b))) n++;
-    const box = slot(n);
+    const free = (b: Box) => inside(b) && !taken.some((t) => overlaps(b, t));
+    const lanes = 2 * BADGE_LANES_PER_SIDE;
+    let box: Box | undefined;
+    for (let lane = 0; lane < lanes && !box; lane++)
+      for (let row = 0; row < perLane && !box; row++) {
+        const b = slot(row, lane);
+        if (free(b)) box = b;
+      }
+    for (let row = perLane; row < perLane + BADGE_ROWS_BEYOND && !box; row++)
+      for (let lane = 0; lane < lanes && !box; lane++) {
+        const b = slot(row, lane);
+        if (free(b)) box = b;
+      }
+    box ??= slot(0, 0);
     // Badges keep a TAG_GAP apart, also across ports whose slot grids differ (QA #86).
-    const gap = TAG_GAP * ctx.sprite - 0.01;
-    taken.push({
-      x: box.x - gap,
-      y: box.y - gap,
-      width: box.width + 2 * gap,
-      height: box.height + 2 * gap,
-    });
+    taken.push(grow(box, TAG_GAP * ctx.sprite - 0.01));
     out.push(
       h(
         'g',

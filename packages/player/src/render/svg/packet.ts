@@ -95,7 +95,8 @@ export function packetBoxes(ctx: DrawContext, packet: PacketState): Box[] {
   const r = ctx.routes.get(packet.edge);
   if (!at || !r) return [];
   const width = packetWidth(packet.label);
-  const k = ctx.sprite;
+  // The sprite factor as spriteAt writes it, so the boxes match the drawn packet exactly.
+  const k = Math.round(ctx.sprite * 1000) / 1000;
   const box = (x: number, y: number, w: number, hh: number): Box => ({
     x: at.p.x + x * k,
     y: at.p.y + y * k,
