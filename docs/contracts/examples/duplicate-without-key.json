@@ -7,12 +7,24 @@
     {
       "id": "duplicate-request",
       "kind": "duplicate",
-      "target": "client-to-api"
+      "target": "client-to-api",
+      "params": {
+        "after": {
+          "qty": "32",
+          "unit": "milliseconds"
+        }
+      }
     },
     {
       "id": "crash-after-post",
-      "kind": "crash",
-      "target": "api"
+      "kind": "crash-after-commit",
+      "target": "api",
+      "params": {
+        "nth": {
+          "qty": "2",
+          "unit": "commits"
+        }
+      }
     }
   ],
   "actors": [
@@ -107,34 +119,17 @@
     },
     {
       "seq": 4,
-      "t": 32,
-      "kind": "send",
-      "actor": "client",
-      "edge": "client-to-api",
-      "payload": {
-        "msg": "m2",
-        "op": "pay",
-        "ref": "tr-1",
-        "amount": {
-          "minor": "12000",
-          "currency": "EUR"
-        },
-        "duplicate_of": "m1"
-      }
-    },
-    {
-      "seq": 5,
       "t": 62,
       "kind": "receive",
       "actor": "api",
       "edge": "client-to-api",
       "payload": {
-        "msg": "m2",
+        "msg": "m1",
         "duplicate": true
       }
     },
     {
-      "seq": 6,
+      "seq": 5,
       "t": 63,
       "kind": "post-entry",
       "actor": "ledger",
@@ -150,7 +145,7 @@
       }
     },
     {
-      "seq": 7,
+      "seq": 6,
       "t": 63,
       "kind": "post-entry",
       "actor": "ledger",
@@ -166,7 +161,7 @@
       }
     },
     {
-      "seq": 8,
+      "seq": 7,
       "t": 63,
       "kind": "invariant",
       "marker": "charged-twice",
@@ -188,7 +183,7 @@
       }
     },
     {
-      "seq": 9,
+      "seq": 8,
       "t": 63,
       "kind": "state",
       "actor": "api",

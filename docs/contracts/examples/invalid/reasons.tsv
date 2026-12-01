@@ -41,3 +41,4 @@ missing-version.json	must have required property 'schema_version'
 newer-minor.json	is newer than this checker (1.0)
 lone-surrogate.json	string with a lone surrogate
 receive-twice.json	was already received on client-to-service without duplicate: true
+duplicate-flag-on-original.json	is a first delivery marked duplicate: true, but its send has no duplicate_of

@@ -608,7 +608,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-13 · Fault plan
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 2.9
 - **Depends on:** P0-11
 - **Goal:** A declarative, deterministic fault plan lets any model run under the standard faults, with each fault visible in the trace.
