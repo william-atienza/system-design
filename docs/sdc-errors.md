@@ -1,6 +1,6 @@
 # `sdc` error codes
 
-Owner: P0-19 (Product Engineer); note codes SDC043 to SDC051 added by P0-34; guide codes SDC060 to SDC070 added by P0-70. Source: [`crates/sdc/src/diag.rs`](../crates/sdc/src/diag.rs). Lesson fields: [`docs/lesson-format.md`](lesson-format.md).
+Owner: P0-19 (Product Engineer); note codes SDC043 to SDC051 added by P0-34; guide codes SDC060 to SDC070 added by P0-70; build codes SDC071 to SDC076 added by P0-20. Source: [`crates/sdc/src/diag.rs`](../crates/sdc/src/diag.rs). Lesson fields: [`docs/lesson-format.md`](lesson-format.md).
 
 `sdc check` validates every lesson under `lessons/`, every note under `kb/` and every guide under `guides/`. Each problem is one diagnostic with a file, a line, a column, a stable code, a message and a one-line fix hint:
 
@@ -80,7 +80,7 @@ How parity is kept, for P0-20 and P0-30:
 
 - A shared prose fixture corpus is run by both `sdc check` and `sdc build`. Every accepted fixture must emit a structure with no raw HTML and only allowed schemes; every rejected fixture must fail both.
 - `packages/site` and `packages/player` take no Markdown-parser dependency (remark, micromark, markdown-it, marked); P0-30 adds a check for this.
-- Images, block quotes, thematic breaks and hard breaks are parsed but are outside rule 4's list. In guides they are errors already (SDC068), because `sdc build` compiles guide prose today. In lessons and notes authors should not use them yet: `sdc check` accepts them today, but `sdc build` may refuse them. P0-20 either refuses them or maps them to the subset; an image destination is never fetched off-site (CSP `img-src`, P0-51).
+- Images, block quotes, thematic breaks and hard breaks are parsed but are outside rule 4's list. In guides they are errors already (SDC068), because `sdc build` compiles guide prose today. In lessons and notes authors should not use them yet: `sdc check` accepts them today, but `sdc build` may refuse them. `sdc build` refuses them in lessons (SDC076); an image destination is never fetched off-site (CSP `img-src`, P0-51).
 
 - Every `Html` and `InlineHtml` event is SDC034. Code spans and code blocks are code by the CommonMark rules (matched backtick runs, fence info strings), so examples of HTML stay possible inside code.
 - Every link, image and autolink destination, and every reference definition, is checked after the parser decodes entities and backslash escapes and joins continuation lines. Definitions inside block quotes and list items count.
@@ -132,11 +132,31 @@ Codes from other sections apply to guides unchanged: SDC001 to SDC003 for files 
 | SDC068 | Markdown outside the subset that `sdc build` can emit: an image, a block quote, a thematic break, a hard line break, a second level-1 heading, a level-2 heading inside a list, text before the first section, a list nested more than 8 levels deep, or emphasis and links nested more than 8 deep. The content of a refused container is not read. | Use headings from level 3, paragraphs, emphasis, lists, code, links and tables. |
 | SDC069 | A part has no text, or the checklist has no list.                                                                                                                                                                                                                                                                                                    | Write the part; one list item per check.                                        |
 | SDC070 | `guide.toml` and its prose files together exceed 64 KiB. Reading stops at the cap.                                                                                                                                                                                                                                                                   | Shorten the guide.                                                              |
+| SDC071 | `sdc build`: a step's marker is not in the trace of a scenario. The message names the lesson, scenario and step, and lists the markers the trace has. | Give the step a marker every scenario reaches. |
+| SDC072 | `sdc build`: a scenario names a model that `sim-models` does not build in. | Use a built-in model id. |
+| SDC073 | `sdc build`: a scenario's run was refused or failed: a parameter, seed or fault the engine rejects, or a limit. | Fix the scenario as the message says. |
+| SDC074 | `sdc build`: a fault of a scenario took no effect, so the lesson would show a fault that never happens. | Aim the fault at a message the run sends. |
+| SDC075 | `sdc build`: a lesson's compiled data (`lesson.json`, traces excluded) is over 20 KB gzipped. | Shorten the lesson. |
+| SDC076 | `sdc build`: Markdown in a lesson that has no node: an image, a block quote, a thematic break, a hard line break, text before the first section, or nesting deeper than 8. The same subset as SDC068. | Use headings from level 3, paragraphs, emphasis, lists, code, links and tables. |
 
 SDC063 to SDC065 and SDC067 carry the position of the offending field or table in `guide.toml`. A shape error (SDC010, SDC011, SDC063 to SDC065 in `guide.toml`) is reported alone for its guide, because the rules and the prose cannot be matched to parts without the shape.
 
 ## `sdc build`
 
-`sdc build [--root <dir>] [--out <dir>]` runs every check first and writes nothing when any fails; the diagnostics are those above and the exit status is 1. With no problems it writes one `guides/<id>/guide.json` per guide under `--out` (default `target/sdc` under the root) and exits 0. Lessons and default traces are compiled by P0-20.
+`sdc build [--root <dir>] [--out <dir>]` runs every check first, then compiles the tree. It writes nothing unless the whole tree compiles; any problem is reported with the codes above and the exit status is 1. `--out` defaults to `target/sdc` under the root (not committed).
 
-The output is deterministic: sorted keys, no timestamps and no absolute paths, so two builds of one tree give the same bytes. The nesting limits of SDC068 bound the depth of the tree, so the size of the output and the work of every consumer are bounded by the 64 KiB input cap. Prose is emitted as typed nodes (`paragraph`, `heading`, `list`, `code-block`, `table`; `text`, `emphasis`, `strong`, `code`, `link`), never as Markdown or HTML text. The shape is `$defs/guideJson` of the guide schema (`emit-schema --guide`); `pnpm lesson:check` validates the emitted files against it.
+Lessons are run natively. Each authored scenario goes through `sim-models` with its declared parameters, faults and seed; the engine is the one the WASM entry point uses. Then the binding rule applies: every step's `marker` must exist in the trace of every scenario of the lesson (SDC071). A fault that took no effect (SDC074) and a refused run (SDC072, SDC073) stop the build too. `sdc build` does not draw SVG and does not build the search index.
+
+Output layout, for P0-21, P0-29 and P0-30:
+
+| File | Content |
+| --- | --- |
+| `lessons/<lesson-id>/lesson.json` | The `lesson.toml` fields (sorted keys); `prose.<lang>.<step-id>` as typed nodes; `traces.<scenario-id>` as the path of the default trace, relative to the output folder. |
+| `traces/<lesson-id>/<scenario-id>.json` | The default trace of one scenario: trace contract v1.0, compact JSON, keys in the schema's order, no trailing newline. The player works from it without WASM. |
+| `guides/<guide-id>/guide.json` | A compiled guide (P0-70). |
+
+Traces are under `traces/<lesson-id>/`, not `traces/<scenario-id>.json`, because scenario ids are unique only within a lesson. The lesson `toy` (`lessons/toy-request-response/`) is the walking skeleton. It is not in the curriculum: lesson counts and the catalogue skip the id `toy`.
+
+The size check measures `lesson.json` gzipped against the 20 KB budget (SDC075) and prints each lesson's size. `sdc` has no compression crate, so it prices an LZ77 match list at the fixed Huffman code of RFC 1951. That is never smaller than what `gzip -9` gives, so the figure is slightly high and a lesson under the budget here is under it on the wire.
+
+The output is deterministic: sorted keys, no timestamps and no absolute paths, so two builds of one tree give the same bytes. The nesting limits of SDC068 bound the depth of the tree, so the size of the output and the work of every consumer are bounded by the input caps. Prose is emitted as typed nodes (`paragraph`, `heading`, `list`, `code-block`, `table`; `text`, `emphasis`, `strong`, `code`, `link`), never as Markdown or HTML text. The shape of a guide is `$defs/guideJson` of the guide schema (`emit-schema --guide`); `pnpm lesson:check` validates the emitted guide files against it.

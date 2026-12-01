@@ -16,16 +16,30 @@ use crate::diag::{Code, Diag, line_col};
 /// the 20 KB gzipped budget on the compiled JSON; this caps the input well above it.
 pub const MAX_LESSON_BYTES: usize = 64 * 1024;
 
-/// Checks every folder under `lessons/`. Plain files there (the README) are skipped.
-pub(super) fn check_all(root: &Path, budget: &mut usize, out: &mut Vec<Diag>) {
+/// A lesson that has the right shape: what `sdc build` runs and compiles.
+pub struct Loaded {
+    /// The lesson folder, relative to the root (`lessons/b1-idempotency-keys`).
+    pub dir: String,
+    /// The parsed `lesson.toml`.
+    pub lesson: Lesson,
+    /// The Markdown of each `steps.<lang>.md`, as (language, file, text), in file-name order.
+    pub prose: Vec<(String, String, String)>,
+}
+
+/// Checks every folder under `lessons/`. Plain files there (the README) are skipped. Returns
+/// the lessons whose `lesson.toml` has the right shape, in folder order.
+pub(super) fn check_all(root: &Path, budget: &mut usize, out: &mut Vec<Diag>) -> Vec<Loaded> {
+    let mut loaded = Vec::new();
     if !super::top_dir(root, "lessons", out) {
-        return;
+        return loaded;
     }
     let mut ids: BTreeMap<String, String> = BTreeMap::new();
     for entry in list_dir(root, "lessons", budget, out) {
         if entry.is_dir {
             let dir = format!("lessons/{}", entry.name);
-            if let Some(id) = check_lesson(root, &dir, &entry.name, budget, out) {
+            if let Some(found) = check_lesson(root, &dir, &entry.name, budget, out) {
+                let id = found.lesson.id.as_str().to_owned();
+                loaded.push(found);
                 if let Some(first) = ids.get(&id) {
                     out.push(Diag::file(
                         &format!("{dir}/lesson.toml"),
@@ -38,6 +52,7 @@ pub(super) fn check_all(root: &Path, budget: &mut usize, out: &mut Vec<Diag>) {
             }
         }
     }
+    loaded
 }
 
 /// Whether a folder name has the form `<lesson-id>-<slug>`.
@@ -58,14 +73,14 @@ fn folder_shape_ok(name: &str) -> bool {
     id_ok && slug_ok
 }
 
-/// Checks one lesson folder. Returns the lesson id when `lesson.toml` has the right shape.
+/// Checks one lesson folder. Returns the lesson when `lesson.toml` has the right shape.
 fn check_lesson(
     root: &Path,
     dir: &str,
     name: &str,
     budget: &mut usize,
     out: &mut Vec<Diag>,
-) -> Option<String> {
+) -> Option<Loaded> {
     let toml_rel = format!("{dir}/lesson.toml");
     if !folder_shape_ok(name) {
         out.push(Diag::file(
@@ -149,11 +164,35 @@ fn check_lesson(
             out.push(rule_diag(&toml_rel, &src, &table, &v));
         }
     }
+    check_folder_matches(name, &lesson, &toml_rel, &src, &table, out);
+    for (file, text) in &prose_files {
+        check_steps_prose(file, text, &lesson, &toml_rel, &src, &table, out);
+    }
+    let prose = prose_files
+        .into_iter()
+        .map(|(file, text)| (steps_lang(file).to_owned(), file.to_owned(), text))
+        .collect();
+    Some(Loaded {
+        dir: dir.to_owned(),
+        lesson,
+        prose,
+    })
+}
+
+/// Reports a lesson folder whose name differs from the lesson's id and slug.
+fn check_folder_matches(
+    name: &str,
+    lesson: &Lesson,
+    toml_rel: &str,
+    src: &str,
+    table: &Spanned<DeTable<'_>>,
+    out: &mut Vec<Diag>,
+) {
     let expected = lesson.folder_name();
     if folder_shape_ok(name) && name != expected {
-        let at = locate(&table, "id").map_or((1, 1), |s| line_col(&src, s.start));
+        let at = locate(table, "id").map_or((1, 1), |s| line_col(src, s.start));
         out.push(Diag::at(
-            &toml_rel,
+            toml_rel,
             at,
             Code::FolderName,
             format!(
@@ -161,10 +200,15 @@ fn check_lesson(
             ),
         ));
     }
-    for (file, text) in &prose_files {
-        check_steps_prose(file, text, &lesson, &toml_rel, &src, &table, out);
-    }
-    Some(lesson.id.as_str().to_owned())
+}
+
+/// The language of a steps file path: `en` for `lessons/x/steps.en.md`.
+fn steps_lang(file: &str) -> &str {
+    file.rsplit('/')
+        .next()
+        .and_then(|n| n.strip_prefix("steps."))
+        .and_then(|n| n.rsplit_once('.'))
+        .map_or("", |(lang, _)| lang)
 }
 
 /// Matches the sections of one steps file with the lesson's steps, in both directions, and

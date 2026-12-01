@@ -1,0 +1,486 @@
+//! What `sdc build` writes for lessons: the trace as JSON, the lesson as JSON, and the size of
+//! the lesson data.
+//!
+//! The trace writer follows the key order of `docs/contracts/trace-v1.schema.json` and writes
+//! compact JSON, so one trace has one spelling. Integers are plain, and 64-bit and money
+//! amounts are strings, as the contract says. The lesson file holds the parsed `lesson.toml`
+//! (sorted keys) and the step prose as typed nodes, never Markdown or HTML text.
+
+use std::fmt::Write as _;
+
+use serde_json::{Map, Value as Json};
+use sim_core::Trace;
+use sim_core::trace::{
+    Change, Event, FaultEcho, Fields, InvariantStatus, Payload, Quantity, SendPayload, Side, Value,
+    WireMoney,
+};
+
+use crate::check::LoadedLesson;
+use crate::tree::{self, blocks_json};
+
+/// Most gzipped bytes of one lesson's data, traces excluded ("Performance budget").
+pub const LESSON_BUDGET_BYTES: usize = 20 * 1024;
+
+fn string(out: &mut String, s: &str) {
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c < ' ' || c == '\u{7f}' => {
+                let _ = write!(out, "\\u{:04x}", u32::from(c));
+            }
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+}
+
+/// `"key":` after a comma when it is not the first key of its object.
+fn key(out: &mut String, first: &mut bool, k: &str) {
+    if !*first {
+        out.push(',');
+    }
+    *first = false;
+    string(out, k);
+    out.push(':');
+}
+
+fn num(out: &mut String, n: impl std::fmt::Display) {
+    let _ = write!(out, "{n}");
+}
+
+fn money(out: &mut String, m: &WireMoney) {
+    out.push_str("{\"minor\":");
+    string(out, &m.minor.to_string());
+    out.push_str(",\"currency\":");
+    string(out, m.currency.as_str());
+    out.push('}');
+}
+
+fn quantity(out: &mut String, q: &Quantity) {
+    out.push_str("{\"qty\":");
+    string(out, &q.qty.to_string());
+    out.push_str(",\"unit\":");
+    string(out, q.unit.as_str());
+    out.push('}');
+}
+
+fn value(out: &mut String, v: &Value) {
+    match v {
+        Value::Text(t) => string(out, t.as_str()),
+        Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
+        Value::Null => out.push_str("null"),
+        Value::Money(m) => money(out, m),
+        Value::Rate(r) => {
+            out.push_str("{\"rate\":");
+            string(out, r.as_str());
+            out.push('}');
+        }
+        Value::Quantity(q) => quantity(out, q),
+    }
+}
+
+fn fields(out: &mut String, f: &Fields) {
+    out.push('{');
+    let mut first = true;
+    for (k, v) in f.iter() {
+        key(out, &mut first, k.as_str());
+        value(out, v);
+    }
+    out.push('}');
+}
+
+fn change(out: &mut String, c: &Change) {
+    out.push_str("{\"field\":");
+    string(out, c.field.as_str());
+    out.push_str(",\"from\":");
+    value(out, &c.from);
+    out.push_str(",\"to\":");
+    value(out, &c.to);
+    out.push('}');
+}
+
+/// The payload object, keys in the schema's order.
+fn text(out: &mut String, first: &mut bool, k: &str, v: &str) {
+    key(out, first, k);
+    string(out, v);
+}
+
+fn send(out: &mut String, first: &mut bool, s: &SendPayload) {
+    text(out, first, "msg", s.msg.as_str());
+    text(out, first, "op", s.op.as_str());
+    if let Some(r) = &s.reference {
+        text(out, first, "ref", r.as_str());
+    }
+    if let Some(k) = &s.key {
+        text(out, first, "key", k.as_str());
+    }
+    if let Some(a) = &s.amount {
+        key(out, first, "amount");
+        money(out, a);
+    }
+    if let Some(n) = s.attempt {
+        key(out, first, "attempt");
+        num(out, n);
+    }
+    if s.injected {
+        key(out, first, "injected");
+        out.push_str("true");
+    }
+    if let Some(d) = &s.duplicate_of {
+        text(out, first, "duplicate_of", d.as_str());
+    }
+}
+
+fn payload(out: &mut String, p: &Payload) {
+    out.push('{');
+    let mut first = true;
+    match p {
+        Payload::Send(s) => send(out, &mut first, s),
+        Payload::Receive(r) => {
+            text(out, &mut first, "msg", r.msg.as_str());
+            if let Some(d) = r.delayed_by {
+                key(out, &mut first, "delayed_by");
+                num(out, d.as_millis());
+            }
+            if r.duplicate {
+                key(out, &mut first, "duplicate");
+                out.push_str("true");
+            }
+            if r.reordered {
+                key(out, &mut first, "reordered");
+                out.push_str("true");
+            }
+        }
+        Payload::Drop(d) => {
+            text(out, &mut first, "msg", d.msg.as_str());
+            text(out, &mut first, "reason", d.reason.as_str());
+        }
+        Payload::Timeout(t) => {
+            text(out, &mut first, "msg", t.msg.as_str());
+            key(out, &mut first, "after");
+            num(out, t.after.as_millis());
+        }
+        Payload::State(s) => {
+            text(out, &mut first, "from", s.from.as_str());
+            text(out, &mut first, "to", s.to.as_str());
+            if s.caused_by_fault {
+                text(out, &mut first, "cause", "fault");
+            }
+            if let Some(r) = &s.reference {
+                text(out, &mut first, "ref", r.as_str());
+            }
+            if let Some(k) = &s.key {
+                text(out, &mut first, "key", k.as_str());
+            }
+        }
+        Payload::RowInsert(r) => {
+            text(out, &mut first, "table", r.table.as_str());
+            text(out, &mut first, "key", r.key.as_str());
+            key(out, &mut first, "row");
+            fields(out, &r.row);
+        }
+        Payload::RowUpdate(r) => {
+            text(out, &mut first, "table", r.table.as_str());
+            text(out, &mut first, "key", r.key.as_str());
+            key(out, &mut first, "changes");
+            out.push('[');
+            for (n, c) in r.changes.iter().enumerate() {
+                if n > 0 {
+                    out.push(',');
+                }
+                change(out, c);
+            }
+            out.push(']');
+        }
+        Payload::PostEntry(p) => {
+            text(out, &mut first, "entry", p.entry.as_str());
+            text(out, &mut first, "transfer", p.transfer.as_str());
+            text(out, &mut first, "account", p.account.as_str());
+            text(
+                out,
+                &mut first,
+                "side",
+                match p.side {
+                    Side::Dr => "Dr",
+                    Side::Cr => "Cr",
+                },
+            );
+            key(out, &mut first, "amount");
+            money(out, &p.amount);
+        }
+        Payload::Invariant(i) => {
+            text(out, &mut first, "id", i.id.as_str());
+            text(
+                out,
+                &mut first,
+                "status",
+                match i.status {
+                    InvariantStatus::Holds => "holds",
+                    InvariantStatus::Violated => "violated",
+                },
+            );
+            for (k, m) in [
+                ("measured", &i.measured),
+                ("expected", &i.expected),
+                ("discrepancy", &i.discrepancy),
+            ] {
+                key(out, &mut first, k);
+                money(out, m);
+            }
+        }
+        Payload::Marker => {}
+    }
+    out.push('}');
+}
+
+fn event(out: &mut String, e: &Event) {
+    out.push_str("{\"seq\":");
+    num(out, e.seq);
+    out.push_str(",\"t\":");
+    num(out, e.t.as_millis());
+    out.push_str(",\"kind\":");
+    string(out, e.payload.kind().as_str());
+    if let Some(a) = &e.actor {
+        out.push_str(",\"actor\":");
+        string(out, a.as_str());
+    }
+    if let Some(edge) = &e.edge {
+        out.push_str(",\"edge\":");
+        string(out, edge.as_str());
+    }
+    if let Some(c) = &e.annotations.concurrent {
+        out.push_str(",\"concurrent\":");
+        string(out, c.as_str());
+    }
+    if let Some(m) = &e.annotations.marker {
+        out.push_str(",\"marker\":");
+        string(out, m.as_str());
+    }
+    out.push_str(",\"payload\":");
+    payload(out, &e.payload);
+    out.push('}');
+}
+
+fn fault(out: &mut String, f: &FaultEcho) {
+    out.push_str("{\"id\":");
+    string(out, f.id.as_str());
+    out.push_str(",\"kind\":");
+    string(out, f.kind.as_str());
+    out.push_str(",\"target\":");
+    string(out, f.target.as_str());
+    if let Some(p) = &f.params {
+        out.push_str(",\"params\":");
+        fields(out, p);
+    }
+    out.push('}');
+}
+
+/// The trace as compact JSON in the contract's key order, with no trailing newline.
+#[must_use]
+pub fn trace_json(t: &Trace) -> String {
+    let (major, minor) = t.schema_version();
+    let mut out = String::new();
+    let _ = write!(out, "{{\"schema_version\":\"{major}.{minor}\",\"model\":");
+    string(&mut out, t.header().model.as_str());
+    out.push_str(",\"scenario\":");
+    string(&mut out, t.header().scenario.as_str());
+    out.push_str(",\"seed\":");
+    string(&mut out, &t.header().seed.to_string());
+    out.push_str(",\"faults\":[");
+    for (n, f) in t.faults().iter().enumerate() {
+        if n > 0 {
+            out.push(',');
+        }
+        fault(&mut out, f);
+    }
+    out.push_str("],\"actors\":[");
+    for (n, a) in t.actors().iter().enumerate() {
+        if n > 0 {
+            out.push(',');
+        }
+        out.push_str("{\"id\":");
+        string(&mut out, a.id.as_str());
+        out.push_str(",\"kind\":");
+        string(&mut out, a.kind.as_str());
+        out.push('}');
+    }
+    out.push_str("],\"edges\":[");
+    for (n, e) in t.edges().iter().enumerate() {
+        if n > 0 {
+            out.push(',');
+        }
+        out.push_str("{\"id\":");
+        string(&mut out, e.id.as_str());
+        out.push_str(",\"from\":");
+        string(&mut out, e.from.as_str());
+        out.push_str(",\"to\":");
+        string(&mut out, e.to.as_str());
+        out.push('}');
+    }
+    out.push_str("],\"events\":[");
+    for (n, e) in t.events().iter().enumerate() {
+        if n > 0 {
+            out.push(',');
+        }
+        event(&mut out, e);
+    }
+    out.push_str("]}");
+    out
+}
+
+/// The compiled lesson: the `lesson.toml` fields, and under `prose` the steps of each language
+/// as typed nodes, by step id. `traces` maps each scenario id to its default trace file,
+/// relative to the output folder, so the player needs no naming rule of its own.
+#[must_use]
+pub fn lesson_json(loaded: &LoadedLesson, trace_files: &[(String, String)]) -> String {
+    // A `Lesson` is plain data; serialising it cannot fail. An empty object would fail the
+    // schema check downstream rather than pass unnoticed.
+    let mut doc = match serde_json::to_value(&loaded.lesson) {
+        Ok(Json::Object(o)) => o,
+        _ => Map::new(),
+    };
+    let mut prose = Map::new();
+    for (lang, _, text) in &loaded.prose {
+        let steps: Map<String, Json> = tree::parse(text)
+            .sections
+            .iter()
+            .map(|s| (s.id.clone(), blocks_json(&s.blocks)))
+            .collect();
+        prose.insert(lang.clone(), Json::Object(steps));
+    }
+    doc.insert("prose".into(), Json::Object(prose));
+    let traces: Map<String, Json> = trace_files
+        .iter()
+        .map(|(id, file)| (id.clone(), Json::String(file.clone())))
+        .collect();
+    doc.insert("traces".into(), Json::Object(traces));
+    let mut text = serde_json::to_string_pretty(&Json::Object(doc)).unwrap_or_default();
+    text.push('\n');
+    text
+}
+
+// The size of the gzipped lesson data. A compressor crate would be a new dependency for one
+// number, so the size is measured with a small LZ77 matcher priced at the fixed Huffman code of
+// RFC 1951. The fixed code is never smaller than gzip's usual dynamic code, so a lesson under
+// the budget here is under it with `gzip -9`, and the reported size is slightly high, never low.
+
+const LEN_BASE: [usize; 29] = [
+    3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131,
+    163, 195, 227, 258,
+];
+const LEN_EXTRA: [usize; 29] = [
+    0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0,
+];
+const DIST_BASE: [usize; 30] = [
+    1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537,
+    2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577,
+];
+const DIST_EXTRA: [usize; 30] = [
+    0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13,
+    13,
+];
+const WINDOW: usize = 32 * 1024;
+const MAX_MATCH: usize = 258;
+const MAX_CHAIN: usize = 64;
+
+fn code_of(table: &[usize], v: usize) -> usize {
+    table.iter().rposition(|&b| b <= v).unwrap_or(0)
+}
+
+/// Bits of one literal in the fixed code.
+fn literal_bits(b: u8) -> usize {
+    if b < 144 { 8 } else { 9 }
+}
+
+/// Bits of one (length, distance) pair in the fixed code.
+fn match_bits(len: usize, dist: usize) -> usize {
+    let lc = code_of(&LEN_BASE, len);
+    let dc = code_of(&DIST_BASE, dist);
+    // Length codes 257 to 279 take 7 bits and 280 to 285 take 8; distance codes take 5.
+    let sym: usize = if lc < 23 { 7 } else { 8 };
+    let extra = LEN_EXTRA
+        .get(lc)
+        .copied()
+        .unwrap_or(0)
+        .saturating_add(DIST_EXTRA.get(dc).copied().unwrap_or(0));
+    sym.saturating_add(5).saturating_add(extra)
+}
+
+fn hash3(d: &[u8], i: usize) -> Option<usize> {
+    let at = |n: usize| d.get(i.checked_add(n)?).map(|&b| usize::from(b));
+    Some((at(0)?.wrapping_mul(1024) ^ at(1)?.wrapping_mul(32) ^ at(2)?) & 0x7fff)
+}
+
+/// The gzipped size of `data` in bytes, as described above.
+#[must_use]
+pub fn gzip_size(data: &[u8]) -> usize {
+    let mut head = vec![usize::MAX; 0x8000];
+    let mut prev = vec![usize::MAX; data.len()];
+    // The gzip header and trailer are 18 bytes, the block header 3 bits, the end code 7.
+    let mut bits: usize = 3 + 7;
+    let mut i = 0usize;
+    while i < data.len() {
+        let mut best = (0usize, 0usize);
+        let h = hash3(data, i);
+        if let Some(h) = h {
+            let mut cand = head.get(h).copied().unwrap_or(usize::MAX);
+            let mut steps = 0;
+            while cand != usize::MAX && steps < MAX_CHAIN && i.saturating_sub(cand) <= WINDOW {
+                let mut n = 0usize;
+                while n < MAX_MATCH
+                    && data.get(i.saturating_add(n)).is_some()
+                    && data.get(i.saturating_add(n)) == data.get(cand.saturating_add(n))
+                {
+                    n = n.saturating_add(1);
+                }
+                if n > best.0 {
+                    best = (n, i.saturating_sub(cand));
+                }
+                cand = prev.get(cand).copied().unwrap_or(usize::MAX);
+                steps = steps.saturating_add(1);
+            }
+        }
+        let advance = if best.0 >= 3 {
+            bits = bits.saturating_add(match_bits(best.0, best.1));
+            best.0
+        } else {
+            bits = bits.saturating_add(literal_bits(data.get(i).copied().unwrap_or(0)));
+            1
+        };
+        for j in i..i.saturating_add(advance) {
+            if let (Some(h), Some(link)) = (hash3(data, j), prev.get_mut(j))
+                && let Some(slot) = head.get_mut(h)
+            {
+                *link = *slot;
+                *slot = j;
+            }
+        }
+        i = i.saturating_add(advance);
+    }
+    bits.div_ceil(8).saturating_add(18)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn repeated_text_compresses() {
+        let text = "the same line again\n".repeat(200);
+        let size = gzip_size(text.as_bytes());
+        assert!(size < 200, "{size}");
+        assert!(gzip_size(b"") >= 18);
+    }
+
+    #[test]
+    fn escapes() {
+        let mut s = String::new();
+        string(&mut s, "a\"b\\c\n\u{1}");
+        assert_eq!(s, "\"a\\\"b\\\\c\\n\\u0001\"");
+    }
+}

@@ -1,5 +1,5 @@
 //! `sdc`: the content compiler. `check` validates every lesson, guide and note (P0-19, P0-34,
-//! P0-70); `build` compiles guides (P0-70) and, with P0-20, lessons and traces; `graph` and
+//! P0-70); `build` compiles guides (P0-70), and lessons with their default traces (P0-20); `graph` and
 //! `parity` arrive with P0-36 and the lab tasks.
 #![forbid(unsafe_code)]
 
@@ -36,19 +36,27 @@ fn main() -> ExitCode {
         Ok(cli::Command::Build { root, out }) => {
             let out = out.unwrap_or_else(|| root.join(build::DEFAULT_OUT));
             match build::run(&root, &out) {
-                Ok(written) => {
+                Ok(built) => {
+                    for s in &built.sizes {
+                        eprintln!(
+                            "sdc build: lesson {}: {} bytes, about {} gzipped (budget {})",
+                            s.lesson,
+                            s.raw,
+                            s.gzip,
+                            build::emit::LESSON_BUDGET_BYTES
+                        );
+                    }
                     eprintln!(
-                        "sdc build: {} guide(s) compiled; lessons and traces are not compiled yet (P0-20)",
-                        written.len()
+                        "sdc build: {} lesson(s) and {} guide(s) compiled, {} file(s) written",
+                        built.sizes.len(),
+                        built.guides,
+                        built.files.len()
                     );
                     ExitCode::SUCCESS
                 }
                 Err(build::Error::Check(diags)) => {
                     write_out(&diag::render(&diags, diag::Format::Human));
-                    eprintln!(
-                        "sdc build: stopped, sdc check found {} problem(s)",
-                        diags.len()
-                    );
+                    eprintln!("sdc build: stopped, {} problem(s) found", diags.len());
                     ExitCode::FAILURE
                 }
                 Err(build::Error::Write(path, e)) => {

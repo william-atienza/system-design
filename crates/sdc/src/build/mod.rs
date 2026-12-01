@@ -1,18 +1,27 @@
 //! `sdc build`: compiles content into what the site reads.
 //!
-//! Guides are compiled here (P0-70): one `guides/<id>/guide.json` per guide, and nothing else,
-//! because a guide has no scenario and no trace. Lessons and default traces arrive with P0-20,
-//! which adds its own module beside [`guide`] and keeps this entry point.
+//! Guides (P0-70) become one `guides/<id>/guide.json` each. Lessons (P0-20) are run natively:
+//! every authored scenario goes through `sim-models` with its declared faults and seed, every
+//! step's marker must exist in every scenario's trace ([`bind`]), and the build writes
+//! `lessons/<id>/lesson.json` and one default trace per scenario, `traces/<id>/<scenario>.json`,
+//! so the player works without WASM. The layout is documented in `docs/sdc-errors.md`.
 //!
-//! `build` runs every check first and stops on any problem. Output is deterministic: sorted
-//! keys, no timestamps and no absolute paths, so two builds of one tree give identical bytes.
+//! `build` runs every check first and stops on any problem; it writes nothing unless the whole
+//! tree compiles. Output is deterministic: sorted keys, no timestamps and no absolute paths, so
+//! two builds of one tree give identical bytes. `sdc` renders no SVG and builds no search index.
 
+pub mod bind;
+pub mod emit;
 pub mod guide;
+pub mod run;
 
 use std::path::{Path, PathBuf};
 
-use crate::check;
-use crate::diag::Diag;
+use sim_core::Trace;
+
+use crate::check::{self, LoadedLesson};
+use crate::diag::{Code, Diag};
+use crate::tree;
 
 /// Where the compiled files go, under the root, when `--out` is not given.
 pub const DEFAULT_OUT: &str = "target/sdc";
@@ -20,36 +29,152 @@ pub const DEFAULT_OUT: &str = "target/sdc";
 /// Why a build stopped.
 #[derive(Debug)]
 pub enum Error {
-    /// `sdc check` found problems; nothing was written.
+    /// `sdc check` or the compile found problems; nothing was written.
     Check(Vec<Diag>),
     /// A file could not be written.
     Write(PathBuf, std::io::Error),
 }
 
-/// Checks the tree under `root`, then writes the compiled guides under `out`. Returns the
-/// files written, relative to `out`, in order.
+/// The size of one lesson's data.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Size {
+    /// The lesson id.
+    pub lesson: String,
+    /// Bytes of `lesson.json`.
+    pub raw: usize,
+    /// Gzipped bytes of `lesson.json` (see [`emit::gzip_size`]).
+    pub gzip: usize,
+}
+
+/// What a build wrote.
+#[derive(Debug, Default)]
+pub struct Built {
+    /// The files written, relative to the output folder, in order.
+    pub files: Vec<String>,
+    /// How many guides were compiled.
+    pub guides: usize,
+    /// The data size of each lesson.
+    pub sizes: Vec<Size>,
+}
+
+/// One compiled lesson: its files, ready to write.
+struct Compiled {
+    files: Vec<(String, String)>,
+    size: Size,
+}
+
+/// Runs and binds one lesson. Problems go to `diags`; the files are returned when none did.
+fn compile_lesson(loaded: &LoadedLesson, diags: &mut Vec<Diag>) -> Option<Compiled> {
+    let lesson = &loaded.lesson;
+    let toml = format!("{}/lesson.toml", loaded.dir);
+    let before = diags.len();
+    for (_, file, text) in &loaded.prose {
+        for p in &tree::parse(text).problems {
+            diags.push(Diag::at(
+                file,
+                (p.line, p.column),
+                Code::LessonMarkdown,
+                format!("{} has no place in a lesson", p.what),
+            ));
+        }
+    }
+    let mut traces: Vec<(&str, Trace)> = Vec::new();
+    for s in &lesson.scenarios {
+        let at = format!("lesson `{}`, scenario `{}`", lesson.id, s.id);
+        match run::scenario(s) {
+            Ok(r) => traces.push((s.id.as_str(), r.trace)),
+            Err(run::Failure::UnknownModel(m)) => diags.push(Diag::file(
+                &toml,
+                Code::UnknownModel,
+                format!("{at}: no model `{m}` is built in"),
+            )),
+            Err(run::Failure::Run(e)) => diags.push(Diag::file(
+                &toml,
+                Code::RunFailed,
+                format!("{at}: the run failed: {e}"),
+            )),
+            Err(run::Failure::UnmatchedFault(f)) => diags.push(Diag::file(
+                &toml,
+                Code::FaultNoEffect,
+                format!("{at}: fault `{f}` took no effect in the run"),
+            )),
+        }
+    }
+    let refs: Vec<(&str, &Trace)> = traces.iter().map(|(id, t)| (*id, t)).collect();
+    // A scenario that did not run has no trace to bind; its own diagnostic is enough.
+    diags.extend(bind::check(&toml, lesson, &refs));
+    let id = lesson.id.as_str();
+    let mut files = Vec::new();
+    let mut trace_files = Vec::new();
+    for (scenario, trace) in &traces {
+        let rel = format!("traces/{id}/{scenario}.json");
+        files.push((rel.clone(), emit::trace_json(trace)));
+        trace_files.push(((*scenario).to_owned(), rel));
+    }
+    let text = emit::lesson_json(loaded, &trace_files);
+    let size = Size {
+        lesson: id.to_owned(),
+        raw: text.len(),
+        gzip: emit::gzip_size(text.as_bytes()),
+    };
+    if size.gzip > emit::LESSON_BUDGET_BYTES {
+        diags.push(Diag::file(
+            &toml,
+            Code::LessonBudget,
+            format!(
+                "lesson `{id}` has about {} bytes of data gzipped ({} raw); the budget is {}",
+                size.gzip,
+                size.raw,
+                emit::LESSON_BUDGET_BYTES
+            ),
+        ));
+    }
+    files.insert(0, (format!("lessons/{id}/lesson.json"), text));
+    (diags.len() == before).then_some(Compiled { files, size })
+}
+
+fn write(out: &Path, rel: &str, text: &str) -> Result<(), Error> {
+    let path = out.join(rel);
+    path.parent()
+        .map_or(Ok(()), std::fs::create_dir_all)
+        .and_then(|()| std::fs::write(&path, text))
+        .map_err(|e| Error::Write(path, e))
+}
+
+/// Checks the tree under `root`, runs and binds every lesson, then writes the compiled files
+/// under `out`.
 ///
 /// # Errors
 ///
-/// [`Error::Check`] when any check fails, [`Error::Write`] when a file cannot be written.
-pub fn run(root: &Path, out: &Path) -> Result<Vec<String>, Error> {
-    let (diags, guides) = check::run_with_guides(root);
+/// [`Error::Check`] when any check or compile step fails, [`Error::Write`] when a file cannot
+/// be written.
+pub fn run(root: &Path, out: &Path) -> Result<Built, Error> {
+    let (mut diags, content) = check::run_with_content(root);
     if !diags.is_empty() {
         return Err(Error::Check(diags));
     }
-    let mut written = Vec::new();
-    for g in &guides {
-        let rel = format!("guides/{}/guide.json", g.guide.id);
-        let path = out.join(&rel);
-        let text = guide::render(g);
-        let result = path
-            .parent()
-            .map_or(Ok(()), std::fs::create_dir_all)
-            .and_then(|()| std::fs::write(&path, text));
-        if let Err(e) = result {
-            return Err(Error::Write(path, e));
-        }
-        written.push(rel);
+    let mut compiled = Vec::new();
+    for l in &content.lessons {
+        compiled.extend(compile_lesson(l, &mut diags));
     }
-    Ok(written)
+    if !diags.is_empty() {
+        diags.sort();
+        diags.dedup();
+        return Err(Error::Check(diags));
+    }
+    let mut built = Built::default();
+    for g in &content.guides {
+        let rel = format!("guides/{}/guide.json", g.guide.id);
+        write(out, &rel, &guide::render(g))?;
+        built.files.push(rel);
+        built.guides = built.guides.saturating_add(1);
+    }
+    for c in compiled {
+        for (rel, text) in c.files {
+            write(out, &rel, &text)?;
+            built.files.push(rel);
+        }
+        built.sizes.push(c.size);
+    }
+    Ok(built)
 }

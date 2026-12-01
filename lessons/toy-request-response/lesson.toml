@@ -1,0 +1,133 @@
+# The walking-skeleton lesson (P0-20). Not part of the curriculum: the id `toy` is excluded from
+# lesson counts and from the catalogue.
+schema_version = "1.0"
+id = "toy"
+slug = "request-response"
+title = "Toy: a payment request and its reply"
+kind = "design"
+status = "draft"
+duration_minutes = 5
+difficulty = "introductory"
+supported_faults = ["drop", "delay", "duplicate"]
+
+[scene]
+actors = [
+  { id = "client", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 96, y = 96 },
+  { id = "service", name = "Payments API", icon = "payments-service", zone = "services", x = 600, y = 336 },
+  { id = "store", name = "Key store", icon = "database", zone = "data", x = 1104, y = 576 },
+]
+edges = [
+  { id = "client-to-service", from = "client", to = "service", style = "sync" },
+  { id = "service-to-client", from = "service", to = "client", style = "sync" },
+]
+
+[[scenarios]]
+id = "happy-path"
+model = "request-response"
+seed = "42"
+params = { variant = "fixed", amount = { minor = "12000", currency = "EUR" } }
+
+[[scenarios]]
+id = "naive-reply-lost"
+model = "request-response"
+seed = "42"
+params = { variant = "naive", amount = { minor = "12000", currency = "EUR" } }
+faults = [{ id = "lose-reply", kind = "drop", target = "service-to-client" }]
+
+[[scenarios]]
+id = "fixed-reply-lost"
+model = "request-response"
+seed = "42"
+params = { variant = "fixed", amount = { minor = "12000", currency = "EUR" } }
+faults = [{ id = "lose-reply", kind = "drop", target = "service-to-client" }]
+
+[[invariants]]
+id = "charged-once"
+label = "Customer charged exactly once"
+
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+
+[parts.naive]
+scenario = "naive-reply-lost"
+
+[parts.break]
+scenario = "naive-reply-lost"
+
+[parts.fix]
+scenario = "fixed-reply-lost"
+
+[parts.alternatives]
+designs = [
+  { id = "naive", scenario = "naive-reply-lost" },
+  { id = "keyed", scenario = "fixed-reply-lost" },
+]
+
+[parts.trade-offs]
+
+[parts.when-not]
+
+[parts.compliance]
+controls = ["audit-trail"]
+
+[parts.decide]
+questions = [
+  { id = "retry-safe", options = ["key", "none"], answer = "key" },
+  { id = "key-scope", options = ["per-merchant", "global"], answer = "per-merchant" },
+  { id = "key-expiry", options = ["hours", "days", "never"], answer = "days" },
+]
+
+# Every marker is in all three scenarios: the build binds each step to each trace.
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "start"
+
+[[steps]]
+id = "first-attempt"
+part = "naive"
+card = "situation"
+marker = "start"
+
+[[steps]]
+id = "reply-lost"
+part = "break"
+card = "failure"
+marker = "charged"
+
+[[steps]]
+id = "key-found"
+part = "fix"
+card = "mechanism"
+marker = "done"
+
+[[steps]]
+id = "compare"
+part = "alternatives"
+card = "decision"
+marker = "done"
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "done"
+
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "done"
+
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "done"
+
+[[steps]]
+id = "decide"
+part = "decide"
+card = "decision"
+marker = "done"
