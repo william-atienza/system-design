@@ -219,6 +219,11 @@ export function parseMoney(minor: string, currency: string): Money {
   return { minor: parseMinorUnits(minor), currency };
 }
 
+/** The exact sum of two amounts of one currency (BigInt, no floating point). */
+export function addMinorUnits(a: MinorUnits, b: MinorUnits): MinorUnits {
+  return parseMinorUnits((BigInt(a) + BigInt(b)).toString());
+}
+
 /** Compare two amounts exactly (BigInt, no floating point). Returns -1, 0 or 1. */
 export function compareMinorUnits(a: MinorUnits, b: MinorUnits): -1 | 0 | 1 {
   const x = BigInt(a);

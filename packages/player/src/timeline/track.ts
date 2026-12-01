@@ -1,0 +1,308 @@
+// The timeline controller (P0-27): builds the track once per trace and, as the player moves,
+// changes only attributes: the band and the playhead by `transform`, a mark's phase, the counters
+// by text replacement (once per step). Scrubbing starts no timer. Selecting a mark seeks the
+// player and focuses the related node (TL-11). Listeners sit on the timeline's own container,
+// inside the player element.
+import { formatAmount } from '../money.ts';
+import type { Player } from '../player/player.ts';
+import { build, type PatchDocument } from '../render/svg/patch.ts';
+import {
+  GUTTER,
+  TRACK_WIDTH,
+  computeTimeline,
+  formatMs,
+  type Mark,
+  type TimelineModel,
+} from './layout.ts';
+import { trackTree } from './view.ts';
+
+export interface TimelineOptions {
+  readonly document: Document & PatchDocument;
+  readonly host: HTMLElement;
+  readonly player: Player;
+  /** The scene sprite's id prefix (the renderer's default is `ls-`). */
+  readonly spritePrefix?: string;
+  /** Move focus to a scene node (the element looks it up in the scene). */
+  readonly focusNode?: (id: string) => void;
+  readonly onSelect?: (detail: { readonly seq: number; readonly id: string }) => void;
+}
+
+export interface Timeline {
+  readonly element: HTMLElement;
+  readonly model: TimelineModel | null;
+  /** Select the mark's event: seek past its step and focus its node. */
+  select(id: string): void;
+  sync(): void;
+  destroy(): void;
+}
+
+/** The position (steps completed) that a click at track x asks for, or 0 left of the lanes. */
+export function positionAtX(model: TimelineModel, x: number): number {
+  if (x <= GUTTER) return 0;
+  for (const s of model.steps) if (x <= s.x1) return s.index + 1;
+  return model.steps.length;
+}
+
+const METRICS = ['elapsed', 'attempts', 'messages', 'moved'] as const;
+const METRIC_LABEL: Readonly<Record<(typeof METRICS)[number], string>> = {
+  elapsed: 'Elapsed',
+  attempts: 'Attempts',
+  messages: 'Messages',
+  moved: 'Money moved',
+};
+
+export function mountTimeline(options: TimelineOptions): Timeline {
+  const { document: doc, host, player } = options;
+  const prefix = options.spritePrefix ?? 'ls-';
+  const root = doc.createElement('section');
+  root.setAttribute('class', 'ls-timeline');
+  root.setAttribute('aria-label', 'Timeline');
+  root.setAttribute('data-open', 'true');
+  root.setAttribute('hidden', '');
+
+  const toggle = doc.createElement('button');
+  toggle.setAttribute('type', 'button');
+  toggle.setAttribute('class', 'ls-button ls-tl-toggle');
+  toggle.setAttribute('aria-expanded', 'true');
+  toggle.textContent = 'Hide timeline';
+  root.appendChild(toggle);
+
+  const body = doc.createElement('div');
+  body.setAttribute('class', 'ls-tl-body');
+  root.appendChild(body);
+  const track = doc.createElement('div');
+  track.setAttribute('class', 'ls-tl-track');
+  body.appendChild(track);
+
+  // TL-13: four counters at the right end, in the amount type role.
+  const metrics = doc.createElement('dl');
+  metrics.setAttribute('class', 'ls-tl-metrics');
+  const metricEls = new Map<string, Element>();
+  for (const key of METRICS) {
+    const wrap = doc.createElement('div');
+    const dt = doc.createElement('dt');
+    dt.textContent = METRIC_LABEL[key];
+    const dd = doc.createElement('dd');
+    dd.setAttribute('data-metric', key);
+    wrap.appendChild(dt);
+    wrap.appendChild(dd);
+    metrics.appendChild(wrap);
+    metricEls.set(key, dd);
+  }
+  body.appendChild(metrics);
+
+  // TL-14: below 768 px the track gives way to a strip of the current step's marks.
+  const strip = doc.createElement('ul');
+  strip.setAttribute('class', 'ls-tl-strip');
+  strip.setAttribute('aria-label', 'Marks of the current step');
+  root.appendChild(strip);
+
+  host.appendChild(root);
+
+  let model: TimelineModel | null = null;
+  let ids = new Map<string, Element>();
+  let svg: Element | null = null;
+  let shown = -1;
+  let position = -1;
+  let selected: string | null = null;
+
+  const marksOf = (): readonly Mark[] => model?.marks ?? [];
+
+  const drawStrip = (): void => {
+    strip.textContent = '';
+    for (const m of marksOf()) {
+      if (m.step !== shown) continue;
+      const li = doc.createElement('li');
+      const b = doc.createElement('button');
+      b.setAttribute('type', 'button');
+      b.setAttribute('class', 'ls-button ls-tl-strip-mark');
+      b.setAttribute('data-mark', m.id);
+      b.textContent = m.name;
+      li.appendChild(b);
+      strip.appendChild(li);
+    }
+  };
+
+  const phaseOf = (m: Mark, p: number): string => {
+    if (p <= m.step) return 'future';
+    if (m.kind !== 'bar') return 'done';
+    return m.endStep !== null && m.endStep < p ? 'done' : 'active';
+  };
+
+  const drawMetrics = (p: number): void => {
+    const c = model?.counters[p];
+    if (!c) return;
+    const set = (key: string, text: string): void => {
+      const el = metricEls.get(key);
+      if (el && el.textContent !== text) el.textContent = text;
+    };
+    set('elapsed', formatMs(c.elapsed));
+    set('attempts', String(c.attempts));
+    set('messages', String(c.messages));
+    // One total per currency, never mixed.
+    set('moved', c.moved.length === 0 ? 'none' : c.moved.map((m) => formatAmount(m)).join(', '));
+  };
+
+  const update = (): void => {
+    if (!model) return;
+    const p = player.position;
+    const span = model.steps[Math.min(shown, model.steps.length - 1)];
+    if (span) {
+      const band = ids.get('band');
+      band?.setAttribute(
+        'transform',
+        `translate(${String(span.x0)} 0) scale(${String(Math.max(1, span.x1 - span.x0))} 1)`,
+      );
+      // Aligned with the band: its left edge before a step plays, its right edge after.
+      const head = ids.get('playhead');
+      const at = p > 0 ? (model.steps[p - 1]?.x1 ?? span.x1) : span.x0;
+      head?.setAttribute('transform', `translate(${String(at)} 0)`);
+    }
+    for (const m of model.marks) {
+      const el = ids.get(m.id);
+      if (!el) continue;
+      const phase = phaseOf(m, p);
+      if (el.getAttribute('data-phase') !== phase) el.setAttribute('data-phase', phase);
+      const current = m.step === shown;
+      if ((el.getAttribute('data-current') === 'true') !== current) {
+        if (current) el.setAttribute('data-current', 'true');
+        else el.removeAttribute('data-current');
+      }
+      if (m.id === selected) el.setAttribute('aria-current', 'true');
+      else if (el.getAttribute('aria-current') !== null) el.removeAttribute('aria-current');
+    }
+    if (p !== position) drawMetrics(p);
+    position = p;
+  };
+
+  const rebuild = (): void => {
+    svg?.remove();
+    svg = null;
+    model = null;
+    const timeline = player.timeline;
+    if (!timeline) {
+      root.setAttribute('hidden', '');
+      return;
+    }
+    model = computeTimeline(timeline);
+    const built = build(doc, trackTree(model, prefix));
+    svg = built.root;
+    ids = built.ids;
+    track.appendChild(svg);
+    root.removeAttribute('hidden');
+    selected = null;
+    position = -1;
+    shown = Math.max(0, player.position - 1);
+    drawStrip();
+    update();
+  };
+
+  const show = (index: number): void => {
+    if (index !== shown) {
+      shown = index;
+      drawStrip();
+    }
+    update();
+  };
+
+  const select = (id: string): void => {
+    const m = marksOf().find((x) => x.id === id);
+    if (!m) return;
+    selected = id;
+    const count = player.stepCount;
+    try {
+      player.seek(Math.min(count, m.step + 1));
+    } catch {
+      return;
+    }
+    update();
+    if (m.node !== null) options.focusNode?.(m.node);
+    options.onSelect?.({ seq: m.seq, id });
+  };
+
+  const markIdOf = (target: unknown): string | null => {
+    let node = target as Element | null;
+    while (node) {
+      const id = node.getAttribute('data-seq') === null ? null : node.getAttribute('data-id');
+      if (id !== null) return id;
+      const strip = node.getAttribute('data-mark');
+      if (strip !== null) return strip;
+      node = node.parentElement;
+    }
+    return null;
+  };
+
+  const isInside = (target: Element | null, ancestor: Element): boolean => {
+    for (let n = target; n; n = n.parentElement) if (n === ancestor) return true;
+    return false;
+  };
+
+  const onClick = (event: Event): void => {
+    const id = markIdOf(event.target);
+    if (id !== null) {
+      select(id);
+      return;
+    }
+    // A click on the track itself moves the playhead (TL-10): no dragging needed.
+    if (!model || !svg || !isInside(event.target as Element | null, svg)) return;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const x = (((event as MouseEvent).clientX - rect.left) / rect.width) * TRACK_WIDTH;
+    try {
+      player.seek(positionAtX(model, x));
+    } catch {
+      /* a position the player refuses changes nothing */
+    }
+  };
+
+  const onKey = (event: Event): void => {
+    const e = event as KeyboardEvent;
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const id = markIdOf(e.target);
+    if (id === null) return;
+    // A native <button> in the strip clicks itself on Enter and Space: act once, from the click.
+    if ((e.target as Element).tagName.toLowerCase() === 'button') return;
+    e.preventDefault();
+    select(id);
+  };
+
+  const onToggle = (): void => {
+    const open = root.getAttribute('data-open') !== 'true';
+    root.setAttribute('data-open', open ? 'true' : 'false');
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    toggle.textContent = open ? 'Hide timeline' : 'Show timeline';
+  };
+
+  root.addEventListener('click', onClick);
+  root.addEventListener('keydown', onKey);
+  toggle.addEventListener('click', onToggle);
+
+  const unsubscribe = [
+    player.on('load', rebuild),
+    player.on('seek', () => {
+      show(Math.max(0, player.position - 1));
+    }),
+    player.on('step-start', ({ index }) => {
+      show(index);
+    }),
+    player.on('step-complete', ({ index }) => {
+      show(index);
+    }),
+  ];
+  if (player.timeline) rebuild();
+
+  return {
+    element: root,
+    get model() {
+      return model;
+    },
+    select,
+    sync: update,
+    destroy() {
+      root.removeEventListener('click', onClick);
+      root.removeEventListener('keydown', onKey);
+      for (const u of unsubscribe) u();
+      root.remove();
+    },
+  };
+}

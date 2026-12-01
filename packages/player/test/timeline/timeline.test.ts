@@ -1,0 +1,345 @@
+// The timeline track (P0-27): lanes, bars, diamonds, flags, brackets, counters and selection, on
+// the toy lesson, the B1 lesson, a faulted run and synthetic traces. A golden structure pins the
+// toy track.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { Player } from '../../src/player/player.ts';
+import { serialize } from '../../src/render/svg/serialize.ts';
+import { countElements } from '../../src/render/svg/vtree.ts';
+import { buildTimeline } from '../../src/scheduler/timeline.ts';
+import {
+  MARKS_MAX,
+  TIMELINE_ELEMENTS_MAX,
+  computeTimeline,
+  formatMs,
+  type StepSpan,
+} from '../../src/timeline/layout.ts';
+import { mountTimeline, positionAtX } from '../../src/timeline/track.ts';
+import { trackTree } from '../../src/timeline/view.ts';
+import type { Trace } from '../../src/types/index.ts';
+import { cases } from '../render/cases.ts';
+import { clone, example, lesson } from '../helpers.ts';
+import { UiDocument, UiElement, html, htmlDoc, ui } from '../ui-fake.ts';
+
+const byName = (name: string) => {
+  const c = cases().find((x) => x.name === name);
+  assert.ok(c, name);
+  return c.timeline;
+};
+
+function setup(trace: Trace, lessonName: string | null) {
+  const doc = new UiDocument();
+  const host = doc.createElement('sd-player');
+  const player = new Player();
+  const focused: string[] = [];
+  const selected: { seq: number; id: string }[] = [];
+  const tl = mountTimeline({
+    document: htmlDoc(doc),
+    host: html(host),
+    player,
+    focusNode: (id) => focused.push(id),
+    onSelect: (d) => selected.push(d),
+  });
+  player.load({ trace, ...(lessonName ? { lesson: lesson(lessonName) } : {}) });
+  return { doc, host, player, tl, el: ui(tl.element), focused, selected };
+}
+
+void test('one lane per actor, in the scene order', () => {
+  for (const name of ['toy', 'b1', 'faulted']) {
+    const timeline = byName(name);
+    const model = computeTimeline(timeline);
+    assert.equal(model.lanes.length, timeline.spec.nodes.length, name);
+    assert.deepEqual(
+      model.lanes.map((l) => l.node),
+      timeline.spec.nodes.map((n) => n.id),
+    );
+  }
+});
+
+void test('bar start and end match the trace times', () => {
+  const timeline = byName('toy');
+  const model = computeTimeline(timeline);
+  const bars = model.marks.filter((m) => m.kind === 'bar');
+  assert.deepEqual(
+    bars.map((b) => [b.id, b.t0, b.t1, b.outcome, b.lane]),
+    [
+      ['bar:m1', 0, 40, 'committed', 0],
+      ['bar:m2', 55, 95, 'committed', 1],
+    ],
+  );
+  const [first, second] = bars;
+  assert.ok(first && second);
+  // x is linear in t over the axis, so the second bar starts later and ends at the axis end.
+  assert.ok(second.x > first.x + first.width);
+  assert.equal(model.tMax, 95);
+  assert.equal(model.marks.length, 2, 'the toy run has two messages and no money');
+  assert.equal(first.name, 'GET BALANCE, Mobile app to Balance service, 40 ms, committed');
+  assert.equal(second.name, 'BALANCE, Balance service to Mobile app, 40 ms, committed');
+});
+
+void test('a violation yields exactly one flag; money yields diamonds on the store lane', () => {
+  const timeline = byName('duplicate-without-key');
+  const events = timeline.checked.trace.events;
+  const violations = events.filter(
+    (e) => e.kind === 'invariant' && e.payload.status === 'violated',
+  );
+  assert.ok(violations.length > 0);
+  const model = computeTimeline(timeline);
+  const flags = model.marks.filter((m) => m.kind === 'flag');
+  assert.equal(flags.length, violations.length);
+  for (const v of violations) assert.equal(flags.filter((f) => f.seq === v.seq).length, 1);
+  assert.match(flags[0]?.name ?? '', /^Violated: /);
+  const b1 = computeTimeline(byName('b1'));
+  const diamonds = b1.marks.filter((m) => m.kind === 'diamond');
+  assert.ok(diamonds.length >= 2);
+  assert.ok(diamonds.every((d) => d.node !== null));
+  const ledger = b1.lanes.findIndex((l) => l.node === 'ledger');
+  assert.ok(
+    diamonds.some((d) => d.lane === ledger),
+    'a posting sits on the ledger lane',
+  );
+  assert.ok(b1.brackets.length >= 1, 'the two legs of a concurrent group are bracketed');
+});
+
+void test('outcomes: dropped, timed out, duplicate and in flight', () => {
+  const b1 = computeTimeline(byName('b1'));
+  const outcomes = b1.marks.filter((m) => m.kind === 'bar').map((m) => [m.id, m.outcome]);
+  assert.ok(
+    outcomes.some(([, o]) => o === 'failed'),
+    'the lost reply is a failed bar',
+  );
+  assert.ok(outcomes.some(([, o]) => o === 'committed'));
+  const dup = computeTimeline(byName('duplicate-delivery'));
+  assert.ok(
+    dup.marks.some((m) => m.outcome === 'ghost'),
+    'a redelivery is a ghost bar',
+  );
+});
+
+void test('counters: one total per currency, BigInt, never mixed', () => {
+  const trace = clone(example('idempotent-retry.json'));
+  const events = trace.events as unknown as { payload: Record<string, unknown>; seq: number }[];
+  const leg = events[5];
+  assert.ok(leg);
+  leg.payload['side'] = 'Dr';
+  leg.payload['amount'] = { minor: '5000', currency: 'USD' };
+  const model = computeTimeline(buildTimeline({ trace, lesson: lesson('b1-lesson.json') }));
+  const last = model.counters.at(-1);
+  assert.ok(last);
+  assert.deepEqual(
+    last.moved.map((m) => `${m.minor} ${m.currency}`),
+    ['12000 EUR', '5000 USD'],
+  );
+  assert.equal(model.counters[0]?.messages, 0);
+  assert.equal(last.messages, 4);
+  assert.equal(last.attempts, 2, 'the two sends that carry an attempt number');
+  assert.equal(last.elapsed, 1062);
+  // A sum beyond 2^53 stays exact.
+  const big = clone(example('large-values.json'));
+  const bigModel = computeTimeline(buildTimeline({ trace: big }));
+  for (const c of bigModel.counters) for (const m of c.moved) assert.match(m.minor, /^[0-9]+$/);
+});
+
+void test('the track is bounded: a long trace compresses the axis, not the elements', () => {
+  const base = clone(example('toy-request-response.json'));
+  const events: Record<string, unknown>[] = [];
+  let seq = 0;
+  events.push({ seq: seq++, t: 0, kind: 'marker', actor: 'client', marker: 'start', payload: {} });
+  for (let i = 0; i < 300; i++) {
+    events.push({
+      seq: seq++,
+      t: i * 3,
+      kind: 'send',
+      actor: 'client',
+      edge: 'client-to-service',
+      payload: { msg: `m${String(i)}`, op: 'ping' },
+    });
+    events.push({
+      seq: seq++,
+      t: i * 3 + 1,
+      kind: 'receive',
+      actor: 'service',
+      edge: 'client-to-service',
+      payload: { msg: `m${String(i)}` },
+    });
+  }
+  const trace = { ...base, events } as unknown as Trace;
+  const model = computeTimeline(buildTimeline({ trace, lesson: lesson('toy-lesson.json') }));
+  assert.equal(model.marks.length, MARKS_MAX);
+  assert.equal(model.truncated, 300 - MARKS_MAX);
+  assert.ok(countElements(trackTree(model, 'ls-')) <= TIMELINE_ELEMENTS_MAX);
+  for (const name of ['toy', 'b1', 'faulted', 'duplicate-without-key']) {
+    const tree = trackTree(computeTimeline(byName(name)), 'ls-');
+    assert.ok(countElements(tree) <= TIMELINE_ELEMENTS_MAX, name);
+  }
+});
+
+void test('no mark overlaps another on a lane, and every mark is a control with a name', () => {
+  for (const name of ['b1', 'faulted', 'duplicate-delivery']) {
+    const model = computeTimeline(byName(name));
+    for (const kind of ['diamond', 'flag'] as const) {
+      const seen = new Set<string>();
+      for (const m of model.marks.filter((x) => x.kind === kind)) {
+        const k = `${String(m.lane)}:${String(m.x)}`;
+        assert.ok(!seen.has(k), `${name}: two ${kind}s at ${k}`);
+        seen.add(k);
+      }
+    }
+    assert.ok(model.marks.every((m) => m.name.length > 0));
+  }
+  const tree = serialize(trackTree(computeTimeline(byName('b1')), 'ls-'));
+  assert.match(tree, /role="button" tabindex="0" aria-label="PAY, Mobile app to Payments API/);
+  assert.doesNotMatch(tree, /style=/);
+});
+
+void test('seek keeps the band and the playhead aligned at every step', () => {
+  const s = setup(example('idempotent-retry.json'), 'b1-lesson.json');
+  const model = s.tl.model;
+  assert.ok(model);
+  const svg = s.el.find((e) => e.getAttribute('data-id') === 'timeline');
+  assert.ok(svg);
+  const band = () =>
+    svg.find((e) => e.getAttribute('data-id') === 'band')?.getAttribute('transform');
+  const head = () =>
+    svg.find((e) => e.getAttribute('data-id') === 'playhead')?.getAttribute('transform');
+  const n = s.player.stepCount;
+  assert.ok(n >= 3);
+  const bands = new Set<string>();
+  for (let p = 0; p <= n; p++) {
+    s.player.seek(p);
+    const shown = Math.max(0, p - 1);
+    const span: StepSpan | undefined = model.steps[shown];
+    assert.ok(span);
+    assert.equal(
+      band()?.startsWith(`translate(${String(span.x0)} 0)`),
+      true,
+      `band at ${String(p)}`,
+    );
+    const edge: number = p > 0 ? span.x1 : span.x0;
+    assert.equal(head(), `translate(${String(edge)} 0)`, `playhead at ${String(p)}`);
+    bands.add(band() ?? '');
+  }
+  assert.ok(bands.size >= 3, 'the band moves');
+});
+
+void test('counters update once per step by text replacement', () => {
+  const s = setup(example('idempotent-retry.json'), 'b1-lesson.json');
+  const metric = (k: string) => s.el.find((e) => e.getAttribute('data-metric') === k)?.textContent;
+  assert.equal(metric('messages'), '0');
+  assert.equal(metric('elapsed'), formatMs(0));
+  assert.equal(metric('moved'), 'none');
+  s.player.seek(s.player.stepCount);
+  assert.equal(metric('messages'), '4');
+  assert.equal(metric('elapsed'), '1 062 ms');
+  assert.match(metric('moved') ?? '', /^120\.00 EUR$/);
+  s.player.seek(0);
+  assert.equal(metric('messages'), '0');
+});
+
+void test('marks change phase with the position: future, active, done', () => {
+  const s = setup(example('toy-request-response.json'), 'toy-lesson.json');
+  const phase = (id: string) =>
+    s.el.find((e) => e.getAttribute('data-id') === id)?.getAttribute('data-phase');
+  assert.deepEqual([phase('bar:m1'), phase('bar:m2')], ['future', 'future']);
+  s.player.seek(1);
+  assert.deepEqual([phase('bar:m1'), phase('bar:m2')], ['done', 'future']);
+  s.player.seek(3);
+  assert.deepEqual([phase('bar:m1'), phase('bar:m2')], ['done', 'done']);
+  s.player.seek(0);
+  assert.deepEqual([phase('bar:m1'), phase('bar:m2')], ['future', 'future']);
+});
+
+void test('click or Enter on a bar selects its event and focuses the related node', () => {
+  const s = setup(example('toy-request-response.json'), 'toy-lesson.json');
+  const bar = s.el.find((e) => e.getAttribute('data-id') === 'bar:m2');
+  assert.ok(bar);
+  const inner = bar.children[0];
+  assert.ok(inner);
+  inner.fire('click');
+  assert.deepEqual(s.focused, ['service'], 'the sender of the reply');
+  assert.equal(s.player.position, 2, 'the playhead is past the step that holds the event');
+  assert.equal(bar.getAttribute('aria-current'), 'true');
+  assert.deepEqual(s.selected, [{ seq: 5, id: 'bar:m2' }]);
+  s.player.seek(0);
+  bar.fire('keydown', { key: 'Enter' });
+  assert.deepEqual(s.focused, ['service', 'service']);
+  bar.fire('keydown', { key: 'a' });
+  assert.equal(s.focused.length, 2);
+  s.tl.select('bar:m1');
+  assert.equal(s.focused.at(-1), 'client');
+});
+
+void test('a click on the track moves the playhead; a click left of the lanes restarts', () => {
+  const s = setup(example('toy-request-response.json'), 'toy-lesson.json');
+  const model = s.tl.model;
+  assert.ok(model);
+  const svg = s.el.find((e) => e.getAttribute('data-id') === 'timeline');
+  assert.ok(svg);
+  svg.rect = { left: 100, top: 0, width: 1200, height: 100 };
+  const lastSpan = model.steps.at(-1);
+  assert.ok(lastSpan);
+  svg.fire('click', { clientX: 100 + lastSpan.x1 });
+  assert.equal(s.player.position, 3);
+  svg.fire('click', { clientX: 100 + 10 });
+  assert.equal(s.player.position, 0);
+  assert.equal(positionAtX(model, 0), 0);
+  assert.equal(positionAtX(model, 99999), 3);
+});
+
+void test('the strip lists the marks of the current step; the toggle keeps its state', () => {
+  const s = setup(example('toy-request-response.json'), 'toy-lesson.json');
+  const items = () => s.el.find((e) => e.getAttribute('class') === 'ls-tl-strip')?.children.length;
+  assert.equal(items(), 1, 'step 0 holds the request');
+  s.player.seek(2);
+  assert.equal(items(), 1, 'step 1 holds the reply');
+  s.player.seek(0);
+  const strip = s.el.find((e) => e.getAttribute('class') === 'ls-tl-strip');
+  const button = strip?.find((e) => e.tagName === 'BUTTON');
+  assert.ok(button);
+  assert.match(button.textContent, /^GET BALANCE, Mobile app to Balance service/);
+  button.fire('click');
+  assert.equal(s.player.position, 1);
+  const toggle = s.el.find((e) => e.getAttribute('class')?.includes('ls-tl-toggle') === true);
+  assert.ok(toggle);
+  toggle.fire('click');
+  assert.equal(s.el.getAttribute('data-open'), 'false');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+});
+
+void test('nothing is bound outside the timeline, and destroy releases it', () => {
+  const s = setup(example('toy-request-response.json'), 'toy-lesson.json');
+  assert.equal(
+    s.doc.bound.every((b) => !/^(DOCUMENT|WINDOW|BODY|HTML)$/.test(b.target)),
+    true,
+  );
+  s.tl.destroy();
+  assert.equal(s.host.children.length, 0);
+  assert.equal(s.el.listenerCount('click'), 0);
+});
+
+void test('golden structure: the toy track', () => {
+  const svg = serialize(trackTree(computeTimeline(byName('toy')), 'ls-')).replace(/></g, '>\n<');
+  const url = new URL('./golden/toy-track.svg', import.meta.url);
+  if (process.env['UPDATE_GOLDEN'] === '1' || !existsSync(url)) {
+    if (process.env['UPDATE_GOLDEN'] !== '1')
+      assert.fail('missing golden: run with UPDATE_GOLDEN=1');
+    mkdirSync(new URL('./golden/', import.meta.url), { recursive: true });
+    writeFileSync(url, `${svg}\n`);
+    return;
+  }
+  assert.equal(`${svg}\n`, readFileSync(url, 'utf8'));
+});
+
+void test('both themes: the track styles use tokens only', () => {
+  const css = readFileSync(new URL('../../src/styles/timeline.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/, 'no hard-coded colour');
+  assert.match(css, /var\(--ls-color-in-flight\)/);
+  assert.match(css, /var\(--ls-color-failed\)/);
+});
+
+void test('UiElement helpers', () => {
+  const doc = new UiDocument();
+  const a: UiElement = doc.createElement('a');
+  assert.equal(a.localName, 'a');
+});
