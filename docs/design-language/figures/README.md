@@ -10,7 +10,7 @@ Each figure exists twice: `-sheet` for the light theme and `-vault` for the dark
 | `chip-*.svg`          | The state chip for each role, lit and dimmed                                                           | NEP-7 to NEP-9                    |
 | `edge-*.svg`          | The three line styles, the state badges, the routing rule and a parallel pair                          | NEP-16 to NEP-22, PAL-16          |
 | `packet-*.svg`        | The three shapes, the three widths, the five states and the two tag arrangements                       | NEP-23 to NEP-28, MON-2           |
-| `money-glyphs-*.svg`  | The eight money glyphs and the amount formats                                                          | MON-1 to MON-14, TYP-10 to TYP-14 |
+| `money-glyphs-*.svg`  | The eight money glyphs and the amount formats                                                          | MON-1 to MON-16, TYP-10 to TYP-14 |
 | `invariant-bar-*.svg` | The four states of an invariant cell                                                                   | INV-3 to INV-6                    |
 | `scene-*.svg`         | A whole scene: zones, a focal motion, lit and dimmed elements, a regulated-scope region                | ID-9 to ID-16, PAL-11             |
 | `compare-1200-*.svg`  | Compare mode in two columns                                                                            | CMP-2                             |

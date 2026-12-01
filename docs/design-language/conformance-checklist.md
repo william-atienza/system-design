@@ -67,23 +67,23 @@ The design gate uses this checklist. The gate holder copies the parts that apply
 
 ## D. Nodes, edges, packets and money glyphs
 
-| #   | Check                                                                                                            | Rules                | Method  |
-| --- | ---------------------------------------------------------------------------------------------------------------- | -------------------- | ------- |
-| D1  | A node is 272 by 64 scene px with spine, icon, name and at most one chip. Its size never changes                 | NEP-1 to NEP-5       | Test    |
-| D2  | No node name is cut or ellipsized at scale 0.72                                                                  | NEP-4, RSP-10        | Test    |
-| D3  | A chip is one upper-case word of 14 characters or fewer, and changes by a 120 ms crossfade                       | NEP-7 to NEP-9       | Inspect |
-| D4  | A store node has a header and at most four rows, a fixed height for the run and at most three columns            | NEP-10 to NEP-13     | Test    |
-| D5  | Edge line styles are solid, dashed and double for `sync`, `async` and `replication`, and never change with state | NEP-16, PAL-16       | Inspect |
-| D6  | Edge routes follow the routing rule: orthogonal, at most two bends, 8 px corners, one arrowhead                  | NEP-17 to NEP-21     | Test    |
-| D7  | No edge passes through a node, chip or zone label                                                                | NEP-19               | Test    |
-| D8  | Packets are 16 px high, with widths of 28, 36 or 44 px and labels of two to four characters                      | NEP-23, NEP-24       | Test    |
-| D9  | Request, response and event are pill, notched pill and hexagon                                                   | NEP-26, K-14 to K-16 | Test    |
-| D10 | A duplicate is a ghost packet: no fill, dashed outline, muted label                                              | NEP-28               | Inspect |
-| D11 | The scene has at most 9 nodes, 12 edges, four visible packets and two travelling packets                         | NEP-31, NEP-32       | Test    |
-| D12 | An amount tag is ink on card, never a state colour, and travels with its packet                                  | MON-1 to MON-3       | Inspect |
-| D13 | The same key shows the same pattern everywhere. At most four keys are shown                                      | MON-4 to MON-6       | Inspect |
-| D14 | The T-account, balance meter, hold marker, stamps and seal match their figures                                   | MON-7 to MON-14      | Inspect |
-| D15 | No number counts up or down. A balance changes by one crossfade                                                  | MON-11, MOT-9        | Test    |
+| #   | Check                                                                                                            | Rules                  | Method  |
+| --- | ---------------------------------------------------------------------------------------------------------------- | ---------------------- | ------- |
+| D1  | A node is 272 by 64 scene px with spine, icon, name and at most one chip. Its size never changes                 | NEP-1 to NEP-5, NEP-33 | Test    |
+| D2  | No node name is cut or ellipsized at scale 0.72                                                                  | NEP-4, RSP-10          | Test    |
+| D3  | A chip is one upper-case word of 14 characters or fewer, and changes by a 120 ms crossfade                       | NEP-7 to NEP-9         | Inspect |
+| D4  | A store node has a header and at most four rows, a fixed height for the run and at most three columns            | NEP-10 to NEP-13       | Test    |
+| D5  | Edge line styles are solid, dashed and double for `sync`, `async` and `replication`, and never change with state | NEP-16, PAL-16         | Inspect |
+| D6  | Edge routes follow the routing rule: orthogonal, at most two bends, 8 px corners, one arrowhead                  | NEP-17 to NEP-21       | Test    |
+| D7  | No edge passes through a node, chip or zone label                                                                | NEP-19                 | Test    |
+| D8  | Packets are 16 px high, with widths of 28, 36 or 44 px and labels of two to four characters                      | NEP-23, NEP-24         | Test    |
+| D9  | Request, response and event are pill, notched pill and hexagon                                                   | NEP-26, K-14 to K-16   | Test    |
+| D10 | A duplicate is a ghost packet: no fill, dashed outline, muted label                                              | NEP-28                 | Inspect |
+| D11 | The scene has at most 9 nodes, 12 edges, four visible packets and two travelling packets                         | NEP-31, NEP-32         | Test    |
+| D12 | An amount tag is ink on card, never a state colour, and travels with its packet                                  | MON-1 to MON-3         | Inspect |
+| D13 | The same key shows the same pattern everywhere. At most four keys are shown                                      | MON-4 to MON-6         | Inspect |
+| D14 | The T-account, balance meter, hold marker, stamps and seal match their figures                                   | MON-7 to MON-16        | Inspect |
+| D15 | No number counts up or down. A balance changes by one crossfade                                                  | MON-11, MOT-9          | Test    |
 
 ## E. Invariant bar, timeline, cards, faults and compare mode
 

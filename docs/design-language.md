@@ -29,7 +29,7 @@ The 15 sections below carry the same names, in the same order, as the subsection
 
 - **ID-1** A scene must be strict 2D. No element is skewed, shaded, blurred or given a drop shadow to imply depth. Gradients must not be used.
 - **ID-2** A scene must be authored on a grid of 1200 by 675 scene px. Every node centre, edge bend, zone rule and regulated-scope corner must sit on a multiple of 8 scene px.
-- **ID-3** Inside a component, offsets may use 4 px half-steps. No other offset is allowed.
+- **ID-3** **ID-2** governs positions on the scene grid only. A size or offset inside a component is whatever its rule or token gives, in px. Every such size that a rule states is normative, and is a named constant in the [Player constants](design-language/tokens.md#player-constants) table. A component must not use a size that is neither a token nor a constant.
 - **ID-4** The layers of a scene must be drawn in this order, back to front: regulated-scope hatch, zone rules and zone labels, edges, edge badges, nodes, packets, tags and stamps, order badges, focus ring.
 
 ### Frames and sprites
@@ -68,7 +68,7 @@ The canvas is divided into horizontal trust zones. A zone shows who controls a c
 
 A hatched region marks regulated scope, for example the cardholder data environment. A lesson can show the scope shrinking when a design takes components out of it.
 
-- **ID-14** A regulated-scope region must be a rectangle on the grid, drawn behind every node. It has a hatch of 45 degree lines, 1 px wide at an 8 px pitch, in `--ls-color-hatch`, and a solid 1 px outline in `--ls-color-ink`.
+- **ID-14** A regulated-scope region must be a rectangle on the grid, drawn behind every node. It has a hatch of 45 degree lines, 1 px wide at an 8 px pitch, in `--ls-color-hatch`, and a solid 1 px outline in `--ls-color-ink`. A scene must show at most one regulated scope, and its regions must not overlap.
 - **ID-15** A region must carry a label tab inside one of its corners: the scope's short name in the zone-label type role, in `--ls-color-ink`, on a `--ls-color-canvas` plate with a 1 px ink outline. The corner is the top-left unless the lesson names another. The tab must cover no node and no edge. The hatch alone must never be the only sign of scope.
 - **ID-16** A node must lie fully inside or fully outside a region. Text must never sit directly on the hatch: a label inside a region sits on a node or on a `--ls-color-canvas` plate.
 - **ID-17** A change of scope must be shown as two states, not as a moving boundary. The former outline stays for that step as a 1 px `--ls-dash-ghost` line in `--ls-color-ghost`, with no hatch. The new region fades in over `--ls-motion-quick`. No geometry is interpolated.
@@ -134,7 +134,7 @@ The five roles from In-flight to Waiting are the **state colours**. Ghost is a n
 One focal motion needs a quiet background. The quiet is a colour, not an opacity, because an opacity that keeps teal text at 4.5:1 would be invisible.
 
 - **PAL-11** An element is **lit** when the current step changed it or when the focal motion starts, ends or travels on it. Every other scene element is **dimmed**. When a step lights nothing, nothing is dimmed.
-- **PAL-12** A dimmed element must replace `--ls-color-ink`, `--ls-color-muted` and every state colour with `--ls-color-dim`, for text, strokes, spine and glyphs. Its ghost outlines keep `--ls-color-ghost`.
+- **PAL-12** A dimmed element must replace `--ls-color-ink`, `--ls-color-muted` and every state colour with `--ls-color-dim`, for text, strokes, spine and glyphs. Its ghost outlines keep `--ls-color-ghost`. A dimmed key tag must use the `dim` twin of its swatch pattern (**MON-5**).
 - **PAL-13** A dimmed element must keep its geometry, chip word, glyph and outline style, so its state stays readable without colour.
 - **PAL-14** Dimming must be a discrete change that happens inside the 80 ms causal gap. It must not be an interpolated colour and it must not use opacity.
 
@@ -150,7 +150,7 @@ One focal motion needs a quiet background. The quiet is a colour, not an opacity
 | Waiting      | Amber spine, dotted outline     | Dotted outline, hourglass            | No fill, dotted outline, hourglass            | State colour, hourglass badge          | No fill, dotted outline, hourglass |
 | Ghost        | n/a                             | n/a                                  | No fill, dashed ghost outline, label in Muted | n/a                                    | No fill, dashed ghost outline      |
 
-- **PAL-15** A component must show a role exactly as its row of this table says. A "double" outline is two 1 px lines 2 px apart.
+- **PAL-15** A component must show a role exactly as its row of this table says. A "double" outline is two 1 px lines 2 px apart. "No fill" means a `--ls-color-card` fill and no state fill, so that a line behind the element never shows through its label.
 - **PAL-16** An edge's own line style shows its channel type and must never change with state. State on an edge is carried by colour and by a 16 px glyph badge at the midpoint of the route.
 
 ## Typography
@@ -161,7 +161,7 @@ One focal motion needs a quiet background. The quiet is a colour, not an opacity
 - **TYP-4** Only the six sizes of the type scale may be used: 12, 14, 16, 20, 24 and 32 px. No text is smaller than 12 px in any layout, theme or scale.
 - **TYP-5** Every amount must use tabular numerals (`font-variant-numeric: tabular-nums`). Amounts in a column must align on the decimal point.
 - **TYP-6** Prose must be capped at `--ls-measure-prose` (70 characters). A step card's body must hold 60 words or fewer.
-- **TYP-7** Uppercase text must be limited to chips, packet labels, zone labels and step-card type labels, and must use `--ls-tracking-caps`. Body text is never uppercase.
+- **TYP-7** Uppercase text must be limited to chips, packet labels, zone labels and step-card type labels, and must use `--ls-tracking-caps`. Body text is never uppercase. The labels `Dr` and `Cr` are exempt wherever they appear, column headers included: they must always be written exactly so.
 - **TYP-8** Text must stay readable when the reader sets line height to 1.5, paragraph spacing to 2 em, letter spacing to 0.12 em and word spacing to 0.16 em. No page text may be clipped under those settings.
 
 ### Type roles
@@ -253,7 +253,7 @@ Figures: [node](design-language/figures/node-sheet.svg), [state chips](design-la
 - **NEP-11** A store node's height must be 96 + 24 × n scene px, where n (1 to 4) is the greatest number of rows the store holds at any point of the run. The height must not change during a run.
 - **NEP-12** When a store holds more rows than fit, the table must show the most recent rows and a count of the hidden ones at the right of the node's name row, as `+3`, in the data type role and `--ls-color-muted`.
 - **NEP-13** A table must show at most three columns. The header uses the zone-label type role; cells use the data type role. A cell value that doesn't fit may be shortened with an ellipsis, and its full value must be in the transcript and in the row's accessible name.
-- **NEP-14** A row must enter by fading in over `--ls-motion-quick`. A changed cell must crossfade over `--ls-motion-quick`. A voided row must be struck through with a 1 px line in its text colour and must stay visible.
+- **NEP-14** A row must enter by fading in over `--ls-motion-quick`. A changed cell must crossfade over `--ls-motion-quick`. A voided row must be struck through with a 1 px line in its text colour and must stay visible. A T-account row must never be struck through (**MON-15**).
 - **NEP-15** A row that the current step changed must show a 12 px glyph in the 16 px gutter at its left: a tick for an insert or update, a back arrow for a reversal, a cross for a void.
 
 ### Edge
@@ -268,11 +268,12 @@ Figures: [node](design-language/figures/node-sheet.svg), [state chips](design-la
 - **NEP-17** An edge must be routed with horizontal and vertical segments only, joined by corners of `--ls-radius-edge`. It must have at most two bends.
 - **NEP-18** The route must be computed this way, so that every renderer draws the same scene. Let dx and dy be the distances between the two node centres.
   1. If |dy| is 48 scene px or more, the edge leaves and enters through the facing horizontal sides (top or bottom). Otherwise it uses the facing vertical sides (left or right).
-  2. A port is the midpoint of its side. When two edges join the same pair of nodes, the edge whose `from` actor is declared first is shifted 8 scene px towards the top or left, and the other 8 scene px towards the bottom or right.
+  2. A port is the midpoint of its side. When two edges join the same pair of nodes, in either direction, the edge declared first in the lesson's `edges` list is shifted 8 scene px towards the top or left, and the other 8 scene px towards the bottom or right.
   3. If the two ports are in line, the route is straight. Otherwise it has two bends. Between top and bottom ports, both bends are 16 scene px above the lower of the two ports, which keeps the route clear of the zone rule. Between left and right ports, both bends are at the midpoint between the ports, rounded down to the grid.
-  4. Edges that leave or enter the same port share their first or last segment.
+  4. The corner radius is `--ls-radius-edge`, or half the length of the segment between the two bends when that is smaller: r = min(8, |dx| / 2) between top and bottom ports, and r = min(8, |dy| / 2) between left and right ports.
+  5. Edges that leave or enter the same port share their first or last segment.
 - **NEP-19** An edge must not pass through a node, a chip or a zone label. An author who sees this must move the nodes: the renderer does not route around obstacles.
-- **NEP-20** An edge must end in one filled arrowhead, 8 px long and 6 px wide, at its `to` end, in the edge's colour. A double edge has one arrowhead.
+- **NEP-20** An edge must end in one filled arrowhead, 8 px long and 6 px wide, at its `to` end, in the edge's colour. A double edge has one arrowhead. An arrowhead must be drawn as a path, not as an SVG marker, so that it follows the edge's state colour.
 - **NEP-21** Where two edges cross, both lines must be drawn straight through. No bridge or gap is drawn.
 - **NEP-22** While a message is travelling on an edge, the edge must take that message's state colour and show static chevrons: three 6 px chevrons, 16 px apart, centred on the route and pointing to the `to` end. The chevrons must not move.
 
@@ -300,6 +301,7 @@ Figures: [node](design-language/figures/node-sheet.svg), [state chips](design-la
 
 - **NEP-31** A scene must have at most 9 nodes and 12 edges. A larger system must be taught by a sub-scene. The Design Lab (P5-07) is the one exception, under its own specification.
 - **NEP-32** At most four packets may be visible at once in a scene, and at most two may travel at once.
+- **NEP-33** Every node box must lie wholly inside the scene. For a node, 136 ≤ x ≤ 1064 and 32 ≤ y ≤ 640. For a store node of height h, 176 ≤ x ≤ 1024 and h / 2 ≤ y ≤ 672 − h / 2.
 
 ## Money-specific glyphs
 
@@ -309,7 +311,7 @@ Figure: [money glyphs](design-language/figures/money-glyphs-sheet.svg). These ei
 | ------------------- | --------------------------------------------- | -------------------------------------------- |
 | Amount tag          | Mono pill: `120.00 EUR`                       | Travels on a packet that moves money         |
 | Idempotency key tag | Key mark, pattern swatch, short hash `k:7f3a` | Attached to a packet or shown in a store row |
-| T-account           | Three-column table: account, Dr, Cr           | Inside ledger nodes                          |
+| T-account           | Three-column table: account, `Dr`, `Cr`       | Inside ledger nodes                          |
 | Balance meter       | A number with a thin bar under it             | Account rows and nodes                       |
 | Hold marker         | Bracketed amount: `[120.00 EUR]`              | Funds authorised but not captured            |
 | Sequence stamp      | Circled number                                | Order in logs, outbox rows, saga steps       |
@@ -325,20 +327,24 @@ Figure: [money glyphs](design-language/figures/money-glyphs-sheet.svg). These ei
 ### Idempotency key tag
 
 - **MON-4** A key tag must show, left to right: the key mark at 12 px, a pattern swatch of 12 by 12 px, and `k:` plus the last four characters of the key, in the data type role.
-- **MON-5** Every appearance of one key in a scene must show the same swatch pattern. Different keys must show different patterns. The patterns are hue-neutral, drawn in `--ls-color-ink`: diagonal lines, dots, horizontal lines and a cross-hatch, assigned in the order the keys first appear.
+- **MON-5** Every appearance of one key in a scene must show the same swatch pattern. Different keys must show different patterns. The patterns are hue-neutral, drawn in `--ls-color-ink`: diagonal lines, dots, horizontal lines and a cross-hatch, assigned in the order the keys first appear. Each pattern in use must also have a twin drawn in `--ls-color-dim`, for dimmed key tags, because the content of an SVG pattern can't take its colour from the element that uses it.
 - **MON-6** A scene must show at most four distinct keys. The pattern must never sit behind the hash text.
 
 ### T-account
 
 - **MON-7** A T-account must be a store table with the columns account, `Dr` and `Cr`, in that order. A 1 px vertical rule in `--ls-color-ink` separates `Dr` from `Cr`, and a 1 px rule under the header completes the T.
-- **MON-8** A debit amount must appear only in the `Dr` column and a credit amount only in the `Cr` column. Both sides use the same colour. The two sides of one journal entry must post one at a time, debit first, 80 ms apart.
+- **MON-8** A debit amount must appear only in the `Dr` column and a credit amount only in the `Cr` column. Both sides use the same colour.
+- **MON-15** The legs of one journal entry must be drawn one at a time, in `seq` order, `--ls-motion-gap` apart. This stagger is visual only. In the trace the legs stay in one `concurrent` group, the player must not reorder them, and the timeline keeps their bracket (**MOT-5**). A model emits the `Dr` leg first.
+- **MON-16** A reversal of a posted entry must be drawn as a new entry with the sides swapped, with the back-arrow glyph in the gutter of each of its rows. The original entry must never be struck through, changed or removed, because a posted entry is immutable. An entry is a reversal when an earlier entry has the same `transfer`, accounts and amounts with the opposite sides. A negative (storno) posting keeps its column and carries a minus sign.
+
+A journal entry is atomic. A model evaluates "debits equal credits" only after the last leg of an entry, so the invariant bar never shows an imbalance between two legs.
 
 ### Balance meter, hold marker and stamps
 
 - **MON-9** A sequence stamp must be a number in the data type role inside a circle of 16 px with a 1 px outline. Numbers above 99 are written `99+`.
 - **MON-10** A balance meter must be an amount with a bar 2 px high under it. The bar's filled length is the balance as a share of the greatest balance that account reaches in the run. A balance meter must never be a dial, gauge or pie.
 - **MON-11** A new balance must replace the old one by a crossfade of `--ls-motion-quick`. The digits must never count up or down, and the bar must change in one step at the midpoint of the crossfade.
-- **MON-12** A hold marker must be the amount in square brackets, in the data type role: `[120.00 EUR]`. A held amount must never be added into the available balance shown beside it.
+- **MON-12** A hold marker must be the amount in square brackets, in the data type role: `[120.00 EUR]`. A held amount must never be added into the available balance shown beside it: the available balance is the ledger balance minus the holds. A balance meter's label must say which of the two it shows.
 - **MON-13** A version stamp must be `v` and the integer, in the data type role, with no box.
 - **MON-14** A seal must be the chain-link mark at 12 px in the row gutter of every row the audit chain covers. A row whose chain check fails must show the cross glyph in `--ls-color-failed` in place of the seal.
 
@@ -391,7 +397,7 @@ Figure: [invariant bar](design-language/figures/invariant-bar-sheet.svg). The ba
 
 - **MOT-3** **Causality first.** An effect must start only after its cause has ended and `--ls-motion-gap` has passed. Nothing may move without a cause that is visible on screen.
 - **MOT-4** **One focal motion.** Only one packet may travel at a time, unless the trace marks events as concurrent (**MOT-5**). Everything that is not lit is dimmed (**PAL-11**).
-- **MOT-5** **Parallelism is explicit.** Events that share a `concurrent` group must start together and must be joined by a bracket on the timeline (**TL-7**). Nothing else may run in parallel.
+- **MOT-5** **Parallelism is explicit.** Events that share a `concurrent` group must start together and must be joined by a bracket on the timeline (**TL-7**). Nothing else may run in parallel. There is one exception: a group of `post-entry` events is drawn one leg at a time (**MON-15**), and keeps its bracket.
 - **MOT-6** **Arrivals ease out; failures stop.** A dropped packet must stop with `--ls-ease-stop` at the midpoint of its route. A failure must never bounce, shake, flash or overshoot.
 - **MOT-7** **No decoration.** There must be no idle loop, parallax, particle, glow, pulse or looping animation. A paused or finished scene must be perfectly still, with no timer and no animation frame running.
 - **MOT-8** **Transform and opacity only.** An animation must change only `transform` and `opacity`. Layout properties, colours, stroke dashes and sizes must never be animated.
@@ -410,14 +416,14 @@ The timeline is the evidence view: what happened, to which actor, at what simula
 - **TL-1** The timeline must sit below the scene. It has one lane per actor, in the order the scene declares the actors, on one shared axis of simulated milliseconds.
 - **TL-2** A lane must be 24 px high. Its label is the actor's 16 px icon and name in the control type role, in a gutter at the left. Axis ticks use the data type role in `--ls-color-muted`.
 - **TL-3** A message must be a bar 12 px high with `--ls-radius-bar`, on the sender's lane, from the `t` of its `send` to the `t` of its `receive`, `drop` or `timeout`. A bar is at least 8 px wide.
-- **TL-4** A bar must be outline-only in `--ls-color-in-flight` while the playhead is inside it. After that it must show its outcome as the timeline-bar column of the state cue table says, with a 12 px glyph: delivered is Committed, dropped is Failed, timed out is Waiting, a duplicate is Ghost, a reversal is Compensating.
+- **TL-4** A bar must be outline-only in `--ls-color-in-flight` while the playhead is inside it. After that it must show its outcome as the timeline-bar column of the state cue table says, with a 12 px glyph: delivered is Committed, dropped is Failed, timed out is Waiting, a duplicate is Ghost, a reversal is Compensating. When a bar is narrower than 16 px, its glyph must sit 4 px after the bar's right end instead of inside it, so that two solid bars never differ by colour alone.
 - **TL-5** A money event (`post-entry`, or a `row-insert` or `row-update` that carries money) must be a diamond of 12 px on the lane of the store that changed, outlined at 1.5 px in `--ls-color-ink` and filled with `--ls-color-card`.
 - **TL-6** An invariant violation must be a flag: a 1.5 px vertical line the full height of the lanes with a 12 px pennant at the top, in `--ls-color-failed`, and the cross glyph in the pennant.
 - **TL-7** A concurrent group must be joined by a square bracket at the left of its bars, 1.5 px in `--ls-color-ink`, labelled `concurrent` in the data type role.
 - **TL-8** The current step must be a band the full height of the lanes, filled with `--ls-color-band` and edged left and right with 1 px lines in `--ls-color-zone-rule`. No text may sit on the band.
 - **TL-9** The playhead must be a 2 px vertical line in `--ls-color-ink` with a handle of at least 44 by 44 px. The scrubber must move freely to any point of the trace.
 - **TL-10** The scrubber must be operable without dragging: by a click or tap on the track, by the step buttons and by the keys of the [key map](#key-map).
-- **TL-11** Selecting a bar, diamond or flag must select that event, move the playhead to it and move focus to the related node. Each mark must be a control with an accessible name that states the event.
+- **TL-11** Selecting a bar, diamond or flag must select that event, move the playhead to it and move focus to the related node. Each mark must be a control with an accessible name that states the event. A mark's pointer target must be at least 24 by 24 px, centred on the mark, and must not overlap another mark's target. Each event's row in the transcript must offer the same action as a target of 44 px.
 - **TL-12** The same events must be available as a table (the transcript, **A11Y-8**).
 - **TL-13** Four metric counters must sit at the right end of the track: elapsed simulated time, attempts, messages and money moved. They use the amount type role and must update once per step, by the crossfade of **MOT-9**.
 - **TL-14** Below 768 px the timeline must be reduced to a strip that shows the current step's marks only. From 768 to 1199 px it must be collapsible. Its open or closed state is kept in memory for the page visit only.
@@ -478,6 +484,7 @@ Figures: compare layouts at [1200 px](design-language/figures/compare-1200-sheet
 - **CMP-8** Entering and leaving compare mode must use `--ls-motion-scene`. Each side must have its own focal motion; the two motions run in step with the shared clock.
 - **CMP-9** Each side must be a labelled region named after its design. An announcement that concerns one side must begin with that design's name.
 - **CMP-10** The limits of **PAL-8**, **NEP-31**, **NEP-32** and **PERF-1** apply to each scene separately. The limit of **MOT-13** applies to the page.
+- **CMP-11** The order of the compare regions in the document must match their visual order in each layout. The strip must not be moved by styling alone.
 
 ## Reduced motion, keyboard and screen readers
 
@@ -559,7 +566,7 @@ Target conformance is WCAG 2.2 level AA. It is a release gate.
 
 - **A11Y-25** Keyboard focus must always be visible as a ring of `--ls-stroke-ring` (2 px) in `--ls-color-focus-ring`, offset 2 px from the element, following its shape.
 - **A11Y-26** The focused element must never be hidden by the bottom sheet, a sticky bar or the crop of a scene. A cropped scene must move its crop to show a node that receives focus.
-- **A11Y-27** Every pointer target must be at least 44 by 44 px, counting padding.
+- **A11Y-27** Every pointer target must be at least 44 by 44 px, counting padding. Timeline marks are the one exception (**TL-11**).
 - **A11Y-28** Every action that can be done by dragging must also be possible with a single click or tap and with the keyboard.
 - **A11Y-29** The key list (the `?` key) and the help link must be in the same place on every page that has a player.
 
@@ -578,7 +585,7 @@ Target conformance is WCAG 2.2 level AA. It is a release gate.
 | Below 768 px      | Cropped scene, step card as a bottom sheet, timeline reduced to the current-step strip |
 
 - **RSP-1** The page must use the layout this table gives for its width.
-- **RSP-2** At 1200 px and wider, the page margins must be 16 px and the gutter 16 px. The card column must be 288 px wide at 1200 px and must grow with the page to at most 400 px. The scene takes the rest, to at most 1200 px.
+- **RSP-2** At 1200 px and wider, the page margins must be 16 px and the gutter 16 px. The card column must be 288 px wide at 1200 px and must grow by half of the page's extra width to at most 400 px: card = clamp(288, 288 + (w − 1200) / 2, 400). The scene takes the rest, to at most 1200 px.
 - **RSP-3** A scene must keep the ratio 16:9 of its 1200 by 675 grid, whole or cropped.
 - **RSP-4** A scene must be authored once. No lesson may carry a second layout for a narrow screen.
 - **RSP-5** When a scene is cropped (**ID-7**), the visible window is the container's width divided by 0.72, in scene px, at 16:9. The window must show the focal region: the source and target nodes of the focal motion, with 16 scene px around them.
@@ -607,10 +614,10 @@ The budgets are the plan's. This section adds how the design keeps inside them.
 | Fonts                      | 70 KB or less for Latin, three files                       |
 | First render               | Static first frame visible before the WASM loads           |
 
-- **PERF-1** A scene must hold 400 SVG elements or fewer, counting every element inside the scene's root, including symbols in use.
-- **PERF-2** A component must stay inside its element allowance: node 9; store node 12 plus 6 for each row; edge 4; packet with its tags 10; zone 2; regulated-scope region 4; order badge 3.
+- **PERF-1** A scene must hold 400 SVG elements or fewer, counting every element inside the scene's root, including symbols in use and pattern definitions.
+- **PERF-2** A component must stay inside its element allowance: node 9; store node 12 plus 6 for each row; edge 4; packet with its tags 10; zone 2; regulated-scope region 4; order badge 3; pattern definitions 28 in all (the hatch and up to eight key patterns).
 - **PERF-3** A sprite's device-size scaling must be computed when the scene's size changes, never per frame.
-- **PERF-4** The hatch and the key swatches must be SVG patterns defined once per scene. The icons and glyphs must be `<use>` references to the one sprite.
+- **PERF-4** The hatch and the key swatches must be SVG patterns defined once per scene: one hatch, and for each key pattern in use an ink pattern and its `dim` twin, eight key patterns at most. The icons and glyphs must be `<use>` references to the one sprite.
 - **PERF-5** No element may carry a `style` attribute, and no style may be set through script. State is expressed by classes and data attributes that the token stylesheet styles.
 - **PERF-6** The first frame of every lesson must be meaningful as a still: all nodes, edges and zones, with no state. It is rendered at build time by the same renderer.
 - **PERF-7** No filter, mask, blur, blend mode or `foreignObject` may be used in a scene.
@@ -623,7 +630,7 @@ Step "first-attempt" (a MECHANISM card):
 
 1. A request packet, a pill labelled `PAY`, leaves the Mobile app for the Payments API. It carries the amount tag `120.00 EUR` and the key tag `k:7f3a`. The two nodes and the edge are lit; the key store and the ledger are dimmed.
 2. The packet travels for 380 ms: 320 ms plus twice the 30 ms of simulated latency. It eases out on arrival and is absorbed over 120 ms.
-3. After the 80 ms gap, a row fades into the key store over 240 ms, with a tick in its gutter. Then the ledger posts `120.00` in the `Dr` column, and 80 ms later in the `Cr` column. Both amounts are ink. Neither is red or green.
+3. After the 80 ms gap, a row fades into the key store over 240 ms, with a tick in its gutter. Then the ledger posts `120.00` in the `Dr` column, and 80 ms later in the `Cr` column. The two legs share a `concurrent` group in the trace; the stagger is visual only, and the timeline joins them with a bracket. Both amounts are ink. Neither is red or green.
 4. The invariant bar's first cell changes from a dash to a tick: "Debits equal credits: 120.00 EUR".
 5. A response packet, a notched pill labelled `PAID`, leaves the Payments API. Its `drop` belongs to the next step, so it rests at the midpoint of its route, still in flight.
 
@@ -652,7 +659,7 @@ The figures show each component in every state, in both themes. They are drawn a
 
 ## Deviations and refinements
 
-No plan value is contradicted except in the two deviations below. A refinement adds a value the plan left open.
+No plan value is contradicted except in the three deviations below. A refinement adds a value the plan left open.
 
 ### Deviations
 
@@ -660,31 +667,35 @@ No plan value is contradicted except in the two deviations below. A refinement a
 | --- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | D1  | Ghost is "Muted at 60%" with an outline of 3:1 or better, in both themes | In Sheet, Muted at 60% over the canvas is `#98A1AB`: 2.41:1 on the canvas and 2.61:1 on a card. It fails 3:1 | Ghost in Sheet is Muted at 78% over the canvas, `#7D8793`: 3.36:1 on the canvas, 3.64:1 on a card and 3.12:1 on the band. Vault keeps 60% (`#626C78`)      |
 | D2  | The compare strip sits "between" the two designs                         | At 1200 px, a strip between two columns would leave each scene under 500 px wide                             | At 1200 px and wider the strip runs at full width directly under the two scenes. From 768 to 1199 px it sits between the stacked designs, as the plan says |
+| D3  | The T-account is a "two-column mini table, Dr left, Cr right"            | One ledger node holds several accounts, and each `post-entry` names its account                              | The T-account has three columns: account, `Dr` and `Cr` (**MON-7**). `Dr` is still left of `Cr`, and the rule between them still forms the T               |
 
 D1 is the case the task's "Escalate if" names. The corrected value is proposed to the Product and Team Lead with this document and takes effect with the design sign-off.
 
 ### Refinements
 
-| #   | Topic                 | What this specification adds                                                                                                                      | Why                                                                                                  |
-| --- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| R1  | Derived colour tokens | `dim`, `ghost` (as an opaque colour), `on-state`, `rule`, `zone-rule`, `hatch`, `band`, `focus-ring`, `scrim`                                     | The plan fixes the role colours only. The task assigns the rest here                                 |
-| R2  | Dimming               | A colour swap to `--ls-color-dim`, discrete, not an opacity                                                                                       | The plan asks for a token that keeps text at 4.5:1. No opacity can do that for the teal at 4.83:1    |
-| R3  | Frames and sprites    | Text and small marks are drawn at device size; boxes and routes scale; the scene scale stays between 0.72 and 1                                   | The plan asks for viewBox scaling and for labels of 12 px or more. This is the rule that gives both  |
-| R4  | Node sizes            | Node 272 by 64 scene px; store node 352 wide, 96 + 24 × n high                                                                                    | The plan gives the radius and content only. The sizes hold a 20-character name at scale 0.72         |
-| R5  | Zone layout           | Zones are placed from the actors' `y` values; unused zones are not drawn                                                                          | `lesson.toml` gives each actor a zone and a position, and no zone heights                            |
-| R6  | Edge routing          | A fixed four-step routing rule with at most two bends                                                                                             | `lesson.toml` has no waypoints, and build-time and browser rendering must agree                      |
-| R7  | State on edges        | Colour and a glyph badge; the line style never changes with state                                                                                 | The line style already shows the channel type. A waiting async edge would lose it                    |
-| R8  | Packet labels, shapes | The label is derived from `op`; the shape from the edge style and open requests                                                                   | The trace has no label or reply field                                                                |
-| R9  | State vocabulary      | A fixed list of state words and `op` words that select a palette role ([`kind-to-visual.md`](design-language/kind-to-visual.md#state-vocabulary)) | `state.to` and `op` are free slugs in trace version 1.0                                              |
-| R10 | Amount format         | Narrow no-break space for digit groups; full stop as decimal mark; U+2212 for minus; code after the amount in every locale                        | Banking teams read mixed-locale documents. One unambiguous form avoids the comma and point confusion |
-| R11 | Hold marker           | `[120.00 EUR]` with the currency code inside the brackets                                                                                         | The plan's example `[120.00]` omits the code that its own rule requires after every amount           |
-| R12 | Key tag               | The hash is the last four characters of the key; at most four patterns per scene                                                                  | The plan gives the form only                                                                         |
-| R13 | Font files            | Three files: Sans 400 and 600, Mono 400                                                                                                           | Keeps the 70 KB Latin budget reachable for P0-09                                                     |
-| R14 | Card accents          | Rule style and glyph per card type; a state colour for FAILURE only                                                                               | "Colour carries state, never identity" applies to card types too                                     |
-| R15 | Keys                  | End, Escape, Enter, and the scrubber and selector keys, added to the plan's list                                                                  | Needed for a complete key map with no trap and no drag-only action                                   |
-| R16 | Travel time           | 320 ms plus twice the simulated latency, clamped to 900 ms                                                                                        | The plan says "scaled from simulated latency, then clamped" without the scale                        |
-| R17 | Scope change          | Shown as two states with a crossfade, not as a shrinking shape                                                                                    | Layout must not be animated, and two states are readable in reduced motion and in a still            |
-| R18 | Packet limit          | At most four packets visible and two travelling                                                                                                   | Keeps "one focal motion" true when a race needs two                                                  |
+| #   | Topic                         | What this specification adds                                                                                                                         | Why                                                                                                  |
+| --- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| R1  | Derived colour tokens         | `dim`, `ghost` (as an opaque colour), `on-state`, `rule`, `zone-rule`, `hatch`, `band`, `focus-ring`, `scrim`                                        | The plan fixes the role colours only. The task assigns the rest here                                 |
+| R2  | Dimming                       | A colour swap to `--ls-color-dim`, discrete, not an opacity                                                                                          | The plan asks for a token that keeps text at 4.5:1. No opacity can do that for the teal at 4.83:1    |
+| R3  | Frames and sprites            | Text and small marks are drawn at device size; boxes and routes scale; the scene scale stays between 0.72 and 1                                      | The plan asks for viewBox scaling and for labels of 12 px or more. This is the rule that gives both  |
+| R4  | Node sizes                    | Node 272 by 64 scene px; store node 352 wide, 96 + 24 × n high                                                                                       | The plan gives the radius and content only. The sizes hold a 20-character name at scale 0.72         |
+| R5  | Zone layout                   | Zones are placed from the actors' `y` values; unused zones are not drawn                                                                             | `lesson.toml` gives each actor a zone and a position, and no zone heights                            |
+| R6  | Edge routing                  | A fixed four-step routing rule with at most two bends                                                                                                | `lesson.toml` has no waypoints, and build-time and browser rendering must agree                      |
+| R7  | State on edges                | Colour and a glyph badge; the line style never changes with state                                                                                    | The line style already shows the channel type. A waiting async edge would lose it                    |
+| R8  | Packet labels, shapes         | The label is derived from `op`; the shape from the edge style and open requests                                                                      | The trace has no label or reply field                                                                |
+| R9  | State vocabulary              | A fixed list of state words and `op` words that select a palette role ([`kind-to-visual.md`](design-language/kind-to-visual.md#state-vocabulary))    | `state.to` and `op` are free slugs in trace version 1.0                                              |
+| R10 | Amount format                 | Narrow no-break space for digit groups; full stop as decimal mark; U+2212 for minus; code after the amount in every locale                           | Banking teams read mixed-locale documents. One unambiguous form avoids the comma and point confusion |
+| R11 | Hold marker                   | `[120.00 EUR]` with the currency code inside the brackets                                                                                            | The plan's example `[120.00]` omits the code that its own rule requires after every amount           |
+| R12 | Key tag                       | The hash is the last four characters of the key; at most four patterns per scene                                                                     | The plan gives the form only                                                                         |
+| R13 | Font files                    | Three files: Sans 400 and 600, Mono 400                                                                                                              | Keeps the 70 KB Latin budget reachable for P0-09                                                     |
+| R14 | Card accents                  | Rule style and glyph per card type; a state colour for FAILURE only                                                                                  | "Colour carries state, never identity" applies to card types too                                     |
+| R15 | Keys                          | End, Escape, Enter, and the scrubber and selector keys, added to the plan's list                                                                     | Needed for a complete key map with no trap and no drag-only action                                   |
+| R16 | Travel time                   | 320 ms plus twice the simulated latency, clamped to 900 ms                                                                                           | The plan says "scaled from simulated latency, then clamped" without the scale                        |
+| R17 | Scope change                  | Shown as two states with a crossfade, not as a shrinking shape                                                                                       | Layout must not be animated, and two states are readable in reduced motion and in a still            |
+| R18 | Packet limit                  | At most four packets visible and two travelling                                                                                                      | Keeps "one focal motion" true when a race needs two                                                  |
+| R19 | Journal legs                  | The legs of an entry are drawn 80 ms apart, in trace order, though they share a `concurrent` group. A reversal is a new entry with the sides swapped | The plan says "entries post one at a time". A posted entry is immutable                              |
+| R20 | Key pattern twins             | Each key pattern has a `dim` twin                                                                                                                    | An SVG pattern can't take its colour from the element that uses it                                   |
+| R21 | Node bounds, timeline targets | Node boxes stay inside the scene. Timeline marks have 24 px targets, with a 44 px equivalent in the transcript                                       | The plan gives no bounds. A 44 px target can't fit a 24 px lane                                      |
 
 ### Requests to other owners
 

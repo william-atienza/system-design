@@ -48,20 +48,20 @@ Durations and easings are the tokens of [`tokens.md`](tokens.md#motion). "Gap" i
 | `concurrent`                      | any          | The events of the group start together and are joined by a bracket on the timeline (**MOT-5**, **TL-7**)                                               |
 
 - **K-7** A store table's first column must be the row key. Its other two columns must be `status`, when a row has that field, and then the row's first money field. When either is absent, the next field in the trace's order takes its place.
-- **K-8** A `row-update` that sets a field to `voided`, `deleted`, `expired` or `cancelled` must strike the row through and put a cross in its gutter (**NEP-14**). The row stays.
-- **K-9** A T-account must show one row for each `post-entry`: the account, and the amount in the column of its `side`. A 1 px rule in `--ls-color-rule` separates one journal entry from the next.
+- **K-8** A `row-update` that sets a field to `voided`, `deleted`, `expired` or `cancelled` must strike the row through and put a cross in its gutter (**NEP-14**). The row stays. This applies to store rows only. A posted ledger entry is never struck: its reversal is a new entry (**MON-16**).
+- **K-9** A T-account must show one row for each `post-entry`: the account, and the amount in the column of its `side`. A 1 px rule in `--ls-color-rule` separates one journal entry from the next. The rows of a reversal entry carry the back-arrow glyph (**MON-16**).
 
 ## State vocabulary
 
 `state.to`, a row's `status` and a message's `op` are free slugs in version 1.0 of the contract. These lists decide which palette role a word selects. A word that is in no list selects no role: the chip is ink, the spine is muted, and there is no glyph. That is a correct and common result, not an error.
 
-| Role         | Words                                                                                                                      |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| In-flight    | `sending`, `sent`, `processing`, `in-progress`, `working`, `authorising`, `submitting`                                     |
-| Committed    | `committed`, `done`, `completed`, `settled`, `posted`, `captured`, `acked`, `delivered`, `applied`, `succeeded`            |
-| Failed       | `failed`, `crashed`, `rejected`, `declined`, `down`, `aborted`, `lost`, `violated`                                         |
-| Compensating | `compensating`, `compensated`, `reversing`, `reversed`, `refunding`, `refunded`, `rolling-back`, `rolled-back`, `released` |
-| Waiting      | `waiting`, `queued`, `retrying`, `backing-off`, `timed-out`, `held`, `pending`, `blocked`, `lagging`                       |
+| Role         | Words                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| In-flight    | `sending`, `sent`, `processing`, `in-progress`, `working`, `authorising`, `authorizing`, `submitting`                            |
+| Committed    | `committed`, `done`, `completed`, `settled`, `posted`, `captured`, `acked`, `delivered`, `applied`, `succeeded`                  |
+| Failed       | `failed`, `crashed`, `rejected`, `declined`, `down`, `aborted`, `lost`, `violated`                                               |
+| Compensating | `compensating`, `compensated`, `reversing`, `reversed`, `refunding`, `refunded`, `rolling-back`, `rolled-back`, `released`       |
+| Waiting      | `waiting`, `queued`, `retrying`, `backing-off`, `timed-out`, `held`, `pending`, `blocked`, `lagging`, `authorised`, `authorized` |
 
 - **K-10** A chip, a spine and a row's gutter glyph must take the role of the state word by an exact match against this table. No other word may select a role.
 - **K-11** A message is a compensating message when the first hyphen-separated part of its `op` is one of: `reverse`, `refund`, `rollback`, `compensate`, `void`, `release`, `cancel`, `chargeback`, `return`. Its packet, edge and timeline bar must take the Compensating cues.
@@ -82,7 +82,7 @@ The trace has no field that marks a reply. The player derives it.
 - **K-18** A step must hold the events from its marker up to, but not including, the next marker that a step binds to.
 - **K-19** When a `send` and its `receive` or `drop` are in different steps, the packet must rest at the route midpoint between them (**MOT-15**).
 - **K-20** A `send` with no later `receive` or `drop` in the trace must travel to the route midpoint and rest there, in its in-flight form, until the end of the run.
-- **K-21** The events of a step must play in `seq` order. Each event waits for the one before it to end, plus the gap, unless the two share a `concurrent` group.
+- **K-21** The events of a step must play in `seq` order. Each event waits for the one before it to end, plus the gap, unless the two share a `concurrent` group. The events of a `concurrent` group start together, with one exception: `post-entry` events of one group are drawn in `seq` order with the gap between them (**MON-15**). The player never reorders events.
 
 ## Transcript sentences
 
