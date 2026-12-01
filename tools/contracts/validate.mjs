@@ -225,6 +225,7 @@ function semanticTrace(trace) {
     checkFields(f.params, `faults[${n}].params`, problems);
   }
   const sent = new Map();
+  const received = new Set();
   const markers = new Set();
   const groups = new Map();
   let lastT = 0;
@@ -268,6 +269,17 @@ function semanticTrace(trace) {
           problems.push(`${at}: msg ${p.msg} was sent on ${s.edge}, not ${ev.edge}`);
         if (ev.kind === 'receive' && edge && edge.to !== ev.actor)
           problems.push(`${at}: ${ev.actor} receives on ${ev.edge}, which ends at ${edge.to}`);
+        if (ev.kind === 'receive') {
+          // A second receive of one message id on one edge is a later delivery of the same
+          // message (a duplicate-delivery fault) and must say so with `duplicate: true`. The Rust
+          // recorder enforces the same rule (AlreadyReceived).
+          const key = `${ev.edge}\u0000${p.msg}`;
+          if (received.has(key) && p.duplicate !== true)
+            problems.push(
+              `${at}: msg ${p.msg} was already received on ${ev.edge} without duplicate: true`,
+            );
+          received.add(key);
+        }
         break;
       }
       case 'timeout':

@@ -38,6 +38,15 @@ Good:
 const total = addMinor({ minor: '1999', currency: 'EUR' }, { minor: '501', currency: 'EUR' }); // { minor: '2500', currency: 'EUR' }
 ```
 
+The engine's choices (P0-12, `crates/sim-core/src/money/`):
+
+- **Width.** `Money` counts minor units in an `i128`, because an `i64` overflows at 9.2 × 10^18 minor units, which aggregates in 3- and 4-decimal currencies can reach. The contract's 40-character limit is the length of `i128::MIN`, and the engine's money range is `i128`: a 40-character string outside it is refused.
+- **Currencies.** The exponent comes from the pinned ISO 4217 table in `money/iso4217.rs`, which lists its source and date. Codes without a minor unit are not in it.
+- **Rates.** `Rate` is a separate type with exactly 18 fixed decimals, held as an `i128`. Its canonical wire form has no trailing zeros. There is no implicit inverse.
+- **Rounding modes.** There are five, and all are symmetric: `toward-zero`, `away-from-zero`, `half-up`, `half-down` and `half-even`. There is no floor or ceiling mode and no default.
+- **Rounding point.** The function that produces the fraction is the rounding point: `Money::apply_rate` and `Money::mul_div` round exactly once, there.
+- **Allocation.** Largest remainder, with ties going to the lowest index. A negative total is split by its absolute value and then signed. This is Hamilton's method: the leftover units go to the largest remainders, not to the first parts in order as in Fowler's `Money.allocate`. The two agree for equal weights but not for unequal ones.
+
 ## Rust
 
 Applies to `crates/*` (engine, models, WASM export, schema, `sdc`).
