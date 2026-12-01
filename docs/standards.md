@@ -44,7 +44,7 @@ The engine's choices (P0-12, `crates/sim-core/src/money/`):
 - **Currencies.** The exponent comes from the pinned ISO 4217 table in `money/iso4217.rs`, which lists its source and date. Codes without a minor unit are not in it.
 - **Rates.** `Rate` is a separate type with exactly 18 fixed decimals, held as an `i128`. Its canonical wire form has no trailing zeros. There is no implicit inverse.
 - **Rounding modes.** There are five, and all are symmetric: `toward-zero`, `away-from-zero`, `half-up`, `half-down` and `half-even`. There is no floor or ceiling mode and no default.
-- **Rounding point.** The function that produces the fraction is the rounding point: `Money::apply_rate` and `Money::mul_div` round exactly once, there.
+- **Rounding point.** The function that produces the fraction is the rounding point: `Money::apply_rate` and `Money::mul_div` round exactly once, there. They multiply unsigned 128-bit magnitudes, round, and only then apply the sign, so a charge and its refund give opposite results or the same error; a result of `i128::MIN` has no mirror and is refused as overflow (issue #54).
 - **Allocation.** Largest remainder, with ties going to the lowest index. A negative total is split by its absolute value and then signed. This is Hamilton's method: the leftover units go to the largest remainders, not to the first parts in order as in Fowler's `Money.allocate`. The two agree for equal weights but not for unequal ones.
 
 ## Rust

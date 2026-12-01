@@ -82,6 +82,53 @@ fn expected_round(n: i128, d: i128, mode: RoundingMode) -> Option<i128> {
     if pick_away { away } else { Some(toward) }
 }
 
+/// `value × factor ÷ divisor` as `apply_rate`, `mul_div` and `Rate::checked_mul` define it
+/// (issue #54): the exact product of magnitudes in `u128`, rounded per mode, then signed, with
+/// results limited to `-i128::MAX ..= i128::MAX` so every result has a mirror.
+fn expected_mul_div(
+    value: i128,
+    factor: i128,
+    divisor: i128,
+    mode: RoundingMode,
+) -> Result<i128, Error> {
+    if divisor == 0 {
+        return Err(Error::DivideByZero);
+    }
+    let product = value
+        .unsigned_abs()
+        .checked_mul(factor.unsigned_abs())
+        .ok_or(Error::AmountOverflow)?;
+    let den = divisor.unsigned_abs();
+    let (toward, rem) = (product / den, product % den);
+    // den <= 2^127 and rem < den, so 2 × rem fits in u128.
+    let fraction = match (rem * 2).cmp(&den) {
+        _ if rem == 0 => Fraction::Exact,
+        Ordering::Less => Fraction::BelowHalf,
+        Ordering::Equal => Fraction::Half,
+        Ordering::Greater => Fraction::AboveHalf,
+    };
+    let pick_away = match mode {
+        RoundingMode::TowardZero => false,
+        RoundingMode::AwayFromZero => fraction != Fraction::Exact,
+        RoundingMode::HalfUp => matches!(fraction, Fraction::Half | Fraction::AboveHalf),
+        RoundingMode::HalfDown => fraction == Fraction::AboveHalf,
+        RoundingMode::HalfEven => {
+            fraction == Fraction::AboveHalf || (fraction == Fraction::Half && toward % 2 == 1)
+        }
+    };
+    let magnitude = if pick_away {
+        toward.checked_add(1).ok_or(Error::AmountOverflow)?
+    } else {
+        toward
+    };
+    let signed = i128::try_from(magnitude).map_err(|_| Error::AmountOverflow)?;
+    if (value < 0) ^ (factor < 0) ^ (divisor < 0) {
+        Ok(-signed)
+    } else {
+        Ok(signed)
+    }
+}
+
 /// Largest-remainder allocation by ranking, not sorting: a part gets an extra unit when fewer
 /// than `left` parts outrank it, where a larger remainder outranks a smaller one and, on
 /// equal remainders, the lower index outranks the higher. `None` if a product overflows.
@@ -452,7 +499,8 @@ fn exact_halves_round_per_mode_in_every_exponent_class() {
 }
 
 /// A charge and its full refund net to zero under every rounding mode, for any rate and for
-/// any ratio, and fail together when one overflows (MF-54).
+/// any ratio, and fail together when one overflows (MF-54). No multiplier is skipped: since
+/// issue #54 the products are formed on magnitudes, so the rule holds at `i128::MIN` too.
 #[test]
 fn charge_plus_full_refund_nets_to_zero() {
     sweep("charge_plus_full_refund_nets_to_zero", |g| {
@@ -466,11 +514,6 @@ fn charge_plus_full_refund_nets_to_zero() {
         };
         let cur = g.currency();
         let rate = g.rate();
-        if rate.units() == i128::MIN {
-            // Defect #54 (P0-12): at this one multiplier the refund overflows and the charge
-            // does not. `defect_apply_rate_refund_at_rate_min` tracks it; drop this skip with it.
-            return Ok(());
-        }
         let numerator = g.amount_within(40);
         let denominator = match g.amount_within(40) {
             0 => 1,
@@ -519,22 +562,45 @@ fn charge_plus_full_refund_nets_to_zero() {
     });
 }
 
-/// Defect #54 (P0-12): with a rate of exactly `i128::MIN` units, `apply_rate` succeeds for
-/// 1 minor unit and overflows for -1, though both exact results fit. Un-ignore when fixed.
+/// Regression for defect #54 (P0-12): when `minor × multiplier` is exactly `i128::MIN`, the
+/// charge succeeded and its full refund overflowed, though both exact results fit. The
+/// trigger is any such product, not only a rate of `i128::MIN` units.
 #[test]
-#[ignore = "defect #54: apply_rate and mul_div are not sign-symmetric at i128::MIN"]
 fn defect_apply_rate_refund_at_rate_min() {
     let eur = currency("EUR");
-    let rate = Rate::from_units(i128::MIN);
+    let rate_pairs = [
+        (1, i128::MIN),
+        (-(1i128 << 126), 2),
+        (1i128 << 64, -(1i128 << 63)),
+        (-(1i128 << 100), 1i128 << 27),
+    ];
+    let ratio_pairs = [
+        (1, i128::MIN, 3),
+        (-(1i128 << 126), 2, 3),
+        (-(1i128 << 120), 128, 1000),
+    ];
     for mode in RoundingMode::ALL {
-        let charge = Money::from_minor(1, eur).apply_rate(rate, mode);
-        let refund = Money::from_minor(-1, eur).apply_rate(rate, mode);
-        let netted = charge.and_then(|c| refund.and_then(|r| c.checked_add(r)));
-        assert_eq!(netted.map(Money::minor), Ok(0), "apply_rate {mode:?}");
-        let charge = Money::from_minor(1, eur).mul_div(i128::MIN, 3, mode);
-        let refund = Money::from_minor(-1, eur).mul_div(i128::MIN, 3, mode);
-        let netted = charge.and_then(|c| refund.and_then(|r| c.checked_add(r)));
-        assert_eq!(netted.map(Money::minor), Ok(0), "mul_div {mode:?}");
+        for (minor, units) in rate_pairs {
+            let rate = Rate::from_units(units);
+            let charge = Money::from_minor(minor, eur).apply_rate(rate, mode);
+            let refund = Money::from_minor(-minor, eur).apply_rate(rate, mode);
+            let netted = charge.and_then(|c| refund.and_then(|r| c.checked_add(r)));
+            assert_eq!(
+                netted.map(Money::minor),
+                Ok(0),
+                "apply_rate {minor} × units {units} {mode:?}"
+            );
+        }
+        for (minor, num, den) in ratio_pairs {
+            let charge = Money::from_minor(minor, eur).mul_div(num, den, mode);
+            let refund = Money::from_minor(-minor, eur).mul_div(num, den, mode);
+            let netted = charge.and_then(|c| refund.and_then(|r| c.checked_add(r)));
+            assert_eq!(
+                netted.map(Money::minor),
+                Ok(0),
+                "mul_div {minor} × {num} / {den} {mode:?}"
+            );
+        }
     }
 }
 
@@ -697,10 +763,7 @@ fn rounding_and_allocation_never_panic_at_the_edges() {
         let mode = g.mode();
         let rate = g.rate();
         let applied = money.apply_rate(rate, mode).map(Money::minor);
-        let want = amount
-            .checked_mul(rate.units())
-            .and_then(|p| expected_round(p, 1_000_000_000_000_000_000, mode))
-            .ok_or(Error::AmountOverflow);
+        let want = expected_mul_div(amount, rate.units(), 1_000_000_000_000_000_000, mode);
         ensure(applied == want, || {
             format!(
                 "{}: × rate units {} {mode:?} gave {applied:?}, want {want:?}",
@@ -711,11 +774,7 @@ fn rounding_and_allocation_never_panic_at_the_edges() {
 
         let den = if g.chance(1, 5) { 0 } else { g.amount() };
         let ratio = money.mul_div(factor, den, mode).map(Money::minor);
-        let want = match amount.checked_mul(factor) {
-            None => Err(Error::AmountOverflow),
-            Some(_) if den == 0 => Err(Error::DivideByZero),
-            Some(p) => expected_round(p, den, mode).ok_or(Error::AmountOverflow),
-        };
+        let want = expected_mul_div(amount, factor, den, mode);
         ensure(ratio == want, || {
             format!(
                 "{}: × {factor} / {den} {mode:?} gave {ratio:?}, want {want:?}",
@@ -760,11 +819,12 @@ fn rounding_and_allocation_never_panic_at_the_edges() {
             )
         })?;
         let product = first.checked_mul(second, mode).map(Rate::units);
-        let want = first
-            .units()
-            .checked_mul(second.units())
-            .and_then(|p| expected_round(p, 1_000_000_000_000_000_000, mode))
-            .ok_or(Error::AmountOverflow);
+        let want = expected_mul_div(
+            first.units(),
+            second.units(),
+            1_000_000_000_000_000_000,
+            mode,
+        );
         ensure(product == want, || {
             format!(
                 "rate mul {} × {} {mode:?} gave {product:?}, want {want:?}",

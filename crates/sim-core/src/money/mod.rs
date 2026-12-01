@@ -3,8 +3,9 @@
 //! The rules (lesson B7, `docs/standards.md` "Money"):
 //!
 //! - **Integer width.** `Money` counts minor units in an `i128`. That holds any real amount
-//!   in any currency (about 1.7 × 10^38 minor units), sums of many of them, and the products
-//!   in [`Money::apply_rate`] for realistic rates. The contract's 40-character limit is the
+//!   in any currency (about 1.7 × 10^38 minor units) and sums of many of them. The products
+//!   in [`Money::apply_rate`] and [`Money::mul_div`] are formed on `u128` magnitudes, so they
+//!   reach twice that before overflowing, and are signed only after rounding. The contract's 40-character limit is the
 //!   length of `i128::MIN`; the engine's money range is `i128`, so a 40-character string
 //!   beyond it is refused as [`Error::AmountOverflow`] (ADR-002 amendment, P0-12). An `i64`
 //!   would overflow at 9.2 × 10^18 minor units,
@@ -180,33 +181,34 @@ impl Money {
     /// For example 1.00 EUR × 0.003 is 0.3 cent: half-up and half-even give 0.00 (MF-53),
     /// away-from-zero gives 0.01.
     ///
+    /// The product is formed on unsigned 128-bit magnitudes and signed after rounding
+    /// ([`rounding::mul_div_round`]), so a charge and its full refund always give opposite
+    /// results or the same error (MF-54).
+    ///
     /// # Errors
-    /// [`Error::AmountOverflow`] if `minor × rate` does not fit in 128 bits at rate scale.
+    /// [`Error::AmountOverflow`] if `|minor| × |rate units|` exceeds `u128::MAX`, or the
+    /// rounded result's magnitude exceeds `i128::MAX`.
     pub fn apply_rate(self, rate: Rate, mode: RoundingMode) -> Result<Self, Error> {
-        let scaled = self
-            .minor
-            .checked_mul(rate.units())
-            .ok_or(Error::AmountOverflow)?;
-        let minor = rounding::div_round(scaled, RATE_SCALE, mode)?;
+        let minor = rounding::mul_div_round(self.minor, rate.units(), RATE_SCALE, mode)?;
         Ok(Self::from_minor(minor, self.currency))
     }
 
     /// `self × numerator ÷ denominator`, rounded once with `mode`. For ratios that are not
     /// rates, such as pro-rating by days (`30 ÷ 365`).
     ///
+    /// Sign-symmetric like [`Money::apply_rate`]: the product is formed on unsigned
+    /// magnitudes and signed after rounding.
+    ///
     /// # Errors
-    /// [`Error::DivideByZero`] or [`Error::AmountOverflow`].
+    /// [`Error::DivideByZero`], or [`Error::AmountOverflow`] if `|minor| × |numerator|`
+    /// exceeds `u128::MAX` or the rounded result's magnitude exceeds `i128::MAX`.
     pub fn mul_div(
         self,
         numerator: i128,
         denominator: i128,
         mode: RoundingMode,
     ) -> Result<Self, Error> {
-        let scaled = self
-            .minor
-            .checked_mul(numerator)
-            .ok_or(Error::AmountOverflow)?;
-        let minor = rounding::div_round(scaled, denominator, mode)?;
+        let minor = rounding::mul_div_round(self.minor, numerator, denominator, mode)?;
         Ok(Self::from_minor(minor, self.currency))
     }
 
@@ -375,6 +377,62 @@ mod tests {
         }
         assert_eq!(
             eur(i128::MAX).apply_rate(Rate::ONE, HalfUp),
+            Err(Error::AmountOverflow)
+        );
+    }
+
+    /// Issue #54: a charge whose product `minor × multiplier` is exactly `i128::MIN`
+    /// succeeded while its full refund overflowed. Both now succeed and net to zero.
+    #[test]
+    fn refund_nets_to_zero_when_the_product_is_i128_min() {
+        let rate_cases = [
+            (1, i128::MIN),
+            (-(1i128 << 126), 2),
+            (1i128 << 64, -(1i128 << 63)),
+            (-(1i128 << 100), 1i128 << 27),
+        ];
+        let ratio_cases = [
+            (1, i128::MIN, 3),
+            (-(1i128 << 126), 2, 3),
+            (-(1i128 << 120), 128, 1000),
+        ];
+        for mode in RoundingMode::ALL {
+            for (minor, units) in rate_cases {
+                let rate = Rate::from_units(units);
+                let charge = eur(minor).apply_rate(rate, mode).unwrap();
+                let refund = eur(-minor).apply_rate(rate, mode).unwrap();
+                assert!(
+                    charge.checked_add(refund).unwrap().is_zero(),
+                    "{minor} × units {units} {mode:?}"
+                );
+            }
+            for (minor, num, den) in ratio_cases {
+                let charge = eur(minor).mul_div(num, den, mode).unwrap();
+                let refund = eur(-minor).mul_div(num, den, mode).unwrap();
+                assert!(
+                    charge.checked_add(refund).unwrap().is_zero(),
+                    "{minor} × {num} / {den} {mode:?}"
+                );
+            }
+            // Rate compounding follows the same rule.
+            let a = Rate::from_units(-(1i128 << 126));
+            let b = Rate::from_units(2);
+            let up = a.checked_mul(b, mode).unwrap();
+            let down = Rate::from_units(1i128 << 126).checked_mul(b, mode).unwrap();
+            assert_eq!(up.checked_add(down), Ok(Rate::ZERO), "rate {mode:?}");
+        }
+        // A result of i128::MIN has no refund, so it is refused like its mirror.
+        let two = Rate::parse("2").unwrap();
+        assert_eq!(
+            eur(-(1i128 << 126)).apply_rate(two, HalfUp),
+            Err(Error::AmountOverflow)
+        );
+        assert_eq!(
+            eur(1i128 << 126).apply_rate(two, HalfUp),
+            Err(Error::AmountOverflow)
+        );
+        assert_eq!(
+            eur(i128::MIN).mul_div(1, 1, HalfUp),
             Err(Error::AmountOverflow)
         );
     }
