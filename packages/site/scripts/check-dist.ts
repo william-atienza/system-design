@@ -4,7 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkPage, checkStylesheet } from '../src/lib/dist-check.ts';
+import { checkPage, checkStylesheet, checkSvg, linkedStylesheets } from '../src/lib/dist-check.ts';
 import { extractDisclaimer } from '../src/lib/disclaimer.ts';
 import en from '../src/i18n/en.json' with { type: 'json' };
 
@@ -26,11 +26,30 @@ function files(dir: string, extension: string): string[] {
 const problems: string[] = [];
 const all = files(dist, '.html');
 const sheets = files(dist, '.css');
+const scanned = new Set(sheets.map((sheet) => `/${relative(dist, sheet).split(sep).join('/')}`));
+const base = process.env.BASE_PATH?.replace(/\/?$/, '') ?? '';
 for (const page of all) {
   const path = relative(dist, page).split(sep).join('/');
-  for (const p of checkPage(readFileSync(page, 'utf8'), required, path)) {
-    problems.push(`${path}: ${p}`);
+  const html = readFileSync(page, 'utf8');
+  for (const p of checkPage(html, required, path)) problems.push(`${path}: ${p}`);
+  // Every linked stylesheet must be a .css file in dist/ that this script scanned.
+  for (const target of linkedStylesheets(html, path)) {
+    const local = base !== '' && target.startsWith(base) ? target.slice(base.length) : target;
+    if (!local.endsWith('.css') || !scanned.has(local)) {
+      problems.push(`${path}: links stylesheet ${target}, which is not a scanned .css file`);
+    }
   }
+}
+const svgs = files(dist, '.svg');
+for (const svg of svgs) {
+  const path = relative(dist, svg).split(sep).join('/');
+  for (const p of checkSvg(readFileSync(svg, 'utf8'))) problems.push(`${path}: ${p}`);
+}
+// Every file in dist/ is a kind this script checks, or a script bundle Astro emitted.
+const known = /\.(html|css|svg)$|^_astro\/[\w.-]+\.js$|^\.well-known\/security\.txt$/;
+for (const file of files(dist, '')) {
+  const path = relative(dist, file).split(sep).join('/');
+  if (!known.test(path)) problems.push(`${path}: a file kind check-dist does not check`);
 }
 for (const sheet of sheets) {
   const path = relative(dist, sheet).split(sep).join('/');
@@ -51,5 +70,5 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log(
-  `check-dist: ${String(all.length)} pages and ${String(sheets.length)} stylesheets pass (parsed HTML and CSS: allowed elements and attributes only, no inline script or style, no load from another origin, disclaimer, trademark line and security link present)`,
+  `check-dist: ${String(all.length)} pages, ${String(sheets.length)} stylesheets and ${String(svgs.length)} SVG files pass (parsed HTML and CSS: allowed elements and attributes only, no inline script or style, no load from another origin, disclaimer, trademark line and security link present)`,
 );

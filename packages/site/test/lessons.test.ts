@@ -83,6 +83,8 @@ void test('only safe link destinations pass', () => {
     'vbscript:x',
     'file:///etc/passwd',
     'a b',
+    'mailto:a@example.org?bcc=b@example.org',
+    'mailto:a@example.org?body=x',
     '',
   ]) {
     assert.throws(() => checkInline(link(bad), 'i'), /not allowed|non-empty/, JSON.stringify(bad));

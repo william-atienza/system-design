@@ -76,6 +76,8 @@ export function isSafeHref(href: string): boolean {
     return false;
   }
   if (!LINK_PROTOCOLS.includes(url.protocol)) return false;
+  // A mailto link is a bare address: no query, so no bcc, cc, subject or body.
+  if (url.protocol === 'mailto:' && (url.search !== '' || url.hash !== '')) return false;
   if (SCHEME.test(href)) return true;
   return url.origin === new URL(PROBE_BASE).origin;
 }

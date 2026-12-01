@@ -2,7 +2,14 @@
 // security reviews of PR #82 fails. Each payload is a fixture here, so a regression fails CI.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkPage, checkStylesheet, SECURITY_LINK } from '../src/lib/dist-check.ts';
+import { readFileSync } from 'node:fs';
+import {
+  checkPage,
+  checkStylesheet,
+  checkSvg,
+  linkedStylesheets,
+  SECURITY_LINK,
+} from '../src/lib/dist-check.ts';
 
 const required = {
   disclaimer: 'This material teaches software design.',
@@ -27,6 +34,11 @@ function page(head = '', body = '', footer = FOOTER): string {
 
 void test('a clean page passes', () => {
   assert.deepEqual(checkPage(page(), required, 'en/index.html'), []);
+});
+
+void test('the root redirect form the shell emits passes', () => {
+  const refresh = '<meta http-equiv="refresh" content="0; url=/en/">';
+  assert.deepEqual(checkPage(page(refresh), required, 'index.html'), []);
 });
 
 // [name, head HTML, body HTML]. Each must produce at least one problem.
@@ -116,6 +128,13 @@ void test('the required items fail when missing, and in the wrong element', () =
   assert.ok(checkPage(noLang, required).includes('has no lang on <html>'));
 });
 
+void test('the token stylesheets and quoted font names pass', () => {
+  const tokens = readFileSync(new URL('../../tokens/src/tokens.css', import.meta.url), 'utf8');
+  const motion = readFileSync(new URL('../../tokens/src/motion.css', import.meta.url), 'utf8');
+  assert.deepEqual(checkStylesheet(tokens), []);
+  assert.deepEqual(checkStylesheet(motion), []);
+});
+
 void test('a clean stylesheet passes', () => {
   assert.deepEqual(checkStylesheet('a{color:var(--x)} b{background:url(/_astro/a.png)}'), []);
   assert.deepEqual(checkStylesheet('b{background:url(a.png)}', '_astro/site.css'), []);
@@ -130,10 +149,86 @@ const CSS_PAYLOADS: [string, string][] = [
   ['image-set string', 'a{background-image:image-set("https://evil.example/i.png" 1x)}'],
   ['font-face src', '@font-face{font-family:x;src:url(https://evil.example/f.woff2)}'],
   ['data: url', 'a{mask:url(data:image/svg+xml,abc)}'],
+  [
+    'image-set through a custom property',
+    ':root{--x:"https://evil.example/x.png"} a{background-image:image-set(var(--x) 1x)}',
+  ],
+  [
+    '-webkit-image-set through a custom property',
+    ':root{--x:"https://evil.example/x.png"} a{background-image:-webkit-image-set(var(--x) 1x)}',
+  ],
+  [
+    'cursor image-set through a custom property',
+    ':root{--x:"https://evil.example/x.png"} a{cursor:image-set(var(--x) 1x),auto}',
+  ],
+  [
+    'image-set with var() alone',
+    ':root{--x:url(/a.png)} a{background-image:image-set(var(--x) 1x)}',
+  ],
+  ['data: string in a custom property', ':root{--x:"data:image/png;base64,AA"}'],
 ];
 
 for (const [name, css] of CSS_PAYLOADS) {
   void test(`the stylesheet guard catches: ${name}`, () => {
     assert.ok(checkStylesheet(css).length > 0, `no problem reported for ${name}`);
+  });
+}
+
+void test('srcset is split into candidates, and each candidate is checked', () => {
+  const ok = '<img src="/a.png" srcset="/a.png 1x, /b.png 2x">';
+  const later = '<img src="/a.png" srcset="/a.png 1x,https://evil.example/b.png 2x">';
+  // img is not an allowed element, so compare the URL problems only.
+  const urls = (html: string): string[] =>
+    checkPage(page('', html), required, 'en/index.html').filter((p) => p.includes('loads'));
+  assert.deepEqual(urls(ok), []);
+  assert.equal(urls(later).length, 1);
+  assert.match(urls(later)[0] ?? '', /evil\.example/);
+});
+
+void test('a data-disclaimer element whose text is only a comment does not count', () => {
+  const footer = FOOTER.replace(`<p>${required.disclaimer}</p>`, `<!-- ${required.disclaimer} -->`);
+  const problems = checkPage(page('', '', footer), required, 'en/index.html');
+  assert.deepEqual(problems, ['does not carry the disclaimer']);
+});
+
+void test('linked stylesheets are listed by resolved path', () => {
+  const html = page('<link rel="Stylesheet preload" href="../_astro/b.css">');
+  assert.deepEqual(linkedStylesheets(html, 'en/index.html'), ['/_astro/site.css', '/_astro/b.css']);
+});
+
+void test('the favicon passes the SVG check', () => {
+  const favicon = readFileSync(new URL('../public/favicon.svg', import.meta.url), 'utf8');
+  assert.deepEqual(checkSvg(favicon), []);
+});
+
+const SVG_PAYLOADS: [string, string][] = [
+  ['script', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'],
+  ['event handler', '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>'],
+  ['style element', '<svg xmlns="http://www.w3.org/2000/svg"><style>*{}</style></svg>'],
+  [
+    'foreignObject',
+    '<svg xmlns="http://www.w3.org/2000/svg"><foreignObject></foreignObject></svg>',
+  ],
+  [
+    'image href',
+    '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://evil.example/x"/></svg>',
+  ],
+  [
+    'use xlink:href',
+    '<svg xmlns="http://www.w3.org/2000/svg"><use xlink:href="https://evil.example/x#a"/></svg>',
+  ],
+  [
+    'fill url()',
+    '<svg xmlns="http://www.w3.org/2000/svg"><rect fill="url(https://evil.example/x#g)"/></svg>',
+  ],
+  [
+    'xml-stylesheet',
+    '<?xml-stylesheet href="https://evil.example/a.css"?><svg xmlns="http://www.w3.org/2000/svg"></svg>',
+  ],
+];
+
+for (const [name, svg] of SVG_PAYLOADS) {
+  void test(`the SVG check catches: ${name}`, () => {
+    assert.ok(checkSvg(svg).length > 0, `no problem reported for ${name}`);
   });
 }

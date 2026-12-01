@@ -112,7 +112,7 @@ function navigationProblem(value: string, base: string): string | null {
 function checkAttributes(el: Element, base: string, problems: string[]): void {
   const tag = el.tagName;
   for (const a of el.attrs) {
-    const name = a.prefix === undefined ? a.name : `${a.prefix}:${a.name}`;
+    const name = a.prefix ? `${a.prefix}:${a.name}` : a.name;
     if (name === 'style') problems.push(`<${tag}> has a style attribute`);
     else if (name.startsWith('on')) problems.push(`<${tag}> has an event handler ${name}`);
     else if (name === 'srcdoc') problems.push(`<${tag}> has a srcdoc attribute`);
@@ -154,11 +154,17 @@ function checkElement(el: Element, base: string, problems: string[]): void {
     if (equiv !== undefined && equiv !== 'refresh')
       problems.push(`has <meta http-equiv="${equiv}">`);
     if (equiv === 'refresh') {
+      // Fail closed: accept only the exact form the shell emits ("0; url=/en/"). Browsers follow
+      // the spec's declarative refresh steps, which accept forms a simpler parser misreads
+      // (".5;url=", "0.5.5;url=", quotes cut short or left open), so any other form fails.
       const content = attr(el, 'content') ?? '';
-      const m = /^\s*\d+(?:\.\d*)?\s*[;,]?\s*(?:url\s*=\s*)?(.*)$/is.exec(content);
-      const target = (m?.[1] ?? '').trim().replace(/^(['"])(.*)\1$/s, '$2');
-      const p = target === '' ? null : loadProblem(target, base);
-      if (p !== null) problems.push(`has a meta refresh that ${p}`);
+      const m = /^\d+; ?url=([^'"\s;,]+)$/i.exec(content);
+      if (m?.[1] === undefined) {
+        problems.push(`has a meta refresh in an unrecognised form: ${JSON.stringify(content)}`);
+      } else {
+        const p = loadProblem(m[1], base);
+        if (p !== null) problems.push(`has a meta refresh that ${p}`);
+      }
     }
   }
 }
@@ -203,22 +209,94 @@ export function checkPage(html: string, required: PageRequirements, path = 'inde
 }
 
 /**
- * Every rule a built stylesheet breaks: no @import, and every url() on this site (no other
- * origin, no data: URL). A stylesheet that does not parse fails too.
+ * The site paths of every stylesheet a page links (`<link rel="stylesheet">`), resolved against
+ * the page's URL, so check-dist can confirm each is a .css file it scanned.
+ */
+export function linkedStylesheets(html: string, path = 'index.html'): string[] {
+  const base = `${SITE_ORIGIN}/${path.replace(/^\/+/, '')}`;
+  return collect(parse(html), [])
+    .filter(
+      (el) =>
+        el.tagName === 'link' &&
+        (attr(el, 'rel') ?? '').toLowerCase().split(/\s+/).includes('stylesheet'),
+    )
+    .map((el) => resolve(attr(el, 'href') ?? '', base)?.pathname ?? '(unparsable)');
+}
+
+const SVG_ELEMENTS = new Set(['svg', 'title', 'desc', 'g', 'path', 'rect', 'circle', 'line']);
+const SVG_ATTRIBUTES = new Set([
+  'xmlns', 'viewBox', 'width', 'height', 'x', 'y', 'rx', 'ry', 'cx', 'cy', 'r', 'd',
+  'x1', 'y1', 'x2', 'y2', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin',
+]); // prettier-ignore
+
+/**
+ * Every rule a standalone SVG in dist/ breaks (public/ files such as favicon.svg). An SVG opened
+ * directly runs its own scripts, so only drawing elements and plain presentation attributes pass:
+ * no script, style, foreignObject, href, event handler or url() reference.
+ */
+export function checkSvg(svg: string): string[] {
+  const problems: string[] = [];
+  if (/<\?xml-stylesheet|<!ENTITY|<!DOCTYPE/i.test(svg))
+    problems.push('has a prolog that is not allowed');
+  const all = collect(parse(svg), []).filter(
+    (el) => !['html', 'head', 'body'].includes(el.tagName),
+  );
+  if (all[0]?.tagName !== 'svg') problems.push('is not a single <svg> document');
+  for (const el of all) {
+    if (!SVG_ELEMENTS.has(el.tagName))
+      problems.push(`has a <${el.tagName}> element, which is not allowed`);
+    for (const a of el.attrs) {
+      const name = a.prefix ? `${a.prefix}:${a.name}` : a.name;
+      if (!SVG_ATTRIBUTES.has(name))
+        problems.push(`<${el.tagName}> has a ${name} attribute, which is not allowed`);
+      else if (/url\s*\(|\\/i.test(a.value))
+        problems.push(`<${el.tagName}> ${name} holds a reference`);
+    }
+  }
+  return problems;
+}
+
+/**
+ * Every rule a built stylesheet breaks: no @import, every url() on this site (no other origin,
+ * no data: URL), no off-site URL in a string of an unparsed value, and no unparsed image-set().
+ * A stylesheet that does not parse fails too.
  */
 export function checkStylesheet(css: string, path = '_astro/site.css'): string[] {
   const base = `${SITE_ORIGIN}/${path.replace(/^\/+/, '')}`;
+  const late: string[] = [];
   let result;
   try {
     result = transform({
       filename: path,
       code: new TextEncoder().encode(css),
       analyzeDependencies: true,
+      visitor: {
+        // A string in an unparsed value (a custom property, or a declaration holding var()) can
+        // reach image-set() at computed-value time, which analyzeDependencies never sees. Any such
+        // string that reads as a URL off this site, or as a data: URL, fails.
+        Token: {
+          string(token) {
+            const url = resolve(token.value, base);
+            if (url === null || url.protocol !== 'https:' || url.origin !== SITE_ORIGIN) {
+              late.push(
+                `has a string that reads as an off-site URL: ${JSON.stringify(token.value)}`,
+              );
+            }
+          },
+        },
+        // image-set() left unparsed holds a var() or env() whose value is only known at
+        // computed-value time. Refuse it rather than guess.
+        Function(fn) {
+          if (/^(-webkit-)?image-set$/i.test(fn.name)) {
+            late.push(`has ${fn.name}() with an unparsed value such as var()`);
+          }
+        },
+      },
     });
   } catch (error) {
     return [`does not parse: ${String(error)}`];
   }
-  const problems: string[] = [];
+  const problems: string[] = [...late];
   for (const dep of result.dependencies ?? []) {
     if (dep.type === 'import') {
       problems.push(`has @import ${JSON.stringify(dep.url)}`);
