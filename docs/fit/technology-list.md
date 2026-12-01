@@ -128,7 +128,7 @@ Added on 2026-12-01 at the owner's request, recorded in [ADR-008](../adr/ADR-008
 
 Gate check for `swift`, as [Changing the list](#changing-the-list) requires:
 
-- Banking use: banks and payment institutions publish iOS apps, and iOS apps are written in Swift or Objective-C. P2-03 records one public source by a named institution in the note, or labels `needs:arch`.
+- Banking use: banks and payment institutions publish iOS apps, and iOS apps are written in Swift or Objective-C. P2-03 records one public source by a named institution in the note, and one public, dated source for Swift's share of iOS development, or labels `needs:arch`.
 - Maintenance: the Swift project publishes releases several times a year; a release falls inside the 18 months before the list date.
 - Documentation: The Swift Programming Language book and the toolchain documentation are public and versioned.
 - Licence: Apache-2.0 with Runtime Library Exception, for the open-source toolchain the labs use.

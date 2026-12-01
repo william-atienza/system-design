@@ -5,6 +5,7 @@
 - Owner decision 16 gains Swift as the mobile client lab language for iOS, with Kotlin parity for Android. Record: ADR-008. "The five lab languages" still means the five service-side languages.
 - New tasks: P2-51 and P2-52 (fit and security fit notes, M4), P4-60 to P4-63 (template and CI cell, client labs, security lab, Android parity; after M5, gating nothing). Six tasks, 47.2 h. Counts are now 321 tasks and 2,919 agent-hours.
 - Plan text: Swift rows in the Phase 4 language table, the toolchain pins, the coding standards and "S6. Security by stack". The labs are Swift packages tested on Linux, with platform services behind protocols; no lab or CI image uses a proprietary SDK.
+- After review: P4-60 also adds a Swift job to the lab security workflow (advisory scan, SBOM, licence policy, secret scan) and a Dependabot entry, and now depends on P4-19. P2-06 depends on P2-51 and P2-17 on P2-52, so the audit and the security review cover the Swift cells. No date moves.
 
 ## 2026-11-30: local container install (owner request)
 

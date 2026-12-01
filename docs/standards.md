@@ -174,13 +174,13 @@ Bad: `localStorage.setItem('token', t)`. Good: the token stays in an HTTP-only c
 
 Mobile client labs only (ADR-008). P4-60 adds the template and records the exact toolchain version here.
 
-- `swift format`, strict; Swift 6 language mode; warnings are errors.
-- `Decimal` from strings only, or integer minor units. `Double` never holds money.
+- `swift format`, strict; Swift 6 language mode; warnings are errors. Dependencies are pinned in a committed `Package.resolved`; no `binaryTarget`.
+- `Decimal` from fully validated strings only, or integer minor units. `Double` never holds money.
 - No `!`, `try!` or `as!`. Actor state is re-checked after every `await`.
 - Secrets go through the lab's secure-store protocol, never a preferences store.
 - Lab code imports no Apple-only framework. Platform services are protocols with fakes, so the labs build and test on Linux.
 
-Bad: `let amount = Decimal(19.99)`. Good: `guard let amount = Decimal(string: "19.99", locale: Locale(identifier: "en_US_POSIX")) else { return .invalidAmount }`.
+Bad: `let minor = Int(19.99 * 100)`, which gives 1998. Good: validate the whole string first, then `Decimal(string: "19.99", locale: Locale(identifier: "en_US_POSIX"))`; `Decimal(string:)` alone accepts "19.99abc".
 
 ## TOML and Markdown content
 

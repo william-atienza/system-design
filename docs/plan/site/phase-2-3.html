@@ -1070,9 +1070,15 @@ deadline. An unknown outcome is shown as pending, never as failed.</li>
 <li>Offline queue: queued payments keep their order and their keys. A
 queued payment expires and asks the customer again; it is never sent
 hours later unseen.</li>
+<li>Offline queue storage: state the file protection class the queue
+needs, and that queued payees and amounts are personal data at
+rest.</li>
 <li>Money caveat: amounts are <code>Decimal</code> parsed from a string
 with a fixed locale, or integer minor units. <code>Double</code> never
 holds money (MF-46).</li>
+<li>Parsing caveat: <code>Decimal(string:)</code> accepts a valid prefix
+such as "19.99abc". The note states that input is validated in full
+before it is parsed.</li>
 <li>Concurrency caveat: an actor can interleave at every
 <code>await</code>. Check-then-act across an <code>await</code> is the
 client-side double submit.</li>
@@ -1101,9 +1107,8 @@ and evidence.</label></li>
 bot account.</label></li>
 <li><label><input type="checkbox" />SME gate passed;
 <code>reviewed_by</code> set.</label></li>
-<li><label><input type="checkbox" />"Native" and "avoid" ratings
-reviewed by the Solution Architect in the pull request, by the P2-07
-method.</label></li>
+<li><label><input type="checkbox" />"Native" and "avoid" ratings listed
+for P2-07; the cells are in the P2-06 audit.</label></li>
 </ul></li>
 <li><strong>Escalate if:</strong> The rubric's not-applicable record
 does not fit a mobile cell, label <code>needs:lead</code>. A behaviour
@@ -1121,7 +1126,7 @@ fit coverage</h4>
 Curator · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
 same); planned finish day 11.6</li>
-<li><strong>Depends on:</strong> P2-04, P2-05, P2-43 to P2-47,
+<li><strong>Depends on:</strong> P2-04, P2-05, P2-43 to P2-47, P2-51,
 P0-38</li>
 <li><strong>Goal:</strong> An audit lists missing cells, contradictions
 and unsupported claims in the fit data, and every finding is
@@ -1749,6 +1754,16 @@ server issues the nonce and verifies the result; the client never
 decides.</li>
 <li>State what attestation does not prove: it does not authenticate the
 customer and does not replace step-up.</li>
+<li>Biometric pitfall: a biometric result that only returns "true" can
+be bypassed. Rate the key whose use the platform gates on biometry.</li>
+<li>The stack note also covers, each with its lesson link: no token,
+account number or personal data in logs; deep links treated as untrusted
+input that never approves a payment; the app-switcher snapshot masked on
+money screens; platform transport rules (App Transport Security, Android
+Network Security Configuration) left at their strict defaults.</li>
+<li>Say plainly what the labs cannot show: P4-62 and P4-63 use software
+keys behind an interface and check pin sets without a TLS
+handshake.</li>
 <li>ADR-006 rule 4 conditions apply to every named Apple and Google
 product: version stated, vendor documentation cited, plain text names,
 no benchmarks.</li>
@@ -1770,9 +1785,8 @@ the parity table cites both platforms' documentation.</li>
 and evidence.</label></li>
 <li><label><input type="checkbox" />Peer review approved by a different
 bot account.</label></li>
-<li><label><input type="checkbox" />Every rating reviewed independently
-by the Security and Compliance Reviewer in the pull request, by the
-P2-17 method.</label></li>
+<li><label><input type="checkbox" />Handed to P2-17 for the independent
+security review.</label></li>
 <li><label><input type="checkbox" />Security Red-Team Reviewer co-signed
 the attestation and step-up cells.</label></li>
 <li><label><input type="checkbox" />SME gate requested; badge state
@@ -1795,16 +1809,16 @@ Independent review of all security fit ratings</h4>
 and Compliance Reviewer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
 agent-hours (elapsed about the same); planned finish day 12.0</li>
-<li><strong>Depends on:</strong> P2-15, P2-18</li>
+<li><strong>Depends on:</strong> P2-15, P2-18, P2-52</li>
 <li><strong>Goal:</strong> Every security fit rating is confirmed or
 returned by the content security gate holder, with no unsupported
 regulatory claim left.</li>
 <li><strong>Context:</strong> "Operating model" (security and compliance
 content gate); "S5. Security in Phases 2, 3 and 4"; "S6. Security by
 stack"; "S12. Risks"; <code>docs/fit-rubric.md</code>.</li>
-<li><strong>Scope:</strong> In: every note and stack note from P2-15 and
-P2-18, and the security capability values from P2-14. Out: re-rating,
-product security checks.</li>
+<li><strong>Scope:</strong> In: every note and stack note from P2-15,
+P2-18 and P2-52, and the security capability values from P2-14. Out:
+re-rating, product security checks.</li>
 <li><strong>Deliverables:</strong>
 <ul>
 <li>A review record in the issue, one line per note.</li>

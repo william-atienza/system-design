@@ -12,7 +12,7 @@
 
 The plan draws a "Mobile app" actor in every customer-facing lesson ("Iconography for fintech actors") and has a "Mobile banking app" row in the security matrices (S1 to S3). No lab language stands behind that actor. Owner decision 16 names Java, Kotlin, Rust, Go and TypeScript, and ADR-006 rule 3 keeps that list "until a new owner decision adds" to it. Kotlin is in the list as a service-side JVM language only.
 
-On 2026-12-01 the owner asked for the language developers use for iPhone apps, noting that Kotlin can already serve Android. Asked which iOS language, the owner answered: "add whichever is more used and popular in modern days". Both messages reached this session through the coordinator. Together they are the new owner decision rule 3 waits for. The modern, most used choice for new iOS code is Swift, with SwiftUI as its current view framework; Objective-C is the older language it replaced. The owner's standing delegation rule leaves the scope to the leads (plan, "Owner delegation rule").
+On 2026-12-01 the owner asked for the language developers use for iPhone apps, noting that Kotlin can already serve Android. Asked which iOS language, the owner answered: "add whichever is more used and popular in modern days". Together the two requests are the new owner decision rule 3 waits for. This ADR reads the criterion as Swift: it is the language Apple develops and documents for new iOS code, with SwiftUI as its current view framework, and Objective-C is the older language it replaced. P2-03 records a public, dated source for Swift's share of iOS development in the `swift` note; if none supports the reading, the note author labels `needs:arch`.
 
 Three forces shape the scope:
 
@@ -24,7 +24,7 @@ Three forces shape the scope:
 
 1. **Swift is the mobile client lab language for iOS.** Its id is `swift`, with a note at `kb/languages/swift.md` (P2-03). It joins owner decision 16 as a sixth language with a narrower use: mobile client labs only. "The five lab languages" in the plan and in every task spec still means Java, Kotlin, Rust, Go and TypeScript. Swift is not a service-side lab language and gets no cell in a service-side lab task.
 
-2. **Kotlin gives Android parity; it gets no second id.** `kotlin` stays one language note. Fit notes for `swift` carry one "Kotlin on Android" line per cell, and P4-63 rebuilds the mobile labs in Kotlin from the same test vectors. Parity is proven by shared JSON vectors under `labs/_shared/mobile-vectors/`, which both platforms replay.
+2. **Kotlin gives Android parity; it gets no second id.** `kotlin` stays one language note. Fit notes for `swift` carry one "Kotlin on Android" line per cell, and P4-63 rebuilds the mobile labs in Kotlin from the same test vectors. Parity is proven by shared JSON vectors under `labs/_shared/mobile-vectors/`, which both platforms replay. The Swift labs own the vectors: P4-63 adds none, and a missing case is raised on the Swift task so both platforms gain it.
 
 3. **Mobile labs test logic, behind protocols, on Linux.** Each lab is a Swift package built with the open-source toolchain (Apache-2.0 with Runtime Library Exception). Lab code imports no Apple-only framework. Keychain, Secure Enclave, App Attest, push and the network are protocols with fakes written in the lab; the README shows the real platform call beside each protocol and cites the vendor's documentation. The Kotlin parity labs follow the same rule for Android Keystore and Play Integrity, with no Android SDK or emulator in CI. No macOS runner, Xcode project, proprietary SDK or view code is part of a lab. This keeps ADR-006 rule 4, condition five.
 
@@ -34,7 +34,7 @@ Three forces shape the scope:
 
 6. **Objective-C is legacy context only.** It is one line in the `swift` note and a row in the list's "Considered and left out". It has no id, no cells and no labs.
 
-7. **SwiftUI is the named view layer, and it is not built in CI.** The `swift` note and each lab README name SwiftUI as the current iOS view framework and show how a SwiftUI view binds to the lab's view model. SwiftUI, UIKit and Jetpack Compose are not fit targets and no lab ships view code: a view layer does not change a money outcome, and SwiftUI is part of Apple's proprietary SDK, which rule 3 and ADR-006 rule 4 keep out of lab and CI images.
+7. **SwiftUI is the named view layer, and it is not built in CI.** The `swift` note and each lab README name SwiftUI as the current iOS view framework and show how a SwiftUI view binds to the lab's view model. SwiftUI, UIKit and Jetpack Compose are not fit targets and no lab ships view code: a view layer does not change a money outcome, and SwiftUI is part of Apple's proprietary SDK, which rule 3 above and ADR-006 rule 4 keep out of lab and CI images.
 
 8. **Six tasks carry the work.** P2-51 and P2-52 (fit and security fit notes) ship at M4 with the other fit notes. P4-60 to P4-63 (template and CI cell, client labs, security lab, Android parity) are "After M5" expansion work and gate no milestone. Each task names its review in its own definition of done, so no existing review task changes.
 
@@ -53,8 +53,8 @@ Three forces shape the scope:
 ## Consequences
 
 - Easier: the "Mobile app" actor has sample code behind it; F11 and the "mobile-first wallet" profile (P2-16) gain fit targets and a lab; Android teams get parity without a new language.
-- Harder: one more toolchain to pin and scan (P4-60, through a dependency issue); mobile fit cells need Apple and Google documentation cited by OS version; the lab cannot prove a real device call compiles.
-- Follow-up: P2-03 writes `kb/languages/swift.md`; P2-51, P2-52, P4-60, P4-61, P4-62 and P4-63 as specified in `docs/plan/tasks/`; P4-17 gains a Swift section when P4-60 lands.
+- Harder: one more toolchain to pin and one more ecosystem to scan (P4-60 adds the pin through a dependency issue, and a Swift job with advisory scan, SBOM, licence policy and secret scan to the lab security workflow of P4-19); mobile fit cells need Apple and Google documentation cited by OS version; the lab cannot prove a real device call compiles.
+- Follow-up: P2-03 writes `kb/languages/swift.md`; P2-51, P2-52, P4-60, P4-61, P4-62 and P4-63 as specified in `docs/plan/tasks/`; P4-62 writes the Swift section of `docs/labs/secure-coding.md` (the P4-17 document); P2-06 and P2-17 now cover the Swift cells.
 
 ## Compatibility
 
@@ -62,6 +62,8 @@ Nothing existing changes meaning. No id is renamed or reused. Lab paths gain one
 
 ## Open points
 
+- ADR-006 is still Proposed, and its rule 3 now points here. If ADR-006 is accepted with different wording, the Solution Architect aligns the pointer.
+- The public source for Swift's share of iOS development: P2-03, in the `swift` note.
 - The exact Swift version and the toolchain image digest: P4-60, through a dependency issue.
 - The banking-use source for the `swift` note: P2-03.
 - Whether a cross-platform toolkit joins later: the Solution Architect, only if the audience asks, as decision 16 says for C# and Python.

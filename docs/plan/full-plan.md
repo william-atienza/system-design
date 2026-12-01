@@ -1586,7 +1586,7 @@ Effort: 3 max, 36 xhigh, 185 high, 91 medium, 6 low. Models: 60 Fable 5.2, 89 Op
 | P2-46 | Author fit notes for R1 designs against Rust and Go and their main frameworks. | Fintech Domain SME and Content Author | Opus 5.5 | high | P2-01, P2-03 | M4 | 8.6 h | Pending |
 | P2-47 | Author fit notes for R1 designs against TypeScript on Node and React. | Fintech Domain SME and Content Author | Opus 5.5 | high | P2-01, P2-03 | M4 | 8.6 h | Pending |
 | P2-51 | Author fit notes for the client side of R1 designs against Swift on iOS, with the Kotlin on Android difference stated per cell. | Fintech Domain SME and Content Author | Opus 5.5 | high | P2-01, P2-03 | M4 | 8.6 h | Pending |
-| P2-06 | Graphify audit of fit coverage: missing cells, contradictions, unsupported claims; triage findings. | Knowledge Curator | Sonnet 5.5 | medium | P2-04, P2-05, P2-43 to P2-47, P0-38 | M4 | 3.8 h | Pending |
+| P2-06 | Graphify audit of fit coverage: missing cells, contradictions, unsupported claims; triage findings. | Knowledge Curator | Sonnet 5.5 | medium | P2-04, P2-05, P2-43 to P2-47, P2-51, P0-38 | M4 | 3.8 h | Pending |
 | P2-07 | Independent review of every "native" and "avoid" rating. | Solution Architect | Opus 5.5 | high | P2-06 | M4 | 8.6 h | Pending |
 
 **E2.4 Concurrency, broker and product fit data.** Accountable: Fintech Domain SME and Content Author. Label: `epic:E2.4`.
@@ -1606,7 +1606,7 @@ Effort: 3 max, 36 xhigh, 185 high, 91 medium, 6 low. Models: 60 Fable 5.2, 89 Op
 | P2-15 | Author security fit notes and edges for Java, Kotlin, Rust, Go and TypeScript with React, and their main frameworks, with evidence. | Application Security Engineer | Opus 5.5 | high | P2-01, P2-14 | M4 | 8.6 h | Pending |
 | P2-18 | Author security fit notes and edges for Kubernetes and container runtimes (Docker, Podman, Buildah) against R1 and module F designs. | Application Security Engineer | Opus 5.5 | high | P2-01, P2-14, P1-37, P1-52 | M4 | 8.6 h | Pending |
 | P2-52 | Author security fit notes and a mobile stack note for Swift on iOS, with Kotlin on Android parity: secure storage, pinning, step-up signing and app attestation. | Application Security Engineer | Opus 5.5 | high | P2-01, P2-14 | M4 | 8.6 h | Pending |
-| P2-17 | Independent review of all security fit ratings. | Security and Compliance Reviewer | Opus 5.5 | high | P2-15, P2-18 | M4 | 8.6 h | Pending |
+| P2-17 | Independent review of all security fit ratings. | Security and Compliance Reviewer | Opus 5.5 | high | P2-15, P2-18, P2-52 | M4 | 8.6 h | Pending |
 
 #### Sub-phase 2d "Start from your stack" wizard
 
@@ -1757,7 +1757,7 @@ Effort: 3 max, 36 xhigh, 185 high, 91 medium, 6 low. Models: 60 Fable 5.2, 89 Op
 | P4-31 | Expert review of race, transfer, decimal, scheduler, loan and front-end labs for correctness under concurrency. | Principal Software Engineer | Opus 5.5 | xhigh | P4-28 to P4-30, P4-32, P4-56 to P4-59 | M5 | 17.2 h | Pending |
 | P4-15 | Labs for the remaining R1 designs in the five lab languages, one sub-issue per language. | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | P4-08 | After M5 | 37.5 h | Pending |
 | P4-16 | Link labs into the knowledge graph as evidence for fit notes; re-run the Graphify audit. | Knowledge Curator | Haiku 5.5 | low | P4-15, P0-38 | After M5 | 0.9 h | Pending |
-| P4-60 | Swift lab template, toolchain pin and a Linux CI cell for the mobile client labs; platform services behind protocols. | Platform Engineer | Sonnet 5.5 | high | P4-02, P4-03 | After M5 | 7.5 h | Pending |
+| P4-60 | Swift lab template, toolchain pin, a Linux CI cell and a security scan job with SBOM for the mobile client labs; platform services behind protocols. | Platform Engineer | Sonnet 5.5 | high | P4-02, P4-03, P4-19 | After M5 | 7.5 h | Pending |
 | P4-61 | Swift mobile client labs: idempotent submit that survives an app restart (MF-01, MF-02), offline queue with server truth (MF-30), decimal input and display (MF-46, MF-55). | Lab Engineer (Swift) | Sonnet 5.5 | high | P4-60, P4-56 | After M5 | 7.5 h | Pending |
 | P4-63 | Kotlin on Android parity for the mobile client labs: the same shared vectors and security vectors as the Swift labs, with platform services behind interfaces. | Lab Engineer (Kotlin) | Sonnet 5.5 | high | P4-14, P4-61, P4-62 | After M5 | 7.5 h | Pending |
 
