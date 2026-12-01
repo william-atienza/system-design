@@ -50,13 +50,15 @@ Inside a step, the scheduler and `applyStep` do not call `reduceEvent` once per 
 
 The trace contract allows 100,000 events. Some contract-valid traces would cost minutes of CPU or gigabytes of memory to animate, so the player sets its own budgets (`src/scheduler/budgets.ts`). Exceeding one is a typed `scale-limit` error with a JSON Pointer, raised before or while the timeline is built:
 
-| Budget                 | Value   | Checked                                                  |
-| ---------------------- | ------- | -------------------------------------------------------- |
-| `EVENTS_MAX`           | 100,000 | `checkTrace`, before any other work                      |
-| `LIVE_MESSAGES_MAX`    | 64      | `checkTrace`: sent, and in flight or referred to later   |
-| `INVARIANTS_MAX`       | 32      | `checkTrace`: distinct invariant ids                     |
-| `STEPS_MAX`            | 1,000   | Partition: lesson steps, or markers without a lesson     |
-| `INTENTS_PER_STEP_MAX` | 2,000   | Scheduling; the WAAPI driver refuses twice as many specs |
+| Budget                          | Value   | Checked                                                               |
+| ------------------------------- | ------- | --------------------------------------------------------------------- |
+| `EVENTS_MAX`                    | 100,000 | `checkTrace`, before any other work                                   |
+| `LIVE_MESSAGES_MAX`             | 64      | `checkTrace`: sent, and in flight or referred to later                |
+| `INVARIANTS_MAX`                | 32      | `checkTrace`: distinct invariant ids                                  |
+| `STEPS_MAX`                     | 1,000   | Partition: lesson steps, or markers without a lesson                  |
+| `INTENTS_PER_STEP_MAX`          | 2,000   | Scheduling; the WAAPI driver refuses twice as many specs              |
+| `ROW_FIELDS_MAX`                | 32      | `checkTrace`: distinct fields of one row, over its insert and updates |
+| `ACTORS_MAX`, `EDGES_TRACE_MAX` | 64, 256 | `checkTrace`, before the lists are read                               |
 
 The scene limits (9 nodes, 12 edges, 400 SVG elements, 12 elements animating at once) also give `scale-limit`. Their path is `/actors` or `/edges` in the trace, or `/scene/actors` or `/scene/edges` in the lesson. A 100,000-event trace builds in well under a second (`test/budgets.test.ts`).
 
@@ -68,8 +70,8 @@ The core uses no `setTimeout`, `setInterval` or `requestAnimationFrame` (MOT-7).
 - A target-less "clock" animation spans the whole step, so a step lasts its scheduled duration even when no element moves.
 - Between steps, the core awaits the batch's `finished` promise.
 - Pause calls `pause()` on every animation of the running step. A paused or finished player has nothing running and nothing pending.
-- Continuous play in reduced motion holds each step for at least 2 seconds (A11Y-6) with another clock animation, not a timer.
-- Speed is the playback rate of every animation, so it scales every duration and the gap together (MOT-11).
+- Continuous play in reduced motion holds each step for at least 2 seconds of wall clock (A11Y-6) with another clock animation, not a timer. The hold tops the step up to 2 s at the current speed and plays at rate 1, so a speed change does not shorten it.
+- Speed is the playback rate of every step animation, so it scales every duration and the gap together (MOT-11). It does not scale the A11Y-6 hold, which is a minimum.
 
 `test/idle.test.ts` replaces the timer globals with counting fakes and runs the real driver on a fake animation clock. It asserts zero pending timers, zero frame callbacks and zero running animations while paused, after a seek, after a restart and after the last step.
 
@@ -157,7 +159,7 @@ Every failure the player foresees is a `PlayerError` with a stable `code` and, f
 
 `unsupported-version`, `invalid-version`, `invalid-trace`, `unknown-event-kind`, `unknown-reference`, `event-order`, `invalid-money`, `scene-mismatch`, `scale-limit`, `animated-property`, `invalid-call`.
 
-`checkTrace` is a subset of the contract checks; P0-29 runs all of them. A trace shape that the subset does not cover still ends as `invalid-trace`, never as a bare `TypeError`. Examples are an event that is not an object, a kind that is not a string, or a missing payload.
+`checkTrace` is a subset of the contract checks; P0-29 runs all of them. A trace shape that the subset does not cover still ends as `invalid-trace`, never as a bare `TypeError`, with the path of the event being read. Examples are an event that is not an object, a kind that is not a string, or a missing payload. Error messages quote trace ids cut to 64 characters; show them with `textContent` only.
 
 An unknown event kind is `unknown-event-kind` in a trace of a minor version this player knows (1.0). In a newer minor version of a known major (1.1 and later), the event is skipped. It changes nothing in the scene, though its `marker` still opens a step and its `concurrent` group still counts. Its seq is listed in `timeline.skipped`, and `scene.skipped` counts the skipped events so far. A kind that is not a string is `invalid-trace` at every version (K-4, trace contract "Versioning and migration").
 

@@ -63,9 +63,9 @@ void test('player constants match the Player constants table', () => {
 
 const css = readFileSync(new URL('../../tokens/src/motion.css', import.meta.url), 'utf8');
 
-/** The declarations of the first CSS block whose selector line starts with `selector`. */
-function block(selector: string): Map<string, string> {
-  const start = css.indexOf(`${selector} {`);
+/** The declarations of the first CSS block whose selector line starts with `selector`, from `from`. */
+function block(selector: string, from = 0): Map<string, string> {
+  const start = css.indexOf(`${selector} {`, from);
   assert.ok(start >= 0, `motion.css has a ${selector} block`);
   const body = css.slice(start, css.indexOf('}', start));
   return new Map(
@@ -75,7 +75,15 @@ function block(selector: string): Map<string, string> {
 
 void test('durations and easings match packages/tokens motion.css, normal and reduced', () => {
   const full = block(':root');
-  const reduced = block("[data-motion='reduce']");
+  const media = css.indexOf('@media (prefers-reduced-motion: reduce)');
+  assert.ok(media > 0, 'motion.css has a prefers-reduced-motion block');
+  // Both reduced-motion blocks: the setting (data-motion) and the system preference.
+  for (const reduced of [block("[data-motion='reduce']"), block(':root', media)]) {
+    checkReduced(full, reduced);
+  }
+});
+
+function checkReduced(full: Map<string, string>, reduced: Map<string, string>): void {
   const names: [keyof motion.DurationTokens, string][] = [
     ['instant', '--ls-motion-instant'],
     ['quick', '--ls-motion-quick'],
@@ -95,4 +103,4 @@ void test('durations and easings match packages/tokens motion.css, normal and re
   for (const key of ['arrive', 'fade'] as const) {
     assert.equal(reduced.get(`--ls-ease-${key}`), motion.EASING_REDUCED[key], key);
   }
-});
+}

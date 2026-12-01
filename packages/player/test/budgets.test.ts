@@ -5,6 +5,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildTimeline, applyStep } from '../src/scheduler/timeline.ts';
 import {
+  ACTORS_MAX,
+  EDGES_TRACE_MAX,
+  ROW_FIELDS_MAX,
   EVENTS_MAX,
   INTENTS_PER_STEP_MAX,
   INVARIANTS_MAX,
@@ -302,4 +305,103 @@ void test('newer minor versions load; a skipped event still advances applied (K-
   });
   assert.deepEqual(far.skipped, [1]);
   assert.equal(far.frames.at(-1)?.applied, 2);
+});
+
+const update = (seq: number, fields: string[], key = 'k0', marker?: string) => ({
+  kind: 'row-update',
+  actor: 'service',
+  payload: {
+    table: 'balances',
+    key,
+    changes: fields.map((field) => ({ field, from: null, to: `v${String(seq)}` })),
+  },
+  ...(marker === undefined ? {} : { marker }),
+});
+
+void test('a row gains at most 32 distinct fields: the 33rd is a scale-limit (AppSec re-review)', () => {
+  const started = performance.now();
+  // A row insert, then updates of 32 new fields each: the hostile shape from the review.
+  assert.throws(
+    () =>
+      buildTimeline({
+        trace: trace(3_000, (seq) =>
+          seq === 0
+            ? insert(0)
+            : update(
+                seq,
+                Array.from({ length: 32 }, (_, n) => `f${String(seq)}-${String(n)}`),
+                'k0',
+                seq % 3 === 0 ? `s${String(seq)}` : undefined,
+              ),
+        ),
+      }),
+    scaleLimit('/events/1/payload/changes/31/field'),
+  );
+  assert.ok(performance.now() - started < 1_000);
+});
+
+void test('3,000 wide row updates over 1,000 steps stay within a time and heap budget', () => {
+  // The insert's status field and 31 more: the widest row the contract allows.
+  const fields = Array.from({ length: ROW_FIELDS_MAX - 1 }, (_, n) => `f${String(n)}`);
+  const wide = trace(3_000, (seq) =>
+    seq === 0
+      ? insert(0)
+      : update(seq, fields, 'k0', seq % 3 === 0 ? `s${String(seq)}` : undefined),
+  );
+  const heap = process.memoryUsage().heapUsed;
+  const started = performance.now();
+  const t = buildTimeline({ trace: wide });
+  const elapsed = performance.now() - started;
+  const grown = process.memoryUsage().heapUsed - heap;
+  assert.equal(t.steps.length, STEPS_MAX);
+  assert.ok(elapsed < 2_000, `built in ${String(Math.round(elapsed))} ms`);
+  assert.ok(grown < 128 * 1024 * 1024, `heap grew ${String(Math.round(grown / 2 ** 20))} MiB`);
+  assert.equal(t.frames.at(-1)?.rows.get('service')?.[0]?.fields.length, ROW_FIELDS_MAX);
+});
+
+void test('a trimmed row that is updated comes back without inflating the trimmed count', () => {
+  // ROWS_KEPT + 1 inserts trim k0; updating k0 brings it back and trims k1 instead.
+  const n = ROWS_KEPT + 1;
+  const t = buildTimeline({
+    trace: trace(n + 1, (seq) => (seq < n ? insert(seq) : update(seq, ['status']))),
+  });
+  const end = t.frames.at(-1);
+  assert.ok(end);
+  const rows = end.rows.get('service') ?? [];
+  assert.equal(rows.length, ROWS_KEPT);
+  assert.equal(end.trimmed.get('service'), 1, 'one row is hidden: k1');
+  assert.equal(rows.at(-1)?.key, 'k0');
+  assert.ok(!rows.some((r) => r.key === 'k1'));
+});
+
+void test('actors and edges are capped before they are read', () => {
+  const t = trace(0, () => ({}));
+  const actors = Array.from({ length: ACTORS_MAX + 1 }, (_, i) => ({
+    id: `a${String(i)}`,
+    kind: 'service',
+  }));
+  const edges = Array.from({ length: EDGES_TRACE_MAX + 1 }, (_, i) => ({
+    id: `e${String(i)}`,
+    from: 'client',
+    to: 'service',
+  }));
+  assert.throws(() => buildTimeline({ trace: { ...t, actors } }), scaleLimit('/actors'));
+  assert.throws(() => buildTimeline({ trace: { ...t, edges } }), scaleLimit('/edges'));
+});
+
+void test('an unreadable shape points at its event, and messages cut long ids', () => {
+  assert.throws(
+    () =>
+      buildTimeline({
+        trace: trace(2, (seq) =>
+          seq === 0 ? send('m0') : { ...send('m1'), payload: { msg: 'm1', op: 7 } },
+        ),
+      }),
+    (e: unknown) => isPlayerError(e, 'invalid-trace') && e.path === '/events/1',
+  );
+  const long = 'x'.repeat(10_000);
+  assert.throws(
+    () => buildTimeline({ trace: trace(1, () => ({ ...send('m0'), edge: long })) }),
+    (e: unknown) => isPlayerError(e, 'unknown-reference') && e.message.length < 200,
+  );
 });
