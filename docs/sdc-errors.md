@@ -80,12 +80,12 @@ How parity is kept, for P0-20 and P0-30:
 
 - A shared prose fixture corpus is run by both `sdc check` and `sdc build`. Every accepted fixture must emit a structure with no raw HTML and only allowed schemes; every rejected fixture must fail both.
 - `packages/site` and `packages/player` take no Markdown-parser dependency (remark, micromark, markdown-it, marked); P0-30 adds a check for this.
-- Images, block quotes, thematic breaks and hard breaks are parsed but are outside rule 4's list. P0-20 either refuses them or maps them to the subset; an image destination is never fetched off-site (CSP `img-src`, P0-51).
+- Images, block quotes, thematic breaks and hard breaks are parsed but are outside rule 4's list. Authors should not use them yet: `sdc check` accepts them today, but `sdc build` may refuse them. P0-20 either refuses them or maps them to the subset; an image destination is never fetched off-site (CSP `img-src`, P0-51).
 
 - Every `Html` and `InlineHtml` event is SDC034. Code spans and code blocks are code by the CommonMark rules (matched backtick runs, fence info strings), so examples of HTML stay possible inside code.
 - Every link, image and autolink destination, and every reference definition, is checked after the parser decodes entities and backslash escapes and joins continuation lines. Definitions inside block quotes and list items count.
 - The scheme is taken the WHATWG way: leading C0 controls and spaces are stripped, tabs and newlines removed, and the scheme lower-cased. Only `https`, `http` and `mailto` are allowed; a destination with no scheme (a relative path or `#fragment`) is allowed. Percent-encoding stays encoded (`javascript%3A` is a relative path to a browser).
-- Email autolinks (`<a@example.org>`) are allowed; the renderer adds `mailto:`.
+- Email autolinks (`<a@example.org>`) are allowed; `sdc build` adds `mailto:` to the emitted destination, so no consumer rewrites links.
 - Note frontmatter and `lesson.toml` strings are not Markdown and do not go through these rules. Every consumer (P0-20, P0-26, P0-30) must show them strictly as text.
 
 ## Notes
