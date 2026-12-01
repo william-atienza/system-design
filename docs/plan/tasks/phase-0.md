@@ -104,7 +104,7 @@ Goal: a governed, reproducible repository where agents can take, build, review a
 - **Context:** "Operating model" (definition of done, Tracking); "Task status workflow"; "Escalation"; "Branching and commit conventions".
 - **Scope:**
   - In: issue forms, pull request template, label definitions, milestones, project board description.
-  - Out: status-label automation and merge queue (P0-75), branch protection (P0-48), creating the 315 issues.
+  - Out: status-label automation and merge queue (P0-75), branch protection (P0-48), creating the task issues.
 - **Deliverables:**
   - `.github/ISSUE_TEMPLATE/task.yml`, `dependency.yml`, `epic.yml`, `config.yml`.
   - `.github/PULL_REQUEST_TEMPLATE.md`: outcome, checks run with output, budgets, gates, out of scope.

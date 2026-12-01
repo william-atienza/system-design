@@ -27,3 +27,4 @@ Each ADR records one decision that engineers build against. ADRs are short and d
 | [ADR-005](ADR-005-security-architecture.md)             | Security architecture                     | Accepted | P0-46 |
 | [ADR-006](ADR-006-technology-list-and-lab-languages.md) | Initial technology list and lab languages | Proposed | P2-02 |
 | [ADR-007](ADR-007-adopted-owner-defaults.md)            | Owner-decision defaults of 2026-12-01     | Accepted | none  |
+| [ADR-008](ADR-008-swift-for-ios-client-labs.md)         | Swift for iOS mobile client labs          | Proposed | none  |
