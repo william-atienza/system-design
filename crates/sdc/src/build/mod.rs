@@ -117,7 +117,7 @@ fn compile_lesson(loaded: &LoadedLesson, diags: &mut Vec<Diag>) -> Option<Compil
         raw: text.len(),
         gzip: emit::gzip_size(text.as_bytes()),
     };
-    if size.gzip > emit::LESSON_BUDGET_BYTES {
+    if emit::over_budget(size.gzip) {
         diags.push(Diag::file(
             &toml,
             Code::LessonBudget,
