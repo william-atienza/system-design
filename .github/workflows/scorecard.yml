@@ -1,0 +1,51 @@
+# OpenSSF Scorecard (P0-53): scores the repository's supply-chain and security practices every week
+# and on every push to `main`, and publishes the result to code scanning and to the public badge.
+# It only reads the repository and never writes code or settings. Triage of each check is in
+# docs/security/scorecard-triage.md.
+#
+# Notes:
+# - Scorecard's own verification rejects a publishing workflow with top-level write permissions, a
+#   `pull_request` trigger or extra `run` steps, so this file keeps to the shape its docs describe.
+# - It runs on the default branch only (schedule and push); it cannot be run before it merges.
+# - A `branch_protection_rule` trigger is optional (it re-scores when a ruleset changes). It is left
+#   out: the weekly run and the push trigger are enough, and a classic branch-protection event does
+#   not fire for rulesets, which are what P0-48 uses.
+name: scorecard
+
+on:
+  schedule:
+    - cron: '23 5 * * 2' # weekly, Tuesday
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# `read-all` is refused by tools/ci/check-action-pins.sh; `contents: read` is the same for this job.
+permissions:
+  contents: read
+
+concurrency:
+  group: scorecard
+  cancel-in-progress: false
+
+jobs:
+  analysis:
+    name: scorecard analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write # upload the SARIF result to code scanning; nothing else
+      id-token: write # publish the result and the badge (OIDC), needed by publish_results
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: true
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: results.sarif
+          category: scorecard
