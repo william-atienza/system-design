@@ -164,6 +164,16 @@ function fromLesson(lesson: Lesson, checked: CheckedTrace, use: Usage): SceneSpe
     }
   }
   checkScale(lesson.scene.actors.length, lessonEdges.length, '/scene');
+  for (const [i, a] of lesson.scene.actors.entries()) {
+    const name: unknown = a.name;
+    if (typeof name !== 'string') {
+      throw new PlayerError(
+        'invalid-lesson',
+        `actor ${idText(a.id)} needs a name`,
+        `/scene/actors/${String(i)}/name`,
+      );
+    }
+  }
   const nodes: NodeSpec[] = lesson.scene.actors.map((a) => {
     const kind = nodeKind(a.id, traceKinds.get(a.id), use);
     return {

@@ -20,7 +20,7 @@ import { isPlayerError, pointerToken } from '../src/errors.ts';
 import { rowKey } from '../src/scheduler/trace-check.ts';
 import type { MotionSpec } from '../src/render/renderer.ts';
 import type { Trace, TraceEvent } from '../src/types/index.ts';
-import { FakeTimeline, example, lesson, traceExamples } from './helpers.ts';
+import { FakeTimeline, clone, example, lesson, traceExamples } from './helpers.ts';
 
 type Make = (seq: number) => Record<string, unknown>;
 
@@ -562,5 +562,49 @@ void test('the edge and msg slug checks apply only to the kinds whose 1.0 schema
         ),
       }),
     invalid('/events/1/payload/msg'),
+  );
+  // A drop has an edge in 1.0: a non-slug one is refused by the slug check, not later.
+  assert.throws(
+    () =>
+      buildTimeline({
+        trace: trace(
+          2,
+          (seq) =>
+            seq === 0
+              ? send('m0')
+              : { kind: 'drop', edge: 'Not A Slug', payload: { msg: 'm0', reason: 'fault' } },
+          '1.1',
+        ),
+      }),
+    invalid('/events/1/edge'),
+  );
+});
+
+void test('a missing state to, ledger account or actor name is a typed error, not a TypeError', () => {
+  const invalid = (code: 'invalid-trace' | 'invalid-lesson', path: string) => (e: unknown) =>
+    isPlayerError(e, code) && e.path === path;
+  assert.throws(
+    () =>
+      buildTimeline({
+        trace: trace(1, () => ({ kind: 'state', actor: 'service', payload: { from: 'idle' } })),
+      }),
+    invalid('invalid-trace', '/events/0/payload/to'),
+  );
+  const b1 = example('idempotent-retry.json');
+  const noAccount = clone(b1);
+  const entry = noAccount.events.find((e) => e.kind === 'post-entry');
+  assert.ok(entry);
+  Reflect.deleteProperty(entry.payload, 'account');
+  assert.throws(
+    () => buildTimeline({ trace: noAccount }),
+    invalid('invalid-trace', `/events/${String(entry.seq)}/payload/account`),
+  );
+  const l = clone(lesson('b1-lesson.json'));
+  const [first] = l.scene.actors;
+  assert.ok(first);
+  Reflect.deleteProperty(first, 'name');
+  assert.throws(
+    () => buildTimeline({ trace: b1, lesson: l }),
+    invalid('invalid-lesson', '/scene/actors/0/name'),
   );
 });

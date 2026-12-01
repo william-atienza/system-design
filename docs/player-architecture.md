@@ -125,7 +125,7 @@ The element forwards the same calls and dispatches each event as a bubbling `Cus
 
 Every failure the player foresees is a `PlayerError` with a stable `code` and, for a trace problem, a JSON Pointer `path`:
 
-`unsupported-version`, `invalid-version`, `invalid-trace`, `unknown-event-kind`, `unknown-reference`, `event-order`, `invalid-money`, `scene-mismatch`, `scale-limit`, `animated-property`, `invalid-call`.
+`unsupported-version`, `invalid-version`, `invalid-trace`, `unknown-event-kind`, `unknown-reference`, `event-order`, `invalid-money`, `scene-mismatch`, `scale-limit`, `animated-property`, `invalid-call`, `invalid-lesson`.
 
 `checkTrace` is a subset of the contract checks; P0-29 runs all of them. A trace shape that the subset does not cover still ends as `invalid-trace`, never as a bare `TypeError`, with the path of the event being read. Examples are an event that is not an object, a kind that is not a string, or a missing payload. Ids, tables and field names must be slugs of at most 64 characters, a row key text of at most 256 code points, a row an object, and a row-update must change 1 to 32 fields; anything else is `invalid-trace` (or `scale-limit` for more than 32 changes). Paths escape `~` and `/` in field names as `~0` and `~1` (RFC 6901). A row's identity is the JSON array of actor, table and key. Error messages quote trace ids cut to 64 characters; show them with `textContent` only.
 

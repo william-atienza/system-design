@@ -445,6 +445,7 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
         break;
       }
       case 'post-entry':
+        slug(event.payload.account, `${path}/payload/account`);
         money(event.payload.amount, `${path}/payload/amount`);
         break;
       case 'invariant':
@@ -461,6 +462,8 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
         money(event.payload.discrepancy, `${path}/payload/discrepancy`);
         break;
       case 'state':
+        slug(event.payload.to, `${path}/payload/to`);
+        break;
       case 'marker':
         break;
     }
