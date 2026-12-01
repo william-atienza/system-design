@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="ls-scene" viewBox="0 0 1200 675" role="group" aria-label="Faulted scene" data-theme="sheet">
+<defs>
+<pattern id="ls-key-0" width="4" height="4" patternUnits="userSpaceOnUse">
+<path class="ls-key-pattern" d="M0,4 L4,0">
+</path>
+</pattern>
+<pattern id="ls-key-0-dim" width="4" height="4" patternUnits="userSpaceOnUse">
+<path class="ls-key-pattern ls-key-pattern--dim" d="M0,4 L4,0">
+</path>
+</pattern>
+</defs>
+<g class="ls-layer ls-layer--zones">
+<g class="ls-zone" data-id="zone:customer">
+<g transform="translate(8 0)">
+<text class="ls-zone__label" x="0" y="16">CUSTOMER</text>
+</g>
+</g>
+<g class="ls-zone" data-id="zone:services">
+<line class="ls-zone__rule" x1="0" y1="244" x2="1200" y2="244">
+</line>
+<g transform="translate(8 244)">
+<text class="ls-zone__label" x="0" y="16">SERVICES</text>
+</g>
+</g>
+<g class="ls-zone" data-id="zone:data">
+<line class="ls-zone__rule" x1="0" y1="460" x2="1200" y2="460">
+</line>
+<g transform="translate(8 460)">
+<text class="ls-zone__label" x="0" y="16">DATA</text>
+</g>
+</g>
+</g>
+<g class="ls-layer ls-layer--edges">
+<g class="ls-edge ls-edge--sync" data-id="edge:client-to-api">
+<path class="ls-edge__line" d="M304,128 L304,296">
+</path>
+<path class="ls-edge__arrow" d="M0,0 L-3,-8 L3,-8 Z" transform="translate(304 304)">
+</path>
+</g>
+<g class="ls-edge ls-edge--async" data-id="edge:api-to-broker">
+<path class="ls-edge__line" d="M440,336 L656,336">
+</path>
+<path class="ls-edge__arrow" d="M0,0 L-8,3 L-8,-3 Z" transform="translate(664 336)">
+</path>
+</g>
+<g class="ls-edge ls-edge--sync" data-id="edge:api-to-wallets">
+<path class="ls-edge__line" d="M304,368 L304,484">
+</path>
+<path class="ls-edge__arrow" d="M0,0 L-3,-8 L3,-8 Z" transform="translate(304 492)">
+</path>
+</g>
+<g class="ls-edge ls-edge--replication" data-id="edge:wallets-to-replica">
+<path class="ls-edge__line ls-edge__line--outer" d="M480,552 L656,552">
+</path>
+<path class="ls-edge__gap" d="M480,552 L656,552">
+</path>
+<path class="ls-edge__arrow" d="M0,0 L-8,3 L-8,-3 Z" transform="translate(664 552)">
+</path>
+</g>
+</g>
+<g class="ls-layer ls-layer--nodes">
+<g class="ls-node ls-node--node ls-role--none" data-id="node:client" transform="translate(168 64)">
+<rect class="ls-node__box" width="272" height="64">
+</rect>
+<g>
+<rect class="ls-node__spine" x="0" y="8" height="48">
+</rect>
+</g>
+<g class="ls-node__content" transform="translate(0 0)">
+<use class="ls-icon" href="#ls-actor-mobile-app" x="16" y="12" width="24" height="24" aria-hidden="true">
+</use>
+<text class="ls-node__name" x="48" y="26">Mobile app</text>
+</g>
+</g>
+<g class="ls-node ls-node--node ls-role--none" data-id="node:api" transform="translate(168 304)">
+<rect class="ls-node__box" width="272" height="64">
+</rect>
+<g>
+<rect class="ls-node__spine" x="0" y="8" height="48">
+</rect>
+</g>
+<g class="ls-node__content" transform="translate(0 0)">
+<use class="ls-icon" href="#ls-actor-payments-service" x="16" y="12" width="24" height="24" aria-hidden="true">
+</use>
+<text class="ls-node__name" x="48" y="26">Payments API</text>
+</g>
+</g>
+<g class="ls-node ls-node--store ls-role--none" data-id="node:broker" transform="translate(664 276)">
+<rect class="ls-node__box" width="352" height="120">
+</rect>
+<g>
+<rect class="ls-node__spine" x="0" y="8" height="104">
+</rect>
+</g>
+<g class="ls-node__content" transform="translate(0 0)">
+<use class="ls-icon" href="#ls-actor-message-broker" x="16" y="12" width="24" height="24" aria-hidden="true">
+</use>
+<text class="ls-node__name" x="48" y="26">Broker</text>
+<text class="ls-table__head" x="20" y="80">KEY</text>
+</g>
+</g>
+<g class="ls-node ls-node--store ls-role--none" data-id="node:wallets" transform="translate(128 492)">
+<rect class="ls-node__box" width="352" height="120">
+</rect>
+<g>
+<rect class="ls-node__spine" x="0" y="8" height="104">
+</rect>
+</g>
+<g class="ls-node__content" transform="translate(0 0)">
+<use class="ls-icon" href="#ls-actor-database" x="16" y="12" width="24" height="24" aria-hidden="true">
+</use>
+<text class="ls-node__name" x="48" y="26">Wallets</text>
+<text class="ls-table__head" x="20" y="80">KEY</text>
+</g>
+</g>
+<g class="ls-node ls-node--store ls-role--none" data-id="node:replica" transform="translate(664 492)">
+<rect class="ls-node__box" width="352" height="120">
+</rect>
+<g>
+<rect class="ls-node__spine" x="0" y="8" height="104">
+</rect>
+</g>
+<g class="ls-node__content" transform="translate(0 0)">
+<use class="ls-icon" href="#ls-actor-database" x="16" y="12" width="24" height="24" aria-hidden="true">
+</use>
+<text class="ls-node__name" x="48" y="26">Replica</text>
+<text class="ls-table__head" x="20" y="80">KEY</text>
+</g>
+</g>
+</g>
+<g class="ls-layer ls-layer--packets">
+</g>
+<g class="ls-layer ls-layer--badges">
+</g>
+</svg>

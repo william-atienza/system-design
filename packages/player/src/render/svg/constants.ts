@@ -39,6 +39,8 @@ export const CHIP_WORD_MAX = 14;
 export const GLYPH_SIZE = 12;
 export const ICON_SIZE = 24;
 export const SPINE_WIDTH = 4;
+/** PAL-15: a double outline is two 1 px lines this far apart. */
+export const DOUBLE_OUTLINE_GAP = 2;
 /** Width of one character in the 12 px mono roles, with caps tracking (0.6 em + 0.04 em). */
 export const MONO_CHAR_WIDTH = 7.68;
 /** Width of one character of 12 px mono data text, without tracking (0.6 em). */

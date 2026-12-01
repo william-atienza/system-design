@@ -17,6 +17,8 @@ export interface DrawContext {
   readonly prefix: string;
   /** 1 / scene scale: sprites are drawn at device size (ID-6). */
   readonly sprite: number;
+  /** The scene scale, 0.72 to 1 (ID-5): scene px to device px. */
+  readonly scale: number;
 }
 
 export function makeContext(
@@ -35,7 +37,19 @@ export function makeContext(
     if (from && to) routes.set(e.id, route(from, to, e.shift));
   }
   const keys = new Map(spec.keys.map((k, i) => [k, i]));
-  return { spec, state, motion, step, nodes, routes, keys, prefix, sprite: 1 / scale };
+  return { spec, state, motion, step, nodes, routes, keys, prefix, sprite: 1 / scale, scale };
+}
+
+/** A frame length in scene px, as device px inside a sprite group (ID-8). */
+export function px(ctx: DrawContext, sceneLength: number): number {
+  return Math.round(sceneLength * ctx.scale * 100) / 100;
+}
+
+/** The node-name type role is 12 / 16 below this scale, and a node's content packs tighter. */
+export const COMPACT_SCALE = 0.86;
+
+export function compact(ctx: DrawContext): boolean {
+  return ctx.scale < COMPACT_SCALE;
 }
 
 /** PAL-11: `ls-dim` when the step lit something and not this element. */

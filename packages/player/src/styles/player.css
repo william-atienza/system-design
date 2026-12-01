@@ -3,13 +3,16 @@
  * and type size comes from @sda/tokens (tokens.css and motion.css), which the page loads first.
  * The renderer writes no style attribute and no <style> element (S8, PERF-5).
  *
- * State is never colour alone (PAL-2): each role class below changes a colour, and the renderer
- * also draws the role's glyph in the chip, a line style or a packet outline.
+ * State is never colour alone (PAL-2, PAL-15): each role sets a colour, and the renderer or the
+ * rules below also set the role's outline style, glyph or tag.
  */
 
 .ls-scene {
   display: block;
+  /* ID-5, ID-7: the scene never shrinks below scale 0.72; a narrower host scrolls instead. */
   inline-size: 100%;
+  min-inline-size: 864px;
+  max-inline-size: 1200px;
   block-size: auto;
   color: var(--ls-color-ink);
   font-family: var(--ls-font-sans);
@@ -18,7 +21,62 @@
   overflow: visible;
 }
 
-/* Role colours, inherited through currentColor (PAL-1 to PAL-8). */
+sd-player {
+  display: block;
+  overflow-x: auto;
+}
+
+/*
+ * A scene drawn with a theme option (sheet or vault) carries data-theme on its <svg>. tokens.css
+ * matches data-theme on the root element only, so an inline scene would keep the page's theme;
+ * these blocks scope the colour tokens to the scene instead (ID-19, ID-21). They are copies of
+ * the tokens.css blocks: test/render/theme.test.ts fails if a copy drifts.
+ */
+.ls-scene[data-theme='sheet'] {
+  color-scheme: light;
+  --ls-color-canvas: #f4f6f8;
+  --ls-color-card: #ffffff;
+  --ls-color-band: #eaeef2;
+  --ls-color-ink: #14202e;
+  --ls-color-muted: #5b6877;
+  --ls-color-in-flight: #1f5fd1;
+  --ls-color-committed: #0b7a6b;
+  --ls-color-failed: #c2360f;
+  --ls-color-compensating: #7b3fb8;
+  --ls-color-waiting: #8a5a00;
+  --ls-color-ghost: #7d8793;
+  --ls-color-dim: #64717f;
+  --ls-color-on-state: #ffffff;
+  --ls-color-zone-rule: #7d8793;
+  --ls-color-focus-ring: #14202e;
+  --ls-color-rule: #d3d9e0;
+  --ls-color-hatch: #c9d1da;
+  --ls-color-scrim: rgb(20 32 46 / 0.48);
+}
+
+.ls-scene[data-theme='vault'] {
+  color-scheme: dark;
+  --ls-color-canvas: #0d131c;
+  --ls-color-card: #151d29;
+  --ls-color-band: #172030;
+  --ls-color-ink: #e6ecf2;
+  --ls-color-muted: #9aa7b5;
+  --ls-color-in-flight: #6ea8ff;
+  --ls-color-committed: #3ccbb4;
+  --ls-color-failed: #ff8a5c;
+  --ls-color-compensating: #c79bff;
+  --ls-color-waiting: #f2b544;
+  --ls-color-ghost: #626c78;
+  --ls-color-dim: #7b8693;
+  --ls-color-on-state: #0d131c;
+  --ls-color-zone-rule: #626c78;
+  --ls-color-focus-ring: #e6ecf2;
+  --ls-color-rule: #2a3545;
+  --ls-color-hatch: #313d4f;
+  --ls-color-scrim: rgb(0 0 0 / 0.6);
+}
+
+/* Role colours (PAL-1 to PAL-8). */
 .ls-scene .ls-role--in-flight,
 .ls-scene .ls-packet--in-flight {
   --ls-role: var(--ls-color-in-flight);
@@ -43,6 +101,30 @@
   --ls-role: var(--ls-color-muted);
 }
 
+/*
+ * PAL-12 to PAL-14: a dimmed element replaces ink, muted and every state colour with dim, for its
+ * text, strokes, spine, fills and glyphs, by redefining the tokens for its subtree. Geometry,
+ * outline styles and the ghost colour stay as they are, and nothing uses opacity.
+ */
+.ls-scene .ls-dim {
+  --ls-color-ink: var(--ls-color-dim);
+  --ls-color-muted: var(--ls-color-dim);
+  --ls-color-in-flight: var(--ls-color-dim);
+  --ls-color-committed: var(--ls-color-dim);
+  --ls-color-failed: var(--ls-color-dim);
+  --ls-color-compensating: var(--ls-color-dim);
+  --ls-color-waiting: var(--ls-color-dim);
+}
+
+/* Frames keep their token stroke width at every scene scale (ID-6). */
+.ls-node__box,
+.ls-node__inner,
+.ls-edge__line,
+.ls-edge__gap,
+.ls-zone__rule {
+  vector-effect: non-scaling-stroke;
+}
+
 /* Trust-zone rules and labels (ID-9 to ID-13). */
 .ls-zone__rule {
   fill: none;
@@ -57,12 +139,28 @@
   text-transform: uppercase;
 }
 
-/* Nodes (NEP-1 to NEP-6) and store nodes (NEP-10 to NEP-12). */
+/* Nodes (NEP-1 to NEP-6) and store nodes (NEP-10 to NEP-12), with the node outline of PAL-15. */
 .ls-node__box {
   fill: var(--ls-color-card);
   stroke: var(--ls-color-ink);
   stroke-width: var(--ls-stroke-line);
   rx: var(--ls-radius-node);
+}
+.ls-node.ls-role--failed > .ls-node__box {
+  stroke-dasharray: var(--ls-dash-broken);
+}
+.ls-node.ls-role--waiting > .ls-node__box {
+  stroke-dasharray: var(--ls-dash-dotted);
+  stroke-linecap: round;
+}
+.ls-node.ls-role--compensating > .ls-node__box,
+.ls-node__inner {
+  stroke-width: var(--ls-stroke-hair);
+}
+.ls-node__inner {
+  fill: none;
+  stroke: var(--ls-color-ink);
+  rx: var(--ls-radius-chip);
 }
 .ls-node__spine {
   fill: var(--ls-role, var(--ls-color-muted));
@@ -72,6 +170,10 @@
   fill: var(--ls-color-ink);
   font-size: var(--ls-text-14);
   font-weight: var(--ls-weight-strong);
+}
+/* The node-name role is 12 / 16 below scale 0.86. */
+.ls-node__name--compact {
+  font-size: var(--ls-text-12);
 }
 .ls-node__hidden {
   fill: var(--ls-color-muted);
@@ -85,42 +187,75 @@
   stroke: currentColor;
   stroke-width: var(--ls-stroke-line);
 }
+.ls-edge .ls-glyph,
+.ls-tag--back .ls-glyph {
+  color: var(--ls-role, var(--ls-color-ink));
+}
 
-/* State chips (NEP-7 to NEP-9): role colour fill, glyph and word in the on-state colour. */
+/*
+ * State chips (NEP-7 to NEP-9, PAL-15): an outlined box on the card with an ink word, and the
+ * role's outline style and glyph. Committed alone is a solid fill with its word in on-state.
+ */
 .ls-chip__box {
-  fill: var(--ls-role, var(--ls-color-muted));
+  fill: var(--ls-color-card);
+  stroke: var(--ls-role, var(--ls-color-ink));
+  stroke-width: var(--ls-stroke-hair);
   rx: var(--ls-radius-chip);
 }
+.ls-chip.ls-role--none > .ls-chip__box {
+  stroke: var(--ls-color-ink);
+}
+.ls-chip.ls-role--failed > .ls-chip__box {
+  stroke-dasharray: var(--ls-dash-broken);
+}
+.ls-chip.ls-role--waiting > .ls-chip__box {
+  stroke-dasharray: var(--ls-dash-dotted);
+  stroke-linecap: round;
+}
+.ls-chip__inner {
+  fill: none;
+  stroke: var(--ls-role, var(--ls-color-ink));
+  stroke-width: var(--ls-stroke-hair);
+  rx: var(--ls-radius-bar);
+}
+.ls-chip.ls-role--committed > .ls-chip__box {
+  fill: var(--ls-role);
+}
 .ls-chip__glyph {
+  color: var(--ls-role, var(--ls-color-ink));
+}
+.ls-chip.ls-role--committed > .ls-chip__glyph {
   color: var(--ls-color-on-state);
 }
 .ls-chip__word {
-  fill: var(--ls-color-on-state);
+  fill: var(--ls-color-ink);
+  font-family: var(--ls-font-mono);
   font-size: var(--ls-text-12);
-  font-weight: var(--ls-weight-strong);
+  font-weight: var(--ls-weight-regular);
   letter-spacing: var(--ls-tracking-caps);
 }
-/* The reference beside the chip (a key, an attempt) sits on the card, not on the chip. */
+.ls-chip.ls-role--committed > .ls-chip__word {
+  fill: var(--ls-color-on-state);
+}
+/* The reference beside the chip (a key, an attempt) sits on the card, in the data role. */
 .ls-chip__ref {
   fill: var(--ls-color-muted);
   font-family: var(--ls-font-mono);
   font-size: var(--ls-text-12);
 }
-.ls-chip--fault .ls-chip__box {
-  stroke: var(--ls-color-failed);
-  stroke-width: var(--ls-stroke-hair);
-  stroke-dasharray: var(--ls-dash-broken);
-}
 
-/* Store tables and the ledger's T-account (NEP-10, MON-7 to MON-10). */
+/* Store tables and the ledger's T-account (NEP-10, MON-7 to MON-10, K-9). */
 .ls-table__head {
   fill: var(--ls-color-muted);
   font-size: var(--ls-text-12);
   font-weight: var(--ls-weight-strong);
   letter-spacing: var(--ls-tracking-caps);
 }
+/* Dr and Cr are written exactly so (TYP-7), in the mono face, which ships at 400 only (TYP-3). */
 .ls-table__head--side {
   font-family: var(--ls-font-mono);
+  font-weight: var(--ls-weight-regular);
+  letter-spacing: normal;
 }
 .ls-table__cell {
   fill: var(--ls-color-ink);
@@ -128,13 +263,14 @@
   font-size: var(--ls-text-12);
   font-variant-numeric: tabular-nums;
 }
-.ls-table__rule,
-.ls-taccount__rule {
+/* Table rules and the K-9 entry separator are in the rule colour; the T itself is ink (MON-7). */
+.ls-table__rule {
   stroke: var(--ls-color-rule);
   stroke-width: var(--ls-stroke-hair);
 }
-.ls-table__rule--entry {
+.ls-taccount__rule {
   stroke: var(--ls-color-ink);
+  stroke-width: var(--ls-stroke-hair);
 }
 .ls-table__glyph {
   color: var(--ls-role, var(--ls-color-ink));
@@ -147,10 +283,13 @@
   stroke-width: var(--ls-stroke-hair);
 }
 
-/* Edges (NEP-16 to NEP-22): a solid line for sync, dashes for async, a double line for replication. */
+/*
+ * Edges (NEP-16 to NEP-22): muted when idle, the message's state colour while it travels.
+ * Solid for sync, dashes for async, a double line for replication; the style never changes.
+ */
 .ls-edge__line {
   fill: none;
-  stroke: var(--ls-role, var(--ls-color-ink));
+  stroke: var(--ls-role, var(--ls-color-muted));
   stroke-width: var(--ls-stroke-line);
 }
 .ls-edge--async .ls-edge__line {
@@ -165,18 +304,18 @@
   stroke-width: var(--ls-gap-double);
 }
 .ls-edge__arrow {
-  fill: var(--ls-role, var(--ls-color-ink));
+  fill: var(--ls-role, var(--ls-color-muted));
 }
 .ls-edge__chevrons {
   fill: none;
   stroke: var(--ls-role, var(--ls-color-ink));
   stroke-width: var(--ls-stroke-line);
 }
-.ls-edge__badge {
-  color: var(--ls-role, var(--ls-color-ink));
-}
 
-/* Packets (NEP-23 to NEP-28). Ghost and failed packets also change their outline's dash. */
+/*
+ * Packets (NEP-23 to NEP-28, PAL-15). "No fill" is the card colour, so a line behind a packet
+ * never shows through its label. Ghost, failed and waiting packets change their outline style.
+ */
 .ls-packet__shape {
   fill: var(--ls-role, var(--ls-color-in-flight));
   stroke: var(--ls-role, var(--ls-color-in-flight));
@@ -186,11 +325,12 @@
   fill: var(--ls-color-on-state);
   font-family: var(--ls-font-mono);
   font-size: var(--ls-text-12);
-  font-weight: var(--ls-weight-strong);
+  font-weight: var(--ls-weight-regular);
+  letter-spacing: var(--ls-tracking-caps);
   text-anchor: middle;
 }
 .ls-packet--ghost .ls-packet__shape {
-  fill: var(--ls-color-canvas);
+  fill: var(--ls-color-card);
   stroke: var(--ls-color-ghost);
   stroke-dasharray: var(--ls-dash-ghost);
 }
@@ -198,14 +338,14 @@
   fill: var(--ls-color-muted);
 }
 .ls-packet--failed .ls-packet__shape {
-  fill: var(--ls-color-canvas);
+  fill: var(--ls-color-card);
   stroke-dasharray: var(--ls-dash-broken);
 }
 .ls-packet--failed .ls-packet__label {
   fill: var(--ls-color-failed);
 }
 .ls-packet--waiting .ls-packet__shape {
-  fill: var(--ls-color-canvas);
+  fill: var(--ls-color-card);
   stroke-dasharray: var(--ls-dash-dotted);
   stroke-linecap: round;
 }
@@ -221,8 +361,12 @@
   rx: var(--ls-radius-pill);
 }
 .ls-tag--key .ls-tag__box,
-.ls-tag--fault .ls-tag__box {
+.ls-tag--fault .ls-tag__box,
+.ls-tag--back .ls-tag__box {
   rx: var(--ls-radius-chip);
+}
+.ls-tag--back .ls-tag__box {
+  stroke: var(--ls-role, var(--ls-color-ink));
 }
 .ls-tag--fault .ls-tag__box {
   stroke: var(--ls-color-failed);
@@ -253,12 +397,9 @@
 .ls-key-pattern--dim {
   stroke: var(--ls-color-dim);
 }
-.ls-tag__text.ls-amount {
-  fill: var(--ls-color-ink);
-}
-/* MON-4: a hold is bracketed and set in the Waiting colour. */
+/* MON-3, MON-12: a hold marker is the bracketed amount in the data role, in ink like any amount. */
 .ls-amount.ls-hold {
-  fill: var(--ls-color-waiting);
+  fill: var(--ls-color-ink);
 }
 
 /* Stamps: a retry's attempt number and the reduced-motion order badge (A11Y-3). */
@@ -272,27 +413,4 @@
   font-family: var(--ls-font-mono);
   font-size: var(--ls-text-12);
   text-anchor: middle;
-}
-
-/* PAL-11: what the step does not light is dimmed, by colour and by a hairline outline. */
-.ls-dim .ls-node__box,
-.ls-dim.ls-node .ls-node__box {
-  stroke: var(--ls-color-dim);
-  stroke-width: var(--ls-stroke-hair);
-}
-.ls-dim .ls-node__name,
-.ls-dim .ls-table__cell,
-.ls-dim .ls-tag__text,
-.ls-dim .ls-amount {
-  fill: var(--ls-color-dim);
-}
-.ls-dim .ls-icon,
-.ls-dim .ls-glyph {
-  color: var(--ls-color-dim);
-}
-.ls-edge.ls-dim .ls-edge__line {
-  stroke: var(--ls-color-dim);
-}
-.ls-edge.ls-dim .ls-edge__arrow {
-  fill: var(--ls-color-dim);
 }

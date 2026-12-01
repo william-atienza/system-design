@@ -124,3 +124,83 @@ void test('the renderer draws into its host and stages motion on the patched ele
   renderer.destroy();
   assert.equal(host.children.length, 0);
 });
+
+void test('patching between any two frames, in either order, equals the Node serialiser', () => {
+  for (const c of cases()) {
+    const n = c.timeline.frames.length;
+    const trees = Array.from({ length: n }, (_, p) => sceneTree(frameAt(c.timeline, p)));
+    for (let from = 0; from < n; from++) {
+      for (let to = 0; to < n; to++) {
+        const start = trees[from];
+        const end = trees[to];
+        assert.ok(start && end);
+        const doc = new FakeDocument();
+        const { root } = build(dom(doc), start);
+        patch(dom(doc), root, end);
+        assert.equal(
+          normalise(html(root)),
+          normalise(serialize(end)),
+          `${c.name} frame ${String(from)} to ${String(to)}`,
+        );
+      }
+    }
+  }
+});
+
+/** The last B1 frame, with one store row whose key and value hold markup characters. */
+function markupFrame(key: string, value: string) {
+  const b1 = cases().find((c) => c.name === 'b1');
+  assert.ok(b1);
+  const frame = frameAt(b1.timeline, b1.timeline.frames.length - 1);
+  const store = frame.spec.nodes.find((x) => x.kind === 'store');
+  assert.ok(store);
+  const rows = frame.state.rows.get(store.id) ?? [];
+  const [first, ...others] = rows;
+  assert.ok(first);
+  const fields = first.fields.map(([f, v]) =>
+    v.type === 'text' ? ([f, { ...v, text: value }] as const) : ([f, v] as const),
+  );
+  const row = { ...first, key, fields };
+  const nodes = frame.spec.nodes.map((x) => (x.id === store.id ? { ...x, name: value } : x));
+  return {
+    ...frame,
+    spec: { ...frame.spec, nodes },
+    state: { ...frame.state, rows: new Map([...frame.state.rows, [store.id, [row, ...others]]]) },
+  };
+}
+
+void test('markup characters and U+00A0 in lesson and trace text are escaped in both outputs', () => {
+  const nbsp = String.fromCodePoint(0xa0);
+  const text = `a&b<c>"d${nbsp}e`;
+  const frame = markupFrame(`k"${nbsp}<&>`, text);
+  const tree = sceneTree(frame);
+  const svg = serialize(tree);
+  // Text content: & < > escaped; the quote may stay as it is in text.
+  assert.ok(svg.includes(`>a&amp;b&lt;c&gt;"d${nbsp}e</text>`), 'node name escaped as text');
+  // Attribute values: the quote is escaped too, or the attribute would end early.
+  assert.match(
+    svg,
+    new RegExp(`aria-label="k&quot;${nbsp}&lt;&amp;&gt;, `),
+    'row label escaped as attribute',
+  );
+  assert.doesNotMatch(svg, /aria-label="k"/, 'no raw quote ends an attribute');
+  const doc = new FakeDocument();
+  const { root } = build(dom(doc), tree);
+  assert.equal(normalise(html(root)), normalise(svg));
+});
+
+void test('bidi controls, format characters, separators and lone surrogates become U+FFFD', () => {
+  const bad = [0x202e, 0x2066, 0x200b, 0xfeff, 0xe0041, 0x2028, 0x07, 0xd800, 0x061c, 0x200f, 0x85];
+  const unsafe = bad.map((cp, i) => `${String(i)}${String.fromCodePoint(cp)}`).join('');
+  const svg = renderFrameSvg(markupFrame(unsafe, unsafe));
+  const expected = bad.map((_, i) => `${String(i)}${String.fromCodePoint(0xfffd)}`).join('');
+  assert.ok(svg.includes(`>${expected}</text>`), 'node name cleaned');
+  assert.ok(svg.includes(`aria-label="${expected}, `), 'row label cleaned');
+  // Only data-id keeps the raw key: it names the element for the patcher and is never shown.
+  const shown = svg.replace(/ data-id="[^"]*"/g, '');
+  for (const cp of bad)
+    assert.ok(!shown.includes(String.fromCodePoint(cp)), `U+${cp.toString(16)} is gone`);
+  // Ordinary text, a no-break space and an astral character are kept.
+  const fine = `caf${String.fromCodePoint(0xe9, 0xa0)}${String.fromCodePoint(0x1f4b6)}`;
+  assert.ok(renderFrameSvg(markupFrame('k', fine)).includes(`>${fine}</text>`));
+});

@@ -3,6 +3,8 @@
 // ships (PERF-4): `actor-<icon>` and `glyph-<name>`.
 import { formatAmount, type Money } from '../../money.ts';
 import type { Role } from '../../scene/types.ts';
+import { ICONS as SCHEMA_ICONS } from '../../generated/lesson-v1.ts';
+import type { Icon } from '../../types/index.ts';
 import {
   DATA_CHAR_WIDTH,
   GLYPH_SIZE,
@@ -13,7 +15,7 @@ import {
   TAG_GAP,
 } from './constants.ts';
 import type { DrawContext } from './context.ts';
-import { h, t, type VNode } from './vtree.ts';
+import { codePoints, h, t, type VNode } from './vtree.ts';
 
 export type GlyphName = 'tick' | 'cross' | 'hourglass' | 'back' | 'chevron' | 'key' | 'seal';
 
@@ -45,10 +47,18 @@ export function useGlyph(
   });
 }
 
+/** Every actor icon: the schema's Icon::ALL, generated from the lesson schema. */
+export const ICONS: ReadonlySet<string> = new Set(SCHEMA_ICONS);
+
+/** The icon to draw: `icon` when it is a known icon, the generic worker otherwise. */
+export function iconOf(icon: string): Icon {
+  return ICONS.has(icon) ? (icon as Icon) : 'worker';
+}
+
 export function useIcon(ctx: DrawContext, icon: string, x: number, y: number, size: number): VNode {
   return h('use', {
     class: 'ls-icon',
-    href: `#${ctx.prefix}actor-${icon}`,
+    href: `#${ctx.prefix}actor-${iconOf(icon)}`,
     x,
     y,
     width: size,
@@ -59,7 +69,7 @@ export function useIcon(ctx: DrawContext, icon: string, x: number, y: number, si
 
 /** Width of mono data text. */
 export function dataWidth(text: string): number {
-  return text.length * DATA_CHAR_WIDTH;
+  return codePoints(text).length * DATA_CHAR_WIDTH;
 }
 
 /** MON-1: an amount tag, a pill with the amount then the currency code. Left edge at x. */
@@ -77,7 +87,7 @@ export function amountTag(money: Money, x: number, y: number): { node: VNode; wi
 
 /** The short hash of a key (R12): `k:` and its last four characters. */
 export function keyHash(key: string): string {
-  return `k:${key.slice(-KEY_HASH_LENGTH)}`;
+  return `k:${codePoints(key).slice(-KEY_HASH_LENGTH).join('')}`;
 }
 
 /** MON-4: key mark, pattern swatch, short hash. Left edge at x. `dim` uses the dim twin (MON-5). */

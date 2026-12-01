@@ -6,7 +6,7 @@ import { nullDriver } from './anim/null-driver.ts';
 import { Player } from './player/player.ts';
 import type { PlayerEventMap, PlayerEventType } from './player/events.ts';
 import type { Renderer } from './render/renderer.ts';
-import { createSvgRenderer } from './render/svg/renderer.ts';
+import { createSvgRenderer, sceneScale, type SvgRenderer } from './render/svg/renderer.ts';
 import type { MotionMode } from './scheduler/motion.ts';
 import type { Lesson, Trace } from './types/index.ts';
 
@@ -84,8 +84,9 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       }
     }
 
-    #ownRenderer: Renderer | null = null;
+    #ownRenderer: SvgRenderer | null = null;
     #customRenderer = false;
+    #resize: ResizeObserver | null = null;
 
     connectedCallback(): void {
       // The element draws with the SVG renderer unless the host attached its own. Children may
@@ -97,6 +98,23 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         label: this.getAttribute('aria-label') ?? 'Scene',
       });
       this.player.setRenderer(this.#ownRenderer);
+      this.#observeSize();
+    }
+
+    /**
+     * TYP-4 and ID-5: the scene scale follows the element's width (clamped to 0.72 to 1), so
+     * sprites and text are drawn at device size and never below 12 px. Only this element is
+     * observed; nothing is bound on the host page.
+     */
+    #observeSize(): void {
+      const host: { ResizeObserver?: typeof ResizeObserver } = globalThis;
+      const Observer = host.ResizeObserver;
+      if (Observer === undefined || this.#resize) return;
+      this.#resize = new Observer((entries) => {
+        const width = entries[0]?.contentRect.width ?? 0;
+        if (width > 0) this.#ownRenderer?.setScale(sceneScale(width));
+      });
+      this.#resize.observe(this);
     }
 
     attributeChangedCallback(name: string): void {
@@ -106,6 +124,8 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     disconnectedCallback(): void {
       // Leaving the page stops everything: no animation keeps running for a detached player.
       this.player.pause();
+      this.#resize?.disconnect();
+      this.#resize = null;
     }
 
     load(input: { readonly lesson?: Lesson; readonly trace: Trace }): void {
@@ -139,6 +159,8 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       this.#customRenderer = true;
       this.#ownRenderer?.destroy();
       this.#ownRenderer = null;
+      this.#resize?.disconnect();
+      this.#resize = null;
       this.player.setRenderer(renderer);
     }
   }

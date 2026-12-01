@@ -6,6 +6,7 @@ import {
   CHIP_HEIGHT,
   CHIP_PADDING_X,
   CHIP_WORD_MAX,
+  DOUBLE_OUTLINE_GAP,
   GLYPH_SIZE,
   MONO_CHAR_WIDTH,
 } from './constants.ts';
@@ -23,12 +24,20 @@ export function chipWidth(chip: Chip): number {
   return CHIP_PADDING_X * 2 + glyph + chipText(chip).length * MONO_CHAR_WIDTH;
 }
 
-/** A chip at (x, y), top-left, inside a node's content. `id` names it for the animation driver. */
+/**
+ * A chip at (x, y), top-left, inside a node's content (PAL-15, NEP-7). Every role but Committed
+ * is an outlined box on the card with an ink word; Committed alone is a solid fill. The outline
+ * style carries the role: solid, broken (Failed), dotted (Waiting) or double (Compensating).
+ * The word is fitted to its box with `textLength`, so a fallback font or user text spacing
+ * (WCAG 1.4.12) cannot push it out of the box.
+ */
 export function drawChip(ctx: DrawContext, chip: Chip, x: number, y: number, id: string): VNode {
   const width = chipWidth(chip);
   const glyph = chip.role ? ROLE_GLYPH[chip.role] : null;
   const wordX = CHIP_PADDING_X + (glyph ? GLYPH_SIZE + CHIP_GLYPH_GAP : 0);
+  const word = chipText(chip);
   const extra = chip.key !== null ? keyHash(chip.key) : chip.ref;
+  const gap = DOUBLE_OUTLINE_GAP;
   return h(
     'g',
     {
@@ -37,6 +46,15 @@ export function drawChip(ctx: DrawContext, chip: Chip, x: number, y: number, id:
       transform: `translate(${String(x)} ${String(y)})`,
     },
     h('rect', { class: 'ls-chip__box', width, height: CHIP_HEIGHT }),
+    chip.role === 'compensating'
+      ? h('rect', {
+          class: 'ls-chip__inner',
+          x: gap,
+          y: gap,
+          width: width - 2 * gap,
+          height: CHIP_HEIGHT - 2 * gap,
+        })
+      : null,
     glyph
       ? useGlyph(
           ctx,
@@ -47,7 +65,17 @@ export function drawChip(ctx: DrawContext, chip: Chip, x: number, y: number, id:
           'ls-chip__glyph',
         )
       : null,
-    t('text', { class: 'ls-chip__word', x: wordX, y: 14 }, chipText(chip)),
+    t(
+      'text',
+      {
+        class: 'ls-chip__word',
+        x: wordX,
+        y: 14,
+        textLength: word.length * MONO_CHAR_WIDTH,
+        lengthAdjust: 'spacingAndGlyphs',
+      },
+      word,
+    ),
     extra !== null ? t('text', { class: 'ls-chip__ref', x: width + 6, y: 14 }, extra) : null,
   );
 }

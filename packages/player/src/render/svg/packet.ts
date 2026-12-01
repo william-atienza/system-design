@@ -3,6 +3,8 @@
 // INJECTED fault tag. It is drawn at device size, anchored on its route.
 import type { PacketState } from '../../scene/types.ts';
 import {
+  GLYPH_SIZE,
+  MONO_CHAR_WIDTH,
   PACKET_HEIGHT,
   PACKET_NOTCH,
   PACKET_POINT,
@@ -13,11 +15,11 @@ import {
 } from './constants.ts';
 import { classes, dimClass, spriteAt, type DrawContext } from './context.ts';
 import { along, placeDistance, type Point } from './edge-router.ts';
-import { amountTag, dataWidth, keyTag, stamp } from './glyphs.ts';
-import { h, num, t, type VNode } from './vtree.ts';
+import { amountTag, dataWidth, keyTag, stamp, useGlyph } from './glyphs.ts';
+import { codePoints, h, num, t, type VNode } from './vtree.ts';
 
 export function packetWidth(label: string): number {
-  return PACKET_WIDTH_BASE + PACKET_WIDTH_PER_CHAR * label.length;
+  return PACKET_WIDTH_BASE + PACKET_WIDTH_PER_CHAR * codePoints(label).length;
 }
 
 /** The outline of a shape, centred on (0, 0). A response's notch is at its trailing end. */
@@ -78,6 +80,32 @@ export function drawPacket(
     else y += PACKET_HEIGHT + TAG_GAP;
     return pos;
   };
+  // PAL-15: a compensating packet carries a back-arrow tag, so it differs from in-flight by more
+  // than its colour.
+  if (packetState(packet) === 'compensating') {
+    const [bx, by] = place(PACKET_HEIGHT);
+    tags.push(
+      h(
+        'g',
+        { class: 'ls-tag ls-tag--back', transform: `translate(${num(bx)} ${num(by)})` },
+        h('rect', {
+          class: 'ls-tag__box',
+          x: 0,
+          y: -PACKET_HEIGHT / 2,
+          width: PACKET_HEIGHT,
+          height: PACKET_HEIGHT,
+        }),
+        useGlyph(
+          ctx,
+          'back',
+          (PACKET_HEIGHT - GLYPH_SIZE) / 2,
+          -GLYPH_SIZE / 2,
+          GLYPH_SIZE,
+          'ls-glyph',
+        ),
+      ),
+    );
+  }
   if (packet.amount) {
     const probe = amountTag(packet.amount, 0, 0);
     const [ax, ay] = place(probe.width);
@@ -120,7 +148,16 @@ export function drawPacket(
       transform: spriteAt(ctx, at.p.x, at.p.y),
     },
     h('path', { class: 'ls-packet__shape', d: packetPath(packet.shape, width, at.dir.x >= 0) }),
-    t('text', { class: 'ls-packet__label', y: 4 }, packet.label),
+    t(
+      'text',
+      {
+        class: 'ls-packet__label',
+        y: 4,
+        textLength: codePoints(packet.label).length * MONO_CHAR_WIDTH,
+        lengthAdjust: 'spacingAndGlyphs',
+      },
+      packet.label,
+    ),
     packet.attempt !== null && packet.attempt > 1
       ? stamp(packet.attempt, -width / 2 - STAMP_SIZE / 2 - TAG_GAP, 0)
       : null,

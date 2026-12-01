@@ -7,6 +7,8 @@ import { motionSpecs, stageTree } from './motion.ts';
 import { build, patch, type PatchDocument } from './patch.ts';
 import { sceneTree, type SceneOptions } from './scene.ts';
 import { renderFrameSvg } from './frame-svg.ts';
+import { SCENE_SCALE_MAX, SCENE_SCALE_MIN } from './constants.ts';
+import { SCENE_WIDTH } from '../../scheduler/motion.ts';
 
 /** Where the renderer puts its root `<svg>`: a custom element, or any DOM parent. */
 export interface SvgHost {
@@ -26,6 +28,14 @@ export interface SvgRenderer extends Renderer {
 }
 
 export { renderFrameSvg };
+
+/** ID-5: the scene scale for a rendered width in px, clamped to 0.72 to 1. */
+export function sceneScale(width: number): number {
+  return Math.min(
+    SCENE_SCALE_MAX,
+    Math.max(SCENE_SCALE_MIN, Math.round((width / SCENE_WIDTH) * 1000) / 1000),
+  );
+}
 
 /** The driver's view of an element: its keyframes hold only transform, opacity, offset and easing. */
 function animatable(el: Element): Animatable {
@@ -71,6 +81,7 @@ export function createSvgRenderer(options: SvgRendererOptions): SvgRenderer {
       return motionSpecs(transition, scene, segments, targets);
     },
     setScale(scale: number): void {
+      if (scale === scene.scale) return;
       scene = { ...scene, scale };
       if (last) draw(sceneTree(last, scene));
     },

@@ -113,18 +113,22 @@ const player = new Player({ renderer, driver: createWaapiDriver() });
 player.load({ lesson, trace });
 ```
 
-`<sd-player>` does this itself when it is connected, unless the host has called `setRenderer`. The page loads `@sda/tokens` (`tokens.css`, `motion.css`) and `packages/player/src/styles/player.css`. The renderer writes classes and token variables only: no `style` attribute and no `<style>` element (S8). Options:
+`<sd-player>` does this itself when it is connected, unless the host has called `setRenderer`. It then observes its own width with a `ResizeObserver` and calls `setScale(sceneScale(width))`, clamped to 0.72 to 1; below 0.72 the element scrolls instead (ID-5, ID-7). The page loads `@sda/tokens` (`tokens.css`, `motion.css`) and `packages/player/src/styles/player.css`. The renderer writes classes and token variables only: no `style` attribute and no `<style>` element (S8). Options:
 
 | Option   | Default | Does                                                                                         |
 | -------- | ------- | -------------------------------------------------------------------------------------------- |
 | `prefix` | `ls-`   | Prefix of `id` attributes (key patterns) and of the sprite references, unique per player     |
 | `scale`  | 1       | Scene scale, 0.72 to 1 (ID-5). Text, icons, chips, packets and tags are drawn at device size |
-| `theme`  | none    | Writes `data-theme` on the root `<svg>` for a standalone frame. Live colours follow the page |
+| `theme`  | none    | Writes `data-theme` on the root `<svg>`; `player.css` scopes the theme's colour tokens to it |
 | `label`  | `Scene` | The scene's accessible name                                                                  |
 
 Layers, in order (ID-4): key pattern definitions, zones, edges with their badges, nodes and their tables, packets with their tags, and the reduced-motion order badges. Icons and glyphs are `<use>` references to `#<prefix>actor-<icon>` and `#<prefix>glyph-<name>`, which the P0-07 sprite provides.
 
-`stage` draws the step's start: packets that appear in the step, the failed twin of a dropped packet, and the old chip or row under the new one for a crossfade. It returns one opacity and one transform animation at most per element. A packet's travel is sampled along its route with the step's easing, so it turns at the corners and never rotates (NEP-27). Reduced motion places packets at their end and fades only.
+Frames (boxes, edge lines, zone rules) scale with the scene and keep their stroke width (`vector-effect: non-scaling-stroke`). Sprites (text, icons, chips, packets, tags, arrowheads, chevrons, the spine) are drawn at 1 / scale, so they keep their device size; below scale 0.86 the node name drops to 12 / 16 and the chip moves up, so the content stays in the box (ID-8). State is never colour alone: node and chip outlines are broken, dotted or double by role, a travelling or lit edge has chevrons, and a compensating message carries a back-arrow tag and edge badge. Dimming redefines the colour tokens for the dimmed subtree; nothing uses opacity.
+
+Text from a lesson or trace is shown through `textContent` and escaped attributes only. Before it is drawn, C0 and C1 controls, format characters (bidi embeddings, overrides, isolates and marks, zero-width characters, U+FEFF, tag characters), U+2028, U+2029 and lone surrogates become U+FFFD. Cuts (cell text, key hashes, the row label of at most 160 code points) count code points, so no surrogate pair is split. An icon outside the schema's list draws as the generic worker.
+
+`stage` draws the step's start: packets that appear in the step, the failed twin of a dropped packet, and the old chip or row under the new one for a crossfade. A twin's id is the original's with an `old:` or `failed:` prefix, which no primary id has. It returns one opacity and one transform animation at most per element. A packet's travel is sampled along its route with the step's easing, so it turns at the corners and never rotates (NEP-27). Reduced motion places packets at their end and fades only.
 
 After an intended change to the drawing, rewrite the golden frames with `UPDATE_GOLDEN=1 pnpm --filter player test` and review their diff.
 
@@ -175,22 +179,25 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 
 ## Checks
 
-| Check                                        | Where                                                                         |
-| -------------------------------------------- | ----------------------------------------------------------------------------- |
-| Same trace gives an identical timeline       | `test/scheduler.test.ts`                                                      |
-| seek(N) equals play-to-N                     | `test/scene.test.ts`                                                          |
-| Unknown event kind is a typed error          | `test/scheduler.test.ts`                                                      |
-| Idle: no timer, frame callback or animation  | `test/idle.test.ts`                                                           |
-| Imports in Node with no DOM                  | `test/node-import.test.ts`                                                    |
-| No timer, `innerHTML`, inline style, storage | `test/source-rules.test.ts`, ESLint                                           |
-| Motion constants equal the tokens            | `test/motion-tokens.test.ts` (tokens.md and `packages/tokens/src/motion.css`) |
-| Currency table equals the engine's ISO 4217  | `test/iso4217.test.ts`                                                        |
-| Budgets, 100k-event load, malformed shapes   | `test/budgets.test.ts`                                                        |
-| `/core` type-checks without the DOM library  | `tsconfig.core.json`                                                          |
-| Player JavaScript within 60 KB gzipped       | `test/size.test.ts` (upper bound until P0-41)                                 |
-| Golden frames, toy trace in both themes      | `test/render/golden.test.ts`                                                  |
-| Node string equals the patched DOM           | `test/render/dom.test.ts`                                                     |
-| No `style=` or `<style` in any output        | `test/render/rules.test.ts`                                                   |
-| 10 nodes or 13 edges is `scale-limit`        | `test/render/rules.test.ts`                                                   |
+| Check                                         | Where                                                                         |
+| --------------------------------------------- | ----------------------------------------------------------------------------- |
+| Same trace gives an identical timeline        | `test/scheduler.test.ts`                                                      |
+| seek(N) equals play-to-N                      | `test/scene.test.ts`                                                          |
+| Unknown event kind is a typed error           | `test/scheduler.test.ts`                                                      |
+| Idle: no timer, frame callback or animation   | `test/idle.test.ts`                                                           |
+| Imports in Node with no DOM                   | `test/node-import.test.ts`                                                    |
+| No timer, `innerHTML`, inline style, storage  | `test/source-rules.test.ts`, ESLint                                           |
+| Motion constants equal the tokens             | `test/motion-tokens.test.ts` (tokens.md and `packages/tokens/src/motion.css`) |
+| Currency table equals the engine's ISO 4217   | `test/iso4217.test.ts`                                                        |
+| Budgets, 100k-event load, malformed shapes    | `test/budgets.test.ts`                                                        |
+| `/core` type-checks without the DOM library   | `tsconfig.core.json`                                                          |
+| Player JavaScript within 60 KB gzipped        | `test/size.test.ts` (upper bound until P0-41)                                 |
+| Golden frames: toy, B1 and a faulted run      | `test/render/golden.test.ts`                                                  |
+| Each design review item                       | `test/render/design.test.ts`                                                  |
+| Theme blocks and constants match their source | `test/render/theme.test.ts`                                                   |
+| Node string equals the patched DOM, any pair  | `test/render/dom.test.ts`                                                     |
+| Markup escaped, unsafe code points replaced   | `test/render/dom.test.ts`                                                     |
+| No `style=` or `<style` in any output         | `test/render/rules.test.ts`                                                   |
+| 10 nodes or 13 edges is `scale-limit`         | `test/render/rules.test.ts`                                                   |
 
 All of them run under `pnpm --filter player test`, which `make web` and CI run.

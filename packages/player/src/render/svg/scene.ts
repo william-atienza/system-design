@@ -9,7 +9,7 @@ import {
   SCENE_WIDTH,
   SVG_ELEMENTS_MAX,
 } from '../../scheduler/motion.ts';
-import type { PacketState } from '../../scene/types.ts';
+import type { PacketState, Role } from '../../scene/types.ts';
 import type { Frame } from '../renderer.ts';
 import { KEY_PATTERNS_MAX, ORDER_BADGE_OFFSET, STAMP_SIZE } from './constants.ts';
 import { makeContext, spriteAt, type DrawContext } from './context.ts';
@@ -127,10 +127,14 @@ export function sceneTree(frame: Frame, options: SceneOptions = {}, extras: Extr
     options.prefix ?? 'ls-',
     scale,
   );
-  const travelling = new Set(
-    [...frame.state.packets.values()].filter((p) => p.form === 'flight').map((p) => p.edge),
-  );
-  for (const p of extras.packets ?? []) travelling.add(p.packet.edge);
+  // NEP-22: an edge takes the state of a message travelling on it; ghosts do not colour it.
+  const travelling = new Map<string, Role>();
+  for (const p of [
+    ...frame.state.packets.values(),
+    ...(extras.packets ?? []).map((e) => e.packet),
+  ]) {
+    if (p.form === 'flight' && !p.ghost && !travelling.has(p.edge)) travelling.set(p.edge, p.role);
+  }
   const packets = [
     ...[...frame.state.packets.values()].map((p) => drawPacket(ctx, p)),
     ...(extras.packets ?? []).map(({ packet, id }) => drawPacket(ctx, packet, id)),
@@ -162,7 +166,7 @@ export function sceneTree(frame: Frame, options: SceneOptions = {}, extras: Extr
     h(
       'g',
       { class: 'ls-layer ls-layer--edges' },
-      ...frame.spec.edges.map((e) => drawEdge(ctx, e, travelling.has(e.id))),
+      ...frame.spec.edges.map((e) => drawEdge(ctx, e, travelling.get(e.id) ?? null)),
     ),
     h('g', { class: 'ls-layer ls-layer--nodes' }, ...nodes, ...rows),
     h('g', { class: 'ls-layer ls-layer--packets' }, ...packets),

@@ -18,6 +18,30 @@ export type AttrValue = string | number | null | undefined | false;
 
 const BANNED_ATTRS = new Set(['style']);
 
+/**
+ * Code points a scene never shows (ruling (c) on #86): C0, DEL and C1 controls (Cc), format
+ * characters (Cf: the bidi embeddings, overrides, isolates and marks, zero-width characters,
+ * U+FEFF, tag characters), the line and paragraph separators, and lone surrogates (Cs). Each
+ * becomes U+FFFD, so a label cannot reorder its neighbours or hide text.
+ */
+const UNSAFE_TEXT = /[\p{Cc}\p{Cf}\p{Cs}\u2028\u2029]/gu;
+
+/** Text as a scene shows it: every unsafe code point replaced with U+FFFD. */
+export function cleanText(text: string): string {
+  return text.replace(UNSAFE_TEXT, '\uFFFD');
+}
+
+/** The code points of `text`, so a cut never splits a surrogate pair. */
+export function codePoints(text: string): string[] {
+  return Array.from(text);
+}
+
+/** The first `n` code points of `text`, with an ellipsis when it was cut. */
+export function cut(text: string, n: number): string {
+  const cps = codePoints(text);
+  return cps.length <= n ? text : `${cps.slice(0, Math.max(1, n - 1)).join('')}\u2026`;
+}
+
 /** Format a number for an attribute: at most two decimals, no exponent, no "-0". */
 export function num(n: number): string {
   const r = Math.round(n * 100) / 100;
@@ -36,7 +60,8 @@ export function h(
       throw new PlayerError('invalid-call', `attribute ${name} is not allowed in a scene`);
     }
     if (value === null || value === undefined || value === false) continue;
-    list.push([name, typeof value === 'number' ? num(value) : value]);
+    if (typeof value === 'number') list.push([name, num(value)]);
+    else list.push([name, name === 'aria-label' ? cleanText(value) : value]);
   }
   return {
     tag,
@@ -48,7 +73,7 @@ export function h(
 
 /** An element holding one text node. */
 export function t(tag: string, attrs: Readonly<Record<string, AttrValue>>, text: string): VNode {
-  return { ...h(tag, attrs), text };
+  return { ...h(tag, attrs), text: cleanText(text) };
 }
 
 /** Count elements, the root included (PERF-1). */

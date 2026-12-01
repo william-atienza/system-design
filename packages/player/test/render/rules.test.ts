@@ -47,7 +47,10 @@ void test('rendered output has no style= and no <style (S8)', () => {
     assert.equal(svg.match(/<style/g), null, `${name} has <style`);
   }
   const css = readFileSync(new URL('../../src/styles/player.css', import.meta.url), 'utf8');
-  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b/i, 'player.css takes every colour from a token');
+  // The scene-scoped theme blocks are verbatim copies of tokens.css (theme.test.ts checks them).
+  const rest = css.replace(/\.ls-scene\[data-theme='(sheet|vault)'\] \{[^}]*\}/g, '');
+  assert.notEqual(rest, css, 'the scoped theme blocks are there');
+  assert.doesNotMatch(rest, /#[0-9a-f]{3,8}\b/i, 'player.css takes every colour from a token');
 });
 
 void test('the tree builder refuses a style or event attribute', () => {

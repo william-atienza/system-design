@@ -89,3 +89,32 @@ void test('the null driver has always finished', async () => {
   assert.equal(await nullDriver.play([], 500, 1).finished, 'finished');
   assert.equal(await nullDriver.hold(2000, 1).finished, 'finished');
 });
+
+void test('MOT-13 counts elements, not specs: 7 elements with two specs each play, 13 elements do not', () => {
+  const clock = new FakeTimeline();
+  const driver = createWaapiDriver({ clock: clock.clock });
+  const pairs = (n: number): MotionSpec[] =>
+    Array.from({ length: n }, () => clock.element()).flatMap((target) => [
+      {
+        intent: 0,
+        target,
+        keyframes: [{ opacity: 0 }, { opacity: 1 }],
+        timing: { delay: 0, duration: 100, easing: 'linear' },
+      },
+      {
+        intent: 1,
+        target,
+        keyframes: [{ transform: 'translate(0px, 0px)' }, { transform: 'translate(8px, 0px)' }],
+        timing: { delay: 0, duration: 100, easing: 'linear' },
+      },
+    ]);
+  const seven = pairs(7);
+  assert.equal(seven.length, 14, 'more specs than ANIMATING_MAX');
+  assert.doesNotThrow(() => {
+    driver.play(seven, 100, 1).cancel();
+  });
+  assert.throws(
+    () => driver.play(pairs(13), 100, 1),
+    (e: unknown) => isPlayerError(e, 'scale-limit'),
+  );
+});

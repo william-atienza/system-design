@@ -17,13 +17,13 @@
 <g class="ls-edge ls-edge--sync ls-dim" data-id="edge:client-to-service">
 <path class="ls-edge__line" d="M592,128 L592,296">
 </path>
-<path class="ls-edge__arrow" d="M592,304 L589,296 L595,296 Z">
+<path class="ls-edge__arrow" d="M0,0 L-3,-8 L3,-8 Z" transform="translate(592 304)">
 </path>
 </g>
-<g class="ls-edge ls-edge--sync ls-role--in-flight" data-id="edge:service-to-client">
+<g class="ls-edge ls-edge--sync" data-id="edge:service-to-client">
 <path class="ls-edge__line" d="M608,304 L608,136">
 </path>
-<path class="ls-edge__arrow" d="M608,128 L611,136 L605,136 Z">
+<path class="ls-edge__arrow" d="M0,0 L3,8 L-3,8 Z" transform="translate(608 128)">
 </path>
 </g>
 </g>
@@ -31,8 +31,10 @@
 <g class="ls-node ls-node--node ls-role--none" data-id="node:client" transform="translate(464 64)">
 <rect class="ls-node__box" width="272" height="64">
 </rect>
+<g>
 <rect class="ls-node__spine" x="0" y="8" height="48">
 </rect>
+</g>
 <g class="ls-node__content" transform="translate(0 0)">
 <use class="ls-icon" href="#ls-actor-mobile-app" x="16" y="12" width="24" height="24" aria-hidden="true">
 </use>
@@ -42,8 +44,10 @@
 <g class="ls-node ls-node--node ls-role--none ls-dim" data-id="node:service" transform="translate(464 304)">
 <rect class="ls-node__box" width="272" height="64">
 </rect>
+<g>
 <rect class="ls-node__spine" x="0" y="8" height="48">
 </rect>
+</g>
 <g class="ls-node__content" transform="translate(0 0)">
 <use class="ls-icon" href="#ls-actor-payments-service" x="16" y="12" width="24" height="24" aria-hidden="true">
 </use>
@@ -51,7 +55,7 @@
 <g class="ls-chip ls-role--none" data-id="chip:service" transform="translate(48 34)">
 <rect class="ls-chip__box" width="42.72" height="20">
 </rect>
-<text class="ls-chip__word" x="6" y="14">IDLE</text>
+<text class="ls-chip__word" x="6" y="14" textLength="30.72" lengthAdjust="spacingAndGlyphs">IDLE</text>
 </g>
 </g>
 </g>

@@ -75,3 +75,16 @@ void test('the same frame renders to the same markup every time', () => {
     }
   }
 });
+
+void test('golden frames: every step of a faulted run (async, replication, drop, timeout, compensation, hold, ghost)', () => {
+  const faulted = all.find((c) => c.name === 'faulted');
+  assert.ok(faulted);
+  for (let p = 0; p <= faulted.timeline.steps.length; p++) {
+    check(
+      `faulted-sheet-${String(p)}.svg`,
+      pretty(
+        renderFrameSvg(frameAt(faulted.timeline, p), { theme: 'sheet', label: 'Faulted scene' }),
+      ),
+    );
+  }
+});

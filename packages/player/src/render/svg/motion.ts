@@ -4,7 +4,7 @@
 // progress is sampled and laid along the polyline, so the packet turns at the bends and never
 // rotates (NEP-27).
 import type { Intent } from '../../scheduler/timeline.ts';
-import { EASING, type EasingToken } from '../../scheduler/motion.ts';
+import { easings, type EasingToken } from '../../scheduler/motion.ts';
 import type { PacketState, SceneState } from '../../scene/types.ts';
 import type { MotionKeyframe } from '../../anim/driver.ts';
 import type { MotionSpec, StepTransition } from '../renderer.ts';
@@ -12,7 +12,7 @@ import { drawChip } from './chip.ts';
 import { makeContext, type DrawContext } from './context.ts';
 import { badgeId } from './edge.ts';
 import { along, ease, placeDistance } from './edge-router.ts';
-import { CHIP_Y, NAME_X, chipId } from './node.ts';
+import { NAME_X, chipId, chipY } from './node.ts';
 import { rowId, storeColumns, storeRow, visibleRows } from './store-table.ts';
 import { sceneTree, type Extras, type SceneOptions } from './scene.ts';
 import type { VNode } from './vtree.ts';
@@ -160,7 +160,7 @@ export function stageTree(
             to: i.to,
           });
         } else if (i.kind === 'fail') {
-          const twin = `${i.target}/failed`;
+          const twin = `failed:${i.target}`;
           extraPackets.push({ packet: { ...packet, place: 'mid', form: 'failed' }, id: twin });
           fade(i.target, n, i, 1, 0);
           fade(twin, n, i, 0, 1);
@@ -173,8 +173,8 @@ export function stageTree(
         const node = i.target.slice('node:'.length);
         const old = before.nodes.get(node)?.chip ?? null;
         if (old) {
-          chips.set(node, drawChip(ctx, old, NAME_X, CHIP_Y, `${chipId(node)}/old`));
-          fade(`${chipId(node)}/old`, n, i, 1, 0);
+          chips.set(node, drawChip(ctx, old, NAME_X, chipY(ctx), `old:${chipId(node)}`));
+          fade(`old:${chipId(node)}`, n, i, 1, 0);
         }
         fade(chipId(node), n, i, 0, 1);
         const event = events[i.seq];
@@ -212,10 +212,10 @@ export function stageTree(
               old,
               storeColumns(after.rows.get(node) ?? []),
               index,
-              '/old',
+              'old:',
             ),
           });
-          fade(`${rowId(node, old)}/old`, n, i, 1, 0);
+          fade(`old:${rowId(node, old)}`, n, i, 1, 0);
         }
         fade(i.target, n, i, 0, 1);
         return;
@@ -255,6 +255,8 @@ export function motionSpecs(
     scale,
   );
   const k = Math.round((1 / scale) * 1000) / 1000;
+  // Reduced motion uses the reduced curves (tokens.md, Motion): its fades are linear.
+  const curve = easings(tr.motion);
   const specs: MotionSpec[] = [];
   for (const [id, segs] of segments) {
     const target = elements.get(id);
@@ -276,7 +278,7 @@ export function motionSpecs(
       };
       for (const s of list) {
         if (s.kind === 'opacity') {
-          push({ offset: at(s.start), opacity: s.from, easing: EASING[s.easing] });
+          push({ offset: at(s.start), opacity: s.from, easing: curve[s.easing] });
           push({ offset: at(s.start + s.duration), opacity: s.to });
         } else {
           const r = ctx.routes.get(s.edge);
