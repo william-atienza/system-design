@@ -16,5 +16,5 @@ lesson-schema = { path = "../lesson-schema", version = "=0.0.0" }
 # features as lesson-schema, so no new package (dependency issue #44).
 toml = { version = "1.2.3", default-features = false, features = ["parse", "serde", "std"] }
 # CommonMark parser for the Markdown rules (ADR-003 rule 4). The player's renderer (P0-24) must
-# use the same crate, version and options; see docs/sdc-errors.md. Dependency issue in the PR.
+# use the same crate, version and options; see docs/sdc-errors.md. Dependency issue #49.
 pulldown-cmark = { version = "=0.13.6", default-features = false }

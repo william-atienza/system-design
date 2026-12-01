@@ -39,7 +39,7 @@ impl fmt::Display for ReviewState {
     }
 }
 
-/// `major.minor` of the lesson schema, as a string: `"1.0"`. Major 1 only.
+/// `major.minor` of the lesson schema, as a string. This reader accepts exactly `"1.0"`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct SchemaVersion(String);
@@ -53,17 +53,11 @@ impl SchemaVersion {
 }
 
 fn check_version(s: &str) -> Result<(), String> {
-    let minor = s.strip_prefix("1.").unwrap_or_default();
-    let b = minor.as_bytes();
-    let ok = minor == "0"
-        || (matches!(b.first(), Some(b'1'..=b'9'))
-            && b.len() <= 4
-            && b.iter().all(u8::is_ascii_digit));
-    if ok {
+    if s == crate::SCHEMA_VERSION {
         Ok(())
     } else {
         Err(format!(
-            "`{s}` is not a supported schema version; this reader supports \"1.<minor>\", written as \"{}\"",
+            "`{s}` is not a supported schema version; this reader supports exactly \"{}\"",
             crate::SCHEMA_VERSION
         ))
     }
@@ -81,10 +75,10 @@ mod tests {
 
     #[test]
     fn versions() {
-        for ok in ["1.0", "1.1", "1.9999"] {
-            assert!(check_version(ok).is_ok(), "{ok}");
-        }
-        for bad in ["1", "1.", "1.01", "2.0", "1.0.0", "1.10000", "v1.0"] {
+        assert!(check_version("1.0").is_ok());
+        for bad in [
+            "1", "1.", "1.01", "1.1", "1.7", "2.0", "1.0.0", "1.10000", "v1.0",
+        ] {
             assert!(check_version(bad).is_err(), "{bad}");
         }
     }

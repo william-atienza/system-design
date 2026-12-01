@@ -45,14 +45,17 @@ actors = [
   { id = "client", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 96, y = 96 },
   { id = "api", name = "Payments API", icon = "payments-service", zone = "services", x = 600, y = 336 },
 ]
-edges = [{ id = "client-to-api", from = "client", to = "api", style = "sync" }]
+edges = [
+  { id = "client-to-api", from = "client", to = "api", style = "sync" },   # the request
+  { id = "api-to-client", from = "api", to = "client", style = "sync" },   # the reply
+]
 
 [[scenarios]]                   # 1 to 16
 id = "naive-response-lost"
 model = "idempotency"           # a sim-models model id
 seed = "42"                     # a u64 as a string
 params = { amount = { minor = "12000", currency = "EUR" }, timeout = { qty = "1000", unit = "milliseconds" } }
-faults = [{ id = "lose-reply", kind = "drop", target = "client-to-api" }]
+faults = [{ id = "lose-reply", kind = "drop", target = "api-to-client" }]  # drop the reply
 
 [[invariants]]                  # 1 to 4
 id = "charged-once"
@@ -97,20 +100,20 @@ The example is shortened: a real `design` lesson has every scenario the parts na
 
 ## Fields
 
-| Field            | Rule                                                                                                                                                                                                                                                                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Money            | `{ minor = "<integer string>", currency = "<ISO 4217>" }`. A TOML float or integer is an error. At most 18 digits; no `X` codes.                                                                                                                                                                                                |
-| Parameter values | text, a boolean, money, a rate `{ rate = "0.0025" }` or a quantity `{ qty = "3", unit = "attempts" }`. Never a bare number.                                                                                                                                                                                                     |
-| Seed             | an unsigned 64-bit integer as a string, as in the trace contract.                                                                                                                                                                                                                                                               |
-| Slugs and ids    | lower-case letters, digits and single hyphens, starting with a letter, at most 64 characters. Lesson ids have no hyphen.                                                                                                                                                                                                        |
-| Positions        | the node's centre in px, on the 8 px grid, within 1200 by 675.                                                                                                                                                                                                                                                                  |
-| Icons            | the 21 actor icons: `customer`, `mobile-app`, `third-party-provider`, `api-gateway`, `payments-service`, `ledger`, `fraud-engine`, `message-broker`, `database`, `core-banking`, `card-network`, `regulator`, `scheduler`, `rail-switch`, `settlement-bank`, `merchant-device`, `acquirer`, `issuer`, `cache`, `worker`, `hsm`. |
-| Zones            | `customer`, `edge`, `services`, `data`, `external`.                                                                                                                                                                                                                                                                             |
-| Edge styles      | `sync` (solid), `async` (dashed), `replication` (double line).                                                                                                                                                                                                                                                                  |
-| Faults           | `drop`, `delay`, `duplicate`, `reorder`, `crash-before-commit`, `crash-after-commit`, `dependency-slow`, `dependency-down`, `partition`, `clock-skew`, `inject-message`, `replica-lag`, `policy-bypass`. Shape as in the trace contract: `id`, `kind`, `target` (an actor or edge id) and optional `params`.                    |
-| Parts by kind    | `design`: all nine. `concept`: `stakes`, `alternatives`, `trade-offs`, `when-not`, `compliance`, `decide`; parts 2 to 4 optional. `application`: all nine, with `[parts.naive] link`.                                                                                                                                           |
-| Step count       | derived from `[[steps]]`; not written in the file.                                                                                                                                                                                                                                                                              |
-| Unknown fields   | an error everywhere.                                                                                                                                                                                                                                                                                                            |
+| Field            | Rule                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Money            | `{ minor = "<integer string>", currency = "<ISO 4217>" }`. A TOML float or integer is an error. At most 18 digits; no `X` codes.                                                                                                                                                                                                                                                         |
+| Parameter values | text, a boolean, money, a rate `{ rate = "0.0025" }` or a quantity `{ qty = "3", unit = "attempts" }`. Never a bare number.                                                                                                                                                                                                                                                              |
+| Seed             | an unsigned 64-bit integer as a string (0 to 18446744073709551615, no leading zeros), as in the trace contract.                                                                                                                                                                                                                                                                          |
+| Slugs and ids    | lower-case letters, digits and single hyphens, starting with a letter, at most 64 characters. Lesson ids have no hyphen.                                                                                                                                                                                                                                                                 |
+| Positions        | the node's centre in px, on the 8 px grid, within 1200 by 675.                                                                                                                                                                                                                                                                                                                           |
+| Icons            | the 21 actor icons: `customer`, `mobile-app`, `third-party-provider`, `api-gateway`, `payments-service`, `ledger`, `fraud-engine`, `message-broker`, `database`, `core-banking`, `card-network`, `regulator`, `scheduler`, `rail-switch`, `settlement-bank`, `merchant-device`, `acquirer`, `issuer`, `cache`, `worker`, `hsm`.                                                          |
+| Zones            | `customer`, `edge`, `services`, `data`, `external`.                                                                                                                                                                                                                                                                                                                                      |
+| Edge styles      | `sync` (solid), `async` (dashed), `replication` (double line).                                                                                                                                                                                                                                                                                                                           |
+| Faults           | `drop`, `delay`, `duplicate`, `reorder`, `crash-before-commit`, `crash-after-commit`, `dependency-slow`, `dependency-down`, `partition`, `clock-skew`, `inject-message`, `replica-lag`, `policy-bypass`. Shape as in the trace contract: `id`, `kind`, `target` (an actor or edge id) and optional `params`. P0-13 owns the fault identifiers and must reconcile its list with this one. |
+| Parts by kind    | `design`: all nine. `concept`: `stakes`, `alternatives`, `trade-offs`, `when-not`, `compliance`, `decide`; parts 2 to 4 optional. `application`: all nine, with `[parts.naive] link`.                                                                                                                                                                                                    |
+| Step count       | derived from `[[steps]]`; not written in the file.                                                                                                                                                                                                                                                                                                                                       |
+| Unknown fields   | an error everywhere.                                                                                                                                                                                                                                                                                                                                                                     |
 
 ## Build outputs
 
@@ -120,4 +123,6 @@ The example is shortened: a real `design` lesson has every scenario the parts na
 
 ## Versioning
 
-The schema version is `major.minor`. An additive change raises the minor version. A breaking change raises the major version and ships an `sdc` migration that rewrites every lesson in the same pull request (ADR-003, Compatibility). This reader accepts `1.<minor>`.
+The schema version is `major.minor`. An additive change raises the minor version. A breaking change raises the major version and ships an `sdc` migration that rewrites every lesson in the same pull request (ADR-003, Compatibility). This reader accepts exactly `1.0`; a lesson that claims a later minor version is an error until a reader that knows that version ships.
+
+A new fault kind is additive and raises the minor version. Renaming or removing a fault kind after the first lesson ships is a major version, with an `sdc` migration.
