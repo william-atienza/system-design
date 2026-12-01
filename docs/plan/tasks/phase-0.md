@@ -733,7 +733,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-17 · Engine property tests: determinism and conservation
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 3.9
 - **Depends on:** P0-15
 - **Goal:** Property tests prove that the same seed gives the same trace and that engine primitives never create or destroy money.
