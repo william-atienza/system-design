@@ -46,7 +46,7 @@ A pull request that changes `dco.yml` is checked by the copy on `main`, not its 
 
 ## Interim and target
 
-Until P0-75, every agent works through the owner's account, and GitHub does not let an account approve its own pull request. A rule requiring one approval would therefore block every merge, and no bypass actor is allowed. So the applied ruleset requires a pull request with **zero** approvals, and the two-key rule stays the process rule in [Interim operation](agent-security-policy.md#interim-operation): counted `COMMENT` verdicts on the head SHA. CODEOWNERS names the owner's account for the same reason.
+Until P0-75, every agent works through the owner's account, and GitHub does not let an account approve its own pull request. A rule requiring one approval would therefore block every merge, and no bypass actor is allowed. So `rulesets/main.json` requires a pull request with **zero** approvals (not yet applied; see P0-48), and the two-key rule stays the process rule in [Interim operation](agent-security-policy.md#interim-operation): counted `COMMENT` verdicts on the head SHA. CODEOWNERS names the owner's account for the same reason.
 
 When P0-75 creates the bot accounts, it moves `planned/main.after-P0-75.json` to `rulesets/main.json`, which adds: one approval, code-owner review, approval of the most recent push, and dismissal of stale approvals. It replaces the owner in CODEOWNERS with the Maintainer agent and Application Security Engineer accounts, and adds the merge queue and the `two-key` and `merge-authority` checks (ASP-29, ASP-31, ASP-33).
 
