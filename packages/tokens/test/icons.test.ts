@@ -191,3 +191,18 @@ void test('a long hostile source is refused in linear time', () => {
   }
   assert.ok(performance.now() - started < 2000);
 });
+
+void test('a tag with very many distinct attributes is refused at its cap', () => {
+  // About 1 MB of distinct letter-only names: no pair of them is ever compared.
+  const letters = (n: number): string =>
+    [...n.toString(26)].map((c) => String.fromCharCode(97 + parseInt(c, 26))).join('');
+  const many = Array.from({ length: 110_000 }, (_, i) => ` a${letters(i)}="1"`).join('');
+  assert.ok(many.length > 900_000);
+  const started = performance.now();
+  assert.throws(() => parseSymbol(source(`<path d="M4 4h16"${many}/>`), 't'), /more than 5 attr/);
+  assert.throws(() => parseSymbol(source(`<rect${many}/>`), 't'), /more than 5 attr/);
+  assert.throws(() => parseSymbol(source('<path d="M4 4h16"/>', many.trim()), 't'), /more than 7/);
+  assert.ok(performance.now() - started < 1000);
+  // The caps are the allow-lists themselves: a full rect and the full root still pass.
+  parseSymbol(source('<rect x="3" y="3" width="18" height="18" rx="2"/>'), 't');
+});

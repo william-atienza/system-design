@@ -39,13 +39,20 @@ const PATH_DATA = /^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$/;
 const ZONES = ['customer', 'edge', 'services', 'data', 'external'];
 
 const NAME = /^[A-Za-z][A-Za-z-]*$/;
+/** The root carries exactly the attributes of ROOT_ATTRS, so it never has more. */
+const ROOT_MAX = Object.keys(ROOT_ATTRS).length;
+/** No shape may carry more attributes than the longest allow-list of SHAPES. */
+const SHAPE_MAX = Math.max(...Object.values(SHAPES).map((names) => names.length));
 
 /**
  * The attributes of one tag, in source order. Throws on anything that is not `name="value"`.
- * A scanner over fixed strings, not one pattern over the whole text: its time is linear.
+ * A scanner over fixed strings, not one pattern over the whole text: its time is linear. It stops
+ * at the first attribute past `max`, and finds a repeated name with a set, so a tag with very many
+ * attributes costs one short pass and not a comparison of every pair.
  */
-function attributes(text, where) {
+function attributes(text, where, max) {
   const attrs = [];
+  const seen = new Set();
   let at = 0;
   for (;;) {
     while (text[at] === ' ') at += 1;
@@ -59,7 +66,9 @@ function attributes(text, where) {
       throw new Error(`${where}: malformed attribute near "${text.slice(at, at + 24)}"`);
     if (end + 1 < text.length && text[end + 1] !== ' ')
       throw new Error(`${where}: attributes must be one space apart`);
-    if (attrs.some(([seen]) => seen === name)) throw new Error(`${where}: duplicate ${name}`);
+    if (seen.has(name)) throw new Error(`${where}: duplicate ${name}`);
+    if (attrs.length >= max) throw new Error(`${where}: more than ${String(max)} attributes`);
+    seen.add(name);
     attrs.push([name, value]);
     at = end + 1;
   }
@@ -97,7 +106,7 @@ export function parseSymbol(source, where) {
   )
     throw new Error(`${where}: expected <svg>, then <title>, then shapes`);
   const title = titleLine.slice('  <title>'.length, -'</title>'.length);
-  const root = attributes(first.attrs, where);
+  const root = attributes(first.attrs, where, ROOT_MAX);
   const want = Object.entries(ROOT_ATTRS);
   if (root.length !== want.length || want.some(([k, v], i) => root[i][0] !== k || root[i][1] !== v))
     throw new Error(`${where}: the root attributes must be exactly those of ROOT_ATTRS, in order`);
@@ -110,7 +119,7 @@ export function parseSymbol(source, where) {
     if (!Object.hasOwn(SHAPES, m.name))
       throw new Error(`${where}: element <${m.name}> is not allowed`);
     const allowed = SHAPES[m.name];
-    const attrs = attributes(m.attrs, where);
+    const attrs = attributes(m.attrs, where, SHAPE_MAX);
     for (const [name, value] of attrs) {
       if (!allowed.includes(name))
         throw new Error(`${where}: attribute ${name} is not allowed on <${m.name}>`);
