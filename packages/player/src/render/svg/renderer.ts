@@ -1,12 +1,12 @@
-// The SVG renderer: one virtual tree per frame, two outputs. In Node the tree is serialised to a
+// The SVG renderer for the browser: one virtual tree per frame, two outputs. In Node the tree is serialised to a
 // string (the P0-21 prerender); in the browser it is patched into live SVG elements, and a
 // step's motion is returned as MotionSpecs on those elements for the animation driver.
-import type { Animatable, MotionKeyframe } from '../../anim/driver.ts';
+import type { Animatable, MotionAnimationOptions, MotionKeyframe } from '../../anim/driver.ts';
 import type { Frame, MotionSpec, Renderer, StepTransition } from '../renderer.ts';
 import { motionSpecs, stageTree } from './motion.ts';
 import { build, patch, type PatchDocument } from './patch.ts';
 import { sceneTree, type SceneOptions } from './scene.ts';
-import { serialize } from './serialize.ts';
+import { renderFrameSvg } from './frame-svg.ts';
 
 /** Where the renderer puts its root `<svg>`: a custom element, or any DOM parent. */
 export interface SvgHost {
@@ -25,15 +25,12 @@ export interface SvgRenderer extends Renderer {
   setScale(scale: number): void;
 }
 
-/** The markup of one still frame, for Node (P0-21). Equal to what the DOM renderer draws. */
-export function renderFrameSvg(frame: Frame, options: SceneOptions = {}): string {
-  return serialize(sceneTree(frame, options));
-}
+export { renderFrameSvg };
 
 /** The driver's view of an element: its keyframes hold only transform, opacity, offset and easing. */
 function animatable(el: Element): Animatable {
   return {
-    animate: (keyframes: MotionKeyframe[], timing: KeyframeAnimationOptions) =>
+    animate: (keyframes: MotionKeyframe[], timing: MotionAnimationOptions) =>
       el.animate(keyframes as Keyframe[], timing),
   };
 }

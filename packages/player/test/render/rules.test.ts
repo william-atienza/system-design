@@ -159,3 +159,18 @@ void test('staged motion animates only transform and opacity, on at most 12 elem
     }
   }
 });
+
+void test('rows the scene trimmed still count in the hidden-row label', () => {
+  const b1 = cases().find((c) => c.name === 'b1');
+  assert.ok(b1);
+  const frame = frameAt(b1.timeline, b1.timeline.steps.length);
+  const store = frame.spec.nodes.find((n) => n.kind === 'store');
+  assert.ok(store);
+  const shown = frame.state.rows.get(store.id)?.length ?? 0;
+  const hidden = Math.max(0, shown - 4) + 40;
+  const svg = renderFrameSvg({
+    ...frame,
+    state: { ...frame.state, trimmed: new Map([[store.id, 40]]) },
+  });
+  assert.match(svg, new RegExp(`>\\+${String(hidden)}</text>`));
+});

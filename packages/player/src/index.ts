@@ -11,6 +11,13 @@ export {
   type ClockFactory,
   type WaapiDriverOptions,
 } from './anim/waapi-driver.ts';
+export {
+  createSvgRenderer,
+  type SvgHost,
+  type SvgRenderer,
+  type SvgRendererOptions,
+} from './render/svg/renderer.ts';
+export { patch, build, type PatchDocument } from './render/svg/patch.ts';
 export { ELEMENT_EVENTS, ELEMENT_NAME, defineSdPlayer, type SdPlayerElement } from './element.ts';
 
 import { defineSdPlayer } from './element.ts';

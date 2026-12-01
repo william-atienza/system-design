@@ -34,7 +34,7 @@ export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | n
   if (extraChip) content.push(extraChip);
   if (node.kind === 'store') {
     const rows = ctx.state.rows.get(node.id) ?? [];
-    const { hidden } = visibleRows(rows);
+    const hidden = visibleRows(rows).hidden + (ctx.state.trimmed.get(node.id) ?? 0);
     if (hidden > 0)
       content.push(
         t(
@@ -46,7 +46,7 @@ export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | n
     content.push(...storeTable(ctx, node.id, rows));
   } else if (node.kind === 'ledger') {
     const legs = ctx.state.journal.get(node.id) ?? [];
-    const { hidden } = visibleRows(legs);
+    const hidden = visibleRows(legs).hidden + (ctx.state.trimmed.get(node.id) ?? 0);
     if (hidden > 0)
       content.push(
         t(
