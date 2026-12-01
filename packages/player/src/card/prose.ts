@@ -10,9 +10,11 @@ const SAFE_HREF = /^(https?:|mailto:|#|\/(?!\/)|\.{1,2}\/)/i;
 /** The destination of a link when it is safe to follow, else null. */
 export function safeHref(href: string): string | null {
   const trimmed = href.trim();
-  // Control characters and spaces inside the scheme position are how a scheme is disguised.
-  // eslint-disable-next-line no-control-regex
-  if (/[\u0000-\u001f\u007f\s]/.test(trimmed)) return null;
+  // A control character or a space inside the address is how a scheme is disguised.
+  for (const ch of trimmed) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (code <= 0x20 || code === 0x7f) return null;
+  }
   return SAFE_HREF.test(trimmed) ? trimmed : null;
 }
 
