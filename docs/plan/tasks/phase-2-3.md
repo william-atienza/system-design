@@ -16,7 +16,7 @@ Goal: a reviewed, typed set of target notes for the fit lenses. Accountable: Kno
 
 #### P2-02 · Select the initial technology list and record the lab languages
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M4  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 0.4
 - **Depends on:** Owner decisions 3 and 16
 - **Goal:** Fix the first list of about 25 technologies, with written inclusion criteria, and record the five lab languages. Every later fit task targets this list.

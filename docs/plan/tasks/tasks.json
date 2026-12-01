@@ -3921,7 +3921,7 @@
   "Effort": "high",
   "Depends on": "Owner decisions 3 and 16",
   "Milestone": "M4",
-  "Status": "Pending",
+  "Status": "Under testing",
   "phase": "Phase 2: design to technology fit",
   "subphase": "Sub-phase 2a Taxonomy",
   "epic": "E2.1 Taxonomy notes.** Accountable: Knowledge Curator. Label: `epic:E2.1`.",

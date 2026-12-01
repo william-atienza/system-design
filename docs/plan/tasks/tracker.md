@@ -282,7 +282,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 
 | ID | Task | Milestone | Owner | Model | Effort | Estimate | Finish by (day) | Status |
 |---|---|---|---|---|---|---|---|---|
-| P2-02 | Select the initial technology list and record the lab languages | M4 | Solution Architect | Opus 5.5 | high | 8.6 h | 0.4 | Pending |
+| P2-02 | Select the initial technology list and record the lab languages | M4 | Solution Architect | Opus 5.5 | high | 8.6 h | 0.4 | Under testing |
 | P2-03 | Create technology and language notes with capability properties | M4 | Knowledge Curator | Sonnet 5.5 | medium | 3.8 h | 0.5 | Pending |
 | P2-14 | Security technology and capability notes | M4 | Knowledge Curator | Sonnet 5.5 | medium | 3.8 h | 0.7 | Pending |
 | P2-40 | Author runtime-profile notes for JVM, Go, Rust and Node | M4 | Knowledge Curator | Sonnet 5.5 | high | 7.5 h | 7.7 | Pending |
