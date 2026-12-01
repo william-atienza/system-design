@@ -547,7 +547,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-12 · `Money`, `Currency` and `Rate` types
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 2.9
 - **Depends on:** P0-11
 - **Goal:** Exact, currency-aware money types that make float use, silent overflow, mixed-currency arithmetic and unnamed rounding impossible in the engine. The `Money` type is final at M0.
