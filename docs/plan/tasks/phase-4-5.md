@@ -1065,6 +1065,7 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
   - Amounts are `Decimal` built from strings, or integer minor units. No `Double` holds money; `Decimal(19.99)` is the bug the test shows.
   - Actor state is re-checked after every `await`. The naive submit shows the check-then-act race.
   - The labs test view-model logic. They ship no view code and import no Apple-only framework (ADR-008 rule 3).
+  - Each README names SwiftUI and shows how a view binds to the view model. The snippet is prose; it is not built (ADR-008 rule 7).
   - Patterns named only where they remove a risk: State for the payment status, Repository for the queue, Strategy for the retry policy.
 - **Acceptance checks:**
   - `make -C labs test LANG=swift DESIGN=<design>` passes for the three designs.
@@ -1086,7 +1087,7 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
 - **Milestone:** After M5  ·  **Owner:** Lab Engineer (Kotlin)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 16.8
 - **Depends on:** P4-14, P4-61, P4-62
 - **Goal:** Deliver the mobile client labs in idiomatic Kotlin for Android, matching the Swift labs outcome for outcome.
-- **Context:** ADR-008 (`docs/adr/ADR-008-swift-for-ios-client-labs.md`) (rule 5); as P4-61 and P4-62; "Coding standards per language" (Kotlin row); the P2-52 parity table.
+- **Context:** ADR-008 (`docs/adr/ADR-008-swift-for-ios-client-labs.md`) (rule 2); as P4-61 and P4-62; "Coding standards per language" (Kotlin row); the P2-52 parity table.
 - **Scope:** In: `labs/mobile-submit/kotlin/`, `labs/mobile-offline-queue/kotlin/`, `labs/mobile-decimal/kotlin/`, `labs/mobile-security/kotlin/`. Out: new scenarios; an Android application module; the Android SDK or an emulator in CI; translating Swift line by line.
 - **Deliverables:**
   - Four Kotlin projects with naive and fixed code and bug tests, on the P4-02 Kotlin template.

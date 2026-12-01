@@ -12,7 +12,7 @@
 
 The plan draws a "Mobile app" actor in every customer-facing lesson ("Iconography for fintech actors") and has a "Mobile banking app" row in the security matrices (S1 to S3). No lab language stands behind that actor. Owner decision 16 names Java, Kotlin, Rust, Go and TypeScript, and ADR-006 rule 3 keeps that list "until a new owner decision adds" to it. Kotlin is in the list as a service-side JVM language only.
 
-On 2026-12-01 the owner asked for the language developers use for iPhone apps, noting that Kotlin can already serve Android. That request is the new owner decision rule 3 waits for. The owner's standing delegation rule leaves the scope to the leads (plan, "Owner delegation rule").
+On 2026-12-01 the owner asked for the language developers use for iPhone apps, noting that Kotlin can already serve Android. Asked which iOS language, the owner answered: "add whichever is more used and popular in modern days". Both messages reached this session through the coordinator. Together they are the new owner decision rule 3 waits for. The modern, most used choice for new iOS code is Swift, with SwiftUI as its current view framework; Objective-C is the older language it replaced. The owner's standing delegation rule leaves the scope to the leads (plan, "Owner delegation rule").
 
 Three forces shape the scope:
 
@@ -32,9 +32,11 @@ Three forces shape the scope:
 
 5. **The client focus is fixed at eight topics.** Client labs (P4-61): idempotent submit that survives an app restart; retry with an unknown outcome shown as pending; an offline queue that keeps order and keys, expires entries and defers to server truth; decimal input and display. Security lab (P4-62): secure storage; public-key pinning with a backup pin and a tested rotation; step-up signing over amount and payee (dynamic linking); app attestation bound to a server nonce and judged by the server; push as a hint that carries no secret. Jailbreak detection, obfuscation and app shielding are out: they are named in the stack note and not built.
 
-6. **Objective-C is legacy context only.** It is one line in the `swift` note and a row in the list's "Considered and left out". It has no id, no cells and no labs. SwiftUI, UIKit and Jetpack Compose are not fit targets: a view layer does not change a money outcome, and rule 3 keeps them out of CI.
+6. **Objective-C is legacy context only.** It is one line in the `swift` note and a row in the list's "Considered and left out". It has no id, no cells and no labs.
 
-7. **Six tasks carry the work.** P2-51 and P2-52 (fit and security fit notes) ship at M4 with the other fit notes. P4-60 to P4-63 (template and CI cell, client labs, security lab, Android parity) are "After M5" expansion work and gate no milestone. Each task names its review in its own definition of done, so no existing review task changes.
+7. **SwiftUI is the named view layer, and it is not built in CI.** The `swift` note and each lab README name SwiftUI as the current iOS view framework and show how a SwiftUI view binds to the lab's view model. SwiftUI, UIKit and Jetpack Compose are not fit targets and no lab ships view code: a view layer does not change a money outcome, and SwiftUI is part of Apple's proprietary SDK, which rule 3 and ADR-006 rule 4 keep out of lab and CI images.
+
+8. **Six tasks carry the work.** P2-51 and P2-52 (fit and security fit notes) ship at M4 with the other fit notes. P4-60 to P4-63 (template and CI cell, client labs, security lab, Android parity) are "After M5" expansion work and gate no milestone. Each task names its review in its own definition of done, so no existing review task changes.
 
 ## Options considered
 

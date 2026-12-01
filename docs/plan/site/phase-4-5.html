@@ -2409,6 +2409,8 @@ minor units. No <code>Double</code> holds money;
 submit shows the check-then-act race.</li>
 <li>The labs test view-model logic. They ship no view code and import no
 Apple-only framework (ADR-008 rule 3).</li>
+<li>Each README names SwiftUI and shows how a view binds to the view
+model. The snippet is prose; it is not built (ADR-008 rule 7).</li>
 <li>Patterns named only where they remove a risk: State for the payment
 status, Repository for the queue, Strategy for the retry policy.</li>
 </ul></li>
@@ -2457,7 +2459,7 @@ agent-hours (elapsed about the same); planned finish day 16.8</li>
 <li><strong>Goal:</strong> Deliver the mobile client labs in idiomatic
 Kotlin for Android, matching the Swift labs outcome for outcome.</li>
 <li><strong>Context:</strong> ADR-008
-(<code>docs/adr/ADR-008-swift-for-ios-client-labs.md</code>) (rule 5);
+(<code>docs/adr/ADR-008-swift-for-ios-client-labs.md</code>) (rule 2);
 as P4-61 and P4-62; "Coding standards per language" (Kotlin row); the
 P2-52 parity table.</li>
 <li><strong>Scope:</strong> In: <code>labs/mobile-submit/kotlin/</code>,
