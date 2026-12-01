@@ -57,7 +57,7 @@ faults = [
 [[scenarios]]
 id = "dedupe-window"
 model = "idempotency"
-seed = "7"
+seed = "18446744073709551615"  # u64::MAX: the largest seed both checkers accept
 params = { design = "dedupe-window" }
 faults = [{ id = "twice", kind = "duplicate", target = "client-to-api" }]
 

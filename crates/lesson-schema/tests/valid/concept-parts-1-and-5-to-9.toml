@@ -57,7 +57,7 @@ faults = [
 [[scenarios]]
 id = "dedupe-window"
 model = "idempotency"
-seed = "7"
+seed = "0"
 params = { design = "dedupe-window" }
 faults = [{ id = "twice", kind = "duplicate", target = "client-to-api" }]
 

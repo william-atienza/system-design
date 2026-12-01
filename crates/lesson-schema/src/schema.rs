@@ -40,6 +40,36 @@ fn names<T: Serialize>(items: &[T]) -> Value {
     )
 }
 
+/// A regular expression for the canonical decimal integers from 0 to `max` (no leading
+/// zeros), so a schema can bound a big integer written as a string exactly. `max` is a
+/// canonical decimal integer. For `u64::MAX` it accepts 18446744073709551615 and rejects
+/// 18446744073709551616.
+fn uint_at_most(max: &str) -> String {
+    let digits: Vec<u32> = max.chars().filter_map(|c| c.to_digit(10)).collect();
+    let n = digits.len();
+    // Shorter numbers: 0, then 1 to n-1 digits without a leading zero.
+    let mut alts = vec!["0".to_owned()];
+    if n > 1 {
+        alts.push(format!("[1-9][0-9]{{0,{}}}", n.saturating_sub(2)));
+    }
+    // Numbers of exactly n digits: the same prefix as `max`, then a smaller digit, then any.
+    for (i, &d) in digits.iter().enumerate() {
+        let low = u32::from(i == 0);
+        if d > low {
+            let prefix: String = max.get(..i).unwrap_or_default().to_owned();
+            let rest = n.saturating_sub(i).saturating_sub(1);
+            let tail = if rest == 0 {
+                String::new()
+            } else {
+                format!("[0-9]{{{rest}}}")
+            };
+            alts.push(format!("{prefix}[{low}-{}]{tail}", d.saturating_sub(1)));
+        }
+    }
+    alts.push(max.to_owned());
+    format!("^({})$", alts.join("|"))
+}
+
 fn r(def: &str) -> Value {
     json!({ "$ref": format!("#/$defs/{def}") })
 }
@@ -239,9 +269,9 @@ pub fn json_schema() -> Value {
         "$ref": "#/$defs/lesson",
         "$defs": {
             "schemaVersion": {
-                "description": "major.minor of the lesson schema; separate from the trace contract version.",
+                "description": "major.minor of the lesson schema; separate from the trace contract version. This reader accepts exactly this version.",
                 "type": "string",
-                "pattern": "^1\\.(0|[1-9][0-9]{0,3})$",
+                "pattern": format!("^{}$", crate::SCHEMA_VERSION.replace('.', "\\.")),
             },
             "slug": {
                 "description": "Stable lower-case identifier: letters, digits and single hyphens, starting with a letter.",
@@ -310,10 +340,9 @@ pub fn json_schema() -> Value {
             "params": params(MAX_PARAMS),
             "faultParams": params(MAX_FAULT_PARAMS),
             "seed": {
-                "description": "An unsigned 64-bit integer as a decimal string.",
+                "description": "An unsigned 64-bit integer as a decimal string: 0 to 18446744073709551615, no leading zeros.",
                 "type": "string",
-                "pattern": "^(0|[1-9][0-9]*)$",
-                "maxLength": 20,
+                "pattern": uint_at_most(&u64::MAX.to_string()),
             },
             "faultKind": { "description": "A standard fault (P0-13 identifiers).", "enum": names(&FaultKind::ALL) },
             "fault": object(
@@ -463,6 +492,13 @@ pub fn json_schema() -> Value {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn uint_bound_pattern_is_exact() {
+        let re = uint_at_most("305");
+        assert_eq!(re, "^(0|[1-9][0-9]{0,1}|[1-2][0-9]{2}|30[0-4]|305)$");
+    }
+
     use super::*;
 
     #[test]

@@ -46,7 +46,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-59 | Bounded interleaving enumerator | M3b | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 4.2 | Pending |
 | P0-60 | Late-return and file-replay faults; rail adapter hooks | M3b | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.3 | Pending |
 | P0-18 | `lesson-schema` crate | M0 | Solution Architect | Opus 5.5 | high | 8.6 h | 2.2 | Under testing |
-| P0-19 | `sdc check` | M0 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 2.5 | Pending |
+| P0-19 | `sdc check` | M0 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 2.5 | Under testing |
 | P0-20 | `sdc build` | M0 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 3.9 | Pending |
 | P0-21 | Prerendered first frame | M0 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 4.3 | Pending |
 | P0-22 | Lesson authoring guide | M0 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 4.1 | Pending |
