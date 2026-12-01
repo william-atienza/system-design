@@ -73,7 +73,7 @@ Every event has `seq`, `t`, `kind` and `payload`. Most have `actor`, and the mes
 }
 ```
 
-**`receive`.** An actor receives a message. Optional `delayed_by`, `duplicate` and `reordered` show what a fault did to it. `duplicate: true` marks a second or later delivery of the same `msg` on the same edge, and is required on it. The first delivery should not carry it; neither the checker nor the engine enforces that yet (queued with P0-13). [`duplicate-delivery.json`](contracts/examples/duplicate-delivery.json) shows one.
+**`receive`.** An actor receives a message. Optional `delayed_by`, `duplicate` and `reordered` show what a fault did to it. `duplicate: true` marks a second or later delivery of the same `msg` on the same edge, and is required on it. It may also mark the first delivery of a copy that a fault made (a `msg` sent with `duplicate_of`), as [`duplicate-without-key.json`](contracts/examples/duplicate-without-key.json) shows. The first delivery of an original message should not carry it; neither the checker nor the engine enforces that yet (queued with P0-13). [`duplicate-delivery.json`](contracts/examples/duplicate-delivery.json) shows one.
 
 ```json
 {
