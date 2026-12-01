@@ -78,7 +78,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 |---|---|---|---|---|---|---|---|---|
 | P0-34 | Note types, frontmatter properties and relation vocabulary | M0 | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 2.6 | Under testing |
 | P0-35 | Obsidian vault setup | M0 | Knowledge Curator | Sonnet 5.5 | medium | 3.8 h | 2.7 | Pending |
-| P0-36 | `sdc graph`: canonical typed graph and fit matrices | M0 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 2.9 | Pending |
+| P0-36 | `sdc graph`: canonical typed graph and fit matrices | M0 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 2.9 | Under testing |
 | P0-37 | Graphify spike on a seed vault | M0 | Knowledge Curator | Sonnet 5.5 | medium | 3.8 h | 2.9 | Pending |
 | P0-38 | `tools/graph-audit`: Graphify versus canonical graph | M0 | Knowledge Curator | Sonnet 5.5 | medium | 3.8 h | 3.2 | Pending |
 | P0-55 | Framework, regulation, methodology and control note types | M0 | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 3.0 | Pending |

@@ -7,6 +7,7 @@ mod build;
 mod check;
 mod cli;
 mod diag;
+mod graph;
 mod tree;
 
 use std::io::Write as _;
@@ -65,6 +66,12 @@ fn main() -> ExitCode {
                 }
             }
         }
+        Ok(cli::Command::Graph {
+            root,
+            out,
+            check_only,
+            today,
+        }) => run_graph(&root, out, check_only, today),
         Ok(cli::Command::Stub(name)) => {
             eprintln!("sdc {name}: not implemented yet (stub from P0-01)");
             ExitCode::SUCCESS
@@ -76,6 +83,50 @@ fn main() -> ExitCode {
         Err(e) => {
             eprintln!("sdc: {e}\n\n{}", cli::USAGE);
             ExitCode::from(2)
+        }
+    }
+}
+
+/// `sdc graph`: check, and unless `--check`, write `graph.json` and `fit-matrix.json`.
+fn run_graph(
+    root: &std::path::Path,
+    out: Option<std::path::PathBuf>,
+    check_only: bool,
+    today: Option<String>,
+) -> ExitCode {
+    let today = today.unwrap_or_else(graph::today);
+    match graph::run(root, &today) {
+        Ok(done) => {
+            for w in &done.warnings {
+                eprintln!("{}:{}: warning: {}", w.file, w.line, w.message);
+            }
+            if !check_only {
+                let out = out.unwrap_or_else(|| root.join(build::DEFAULT_OUT));
+                let files = [
+                    ("graph.json", &done.graph),
+                    ("fit-matrix.json", &done.matrix),
+                ];
+                for (name, text) in files {
+                    let path = out.join(name);
+                    let result =
+                        std::fs::create_dir_all(&out).and_then(|()| std::fs::write(&path, text));
+                    if let Err(e) = result {
+                        eprintln!("sdc graph: cannot write {}: {}", path.display(), e.kind());
+                        return ExitCode::FAILURE;
+                    }
+                }
+            }
+            eprintln!(
+                "sdc graph: {} note(s) read, {} warning(s), no problems",
+                done.notes,
+                done.warnings.len()
+            );
+            ExitCode::SUCCESS
+        }
+        Err(diags) => {
+            write_out(&diag::render(&diags, diag::Format::Human));
+            eprintln!("sdc graph: {} problem(s)", diags.len());
+            ExitCode::FAILURE
         }
     }
 }

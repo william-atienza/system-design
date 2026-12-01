@@ -21,7 +21,18 @@ pub enum Command {
         /// Where the compiled files go; `<root>/target/sdc` when not given.
         out: Option<PathBuf>,
     },
-    /// A subcommand whose task has not landed yet (`graph`, `parity`).
+    /// `sdc graph [--check] [--root <dir>] [--out <dir>] [--today <date>]`.
+    Graph {
+        /// The repository root; `kb/` is read under it.
+        root: PathBuf,
+        /// Where `graph.json` and `fit-matrix.json` go; `<root>/target/sdc` when not given.
+        out: Option<PathBuf>,
+        /// Check only: write nothing.
+        check_only: bool,
+        /// The date for the staleness warning, `YYYY-MM-DD`; the system date when not given.
+        today: Option<String>,
+    },
+    /// A subcommand whose task has not landed yet (`parity`).
     Stub(String),
     /// `sdc --help`.
     Help,
@@ -34,7 +45,8 @@ commands:
   check [--root <dir>] [--format human|json]   validate every lesson, guide and note
   build [--root <dir>] [--out <dir>]           check, then run every scenario and compile
                                                lessons, traces and guides to JSON
-  graph [--check]                              build the knowledge graph (P0-36, not yet)
+  graph [--check] [--root <dir>] [--out <dir>] [--today <date>]
+                                               build graph.json and fit-matrix.json from kb/
   parity <lab>                                 compare a lab with the simulation (not yet)
 
 exit status: 0 no problems, 1 problems found, 2 usage error
@@ -84,7 +96,29 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
             }
             Ok(Command::Build { root, out })
         }
-        "graph" | "parity" => Ok(Command::Stub(cmd.clone())),
+        "graph" => {
+            let (mut root, mut out, mut check_only, mut today) =
+                (PathBuf::from("."), None, false, None);
+            let mut it = rest.iter();
+            while let Some(flag) = it.next() {
+                match flag.as_str() {
+                    "--check" => check_only = true,
+                    "--root" => root = it.next().ok_or("--root needs a directory")?.into(),
+                    "--out" => out = Some(it.next().ok_or("--out needs a directory")?.into()),
+                    "--today" => {
+                        today = Some(it.next().ok_or("--today needs a date")?.clone());
+                    }
+                    other => return Err(format!("unknown option for graph: {other}")),
+                }
+            }
+            Ok(Command::Graph {
+                root,
+                out,
+                check_only,
+                today,
+            })
+        }
+        "parity" => Ok(Command::Stub(cmd.clone())),
         "-h" | "--help" | "help" => Ok(Command::Help),
         other => Err(format!("unknown command: {other}")),
     }
@@ -135,8 +169,15 @@ mod tests {
         assert!(parse(&args("build --out")).is_err());
         assert!(parse(&args("build --format json")).is_err());
         assert_eq!(
-            parse(&args("graph --check")),
-            Ok(Command::Stub("graph".into()))
+            parse(&args("graph --check --root r")),
+            Ok(Command::Graph {
+                root: "r".into(),
+                out: None,
+                check_only: true,
+                today: None
+            })
         );
+        assert!(parse(&args("graph --today")).is_err());
+        assert_eq!(parse(&args("parity x")), Ok(Command::Stub("parity".into())));
     }
 }

@@ -29,3 +29,6 @@ export const noteSchema = () => JSON.parse(emit(['--note']));
 
 /** The guide JSON Schema (P0-70): guide.toml at the root, the compiled guide under $defs. */
 export const guideSchema = () => JSON.parse(emit(['--guide']));
+
+/** The graph and fit-matrix JSON Schema (P0-36): `$defs/graph` and `$defs/fitMatrix`. */
+export const graphSchema = () => JSON.parse(emit(['--graph']));
