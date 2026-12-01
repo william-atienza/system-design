@@ -23,6 +23,14 @@ export class UiDocument {
   createElement(tag: string): UiElement {
     return new UiElement(this, tag);
   }
+  createElementNS(_ns: string, tag: string): UiElement {
+    return new UiElement(this, tag);
+  }
+  createTextNode(text: string): UiElement {
+    const node = new UiElement(this, '#text');
+    node.textContent = text;
+    return node;
+  }
 }
 
 export class UiElement {

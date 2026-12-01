@@ -10,6 +10,8 @@ import { createSvgRenderer, sceneScale, type SvgRenderer } from './render/svg/re
 import type { MotionMode } from './scheduler/motion.ts';
 import { PlayerSettings, SINGLE_KEY_ATTRIBUTE, singleKeyFromAttribute } from './settings.ts';
 import { mountTransport, type Transport } from './transport/transport.ts';
+import { mountCardPanel, type CardPanel } from './card/panel.ts';
+import type { CardContent } from './card/types.ts';
 import type { Lesson, Trace } from './types/index.ts';
 
 export const ELEMENT_NAME = 'sd-player';
@@ -40,6 +42,8 @@ export interface SdPlayerElement extends HTMLElement {
   speed: number;
   /** The single-key shortcuts setting (A11Y-21). The shell persists it; the player does not. */
   singleKeyShortcuts: boolean;
+  /** The compiled prose of the lesson: card titles and bodies, and the checklist items. */
+  loadContent(content: CardContent | undefined): void;
   setRenderer(renderer: Renderer): void;
 }
 
@@ -93,6 +97,8 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     #customRenderer = false;
     #resize: ResizeObserver | null = null;
     #transport: Transport | null = null;
+    #card: CardPanel | null = null;
+    #content: CardContent | undefined;
 
     connectedCallback(): void {
       this.settings.singleKeyShortcuts = singleKeyFromAttribute(
@@ -110,6 +116,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       }
       // The element draws with the SVG renderer unless the host attached its own. Children may
       // only be added once connected, never in the constructor.
+      this.#mountCard();
       if (this.#customRenderer) return;
       // A move in the DOM disconnects and reconnects the element: keep the renderer, observe again.
       if (this.#ownRenderer) {
@@ -123,6 +130,27 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       });
       this.player.setRenderer(this.#ownRenderer);
       this.#observeSize();
+    }
+
+    /** The step card, state diff and checklist; `card="off"` leaves them out. */
+    #mountCard(): void {
+      if (this.#card || this.getAttribute('card') === 'off') return;
+      this.#card = mountCardPanel({
+        document: this.ownerDocument,
+        host: this,
+        player: this.player,
+        ...(this.#content === undefined ? {} : { content: this.#content }),
+        onOutcome: (detail) => {
+          this.dispatchEvent(
+            new CustomEvent('sd-outcome', { detail, bubbles: true, composed: true }),
+          );
+        },
+      });
+    }
+
+    loadContent(content: CardContent | undefined): void {
+      this.#content = content;
+      this.#card?.setContent(content);
     }
 
     /**

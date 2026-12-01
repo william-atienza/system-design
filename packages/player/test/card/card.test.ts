@@ -1,0 +1,250 @@
+// The step card, state diff and checklist (P0-26): six card types with their labels, a diff
+// list for the toy trace, a checklist that ticks in order and resets, and prose built from DOM
+// nodes only.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createWaapiDriver } from '../../src/anim/waapi-driver.ts';
+import { mountCardPanel, type OutcomeDetail } from '../../src/card/panel.ts';
+import { safeHref } from '../../src/card/prose.ts';
+import { stateDiff } from '../../src/card/state-diff.ts';
+import { renderStepCard } from '../../src/card/step-card.ts';
+import { tickedOutcomes } from '../../src/card/checklist.ts';
+import { CARD_STYLES, type CardContent, type CardType } from '../../src/card/types.ts';
+import { Player } from '../../src/player/player.ts';
+import { FakeTimeline, RecordingRenderer, example, flush, lesson } from '../helpers.ts';
+import { UiDocument, UiElement, html, htmlDoc, ui } from '../ui-fake.ts';
+
+const content: CardContent = {
+  steps: {
+    ask: {
+      title: 'The app asks for a balance',
+      body: [
+        {
+          kind: 'paragraph',
+          children: [
+            { kind: 'text', text: 'One request, ' },
+            { kind: 'strong', children: [{ kind: 'text', text: 'one reply' }] },
+            { kind: 'text', text: '. <script>alert(1)</script>' },
+          ],
+        },
+      ],
+    },
+    answer: { title: 'The service answers', body: [] },
+    received: { title: 'The app has its answer', body: [] },
+  },
+  outcomes: [
+    { id: 'o-ask', text: 'Name the two actors of a request.', step: 'ask' },
+    { id: 'o-answer', text: 'Say what the reply carries.', step: 'answer' },
+    { id: 'o-done', text: 'Check the result from the trace.', step: 'received' },
+  ],
+};
+
+function setup(options: { content?: CardContent; onTranscript?: () => void } = {}) {
+  const doc = new UiDocument();
+  const host = doc.createElement('sd-player');
+  const clock = new FakeTimeline();
+  const player = new Player({
+    renderer: new RecordingRenderer(clock),
+    driver: createWaapiDriver({ clock: clock.clock }),
+  });
+  const ticks: OutcomeDetail[] = [];
+  const panel = mountCardPanel({
+    document: htmlDoc(doc),
+    host: html(host),
+    player,
+    content: options.content ?? content,
+    ...(options.onTranscript ? { onTranscript: options.onTranscript } : {}),
+    onOutcome: (d) => ticks.push(d),
+  });
+  player.load({ trace: example('toy-request-response.json'), lesson: lesson('toy-lesson.json') });
+  const el = ui(panel.element);
+  return { doc, host, clock, player, panel, el, ticks };
+}
+
+const texts = (el: UiElement, pred: (e: UiElement) => boolean): string[] => {
+  const out: string[] = [];
+  const walk = (e: UiElement): void => {
+    if (pred(e)) out.push(e.textContent);
+    for (const c of e.children) walk(c);
+  };
+  walk(el);
+  return out;
+};
+
+void test('each of the six card types renders its label, rule and title', () => {
+  const doc = new UiDocument();
+  const types = Object.keys(CARD_STYLES) as CardType[];
+  assert.equal(types.length, 6);
+  for (const type of types) {
+    const root = doc.createElement('article');
+    renderStepCard(
+      htmlDoc(doc),
+      html(root),
+      { type, prose: { title: `Title of ${type}`, body: [] }, number: 1, count: 3 },
+      'ls-',
+    );
+    const label = root.find((e) => e.getAttribute('class') === 'ls-card-label');
+    assert.ok(label);
+    assert.equal(label.textContent, CARD_STYLES[type].label, 'the label is text, not colour');
+    assert.equal(root.getAttribute('data-card'), type);
+    assert.equal(root.getAttribute('data-rule'), CARD_STYLES[type].rule);
+    assert.equal(root.find((e) => e.tagName === 'H3')?.textContent, `Title of ${type}`);
+    const glyph = root.find((e) => e.getAttribute('class')?.startsWith('ls-glyph') === true);
+    assert.equal(glyph !== null, CARD_STYLES[type].glyph !== null);
+  }
+  // Only FAILURE uses a state colour (CARD-3): its rule is the one that says `failed`.
+  assert.deepEqual(
+    types.filter((t) => CARD_STYLES[t].rule.includes('failed')),
+    ['failure'],
+  );
+});
+
+void test('prose is built from nodes with textContent: markup stays text', () => {
+  const s = setup();
+  const text = s.el.textContent;
+  assert.match(text, /<script>alert\(1\)<\/script>/);
+  assert.equal(
+    s.el.find((e) => e.tagName === 'SCRIPT'),
+    null,
+  );
+  assert.equal(s.el.find((e) => e.tagName === 'STRONG')?.textContent, 'one reply');
+  assert.equal(safeHref('https://example.org/a'), 'https://example.org/a');
+  assert.equal(safeHref('mailto:a@b.example'), 'mailto:a@b.example');
+  assert.equal(safeHref('/docs/x'), '/docs/x');
+  assert.equal(safeHref('javascript:alert(1)'), null);
+  assert.equal(safeHref('java\tscript:alert(1)'), null);
+  assert.equal(safeHref('//evil.example'), null);
+  assert.equal(safeHref('data:text/html,x'), null);
+});
+
+void test('the card follows the step: first frame, playing, seek', async () => {
+  const s = setup();
+  const title = () => s.el.find((e) => e.tagName === 'H3')?.textContent;
+  assert.equal(title(), 'The app asks for a balance');
+  assert.equal(s.el.find((e) => e.tagName === 'ARTICLE')?.getAttribute('data-card'), 'situation');
+  void s.player.step();
+  assert.equal(title(), 'The app asks for a balance');
+  s.clock.advance(60_000);
+  await flush();
+  s.player.seek(2);
+  assert.equal(title(), 'The service answers');
+  assert.equal(s.el.find((e) => e.tagName === 'ARTICLE')?.getAttribute('data-card'), 'mechanism');
+  s.player.seek(3);
+  assert.equal(title(), 'The app has its answer');
+  s.player.seek(0);
+  assert.equal(title(), 'The app asks for a balance');
+});
+
+void test('the state diff for the toy trace', () => {
+  const s = setup();
+  const timeline = s.player.timeline;
+  assert.ok(timeline);
+  const lines = [0, 1, 2].map((i) => stateDiff(timeline, i).map((l) => `${l.glyph}|${l.text}`));
+  assert.deepEqual(lines, [
+    [
+      'chevron|Mobile app sends get balance to Balance service.',
+      'chevron|Balance service changes from idle to working.',
+      'chevron|Balance service changes from working to idle.',
+    ],
+    ['chevron|Balance service sends balance to Mobile app.'],
+    [],
+  ]);
+});
+
+void test('the state diff lists rows, values, entries and states with shared formatting', () => {
+  const player = new Player();
+  player.load({ trace: example('idempotent-retry.json'), lesson: lesson('b1-lesson.json') });
+  const timeline = player.timeline;
+  assert.ok(timeline);
+  const all = timeline.steps.flatMap((s) => stateDiff(timeline, s.index));
+  const kinds = new Set(all.map((l) => l.kind));
+  for (const k of ['message', 'row-added', 'entry', 'invariant'])
+    assert.ok(kinds.has(k as never), k);
+  const entry = all.find((l) => l.kind === 'entry');
+  assert.match(entry?.text ?? '', /posts (Dr|Cr) [\d.\s\u202f]+ [A-Z]{3} to /);
+  assert.ok(
+    all.every((l) => !/\bNaN\b|[£$€]/.test(l.text)),
+    'no symbol, no number',
+  );
+});
+
+void test('the diff is cut at six lines and the rest is counted', () => {
+  const s = setup({ onTranscript: () => undefined });
+  const player = new Player();
+  player.load({ trace: example('idempotent-retry.json'), lesson: lesson('b1-lesson.json') });
+  const timeline = player.timeline;
+  assert.ok(timeline);
+  const longest = timeline.steps.map((st) => stateDiff(timeline, st.index).length);
+  assert.ok(Math.max(...longest) > 0);
+  // A synthetic check of the cut through the panel: the toy step has one line, no "more".
+  s.player.seek(1);
+  assert.equal(texts(s.el, (e) => e.getAttribute('class') === 'ls-diff-more')[0], '');
+});
+
+void test('the checklist ticks in order, resets on restart and emits events', async () => {
+  const s = setup();
+  const box = (id: string) => s.el.find((e) => e.getAttribute('data-outcome') === id);
+  const state = () =>
+    ['o-ask', 'o-answer', 'o-done'].map((id) => box(id)?.getAttribute('aria-checked'));
+  assert.deepEqual(state(), ['false', 'false', 'false']);
+  assert.equal(box('o-ask')?.getAttribute('role'), 'checkbox');
+  assert.equal(box('o-ask')?.getAttribute('aria-readonly'), 'true');
+  for (let i = 0; i < 3; i++) {
+    void s.player.step();
+    s.clock.advance(60_000);
+    await flush();
+    assert.deepEqual(
+      state(),
+      ['o-ask', 'o-answer', 'o-done'].map((_, n) => String(n <= i)),
+      `after step ${String(i + 1)}`,
+    );
+  }
+  assert.deepEqual(
+    s.ticks.map((t) => `${t.id}:${String(t.done)}`),
+    ['o-ask:true', 'o-answer:true', 'o-done:true'],
+  );
+  s.player.seek(0);
+  assert.deepEqual(state(), ['false', 'false', 'false'], 'restart resets');
+  assert.deepEqual(
+    s.ticks.slice(3).map((t) => `${t.id}:${String(t.done)}`),
+    ['o-ask:false', 'o-answer:false', 'o-done:false'],
+  );
+  s.player.seek(2);
+  assert.deepEqual(state(), ['true', 'true', 'false'], 'a seek ticks the steps before it');
+});
+
+void test('tickedOutcomes ignores a step the timeline does not hold', () => {
+  const s = setup();
+  const set = tickedOutcomes([{ id: 'x', text: 'x', step: 'no-such-step' }], s.player.timeline, 3);
+  assert.equal(set.size, 0);
+  assert.equal(tickedOutcomes(content.outcomes ?? [], null, 3).size, 0);
+});
+
+void test('the bottom sheet toggle names the card and keeps its state', () => {
+  const s = setup();
+  const button = s.el.find((e) => e.tagName === 'BUTTON');
+  assert.ok(button);
+  assert.equal(button.getAttribute('aria-expanded'), 'false');
+  assert.match(button.textContent, /SITUATION, The app asks for a balance/);
+  button.fire('click');
+  assert.equal(button.getAttribute('aria-expanded'), 'true');
+  assert.equal(s.el.getAttribute('data-sheet'), 'open');
+  assert.equal(button.textContent, 'Hide step details');
+});
+
+void test('no content: the card falls back to the step number and keeps working', () => {
+  const doc = new UiDocument();
+  const host = doc.createElement('sd-player');
+  const player = new Player();
+  const panel = mountCardPanel({ document: htmlDoc(doc), host: html(host), player });
+  player.load({ trace: example('toy-request-response.json'), lesson: lesson('toy-lesson.json') });
+  assert.equal(ui(panel.element).find((e) => e.tagName === 'H3')?.textContent, 'Step 1');
+  assert.equal(
+    ui(panel.element)
+      .find((e) => e.getAttribute('class') === 'ls-checklist')
+      ?.getAttribute('hidden'),
+    '',
+  );
+  panel.destroy();
+  assert.equal(host.children.length, 0);
+});

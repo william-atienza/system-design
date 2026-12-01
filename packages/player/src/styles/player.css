@@ -22,7 +22,7 @@
 }
 
 sd-player {
-  display: block;
+  /* The layout (grid) is in card.css. */
   overflow-x: auto;
 }
 

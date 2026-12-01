@@ -26,3 +26,17 @@ defineSdPlayer();
 export { PlayerSettings, SINGLE_KEY_ATTRIBUTE, singleKeyFromAttribute } from './settings.ts';
 export { KEY_LIST, actionForKey, type KeyAction, type KeyRow } from './transport/keymap.ts';
 export { mountTransport, type Transport, type TransportOptions } from './transport/transport.ts';
+export {
+  mountCardPanel,
+  type CardPanel,
+  type CardPanelOptions,
+  type OutcomeDetail,
+} from './card/panel.ts';
+export { stateDiff, type DiffLine } from './card/state-diff.ts';
+export {
+  CARD_STYLES,
+  DIFF_LINES_MAX,
+  type CardContent,
+  type Outcome,
+  type StepProse,
+} from './card/types.ts';
