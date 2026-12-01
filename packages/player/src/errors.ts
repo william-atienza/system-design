@@ -1,0 +1,68 @@
+// Typed errors of the player core. Every failure the player can foresee is a PlayerError with
+// a stable code, never a TypeError from deep inside a reducer, so the shell (and the P0-29
+// loader) can fall back to the lesson's default trace instead of crashing.
+
+/** Stable error codes. Adding a code is a minor change to the public API. */
+export type PlayerErrorCode =
+  /** The trace's major version is not one this player knows (ADR-002 rule 7). */
+  | 'unsupported-version'
+  /** schema_version is not `major.minor`. */
+  | 'invalid-version'
+  /** An event kind this player does not know, in a trace of a minor version it knows. */
+  | 'unknown-event-kind'
+  /** An event names an actor, edge or message that the trace does not declare or send. */
+  | 'unknown-reference'
+  /** seq does not count up from 0, or t goes down. */
+  | 'event-order'
+  /** An amount is not a canonical minor-unit string, or its currency is not supported. */
+  | 'invalid-money'
+  /** The lesson's scene and the trace disagree (an actor or edge missing from the scene). */
+  | 'scene-mismatch'
+  /** A scene over the limits of NEP-31, PERF-1 or MOT-13. */
+  | 'scale-limit'
+  /** An animation that changes a property other than transform and opacity (MOT-8). */
+  | 'animated-property'
+  /** An API call that needs a loaded trace, or a seek outside the steps. */
+  | 'invalid-call'
+  /** A trace whose shape the player cannot read: a missing payload, a field of the wrong type. */
+  | 'invalid-trace'
+  /** A lesson whose scene the player cannot read: a missing actor name, a field of the wrong type. */
+  | 'invalid-lesson';
+
+export class PlayerError extends Error {
+  readonly code: PlayerErrorCode;
+  /**
+   * Where in the input the problem is, as a JSON Pointer: into the trace, or into the lesson for a
+   * scene-limit error that the lesson's scene causes (`/scene/actors`, `/scene/edges`).
+   */
+  readonly path: string | undefined;
+
+  constructor(code: PlayerErrorCode, message: string, path?: string) {
+    super(message);
+    this.name = 'PlayerError';
+    this.code = code;
+    this.path = path;
+  }
+}
+
+/** Narrow an unknown caught value to a PlayerError with an optional code. */
+export function isPlayerError(value: unknown, code?: PlayerErrorCode): value is PlayerError {
+  return value instanceof PlayerError && (code === undefined || value.code === code);
+}
+
+/** Longest part of a trace id quoted in an error message. */
+export const ID_TEXT_MAX = 64;
+
+/** A trace id for an error message: quoted, and cut to ID_TEXT_MAX characters. */
+export function idText(value: unknown): string {
+  const text = typeof value === 'string' ? value : typeof value;
+  if (text.length <= ID_TEXT_MAX) return JSON.stringify(text);
+  // Never cut a surrogate pair in half.
+  const end = /[\uD800-\uDBFF]/.test(text.charAt(ID_TEXT_MAX - 1)) ? ID_TEXT_MAX - 1 : ID_TEXT_MAX;
+  return JSON.stringify(`${text.slice(0, end)}…`);
+}
+
+/** One JSON Pointer reference token (RFC 6901): `~` is written `~0` and `/` is written `~1`. */
+export function pointerToken(token: string): string {
+  return token.replace(/~/g, '~0').replace(/\//g, '~1');
+}

@@ -1148,7 +1148,7 @@ Goal: a framework-free, accessible SVG player that plays a precomputed trace wit
 
 #### P0-23 · Player architecture: scheduler, scene graph, WAAPI driver
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 2.6
 - **Depends on:** P0-10, P0-05
 - **Goal:** Define and implement the player core: a trace-to-timeline scheduler, a retained scene graph and a Web Animations API driver. A paused or finished player runs no timers and no animation frames.

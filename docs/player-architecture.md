@@ -1,0 +1,160 @@
+# Player architecture
+
+Owner: P0-23 (Senior Front-End Developer). Package: [`packages/player`](../packages/player/). Decisions: [ADR-001](adr/ADR-001-stack.md) (framework-free TypeScript player, Web Animations API, no idle work) and [ADR-002](adr/ADR-002-trace-contract-and-wasm-abi.md) (the trace is the product contract). Visual and motion rules: the [Ledger Sheet design language](design-language.md) and [kind-to-visual](design-language/kind-to-visual.md).
+
+The player turns a precomputed trace into an animated scene. Each part depends only on the parts above it:
+
+| Part        | Folder           | Job                                                                                    | DOM?               |
+| ----------- | ---------------- | -------------------------------------------------------------------------------------- | ------------------ |
+| Wire types  | `src/types/`     | Re-exports the generated trace (P0-10) and lesson (P0-18) types. Nothing is hand-typed | No                 |
+| Scene graph | `src/scene/`     | The static scene (zones, nodes, edges) and a pure reducer per trace event              | No                 |
+| Scheduler   | `src/scheduler/` | Trace to timeline: steps, marker index, animation intents with times, step frames      | No                 |
+| Driver      | `src/anim/`      | Plays one step's animations: the Web Animations API driver, or the null driver         | Only when it plays |
+| Renderer    | `src/render/`    | The interface a renderer implements (P0-24 draws SVG)                                  | Yes                |
+| Player core | `src/player/`    | Load, seek, play, pause, speed, events out                                             | No                 |
+| Element     | `src/element.ts` | `<sd-player>`: a thin custom element around the core                                   | Yes                |
+
+## Data flow
+
+```text
+lesson JSON ─┐
+             ├─> checkTrace ─> buildSceneSpec ─> partition into steps ─> schedule intents
+trace JSON ──┘                                        │                       │
+                                                      v                       v
+                                            frames[0..N] (reducer)    steps[i].intents
+                                                      │                       │
+         seek(p) ── renderer.render(frames[p]) <──────┘                       │
+         step()  ── renderer.stage(step) ─> MotionSpec[] ─> driver.play ──────┘
+                    await batch.finished ─> renderer.render(frames[p + 1])
+```
+
+1. **Load.** `checkTrace` refuses what the scheduler cannot play, with a typed `PlayerError`. It indexes each message's send and its first receive or drop.
+2. **Scene spec.** The static scene comes from the lesson's `[scene]`: positions, names, icons, zones and edge styles. A trace without a lesson gets a plain layout: each actor goes to its kind's default zone. The spec also fixes each store node's row count for the whole run (NEP-11).
+3. **Steps.** A step holds the events from the marker that a lesson step binds to, up to the next one (K-18). The first step always starts at seq 0. When several lesson steps bind to one marker, the first holds the events and the others hold none. Without a lesson, every marker opens a step.
+4. **Intents.** Each event becomes zero or more intents, each with a start time, a duration and an easing token from the motion tokens. Events play in seq order with the 80 ms gap between a cause and its effect. A `concurrent` group starts together, except journal legs, which keep the gap (MON-15). Travel time is `min(900, 320 + 2 × latency)` (MOT-2). A packet whose end is in a later step travels to the midpoint and rests there (MOT-15). Reduced motion uses the reduced token values: nothing travels and nothing lasts longer than 120 ms (A11Y-2).
+5. **Frames.** `frames[p]` is the scene after the first `p` steps, computed once by the reducer. Seeking reads a frame, so scrubbing never re-simulates.
+
+## Scene state is a pure function of the trace prefix
+
+`reduceEvent(state, event)` and `beginStep(state, index)` are the only functions that change a scene, and they never mutate their input. Seek, continuous play, the build-time prerender (P0-21) and the transcript (P0-28) all use them, so they cannot drift (K-2). Continuous play applies each step event by event with `applyStep`; seek reads the precomputed frame. A test checks that both give deeply equal scenes at every step of every example trace.
+
+`beginStep` clears what lasts one step only: lit elements (PAL-11), dropped packets, edge badges and gutter glyphs. It also drops each message that no later event refers to and that shows no packet.
+
+Inside a step, the scheduler and `applyStep` do not call `reduceEvent` once per event. They copy the scene once with `thaw`, apply the events in place with `applyEvent`, and close the step with `freeze`. A step therefore costs time linear in its events. A scene keeps only what it can show, so its size does not grow with the trace:
+
+- the last `ROWS_KEPT` (32) rows of each store and legs of each ledger, with the rest counted in `trimmed`;
+- live messages only;
+- a count of skipped events, not their list.
+
+## Budgets
+
+The trace contract allows 100,000 events. Some contract-valid traces would cost minutes of CPU or gigabytes of memory to animate, so the player sets its own budgets (`src/scheduler/budgets.ts`). Exceeding one is a typed `scale-limit` error with a JSON Pointer, raised before or while the timeline is built:
+
+| Budget                          | Value   | Checked                                                               |
+| ------------------------------- | ------- | --------------------------------------------------------------------- |
+| `EVENTS_MAX`                    | 100,000 | `checkTrace`, before any other work                                   |
+| `LIVE_MESSAGES_MAX`             | 64      | `checkTrace`: sent, and in flight or referred to later                |
+| `INVARIANTS_MAX`                | 32      | `checkTrace`: distinct invariant ids                                  |
+| `STEPS_MAX`                     | 1,000   | Partition: lesson steps, or markers without a lesson                  |
+| `INTENTS_PER_STEP_MAX`          | 2,000   | Scheduling; the WAAPI driver refuses twice as many specs              |
+| `ROW_FIELDS_MAX`                | 32      | `checkTrace`: distinct fields of one row, over its insert and updates |
+| `ACTORS_MAX`, `EDGES_TRACE_MAX` | 64, 256 | `checkTrace`, before the lists are read                               |
+
+The scene limits (9 nodes, 12 edges, 400 SVG elements, 12 elements animating at once) also give `scale-limit`. Their path is `/actors` or `/edges` in the trace, or `/scene/actors` or `/scene/edges` in the lesson. A 100,000-event trace builds in well under a second (`test/budgets.test.ts`).
+
+## No timers
+
+The core uses no `setTimeout`, `setInterval` or `requestAnimationFrame` (MOT-7).
+
+- Inside a step, the driver starts every animation at once, each with a `delay` that places it on the step's time line.
+- A target-less "clock" animation spans the whole step, so a step lasts its scheduled duration even when no element moves.
+- Between steps, the core awaits the batch's `finished` promise.
+- Pause calls `pause()` on every animation of the running step. A paused or finished player has nothing running and nothing pending.
+- Continuous play in reduced motion holds each step for at least 2 seconds of active playback time, which excludes pauses (A11Y-6), with another clock animation, not a timer. The hold tops the step up to 2 s of the active playback time the step really took and plays at rate 1, so a speed change does not shorten it. The player sums each rate segment of the step: on every speed change during a step it reads the step clock's `currentTime` and adds that segment's step ms divided by its rate.
+- Speed is the playback rate of every step animation, so it scales every duration and the gap together (MOT-11). It does not scale the A11Y-6 hold, which is a minimum.
+
+`test/idle.test.ts` replaces the timer globals with counting fakes and runs the real driver on a fake animation clock. It asserts zero pending timers, zero frame callbacks and zero running animations while paused, after a seek, after a restart and after the last step.
+
+## Drivers
+
+| Driver                | Used by                                             | Behaviour                                                                                   |
+| --------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `createWaapiDriver()` | `<sd-player>` when the browser has the WAAPI        | `element.animate()` per motion spec, plus the clock; transform and opacity only (MOT-8)     |
+| `nullDriver`          | Node, tests, the prerender, hosts without the WAAPI | Every batch has already finished: the scene cuts from frame to frame, so nothing ever moves |
+
+A driver's batch must provide `currentTime` (how far the step has played, in step ms at 1x), which the player reads at each speed change to account for the A11Y-6 hold. The WAAPI driver refuses a keyframe that animates any other property (`animated-property`), and more than 12 elements animating at once (`scale-limit`, MOT-13). P0-28 adds a dedicated reduced-motion driver; until then reduced motion is the reduced timeline played by the same driver, which moves nothing and fades for 120 ms at most.
+
+## Renderer interface
+
+```ts
+interface Renderer {
+  render(frame: Frame): void; // a still frame: load, seek, the end of each step
+  stage(transition: StepTransition): readonly MotionSpec[]; // prepare one step's motion
+  destroy(): void;
+}
+```
+
+`render` draws a `Frame`: the scene spec, the scene state, the motion mode and the step. `stage` receives the scene before and after a step and its intents. It draws what the step needs at its start, including a packet that appears and is absorbed within the step. It then returns one `MotionSpec` for each animated element: the intent it draws, the element, transform and opacity keyframes, and the timing in milliseconds at 1x. Geometry, routes and colours are the renderer's. The scene graph carries no pixel, colour or duration (K-1).
+
+Scene ids that intents target: `step`, `node:<id>`, `edge:<id>`, `packet:<id>` (a redelivery is `packet:<msg>#<n>`), `row:<node>/<table>/<key>`, `leg:<node>/<seq>` and `invariant:<id>`.
+
+## Public API
+
+Import the DOM-free core from `@sda/player/core`. It loads in Node with no DOM, and it type-checks with no DOM library (`tsconfig.core.json`, run by `pnpm --filter player typecheck`). `@sda/player` adds the WAAPI driver (`createWaapiDriver`, `documentClock`) and the `<sd-player>` element, which it registers when the host has custom elements.
+
+| Call                                                                      | Does                                                                                                                                  |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `new Player({ renderer, driver, motion, speed })`                         | A player with no trace. Defaults: null renderer, null driver, full motion, 1x                                                         |
+| `load({ lesson?, trace })`                                                | Build the timeline and show the first frame, paused (MOT-12). Throws `PlayerError`; the old state stays                               |
+| `loadLesson(lesson)`                                                      | Set the lesson; rebuild if a trace is loaded                                                                                          |
+| `loadTrace(trace)`                                                        | Play a new trace with the current lesson (a re-run after a fault or seed change)                                                      |
+| `seek(position)`                                                          | Show the frame after `position` steps, from 0 to `stepCount`, paused                                                                  |
+| `seekMarker(marker)`                                                      | Seek to the step that holds a marker                                                                                                  |
+| `step()`                                                                  | Play one step, then pause. Resolves when it stops                                                                                     |
+| `play()`                                                                  | Play to the end. Resolves when playback stops: finished, paused or seeked                                                             |
+| `pause()`                                                                 | Pause the running animations where they are                                                                                           |
+| `setSpeed(0.5 \| 1 \| 2)`                                                 | Change the playback rate, also of the running step                                                                                    |
+| `setMotion('full' \| 'reduce')`                                           | Rebuild the timeline for normal or reduced motion; keeps the position                                                                 |
+| `setRenderer(renderer)`                                                   | Attach a renderer and draw the current frame                                                                                          |
+| `on(type, listener)`                                                      | Listen to `load`, `step-start`, `step-complete`, `seek`, `play`, `pause`, `finish`, `speed`, `error`; returns an unsubscribe function |
+| `status`, `position`, `stepCount`, `speed`, `motion`, `timeline`, `scene` | Read-only state                                                                                                                       |
+
+The element forwards the same calls and dispatches each event as a bubbling `CustomEvent` named `sd-<type>` on itself. It sets reduced motion from `prefers-reduced-motion` or from the attribute `motion="reduce"`, which the shell sets from the learner's setting. It binds nothing on the host page: no listener on `document` or `window`, no storage. State to share goes in the URL fragment, which the shell owns.
+
+### Errors
+
+Every failure the player foresees is a `PlayerError` with a stable `code` and, for a trace problem, a JSON Pointer `path`:
+
+`unsupported-version`, `invalid-version`, `invalid-trace`, `unknown-event-kind`, `unknown-reference`, `event-order`, `invalid-money`, `scene-mismatch`, `scale-limit`, `animated-property`, `invalid-call`, `invalid-lesson`.
+
+`checkTrace` is a subset of the contract checks; P0-29 runs all of them. A trace shape that the subset does not cover still ends as `invalid-trace`, never as a bare `TypeError`, with the path of the event being read. Examples are an event that is not an object, a kind that is not a string, or a missing payload. Ids, tables and field names must be slugs of at most 64 characters, a row key text of at most 256 code points, a row an object, and a row-update must change 1 to 32 fields; anything else is `invalid-trace` (or `scale-limit` for more than 32 changes). Paths escape `~` and `/` in field names as `~0` and `~1` (RFC 6901). A row's identity is the JSON array of actor, table and key. Error messages quote trace ids cut to 64 characters; show them with `textContent` only.
+
+An unknown event kind is `unknown-event-kind` in a trace of a minor version this player knows (1.0). In a newer minor version of a known major (1.1 and later), the event is skipped. It changes nothing in the scene, though its `marker` still opens a step and its `concurrent` group still counts. Its seq is listed in `timeline.skipped`, and `scene.skipped` counts the skipped events so far. A kind that is not a string is `invalid-trace` at every version (K-4, trace contract "Versioning and migration").
+
+### Money
+
+Amounts stay a minor-unit string plus a currency code from the trace to the screen. `checkTrace` parses each amount with `parseMoney`, and the scene holds `Money`. `CURRENCY_EXPONENT` mirrors the engine's pinned ISO 4217 table (`crates/sim-core/src/money/iso4217.rs`), and `test/iso4217.test.ts` fails when they differ. So the player formats every currency the engine can write. `formatAmount` writes `12 000.00 EUR` with narrow no-break spaces, a full stop and U+2212 for minus (TYP-10 to TYP-13), from the string and the ISO 4217 exponent. No amount passes through a JavaScript number.
+
+## Compatibility
+
+- The public API above is version 0 of `@sda/player`, which is private to this repository until the first release. Until then a change may break callers, and must update every caller in the same pull request.
+- From the first release: removing or renaming a call, an event, an error code or a field of `Frame`, `StepTransition`, `MotionSpec` or the scene types is a breaking change. Adding one is not. P0-24 to P0-29 and P0-21 build on this API.
+- The player reads trace contract 1.x. It refuses another major version (`unsupported-version`), so P0-29 can fall back to the lesson's default trace (ADR-002 rule 7). It tolerates a newer minor version as described under Errors. The API adds nothing to the trace contract, so neither ADR changes.
+
+## Checks
+
+| Check                                        | Where                                                                         |
+| -------------------------------------------- | ----------------------------------------------------------------------------- |
+| Same trace gives an identical timeline       | `test/scheduler.test.ts`                                                      |
+| seek(N) equals play-to-N                     | `test/scene.test.ts`                                                          |
+| Unknown event kind is a typed error          | `test/scheduler.test.ts`                                                      |
+| Idle: no timer, frame callback or animation  | `test/idle.test.ts`                                                           |
+| Imports in Node with no DOM                  | `test/node-import.test.ts`                                                    |
+| No timer, `innerHTML`, inline style, storage | `test/source-rules.test.ts`, ESLint                                           |
+| Motion constants equal the tokens            | `test/motion-tokens.test.ts` (tokens.md and `packages/tokens/src/motion.css`) |
+| Currency table equals the engine's ISO 4217  | `test/iso4217.test.ts`                                                        |
+| Budgets, 100k-event load, malformed shapes   | `test/budgets.test.ts`                                                        |
+| `/core` type-checks without the DOM library  | `tsconfig.core.json`                                                          |
+| Player JavaScript within 60 KB gzipped       | `test/size.test.ts` (upper bound until P0-41)                                 |
+
+All of them run under `pnpm --filter player test`, which `make web` and CI run.

@@ -1,0 +1,42 @@
+// The wire types the player reads. They are generated from the contracts and never copied by
+// hand: the trace types from docs/contracts/trace-v1.schema.json (P0-10, `pnpm contracts:types`)
+// and the lesson types from crates/lesson-schema (P0-18, `pnpm lesson:types`).
+export {
+  EVENT_KINDS,
+  TRACE_SCHEMA_MAJOR,
+  type Actor as TraceActor,
+  type Edge as TraceEdge,
+  type EventDrop,
+  type EventInvariant,
+  type EventMarker,
+  type EventPostEntry,
+  type EventReceive,
+  type EventRowInsert,
+  type EventRowUpdate,
+  type EventSend,
+  type EventState,
+  type EventTimeout,
+  type Fault as TraceFault,
+  type Fields,
+  type Quantity,
+  type Rate,
+  type Trace,
+  type TraceEvent,
+  type Value,
+  type WireMoney,
+} from '../generated/trace-v1.ts';
+export type {
+  Actor as LessonActor,
+  Edge as LessonEdge,
+  EdgeStyle,
+  Icon,
+  Invariant as LessonInvariant,
+  Lesson,
+  Step as LessonStep,
+  Zone,
+} from '../generated/lesson-v1.ts';
+
+import type { TraceEvent } from '../generated/trace-v1.ts';
+
+/** An event kind of trace contract 1.0. */
+export type EventKind = TraceEvent['kind'];

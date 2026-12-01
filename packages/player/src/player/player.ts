@@ -1,0 +1,382 @@
+// The player core: load a lesson and a trace, seek, play, pause and change speed. It owns the
+// timeline and the scene and drives a renderer and an animation driver through their
+// interfaces, so it runs unchanged in a browser and in Node.
+//
+// Position: the number of steps completed, from 0 (the first frame, before any step) to the step
+// count (the end of the run). `seek(p)` shows `timeline.frames[p]`. Playing step p animates it
+// and moves the position to p + 1.
+//
+// No timer and no animation frame: steps are sequenced by the driver's `finished` promises.
+// Pausing pauses the running animations; a paused or finished player has nothing running.
+import { PlayerError } from '../errors.ts';
+import { nullDriver } from '../anim/null-driver.ts';
+import type { AnimationBatch, AnimationDriver, BatchOutcome } from '../anim/driver.ts';
+import { nullRenderer, type Renderer } from '../render/renderer.ts';
+import { beginStep } from '../scene/reducer.ts';
+import type { SceneState } from '../scene/types.ts';
+import { REDUCED_STEP_HOLD_MIN, SPEEDS, type MotionMode, type Speed } from '../scheduler/motion.ts';
+import { applyStep, buildTimeline, type Timeline } from '../scheduler/timeline.ts';
+import type { Lesson, Trace } from '../types/index.ts';
+import { Emitter, type PlayerEventType, type PlayerListener } from './events.ts';
+
+export type PlayerStatus = 'empty' | 'paused' | 'playing' | 'finished';
+
+export interface PlayerOptions {
+  readonly renderer?: Renderer;
+  /** Defaults to the null driver; the <sd-player> element passes the WAAPI driver. */
+  readonly driver?: AnimationDriver;
+  readonly motion?: MotionMode;
+  readonly speed?: Speed;
+}
+
+interface Active {
+  readonly kind: 'step' | 'hold';
+  readonly index: number;
+  readonly batch: AnimationBatch;
+  /**
+   * A step's active-playback account for the A11Y-6 hold (pauses excluded): the ms its finished rate segments
+   * took, and where (in step ms) and at what rate the current segment began.
+   */
+  readonly pace: { active: number; at: number; rate: number };
+}
+
+/** Close the current rate segment of a step at step time `at` and open one at `rate`. */
+function closeSegment(pace: Active['pace'], at: number, rate: number): void {
+  const t = Math.max(pace.at, at);
+  pace.active += (t - pace.at) / pace.rate;
+  pace.at = t;
+  pace.rate = rate;
+}
+
+export function isSpeed(value: number): value is Speed {
+  return (SPEEDS as readonly number[]).includes(value);
+}
+
+export class Player {
+  readonly #emitter = new Emitter();
+  #renderer: Renderer;
+  #driver: AnimationDriver;
+  #motion: MotionMode;
+  #speed: Speed;
+  #lesson: Lesson | undefined;
+  #trace: Trace | null = null;
+  #timeline: Timeline | null = null;
+  #scene: SceneState | null = null;
+  #position = 0;
+  #status: PlayerStatus = 'empty';
+  #active: Active | null = null;
+  #continuous = false;
+  /** Bumped by pause, seek, load and destroy: a play loop of an older generation stops. */
+  #generation = 0;
+  #interrupt: () => void = () => undefined;
+  #interrupted: Promise<'interrupted'> = this.#nextInterrupt();
+
+  constructor(options: PlayerOptions = {}) {
+    this.#renderer = options.renderer ?? nullRenderer;
+    this.#driver = options.driver ?? nullDriver;
+    this.#motion = options.motion ?? 'full';
+    this.#speed = options.speed ?? 1;
+  }
+
+  // ---- state ----
+
+  get status(): PlayerStatus {
+    return this.#status;
+  }
+  /** Steps completed: 0 is the first frame, `stepCount` the end of the run. */
+  get position(): number {
+    return this.#position;
+  }
+  get stepCount(): number {
+    return this.#timeline?.steps.length ?? 0;
+  }
+  get speed(): Speed {
+    return this.#speed;
+  }
+  get motion(): MotionMode {
+    return this.#motion;
+  }
+  get timeline(): Timeline | null {
+    return this.#timeline;
+  }
+  /** The scene the renderer shows at the current position (between steps). */
+  get scene(): SceneState | null {
+    return this.#scene;
+  }
+
+  on<K extends PlayerEventType>(type: K, listener: PlayerListener<K>): () => void {
+    return this.#emitter.on(type, listener);
+  }
+
+  // ---- loading ----
+
+  /** Load a lesson and its trace together. Throws a PlayerError and keeps the old state on failure. */
+  load(input: { readonly lesson?: Lesson | undefined; readonly trace: Trace }): void {
+    const timeline = buildTimeline({
+      trace: input.trace,
+      lesson: input.lesson,
+      motion: this.#motion,
+    });
+    this.#lesson = input.lesson;
+    this.#trace = input.trace;
+    this.#install(timeline, 0);
+    this.#emitter.emit('load', { steps: timeline.steps.length });
+  }
+
+  /** Set the lesson. If a trace is loaded, the timeline is rebuilt for it. */
+  loadLesson(lesson: Lesson): void {
+    if (this.#trace) this.load({ lesson, trace: this.#trace });
+    else this.#lesson = lesson;
+  }
+
+  /** Load a trace for the current lesson, if any (a re-run after a fault or seed change). */
+  loadTrace(trace: Trace): void {
+    this.load({ lesson: this.#lesson, trace });
+  }
+
+  /** Swap the renderer (the element attaches the SVG renderer once it is connected). */
+  setRenderer(renderer: Renderer): void {
+    this.#stopActive();
+    this.#renderer.destroy();
+    this.#renderer = renderer;
+    if (this.#timeline) this.#show(this.#position);
+  }
+
+  /** Switch between normal and reduced motion. Rebuilds the timeline and keeps the position. */
+  setMotion(motion: MotionMode, driver?: AnimationDriver): void {
+    if (driver) this.#driver = driver;
+    if (motion === this.#motion && !driver) return;
+    this.#motion = motion;
+    if (!this.#trace) return;
+    const timeline = buildTimeline({ trace: this.#trace, lesson: this.#lesson, motion });
+    this.#install(timeline, Math.min(this.#position, timeline.steps.length));
+  }
+
+  // ---- transport ----
+
+  /** Show the scene after `position` steps, paused. Never re-simulates: it reads a frame. */
+  seek(position: number): void {
+    const timeline = this.#require();
+    if (!Number.isInteger(position) || position < 0 || position > timeline.steps.length) {
+      throw new PlayerError(
+        'invalid-call',
+        `seek position must be an integer from 0 to ${String(timeline.steps.length)}`,
+      );
+    }
+    this.#stopActive();
+    this.#show(position);
+    this.#status = position >= timeline.steps.length ? 'finished' : 'paused';
+    this.#emitter.emit('seek', { position });
+  }
+
+  /** Seek to the marker's step start, or throw `invalid-call` for a marker not in the trace. */
+  seekMarker(marker: string): void {
+    const step = this.#require().markers.get(marker);
+    if (step === undefined)
+      throw new PlayerError('invalid-call', `no marker ${marker} in the trace`);
+    this.seek(step);
+  }
+
+  /** Play continuously to the end. Resolves when playback stops: finished, paused or seeked. */
+  play(): Promise<void> {
+    return this.#start(true);
+  }
+
+  /** Play one step, then pause (MOT-12: step by step is the default). */
+  step(): Promise<void> {
+    return this.#start(false);
+  }
+
+  /** Pause at once. The running animations are paused where they are; nothing keeps running. */
+  pause(): void {
+    if (this.#status !== 'playing') return;
+    this.#active?.batch.pause();
+    this.#bump();
+    this.#status = 'paused';
+    this.#emitter.emit('pause', { position: this.#position });
+  }
+
+  setSpeed(speed: number): void {
+    if (!isSpeed(speed)) {
+      throw new PlayerError('invalid-call', `speed must be one of ${SPEEDS.join(', ')}`);
+    }
+    this.#speed = speed;
+    // A running A11Y-6 hold is active playback time and keeps rate 1.
+    if (this.#active?.kind === 'step') {
+      closeSegment(this.#active.pace, this.#active.batch.currentTime, speed);
+      this.#active.batch.setRate(speed);
+    }
+    this.#emitter.emit('speed', { speed });
+  }
+
+  destroy(): void {
+    this.#stopActive();
+    this.#renderer.destroy();
+    this.#renderer = nullRenderer;
+    this.#timeline = null;
+    this.#scene = null;
+    this.#status = 'empty';
+    this.#emitter.clear();
+  }
+
+  // ---- internals ----
+
+  #require(): Timeline {
+    if (!this.#timeline) throw new PlayerError('invalid-call', 'no trace is loaded');
+    return this.#timeline;
+  }
+
+  #nextInterrupt(): Promise<'interrupted'> {
+    return new Promise((resolve) => {
+      this.#interrupt = () => {
+        resolve('interrupted');
+      };
+    });
+  }
+
+  #bump(): void {
+    this.#generation += 1;
+    this.#interrupt();
+    this.#interrupted = this.#nextInterrupt();
+  }
+
+  #stopActive(): void {
+    this.#active?.batch.cancel();
+    this.#active = null;
+    this.#bump();
+  }
+
+  #install(timeline: Timeline, position: number): void {
+    this.#stopActive();
+    this.#timeline = timeline;
+    this.#show(position);
+    this.#status = position >= timeline.steps.length ? 'finished' : 'paused';
+  }
+
+  #frame(position: number): SceneState {
+    const timeline = this.#require();
+    const scene = timeline.frames[position];
+    if (!scene) throw new PlayerError('invalid-call', `no frame ${String(position)}`);
+    return scene;
+  }
+
+  #show(position: number): void {
+    const timeline = this.#require();
+    this.#position = position;
+    this.#scene = this.#frame(position);
+    this.#renderer.render({
+      spec: timeline.spec,
+      state: this.#scene,
+      motion: this.#motion,
+      step: position > 0 ? (timeline.steps[position - 1] ?? null) : null,
+    });
+  }
+
+  #start(continuous: boolean): Promise<void> {
+    const timeline = this.#require();
+    if (this.#status === 'playing') {
+      this.#continuous = continuous;
+      return Promise.resolve();
+    }
+    if (this.#position >= timeline.steps.length && !this.#active) return Promise.resolve();
+    this.#continuous = continuous;
+    this.#bump();
+    this.#status = 'playing';
+    this.#emitter.emit('play', { position: this.#position });
+    return this.#loop(this.#generation);
+  }
+
+  #beginStep(index: number): Active | null {
+    const timeline = this.#require();
+    const step = timeline.steps[index];
+    const scene = this.#scene;
+    if (!step || !scene) return null;
+    const before = beginStep(scene, index);
+    const after = this.#frame(index + 1);
+    try {
+      const specs = this.#renderer.stage({ timeline, step, before, after, motion: this.#motion });
+      const batch = this.#driver.play(specs, step.duration, this.#speed);
+      this.#emitter.emit('step-start', { index });
+      return { kind: 'step', index, batch, pace: { active: 0, at: 0, rate: this.#speed } };
+    } catch (e) {
+      this.#fail(e);
+      return null;
+    }
+  }
+
+  #fail(e: unknown): void {
+    this.#status = 'paused';
+    this.#bump();
+    const error =
+      e instanceof PlayerError
+        ? e
+        : new PlayerError('invalid-call', e instanceof Error ? e.message : 'failure');
+    this.#show(this.#position);
+    this.#emitter.emit('error', { error });
+  }
+
+  async #loop(generation: number): Promise<void> {
+    const timeline = this.#require();
+    while (generation === this.#generation) {
+      let active = this.#active;
+      if (!active) {
+        if (this.#position >= timeline.steps.length) {
+          this.#status = 'finished';
+          this.#emitter.emit('finish', { position: this.#position });
+          return;
+        }
+        active = this.#beginStep(this.#position);
+        if (!active) return;
+        this.#active = active;
+      } else if (active.batch.paused) {
+        active.batch.resume();
+      }
+      const outcome: BatchOutcome | 'interrupted' = await Promise.race([
+        active.batch.finished,
+        this.#interrupted,
+      ]);
+      if (generation !== this.#generation || outcome !== 'finished') return;
+      this.#active = null;
+      if (active.kind === 'hold') continue;
+      const scene = this.#scene;
+      if (!scene) return;
+      // Continuous play applies the step event by event; seek reads the precomputed frame.
+      // Both give the same scene (tested), so a seek after play never jumps.
+      this.#scene = applyStep(timeline, scene, active.index);
+      this.#position = active.index + 1;
+      const step = timeline.steps[active.index] ?? null;
+      this.#renderer.render({
+        spec: timeline.spec,
+        state: this.#scene,
+        motion: this.#motion,
+        step,
+      });
+      this.#emitter.emit('step-complete', { index: active.index });
+      if (this.#position >= timeline.steps.length) {
+        this.#status = 'finished';
+        this.#emitter.emit('finish', { position: this.#position });
+        return;
+      }
+      if (!this.#continuous) {
+        this.#status = 'paused';
+        this.#emitter.emit('pause', { position: this.#position });
+        return;
+      }
+      if (this.#motion === 'reduce' && step) {
+        // A11Y-6: in reduced motion, continuous play holds each step at least 2 seconds of active
+        // playback time (pauses excluded). The step's active playback time is the sum of each
+        // rate segment's step ms over its rate,
+        // so a speed change during the step counts; the hold is a minimum and does not scale.
+        closeSegment(active.pace, step.duration, active.pace.rate);
+        const rest = Math.max(0, REDUCED_STEP_HOLD_MIN - active.pace.active);
+        if (rest > 0)
+          this.#active = {
+            kind: 'hold',
+            index: active.index,
+            batch: this.#driver.hold(rest, 1),
+            pace: { active: 0, at: 0, rate: 1 },
+          };
+      }
+    }
+  }
+}

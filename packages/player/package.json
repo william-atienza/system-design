@@ -3,16 +3,19 @@
   "private": true,
   "license": "MIT",
   "version": "0.0.0",
-  "description": "Framework-free <sd-player>: renders a trace as accessible SVG (P0-23).",
+  "description": "Framework-free <sd-player>: plays a trace as an animated scene (P0-23).",
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./core": "./src/core.ts"
+  },
   "scripts": {
     "pretypecheck": "node ../../tools/contracts/gen-types.mjs",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.core.json",
     "prelint": "node ../../tools/contracts/gen-types.mjs",
-    "lint": "eslint src",
+    "lint": "eslint src test",
     "pretest": "node ../../tools/contracts/gen-types.mjs",
-    "test": "node --test 'src/**/*.test.ts'"
+    "test": "node --test 'src/**/*.test.ts' 'test/**/*.test.ts'"
   },
   "devDependencies": {}
 }

@@ -1,0 +1,473 @@
+// The checks the scheduler needs before it can trust a trace. This is not the full contract
+// checker (tools/contracts/validate.mjs; the player's loader in P0-29 applies all of it): it is
+// the subset whose failure would make the timeline or the scene wrong, each reported as a typed
+// PlayerError instead of a crash. It also indexes each message's send and end.
+import { PlayerError, idText, pointerToken } from '../errors.ts';
+import { parseMoney, type Money } from '../money.ts';
+import {
+  ACTORS_MAX,
+  EDGES_TRACE_MAX,
+  EVENTS_MAX,
+  INVARIANTS_MAX,
+  LIVE_MESSAGES_MAX,
+  ROW_FIELDS_MAX,
+} from './budgets.ts';
+import { EVENT_KINDS, TRACE_SCHEMA_MAJOR, type Trace, type TraceEvent } from '../types/index.ts';
+
+/** The newest minor version of trace contract 1 that this player knows. */
+export const TRACE_SCHEMA_MINOR = 0;
+
+const KNOWN_KINDS: ReadonlySet<string> = new Set(EVENT_KINDS);
+
+/** Facts about one message, indexed once per trace load. */
+export interface MessageIndex {
+  readonly msg: string;
+  readonly edge: string;
+  readonly sendSeq: number;
+  readonly sendT: number;
+  /** The first receive or drop of the message, or null when the run ends with it in flight. */
+  readonly endSeq: number | null;
+  readonly endT: number | null;
+  readonly endKind: 'receive' | 'drop' | null;
+  /** delayed_by on the first receive, or 0. */
+  readonly delayedBy: number;
+  /** The last event that refers to the message: its send, a receive, a drop or a timeout. */
+  readonly lastSeq: number;
+}
+
+export interface CheckedTrace {
+  readonly trace: Trace;
+  /** schema_version, split. */
+  readonly version: { readonly major: number; readonly minorVersion: number };
+  /** Per event: true when its kind is unknown and the event is skipped (K-4). */
+  readonly unknown: readonly boolean[];
+  readonly messages: ReadonlyMap<string, MessageIndex>;
+  /** Seqs of receives that redeliver a message already received on its edge. */
+  readonly redeliveries: ReadonlySet<number>;
+  /** For each row (`rowKey`), the seq of the first insert or update that names it. */
+  readonly rowFirst: ReadonlyMap<string, number>;
+}
+
+/** The identity of a store row: actor, table and key, as a JSON array, so no two rows share it. */
+export function rowKey(actor: string, table: string, key: string): string {
+  return JSON.stringify([actor, table, key]);
+}
+
+/** The contract's slug: lower-case letters, digits and single hyphens, at most 64 long. */
+const SLUG = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+export const SLUG_MAX = 64;
+/**
+ * The contract's text: at most 256 code points, as the schema's maxLength (Ajv) and the
+ * engine's Text::new count them, not UTF-16 code units.
+ */
+export const TEXT_MAX = 256;
+/** A row-update changes 1 to 32 fields (trace-v1.schema.json). */
+export const CHANGES_MAX = 32;
+
+function slug(value: unknown, path: string): string {
+  if (typeof value !== 'string' || value.length > SLUG_MAX || !SLUG.test(value)) {
+    throw fail('invalid-trace', `${idText(value)} is not a slug`, path);
+  }
+  return value;
+}
+
+/**
+ * Whether `value` has more than `max` code points; stops counting past the limit. A surrogate
+ * pair is one code point and a lone surrogate is one, as a for-of loop counts them.
+ */
+function longerThan(value: string, max: number): boolean {
+  if (value.length <= max) return false;
+  let n = 0;
+  for (let i = 0; i < value.length; i++) {
+    const c = value.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const d = value.charCodeAt(i + 1);
+      if (d >= 0xdc00 && d <= 0xdfff) i++;
+    }
+    if (++n > max) return true;
+  }
+  return false;
+}
+
+function text(value: unknown, path: string): string {
+  if (typeof value !== 'string' || longerThan(value, TEXT_MAX)) {
+    throw fail(
+      'invalid-trace',
+      `text must be a string of at most ${String(TEXT_MAX)} code points`,
+      path,
+    );
+  }
+  return value;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function fail(code: ConstructorParameters<typeof PlayerError>[0], message: string, path: string) {
+  return new PlayerError(code, message, path);
+}
+
+function money(value: unknown, path: string): Money {
+  if (typeof value !== 'object' || value === null) {
+    throw fail('invalid-money', 'an amount must be { minor, currency }', path);
+  }
+  const minor: unknown = Reflect.get(value, 'minor');
+  const currency: unknown = Reflect.get(value, 'currency');
+  if (typeof minor !== 'string' || typeof currency !== 'string') {
+    throw fail('invalid-money', 'an amount must be { minor: string, currency: string }', path);
+  }
+  try {
+    return parseMoney(minor, currency);
+  } catch (e) {
+    throw fail('invalid-money', e instanceof Error ? e.message : 'invalid amount', path);
+  }
+}
+
+/**
+ * LIVE_MESSAGES_MAX: count the messages live at each seq. A message is live from its send to the
+ * last event that refers to it, and to the end of the run while its packet rests in flight.
+ */
+function checkLiveMessages(messages: ReadonlyMap<string, MessageIndex>, events: number): void {
+  const delta = new Array<number>(events + 1).fill(0);
+  for (const m of messages.values()) {
+    const until = m.endKind === null ? events : m.lastSeq + 1;
+    delta[m.sendSeq] = (delta[m.sendSeq] ?? 0) + 1;
+    delta[until] = (delta[until] ?? 0) - 1;
+  }
+  let live = 0;
+  for (const [seq, d] of delta.entries()) {
+    live += d;
+    if (live > LIVE_MESSAGES_MAX) {
+      throw fail(
+        'scale-limit',
+        `at most ${String(LIVE_MESSAGES_MAX)} messages may be live at once`,
+        `/events/${String(seq)}`,
+      );
+    }
+  }
+}
+
+/** Parse an amount from the wire into the player's Money, or throw `invalid-money`. */
+export function wireMoney(value: unknown, path: string): Money {
+  return money(value, path);
+}
+
+/** Parse `major.minor`, refusing a major version this player does not know. */
+export function parseVersion(version: unknown): { major: number; minorVersion: number } {
+  const m =
+    typeof version === 'string' ? /^(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})$/.exec(version) : null;
+  if (!m) throw fail('invalid-version', 'schema_version must be "major.minor"', '/schema_version');
+  const major = Number(m[1]);
+  const minorVersion = Number(m[2]);
+  if (major !== TRACE_SCHEMA_MAJOR) {
+    throw fail(
+      'unsupported-version',
+      `trace major version ${String(major)} is not supported (this player reads ${String(TRACE_SCHEMA_MAJOR)}.x)`,
+      '/schema_version',
+    );
+  }
+  return { major, minorVersion };
+}
+
+/**
+ * Check a parsed trace and index its messages. A trace of a newer minor version may carry event
+ * kinds this player does not know: they are skipped (trace-contract.md, "Versioning and
+ * migration"; K-4). At a minor version this player knows, an unknown kind is `unknown-event-kind`.
+ */
+export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTrace {
+  if (typeof trace !== 'object' || (trace as unknown) === null) {
+    throw fail('invalid-call', 'a trace must be an object', '');
+  }
+  const version = parseVersion(trace.schema_version);
+  const tolerant = version.minorVersion > TRACE_SCHEMA_MINOR;
+  const lists: readonly unknown[] = [trace.actors, trace.edges, trace.events];
+  if (!lists.every((list) => Array.isArray(list))) {
+    throw fail('invalid-call', 'a trace needs actors, edges and events arrays', '');
+  }
+  if (trace.actors.length > ACTORS_MAX) {
+    throw fail('scale-limit', `a trace has at most ${String(ACTORS_MAX)} actors`, '/actors');
+  }
+  if (trace.edges.length > EDGES_TRACE_MAX) {
+    throw fail('scale-limit', `a trace has at most ${String(EDGES_TRACE_MAX)} edges`, '/edges');
+  }
+  if (trace.events.length > EVENTS_MAX) {
+    throw fail('scale-limit', `a trace has at most ${String(EVENTS_MAX)} events`, '/events');
+  }
+  for (const [i, a] of trace.actors.entries()) {
+    if (!isRecord(a))
+      throw fail('invalid-trace', 'an actor must be an object', `/actors/${String(i)}`);
+    slug(a.id, `/actors/${String(i)}/id`);
+  }
+  for (const [i, e] of trace.edges.entries()) {
+    if (!isRecord(e))
+      throw fail('invalid-trace', 'an edge must be an object', `/edges/${String(i)}`);
+    for (const f of ['id', 'from', 'to'] as const) slug(e[f], `/edges/${String(i)}/${f}`);
+  }
+  const actors = new Set(trace.actors.map((a) => a.id));
+  const edges = new Map(trace.edges.map((e) => [e.id, e]));
+  for (const [i, e] of trace.edges.entries()) {
+    if (!actors.has(e.from) || !actors.has(e.to)) {
+      throw fail(
+        'unknown-reference',
+        `edge ${idText(e.id)} joins an undeclared actor`,
+        `/edges/${String(i)}`,
+      );
+    }
+  }
+  const unknown: boolean[] = [];
+  const messages = new Map<string, MessageIndex>();
+  const received = new Map<string, number>();
+  const redeliveries = new Set<number>();
+  let lastT = 0;
+  const invariants = new Set<string>();
+  // ROW_FIELDS_MAX: the distinct fields of each row, by actor, table and key.
+  const rowFields = new Map<string, Set<string>>();
+  const rowFirst = new Map<string, number>();
+  const rowOf = (actor: string, table: string, key: string) => {
+    const id = rowKey(actor, table, key);
+    if (!rowFirst.has(id)) rowFirst.set(id, currentSeq);
+    return id;
+  };
+  const touch = (msg: string, seq: number) => {
+    const m = messages.get(msg);
+    if (m && seq > m.lastSeq) messages.set(msg, { ...m, lastSeq: seq });
+  };
+  let currentSeq = 0;
+  for (const [i, raw] of trace.events.entries()) {
+    currentSeq = i;
+    if (progress) progress.seq = i;
+    const path = `/events/${String(i)}`;
+    const shape: unknown = raw;
+    if (typeof shape !== 'object' || shape === null || Array.isArray(shape)) {
+      throw fail('invalid-trace', 'an event must be an object', path);
+    }
+    if (typeof Reflect.get(shape, 'kind') !== 'string') {
+      throw fail('invalid-trace', 'an event kind must be a string', `${path}/kind`);
+    }
+    const event: TraceEvent = raw;
+    if (event.seq !== i)
+      throw fail('event-order', `seq ${String(event.seq)}, expected ${String(i)}`, `${path}/seq`);
+    if (!Number.isSafeInteger(event.t) || event.t < lastT) {
+      throw fail(
+        'event-order',
+        `t ${String(event.t)} goes backwards or is not an integer`,
+        `${path}/t`,
+      );
+    }
+    lastT = event.t;
+    const kind: string = event.kind;
+    if (!KNOWN_KINDS.has(kind)) {
+      if (!tolerant) {
+        throw fail(
+          'unknown-event-kind',
+          `unknown event kind ${idText(kind)} in a ${trace.schema_version} trace`,
+          `${path}/kind`,
+        );
+      }
+      unknown.push(true);
+      continue;
+    }
+    unknown.push(false);
+    const payload: unknown = Reflect.get(event, 'payload');
+    if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+      throw fail('invalid-trace', 'an event payload must be an object', `${path}/payload`);
+    }
+    const actor: string | undefined = 'actor' in event ? event.actor : undefined;
+    if (actor !== undefined) slug(actor, `${path}/actor`);
+    // Only the kinds whose 1.0 schema has these fields: a later minor may add them elsewhere (K-4).
+    if (event.kind === 'send' || event.kind === 'receive' || event.kind === 'drop') {
+      slug(event.edge, `${path}/edge`);
+    }
+    if (
+      event.kind === 'send' ||
+      event.kind === 'receive' ||
+      event.kind === 'drop' ||
+      event.kind === 'timeout'
+    ) {
+      slug(event.payload.msg, `${path}/payload/msg`);
+    }
+    if (actor !== undefined && !actors.has(actor)) {
+      throw fail('unknown-reference', `unknown actor ${idText(actor)}`, `${path}/actor`);
+    }
+    switch (event.kind) {
+      case 'send': {
+        const edge = edges.get(event.edge);
+        if (!edge)
+          throw fail('unknown-reference', `unknown edge ${idText(event.edge)}`, `${path}/edge`);
+        if (edge.from !== event.actor) {
+          throw fail(
+            'unknown-reference',
+            `send on ${idText(edge.id)} must start at ${idText(edge.from)}`,
+            path,
+          );
+        }
+        if (messages.has(event.payload.msg)) {
+          throw fail(
+            'unknown-reference',
+            `message ${idText(event.payload.msg)} is sent twice`,
+            path,
+          );
+        }
+        if (event.payload.amount !== undefined)
+          money(event.payload.amount, `${path}/payload/amount`);
+        messages.set(event.payload.msg, {
+          msg: event.payload.msg,
+          edge: edge.id,
+          sendSeq: event.seq,
+          sendT: event.t,
+          endSeq: null,
+          endT: null,
+          endKind: null,
+          delayedBy: 0,
+          lastSeq: event.seq,
+        });
+        break;
+      }
+      case 'receive':
+      case 'drop': {
+        const sent = messages.get(event.payload.msg);
+        if (!sent || sent.edge !== event.edge) {
+          throw fail(
+            'unknown-reference',
+            `message ${idText(event.payload.msg)} was not sent on ${idText(event.edge)}`,
+            path,
+          );
+        }
+        if (event.kind === 'receive') {
+          const edge = edges.get(event.edge);
+          if (edge?.to !== event.actor) {
+            throw fail(
+              'unknown-reference',
+              `receive on ${idText(event.edge)} must end at ${idText(edge?.to ?? '?')}`,
+              path,
+            );
+          }
+          const count = received.get(sent.msg) ?? 0;
+          received.set(sent.msg, count + 1);
+          touch(sent.msg, event.seq);
+          if (count > 0) {
+            redeliveries.add(event.seq);
+            break;
+          }
+        }
+        touch(sent.msg, event.seq);
+        const current = messages.get(sent.msg) ?? sent;
+        if (current.endSeq === null) {
+          messages.set(sent.msg, {
+            ...current,
+            endSeq: event.seq,
+            endT: event.t,
+            endKind: event.kind,
+            delayedBy: event.kind === 'receive' ? (event.payload.delayed_by ?? 0) : 0,
+          });
+        }
+        break;
+      }
+      case 'timeout':
+        if (!messages.has(event.payload.msg)) {
+          throw fail(
+            'unknown-reference',
+            `timeout for unsent message ${idText(event.payload.msg)}`,
+            path,
+          );
+        }
+        touch(event.payload.msg, event.seq);
+        break;
+      case 'row-insert': {
+        slug(event.payload.table, `${path}/payload/table`);
+        text(event.payload.key, `${path}/payload/key`);
+        const row: unknown = event.payload.row;
+        if (!isRecord(row))
+          throw fail('invalid-trace', 'a row must be an object', `${path}/payload/row`);
+        const fields = Object.keys(row);
+        if (fields.length > ROW_FIELDS_MAX) {
+          throw fail(
+            'scale-limit',
+            `a row has at most ${String(ROW_FIELDS_MAX)} fields`,
+            `${path}/payload/row`,
+          );
+        }
+        for (const field of fields) slug(field, `${path}/payload/row/${pointerToken(field)}`);
+        rowFields.set(rowOf(event.actor, event.payload.table, event.payload.key), new Set(fields));
+        for (const [field, value] of Object.entries(row)) {
+          if (typeof value === 'object' && value !== null && Object.hasOwn(value, 'minor')) {
+            money(value, `${path}/payload/row/${pointerToken(field)}`);
+          }
+        }
+        break;
+      }
+      case 'row-update': {
+        slug(event.payload.table, `${path}/payload/table`);
+        text(event.payload.key, `${path}/payload/key`);
+        const changes: unknown = event.payload.changes;
+        if (!Array.isArray(changes) || changes.length === 0) {
+          throw fail(
+            'invalid-trace',
+            'a row-update needs 1 or more changes',
+            `${path}/payload/changes`,
+          );
+        }
+        if (changes.length > CHANGES_MAX) {
+          throw fail(
+            'scale-limit',
+            `a row-update changes at most ${String(CHANGES_MAX)} fields`,
+            `${path}/payload/changes`,
+          );
+        }
+        const id = rowOf(event.actor, event.payload.table, event.payload.key);
+        const fields = rowFields.get(id) ?? new Set<string>();
+        rowFields.set(id, fields);
+        for (const [n, change] of event.payload.changes.entries()) {
+          if (!isRecord(change)) {
+            throw fail(
+              'invalid-trace',
+              'a change must be an object',
+              `${path}/payload/changes/${String(n)}`,
+            );
+          }
+          slug(change.field, `${path}/payload/changes/${String(n)}/field`);
+          fields.add(change.field);
+          if (fields.size > ROW_FIELDS_MAX) {
+            throw fail(
+              'scale-limit',
+              `a row has at most ${String(ROW_FIELDS_MAX)} distinct fields`,
+              `${path}/payload/changes/${String(n)}/field`,
+            );
+          }
+          for (const side of ['from', 'to'] as const) {
+            const value = change[side];
+            if (typeof value === 'object' && value !== null && Object.hasOwn(value, 'minor')) {
+              money(value, `${path}/payload/changes/${String(n)}/${side}`);
+            }
+          }
+        }
+        break;
+      }
+      case 'post-entry':
+        slug(event.payload.account, `${path}/payload/account`);
+        money(event.payload.amount, `${path}/payload/amount`);
+        break;
+      case 'invariant':
+        invariants.add(event.payload.id);
+        if (invariants.size > INVARIANTS_MAX) {
+          throw fail(
+            'scale-limit',
+            `a trace has at most ${String(INVARIANTS_MAX)} invariants`,
+            `${path}/payload/id`,
+          );
+        }
+        money(event.payload.measured, `${path}/payload/measured`);
+        money(event.payload.expected, `${path}/payload/expected`);
+        money(event.payload.discrepancy, `${path}/payload/discrepancy`);
+        break;
+      case 'state':
+        slug(event.payload.to, `${path}/payload/to`);
+        break;
+      case 'marker':
+        break;
+    }
+  }
+  checkLiveMessages(messages, trace.events.length);
+  return { trace, version, unknown, messages, redeliveries, rowFirst };
+}

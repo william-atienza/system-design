@@ -1,0 +1,138 @@
+// The Web Animations API driver. Each MotionSpec becomes one `element.animate()` call whose
+// delay places it in the step, and one target-less "clock" animation spans the whole step, so a
+// step lasts its scheduled duration even when no element moves. The step ends when every
+// animation's `finished` promise settles. No timer and no animation frame callback is used:
+// pausing pauses every animation, and a paused or finished batch leaves nothing running.
+import { PlayerError } from '../errors.ts';
+import type { MotionSpec } from '../render/renderer.ts';
+import { ANIMATING_MAX } from '../scheduler/motion.ts';
+import { INTENTS_PER_STEP_MAX } from '../scheduler/budgets.ts';
+import { maxOverlap } from '../scheduler/timeline.ts';
+import {
+  animatedPropertyError,
+  type AnimationBatch,
+  type AnimationDriver,
+  type AnimationHandle,
+  type BatchOutcome,
+} from './driver.ts';
+
+/** Makes a target-less animation of `duration` ms that only keeps time. */
+export type ClockFactory = (duration: number) => AnimationHandle;
+
+/** The browser clock: `new Animation(new KeyframeEffect(null, [], { duration }))`. */
+export const documentClock: ClockFactory = (duration) => {
+  const effect = new KeyframeEffect(null, [], { duration, fill: 'none' });
+  const animation = new Animation(effect, document.timeline);
+  animation.play();
+  return animation;
+};
+
+export interface WaapiDriverOptions {
+  /** Defaults to `documentClock`. Tests pass a fake. */
+  readonly clock?: ClockFactory;
+}
+
+function batchOf(handles: readonly AnimationHandle[], rate: number): AnimationBatch {
+  let paused = false;
+  let settled = false;
+  let stop: (outcome: BatchOutcome) => void = () => undefined;
+  const cancelled = new Promise<BatchOutcome>((resolve) => {
+    stop = resolve;
+  });
+  for (const h of handles) h.playbackRate = rate;
+  const all = Promise.all(handles.map((h) => h.finished)).then(
+    (): BatchOutcome => 'finished',
+    (): BatchOutcome => 'cancelled',
+  );
+  const release = () => {
+    // A finished animation with fill holds its last frame as an effect. Cancel it, so the
+    // renderer's end frame is what shows and nothing is left attached to the element.
+    for (const h of handles) h.cancel();
+  };
+  const finished = Promise.race([all, cancelled]).then((outcome) => {
+    if (!settled) {
+      settled = true;
+      release();
+    }
+    return outcome;
+  });
+  return {
+    finished,
+    pause() {
+      if (settled || paused) return;
+      paused = true;
+      for (const h of handles) h.pause();
+    },
+    resume() {
+      if (settled || !paused) return;
+      paused = false;
+      for (const h of handles) h.play();
+    },
+    cancel() {
+      if (settled) return;
+      settled = true;
+      paused = false;
+      release();
+      stop('cancelled');
+    },
+    setRate(r: number) {
+      for (const h of handles) h.playbackRate = r;
+    },
+    get currentTime() {
+      // The first handle is the step clock, which spans the whole step.
+      const t = handles[0]?.currentTime;
+      return typeof t === 'number' ? t : 0;
+    },
+    get paused() {
+      return paused;
+    },
+  };
+}
+
+export function createWaapiDriver(options: WaapiDriverOptions = {}): AnimationDriver {
+  const clock = options.clock ?? documentClock;
+  return {
+    play(specs: readonly MotionSpec[], duration: number, rate: number): AnimationBatch {
+      if (specs.length > 2 * INTENTS_PER_STEP_MAX) {
+        throw new PlayerError(
+          'scale-limit',
+          `a step plays at most ${String(2 * INTENTS_PER_STEP_MAX)} animations, not ${String(specs.length)}`,
+        );
+      }
+      const bad = animatedPropertyError(specs);
+      if (bad !== null) {
+        throw new PlayerError(
+          'animated-property',
+          `only transform and opacity may be animated, not ${bad}`,
+        );
+      }
+      const overlap = maxOverlap(
+        specs.map((s) => ({ start: s.timing.delay, duration: s.timing.duration })),
+      );
+      if (overlap > ANIMATING_MAX) {
+        throw new PlayerError(
+          'scale-limit',
+          `at most ${String(ANIMATING_MAX)} elements may animate at once, not ${String(overlap)}`,
+        );
+      }
+      const handles: AnimationHandle[] = [clock(duration)];
+      for (const spec of specs) {
+        handles.push(
+          spec.target.animate(
+            spec.keyframes.map((k) => ({ ...k })),
+            {
+              delay: spec.timing.delay,
+              duration: spec.timing.duration,
+              easing: spec.timing.easing,
+              fill: 'both',
+            },
+          ),
+        );
+      }
+      return batchOf(handles, rate);
+    },
+    hold(ms: number, rate: number): AnimationBatch {
+      return batchOf([clock(ms)], rate);
+    },
+  };
+}

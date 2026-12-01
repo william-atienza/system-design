@@ -1,2 +1,18 @@
-/** `@sda/player`: stub created by P0-01. */
+/**
+ * `@sda/player`: the `<sd-player>` custom element and the player core. Importing this module
+ * registers the element when the host has custom elements; in Node it registers nothing and
+ * the core is still usable. For a DOM-free import, use `@sda/player/core`.
+ */
 export const packageName = '@sda/player';
+export * from './core.ts';
+export {
+  createWaapiDriver,
+  documentClock,
+  type ClockFactory,
+  type WaapiDriverOptions,
+} from './anim/waapi-driver.ts';
+export { ELEMENT_EVENTS, ELEMENT_NAME, defineSdPlayer, type SdPlayerElement } from './element.ts';
+
+import { defineSdPlayer } from './element.ts';
+
+defineSdPlayer();

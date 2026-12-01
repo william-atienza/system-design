@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "id": "b1",
+  "slug": "idempotency-keys",
+  "title": "Idempotency keys",
+  "kind": "design",
+  "status": "draft",
+  "duration_minutes": 12,
+  "difficulty": "intermediate",
+  "scene": {
+    "actors": [
+      {
+        "id": "client",
+        "name": "Mobile app",
+        "icon": "mobile-app",
+        "zone": "customer",
+        "x": 304,
+        "y": 96
+      },
+      {
+        "id": "api",
+        "name": "Payments API",
+        "icon": "payments-service",
+        "zone": "services",
+        "x": 304,
+        "y": 336
+      },
+      {
+        "id": "ledger",
+        "name": "Ledger",
+        "icon": "ledger",
+        "zone": "services",
+        "x": 840,
+        "y": 336
+      },
+      { "id": "keys", "name": "Key store", "icon": "database", "zone": "data", "x": 600, "y": 552 }
+    ],
+    "edges": [
+      { "id": "client-to-api", "from": "client", "to": "api", "style": "sync" },
+      { "id": "api-to-client", "from": "api", "to": "client", "style": "sync" }
+    ]
+  },
+  "scenarios": [{ "id": "keyed-response-lost", "model": "idempotency", "seed": "42" }],
+  "invariants": [
+    { "id": "charged-once", "label": "Customer charged exactly once" },
+    { "id": "debits-equal-credits", "label": "Sum of debits equals sum of credits" }
+  ],
+  "parts": {},
+  "steps": [
+    { "id": "stakes", "part": "stakes", "card": "situation", "marker": "intro" },
+    { "id": "first-attempt", "part": "naive", "card": "mechanism", "marker": "first-attempt" },
+    { "id": "reply-lost", "part": "break", "card": "failure", "marker": "reply-lost" },
+    { "id": "gives-up", "part": "break", "card": "failure", "marker": "client-gives-up" },
+    { "id": "retry", "part": "fix", "card": "mechanism", "marker": "retry" },
+    { "id": "key-found", "part": "fix", "card": "mechanism", "marker": "key-found" },
+    { "id": "compare", "part": "alternatives", "card": "decision", "marker": "key-found" },
+    { "id": "done", "part": "trade-offs", "card": "evidence", "marker": "done" }
+  ]
+}

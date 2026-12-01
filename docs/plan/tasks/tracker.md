@@ -58,7 +58,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 
 | ID | Task | Milestone | Owner | Model | Effort | Estimate | Finish by (day) | Status |
 |---|---|---|---|---|---|---|---|---|
-| P0-23 | Player architecture: scheduler, scene graph, WAAPI driver | M0 | Senior Front-End Developer | Opus 5.5 | xhigh | 17.2 h | 2.6 | Pending |
+| P0-23 | Player architecture: scheduler, scene graph, WAAPI driver | M0 | Senior Front-End Developer | Opus 5.5 | xhigh | 17.2 h | 2.6 | Under testing |
 | P0-24 | SVG scene renderer | M0 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 2.9 | Pending |
 | P0-25 | Transport controls and keyboard map | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 2.9 | Pending |
 | P0-26 | Step card, state diff list and learning checklist | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 3.1 | Pending |
