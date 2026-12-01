@@ -1,0 +1,19 @@
+schema_version = "1.1"
+id = "tk2"
+slug = "with-scenario"
+title = "Fixture guide"
+set = "tk"
+status = "draft"
+duration_minutes = 10
+
+[parts.stakes]
+
+[parts.worked-example]
+
+[parts.template]
+
+[parts.checklist]
+
+[scenario]
+model = "retry-storm"
+seed = "1"

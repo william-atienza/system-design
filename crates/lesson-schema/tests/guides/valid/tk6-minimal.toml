@@ -1,0 +1,17 @@
+# A toolkit guide with only the required fields: four empty part tables.
+schema_version = "1.1"
+id = "tk6"
+slug = "review-your-own-system"
+title = "Review your own system"
+set = "tk"
+status = "verified"
+verified_on = "2027-01-31"
+duration_minutes = 30
+
+[parts.stakes]
+
+[parts.worked-example]
+
+[parts.template]
+
+[parts.checklist]

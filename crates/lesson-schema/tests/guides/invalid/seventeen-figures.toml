@@ -1,0 +1,41 @@
+# reason: a worked example has at most 16 figures
+# rust: entries, found more than 16
+# schema-path: /parts/worked-example/figures
+schema_version = "1.1"
+id = "nm1"
+slug = "peak-traffic"
+title = "Size the payday peak"
+set = "nm"
+status = "draft"
+duration_minutes = 15
+prerequisites = ["a3"]
+lessons = ["a3"]
+notes = ["postgresql", "mf-17"]
+
+[parts.stakes]
+amount = { minor = "250000000", currency = "PHP" }
+
+[parts.worked-example]
+figures = [
+  { id = "f1", value = { rate = "1" } },
+  { id = "f2", value = { rate = "2" } },
+  { id = "f3", value = { rate = "3" } },
+  { id = "f4", value = { rate = "4" } },
+  { id = "f5", value = { rate = "5" } },
+  { id = "f6", value = { rate = "6" } },
+  { id = "f7", value = { rate = "7" } },
+  { id = "f8", value = { rate = "8" } },
+  { id = "f9", value = { rate = "9" } },
+  { id = "f10", value = { rate = "10" } },
+  { id = "f11", value = { rate = "11" } },
+  { id = "f12", value = { rate = "12" } },
+  { id = "f13", value = { rate = "13" } },
+  { id = "f14", value = { rate = "14" } },
+  { id = "f15", value = { rate = "15" } },
+  { id = "f16", value = { rate = "16" } },
+  { id = "f17", value = { rate = "17" } },
+]
+
+[parts.template]
+
+[parts.checklist]

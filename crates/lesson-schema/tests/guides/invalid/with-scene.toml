@@ -1,0 +1,30 @@
+# reason: a guide has no scene
+# rust: unknown field `scene`
+# schema-path: 
+schema_version = "1.1"
+id = "nm1"
+slug = "peak-traffic"
+title = "Size the payday peak"
+set = "nm"
+status = "draft"
+duration_minutes = 15
+prerequisites = ["a3"]
+lessons = ["a3"]
+notes = ["postgresql", "mf-17"]
+
+[parts.stakes]
+amount = { minor = "250000000", currency = "PHP" }
+
+[parts.worked-example]
+figures = [
+  { id = "daily-payments", value = { qty = "2000000", unit = "payments" } },
+  { id = "peak-factor", value = { rate = "8" } },
+  { id = "peak-tps", value = { qty = "186", unit = "payments-per-second" }, check = "peak-tps" },
+]
+
+[parts.template]
+
+[parts.checklist]
+
+[scene]
+actors = []

@@ -1,0 +1,15 @@
+schema_version = "1.1"
+id = "tk3"
+slug = "syntax"
+title = "Fixture guide
+set = "tk"
+status = "draft"
+duration_minutes = 10
+
+[parts.stakes]
+
+[parts.worked-example]
+
+[parts.template]
+
+[parts.checklist]

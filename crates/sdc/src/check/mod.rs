@@ -1,4 +1,5 @@
-//! `sdc check`: validates every lesson under `lessons/` and every note under `kb/`.
+//! `sdc check`: validates every lesson under `lessons/`, every guide under `guides/` and every
+//! note under `kb/`.
 //!
 //! Content is untrusted data. Files are read only from directory listings under the root
 //! (no path from content is ever opened), symbolic links are refused (the top-level `lessons/`
@@ -6,9 +7,13 @@
 //! walked to a bounded depth and entry budget, and each file is read through a size bound. Diagnostics are sorted, so
 //! the output is the same bytes for the same tree.
 
+mod guide;
 mod lesson;
 mod notes;
 mod prose;
+
+pub use guide::Loaded as LoadedGuide;
+pub(crate) use prose::options as prose_options;
 
 use std::path::Path;
 
@@ -39,7 +44,7 @@ fn io_text(e: &std::io::Error) -> String {
     e.kind().to_string()
 }
 
-/// Whether the top-level folder `name` (`lessons` or `kb`) exists under `root` as a real
+/// Whether the top-level folder `name` (`lessons`, `guides` or `kb`) exists under `root` as a real
 /// folder. A symbolic link there is reported (SDC003) and not followed.
 pub(crate) fn top_dir(root: &Path, name: &str, out: &mut Vec<Diag>) -> bool {
     match std::fs::symlink_metadata(root.join(name)) {
@@ -242,6 +247,12 @@ pub(crate) fn read(root: &Path, rel: &str, out: &mut Vec<Diag>) -> Option<String
 /// Runs every check under `root` and returns the diagnostics, sorted and without duplicates.
 /// The root is made canonical once; every folder listed and file opened must stay under it.
 pub fn run(root: &Path) -> Vec<Diag> {
+    run_with_guides(root).0
+}
+
+/// [`run`], and the guides that have the right shape, for `sdc build` to compile. The guides
+/// are only meaningful when no diagnostic was reported.
+pub fn run_with_guides(root: &Path) -> (Vec<Diag>, Vec<LoadedGuide>) {
     let mut out = Vec::new();
     let root = match std::fs::canonicalize(root) {
         Ok(r) => r,
@@ -251,13 +262,14 @@ pub fn run(root: &Path) -> Vec<Diag> {
                 Code::Unreadable,
                 format!("cannot open the root folder: {}", io_text(&e)),
             ));
-            return out;
+            return (out, Vec::new());
         }
     };
     let mut budget = MAX_ENTRIES;
     lesson::check_all(&root, &mut budget, &mut out);
+    let guides = guide::check_all(&root, &mut budget, &mut out);
     notes::check_all(&root, &mut budget, &mut out);
     out.sort();
     out.dedup();
-    out
+    (out, guides)
 }

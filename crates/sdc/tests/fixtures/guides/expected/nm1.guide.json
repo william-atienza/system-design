@@ -1,0 +1,351 @@
+{
+  "duration_minutes": 15,
+  "id": "nm1",
+  "lessons": [
+    "b1"
+  ],
+  "notes": [
+    "idempotency-key"
+  ],
+  "parts": {
+    "checklist": {},
+    "stakes": {
+      "amount": {
+        "currency": "PHP",
+        "minor": "250000000"
+      }
+    },
+    "template": {},
+    "worked-example": {
+      "figures": [
+        {
+          "id": "daily-payments",
+          "value": {
+            "qty": "2000000",
+            "unit": "payments"
+          }
+        },
+        {
+          "id": "peak-factor",
+          "value": {
+            "rate": "8"
+          }
+        },
+        {
+          "check": "peak-tps",
+          "id": "peak-tps",
+          "value": {
+            "qty": "186",
+            "unit": "payments-per-second"
+          }
+        }
+      ]
+    }
+  },
+  "prerequisites": [
+    "b1"
+  ],
+  "prose": {
+    "en": {
+      "checklist": [
+        {
+          "items": [
+            [
+              {
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "The peak factor comes from your own traffic, not from this guide."
+                  }
+                ],
+                "kind": "paragraph"
+              }
+            ],
+            [
+              {
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "The peak rate is rounded "
+                  },
+                  {
+                    "children": [
+                      {
+                        "kind": "text",
+                        "text": "up"
+                      }
+                    ],
+                    "kind": "strong"
+                  },
+                  {
+                    "kind": "text",
+                    "text": ", never down."
+                  }
+                ],
+                "kind": "paragraph"
+              }
+            ],
+            [
+              {
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "The pool, the queue and the downstream bank limit are each checked against the peak rate."
+                  }
+                ],
+                "kind": "paragraph"
+              }
+            ]
+          ],
+          "kind": "list",
+          "ordered": false
+        }
+      ],
+      "stakes": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "A wallet that sizes for the "
+            },
+            {
+              "children": [
+                {
+                  "kind": "text",
+                  "text": "average"
+                }
+              ],
+              "kind": "emphasis"
+            },
+            {
+              "kind": "text",
+              "text": " second fails on payday. The team in this example had "
+            },
+            {
+              "children": [
+                {
+                  "kind": "text",
+                  "text": "PHP 2,500,000.00"
+                }
+              ],
+              "kind": "strong"
+            },
+            {
+              "kind": "text",
+              "text": " of payouts stuck for an hour, because the database pool was sized for the daily mean."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "template": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "Fill in your own figures, then redo the division."
+            }
+          ],
+          "kind": "paragraph"
+        },
+        {
+          "kind": "code-block",
+          "language": "text",
+          "text": "daily payments  = ____\npeak factor     = ____\npeak per second = daily payments * peak factor / 86400\n"
+        }
+      ],
+      "worked-example": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "Start from one day and work down to one second."
+            }
+          ],
+          "kind": "paragraph"
+        },
+        {
+          "items": [
+            [
+              {
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "The wallet takes 2,000,000 payments a day."
+                  }
+                ],
+                "kind": "paragraph"
+              }
+            ],
+            [
+              {
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "A day has 86,400 seconds, so the mean is about 23 payments a second."
+                  }
+                ],
+                "kind": "paragraph"
+              }
+            ],
+            [
+              {
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "Payday traffic peaks at 8 times the mean."
+                  }
+                ],
+                "kind": "paragraph"
+              },
+              {
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "Use your own peak factor when you have one; see the "
+                  },
+                  {
+                    "children": [
+                      {
+                        "kind": "text",
+                        "text": "capacity note"
+                      }
+                    ],
+                    "href": "../../kb/README.md",
+                    "kind": "link"
+                  },
+                  {
+                    "kind": "text",
+                    "text": "."
+                  }
+                ],
+                "kind": "paragraph"
+              }
+            ],
+            [
+              {
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "The peak is "
+                  },
+                  {
+                    "kind": "code",
+                    "text": "2000000 * 8 / 86400"
+                  },
+                  {
+                    "kind": "text",
+                    "text": ", which rounds up to 186 payments a second."
+                  }
+                ],
+                "kind": "paragraph"
+              }
+            ]
+          ],
+          "kind": "list",
+          "ordered": true
+        },
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "What the number buys"
+            }
+          ],
+          "kind": "heading",
+          "level": 3
+        },
+        {
+          "head": [
+            [
+              {
+                "kind": "text",
+                "text": "Figure"
+              }
+            ],
+            [
+              {
+                "kind": "text",
+                "text": "Value"
+              }
+            ],
+            [
+              {
+                "kind": "text",
+                "text": "Unit"
+              }
+            ]
+          ],
+          "kind": "table",
+          "rows": [
+            [
+              [
+                {
+                  "kind": "text",
+                  "text": "Daily payments"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "2 000 000"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "payments"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "kind": "text",
+                  "text": "Peak factor"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "8"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "times the mean"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "kind": "text",
+                  "text": "Peak rate"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "186"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "payments per second"
+                }
+              ]
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "schema_version": "1.1",
+  "set": "nm",
+  "slug": "peak-traffic",
+  "status": "draft",
+  "title": "Size the payday peak"
+}

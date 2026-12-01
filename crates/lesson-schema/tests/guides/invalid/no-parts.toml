@@ -1,0 +1,14 @@
+# reason: a guide has a parts table
+# rust: missing field `parts`
+# schema-path: 
+schema_version = "1.1"
+id = "nm1"
+slug = "peak-traffic"
+title = "Size the payday peak"
+set = "nm"
+status = "draft"
+duration_minutes = 15
+prerequisites = ["a3"]
+lessons = ["a3"]
+notes = ["postgresql", "mf-17"]
+

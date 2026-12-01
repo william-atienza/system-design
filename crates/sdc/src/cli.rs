@@ -1,4 +1,4 @@
-//! Command-line arguments. Hand-written: four subcommands and two flags need no parser crate.
+//! Command-line arguments. Hand-written: four subcommands and three flags need no parser crate.
 
 use std::path::PathBuf;
 
@@ -14,7 +14,14 @@ pub enum Command {
         /// How to print diagnostics.
         format: Format,
     },
-    /// A subcommand whose task has not landed yet (`build`, `graph`, `parity`).
+    /// `sdc build [--root <dir>] [--out <dir>]`.
+    Build {
+        /// The repository root; content is read under it.
+        root: PathBuf,
+        /// Where the compiled files go; `<root>/target/sdc` when not given.
+        out: Option<PathBuf>,
+    },
+    /// A subcommand whose task has not landed yet (`graph`, `parity`).
     Stub(String),
     /// `sdc --help`.
     Help,
@@ -24,8 +31,9 @@ pub enum Command {
 pub const USAGE: &str = "usage: sdc <command> [options]
 
 commands:
-  check [--root <dir>] [--format human|json]   validate every lesson and note (P0-19)
-  build                                        compile lessons and traces (P0-20, not yet)
+  check [--root <dir>] [--format human|json]   validate every lesson, guide and note
+  build [--root <dir>] [--out <dir>]           check, then compile guides to JSON (P0-70);
+                                               lessons and traces arrive with P0-20
   graph [--check]                              build the knowledge graph (P0-36, not yet)
   parity <lab>                                 compare a lab with the simulation (not yet)
 
@@ -63,7 +71,20 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
             }
             Ok(Command::Check { root, format })
         }
-        "build" | "graph" | "parity" => Ok(Command::Stub(cmd.clone())),
+        "build" => {
+            let mut root = PathBuf::from(".");
+            let mut out = None;
+            let mut it = rest.iter();
+            while let Some(flag) = it.next() {
+                match flag.as_str() {
+                    "--root" => root = it.next().ok_or("--root needs a directory")?.into(),
+                    "--out" => out = Some(it.next().ok_or("--out needs a directory")?.into()),
+                    other => return Err(format!("unknown option for build: {other}")),
+                }
+            }
+            Ok(Command::Build { root, out })
+        }
+        "graph" | "parity" => Ok(Command::Stub(cmd.clone())),
         "-h" | "--help" | "help" => Ok(Command::Help),
         other => Err(format!("unknown command: {other}")),
     }
@@ -97,6 +118,22 @@ mod tests {
         assert!(parse(&args("check --root")).is_err());
         assert!(parse(&args("check --verbose")).is_err());
         assert!(parse(&args("")).is_err());
+        assert_eq!(
+            parse(&args("build")),
+            Ok(Command::Build {
+                root: ".".into(),
+                out: None
+            })
+        );
+        assert_eq!(
+            parse(&args("build --out o --root r")),
+            Ok(Command::Build {
+                root: "r".into(),
+                out: Some("o".into())
+            })
+        );
+        assert!(parse(&args("build --out")).is_err());
+        assert!(parse(&args("build --format json")).is_err());
         assert_eq!(
             parse(&args("graph --check")),
             Ok(Command::Stub("graph".into()))

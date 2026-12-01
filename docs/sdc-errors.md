@@ -1,8 +1,8 @@
 # `sdc` error codes
 
-Owner: P0-19 (Product Engineer); note codes SDC043 to SDC051 added by P0-34. Source: [`crates/sdc/src/diag.rs`](../crates/sdc/src/diag.rs). Lesson fields: [`docs/lesson-format.md`](lesson-format.md).
+Owner: P0-19 (Product Engineer); note codes SDC043 to SDC051 added by P0-34; guide codes SDC060 to SDC070 added by P0-70. Source: [`crates/sdc/src/diag.rs`](../crates/sdc/src/diag.rs). Lesson fields: [`docs/lesson-format.md`](lesson-format.md).
 
-`sdc check` validates every lesson under `lessons/` and every note under `kb/`. Each problem is one diagnostic with a file, a line, a column, a stable code, a message and a one-line fix hint:
+`sdc check` validates every lesson under `lessons/`, every note under `kb/` and every guide under `guides/`. Each problem is one diagnostic with a file, a line, a column, a stable code, a message and a one-line fix hint:
 
 ```text
 lessons/b1-idempotency-keys/lesson.toml:72:20: error[SDC011]: parts.stakes.amount.minor: invalid type: floating point `120.0`, expected a string of integer minor units, such as minor = "12000" (never a number)
@@ -80,13 +80,13 @@ How parity is kept, for P0-20 and P0-30:
 
 - A shared prose fixture corpus is run by both `sdc check` and `sdc build`. Every accepted fixture must emit a structure with no raw HTML and only allowed schemes; every rejected fixture must fail both.
 - `packages/site` and `packages/player` take no Markdown-parser dependency (remark, micromark, markdown-it, marked); P0-30 adds a check for this.
-- Images, block quotes, thematic breaks and hard breaks are parsed but are outside rule 4's list. Authors should not use them yet: `sdc check` accepts them today, but `sdc build` may refuse them. P0-20 either refuses them or maps them to the subset; an image destination is never fetched off-site (CSP `img-src`, P0-51).
+- Images, block quotes, thematic breaks and hard breaks are parsed but are outside rule 4's list. In guides they are errors already (SDC068), because `sdc build` compiles guide prose today. In lessons and notes authors should not use them yet: `sdc check` accepts them today, but `sdc build` may refuse them. P0-20 either refuses them or maps them to the subset; an image destination is never fetched off-site (CSP `img-src`, P0-51).
 
 - Every `Html` and `InlineHtml` event is SDC034. Code spans and code blocks are code by the CommonMark rules (matched backtick runs, fence info strings), so examples of HTML stay possible inside code.
 - Every link, image and autolink destination, and every reference definition, is checked after the parser decodes entities and backslash escapes and joins continuation lines. Definitions inside block quotes and list items count.
 - The scheme is taken the WHATWG way: leading C0 controls and spaces are stripped, tabs and newlines removed, and the scheme lower-cased. Only `https`, `http` and `mailto` are allowed; a destination with no scheme (a relative path or `#fragment`) is allowed. Percent-encoding stays encoded (`javascript%3A` is a relative path to a browser).
 - Email autolinks (`<a@example.org>`) are allowed; `sdc build` adds `mailto:` to the emitted destination, so no consumer rewrites links.
-- Note frontmatter and `lesson.toml` strings are not Markdown and do not go through these rules. Every consumer (P0-20, P0-26, P0-30) must show them strictly as text.
+- Note frontmatter, `lesson.toml` and `guide.toml` strings are not Markdown and do not go through these rules. Every consumer (P0-20, P0-26, P0-30) must show them strictly as text.
 
 ## Notes
 
@@ -112,3 +112,31 @@ SDC043 to SDC050 carry the position of the offending property or value inside th
 Frontmatter strings are plain text and are not checked as Markdown; see [Parser](#parser) and [`docs/knowledge-model.md`](knowledge-model.md#text-is-text). The body of a note goes through SDC034 and SDC035.
 
 What needs the whole vault, apart from SDC051, is checked by `sdc graph --check` (P0-36): broken links, the type of each link's target, symmetry and orphans.
+
+## Guides
+
+Every folder under `guides/` is a guide: `guide.toml` plus `guide.<lang>.md` ([`guides/README.md`](../guides/README.md)). Plain files in `guides/` are skipped. The types and rules live in `lesson-schema` (`Guide`); the checks are in [`crates/sdc/src/check/guide.rs`](../crates/sdc/src/check/guide.rs).
+
+Codes from other sections apply to guides unchanged: SDC001 to SDC003 for files and folders, SDC010 (TOML syntax) and SDC011 (money) for `guide.toml`, and SDC034 and SDC035 for guide prose, which goes through the same parser and `options()` as lessons and notes.
+
+| Code   | Meaning                                                                                                                                                                                                           | Fix                                                                             |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| SDC060 | A guide folder is not `<guide-id>-<slug>` in lower case, or does not match the `id` and `slug` in `guide.toml`.                                                                                                   | Rename the folder.                                                              |
+| SDC061 | A guide folder has no `guide.toml` or no `guide.en.md`.                                                                                                                                                           | Add the file.                                                                   |
+| SDC062 | Two guide folders declare the same guide id. Reported at the later path.                                                                                                                                          | Give each guide its own id.                                                     |
+| SDC063 | `guide.toml` has a simulation field, at any depth: `scene`, `scenarios`, `scenario`, `invariants`, `steps`, `supported_faults`, `faults`, `marker`, `seed`, `model` or `trace`. A guide has no simulation.        | Remove the field; use a lesson for an animation.                                |
+| SDC064 | Any other shape error in `guide.toml`: a bad guide id, an unknown field or set, a wrong type, a value outside its limit, a schema version other than `1.1`. The message starts with the field's path.             | Match the type shown.                                                           |
+| SDC065 | A part is missing: `guide.toml` lacks a `[parts.<name>]` table, or a prose file lacks a `## <name>` section. All four parts are required.                                                                         | Add the table and the section.                                                  |
+| SDC066 | A level-2 section of a prose file is not a part, appears twice, or is out of order.                                                                                                                               | Keep the four sections, in order.                                               |
+| SDC067 | A rule across fields: `set` is not the set of `id`, `verified_on` does not match `status`, two figures share an id, or a guide lists itself. The message ends with the rule code in brackets.                     | See the message.                                                                |
+| SDC068 | Markdown outside the subset that `sdc build` can emit: an image, a block quote, a thematic break, a hard line break, a second level-1 heading, a level-2 heading inside a list, or text before the first section. | Use headings from level 3, paragraphs, emphasis, lists, code, links and tables. |
+| SDC069 | A part has no text, or the checklist has no list.                                                                                                                                                                 | Write the part; one list item per check.                                        |
+| SDC070 | `guide.toml` and its prose files together exceed 64 KiB. Reading stops at the cap.                                                                                                                                | Shorten the guide.                                                              |
+
+SDC063 to SDC065 and SDC067 carry the position of the offending field or table in `guide.toml`. A shape error (SDC010, SDC011, SDC063 to SDC065 in `guide.toml`) is reported alone for its guide, because the rules and the prose cannot be matched to parts without the shape.
+
+## `sdc build`
+
+`sdc build [--root <dir>] [--out <dir>]` runs every check first and writes nothing when any fails; the diagnostics are those above and the exit status is 1. With no problems it writes one `guides/<id>/guide.json` per guide under `--out` (default `target/sdc` under the root) and exits 0. Lessons and default traces are compiled by P0-20.
+
+The output is deterministic: sorted keys, no timestamps and no absolute paths, so two builds of one tree give the same bytes. Prose is emitted as typed nodes (`paragraph`, `heading`, `list`, `code-block`, `table`; `text`, `emphasis`, `strong`, `code`, `link`), never as Markdown or HTML text. The shape is `$defs/guideJson` of the guide schema (`emit-schema --guide`); `pnpm lesson:check` validates the emitted files against it.

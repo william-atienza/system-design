@@ -13,6 +13,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::fit::{FitLevel, OpsCost};
+use crate::guide::{GUIDE_SCHEMA_VERSION, GuidePart, GuideSet, MAX_FIGURES};
 use crate::lesson::{Difficulty, LessonKind};
 use crate::limits::{
     GRID_HEIGHT, GRID_STEP, GRID_WIDTH, MAX_ACTOR_NAME_LEN, MAX_ALTERNATIVES, MAX_DURATION_MINUTES,
@@ -699,6 +700,307 @@ fn camel(s: &str) -> String {
     out
 }
 
+/// The `$id` of the emitted guide schema.
+pub const GUIDE_SCHEMA_ID: &str =
+    "https://github.com/william-atienza/system-design/crates/lesson-schema/guide-v1.schema.json";
+
+/// Most blocks in one part's prose, and most entries in any list of prose nodes.
+pub const MAX_PROSE_NODES: usize = 256;
+
+/// Every `$ref` target named anywhere inside `v`.
+fn refs(v: &Value, out: &mut Vec<String>) {
+    match v {
+        Value::Object(o) => {
+            for (k, child) in o {
+                if k == "$ref"
+                    && let Some(name) = child.as_str().and_then(|s| s.strip_prefix("#/$defs/"))
+                {
+                    out.push(name.to_owned());
+                } else {
+                    refs(child, out);
+                }
+            }
+        }
+        Value::Array(a) => a.iter().for_each(|child| refs(child, out)),
+        _ => {}
+    }
+}
+
+/// Copies into `defs` every definition of `from` that `defs` refers to, directly or through
+/// another copied definition. The guide schema shares the lesson schema's basic definitions
+/// (slug, date, money, value) this way, so the two cannot drift.
+fn close_over(defs: &mut serde_json::Map<String, Value>, from: &Value) {
+    loop {
+        let mut wanted = Vec::new();
+        refs(&Value::Object(defs.clone()), &mut wanted);
+        let missing: Vec<String> = wanted
+            .into_iter()
+            .filter(|name| !defs.contains_key(name))
+            .collect();
+        if missing.is_empty() {
+            return;
+        }
+        let before = defs.len();
+        for name in missing {
+            if let Some(def) = from.get(&name) {
+                defs.insert(name, def.clone());
+            }
+        }
+        if defs.len() == before {
+            return;
+        }
+    }
+}
+
+/// One prose node: an object with a fixed `kind` and the fields that kind carries.
+fn node(kind: &str, description: &str, fields: Value, required: &[&str]) -> Value {
+    let mut properties = serde_json::Map::new();
+    properties.insert("kind".into(), json!({ "enum": [kind] }));
+    if let Value::Object(f) = fields {
+        properties.extend(f);
+    }
+    let mut all = vec!["kind"];
+    all.extend_from_slice(required);
+    object(description, Value::Object(properties), &all)
+}
+
+/// The definitions of the prose structure `sdc build` emits: typed nodes from the Markdown
+/// subset of ADR-003 rule 4, never HTML text.
+fn prose_defs() -> Value {
+    let nodes = |def: &str| list(r(def), 0, MAX_PROSE_NODES, false);
+    let string = |max: usize| json!({ "type": "string", "maxLength": max });
+    json!({
+        "block": {
+            "description": "One block of prose. Consumers render each kind with their own elements and never parse Markdown.",
+            "anyOf": [
+                node("paragraph", "A paragraph.", json!({ "children": nodes("inline") }), &["children"]),
+                node(
+                    "heading",
+                    "A heading inside a part. Levels 1 and 2 are the guide title and the part.",
+                    json!({
+                        "level": { "type": "integer", "minimum": 3, "maximum": 6 },
+                        "children": nodes("inline"),
+                    }),
+                    &["level", "children"],
+                ),
+                node(
+                    "list",
+                    "A list. Each item is a list of blocks.",
+                    json!({
+                        "ordered": { "type": "boolean" },
+                        "items": list(nodes("block"), 1, MAX_PROSE_NODES, false),
+                    }),
+                    &["ordered", "items"],
+                ),
+                node(
+                    "code-block",
+                    "A code block, shown as text.",
+                    json!({ "language": string(32), "text": string(MAX_FILE_TEXT) }),
+                    &["text"],
+                ),
+                node(
+                    "table",
+                    "A table: one header row and the body rows. Each cell is a list of inlines.",
+                    json!({
+                        "head": list(nodes("inline"), 1, MAX_PROSE_NODES, false),
+                        "rows": list(list(nodes("inline"), 1, MAX_PROSE_NODES, false), 0, MAX_PROSE_NODES, false),
+                    }),
+                    &["head", "rows"],
+                ),
+            ],
+        },
+        "inline": {
+            "description": "One inline node of prose.",
+            "anyOf": [
+                node("text", "Plain text.", json!({ "text": string(MAX_FILE_TEXT) }), &["text"]),
+                node("emphasis", "Emphasis.", json!({ "children": nodes("inline") }), &["children"]),
+                node("strong", "Strong emphasis.", json!({ "children": nodes("inline") }), &["children"]),
+                node("code", "Inline code, shown as text.", json!({ "text": string(MAX_FILE_TEXT) }), &["text"]),
+                node(
+                    "link",
+                    "A link. The destination is https, http, mailto or a relative path; sdc check refused anything else.",
+                    json!({ "href": string(2048), "children": nodes("inline") }),
+                    &["href", "children"],
+                ),
+            ],
+        },
+    })
+}
+
+/// Longest text in one prose node: no more than one content file holds.
+const MAX_FILE_TEXT: usize = 256 * 1024;
+
+/// The two guide documents: `guide.toml` read as JSON, and the compiled `guide.json`.
+fn guide_documents() -> (Value, Value) {
+    let fields = json!({
+        "schema_version": r("guideSchemaVersion"),
+        "id": r("guideId"),
+        "slug": r("slug"),
+        "title": text(MAX_TITLE_LEN),
+        "set": r("guideSet"),
+        "status": r("reviewState"),
+        "verified_on": r("date"),
+        "duration_minutes": {
+            "type": "integer",
+            "minimum": MIN_DURATION_MINUTES,
+            "maximum": MAX_DURATION_MINUTES,
+        },
+        "prerequisites": list(r("lessonId"), 0, MAX_LINKS, false),
+        "lessons": list(r("lessonId"), 0, MAX_LINKS, false),
+        "notes": list(r("slug"), 0, MAX_LINKS, false),
+        "parts": r("guideParts"),
+    });
+    let required = [
+        "schema_version",
+        "id",
+        "slug",
+        "title",
+        "set",
+        "status",
+        "duration_minutes",
+        "parts",
+    ];
+    // verified_on is present exactly when status is verified (GuideRule::VerifiedDate).
+    let verified = json!([{
+        "if": {
+            "type": "object",
+            "properties": { "status": { "const": ReviewState::Verified.as_str() } },
+            "required": ["status"],
+        },
+        "then": {
+            "type": "object",
+            "properties": { "verified_on": true },
+            "required": ["verified_on"],
+        },
+        "else": {
+            "not": {
+                "type": "object",
+                "properties": { "verified_on": true },
+                "required": ["verified_on"],
+            },
+        },
+    }]);
+    let with_rule = |mut v: Value| {
+        if let Some(o) = v.as_object_mut() {
+            o.insert("allOf".into(), verified.clone());
+        }
+        v
+    };
+    let guide = with_rule(object(
+        "One guide: guides/<id>-<slug>/guide.toml. A guide has no scene, scenario, step, invariant or marker.",
+        fields.clone(),
+        &required,
+    ));
+    let mut emitted = fields;
+    if let Some(o) = emitted.as_object_mut() {
+        o.insert("prose".into(), r("guideProseByLanguage"));
+    }
+    let mut emitted_required = required.to_vec();
+    emitted_required.extend(["prerequisites", "lessons", "notes", "prose"]);
+    let guide_json = with_rule(object(
+        "What sdc build emits for one guide: guides/<id>/guide.json. The guide.toml fields, plus the prose of each part as typed nodes.",
+        emitted,
+        &emitted_required,
+    ));
+    (guide, guide_json)
+}
+
+/// The JSON Schema for guides.
+///
+/// The root is `guide`: one `guide.toml`, read as JSON. `$defs/guideJson` is what `sdc build`
+/// emits for a guide: the same fields plus `prose`, the part texts as typed nodes. The rules
+/// across fields (the set of the id, unique figure ids) live only in
+/// [`crate::Guide::validate`].
+#[must_use]
+pub fn guide_json_schema() -> Value {
+    let (guide, guide_json) = guide_documents();
+    let ids: Vec<String> = GuideSet::ALL
+        .iter()
+        .map(|s| format!("{}[1-{}]", s.as_str(), s.size()))
+        .collect();
+    let part_names: Vec<&str> = GuidePart::ALL.iter().map(|p| p.as_str()).collect();
+    let part_tables = json!({
+        "stakes": r("guideStakes"),
+        "worked-example": r("workedExample"),
+        "template": r("guideTemplate"),
+        "checklist": r("guideChecklist"),
+    });
+    let prose_parts: serde_json::Map<String, Value> = part_names
+        .iter()
+        .map(|p| ((*p).to_owned(), list(r("block"), 1, MAX_PROSE_NODES, false)))
+        .collect();
+    let mut defs = serde_json::Map::new();
+    let own = json!({
+        "guideSchemaVersion": {
+            "description": "major.minor of the schema that introduced guides. This reader accepts exactly this version.",
+            "type": "string",
+            "pattern": format!("^{}$", GUIDE_SCHEMA_VERSION.replace('.', "\\.")),
+        },
+        "guideId": {
+            "description": "A guide id in lower case: the set and the number, such as nm1; the folder is <id>-<slug>.",
+            "type": "string",
+            "pattern": format!("^({})$", ids.join("|")),
+        },
+        "guideSet": {
+            "description": "The guide set: nm (napkin math and cost) or tk (decision toolkit).",
+            "enum": names(GuideSet::ALL),
+        },
+        "guidePart": {
+            "description": "The four parts of a guide, in order.",
+            "enum": part_names,
+        },
+        "guideParts": object("The four parts. All are required.", part_tables, &part_names),
+        "guideStakes": object(
+            "Part 1: the money at stake, when the guide names an amount.",
+            json!({ "amount": r("money") }),
+            &[],
+        ),
+        "workedExample": object(
+            "Part 2: the figures the example states.",
+            json!({ "figures": list(r("figure"), 0, MAX_FIGURES, false) }),
+            &[],
+        ),
+        "figure": object(
+            "One input or result of the worked example. `check` names the napkin formula that must reproduce it (P1-84).",
+            json!({ "id": r("slug"), "value": r("value"), "check": r("slug") }),
+            &["id", "value"],
+        ),
+        "guideTemplate": object("Part 3: the template is prose.", json!({}), &[]),
+        "guideChecklist": object("Part 4: the checklist is a list in the prose.", json!({}), &[]),
+        "guideProse": object(
+            "The prose of one language: one list of blocks per part.",
+            Value::Object(prose_parts),
+            &part_names,
+        ),
+        "guideProseByLanguage": {
+            "type": "object",
+            "description": "Prose by language code, such as en.",
+            "propertyNames": { "type": "string", "pattern": "^[a-z]{2}$" },
+            "additionalProperties": r("guideProse"),
+            "maxProperties": 32,
+        },
+        "guide": guide,
+        "guideJson": guide_json,
+    });
+    if let Value::Object(own) = own {
+        defs.extend(own);
+    }
+    if let Value::Object(prose) = prose_defs() {
+        defs.extend(prose);
+    }
+    if let Some(lesson_defs) = json_schema().get("$defs") {
+        close_over(&mut defs, lesson_defs);
+    }
+    json!({
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": GUIDE_SCHEMA_ID,
+        "title": format!("Guide schema v{GUIDE_SCHEMA_VERSION}"),
+        "description": "Emitted by crates/lesson-schema (P0-70, ADR-003). The root is guide.toml read as JSON; $defs/guideJson is the compiled guide. Normative types: the Rust crate.",
+        "$ref": "#/$defs/guide",
+        "$defs": Value::Object(defs),
+    })
+}
+
 #[cfg(test)]
 mod tests {
 
@@ -721,6 +1023,42 @@ mod tests {
             "^(0|-?[1-9][0-9]{0,17})$"
         );
         assert_eq!(s["$defs"]["lessonId"]["pattern"], "^[a-z][a-z0-9]{0,15}$");
+    }
+
+    #[test]
+    fn guide_schema_shares_the_lesson_definitions() {
+        let (g, l) = (guide_json_schema(), json_schema());
+        assert_eq!(g["$defs"]["guideId"]["pattern"], "^(nm[1-4]|tk[1-6])$");
+        assert_eq!(g["$defs"]["guideSchemaVersion"]["pattern"], "^1\\.1$");
+        for shared in [
+            "slug",
+            "date",
+            "money",
+            "minorUnits",
+            "value",
+            "reviewState",
+            "lessonId",
+        ] {
+            assert_eq!(g["$defs"][shared], l["$defs"][shared], "{shared}");
+        }
+        // Nothing of the simulation is carried over.
+        for absent in [
+            "scene",
+            "scenario",
+            "step",
+            "invariant",
+            "faultKind",
+            "lesson",
+        ] {
+            assert!(g["$defs"][absent].is_null(), "{absent}");
+        }
+        assert!(GuideSet::ALL.iter().all(|s| s.size() <= 9));
+        let parts = g["$defs"]["guideParts"]["required"].as_array().unwrap();
+        assert_eq!(parts.len(), 4);
+        assert_eq!(
+            serde_json::to_string(&g).unwrap(),
+            serde_json::to_string(&guide_json_schema()).unwrap()
+        );
     }
 
     #[test]
