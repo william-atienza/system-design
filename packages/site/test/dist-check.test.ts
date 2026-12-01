@@ -197,6 +197,15 @@ const CSS_PAYLOADS: [string, string][] = [
     ':root{--x:url(/a.png)} a{background-image:image-set(var(--x) 1x)}',
   ],
   ['data: string in a custom property', ':root{--x:"data:image/png;base64,AA"}'],
+  // N3: a universal-syntax @property keeps initial-value as tokens the visitors never see.
+  [
+    '@property initial-value with image-set',
+    '@property --probe-a { syntax: \'*\'; inherits: false; initial-value: image-set("http://127.0.0.1:8002/prop-imageset.png" 1x); } .site-footer { background-image: var(--probe-a); }',
+  ],
+  [
+    '@property initial-value with -webkit-image-set',
+    '@property --probe-b { syntax: \'*\'; inherits: false; initial-value: -webkit-image-set("http://127.0.0.1:8002/prop-webkit.png" 1x); } .site-header { background-image: var(--probe-b); }',
+  ],
 ];
 
 for (const [name, css] of CSS_PAYLOADS) {
@@ -256,7 +265,29 @@ const SVG_PAYLOADS: [string, string][] = [
     'xml-stylesheet',
     '<?xml-stylesheet href="https://evil.example/a.css"?><svg xmlns="http://www.w3.org/2000/svg"></svg>',
   ],
+  // N4: under HTML rules a <title> inside an SVG <title> or <desc> is an HTML title whose content
+  // is raw text, while the XML parser a browser uses for .svg reads it as elements.
+  [
+    'title nested in title',
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <title><title><script>fetch('http://127.0.0.1:8002/svg-script-ran')</script>\`\` &lt;image href="http://127.0.0.1:8002/svg-image.png" width="1" height="1"/&gt; \`\`<style>@import url(http://127.0.0.1:8002/svg-style.css);</style></title></title>
+  <rect x="1" y="1" width="30" height="30" rx="8" fill="#F4F6F8"/>
+</svg>`,
+  ],
+  [
+    'title nested in desc',
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <desc><title><script>fetch('http://127.0.0.1:8002/svg-script-ran')</script></title></desc>
+  <rect x="1" y="1" width="30" height="30" rx="8" fill="#F4F6F8"/>
+</svg>`,
+  ],
 ];
+
+void test('an SVG with an XML declaration and plain title text passes', () => {
+  const svg =
+    '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg"><title>A &amp; B</title><rect x="1"/></svg>';
+  assert.deepEqual(checkSvg(svg), []);
+});
 
 for (const [name, svg] of SVG_PAYLOADS) {
   void test(`the SVG check catches: ${name}`, () => {

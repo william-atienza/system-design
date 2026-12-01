@@ -6,7 +6,7 @@
 // solidus and entity tricks parse here exactly as they would there. Elements and attributes are
 // checked against allow-lists; every URL is resolved with the WHATWG URL parser against the page's
 // own URL. Stylesheets are parsed with lightningcss, which reports every @import and url().
-import { parse, type DefaultTreeAdapterTypes } from 'parse5';
+import { html, parse, parseFragment, type DefaultTreeAdapterTypes } from 'parse5';
 import { transform } from 'lightningcss';
 
 type Node = DefaultTreeAdapterTypes.Node;
@@ -229,36 +229,67 @@ const SVG_ATTRIBUTES = new Set([
   'x1', 'y1', 'x2', 'y2', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin',
 ]); // prettier-ignore
 
+const TEXT_ELEMENTS = new Set(['title', 'desc']);
+
 /**
  * Every rule a standalone SVG in dist/ breaks (public/ files such as favicon.svg). An SVG opened
  * directly runs its own scripts, so only drawing elements and plain presentation attributes pass:
  * no script, style, foreignObject, href, event handler or url() reference.
+ *
+ * A browser opens a .svg file with its XML parser, while parse5 follows HTML rules, where <title>
+ * and <desc> are integration points whose children (and, for an HTML <title>, raw text) parse
+ * differently (N4). The two only agree on plain elements and text, so the file must hold no
+ * comment, CDATA section, processing instruction (bar the XML declaration) or DOCTYPE; every
+ * element must be in the SVG namespace; and text, with no "<" in it, sits only in title or desc.
  */
 export function checkSvg(svg: string): string[] {
   const problems: string[] = [];
-  if (/<\?xml-stylesheet|<!ENTITY|<!DOCTYPE/i.test(svg))
-    problems.push('has a prolog that is not allowed');
-  const all = collect(parse(svg), []).filter(
-    (el) => !['html', 'head', 'body'].includes(el.tagName),
-  );
-  if (all[0]?.tagName !== 'svg') problems.push('is not a single <svg> document');
+  const body = svg.replace(/^\uFEFF?<\?xml\s[^<>?]*\?>/, '');
+  if (/<[!?]/.test(body)) {
+    problems.push('has a comment, CDATA section, DOCTYPE or processing instruction');
+  }
+  const fragment = parseFragment(svg.startsWith('<?xml') ? body : svg);
+  const roots = childrenOf(fragment).filter(isElement);
+  if (roots.length !== 1 || roots[0]?.tagName !== 'svg') {
+    problems.push('is not a single <svg> document');
+  }
+  const all = roots.flatMap((root) => collect(root, []));
   for (const el of all) {
-    if (!SVG_ELEMENTS.has(el.tagName))
+    if (el.namespaceURI !== html.NS.SVG) {
+      problems.push(`has a <${el.tagName}> element outside the SVG namespace`);
+    }
+    if (!SVG_ELEMENTS.has(el.tagName)) {
       problems.push(`has a <${el.tagName}> element, which is not allowed`);
+    }
     for (const a of el.attrs) {
       const name = a.prefix ? `${a.prefix}:${a.name}` : a.name;
-      if (!SVG_ATTRIBUTES.has(name))
+      if (!SVG_ATTRIBUTES.has(name)) {
         problems.push(`<${el.tagName}> has a ${name} attribute, which is not allowed`);
-      else if (/url\s*\(|\\/i.test(a.value))
+      } else if (/url\s*\(|\\/i.test(a.value)) {
         problems.push(`<${el.tagName}> ${name} holds a reference`);
+      }
+    }
+    for (const child of childrenOf(el)) {
+      if (child.nodeName === '#text' && 'value' in child) {
+        if (child.value.includes('<')) problems.push(`<${el.tagName}> has text holding "<"`);
+        else if (child.value.trim() !== '' && !TEXT_ELEMENTS.has(el.tagName)) {
+          problems.push(`<${el.tagName}> has text, which only title and desc may hold`);
+        }
+      } else if (!isElement(child)) {
+        problems.push(`<${el.tagName}> has a ${child.nodeName} node, which is not allowed`);
+      }
+    }
+    if (TEXT_ELEMENTS.has(el.tagName) && childrenOf(el).some(isElement)) {
+      problems.push(`<${el.tagName}> holds an element, which only text may sit in`);
     }
   }
   return problems;
 }
 
 /**
- * Every rule a built stylesheet breaks: no @import, every url() on this site (no other origin,
- * no data: URL), no off-site URL in a string of an unparsed value, and no unparsed image-set().
+ * Every rule a built stylesheet breaks: no @import or @property, every url() on this site (no
+ * other origin, no data: URL), no off-site URL in a string of an unparsed value, and no unparsed
+ * image-set().
  * A stylesheet that does not parse fails too.
  */
 export function checkStylesheet(css: string, path = '_astro/site.css'): string[] {
@@ -283,6 +314,13 @@ export function checkStylesheet(css: string, path = '_astro/site.css'): string[]
               );
             }
           },
+        },
+        // @property with syntax '*' keeps its initial-value as a token list that neither
+        // analyzeDependencies nor the visitors below inspect, and var() substitutes it at
+        // computed-value time (N3). The site registers no property, so @property fails outright.
+        Rule(rule) {
+          if (rule.type === 'property') late.push('has an @property rule, which is not allowed');
+          return undefined;
         },
         // image-set() left unparsed holds a var() or env() whose value is only known at
         // computed-value time. Refuse it rather than guess.
