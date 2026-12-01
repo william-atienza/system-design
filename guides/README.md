@@ -97,6 +97,7 @@ The blank form the reader fills in for their own system.
 - One optional level-1 title, then exactly four level-2 sections named `stakes`, `worked-example`, `template` and `checklist`, in that order.
 - Every part has text. The checklist has at least one list.
 - Inside a part: paragraphs, emphasis, headings of level 3 and deeper, lists, code, links and tables. Images, block quotes, thematic breaks, hard line breaks and raw HTML are errors.
+- Lists nest at most 8 levels deep, and so do emphasis and links. A numbered list that does not start at 1 keeps its first number (`start` in the compiled list node).
 - Links use `https`, `http`, `mailto` or a relative path, as in lessons and notes.
 - `guide.toml` and its prose files together stay under 64 KiB.
 
@@ -105,3 +106,8 @@ The blank form the reader fills in for their own system.
 - `sdc check` reads every guide folder. The codes are SDC060 to SDC070 in [`docs/sdc-errors.md`](../docs/sdc-errors.md#guides); the TOML, money and Markdown codes of lessons apply too.
 - `sdc build` writes one `guides/<id>/guide.json` per guide under `--out` (default `target/sdc`). It holds the `guide.toml` fields, plus `prose.<lang>.<part>` as typed nodes: each node is an object with a `kind`. The site renders the nodes with its own elements and never parses Markdown, so what the checker accepted is what the reader sees. Title and figure strings are plain text.
 - The JSON Schema (`emit-schema --guide`) and the TypeScript types (`packages/player/src/generated/guide-v1.ts`) are generated from the Rust types and never committed.
+
+## Rules for later tasks
+
+- **P0-26 and P0-30: never put `guide.json` inside a `<script>` element unescaped.** The file is JSON for `fetch` and `JSON.parse`. JSON escaping leaves `<`, `>`, `/`, U+2028 and U+2029 as they are, so prose that contains `</script>` would end the element. Load the file, or escape `<` as `\u003c` (and U+2028, U+2029) when it must be inlined.
+- **P0-36: resolve the ids.** `sdc check` types `prerequisites`, `lessons` and `notes` but does not test that each id exists, because that needs the whole tree. `sdc graph --check` owns that check.

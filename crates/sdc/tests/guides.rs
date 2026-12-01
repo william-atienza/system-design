@@ -113,6 +113,8 @@ const BAD: &[(&str, &str, &str)] = &[
     ("SDC067", "tk6-rules/guide.toml", "prerequisites = "),
     ("SDC068", "tk5-prose/guide.en.md", "![chart]"),
     ("SDC068", "tk5-prose/guide.en.md", "> A quoted line."),
+    // A list nine deep: one past the limit of eight.
+    ("SDC068", "tk5-prose/guide.en.md", "Nine lists deep"),
     ("SDC069", "tk5-prose/guide.en.md", "## stakes"),
     ("SDC069", "tk5-prose/guide.en.md", "## checklist"),
 ];
@@ -207,6 +209,50 @@ fn build_emits_guide_json_and_nothing_else() {
         json["parts"]["worked-example"]["figures"][2]["check"],
         "peak-tps"
     );
+}
+
+#[test]
+fn list_nesting_is_capped_for_check_and_build_alike() {
+    let (_, _, out) = check(&fixture("bad"));
+    let file = "guides/tk5-prose/guide.en.md";
+    let line = line_of(file, "Nine lists deep");
+    // The ninth list starts after eight "- " markers: column 17.
+    let want = format!(
+        "{file}:{line}:17: error[SDC068]: a list nested more than 8 levels deep has no place in a guide"
+    );
+    assert!(out.contains(&want), "{want}\n{out}");
+
+    // A valid guide whose checklist is one line of deeply nested lists, well under the size
+    // cap: check refuses it, build writes nothing, and neither crashes.
+    for depth in [9, 8_000, 20_000] {
+        let root = scratch(&format!("deep-{depth}"));
+        copy_tree(&fixture("ok"), &root);
+        let prose = root.join("guides/tk6-review-your-own-system/guide.en.md");
+        let text = std::fs::read_to_string(&prose).unwrap();
+        std::fs::write(&prose, format!("{text}\n{}x\n", "- ".repeat(depth))).unwrap();
+        let (code, got, _) = check(&root);
+        assert_eq!(code, 1, "depth {depth}");
+        let codes: Vec<&str> = got.iter().map(|(c, _, _)| c.as_str()).collect();
+        assert_eq!(codes, ["SDC068"], "depth {depth}");
+        let out = scratch(&format!("deep-{depth}-out"));
+        assert_eq!(sdc(&["build"], &root, Some(&out)).status.code(), Some(1));
+        assert_eq!(std::fs::read_dir(&out).unwrap().count(), 0);
+    }
+}
+
+#[test]
+fn the_limit_itself_builds() {
+    let out = scratch("at-limit");
+    assert_eq!(
+        sdc(&["build"], &fixture("ok"), Some(&out)).status.code(),
+        Some(0)
+    );
+    let text = std::fs::read_to_string(out.join("guides/tk6/guide.json")).unwrap();
+    assert!(text.contains("Eight lists deep: the limit."), "{text}");
+    assert!(text.len() < 32 * 1024, "{}", text.len());
+    let json: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let lists = json["prose"]["en"]["checklist"].as_array().unwrap();
+    assert_eq!(lists.last().unwrap()["start"], 3);
 }
 
 #[test]

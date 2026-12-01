@@ -785,9 +785,10 @@ fn prose_defs() -> Value {
                 ),
                 node(
                     "list",
-                    "A list. Each item is a list of blocks.",
+                    "A list. Each item is a list of blocks. Lists nest at most 8 deep. `start` is the first number of a numbered list when it is not 1.",
                     json!({
                         "ordered": { "type": "boolean" },
+                        "start": { "type": "integer", "minimum": 0, "maximum": 999_999_999 },
                         "items": list(nodes("block"), 1, MAX_PROSE_NODES, false),
                     }),
                     &["ordered", "items"],

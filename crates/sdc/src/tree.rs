@@ -17,6 +17,14 @@ use serde_json::{Value, json};
 use crate::check::prose_options;
 use crate::diag::line_col;
 
+/// Most lists inside one another. A deeper list is a [`Problem`], and its content is not read,
+/// so the depth of the tree, and with it the size of the output and the depth of every
+/// recursive walk over it, has a fixed bound whatever the input.
+pub const MAX_LIST_DEPTH: usize = 8;
+
+/// Most emphasis, strong and link nodes inside one another, for the same reason.
+pub const MAX_INLINE_DEPTH: usize = 8;
+
 /// One inline node.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Inline {
@@ -53,6 +61,8 @@ pub enum Block {
     List {
         /// Whether the list is numbered.
         ordered: bool,
+        /// The first number of a numbered list, when it is not 1.
+        start: Option<u64>,
         /// The items.
         items: Vec<Vec<Block>>,
     },
@@ -119,11 +129,21 @@ impl Block {
             Self::Heading { level, children } => {
                 json!({ "kind": "heading", "level": level, "children": inlines_json(children) })
             }
-            Self::List { ordered, items } => json!({
-                "kind": "list",
-                "ordered": ordered,
-                "items": items.iter().map(|i| blocks_json(i)).collect::<Vec<_>>(),
-            }),
+            Self::List {
+                ordered,
+                start,
+                items,
+            } => {
+                let mut v = json!({
+                    "kind": "list",
+                    "ordered": ordered,
+                    "items": items.iter().map(|i| blocks_json(i)).collect::<Vec<_>>(),
+                });
+                if let (Some(start), Some(o)) = (start, v.as_object_mut()) {
+                    o.insert("start".into(), json!(start));
+                }
+                v
+            }
             Self::Fenced { language, text } => {
                 let mut v = json!({ "kind": "code-block", "text": text });
                 if let (Some(lang), Some(o)) = (language, v.as_object_mut()) {
@@ -178,7 +198,8 @@ pub struct Doc {
 enum Open {
     Paragraph(Vec<Inline>),
     Heading(u8, Vec<Inline>, usize),
-    List(bool, Vec<Vec<Block>>),
+    /// A list: its first number when it is numbered, and its items.
+    List(Option<u64>, Vec<Vec<Block>>),
     /// A list item: its blocks, and the inlines of a tight item not yet in a paragraph.
     Item(Vec<Block>, Vec<Inline>),
     Code(Option<String>, String),
@@ -266,12 +287,31 @@ impl Builder<'_> {
                 };
                 self.stack.push(Open::Code(language, String::new()));
             }
-            Tag::List(first) => self.stack.push(Open::List(first.is_some(), Vec::new())),
+            Tag::List(first) => {
+                let depth = self
+                    .stack
+                    .iter()
+                    .filter(|o| matches!(o, Open::List(..)))
+                    .count();
+                if depth >= MAX_LIST_DEPTH {
+                    return self.refuse(
+                        offset,
+                        &format!("a list nested more than {MAX_LIST_DEPTH} levels deep"),
+                    );
+                }
+                self.stack.push(Open::List(first, Vec::new()));
+            }
             Tag::Item => self.stack.push(Open::Item(Vec::new(), Vec::new())),
             Tag::Table(_) => self.stack.push(Open::Table(Vec::new(), Vec::new())),
             Tag::TableHead => self.stack.push(Open::Row(Vec::new(), true)),
             Tag::TableRow => self.stack.push(Open::Row(Vec::new(), false)),
             Tag::TableCell => self.stack.push(Open::Cell(Vec::new())),
+            Tag::Emphasis | Tag::Strong | Tag::Link { .. } if self.inline_depth_reached() => {
+                self.refuse(
+                    offset,
+                    &format!("emphasis or links nested more than {MAX_INLINE_DEPTH} levels deep"),
+                );
+            }
             Tag::Emphasis => self.stack.push(Open::Emphasis(Vec::new())),
             Tag::Strong => self.stack.push(Open::Strong(Vec::new())),
             Tag::Link {
@@ -293,6 +333,14 @@ impl Builder<'_> {
             Tag::Image { .. } => self.refuse(offset, "an image"),
             _ => self.refuse(offset, "Markdown outside the supported subset"),
         }
+    }
+
+    fn inline_depth_reached(&self) -> bool {
+        self.stack
+            .iter()
+            .filter(|o| matches!(o, Open::Emphasis(_) | Open::Strong(_) | Open::Link(..)))
+            .count()
+            >= MAX_INLINE_DEPTH
     }
 
     fn heading(&mut self, level: HeadingLevel, offset: usize) {
@@ -336,7 +384,15 @@ impl Builder<'_> {
             Open::Heading(level, children, _) => {
                 self.block(Block::Heading { level, children }, offset);
             }
-            Open::List(ordered, items) => self.block(Block::List { ordered, items }, offset),
+            Open::List(first, items) => self.block(
+                Block::List {
+                    ordered: first.is_some(),
+                    // 1 is what a renderer assumes, so it is not written.
+                    start: first.filter(|n| *n != 1),
+                    items,
+                },
+                offset,
+            ),
             Open::Item(mut blocks, loose) => {
                 if !loose.is_empty() {
                     blocks.push(Block::Paragraph(loose));
@@ -514,6 +570,101 @@ mod tests {
         let text = serde_json::to_string(&blocks_json(&doc.sections[0].blocks)).unwrap();
         assert!(!text.contains('<'), "{text}");
         assert!(text.contains("there"), "{text}");
+    }
+
+    fn nested(depth: usize) -> String {
+        format!("## a\n\n{}x\n", "- ".repeat(depth))
+    }
+
+    fn depth_of(blocks: &[Block]) -> usize {
+        blocks
+            .iter()
+            .map(|b| match b {
+                Block::List { items, .. } => items
+                    .iter()
+                    .map(|i| depth_of(i))
+                    .max()
+                    .unwrap_or(0)
+                    .saturating_add(1),
+                _ => 0,
+            })
+            .max()
+            .unwrap_or(0)
+    }
+
+    #[test]
+    fn lists_nest_to_the_limit_and_no_deeper() {
+        let at = parse(&nested(MAX_LIST_DEPTH));
+        assert_eq!(at.problems, vec![]);
+        assert_eq!(depth_of(&at.sections[0].blocks), MAX_LIST_DEPTH);
+
+        let past = parse(&nested(MAX_LIST_DEPTH + 1));
+        let got: Vec<_> = past
+            .problems
+            .iter()
+            .map(|p| (p.what.as_str(), p.line, p.column))
+            .collect();
+        // The ninth list starts after eight "- " markers.
+        assert_eq!(
+            got,
+            [(
+                "a list nested more than 8 levels deep",
+                3,
+                2 * MAX_LIST_DEPTH + 1
+            )]
+        );
+        assert_eq!(depth_of(&past.sections[0].blocks), MAX_LIST_DEPTH);
+    }
+
+    #[test]
+    fn twenty_thousand_levels_is_one_problem_not_a_crash() {
+        // 40 KB of input, under the 64 KiB guide cap. Without the limit this built a tree
+        // 20,000 deep, and every recursive walk over it overflowed the stack.
+        let doc = parse(&nested(20_000));
+        assert_eq!(doc.problems.len(), 1, "{:?}", doc.problems.first());
+        assert_eq!(depth_of(&doc.sections[0].blocks), MAX_LIST_DEPTH);
+        // The whole tree serialises, and stays small.
+        let text = serde_json::to_string_pretty(&blocks_json(&doc.sections[0].blocks)).unwrap();
+        assert!(text.len() < 16 * 1024, "{}", text.len());
+    }
+
+    fn inline_depth(i: &Inline) -> usize {
+        match i {
+            Inline::Emphasis(c) | Inline::Strong(c) | Inline::Link { children: c, .. } => c
+                .iter()
+                .map(inline_depth)
+                .max()
+                .unwrap_or(0)
+                .saturating_add(1),
+            _ => 0,
+        }
+    }
+
+    #[test]
+    fn inline_nesting_is_bounded_too() {
+        let deep = format!("## a\n\n{}x{}\n", "*_".repeat(40), "_*".repeat(40));
+        let doc = parse(&deep);
+        assert!(
+            doc.problems
+                .iter()
+                .all(|p| p.what.starts_with("emphasis or links nested more than 8")),
+            "{:?}",
+            doc.problems
+        );
+        let Block::Paragraph(children) = &doc.sections[0].blocks[0] else {
+            panic!("not a paragraph");
+        };
+        assert!(children.iter().map(inline_depth).max().unwrap_or(0) <= MAX_INLINE_DEPTH);
+    }
+
+    #[test]
+    fn numbered_lists_keep_a_start_other_than_one() {
+        let doc = parse("## a\n\n4. four\n5. five\n\ntext\n\n1. one\n");
+        let first = doc.sections[0].blocks[0].to_json();
+        assert_eq!(first["start"], 4);
+        assert_eq!(first["ordered"], true);
+        let second = doc.sections[0].blocks[2].to_json();
+        assert_eq!(second.get("start"), None);
     }
 
     #[test]
