@@ -59,3 +59,8 @@ export function idText(value: unknown): string {
   const end = /[\uD800-\uDBFF]/.test(text.charAt(ID_TEXT_MAX - 1)) ? ID_TEXT_MAX - 1 : ID_TEXT_MAX;
   return JSON.stringify(`${text.slice(0, end)}…`);
 }
+
+/** One JSON Pointer reference token (RFC 6901): `~` is written `~0` and `/` is written `~1`. */
+export function pointerToken(token: string): string {
+  return token.replace(/~/g, '~0').replace(/\//g, '~1');
+}

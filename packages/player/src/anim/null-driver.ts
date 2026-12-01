@@ -21,6 +21,9 @@ function doneBatch(): AnimationBatch {
     setRate() {
       /* nothing runs */
     },
+    get currentTime() {
+      return 0;
+    },
     get paused() {
       return paused;
     },

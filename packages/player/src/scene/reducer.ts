@@ -4,6 +4,7 @@
 // input. Inside a step the scheduler and `applyStep` use `thaw`, `applyEvent` and `freeze`
 // instead, so a step costs time linear in its events and a scene's size stays bounded by what
 // it can show (ROWS_KEPT rows per store, live messages only), not by the trace's length.
+import { pointerToken } from '../errors.ts';
 import { parseMoney, type Money } from '../money.ts';
 import { rowKey, wireMoney } from '../scheduler/trace-check.ts';
 import type { EdgeStyle, TraceEvent, Value } from '../types/index.ts';
@@ -319,7 +320,8 @@ export function applyEvent(
     case 'row-insert': {
       const p = event.payload;
       const fields = Object.entries(p.row).map(
-        ([field, value]) => [field, cellValue(value, `${path}/payload/row/${field}`)] as const,
+        ([field, value]) =>
+          [field, cellValue(value, `${path}/payload/row/${pointerToken(field)}`)] as const,
       );
       const row: RowState = { table: p.table, key: p.key, fields, struck: false, glyph: 'tick' };
       pushKept(w, listOf(w.rows, event.actor), event.actor, row);

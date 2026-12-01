@@ -16,7 +16,8 @@ import {
 } from '../src/scheduler/budgets.ts';
 import { ROWS_KEPT } from '../src/scene/reducer.ts';
 import { createWaapiDriver } from '../src/anim/waapi-driver.ts';
-import { isPlayerError } from '../src/errors.ts';
+import { isPlayerError, pointerToken } from '../src/errors.ts';
+import { rowKey } from '../src/scheduler/trace-check.ts';
 import type { MotionSpec } from '../src/render/renderer.ts';
 import type { Trace, TraceEvent } from '../src/types/index.ts';
 import { FakeTimeline, example, lesson, traceExamples } from './helpers.ts';
@@ -385,8 +386,16 @@ void test('actors and edges are capped before they are read', () => {
     from: 'client',
     to: 'service',
   }));
-  assert.throws(() => buildTimeline({ trace: { ...t, actors } }), scaleLimit('/actors'));
-  assert.throws(() => buildTimeline({ trace: { ...t, edges } }), scaleLimit('/edges'));
+  // The trace-level messages: scene building would also refuse these, with the same code and
+  // path, so only the message shows that the trace check caught them first.
+  assert.throws(
+    () => buildTimeline({ trace: { ...t, actors } }),
+    (e: unknown) => scaleLimit('/actors')(e) && /at most 64 actors/.test((e as Error).message),
+  );
+  assert.throws(
+    () => buildTimeline({ trace: { ...t, edges } }),
+    (e: unknown) => scaleLimit('/edges')(e) && /at most 256 edges/.test((e as Error).message),
+  );
 });
 
 void test('an unreadable shape points at its event, and messages cut long ids', () => {
@@ -402,6 +411,107 @@ void test('an unreadable shape points at its event, and messages cut long ids', 
   const long = 'x'.repeat(10_000);
   assert.throws(
     () => buildTimeline({ trace: trace(1, () => ({ ...send('m0'), edge: long })) }),
-    (e: unknown) => isPlayerError(e, 'unknown-reference') && e.message.length < 200,
+    (e: unknown) =>
+      isPlayerError(e, 'invalid-trace') && e.path === '/events/0/edge' && e.message.length < 200,
   );
+});
+
+/** A row-insert of `count` fields f0, f1, ... on row k0. */
+const wideInsert = (count: number) => ({
+  kind: 'row-insert',
+  actor: 'service',
+  payload: {
+    table: 'balances',
+    key: 'k0',
+    row: Object.fromEntries(Array.from({ length: count }, (_, n) => [`f${String(n)}`, 'v'])),
+  },
+});
+
+void test('a 32-field row refuses an update that adds a 33rd field, at that change', () => {
+  const t = (fields: string[]) =>
+    buildTimeline({
+      trace: trace(2, (seq) => (seq === 0 ? wideInsert(ROW_FIELDS_MAX) : update(1, fields))),
+    });
+  assert.doesNotThrow(() => t(['f0', 'f31']), 'changing existing fields is fine');
+  assert.throws(() => t(['f0', 'extra']), scaleLimit('/events/1/payload/changes/1/field'));
+  assert.throws(
+    () => buildTimeline({ trace: trace(1, () => wideInsert(ROW_FIELDS_MAX + 1)) }),
+    scaleLimit('/events/0/payload/row'),
+  );
+});
+
+void test('a row-update finds each field by name: changed in place, new ones appended', () => {
+  const t = buildTimeline({
+    trace: trace(3, (seq) =>
+      seq === 0
+        ? wideInsert(3)
+        : seq === 1
+          ? {
+              kind: 'row-update',
+              actor: 'service',
+              payload: {
+                table: 'balances',
+                key: 'k0',
+                changes: [
+                  { field: 'f1', from: 'v', to: 'one' },
+                  { field: 'constructor', from: null, to: 'c' },
+                  { field: 'f1', from: 'one', to: 'two' },
+                ],
+              },
+            }
+          : update(2, ['f0']),
+    ),
+  });
+  const row = t.frames.at(-1)?.rows.get('service')?.[0];
+  assert.ok(row);
+  assert.deepEqual(
+    row.fields.map(([f, v]) => [f, v.type === 'text' ? v.text : v.type]),
+    [
+      ['f0', 'v2'],
+      ['f1', 'two'],
+      ['f2', 'v'],
+      ['constructor', 'c'],
+    ],
+  );
+});
+
+void test('trace hardening: slugs, change counts, row shape, pointer escaping, row identity', () => {
+  const invalid = (path: string) => (e: unknown) =>
+    isPlayerError(e, 'invalid-trace') && e.path === path;
+  const one = (event: Record<string, unknown>) => buildTimeline({ trace: trace(1, () => event) });
+  // Ids, tables and field names are slugs (at most 64, lower-case, digits, single hyphens).
+  assert.throws(() => one({ ...send('M0') }), invalid('/events/0/payload/msg'));
+  assert.throws(() => one({ ...send(`m${'0'.repeat(64)}`) }), invalid('/events/0/payload/msg'));
+  assert.throws(
+    () => one({ ...insert(0), payload: { table: 'a/b', key: 'k', row: { status: 'x' } } }),
+    invalid('/events/0/payload/table'),
+  );
+  // A field name that is not a slug is reported with ~ and / escaped (RFC 6901).
+  assert.throws(
+    () => one({ ...insert(0), payload: { table: 't', key: 'k', row: { 'a~b/c': 'x' } } }),
+    invalid('/events/0/payload/row/a~0b~1c'),
+  );
+  // The row must be an object.
+  for (const row of [null, 'row', [1, 2]]) {
+    assert.throws(
+      () => one({ ...insert(0), payload: { table: 't', key: 'k', row } }),
+      invalid('/events/0/payload/row'),
+    );
+  }
+  // A row-update changes 1 to 32 fields.
+  assert.throws(() => one(update(0, [])), invalid('/events/0/payload/changes'));
+  assert.throws(
+    () =>
+      one(
+        update(
+          0,
+          Array.from({ length: 33 }, (_, n) => `f${String(n)}`),
+        ),
+      ),
+    scaleLimit('/events/0/payload/changes'),
+  );
+  // Row identity has no separator to forge: these two rows are different rows.
+  assert.notEqual(rowKey('a', 'b-c', 'd'), rowKey('a', 'b', 'c-d'));
+  assert.notEqual(rowKey('a', 'b', 'c\u0000d'), rowKey('a', 'b\u0000c', 'd'));
+  assert.equal(pointerToken('~/'), '~0~1');
 });
