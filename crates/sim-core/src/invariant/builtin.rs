@@ -42,7 +42,8 @@ pub trait Payments {
     /// One entry per payment a customer asked for. A retry of the same payment is not a new
     /// request.
     fn requested(&self) -> &[Payment];
-    /// One entry per charge the system made, retries and duplicates included.
+    /// One entry per charge the system made, retries and duplicates included. A refund or
+    /// reversal is a negative entry on the same transfer, not a separate transfer.
     fn charged(&self) -> &[Payment];
 }
 

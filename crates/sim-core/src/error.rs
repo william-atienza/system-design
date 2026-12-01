@@ -3,6 +3,7 @@
 use core::fmt;
 
 use crate::fault::FaultError;
+use crate::model::ParamError;
 use crate::trace::Kind;
 
 /// Everything that can go wrong while building or running a simulation.
@@ -100,6 +101,18 @@ pub enum Error {
     ReservedMessageId,
     /// A model declared no invariant, or more than four.
     InvariantCount,
+    /// A model parameter is invalid; the inner error names which one and why.
+    Param(ParamError),
+    /// A model read a parameter it does not declare, or as the wrong kind.
+    UndeclaredParam,
+    /// A model recorded a marker it does not declare.
+    UndeclaredMarker,
+    /// A store table already has a row with this key.
+    DuplicateRow,
+    /// A store table has no row with this key.
+    UnknownRow,
+    /// A store table already shows its four rows.
+    TableFull,
 }
 
 impl Error {
@@ -151,6 +164,12 @@ impl Error {
             Self::ActorCrashed => "a crashed actor cannot send",
             Self::ReservedMessageId => "message ids starting with inj- are reserved for faults",
             Self::InvariantCount => "a model declares one to four invariants",
+            Self::Param(e) => e.problem.message(),
+            Self::UndeclaredParam => "the model reads a parameter it does not declare",
+            Self::UndeclaredMarker => "the model records a marker it does not declare",
+            Self::DuplicateRow => "row key already in the table",
+            Self::UnknownRow => "no row with this key in the table",
+            Self::TableFull => "a store table shows at most four rows",
         }
     }
 }
@@ -162,6 +181,7 @@ impl fmt::Display for Error {
                 write!(f, "{}: {}", self.message(), kind.as_str())
             }
             Self::Fault(e) => fmt::Display::fmt(e, f),
+            Self::Param(e) => fmt::Display::fmt(e, f),
             _ => f.write_str(self.message()),
         }
     }

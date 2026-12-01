@@ -7,5 +7,16 @@ rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
 
+[dependencies]
+sim-core = { path = "../sim-core" }
+
+# One feature per curriculum module, so a WASM bundle carries only its own module's models
+# (P0-16 builds each with `--no-default-features --features <module>`). `toy` is the
+# walking-skeleton reference model. It is on by default so the workspace's standard
+# `cargo clippy` and `cargo test` commands build and check it.
+[features]
+default = ["toy"]
+toy = []
+
 [lints]
 workspace = true
