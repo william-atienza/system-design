@@ -4,6 +4,7 @@ resolver = "3"
 # crates/) changes this sensitive file, so it gets two reviews (P0-50, docs/security/unsafe-policy.md).
 members = [
   "crates/lesson-schema",
+  "crates/napkin",
   "crates/sdc",
   "crates/sim-core",
   "crates/sim-models",

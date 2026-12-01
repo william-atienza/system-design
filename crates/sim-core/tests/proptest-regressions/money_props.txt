@@ -1,0 +1,8 @@
+# Pinned regression seeds for crates/sim-core/tests/money_props.rs (P0-61).
+#
+# One case per line: `<property> <seed>`, the seed in hex with a 0x prefix. A failing sweep
+# prints the exact line to add here. Pinned seeds run first, before the generated cases, on
+# every run, so a case that once failed keeps being checked after the fix.
+# `#` starts a comment.
+charge_plus_full_refund_nets_to_zero 0xbcdc17443d5937f1  # found defect #54 (rate of i128::MIN units)
+allocation_matches_largest_remainder_with_lowest_index_ties 0xb92e1e947b2a3eed  # equal remainders; caught the tie-break mutation
