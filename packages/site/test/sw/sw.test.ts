@@ -23,14 +23,30 @@ void test('install fails, and caches nothing as shell, on a shell file that is n
   await assert.rejects(sw.fire('install', {}));
 });
 
+const FROM_PAGE = { origin: 'https://site.test', source: { url: 'https://site.test/en/' } };
+
 void test('skipWaiting runs only on a skip-waiting message', async () => {
   const sw = load(config);
-  await sw.fire('message', { data: { type: 'other' } });
-  await sw.fire('message', { data: null });
-  await sw.fire('message', { data: 'skip-waiting' });
+  await sw.fire('message', { ...FROM_PAGE, data: { type: 'other' } });
+  await sw.fire('message', { ...FROM_PAGE, data: null });
+  await sw.fire('message', { ...FROM_PAGE, data: 'skip-waiting' });
   assert.deepEqual(sw.calls, []);
-  await sw.fire('message', { data: { type: 'skip-waiting' } });
+  await sw.fire('message', { ...FROM_PAGE, data: { type: 'skip-waiting' } });
   assert.deepEqual(sw.calls, ['skipWaiting']);
+});
+
+void test('a message from another origin, or from no known sender, is ignored', async () => {
+  const sw = load(config);
+  const data = { type: 'skip-waiting' };
+  await sw.fire('message', { data, origin: 'https://evil.example', source: FROM_PAGE.source });
+  await sw.fire('message', { data, origin: 'https://site.test', source: null });
+  await sw.fire('message', {
+    data,
+    origin: 'https://site.test',
+    source: { url: 'https://evil.example/x' },
+  });
+  await sw.fire('message', { data });
+  assert.deepEqual(sw.calls, []);
 });
 
 void test('activate deletes every other sda cache, keeps foreign caches, and claims only on first install', async () => {

@@ -36,6 +36,10 @@ interface FetchLike extends Waitable {
 }
 interface MessageLike extends Waitable {
   readonly data: unknown;
+  /** The origin of the sending client. */
+  readonly origin: string;
+  /** The sending client, or null when the sender is unknown. */
+  readonly source: { readonly url?: string } | null;
 }
 interface Scope {
   readonly location: { readonly origin: string };
@@ -177,6 +181,11 @@ self.addEventListener('fetch', (event: FetchLike) => {
 });
 
 self.addEventListener('message', (event: MessageLike) => {
+  // Only a page of this origin may send a command. Check the sender before the content.
+  if (event.origin !== self.location.origin || event.source === null) return;
+  if (event.source.url !== undefined && new URL(event.source.url).origin !== self.location.origin) {
+    return;
+  }
   const data = event.data as { type?: unknown } | null;
   if (data !== null && typeof data === 'object' && data.type === 'skip-waiting') {
     event.waitUntil(self.skipWaiting());
