@@ -20,7 +20,7 @@ Other limits: nesting depth 10; at most 64 actors, 256 edges, 32 faults, 32 fiel
 
 Every reader applies the same three layers, in this order, and accepts a document only if all three pass. `tools/contracts/validate.mjs` is the reference implementation; the Rust writer (P0-16) and the player's loader (P0-29) apply the same rules. The one difference is a trace with a newer minor version, described under [Versioning and migration](#versioning-and-migration).
 
-1. **Raw bounds.** Byte size; nesting depth; no duplicate keys (a normal JSON parser silently keeps the last one), no `__proto__` key and no string with a lone surrogate; every number is a plain integer, with no fraction, exponent or `-0`.
+1. **Raw bounds.** Byte size; nesting depth; no duplicate keys (a normal JSON parser silently keeps the last one), no `__proto__` key, no string with a lone surrogate and no string with a [forbidden character](#forbidden-characters); every number is a plain integer, with no fraction, exponent or `-0`.
 2. **Schema.** JSON Schema draft 2020-12. Unknown fields are errors everywhere.
 3. **Rules the schema can't state:**
    - `seq` is 0 for the first event and goes up by 1; `t` never goes down.
@@ -44,9 +44,20 @@ Every reader applies the same three layers, in this order, and accepts a documen
 | Seed     | `"42"`                                    | An unsigned 64-bit integer as a string, so JavaScript never rounds it.                              |
 | Time     | `1031`                                    | Integer simulated milliseconds since the run started.                                               |
 | Slug     | `"client-to-api"`                         | Lower case letters, digits and single hyphens, starting with a letter.                              |
-| Text     | `"tr-1"`                                  | Free text, never rendered as HTML.                                                                  |
+| Text     | `"tr-1"`                                  | Free text, never rendered as HTML, with no [forbidden character](#forbidden-characters).            |
 
 A field value in a store row or a parameter map is text, a boolean, null, money, a rate or a quantity. An object with `minor` is money, one with `rate` is a rate, and any other object is a quantity.
+
+### Forbidden characters
+
+No string in a request, a trace or an error object may contain these characters, in any form, including as a JSON escape (issue #89, ASP-58). They hide or reorder text when a person reviews it ("Trojan Source"):
+
+- control characters (general category Cc): U+0000 to U+001F and U+007F to U+009F;
+- every format character (Cf) except U+200C (zero-width non-joiner) and U+200D (zero-width joiner): among them U+00AD, U+061C, U+200B, U+200E and U+200F, the bidirectional controls U+202A to U+202E and U+2066 to U+2069, U+2060 to U+2064, U+FEFF and the tag characters U+E0001 and U+E0020 to U+E007F;
+- the line and paragraph separators U+2028 and U+2029;
+- noncharacters: U+FDD0 to U+FDEF, and U+FFFE and U+FFFF of every plane.
+
+U+200C and U+200D stay allowed because scripts such as Persian and Hindi need them, and the player keeps them when it renders text. The checker, the engine's `Text` type and the lesson schema's `Text` apply this list, and so does the WASM input parser, which builds `Text` values. The list is the Unicode 16 set; a later Unicode version that adds a format character needs the three copies updated together.
 
 ## Events
 
@@ -250,6 +261,7 @@ Until the window closes, a rule of 1.0 that was wrong can be corrected without a
 
 - 2026-12-01: a second `receive` of one `msg` on one edge needs `duplicate: true` (`invalid/receive-twice.json`). The checker and the engine's recorder apply the same rule.
 - 2026-12-01 (P0-13): a first `receive` may carry `duplicate: true` only when that message's `send` had `duplicate_of` (`invalid/duplicate-flag-on-original.json`); the checker and the recorder apply it. Each fault kind has one trace form ([Fault kinds](#fault-kinds)): `duplicate` is a same-id redelivery, and a replay is a copy with its own id and `duplicate_of`. The examples `duplicate-without-key.json` and `large-values.json` now use those forms and the standard kind names.
+- 2026-12-01 (#89): no string may contain a control, bidirectional, other format (except U+200C and U+200D), U+2028, U+2029 or noncharacter code point ([Forbidden characters](#forbidden-characters)); examples `invalid/bidi-in-text.json` and its five siblings, and the valid `text-with-zwj-and-zwnj.json`. No committed trace or producer was affected.
 
 ## TypeScript types
 
