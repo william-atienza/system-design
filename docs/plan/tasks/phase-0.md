@@ -2273,7 +2273,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 
 #### P0-48 · Repository hardening
 
-- **Status:** Done
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 0.4
 - **Depends on:** P0-03
 - **Goal:** Protect `main` and the sensitive paths: branch protection, CODEOWNERS, required signed commits, and secret scanning with push protection.

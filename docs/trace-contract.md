@@ -27,12 +27,12 @@ Every reader applies the same three layers, in this order, and accepts a documen
    - Every actor, edge and fault target is declared; ids are unique.
    - A `send` starts at its edge's `from` actor; a `receive` ends at its edge's `to` actor and names a message sent earlier on the same edge; a `drop` or `timeout` names a message sent earlier.
    - A message id is sent once. A duplicate gets its own id and `duplicate_of`.
-
-- A message id is received at most once on an edge. A second `receive` of the same id on the same edge is an error; a fault that delivers a message twice produces a copy with its own id.
-- A marker is used once. A `concurrent` group has at least two events.
-- An `invariant`'s three amounts share one currency, `discrepancy` equals `measured` minus `expected`, and `status` is `holds` exactly when the discrepancy is zero.
-- No currency without a minor unit (`XAU`, `XXX` and the other `X` codes). - Known difference, settled by P0-12: `validate.mjs` rejects by denylist (the `X` codes), while the player's `parseMoney` accepts by allowlist (the codes in `money.ts`). P0-12 adopts one pinned ISO 4217 table with its exponents, and the checker, the Rust writer and the player all read that table, so the three agree on every code.
-- Keys appear in the fixed order of the schema, so one trace has one spelling and golden files compare byte for byte.
+   - A message id is received at most once on an edge. A second `receive` of the same id on the same edge is an error; a fault that delivers a message twice produces a copy with its own id.
+   - A marker is used once. A `concurrent` group has at least two events.
+   - An `invariant`'s three amounts share one currency, `discrepancy` equals `measured` minus `expected`, and `status` is `holds` exactly when the discrepancy is zero.
+   - No currency without a minor unit (`XAU`, `XXX` and the other `X` codes).
+     - Known difference, settled by P0-12: `validate.mjs` rejects by denylist (the `X` codes), while the player's `parseMoney` accepts by allowlist (the codes in `money.ts`). P0-12 adopts one pinned ISO 4217 table with its exponents, and the checker, the Rust writer and the player all read that table, so the three agree on every code.
+   - Keys appear in the fixed order of the schema, so one trace has one spelling and golden files compare byte for byte.
 
 ## Values
 

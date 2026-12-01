@@ -20,6 +20,9 @@ method=GET; path=""; jqf=""; body=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -X) method="$2"; shift 2;;
+    -X?*) method="${1#-X}"; shift;;
+    --method) method="$2"; shift 2;;
+    --method=*) method="${1#--method=}"; shift;;
     --input) body=1; if [[ "$2" == - ]]; then cat >/dev/null; fi; shift 2;;
     -f|-F|--field|--raw-field) body=1; shift 2;;
     --jq) jqf="$2"; shift 2;;
@@ -80,6 +83,19 @@ if STUB_EXISTING=1 STUB_NO_BYPASS=1 "$here/apply-settings.sh" --dry-run o/r > "$
 check "a ruleset response without bypass_actors reports drift (exit 1)" "$rc" 1
 check "a ruleset response without bypass_actors is not reported as a match" "$(grep -c 'No drift' "$tmp/report" || true)" 0
 check "the missing bypass_actors dry run still writes nothing" "$(wc -l < "$GH_LOG.writes" | tr -d " ")" 0
+
+# The stub itself must see every spelling of a non-GET method as a write, or the "no write" checks
+# above would pass for the wrong reason.
+for form in "-X PUT" "-XPUT" "--method PUT" "--method=PUT" "-X POST" "-XPOST" "--method=DELETE"; do
+  : > "$GH_LOG.writes"
+  # shellcheck disable=SC2086
+  gh api $form repos/o/r/x > /dev/null
+  check "the stub counts '$form' as a write" "$(wc -l < "$GH_LOG.writes" | tr -d " ")" 1
+done
+: > "$GH_LOG.writes"; gh api -X GET repos/o/r > /dev/null; gh api --method=GET repos/o/r > /dev/null
+check "the stub does not count an explicit GET as a write" "$(wc -l < "$GH_LOG.writes" | tr -d " ")" 0
+: > "$GH_LOG.writes"; gh api repos/o/r/x -f a=b > /dev/null
+check "the stub counts an implicit POST (-f) as a write" "$(wc -l < "$GH_LOG.writes" | tr -d " ")" 1
 
 if "$here/apply-settings.sh" o/r extra >/dev/null 2>&1; then check "extra arguments are refused" pass fail; else check "extra arguments are refused" fail fail; fi
 exit "$fails"
