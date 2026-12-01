@@ -309,3 +309,31 @@ void test('steps stay within the animation limit (MOT-13)', () => {
       assert.ok(s.maxConcurrent <= 12, name);
   }
 });
+
+void test('the toy lesson: three steps, each with its card and band', () => {
+  const t = buildTimeline({
+    trace: example('toy-request-response.json'),
+    lesson: lesson('toy-lesson.json'),
+  });
+  assert.deepEqual(
+    t.steps.map((s) => [s.id, s.card, s.first, s.end]),
+    [
+      ['ask', 'situation', 0, 5],
+      ['answer', 'mechanism', 5, 6],
+      ['received', 'evidence', 6, 7],
+    ],
+  );
+  for (const s of t.steps) {
+    assert.deepEqual(
+      s.intents.filter((i) => i.seq < 0).map((i) => [i.kind, i.duration]),
+      [
+        ['card', MOTION.quick],
+        ['band', MOTION.settle],
+      ],
+    );
+  }
+  // get-balance is a request; balance answers it.
+  assert.equal(t.frames[1]?.messages.get('m1')?.shape, 'request');
+  assert.equal(t.frames[2]?.messages.get('m2')?.shape, 'response');
+  assert.equal(t.frames[2].packets.get('m2')?.label, 'BAL');
+});
