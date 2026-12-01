@@ -6,13 +6,12 @@ import {
   CHIP_HEIGHT,
   CHIP_PADDING_X,
   CHIP_WORD_MAX,
-  DATA_CHAR_WIDTH,
   DOUBLE_OUTLINE_GAP,
   GLYPH_SIZE,
   MONO_CHAR_WIDTH,
 } from './constants.ts';
 import { classes, type DrawContext } from './context.ts';
-import { ROLE_GLYPH, dataText, dataWidth, keyHash, useGlyph } from './glyphs.ts';
+import { ROLE_GLYPH, charsIn, dataText, dataWidth, keyHash, useGlyph } from './glyphs.ts';
 import { cut, h, t, type VNode } from './vtree.ts';
 
 /** NEP-8: the chip word, at most 14 characters. */
@@ -93,7 +92,7 @@ export function drawChip(
 const REF_MARGIN = 8;
 
 function refText(ref: string | null, x: number, room: number): VNode | null {
-  const fits = Math.floor(room / DATA_CHAR_WIDTH);
+  const fits = charsIn(room);
   if (ref === null || fits < 2) return null;
   return dataText({ class: 'ls-chip__ref', x, y: 14 }, cut(ref, fits));
 }

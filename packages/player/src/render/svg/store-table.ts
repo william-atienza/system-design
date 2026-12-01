@@ -16,6 +16,7 @@ import {
 } from './constants.ts';
 import { classes, px, type DrawContext } from './context.ts';
 import {
+  charsIn,
   dataText,
   dataWidth,
   keyHash,
@@ -52,8 +53,8 @@ export interface TableColumns {
   readonly fields: readonly string[];
   readonly x: readonly number[];
   readonly width: readonly number[];
-  /** Amount columns left out whole because the amounts alone do not fit (`+n` in the header). */
-  readonly dropped: number;
+  /** Amount fields left out whole because the amounts alone do not fit (`+n` in the header). */
+  readonly dropped: readonly string[];
 }
 
 /** The width an amount column needs: its widest amount (a hold in brackets) and an 8 px pad. */
@@ -94,13 +95,13 @@ export function tableColumns(
   const keyShare = Math.max(inner / STORE_COLUMNS_MAX, KEY_COLUMN_MIN);
   const even = (inner - keyShare) / slots;
   let fields = storeColumns(rows);
-  let dropped = 0;
+  const dropped: string[] = [];
   let need = fields.map((f) => amountNeed(f, shown));
   while (need.reduce((a, n) => a + n, 0) > inner) {
     const last = need.findLastIndex((n) => n > 0);
+    dropped.unshift(fields[last] ?? '');
     fields = fields.filter((_, i) => i !== last);
     need = need.filter((_, i) => i !== last);
-    dropped++;
   }
   // A slot with no field, or with a field that holds no amount, is an "other" column.
   const amount = Array.from({ length: slots }, (_, c) => need[c] ?? 0);
@@ -145,7 +146,7 @@ function baseline(l: Layout, top: number): number {
 
 /** NEP-13: a cell that does not fit is shortened with an ellipsis; the transcript has it whole. */
 function fit(text: string, width: number, char = DATA_CHAR_WIDTH): string {
-  const n = Math.floor((width - 8) / char);
+  const n = charsIn(width - 8, char);
   // A column too narrow for one character and an ellipsis shows nothing rather than overflow.
   if (n < 2 && codePoints(text).length > Math.max(n, 0)) return '';
   return cut(text, n);
@@ -221,33 +222,40 @@ function headText(x: number, y: number, label: string, width: number): VNode {
 }
 
 function header(l: Layout, cols: TableColumns, labels: readonly string[]): VNode[] {
-  const more = cols.dropped > 0 ? `+${String(cols.dropped)}` : '';
-  // The `+n` marker sits at the right end of the header; the last header gives way to it.
+  const more = cols.dropped.length > 0 ? `+${String(cols.dropped.length)}` : '';
+  // The `+n` marker sits at the right end of the header; every header keeps 4 px clear of it.
   const marker = more ? codePoints(more).length * HEAD_CHAR_WIDTH + 4 : 0;
-  const last = cols.width.length - 1;
-  const heads = labels.map((label, i) =>
-    headText(
-      (cols.x[i] ?? 0) + 4,
-      baseline(l, l.headerY),
-      label,
-      (cols.width[i] ?? 0) - (i === last ? marker : 0),
-    ),
-  );
-  if (more)
+  const heads = labels.map((label, i) => {
+    const x = cols.x[i] ?? 0;
+    const room = more ? Math.min(cols.width[i] ?? 0, l.width - x - marker) : (cols.width[i] ?? 0);
+    return headText(x + 4, baseline(l, l.headerY), label, room);
+  });
+  if (more) {
+    const n = cols.dropped.length;
     heads.push(
-      t(
-        'text',
+      h(
+        'g',
         {
-          class: 'ls-table__head ls-table__more',
-          x: l.width - 4,
-          y: baseline(l, l.headerY),
-          'text-anchor': 'end',
-          textLength: codePoints(more).length * HEAD_CHAR_WIDTH,
-          lengthAdjust: 'spacingAndGlyphs',
+          class: 'ls-table__more',
+          role: 'group',
+          'aria-label': `${String(n)} more ${n === 1 ? 'column' : 'columns'}`,
         },
-        more,
+        t(
+          'text',
+          {
+            class: 'ls-table__head',
+            x: l.width - 4,
+            y: baseline(l, l.headerY),
+            'text-anchor': 'end',
+            textLength: codePoints(more).length * HEAD_CHAR_WIDTH,
+            lengthAdjust: 'spacingAndGlyphs',
+            'aria-hidden': 'true',
+          },
+          more,
+        ),
       ),
     );
+  }
   return heads;
 }
 
@@ -317,10 +325,13 @@ export function storeRow(
       ),
     );
   });
-  const full = cut(
-    [row.key, ...row.fields.map(([f, v]) => `${f} ${cellText(v)}`)].join(', '),
-    ROW_LABEL_MAX,
-  );
+  // A dropped amount is always in the accessible name (ruling on #86): it is kept outside the
+  // ROW_LABEL_MAX cap, after the rest. At most two fields can be dropped.
+  const named = (fs: readonly (readonly [string, CellValue])[]) =>
+    fs.map(([f, v]) => `${f} ${cellText(v)}`);
+  const kept = row.fields.filter(([f]) => !cols.dropped.includes(f));
+  const out = row.fields.filter(([f]) => cols.dropped.includes(f));
+  const full = [cut([row.key, ...named(kept)].join(', '), ROW_LABEL_MAX), ...named(out)].join(', ');
   return h(
     'g',
     {
@@ -390,7 +401,7 @@ const SIDE_LABEL_WIDTH = dataWidth('Dr') + 8;
 
 /** The longest amount, in code points, the journal form holds whole at this table width. */
 export function journalCapacity(tableWidth: number): number {
-  return Math.floor((tableWidth - STORE_GUTTER_WIDTH - SIDE_LABEL_WIDTH - 8) / DATA_CHAR_WIDTH);
+  return charsIn(tableWidth - STORE_GUTTER_WIDTH - SIDE_LABEL_WIDTH - 8);
 }
 
 function tLayout(l: Layout, legs: readonly EntryLine[]): TLayout {

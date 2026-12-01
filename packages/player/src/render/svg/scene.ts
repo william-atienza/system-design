@@ -21,7 +21,7 @@ import {
 import { clampScale, makeContext, spriteAt, type DrawContext } from './context.ts';
 import { drawEdge } from './edge.ts';
 import { nodeBox, type Box } from './edge-router.ts';
-import { stamp } from './glyphs.ts';
+import { charsIn, stamp } from './glyphs.ts';
 import { drawNode } from './node.ts';
 import { drawPacket, packetBoxes } from './packet.ts';
 import { drawZones } from './zones.ts';
@@ -78,7 +78,6 @@ function defs(ctx: DrawContext): VNode | null {
   return h('defs', {}, ...patterns);
 }
 
-/** A11Y-3 and NEP-30: in reduced motion, each message of the step gets an order badge at its from end. */
 /** How many lanes beside a route a badge stack may use, on each side, before it gives up. */
 const BADGE_LANES_MAX = 8;
 
@@ -117,7 +116,7 @@ function orderBadges(ctx: DrawContext, obstacles: readonly Box[]): VNode[] {
     const off = ORDER_BADGE_OFFSET + STAMP_SIZE / 2;
     const bend = r.points.length > 2 ? EDGE_RADIUS : 0;
     const segment = (Math.hypot(next.x - start.x, next.y - start.y) - bend) / ctx.sprite;
-    const perLane = Math.max(1, Math.floor((segment - off - STAMP_SIZE / 2) / pitch) + 1);
+    const perLane = Math.max(1, charsIn(segment - off - STAMP_SIZE / 2, pitch) + 1);
     const slot = (n: number): Box => {
       const lane = Math.floor(n / perLane);
       const along = off + (n % perLane) * pitch;

@@ -90,7 +90,6 @@ function finalPlace(
   return place;
 }
 
-/** The staged scene of a transition: what the step shows at its start, twins included. */
 /** The row a `row:` target updates: its store, its old state and its index among the shown rows. */
 function updatedRow(
   target: string,
@@ -105,6 +104,7 @@ function updatedRow(
   return row && index >= 0 ? { node, row, index } : null;
 }
 
+/** The staged scene of a transition: what the step shows at its start, twins included. */
 export function stageTree(
   tr: StepTransition,
   options: SceneOptions,

@@ -73,6 +73,15 @@ export function dataWidth(text: string): number {
 }
 
 /**
+ * How many characters of `char` px fit in `width` px. Widths are sums of 7.2 px advances, so the
+ * quotient can land a hair under a whole number (65.6 - 8 is 7.999... advances of 7.2): a small
+ * tolerance keeps a column sized to its text from cutting that text (AppSec #86).
+ */
+export function charsIn(width: number, char = DATA_CHAR_WIDTH): number {
+  return Math.floor(width / char + 1e-6);
+}
+
+/**
  * Mono data text with its advance fixed by `textLength` (WCAG 1.4.12): user letter or word
  * spacing then compresses the glyphs instead of pushing the text into the next column or tag.
  */

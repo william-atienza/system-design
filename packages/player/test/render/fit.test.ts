@@ -893,21 +893,37 @@ void test('NEP-4: every fixture name is drawn whole, at the smallest scale too',
  * The faulted run with its wallet row reduced to two amount columns, `{ funds-hold, balance }`
  * (MON-12: a hold beside the balance), at the given minor amounts.
  */
-function wallet(hold: string, balance: string): Timeline {
-  const f = faulted();
+function wallet(hold: string, balance: string, key = 'w-1'): Timeline {
+  return walletRow({ 'funds-hold': hold, balance }, ['funds-hold', '0'], key);
+}
+
+/** The faulted run with its wallet row set to these amounts, and its update to one change. */
+function walletRow(
+  row: Readonly<Record<string, string>>,
+  [field, to]: readonly [string, string],
+  key = 'w-1',
+): Timeline {
+  const raw = faulted();
+  const f =
+    key === 'w-1'
+      ? raw
+      : (JSON.parse(JSON.stringify(raw).replaceAll('"w-1"', JSON.stringify(key))) as typeof raw);
   const eur = (minor: string) => ({ minor, currency: 'EUR' });
   const events = f.trace.events.map((e): unknown => {
     if (e.kind === 'row-insert')
       return {
         ...e,
-        payload: { ...e.payload, row: { 'funds-hold': eur(hold), balance: eur(balance) } },
+        payload: {
+          ...e.payload,
+          row: Object.fromEntries(Object.entries(row).map(([k, v]) => [k, eur(v)])),
+        },
       };
     if (e.kind === 'row-update')
       return {
         ...e,
         payload: {
           ...e.payload,
-          changes: [{ field: 'funds-hold', from: eur(hold), to: eur('0') }],
+          changes: [{ field, from: eur(row[field] ?? '0'), to: eur(to) }],
         },
       };
     return e;
@@ -937,6 +953,14 @@ void test('amounts are never cut in a store table, and its columns never leave t
     ['wallet', wallet('5000', '20000')],
     ['wallet 120.00 twice', wallet('12000', '12000')],
     ['large-values wallet', wallet(big, big)],
+    ['wallet 5.00 beside 50.00', wallet('5000', '500')],
+    ['wallet 1.00 beside 9 999.99', wallet('999999', '100')],
+    ['wallet 5.00 beside 1 000 000.00', wallet('100000000', '500')],
+    ['wallet with a 200-code-point key', wallet(big, big, `w-${'x'.repeat(198)}`)],
+    [
+      'a long header beside the +1 marker',
+      walletRow({ 'pending-settlement-funds-hold': big, balance: big }, ['balance', '0']),
+    ],
   ];
   let amounts = 0;
   let dropped = 0;
@@ -955,13 +979,31 @@ void test('amounts are never cut in a store table, and its columns never leave t
             `${name} ${node} at ${String(scale)}: ${String(sum)} > ${String(inner)}`,
           );
           assert.ok(cols.width.every((w) => w >= 0));
-          if (cols.dropped === 0) continue;
+          if (cols.dropped.length === 0) continue;
           dropped++;
           const tree = sceneTree(frame, { scale });
           const box = all(tree, (n) => attr(n, 'data-id') === `node:${node}`)[0];
           assert.ok(box);
           const more = all(box, (n) => classOf(n).includes('ls-table__more'))[0];
-          assert.equal(more?.text, `+${String(cols.dropped)}`, `${name} ${node}: the +n marker`);
+          assert.ok(more);
+          const n = cols.dropped.length;
+          assert.equal(
+            all(more, (x) => x.tag === 'text')[0]?.text,
+            `+${String(n)}`,
+            'the +n marker',
+          );
+          assert.equal(attr(more, 'role'), 'group');
+          // Every header keeps clear of the marker.
+          const mark = all(more, (x) => x.tag === 'text')[0];
+          assert.ok(mark);
+          const markStart = textSpan(mark).start;
+          for (const head of all(box, (x) => classOf(x).includes('ls-table__head')))
+            if (head !== mark)
+              assert.ok(
+                textSpan(head).end <= markStart - 4 + 0.01,
+                `${name} at ${String(scale)}: "${head.text ?? ''}" runs into the marker`,
+              );
+          assert.equal(attr(more, 'aria-label'), `${String(n)} more column${n === 1 ? '' : 's'}`);
           // The dropped column's value is still in each row's accessible name.
           for (const r of rows)
             for (const [f, v] of r.fields)
@@ -995,4 +1037,67 @@ void test('amounts are never cut in a store table, and its columns never leave t
     classOf(n).includes('ls-amount'),
   ).map((n) => n.text);
   assert.ok(texts.includes('[50.00 EUR]') && texts.includes('200.00 EUR'), JSON.stringify(texts));
+});
+
+void test('a sweep of two-amount rows: no amount cell is cut, at five scales (AppSec #86)', () => {
+  // 1 to 40 digits in steps of 3 for the hold and the balance: an amount sized to its column is
+  // never cut by the float division back into characters.
+  const digits = Array.from({ length: 14 }, (_, i) => 1 + 3 * i);
+  const minor = (n: number) => '9'.repeat(n);
+  let checked = 0;
+  for (const a of digits)
+    for (const b of digits) {
+      const timeline = wallet(minor(a), minor(b));
+      for (const p of [3, timeline.frames.length - 1]) {
+        const frame = frameAt(timeline, p);
+        const whole = wholeAmounts(frame);
+        for (const scale of [SCENE_SCALE_MIN, 0.8, 0.86, 0.93, 1])
+          for (const n of all(
+            sceneTree(frame, { scale }),
+            (x) => classOf(x).includes('ls-amount') && classOf(x).includes('ls-table__cell'),
+          )) {
+            assert.ok(
+              whole.has(n.text ?? ''),
+              `${String(a)} and ${String(b)} digits, frame ${String(p)} at ${String(scale)}: "${n.text ?? ''}"`,
+            );
+            checked++;
+          }
+      }
+    }
+  assert.ok(checked > 2000, `${String(checked)} amount cells`);
+});
+
+void test('a hidden-row count has an accessible name; a cut name label is capped', () => {
+  const tree = sceneTree(named('Ledger'), { scale: 1 });
+  const more = all(tree, (n) => classOf(n).includes('ls-node__more'))[0];
+  assert.ok(more);
+  assert.equal(attr(more, 'role'), 'group');
+  assert.equal(attr(more, 'aria-label'), '12 more rows');
+  assert.equal(all(more, (n) => n.tag === 'text')[0]?.text, '+12');
+  // A cut name's accessible name holds at most 256 code points.
+  const huge = 'n'.repeat(5000);
+  for (const e of nameExtents(named(huge), 1))
+    assert.equal(codePoints(attr(e.node, 'aria-label') ?? '').length, 256);
+});
+
+void test('a cell updated to a short amount is not cut (Maintainer M3 repro, 0.72 to 0.75)', () => {
+  // balance 1 250.00 EUR, available 1 200.00 EUR, then available goes to 1.00 EUR.
+  const timeline = walletRow({ balance: '125000', available: '120000' }, ['available', '100']);
+  let ones = 0;
+  for (let p = 0; p < timeline.frames.length; p++)
+    for (const scale of [SCENE_SCALE_MIN, 0.73, 0.74, 0.75, 0.86, 1]) {
+      const frame = frameAt(timeline, p);
+      const whole = wholeAmounts(frame);
+      for (const n of all(
+        sceneTree(frame, { scale }),
+        (x) => classOf(x).includes('ls-amount') && classOf(x).includes('ls-table__cell'),
+      )) {
+        assert.ok(
+          whole.has(n.text ?? ''),
+          `frame ${String(p)} at ${String(scale)}: "${n.text ?? ''}"`,
+        );
+        if (n.text === formatAmount(parseMoney('100', 'EUR'))) ones++;
+      }
+    }
+  assert.ok(ones > 0, 'the 1.00 EUR cell is drawn');
 });

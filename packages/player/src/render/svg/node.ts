@@ -37,6 +37,9 @@ export function chipRoom(ctx: DrawContext, node: NodeSpec): number {
  */
 export const NAME_MAX = 20;
 
+/** A cut name's accessible name holds at most this many code points (AppSec #86). */
+export const NAME_LABEL_MAX = 256;
+
 /**
  * Conservative advance of one node-name character in px, plain and with WCAG 1.4.12 text spacing
  * (letter spacing 0.12 em, word spacing 0.16 em), for the 14 px role and the 12 px compact role.
@@ -110,15 +113,24 @@ export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | n
   if (node.kind !== 'node') {
     if (hidden > 0)
       content.push(
-        t(
-          'text',
+        h(
+          'g',
           {
-            class: 'ls-node__hidden',
-            x: px(ctx, box.width) - HIDDEN_END,
-            y: nameY,
-            'text-anchor': 'end',
+            class: 'ls-node__more',
+            role: 'group',
+            'aria-label': `${String(hidden)} more ${hidden === 1 ? 'row' : 'rows'}`,
           },
-          hiddenText,
+          t(
+            'text',
+            {
+              class: 'ls-node__hidden',
+              x: px(ctx, box.width) - HIDDEN_END,
+              y: nameY,
+              'text-anchor': 'end',
+              'aria-hidden': 'true',
+            },
+            hiddenText,
+          ),
         ),
       );
     if (node.kind === 'store')
@@ -137,7 +149,7 @@ export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | n
       transform: `translate(${String(box.x)} ${String(box.y)})`,
       // A name cut by the safety net keeps its full text as the node's accessible name.
       role: cutName ? 'group' : undefined,
-      'aria-label': cutName ? node.name : undefined,
+      'aria-label': cutName ? cut(node.name, NAME_LABEL_MAX) : undefined,
     },
     h('rect', { class: 'ls-node__box', width: box.width, height: box.height }),
     role === 'compensating'
