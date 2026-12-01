@@ -1,4 +1,9 @@
-//! `lesson-schema`: the typed shape of `lesson.toml` (P0-18, ADR-003).
+//! `lesson-schema`: the typed shape of `lesson.toml` (P0-18, ADR-003) and of knowledge notes
+//! (P0-34, ADR-004).
+//!
+//! Notes: [`parse_note`] reads one note's frontmatter into a [`Note`]; [`Relation`] is the
+//! closed relation vocabulary and [`Fit`] the fit-note shape; [`schema::note_json_schema`]
+//! emits the same vocabulary as JSON Schema. `docs/knowledge-model.md` is the reference.
 //!
 //! [`Lesson`] and the types it holds describe one lesson: metadata, the scene, scenarios with
 //! their fault plans, invariants, the nine anatomy parts and the steps. Reading a lesson has two
@@ -20,10 +25,51 @@
 // The schema in `schema.rs` is one `json!` literal, deeper than the default macro limit.
 #![recursion_limit = "512"]
 
+/// Declares an enum of fixed words: the variants, `ALL`, `as_str` and `parse`, with the word
+/// as the serde name.
+macro_rules! words {
+    ($(#[$meta:meta])* $name:ident { $($(#[$vmeta:meta])* $variant:ident => $word:literal),+ $(,)? }) => {
+        $(#[$meta])*
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize)]
+        pub enum $name {
+            $($(#[$vmeta])* #[serde(rename = $word)] $variant,)+
+        }
+
+        impl $name {
+            /// Every value, in declaration order.
+            pub const ALL: &'static [Self] = &[$(Self::$variant),+];
+
+            /// The word as written in content.
+            #[must_use]
+            pub const fn as_str(self) -> &'static str {
+                match self {
+                    $(Self::$variant => $word,)+
+                }
+            }
+
+            /// The value for a word, if there is one.
+            #[must_use]
+            pub fn parse(word: &str) -> Option<Self> {
+                Self::ALL.iter().copied().find(|v| v.as_str() == word)
+            }
+        }
+
+        impl core::fmt::Display for $name {
+            fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                f.write_str(self.as_str())
+            }
+        }
+    };
+}
+
+mod fit;
+pub mod frontmatter;
 mod ident;
 mod invariant;
 mod lesson;
 mod money;
+mod note;
+mod relation;
 mod rules;
 mod scenario;
 mod scene;
@@ -31,6 +77,7 @@ pub mod schema;
 mod status;
 mod step;
 
+pub use fit::{FIT_SEPARATOR, FIT_SOURCE, FIT_TARGETS, Fit, FitLevel, OpsCost};
 pub use ident::{Date, LessonId, List, Slug, Text};
 pub use invariant::Invariant;
 pub use lesson::{
@@ -38,6 +85,11 @@ pub use lesson::{
     PartMarker, Parts, Question, ScenarioPart, Stakes,
 };
 pub use money::{Currency, MinorUnits, Money};
+pub use note::{
+    Category, Content, Knowledge, MAX_NOTE_TITLE_LEN, MAX_POINT_LEN, MAX_POINTS, MAX_SUMMARY_LEN,
+    MAX_WHY_LEN, Need, Note, NoteError, NoteId, NoteKind, NoteRule, Persona, Property, parse_note,
+};
+pub use relation::{EXCLUSIVE, Relation};
 pub use rules::{Rule, Violation};
 pub use scenario::{Fault, FaultKind, Params, Quantity, Rate, Scenario, Seed, Value};
 pub use scene::{Actor, Coord, Edge, EdgeStyle, GridX, GridY, Icon, Scene, Zone};

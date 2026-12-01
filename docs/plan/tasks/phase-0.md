@@ -1621,7 +1621,7 @@ Goal: a reviewed-frontmatter graph that ships to users, with AI-inferred structu
 
 #### P0-34 · Note types, frontmatter properties and relation vocabulary
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 2.6
 - **Depends on:** P0-18
 - **Goal:** Define the knowledge-note model: note types, typed frontmatter and a closed relation vocabulary. Add it to `lesson-schema` so `sdc` and the vault share one definition.

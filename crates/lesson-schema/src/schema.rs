@@ -12,6 +12,7 @@
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::fit::{FitLevel, OpsCost};
 use crate::lesson::{Difficulty, LessonKind};
 use crate::limits::{
     GRID_HEIGHT, GRID_STEP, GRID_WIDTH, MAX_ACTOR_NAME_LEN, MAX_ALTERNATIVES, MAX_DURATION_MINUTES,
@@ -20,6 +21,10 @@ use crate::limits::{
     MAX_QUESTIONS, MAX_RATE_FRACTION_DIGITS, MAX_SCENARIOS, MAX_SLUG_LEN, MAX_STEPS, MAX_TEXT_LEN,
     MAX_TITLE_LEN, MIN_ALTERNATIVES, MIN_DURATION_MINUTES, MIN_INVARIANTS, MIN_OPTIONS,
     MIN_QUESTIONS,
+};
+use crate::note::{
+    Category, MAX_NOTE_TITLE_LEN, MAX_POINT_LEN, MAX_POINTS, MAX_SUMMARY_LEN, MAX_WHY_LEN, Need,
+    NoteKind, Persona, Property,
 };
 use crate::scenario::FaultKind;
 use crate::scene::{EdgeStyle, Icon, Zone};
@@ -490,6 +495,210 @@ pub fn json_schema() -> Value {
     })
 }
 
+/// The `$id` of the emitted note schema.
+pub const NOTE_SCHEMA_ID: &str =
+    "https://github.com/william-atienza/system-design/crates/lesson-schema/note-v1.schema.json";
+
+fn words(description: &str, all: &[&str]) -> Value {
+    json!({ "description": description, "enum": all })
+}
+
+/// A list property; an optional one may also be written with no value (YAML null).
+fn note_list(items: Value, need: Need, max: usize) -> Value {
+    let required = need == Need::Required;
+    let mut v = list(items, usize::from(required), max, true);
+    if !required && let Some(o) = v.as_object_mut() {
+        o.insert("type".into(), json!(["array", "null"]));
+    }
+    v
+}
+
+/// The schema of one property on notes of type `kind`.
+fn note_property(p: Property, kind: NoteKind, need: Need) -> Value {
+    match p {
+        Property::Type => json!({ "type": "string", "const": kind.as_str() }),
+        Property::Status => r("reviewState"),
+        Property::Title => r("title"),
+        Property::Summary => r("summary"),
+        Property::Category => r("category"),
+        Property::Pros | Property::Cons | Property::Caveats | Property::Evidence => {
+            note_list(r("point"), need, MAX_POINTS)
+        }
+        Property::Alternatives | Property::Requires | Property::ComposesWith => {
+            note_list(r("link"), need, MAX_LINKS)
+        }
+        Property::Mitigates | Property::ExposesTo => {
+            note_list(r("failureModeLink"), need, MAX_LINKS)
+        }
+        Property::ReviewedBy => r("persona"),
+        Property::ReviewedOn => r("date"),
+        Property::Design | Property::Target => r("link"),
+        Property::Level => r("fitLevel"),
+        Property::Why => r("why"),
+        Property::OpsCost => r("opsCost"),
+    }
+}
+
+/// The schema of one note type, built from [`Property::need`].
+fn note_kind(kind: NoteKind) -> Value {
+    let mut properties = serde_json::Map::new();
+    let mut required = Vec::new();
+    for &p in Property::ALL {
+        if let Some(need) = p.need(kind) {
+            properties.insert(p.as_str().to_owned(), note_property(p, kind, need));
+            if need == Need::Required {
+                required.push(p.as_str());
+            }
+        }
+    }
+    let mut v = object(
+        &format!(
+            "Frontmatter of a `{}` note: kb/{}/<id>.md.",
+            kind.as_str(),
+            kind.folder()
+        ),
+        Value::Object(properties),
+        &required,
+    );
+    let both = ["reviewed_by", "reviewed_on"];
+    // The states that need a named reviewer: the SME gate for every type, and for a fit every
+    // state but draft (ADR-004 rule 3).
+    let reviewed: Vec<&str> = ReviewState::ALL
+        .iter()
+        .filter(|s| {
+            matches!(s, ReviewState::SmeReviewed | ReviewState::Verified)
+                || (kind == NoteKind::Fit && **s != ReviewState::Draft)
+        })
+        .map(|s| s.as_str())
+        .collect();
+    if let Some(o) = v.as_object_mut() {
+        o.insert(
+            "dependentRequired".into(),
+            json!({ "reviewed_by": ["reviewed_on"], "reviewed_on": ["reviewed_by"] }),
+        );
+        o.insert(
+            "if".into(),
+            json!({
+                "type": "object",
+                "properties": { "status": { "enum": reviewed } },
+                "required": ["status"],
+            }),
+        );
+        o.insert(
+            "then".into(),
+            json!({
+                "type": "object",
+                "properties": { "reviewed_by": true, "reviewed_on": true },
+                "required": both,
+            }),
+        );
+    }
+    v
+}
+
+/// The JSON Schema for the frontmatter of one knowledge note, read as JSON.
+///
+/// It states the shape: the closed property list per note type, value forms and the review
+/// rule. The filename rules, and the rules that compare two properties of one note (a link to
+/// the note itself, one target in two exclusive relations), live only in
+/// [`crate::parse_note`].
+#[must_use]
+pub fn note_json_schema() -> Value {
+    // A plain note id inside a link. Failure-mode ids have their own form.
+    let link = "^\\[\\[(?!mf-[0-9]+\\]\\])[a-z][a-z0-9]*(-[a-z0-9]+)*\\]\\]$";
+    let text_pattern = "^[^\\p{Cc}\\s]([^\\p{Cc}]*[^\\p{Cc}\\s])?$";
+    let bounded = |description: &str, max: usize| {
+        json!({
+            "description": description,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": max,
+            "pattern": text_pattern,
+        })
+    };
+    let names_of = |all: Vec<&'static str>| all;
+    let mut defs = serde_json::Map::new();
+    for &kind in NoteKind::ALL {
+        defs.insert(format!("{}Note", camel(kind.as_str())), note_kind(kind));
+    }
+    let shared = json!({
+        "reviewState": words(
+            "Content review state.",
+            &names_of(ReviewState::ALL.iter().map(|s| s.as_str()).collect()),
+        ),
+        "category": words(
+            "What kind of technology it is.",
+            &names_of(Category::ALL.iter().map(|s| s.as_str()).collect()),
+        ),
+        "persona": words(
+            "The reviewing persona; never a person's name.",
+            &names_of(Persona::ALL.iter().map(|s| s.as_str()).collect()),
+        ),
+        "opsCost": words(
+            "The cost of operating the design on the target.",
+            &names_of(OpsCost::ALL.iter().map(|s| s.as_str()).collect()),
+        ),
+        "fitLevel": {
+            "description": "0 avoid, 1 fights you, 2 workable, 3 good, 4 native.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": FitLevel::ALL.len().saturating_sub(1),
+        },
+        "title": bounded("The display name. Plain text.", MAX_NOTE_TITLE_LEN),
+        "summary": bounded("What the note is. Plain text.", MAX_SUMMARY_LEN),
+        "why": bounded("Why the level is what it is. Plain text.", MAX_WHY_LEN),
+        "point": bounded("One entry of a text list. Plain text.", MAX_POINT_LEN),
+        "date": {
+            "description": "An ISO 8601 calendar date.",
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+        },
+        "link": {
+            "description": "A wikilink to a note by its id: [[note-id]].",
+            "type": "string",
+            "maxLength": MAX_SLUG_LEN.saturating_add(4),
+            "pattern": link,
+        },
+        "failureModeLink": {
+            "description": "A wikilink to a failure-mode note: [[mf-01]].",
+            "type": "string",
+            "pattern": "^\\[\\[mf-(?!0+\\]\\])[0-9]{2,3}\\]\\]$",
+        },
+    });
+    if let Value::Object(shared) = shared {
+        defs.extend(shared);
+    }
+    let kinds: Vec<Value> = NoteKind::ALL
+        .iter()
+        .map(|k| r(&format!("{}Note", camel(k.as_str()))))
+        .collect();
+    json!({
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": NOTE_SCHEMA_ID,
+        "title": "Knowledge note frontmatter",
+        "description": "The YAML frontmatter of one note in kb/, read as JSON. One schema per note type; `type` selects it. Every string is plain text.",
+        "oneOf": kinds,
+        "$defs": Value::Object(defs),
+    })
+}
+
+/// `failure-mode` to `failureMode`.
+fn camel(s: &str) -> String {
+    let mut out = String::new();
+    let mut upper = false;
+    for c in s.chars() {
+        if c == '-' {
+            upper = true;
+        } else if upper {
+            out.extend(c.to_uppercase());
+            upper = false;
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
 
@@ -512,5 +721,31 @@ mod tests {
             "^(0|-?[1-9][0-9]{0,17})$"
         );
         assert_eq!(s["$defs"]["lessonId"]["pattern"], "^[a-z][a-z0-9]{0,15}$");
+    }
+
+    #[test]
+    fn note_schema_follows_the_property_table() {
+        let s = note_json_schema();
+        assert_eq!(s["oneOf"].as_array().unwrap().len(), NoteKind::ALL.len());
+        let fit = &s["$defs"]["fitNote"];
+        assert_eq!(fit["additionalProperties"], false);
+        for p in [
+            "design", "target", "level", "why", "caveats", "evidence", "ops_cost",
+        ] {
+            assert!(
+                fit["required"].as_array().unwrap().contains(&json!(p)),
+                "{p}"
+            );
+        }
+        assert!(fit["properties"]["alternatives"].is_null());
+        let design = &s["$defs"]["designNote"];
+        assert_eq!(design["properties"]["type"]["const"], "design");
+        assert_eq!(design["properties"]["pros"]["minItems"], 1);
+        assert!(s["$defs"]["failureModeNote"]["properties"]["mitigates"].is_null());
+        // Two runs give the same bytes.
+        assert_eq!(
+            serde_json::to_string(&s).unwrap(),
+            serde_json::to_string(&note_json_schema()).unwrap()
+        );
     }
 }

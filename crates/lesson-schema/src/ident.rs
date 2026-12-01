@@ -186,6 +186,11 @@ fn check_date(s: &str) -> Result<(), String> {
 pub struct Date(String);
 
 impl Date {
+    /// Reads a date; the error says what is wrong.
+    pub(crate) fn parse(s: &str) -> Result<Self, String> {
+        check_date(s).map(|()| Self(s.to_owned()))
+    }
+
     /// The date as text.
     #[must_use]
     pub fn as_str(&self) -> &str {

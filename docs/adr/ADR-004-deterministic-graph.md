@@ -6,6 +6,8 @@
 - **Task:** P0-04
 - **Review date:** 2027-05-31
 - **Supersedes / Superseded by:** none
+- **Amendments:**
+  - 2026-12-01 (P0-34): fills the open point on the relation vocabulary and property types. The vocabulary is closed and defined in [`crates/lesson-schema`](../../crates/lesson-schema/src/relation.rs), described in [`docs/knowledge-model.md`](../knowledge-model.md). Rule 2's four simple relations keep their names: `alternatives` and `composes_with` are symmetric, `requires` and `mitigates` are directed, and `mitigates` points only at `failure-mode` notes, whose ids are `mf-NN`. One relation is added, as the Compatibility section allows: `exposes_to`, directed, from a design, pattern or technology to the failure modes it brings with it. Each relation has a fixed list of source and target note types. A fit note's `level` maps 0 avoid, 1 fights you, 2 workable, 3 good, 4 native; `ops_cost` is `low`, `medium` or `high`; `reviewed_by` is a persona from a closed list and is required, with `reviewed_on`, on every fit that is not `draft` (rule 3).
 
 ## Context
 

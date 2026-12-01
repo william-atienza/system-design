@@ -110,8 +110,32 @@ const CASES: &[(&str, &[Expected])] = &[
         &[
             ("SDC040", "kb/patterns/no-frontmatter.md", ""),
             ("SDC041", "kb/technologies/money-number.md", "fee_amount"),
+            ("SDC044", "kb/technologies/money-number.md", "fee_amount"),
             ("SDC034", "kb/technologies/money-number.md", "<b>"),
             ("SDC034", "kb/technologies/money-number.md", "<b>"),
+        ],
+    ),
+    (
+        "note-types",
+        &[
+            ("SDC042", "kb/patterns/unknown-type.md", "type: recipe"),
+            ("SDC043", "kb/patterns/outside-the-subset.md", "[[mf-01]]"),
+            ("SDC044", "kb/designs/invented-relation.md", "satisfies"),
+            ("SDC045", "kb/designs/no-cons.md", ""),
+            ("SDC046", "kb/fits/saga--postgresql.md", "level: 7"),
+            ("SDC047", "kb/failure-modes/double-charge.md", ""),
+            ("SDC048", "kb/patterns/misfiled.md", ""),
+            (
+                "SDC049",
+                "kb/designs/mitigates-a-pattern.md",
+                "[[row-lock]]",
+            ),
+            (
+                "SDC050",
+                "kb/controls/verified-without-reviewer.md",
+                "status: verified",
+            ),
+            ("SDC051", "kb/patterns/same-id.md", ""),
         ],
     ),
 ];
@@ -214,8 +238,8 @@ fn usage_errors_exit_2() {
 // Tests that build their tree at run time, in a scratch folder under the target directory:
 // symbolic links, oversized and non-UTF-8 files, deep and wide folders, and lesson rule
 // variants of the `ok` fixture. Together with CASES they reach every code that can fire.
-// SDC029 (a lesson rule with no dedicated code) and SDC042 (an unknown note type) cannot fire
-// yet: every current rule has its own code, and no note type is registered until P0-34.
+// SDC029 (a lesson rule with no dedicated code) cannot fire yet: every current rule has its
+// own code.
 
 /// A fresh, empty scratch folder for one test.
 fn scratch(name: &str) -> PathBuf {
@@ -343,8 +367,12 @@ fn unreadable_and_oversized_files() {
 #[test]
 fn byte_order_mark_before_frontmatter_is_accepted() {
     let root = scratch("bom");
-    std::fs::create_dir_all(root.join("kb")).unwrap();
-    std::fs::write(root.join("kb/n.md"), "\u{feff}---\ntype: x\n---\nText.\n").unwrap();
+    std::fs::create_dir_all(root.join("kb/failure-modes")).unwrap();
+    std::fs::write(
+        root.join("kb/failure-modes/mf-01.md"),
+        "\u{feff}---\ntype: failure-mode\nstatus: draft\ntitle: \"T\"\nsummary: \"S\"\n---\nText.\n",
+    )
+    .unwrap();
     assert_eq!(check_root(&root).1, pairs(&[]));
 }
 
@@ -483,4 +511,34 @@ fn lesson_data_cap_stops_reading() {
 fn limit_errors_name_the_field() {
     let (_, out) = run("ten-nodes", "human");
     assert!(out.contains("error[SDC013]: scene.actors"), "{out}");
+}
+
+#[test]
+fn note_diagnostics_point_at_the_property() {
+    let (_, out) = run("note-types", "human");
+    let file = "kb/designs/mitigates-a-pattern.md";
+    let line = line_of("note-types", file, "[[row-lock]]");
+    assert!(
+        out.contains(&format!("{file}:{line}:5: error[SDC049]: `mitigates` on a `design` note links to failure-mode notes")),
+        "{out}"
+    );
+    assert!(
+        out.contains("error[SDC044]: `satisfies` is not a property or relation in the vocabulary"),
+        "{out}"
+    );
+    assert!(
+        out.contains("kb/patterns/same-id.md:1:1: error[SDC051]: the note id `same-id` is already used by kb/designs/same-id.md"),
+        "{out}"
+    );
+}
+
+#[test]
+fn the_repository_vault_passes() {
+    // The seed notes of P0-34: `sdc check` on the repository's own kb/ reports nothing there.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let (_, got, out) = check_root(&root);
+    assert!(
+        got.iter().all(|(_, file)| !file.starts_with("kb/")),
+        "{out}"
+    );
 }

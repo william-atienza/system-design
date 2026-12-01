@@ -23,3 +23,6 @@ export function emit(args = []) {
 
 /** The lesson JSON Schema, freshly emitted from the Rust types. */
 export const lessonSchema = () => JSON.parse(emit());
+
+/** The knowledge-note JSON Schema (P0-34), freshly emitted from the Rust vocabulary. */
+export const noteSchema = () => JSON.parse(emit(['--note']));
