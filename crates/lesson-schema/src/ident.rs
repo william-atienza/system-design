@@ -126,7 +126,45 @@ impl<'de> Deserialize<'de> for LessonId {
     }
 }
 
-/// Plain text of 1 to `MAX` characters (Unicode scalar values). Never rendered as HTML.
+/// `true` for a character plain text may not contain (issue #89, ASP-58): control characters
+/// (Cc), the bidirectional controls, every other format character (Cf) except U+200C and
+/// U+200D, the separators U+2028 and U+2029, and noncharacters. This is the same list as
+/// `sim_core::ids::is_forbidden_text_char` and `tools/contracts/validate.mjs`; this crate does
+/// not depend on `sim-core`, so each keeps its own copy, and each has a test for it.
+fn is_forbidden_text_char(c: char) -> bool {
+    let u = u32::from(c);
+    matches!(
+        u,
+        0..=0x1F
+            | 0x7F..=0x9F
+            | 0xAD
+            | 0x600..=0x605
+            | 0x61C
+            | 0x6DD
+            | 0x70F
+            | 0x890..=0x891
+            | 0x8E2
+            | 0x180E
+            | 0x200B
+            | 0x200E..=0x200F
+            | 0x2028..=0x202E
+            | 0x2060..=0x2064
+            | 0x2066..=0x206F
+            | 0xFDD0..=0xFDEF
+            | 0xFEFF
+            | 0xFFF9..=0xFFFB
+            | 0x1_10BD
+            | 0x1_10CD
+            | 0x1_3430..=0x1_343F
+            | 0x1_BCA0..=0x1_BCA3
+            | 0x1_D173..=0x1_D17A
+            | 0xE_0001
+            | 0xE_0020..=0xE_007F
+    ) || (u & 0xFFFE) == 0xFFFE
+}
+
+/// Plain text of 1 to `MAX` characters (Unicode scalar values) with no control, bidirectional,
+/// invisible or noncharacter code point. Never rendered as HTML.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct Text<const MAX: usize>(String);
@@ -146,6 +184,12 @@ impl<'de, const MAX: usize> Deserialize<'de> for Text<MAX> {
         if n == 0 || n > MAX {
             return Err(D::Error::custom(format!(
                 "text must have 1 to {MAX} characters, found {n}"
+            )));
+        }
+        if let Some(c) = s.chars().find(|c| is_forbidden_text_char(*c)) {
+            return Err(D::Error::custom(format!(
+                "text must not contain control, bidirectional or invisible characters (found U+{:04X})",
+                u32::from(c)
             )));
         }
         Ok(Self(s))
@@ -317,6 +361,47 @@ mod tests {
             &"a".repeat(65),
         ] {
             assert!(check_slug(bad).is_err(), "{bad}");
+        }
+    }
+
+    fn text(s: &str) -> Result<Text<40>, serde_json::Error> {
+        serde_json::from_value(serde_json::Value::String(s.into()))
+    }
+
+    #[test]
+    fn text_refuses_hidden_and_control_characters_but_keeps_zwnj_and_zwj() {
+        for bad in [
+            "\u{0}",
+            "\u{1b}",
+            "\u{7f}",
+            "\u{85}",
+            "\u{ad}",
+            "\u{61c}",
+            "\u{200b}",
+            "\u{200e}",
+            "\u{202e}",
+            "\u{2028}",
+            "\u{2029}",
+            "\u{2066}",
+            "\u{2069}",
+            "\u{feff}",
+            "\u{fdd0}",
+            "\u{ffff}",
+            "\u{1fffe}",
+            "\u{10ffff}",
+            "\u{e0041}",
+            "\u{e007f}",
+        ] {
+            assert!(text(&format!("a{bad}b")).is_err(), "{bad:?}");
+        }
+        for ok in [
+            "می\u{200c}خواهم",
+            "क्\u{200d}ष",
+            "é 日本 😀",
+            "tab\u{a0}space",
+            "\u{e000}",
+        ] {
+            assert!(text(ok).is_ok(), "{ok:?}");
         }
     }
 
