@@ -1173,7 +1173,7 @@ Accountable: Principal Software Engineer. Label:
 <code>epic:E0.3</code>.</p>
 <h4 id="p0-10--trace-contract">P0-10 · Trace contract</h4>
 <ul>
-<li><strong>Status:</strong> Under testing</li>
+<li><strong>Status:</strong> Done</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> Solution
 Architect · <strong>Model:</strong> Opus 5.5 · <strong>Effort:</strong>
 max · <strong>Estimate:</strong> 34.5 agent-hours (elapsed about the
@@ -3421,6 +3421,12 @@ call <code>run</code>, copy the trace out, free the buffers. Never call
 back during playback.</li>
 <li>Treat output as untrusted: check schema version and size and step
 limits before handing it to the scheduler.</li>
+<li>The tolerant loader reads parsed JSON maps (rows, params,
+<code>fields</code>) with <code>Object.hasOwn</code>, never
+<code>in</code> or a plain property read, so a key such as
+<code>constructor</code> or <code>toString</code> is data and never
+reaches the prototype chain. Raw bounds already reject
+<code>__proto__</code> (<code>docs/trace-contract.md</code>).</li>
 <li>Fetch the hashed WASM URL from the build manifest, same origin only.
 No third-party origin.</li>
 <li>Money in <code>params</code> is a minor-unit string plus currency
