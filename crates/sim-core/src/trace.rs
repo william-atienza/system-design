@@ -186,6 +186,12 @@ impl Fields {
         Ok(())
     }
 
+    /// The value for `key`, if set.
+    #[must_use]
+    pub fn get(&self, key: &Slug) -> Option<&Value> {
+        self.0.get(key)
+    }
+
     /// The entries in key order.
     pub fn iter(&self) -> impl Iterator<Item = (&Slug, &Value)> {
         self.0.iter()
