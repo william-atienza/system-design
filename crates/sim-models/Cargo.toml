@@ -8,7 +8,7 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-sim-core = { path = "../sim-core" }
+sim-core = { path = "../sim-core", version = "=0.0.0" }
 
 # One feature per curriculum module, so a WASM bundle carries only its own module's models
 # (P0-16 builds each with `--no-default-features --features <module>`). `toy` is the
