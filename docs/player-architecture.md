@@ -10,7 +10,7 @@ The player turns a precomputed trace into an animated scene. Each part depends o
 | Scene graph | `src/scene/`     | The static scene (zones, nodes, edges) and a pure reducer per trace event              | No                 |
 | Scheduler   | `src/scheduler/` | Trace to timeline: steps, marker index, animation intents with times, step frames      | No                 |
 | Driver      | `src/anim/`      | Plays one step's animations: the Web Animations API driver, or the null driver         | Only when it plays |
-| Renderer    | `src/render/`    | The interface a renderer implements (P0-24 draws SVG)                                  | Yes                |
+| Renderer    | `src/render/`    | The renderer interface, and the SVG renderer in `src/render/svg/` (P0-24)              | Only when it draws |
 | Player core | `src/player/`    | Load, seek, play, pause, speed, events out                                             | No                 |
 | Element     | `src/element.ts` | `<sd-player>`: a thin custom element around the core                                   | Yes                |
 
@@ -76,6 +76,38 @@ interface Renderer {
 
 Scene ids that intents target: `step`, `node:<id>`, `edge:<id>`, `packet:<id>` (a redelivery is `packet:<msg>#<n>`), `row:<node>/<table>/<key>`, `leg:<node>/<seq>` and `invariant:<id>`.
 
+## SVG renderer
+
+The SVG renderer (P0-24) implements the renderer interface. It builds a small virtual tree of SVG elements for each frame and has two outputs for that one tree, so a prerendered frame and a live frame cannot drift:
+
+- In Node, `renderFrameSvg(frame, options)` serialises the tree to a string (the P0-21 prerender).
+- In the browser, `createSvgRenderer({ document, host })` patches the tree into one live `<svg>` in `host`, with `createElementNS`, `setAttribute` and `textContent` only. Elements are matched by tag and `data-id`, so an element that stays in the scene keeps its identity and can be animated.
+
+```ts
+import { Player, createSvgRenderer, createWaapiDriver } from '@sda/player/core';
+
+const renderer = createSvgRenderer({ document, host: container, label: 'Payment scene' });
+const player = new Player({ renderer, driver: createWaapiDriver() });
+player.load({ lesson, trace });
+```
+
+`<sd-player>` does this itself when it is connected, unless the host has called `setRenderer`. The page loads `@sda/tokens` (`tokens.css`, `motion.css`) and `packages/player/src/styles/player.css`. The renderer writes classes and token variables only: no `style` attribute and no `<style>` element (S8). Options:
+
+| Option   | Default | Does                                                                                         |
+| -------- | ------- | -------------------------------------------------------------------------------------------- |
+| `prefix` | `ls-`   | Prefix of `id` attributes (key patterns) and of the sprite references, unique per player     |
+| `scale`  | 1       | Scene scale, 0.72 to 1 (ID-5). Text, icons, chips, packets and tags are drawn at device size |
+| `theme`  | none    | Writes `data-theme` on the root `<svg>` for a standalone frame. Live colours follow the page |
+| `label`  | `Scene` | The scene's accessible name                                                                  |
+
+Layers, in order (ID-4): key pattern definitions, zones, edges with their badges, nodes and their tables, packets with their tags, and the reduced-motion order badges. Icons and glyphs are `<use>` references to `#<prefix>actor-<icon>` and `#<prefix>glyph-<name>`, which the P0-07 sprite provides.
+
+`stage` draws the step's start: packets that appear in the step, the failed twin of a dropped packet, and the old chip or row under the new one for a crossfade. It returns one opacity and one transform animation at most per element. A packet's travel is sampled along its route with the step's easing, so it turns at the corners and never rotates (NEP-27). Reduced motion places packets at their end and fades only.
+
+After an intended change to the drawing, rewrite the golden frames with `UPDATE_GOLDEN=1 pnpm --filter player test` and review their diff.
+
+The renderer refuses a scene over the limits with `scale-limit`: more than 9 nodes, 12 edges or 400 SVG elements. The driver refuses more than 12 elements animating at once; an element's opacity and transform animations count once.
+
 ## Public API
 
 Import the DOM-free core from `@sda/player/core`. `@sda/player` adds the `<sd-player>` element and registers it when the host has custom elements.
@@ -129,5 +161,9 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 | No timer, `innerHTML`, inline style, storage | `test/source-rules.test.ts`, ESLint           |
 | Motion constants equal the tokens            | `test/motion-tokens.test.ts`                  |
 | Player JavaScript within 60 KB gzipped       | `test/size.test.ts` (upper bound until P0-41) |
+| Golden frames, toy trace in both themes      | `test/render/golden.test.ts`                  |
+| Node string equals the patched DOM           | `test/render/dom.test.ts`                     |
+| No `style=` or `<style` in any output        | `test/render/rules.test.ts`                   |
+| 10 nodes or 13 edges is `scale-limit`        | `test/render/rules.test.ts`                   |
 
 All of them run under `pnpm --filter player test`, which `make web` and CI run.

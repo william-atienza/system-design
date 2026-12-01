@@ -6,6 +6,7 @@ import { nullDriver } from './anim/null-driver.ts';
 import { Player } from './player/player.ts';
 import type { PlayerEventMap, PlayerEventType } from './player/events.ts';
 import type { Renderer } from './render/renderer.ts';
+import { createSvgRenderer } from './render/svg/renderer.ts';
 import type { MotionMode } from './scheduler/motion.ts';
 import type { Lesson, Trace } from './types/index.ts';
 
@@ -83,6 +84,21 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       }
     }
 
+    #ownRenderer: Renderer | null = null;
+    #customRenderer = false;
+
+    connectedCallback(): void {
+      // The element draws with the SVG renderer unless the host attached its own. Children may
+      // only be added once connected, never in the constructor.
+      if (this.#customRenderer || this.#ownRenderer) return;
+      this.#ownRenderer = createSvgRenderer({
+        document: this.ownerDocument,
+        host: this,
+        label: this.getAttribute('aria-label') ?? 'Scene',
+      });
+      this.player.setRenderer(this.#ownRenderer);
+    }
+
     attributeChangedCallback(name: string): void {
       if (name === 'motion') this.player.setMotion(motionOf(this));
     }
@@ -120,6 +136,9 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       this.player.setSpeed(value);
     }
     setRenderer(renderer: Renderer): void {
+      this.#customRenderer = true;
+      this.#ownRenderer?.destroy();
+      this.#ownRenderer = null;
       this.player.setRenderer(renderer);
     }
   }

@@ -1190,7 +1190,7 @@ Goal: a framework-free, accessible SVG player that plays a precomputed trace wit
 
 #### P0-24 · SVG scene renderer
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 2.9
 - **Depends on:** P0-23, P0-06
 - **Goal:** Render a scene-graph state as SVG in the Ledger Sheet grammar: zones, nodes, state chips, store tables, orthogonal edges and packets, in both themes.

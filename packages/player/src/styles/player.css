@@ -1,0 +1,298 @@
+/*
+ * The scene's look (P0-24). Classes and token variables only: every colour, stroke, dash, radius
+ * and type size comes from @sda/tokens (tokens.css and motion.css), which the page loads first.
+ * The renderer writes no style attribute and no <style> element (S8, PERF-5).
+ *
+ * State is never colour alone (PAL-2): each role class below changes a colour, and the renderer
+ * also draws the role's glyph in the chip, a line style or a packet outline.
+ */
+
+.ls-scene {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  color: var(--ls-color-ink);
+  font-family: var(--ls-font-sans);
+  font-size: var(--ls-text-14);
+  font-weight: var(--ls-weight-regular);
+  overflow: visible;
+}
+
+/* Role colours, inherited through currentColor (PAL-1 to PAL-8). */
+.ls-scene .ls-role--in-flight,
+.ls-scene .ls-packet--in-flight {
+  --ls-role: var(--ls-color-in-flight);
+}
+.ls-scene .ls-role--committed,
+.ls-scene .ls-packet--committed {
+  --ls-role: var(--ls-color-committed);
+}
+.ls-scene .ls-role--failed,
+.ls-scene .ls-packet--failed {
+  --ls-role: var(--ls-color-failed);
+}
+.ls-scene .ls-role--compensating,
+.ls-scene .ls-packet--compensating {
+  --ls-role: var(--ls-color-compensating);
+}
+.ls-scene .ls-role--waiting,
+.ls-scene .ls-packet--waiting {
+  --ls-role: var(--ls-color-waiting);
+}
+.ls-scene .ls-role--none {
+  --ls-role: var(--ls-color-muted);
+}
+
+/* Trust-zone rules and labels (ID-9 to ID-13). */
+.ls-zone__rule {
+  fill: none;
+  stroke: var(--ls-color-zone-rule);
+  stroke-width: var(--ls-stroke-hair);
+}
+.ls-zone__label {
+  fill: var(--ls-color-muted);
+  font-size: var(--ls-text-12);
+  font-weight: var(--ls-weight-strong);
+  letter-spacing: var(--ls-tracking-caps);
+  text-transform: uppercase;
+}
+
+/* Nodes (NEP-1 to NEP-6) and store nodes (NEP-10 to NEP-12). */
+.ls-node__box {
+  fill: var(--ls-color-card);
+  stroke: var(--ls-color-ink);
+  stroke-width: var(--ls-stroke-line);
+  rx: var(--ls-radius-node);
+}
+.ls-node__spine {
+  fill: var(--ls-role, var(--ls-color-muted));
+  width: var(--ls-stroke-spine);
+}
+.ls-node__name {
+  fill: var(--ls-color-ink);
+  font-size: var(--ls-text-14);
+  font-weight: var(--ls-weight-strong);
+}
+.ls-node__hidden {
+  fill: var(--ls-color-muted);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+}
+.ls-icon,
+.ls-glyph {
+  color: var(--ls-color-ink);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--ls-stroke-line);
+}
+
+/* State chips (NEP-7 to NEP-9): role colour fill, glyph and word in the on-state colour. */
+.ls-chip__box {
+  fill: var(--ls-role, var(--ls-color-muted));
+  rx: var(--ls-radius-chip);
+}
+.ls-chip__glyph {
+  color: var(--ls-color-on-state);
+}
+.ls-chip__word {
+  fill: var(--ls-color-on-state);
+  font-size: var(--ls-text-12);
+  font-weight: var(--ls-weight-strong);
+  letter-spacing: var(--ls-tracking-caps);
+}
+/* The reference beside the chip (a key, an attempt) sits on the card, not on the chip. */
+.ls-chip__ref {
+  fill: var(--ls-color-muted);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+}
+.ls-chip--fault .ls-chip__box {
+  stroke: var(--ls-color-failed);
+  stroke-width: var(--ls-stroke-hair);
+  stroke-dasharray: var(--ls-dash-broken);
+}
+
+/* Store tables and the ledger's T-account (NEP-10, MON-7 to MON-10). */
+.ls-table__head {
+  fill: var(--ls-color-muted);
+  font-size: var(--ls-text-12);
+  font-weight: var(--ls-weight-strong);
+  letter-spacing: var(--ls-tracking-caps);
+}
+.ls-table__head--side {
+  font-family: var(--ls-font-mono);
+}
+.ls-table__cell {
+  fill: var(--ls-color-ink);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  font-variant-numeric: tabular-nums;
+}
+.ls-table__rule,
+.ls-taccount__rule {
+  stroke: var(--ls-color-rule);
+  stroke-width: var(--ls-stroke-hair);
+}
+.ls-table__rule--entry {
+  stroke: var(--ls-color-ink);
+}
+.ls-table__glyph {
+  color: var(--ls-role, var(--ls-color-ink));
+}
+.ls-row--struck .ls-table__cell {
+  fill: var(--ls-color-muted);
+}
+.ls-row__strike {
+  stroke: var(--ls-color-muted);
+  stroke-width: var(--ls-stroke-hair);
+}
+
+/* Edges (NEP-16 to NEP-22): a solid line for sync, dashes for async, a double line for replication. */
+.ls-edge__line {
+  fill: none;
+  stroke: var(--ls-role, var(--ls-color-ink));
+  stroke-width: var(--ls-stroke-line);
+}
+.ls-edge--async .ls-edge__line {
+  stroke-dasharray: var(--ls-dash-async);
+}
+.ls-edge__line--outer {
+  stroke-width: calc(var(--ls-gap-double) + 2 * var(--ls-stroke-hair));
+}
+.ls-edge__gap {
+  fill: none;
+  stroke: var(--ls-color-canvas);
+  stroke-width: var(--ls-gap-double);
+}
+.ls-edge__arrow {
+  fill: var(--ls-role, var(--ls-color-ink));
+}
+.ls-edge__chevrons {
+  fill: none;
+  stroke: var(--ls-role, var(--ls-color-ink));
+  stroke-width: var(--ls-stroke-line);
+}
+.ls-edge__badge {
+  color: var(--ls-role, var(--ls-color-ink));
+}
+
+/* Packets (NEP-23 to NEP-28). Ghost and failed packets also change their outline's dash. */
+.ls-packet__shape {
+  fill: var(--ls-role, var(--ls-color-in-flight));
+  stroke: var(--ls-role, var(--ls-color-in-flight));
+  stroke-width: var(--ls-stroke-line);
+}
+.ls-packet__label {
+  fill: var(--ls-color-on-state);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  font-weight: var(--ls-weight-strong);
+  text-anchor: middle;
+}
+.ls-packet--ghost .ls-packet__shape {
+  fill: var(--ls-color-canvas);
+  stroke: var(--ls-color-ghost);
+  stroke-dasharray: var(--ls-dash-ghost);
+}
+.ls-packet--ghost .ls-packet__label {
+  fill: var(--ls-color-muted);
+}
+.ls-packet--failed .ls-packet__shape {
+  fill: var(--ls-color-canvas);
+  stroke-dasharray: var(--ls-dash-broken);
+}
+.ls-packet--failed .ls-packet__label {
+  fill: var(--ls-color-failed);
+}
+.ls-packet--waiting .ls-packet__shape {
+  fill: var(--ls-color-canvas);
+  stroke-dasharray: var(--ls-dash-dotted);
+  stroke-linecap: round;
+}
+.ls-packet--waiting .ls-packet__label {
+  fill: var(--ls-color-waiting);
+}
+
+/* Money tags (MON-1 to MON-6): amount, idempotency key with its pattern swatch, hold marker. */
+.ls-tag__box {
+  fill: var(--ls-color-card);
+  stroke: var(--ls-color-ink);
+  stroke-width: var(--ls-stroke-hair);
+  rx: var(--ls-radius-pill);
+}
+.ls-tag--key .ls-tag__box,
+.ls-tag--fault .ls-tag__box {
+  rx: var(--ls-radius-chip);
+}
+.ls-tag--fault .ls-tag__box {
+  stroke: var(--ls-color-failed);
+  stroke-dasharray: var(--ls-dash-broken);
+}
+.ls-tag__text,
+.ls-amount {
+  fill: var(--ls-color-ink);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  font-variant-numeric: tabular-nums;
+}
+.ls-tag--fault .ls-tag__text {
+  fill: var(--ls-color-failed);
+  font-family: var(--ls-font-sans);
+  font-weight: var(--ls-weight-strong);
+  letter-spacing: var(--ls-tracking-caps);
+}
+.ls-tag__swatch {
+  stroke: var(--ls-color-ink);
+  stroke-width: var(--ls-stroke-hair);
+}
+.ls-key-pattern {
+  fill: none;
+  stroke: var(--ls-color-ink);
+  stroke-width: var(--ls-stroke-hair);
+}
+.ls-key-pattern--dim {
+  stroke: var(--ls-color-dim);
+}
+.ls-tag__text.ls-amount {
+  fill: var(--ls-color-ink);
+}
+/* MON-4: a hold is bracketed and set in the Waiting colour. */
+.ls-amount.ls-hold {
+  fill: var(--ls-color-waiting);
+}
+
+/* Stamps: a retry's attempt number and the reduced-motion order badge (A11Y-3). */
+.ls-stamp__ring {
+  fill: var(--ls-color-card);
+  stroke: var(--ls-color-ink);
+  stroke-width: var(--ls-stroke-hair);
+}
+.ls-stamp__text {
+  fill: var(--ls-color-ink);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  text-anchor: middle;
+}
+
+/* PAL-11: what the step does not light is dimmed, by colour and by a hairline outline. */
+.ls-dim .ls-node__box,
+.ls-dim.ls-node .ls-node__box {
+  stroke: var(--ls-color-dim);
+  stroke-width: var(--ls-stroke-hair);
+}
+.ls-dim .ls-node__name,
+.ls-dim .ls-table__cell,
+.ls-dim .ls-tag__text,
+.ls-dim .ls-amount {
+  fill: var(--ls-color-dim);
+}
+.ls-dim .ls-icon,
+.ls-dim .ls-glyph {
+  color: var(--ls-color-dim);
+}
+.ls-edge.ls-dim .ls-edge__line {
+  stroke: var(--ls-color-dim);
+}
+.ls-edge.ls-dim .ls-edge__arrow {
+  fill: var(--ls-color-dim);
+}

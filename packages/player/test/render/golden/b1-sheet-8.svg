@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="ls-scene" viewBox="0 0 1200 675" role="group" aria-label="B1 scene" data-theme="sheet">
+<defs>
+<pattern id="ls-key-0" width="4" height="4" patternUnits="userSpaceOnUse">
+<path class="ls-key-pattern" d="M0,4 L4,0">
+</path>
+</pattern>
+<pattern id="ls-key-0-dim" width="4" height="4" patternUnits="userSpaceOnUse">
+<path class="ls-key-pattern ls-key-pattern--dim" d="M0,4 L4,0">
+</path>
+</pattern>
+</defs>
+<g class="ls-layer ls-layer--zones">
+<g class="ls-zone" data-id="zone:customer">
+<g transform="translate(8 0)">
+<text class="ls-zone__label" x="0" y="16">CUSTOMER</text>
+</g>
+</g>
+<g class="ls-zone" data-id="zone:services">
+<line class="ls-zone__rule" x1="0" y1="232" x2="1200" y2="232">
+</line>
+<g transform="translate(8 232)">
+<text class="ls-zone__label" x="0" y="16">SERVICES</text>
+</g>
+</g>
+<g class="ls-zone" data-id="zone:data">
+<line class="ls-zone__rule" x1="0" y1="460" x2="1200" y2="460">
+</line>
+<g transform="translate(8 460)">
+<text class="ls-zone__label" x="0" y="16">DATA</text>
+</g>
+</g>
+</g>
+<g class="ls-layer ls-layer--edges">
+<g class="ls-edge ls-edge--sync ls-dim" data-id="edge:client-to-api">
+<path class="ls-edge__line" d="M296,128 L296,296">
+</path>
+<path class="ls-edge__arrow" d="M296,304 L293,296 L299,296 Z">
+</path>
+</g>
+<g class="ls-edge ls-edge--sync ls-role--in-flight" data-id="edge:api-to-client">
+<path class="ls-edge__line" d="M312,304 L312,136">
+</path>
+<path class="ls-edge__arrow" d="M312,128 L315,136 L309,136 Z">
+</path>
+</g>
+</g>
+<g class="ls-layer ls-layer--nodes">
+<g class="ls-node ls-node--node ls-role--waiting" data-id="node:client" transform="translate(168 64)">
+<rect class="ls-node__box" width="272" height="64">
+</rect>
+<rect class="ls-node__spine" x="0" y="8" height="48">
+</rect>
+<g class="ls-node__content" transform="translate(0 0)">
+<use class="ls-icon" href="#ls-actor-mobile-app" x="16" y="12" width="24" height="24" aria-hidden="true">
+</use>
+<text class="ls-node__name" x="48" y="26">Mobile app</text>
+<g class="ls-chip ls-role--waiting" data-id="chip:client" transform="translate(48 34)">
+<rect class="ls-chip__box" width="81.76" height="20">
+</rect>
+<use class="ls-chip__glyph" href="#ls-glyph-hourglass" x="6" y="4" width="12" height="12" aria-hidden="true">
+</use>
+<text class="ls-chip__word" x="22" y="14">TIMEOUT</text>
+</g>
+</g>
+</g>
+<g class="ls-node ls-node--node ls-role--none ls-dim" data-id="node:api" transform="translate(168 304)">
+<rect class="ls-node__box" width="272" height="64">
+</rect>
+<rect class="ls-node__spine" x="0" y="8" height="48">
+</rect>
+<g class="ls-node__content" transform="translate(0 0)">
+<use class="ls-icon" href="#ls-actor-payments-service" x="16" y="12" width="24" height="24" aria-hidden="true">
+</use>
+<text class="ls-node__name" x="48" y="26">Payments API</text>
+<g class="ls-chip ls-role--none" data-id="chip:api" transform="translate(48 34)">
+<rect class="ls-chip__box" width="81.12" height="20">
+</rect>
+<text class="ls-chip__word" x="6" y="14">REPLAYING</text>
+<text class="ls-chip__ref" x="87.12" y="14">k:7f3a</text>
+</g>
+</g>
+</g>
+<g class="ls-node ls-node--ledger ls-role--none ls-dim" data-id="node:ledger" transform="translate(664 264)">
+<rect class="ls-node__box" width="352" height="144">
+</rect>
+<rect class="ls-node__spine" x="0" y="8" height="128">
+</rect>
+<g class="ls-node__content" transform="translate(0 0)">
+<use class="ls-icon" href="#ls-actor-ledger" x="16" y="12" width="24" height="24" aria-hidden="true">
+</use>
+<text class="ls-node__name" x="48" y="26">Ledger</text>
+<text class="ls-table__head" x="20" y="80">ACCOUNT</text>
+<text class="ls-table__head ls-table__head--side" x="244" y="80" text-anchor="end">Dr</text>
+<text class="ls-table__head ls-table__head--side" x="348" y="80" text-anchor="end">Cr</text>
+<line class="ls-taccount__rule" x1="248" y1="68" x2="248" y2="136">
+</line>
+<g class="ls-row ls-row--leg" data-id="leg:ledger/4" aria-label="debit 120.00 EUR to customer-deposit, entry e1">
+<line class="ls-table__rule" x1="0" y1="88" x2="352" y2="88">
+</line>
+<text class="ls-table__cell" x="20" y="104">customer deposit</text>
+<text class="ls-table__cell ls-amount" x="244" y="104" text-anchor="end">120.00 EUR</text>
+</g>
+<g class="ls-row ls-row--leg" data-id="leg:ledger/5" aria-label="credit 120.00 EUR to merchant-payable, entry e1">
+<line class="ls-table__rule" x1="0" y1="112" x2="352" y2="112">
+</line>
+<text class="ls-table__cell" x="20" y="128">merchant payable</text>
+<text class="ls-table__cell ls-amount" x="348" y="128" text-anchor="end">120.00 EUR</text>
+</g>
+</g>
+</g>
+<g class="ls-node ls-node--store ls-role--none ls-dim" data-id="node:keys" transform="translate(424 492)">
+<rect class="ls-node__box" width="352" height="120">
+</rect>
+<rect class="ls-node__spine" x="0" y="8" height="104">
+</rect>
+<g class="ls-node__content" transform="translate(0 0)">
+<use class="ls-icon" href="#ls-actor-database" x="16" y="12" width="24" height="24" aria-hidden="true">
+</use>
+<text class="ls-node__name" x="48" y="26">Key store</text>
+<text class="ls-table__head" x="20" y="80">KEY</text>
+<text class="ls-table__head" x="132" y="80">STATUS</text>
+<text class="ls-table__head" x="244" y="80">AMOUNT</text>
+<g class="ls-row" data-id="row:keys/idempotency-keys/k-7f3a" aria-label="k-7f3a, status done, amount 120.00 EUR, fee-rate 0.0025">
+<line class="ls-table__rule" x1="0" y1="88" x2="352" y2="88">
+</line>
+<g class="ls-tag ls-tag--key" transform="translate(16 100)">
+<rect class="ls-tag__box" x="0" y="-8" width="87.2" height="16">
+</rect>
+<use class="ls-glyph" href="#ls-glyph-key" x="6" y="-6" width="12" height="12" aria-hidden="true">
+</use>
+<rect class="ls-tag__swatch" x="22" y="-6" width="12" height="12" fill="url(#ls-key-0-dim)">
+</rect>
+<text class="ls-tag__text" x="38" y="4">k:7f3a</text>
+</g>
+<text class="ls-table__cell" x="132" y="104">done</text>
+<text class="ls-table__cell ls-amount" x="244" y="104">120.00 EUR</text>
+</g>
+</g>
+</g>
+</g>
+<g class="ls-layer ls-layer--packets">
+</g>
+<g class="ls-layer ls-layer--badges">
+</g>
+</svg>

@@ -65,6 +65,17 @@ export {
   type Renderer,
   type StepTransition,
 } from './render/renderer.ts';
+export {
+  createSvgRenderer,
+  renderFrameSvg,
+  type SvgHost,
+  type SvgRenderer,
+  type SvgRendererOptions,
+} from './render/svg/renderer.ts';
+export { checkScale, sceneTree, type SceneOptions } from './render/svg/scene.ts';
+export { serialize } from './render/svg/serialize.ts';
+export { patch, build, type PatchDocument } from './render/svg/patch.ts';
+export { SVG_NS, type VNode } from './render/svg/vtree.ts';
 export { Player, isSpeed, type PlayerOptions, type PlayerStatus } from './player/player.ts';
 export type { PlayerEventMap, PlayerEventType, PlayerListener } from './player/events.ts';
 export type * from './types/index.ts';
