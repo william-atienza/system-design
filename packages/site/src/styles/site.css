@@ -2,8 +2,11 @@
  * Site shell styles (P0-30), built only from Ledger Sheet tokens (@sda/tokens, P0-06).
  * Strict 2D: no shadows, gradients or blur (ID-1). Colour carries state, never identity (PAL-2):
  * state colours appear only on the scene, chips and packets, always with a glyph or line cue.
- * Sizes come from tokens; px values below are the player constants of tokens.md
- * (BREAKPOINT_MEDIUM 768, BREAKPOINT_WIDE 1200, NODE_WIDTH 272, CARD_COLUMN_MIN 288, CHIP_PADDING_X 6).
+ * Sizes come from tokens. The only px values are player constants of tokens.md:
+ *   BREAKPOINT_MEDIUM 768, BREAKPOINT_WIDE 1200 (and SCENE_WIDTH 1200 as the content cap),
+ *   NODE_WIDTH 272, CARD_COLUMN_MIN 288, CHIP_PADDING_X 6, DOUBLE_OUTLINE_GAP 2,
+ *   PACKET_WIDTH_BASE 12 and PACKET_WIDTH_PER_CHAR 8, EDGE_BADGE_SIZE 16 (as --ls-size-packet);
+ * plus the 1 px box of the standard visually-hidden utility.
  */
 
 *,
@@ -271,13 +274,34 @@ pre {
 }
 
 /* A11Y-25: the ring goes around the whole group, in the focus-ring colour, 2 px outside it. */
-.theme-options:has(input:focus-visible) {
+.theme-option input:focus-visible {
+  outline: none;
+}
+
+/* Without :has(), the group shows the ring whenever focus is inside it. */
+.theme-options:focus-within {
   outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
   outline-offset: var(--ls-focus-offset);
 }
 
-.theme-option input:focus-visible {
-  outline: none;
+@supports selector(:has(*)) {
+  .theme-options:focus-within {
+    outline: none;
+  }
+
+  .theme-options:has(input:focus-visible) {
+    outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
+    outline-offset: var(--ls-focus-offset);
+  }
+}
+
+/* Forced colours (Windows high contrast): the chosen theme keeps a visible selection. */
+@media (forced-colors: active) {
+  .theme-option input:checked + span {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 
 /* Shared pieces */
@@ -491,7 +515,7 @@ pre {
   gap: var(--ls-space-8);
   width: 100%;
   max-width: 272px;
-  min-height: 64px;
+  min-height: var(--ls-space-64);
   padding: var(--ls-space-8) var(--ls-space-12) var(--ls-space-8) var(--ls-space-16);
   background: var(--ls-color-card);
   border: var(--ls-stroke-line) solid var(--ls-color-ink);
@@ -537,11 +561,33 @@ pre {
   position: absolute;
   inset-block: 0;
   inset-inline-start: var(--ls-space-48);
-  border-inline-start: var(--ls-stroke-hair) solid var(--ls-color-muted);
+  border-inline-start: var(--ls-stroke-line) solid var(--ls-color-muted);
 }
 
 .scene-edge[data-role='in-flight']::before {
-  border-inline-start: var(--ls-stroke-line) solid var(--ls-color-in-flight);
+  border-inline-start-color: var(--ls-color-in-flight);
+}
+
+/* PAL-16: a lit edge carries its state as a 16 px glyph badge at the midpoint of its route. */
+.edge-badge {
+  position: absolute;
+  inset-block-start: calc(50% - var(--ls-size-packet) / 2);
+  inset-inline-start: calc(
+    var(--ls-space-48) + var(--ls-stroke-line) / 2 - var(--ls-size-packet) / 2
+  );
+  display: grid;
+  place-items: center;
+  width: var(--ls-size-packet);
+  height: var(--ls-size-packet);
+  border: var(--ls-stroke-hair) solid var(--ls-color-in-flight);
+  border-radius: var(--ls-radius-pill);
+  background: var(--ls-color-card);
+  color: var(--ls-color-in-flight);
+}
+
+.edge-badge .glyph {
+  width: var(--ls-size-glyph);
+  height: var(--ls-size-glyph);
 }
 
 /* Dimmed: ink, muted and state colours become --ls-color-dim; geometry, word and glyph stay. */
@@ -563,7 +609,7 @@ pre {
 .amount-tag {
   display: inline-flex;
   align-items: center;
-  min-height: var(--ls-size-packet);
+  height: var(--ls-size-packet);
   padding-inline: 6px;
   margin-inline-start: calc(var(--ls-space-4) - var(--ls-space-8));
   border: var(--ls-stroke-hair) solid var(--ls-color-ink);
@@ -571,14 +617,19 @@ pre {
   background: var(--ls-color-card);
   font-family: var(--ls-font-mono);
   font-size: var(--ls-text-12);
-  line-height: var(--ls-leading-12);
+  /* 16 px high in all (MON-1): the line box is the tag minus its two hair borders. */
+  line-height: calc(var(--ls-size-packet) - 2 * var(--ls-stroke-hair));
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .packet {
-  min-height: var(--ls-size-packet);
-  padding-inline: 6px;
+  /* NEP-23: 16 px high; 12 px plus 8 px per label character wide (36 px for PAY). */
+  height: var(--ls-size-packet);
+  width: calc(12px + 3 * 8px);
+  justify-content: center;
+  padding-inline: 0;
+  line-height: calc(var(--ls-size-packet) - 2 * var(--ls-stroke-hair));
   border: var(--ls-stroke-hair) solid transparent;
   border-radius: var(--ls-radius-pill);
 }
@@ -743,7 +794,8 @@ pre {
 .lesson-card a::after {
   content: '';
   position: absolute;
-  inset: 0;
+  /* Out to the card's border edge, so the ring sits 2 px outside the border. */
+  inset: calc(-1 * var(--ls-stroke-hair));
   border-radius: var(--ls-radius-card);
 }
 

@@ -92,9 +92,11 @@ const count = String(lesson.steps.length);
     <section class="lesson-steps" aria-labelledby="steps-heading">
       <h2 id="steps-heading" class="visually-hidden">{s('lesson.steps')}</h2>
       {
-        groups.map((group) => (
-          <section class="part" aria-label={s(PART[group.part])}>
-            <h2 class="part-title">{s(PART[group.part])}</h2>
+        groups.map((group, g) => (
+          <section class="part" aria-labelledby={`part-${String(g)}`}>
+            <h2 class="part-title" id={`part-${String(g)}`}>
+              {s(PART[group.part])}
+            </h2>
             <ol class="step-list">
               {group.steps.map(({ index, step }) => {
                 const prose = lesson.prose.steps[step.id];
