@@ -426,7 +426,7 @@ Goal: one visual and motion system that every scene, page and lesson uses withou
 
 #### P0-09 · Self-hosted, subset fonts
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 1.9
 - **Depends on:** P0-06
 - **Goal:** IBM Plex Sans and Mono load from our origin within the 70 KB Latin budget and cause no layout shift.

@@ -119,26 +119,26 @@ Findings:
 
 ## Type
 
-| Token                 | Value                                                                                                | Use                                        |
-| --------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `--ls-font-sans`      | `"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif` | Interface and prose                        |
-| `--ls-font-mono`      | `"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace`     | Amounts, keys, identifiers, chips, code    |
-| `--ls-text-12`        | `12px`                                                                                               | Chips, data, zone labels                   |
-| `--ls-text-14`        | `14px`                                                                                               | Controls, node names, amounts              |
-| `--ls-text-16`        | `16px`                                                                                               | Body                                       |
-| `--ls-text-20`        | `20px`                                                                                               | Card titles                                |
-| `--ls-text-24`        | `24px`                                                                                               | Section titles                             |
-| `--ls-text-32`        | `32px`                                                                                               | Page titles                                |
-| `--ls-leading-12`     | `16px`                                                                                               | Line height for 12 px text                 |
-| `--ls-leading-14`     | `20px`                                                                                               | Line height for 14 px text                 |
-| `--ls-leading-16`     | `24px`                                                                                               | Line height for 16 px text                 |
-| `--ls-leading-20`     | `28px`                                                                                               | Line height for 20 px text                 |
-| `--ls-leading-24`     | `32px`                                                                                               | Line height for 24 px text                 |
-| `--ls-leading-32`     | `40px`                                                                                               | Line height for 32 px text                 |
-| `--ls-weight-regular` | `400`                                                                                                | Body, controls, all mono text              |
-| `--ls-weight-strong`  | `600`                                                                                                | Titles, node names, zone labels. Sans only |
-| `--ls-tracking-caps`  | `0.04em`                                                                                             | Letter spacing of uppercase text           |
-| `--ls-measure-prose`  | `70ch`                                                                                               | Greatest line length of prose              |
+| Token                 | Value                                                                                                                          | Use                                        |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| `--ls-font-sans`      | `"IBM Plex Sans", "IBM Plex Sans Fallback", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif` | Interface and prose                        |
+| `--ls-font-mono`      | `"IBM Plex Mono", "IBM Plex Mono Fallback", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace`     | Amounts, keys, identifiers, chips, code    |
+| `--ls-text-12`        | `12px`                                                                                                                         | Chips, data, zone labels                   |
+| `--ls-text-14`        | `14px`                                                                                                                         | Controls, node names, amounts              |
+| `--ls-text-16`        | `16px`                                                                                                                         | Body                                       |
+| `--ls-text-20`        | `20px`                                                                                                                         | Card titles                                |
+| `--ls-text-24`        | `24px`                                                                                                                         | Section titles                             |
+| `--ls-text-32`        | `32px`                                                                                                                         | Page titles                                |
+| `--ls-leading-12`     | `16px`                                                                                                                         | Line height for 12 px text                 |
+| `--ls-leading-14`     | `20px`                                                                                                                         | Line height for 14 px text                 |
+| `--ls-leading-16`     | `24px`                                                                                                                         | Line height for 16 px text                 |
+| `--ls-leading-20`     | `28px`                                                                                                                         | Line height for 20 px text                 |
+| `--ls-leading-24`     | `32px`                                                                                                                         | Line height for 24 px text                 |
+| `--ls-leading-32`     | `40px`                                                                                                                         | Line height for 32 px text                 |
+| `--ls-weight-regular` | `400`                                                                                                                          | Body, controls, all mono text              |
+| `--ls-weight-strong`  | `600`                                                                                                                          | Titles, node names, zone labels. Sans only |
+| `--ls-tracking-caps`  | `0.04em`                                                                                                                       | Letter spacing of uppercase text           |
+| `--ls-measure-prose`  | `70ch`                                                                                                                         | Greatest line length of prose              |
 
 The type roles that combine these tokens are in the specification's [Type roles](../design-language.md#type-roles) table.
 
