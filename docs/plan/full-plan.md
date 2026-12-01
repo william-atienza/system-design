@@ -94,18 +94,18 @@ This is the only owner-decision table in the plan. Other sections cite it by num
 | # | Decision | Recommended default | Needed before | Status |
 |---|---|---|---|---|
 | 1 | Licence | Decided 2026-11-30: MIT for code, CC BY 4.0 for lesson content and artwork (the plan's default was Apache-2.0 for code). | M0 | Decided |
-| 2 | Domain and brand name | A custom domain, chosen before M0, for origin isolation. Keep the repo name; choose the brand before M2. | M0 | Open |
+| 2 | Domain and brand name | A custom domain, chosen before M0, for origin isolation. Keep the repo name; choose the brand before M2. | M0 | Brand and domain shape recommended 2026-12-01 (delegated); purchase is an owner action |
 | 3 | Naming vendor products | Allow open-source and cloud products by name; describe core-banking vendors generically as "core banking system". | M2 | Adopted default 2026-12-01 (delegated) |
 | 4 | Fintech SME review | No human SME. The Fintech SME Reviewer (Fable 5.2) and an independent SME Verifier on a different model (Opus 5.5) review every lesson. Content shows an "AI-verified, not professional advice" note. | Decided | Decided |
-| 5 | Agent budget and compute | Set a monthly token cap and a per-task ceiling; allow at most three `max` effort tasks per milestone. | M0 | Open |
-| 6 | Analytics | None. Progress is stored in the browser only. Any change needs a new owner decision and a threat-model update. | M2 | Open |
-| 7 | i18n languages | English at launch; architecture ready from day one; add one language the owner's teams need at M3c. | M3a | Open |
+| 5 | Agent budget and compute | Set a monthly token cap and a per-task ceiling; allow at most three `max` effort tasks per milestone. | M0 | Numbers recommended 2026-12-01 (delegated); owner confirms |
+| 6 | Analytics | None. Progress is stored in the browser only. Any change needs a new owner decision and a threat-model update. | M2 | Adopted default 2026-12-01 (delegated) |
+| 7 | i18n languages | English at launch; architecture ready from day one; add one language the owner's teams need at M3c. | M3a | Adopted default 2026-12-01 (delegated) |
 | 8 | Contribution policy | DCO sign-off, no CLA; each bot account signs off its own commits under the owner's DCO delegation; AI-authorship notice in the licence files; code of conduct; a "not legal or compliance advice" disclaimer on every page. Decided 2026-11-30 as recommended. | M0 | Decided |
-| 9 | Jurisdictions to cover first | Global frameworks, then Philippines, then EU. Add Singapore or the United Kingdom on demand. | M3a | Open |
+| 9 | Jurisdictions to cover first | Global frameworks, then Philippines, then EU. Add Singapore or the United Kingdom on demand. | M3a | Adopted default 2026-12-01 (delegated) |
 | 10 | Vulnerability disclosure channel | GitHub private vulnerability reporting at first. Publish an email only once someone monitors it. | M0 | Decided 2026-12-01: private reporting only, no email (`docs/security/disclosure-process.md`) |
 | 11 | Security review | No human reviewer. A Security Red-Team Reviewer agent (Fable 5.2) co-signs the threat model and module F, independently of the Application Security Engineer (Opus 5.5). | Decided | Decided |
-| 12 | Local rails to model first | Generic instant and batch rails, with Philippine examples (InstaPay, PESONet, QR Ph) as the first named set. Add a second region at M4. | M3a | Open |
-| 13 | Catalogue in Release 1 | Yes. Ship all entries at M2, with a clear "lesson planned" status where the fix lesson is not yet built. | M2 | Open |
+| 12 | Local rails to model first | Generic instant and batch rails, with Philippine examples (InstaPay, PESONet, QR Ph) as the first named set. Add a second region at M4. | M3a | Adopted default 2026-12-01 (delegated); second region: EU (SEPA) |
+| 13 | Catalogue in Release 1 | Yes. Ship all entries at M2, with a clear "lesson planned" status where the fix lesson is not yet built. | M2 | Adopted default 2026-12-01 (delegated) |
 | 14 | Payments-operations review | No human reviewer. A Payments Operations Reviewer agent (Opus 5.5) co-signs module I, module N and the rail-specific rules. | Decided | Decided |
 | 15 | Merge authority | No human maintainer. The Maintainer agent and the Application Security Engineer give two-key approval on sensitive paths. The Opus lead queues all other work. The Program Supervisor is the last escalation step. | Decided | Decided |
 | 16 | Lab languages | Java, Kotlin, Rust, Go and TypeScript, in that order. Front-end labs use TypeScript with React. C# and Python are out; add them only if the audience asks. | Decided | Decided |
@@ -126,9 +126,22 @@ The technology list carries, and the site footer will carry (issue #62, P0-30): 
 Recorded in ADR-006 rule 4, which also states the fallback. Listed in the weekly digest for the week of 2026-11-30 (issue #57). The Supervisor's own ruling is posted on PR #55. The owner can override; the change then becomes a normal task.
 Signed: Program Supervisor (delegated by owner rule of 2026-12-01)
 
+**Rulings of 2026-12-01.** The Program Supervisor ruled on the open owner decisions and on issues #17 and #21.
+Basis: the owner's delegation rule of 2026-12-01 (below, "Owner delegation rule"). Each ruling is a recommendation the owner can override; an override becomes a normal task.
+
+- Decision 2: brand "System-Design Animator"; one dedicated `.dev` domain, served only from `www`. Buying and verifying the domain stays an owner action; P0-76 stays Pending until then.
+- Decision 5: the per-task ceilings in "Budget control", at most three `max` tasks per milestone, and a monthly cap of 600 million tokens. Recommended, owner to confirm.
+- Decisions 6, 7, 9 and 13: the recommended defaults are adopted. Decision 7 names no second language yet.
+- Decision 12: the recommended default is adopted; the second region at M4 is the EU (SEPA Instant and SEPA Credit Transfer).
+- Issue #17: the safe-harbour paragraph in `SECURITY.md` is approved, with one added limit on third parties.
+- Issue #21: `dco` is recomputed before every merge until P0-75; then a gate GitHub App posts the gate statuses and `merge-authority` recomputes `dco` (`docs/security/agent-security-policy.md`, "Interim operation"; `docs/security/repo-settings.md`, "The `dco` check"). Creating the App and storing its key stays an owner action.
+
+Recorded in ADR-007 (`docs/adr/ADR-007-adopted-owner-defaults.md`).
+Signed: Program Supervisor (delegated by owner rule of 2026-12-01)
+
 Decisions 4, 11, 14 and 15 were decided on 2026-11-30: no human maintainer or reviewer takes part in development. See "Autonomous governance" below.
 
-**Owner delegation rule, 2026-12-01.** The owner, in the project chat on 2026-12-01, verbatim: "for every questions for me, ask Fable to suggest recommendations and pick the one more suited to our purpose and intent".
+**Owner delegation rule, 2026-12-01.** The owner, in the project chat on 2026-12-01, verbatim: "for every questions for me, ask Fable to suggest recommendations and pick the one more suited to our purpose and intent". The owner also wrote on 2026-12-01, verbatim: "For all decisions needed, you can ask Fable for recommendations".
 
 Interpretation (Program Supervisor; agents' reading, not the owner's words): "Fable" means the Program Supervisor. The Supervisor considers the options, picks the one best suited to the project's purpose and intent, acts on it, and reports it in the weekly digest. When work depends on an open owner decision, the Supervisor may adopt its default before the "Needed before" milestone. The rule does not reopen decisions the owner has marked Decided. It does not change ASP-20 to ASP-29 or the owner-only steps in P0-00 and "Escalation": repository settings, accounts, secrets, releases and spend above the cap still go to the owner.
 
@@ -1088,6 +1101,7 @@ Rules of escalation:
 ### Budget control
 
 - The monthly token cap is set by owner decision 5. The weekly digest reports spend against it.
+- Monthly cap, recommended 2026-12-01, owner to confirm: 600 million tokens, so the 90% pause below starts at 540 million. A token here counts input not read from cache, plus output. Cached re-reads are reported in the digest but not counted.
 - Recommended per-task ceilings, until the owner sets others: low 0.3 million tokens, medium 1 million, high 3 million, xhigh 6 million, max 12 million.
 - At 80% of its ceiling, an agent comments its progress and remaining work on the issue.
 - At the ceiling, the agent stops, pushes its branch, and escalates as in the table above. It never continues past the ceiling.

@@ -648,7 +648,8 @@ artwork (the plan's default was Apache-2.0 for code).</td>
 <td>A custom domain, chosen before M0, for origin isolation. Keep the
 repo name; choose the brand before M2.</td>
 <td>M0</td>
-<td>Open</td>
+<td>Brand and domain shape recommended 2026-12-01 (delegated); purchase
+is an owner action</td>
 </tr>
 <tr class="odd">
 <td>3</td>
@@ -674,7 +675,7 @@ note.</td>
 <td>Set a monthly token cap and a per-task ceiling; allow at most three
 <code>max</code> effort tasks per milestone.</td>
 <td>M0</td>
-<td>Open</td>
+<td>Numbers recommended 2026-12-01 (delegated); owner confirms</td>
 </tr>
 <tr class="even">
 <td>6</td>
@@ -682,7 +683,7 @@ note.</td>
 <td>None. Progress is stored in the browser only. Any change needs a new
 owner decision and a threat-model update.</td>
 <td>M2</td>
-<td>Open</td>
+<td>Adopted default 2026-12-01 (delegated)</td>
 </tr>
 <tr class="odd">
 <td>7</td>
@@ -690,7 +691,7 @@ owner decision and a threat-model update.</td>
 <td>English at launch; architecture ready from day one; add one language
 the owner's teams need at M3c.</td>
 <td>M3a</td>
-<td>Open</td>
+<td>Adopted default 2026-12-01 (delegated)</td>
 </tr>
 <tr class="even">
 <td>8</td>
@@ -708,7 +709,7 @@ every page. Decided 2026-11-30 as recommended.</td>
 <td>Global frameworks, then Philippines, then EU. Add Singapore or the
 United Kingdom on demand.</td>
 <td>M3a</td>
-<td>Open</td>
+<td>Adopted default 2026-12-01 (delegated)</td>
 </tr>
 <tr class="even">
 <td>10</td>
@@ -734,7 +735,8 @@ Security Engineer (Opus 5.5).</td>
 <td>Generic instant and batch rails, with Philippine examples (InstaPay,
 PESONet, QR Ph) as the first named set. Add a second region at M4.</td>
 <td>M3a</td>
-<td>Open</td>
+<td>Adopted default 2026-12-01 (delegated); second region: EU
+(SEPA)</td>
 </tr>
 <tr class="odd">
 <td>13</td>
@@ -742,7 +744,7 @@ PESONet, QR Ph) as the first named set. Add a second region at M4.</td>
 <td>Yes. Ship all entries at M2, with a clear "lesson planned" status
 where the fix lesson is not yet built.</td>
 <td>M2</td>
-<td>Open</td>
+<td>Adopted default 2026-12-01 (delegated)</td>
 </tr>
 <tr class="even">
 <td>14</td>
@@ -808,13 +810,44 @@ fallback. Listed in the weekly digest for the week of 2026-11-30 (issue
 #57). The Supervisor's own ruling is posted on PR #55. The owner can
 override; the change then becomes a normal task. Signed: Program
 Supervisor (delegated by owner rule of 2026-12-01)</p>
+<p><strong>Rulings of 2026-12-01.</strong> The Program Supervisor ruled
+on the open owner decisions and on issues #17 and #21. Basis: the
+owner's delegation rule of 2026-12-01 (below, "Owner delegation rule").
+Each ruling is a recommendation the owner can override; an override
+becomes a normal task.</p>
+<ul>
+<li>Decision 2: brand "System-Design Animator"; one dedicated
+<code>.dev</code> domain, served only from <code>www</code>. Buying and
+verifying the domain stays an owner action; P0-76 stays Pending until
+then.</li>
+<li>Decision 5: the per-task ceilings in "Budget control", at most three
+<code>max</code> tasks per milestone, and a monthly cap of 600 million
+tokens. Recommended, owner to confirm.</li>
+<li>Decisions 6, 7, 9 and 13: the recommended defaults are adopted.
+Decision 7 names no second language yet.</li>
+<li>Decision 12: the recommended default is adopted; the second region
+at M4 is the EU (SEPA Instant and SEPA Credit Transfer).</li>
+<li>Issue #17: the safe-harbour paragraph in <code>SECURITY.md</code> is
+approved, with one added limit on third parties.</li>
+<li>Issue #21: <code>dco</code> is recomputed before every merge until
+P0-75; then a gate GitHub App posts the gate statuses and
+<code>merge-authority</code> recomputes <code>dco</code>
+(<code>docs/security/agent-security-policy.md</code>, "Interim
+operation"; <code>docs/security/repo-settings.md</code>, "The
+<code>dco</code> check"). Creating the App and storing its key stays an
+owner action.</li>
+</ul>
+<p>Recorded in ADR-007
+(<code>docs/adr/ADR-007-adopted-owner-defaults.md</code>). Signed:
+Program Supervisor (delegated by owner rule of 2026-12-01)</p>
 <p>Decisions 4, 11, 14 and 15 were decided on 2026-11-30: no human
 maintainer or reviewer takes part in development. See "Autonomous
 governance" below.</p>
 <p><strong>Owner delegation rule, 2026-12-01.</strong> The owner, in the
 project chat on 2026-12-01, verbatim: "for every questions for me, ask
 Fable to suggest recommendations and pick the one more suited to our
-purpose and intent".</p>
+purpose and intent". The owner also wrote on 2026-12-01, verbatim: "For
+all decisions needed, you can ask Fable for recommendations".</p>
 <p>Interpretation (Program Supervisor; agents' reading, not the owner's
 words): "Fable" means the Program Supervisor. The Supervisor considers
 the options, picks the one best suited to the project's purpose and
@@ -3918,6 +3951,10 @@ cap.</li>
 <ul>
 <li>The monthly token cap is set by owner decision 5. The weekly digest
 reports spend against it.</li>
+<li>Monthly cap, recommended 2026-12-01, owner to confirm: 600 million
+tokens, so the 90% pause below starts at 540 million. A token here
+counts input not read from cache, plus output. Cached re-reads are
+reported in the digest but not counted.</li>
 <li>Recommended per-task ceilings, until the owner sets others: low 0.3
 million tokens, medium 1 million, high 3 million, xhigh 6 million, max
 12 million.</li>
