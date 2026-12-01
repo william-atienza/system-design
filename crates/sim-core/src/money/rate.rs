@@ -159,8 +159,8 @@ mod tests {
         for (text, units, canonical) in cases {
             let r = Rate::parse(text).unwrap();
             assert_eq!(r.units(), units, "{text}");
-            assert_eq!(r.to_string(), canonical);
-            assert_eq!(r.to_wire().unwrap().as_str(), canonical);
+            assert_eq!(r.to_string(), canonical, "{text}: display");
+            assert_eq!(r.to_wire().unwrap().as_str(), canonical, "{text}: wire");
         }
     }
 

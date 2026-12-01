@@ -579,7 +579,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-61 · Property tests for `Money`
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 3.0
 - **Depends on:** P0-12
 - **Goal:** Property tests prove the money rules hold for all generated inputs, so later models can rely on them.
