@@ -98,6 +98,8 @@ pub enum Error {
     ActorCrashed,
     /// A model used a message id in the engine's reserved `inj-` range.
     ReservedMessageId,
+    /// A model declared no invariant, or more than four.
+    InvariantCount,
 }
 
 impl Error {
@@ -148,6 +150,7 @@ impl Error {
             Self::FaultPlanTooLate => "fault plan installed after the run started",
             Self::ActorCrashed => "a crashed actor cannot send",
             Self::ReservedMessageId => "message ids starting with inj- are reserved for faults",
+            Self::InvariantCount => "a model declares one to four invariants",
         }
     }
 }

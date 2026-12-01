@@ -180,7 +180,7 @@ Every event has `seq`, `t`, `kind` and `payload`. Most have `actor`, and the mes
 }
 ```
 
-**`invariant`.** A rule is checked after an event. The [duplicate-without-key](contracts/examples/duplicate-without-key.json) example shows one `violated`.
+**`invariant`.** A rule is checked after an event. The engine's evaluator (P0-14) checks a model's one to four invariants after every simulation event and records this event for each invariant on the first check, when its status changes, and when a violated invariant's discrepancy changes, so the latest event for an id always carries its current amounts. The [duplicate-without-key](contracts/examples/duplicate-without-key.json) example shows one `violated`.
 
 ```json
 {

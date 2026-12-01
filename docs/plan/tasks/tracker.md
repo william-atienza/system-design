@@ -38,7 +38,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-12 | `Money`, `Currency` and `Rate` types | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 2.9 | Under testing |
 | P0-61 | Property tests for `Money` | M0 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 3.0 | Pending |
 | P0-13 | Fault plan | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 2.9 | Under testing |
-| P0-14 | Invariant trait and evaluator | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.2 | Pending |
+| P0-14 | Invariant trait and evaluator | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.2 | Under testing |
 | P0-15 | `Model` trait and toy reference model | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.6 | Pending |
 | P0-16 | `sim-wasm` export and compact JSON writer | M0 | Principal Software Engineer | Sonnet 5.5 | high | 7.5 h | 3.9 | Pending |
 | P0-17 | Engine property tests: determinism and conservation | M0 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 3.9 | Pending |
