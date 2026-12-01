@@ -18,8 +18,8 @@
     "contracts:types": "node tools/contracts/gen-types.mjs",
     "lesson:check": "node tools/lesson-schema/check-fixtures.mjs",
     "lesson:types": "node tools/lesson-schema/gen-types.mjs",
-    "wasm:build": "node tools/stub.mjs wasm:build P0-16",
-    "budget:size": "node tools/stub.mjs budget:size P0-41",
+    "wasm:build": "tools/wasm/build.sh",
+    "budget:size": "node tools/budget/size.mjs",
     "budget:perf": "node tools/stub.mjs budget:perf P0-41",
     "e2e": "node tools/stub.mjs e2e P0-43",
     "csp:check": "node tools/stub.mjs csp:check P0-51"

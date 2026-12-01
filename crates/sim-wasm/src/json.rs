@@ -1,0 +1,384 @@
+//! The compact JSON writer: a trace or an error object to bytes.
+//!
+//! Hand-written, so the bundle carries no serialiser. Keys appear in the fixed order of
+//! `docs/contracts/trace-v1.schema.json`, so one trace has one spelling and golden files
+//! compare byte for byte. There is no white space. Money is written as strings. Optional
+//! fields that are absent are left out. The only numbers are the contract's plain integers
+//! (`seq`, `t`, `delayed_by`, `after`, `attempt`).
+
+use alloc::string::String;
+use core::fmt::{Display, Write};
+
+use sim_core::trace::{
+    Actor, Change, DropPayload, Edge, Event, FaultEcho, Fields, InvariantPayload, InvariantStatus,
+    Payload, PostEntryPayload, Quantity, ReceivePayload, RowInsertPayload, RowUpdatePayload,
+    SendPayload, Side, StatePayload, TimeoutPayload, Value, WireMoney,
+};
+use sim_core::{Duration, Trace};
+
+/// A growing JSON text.
+#[derive(Debug, Default)]
+pub struct Writer {
+    out: String,
+}
+
+/// An open JSON object: writes the commas between its keys.
+struct Obj<'a> {
+    w: &'a mut Writer,
+    first: bool,
+}
+
+impl Obj<'_> {
+    /// Starts the next key and returns the writer for its value.
+    fn key(&mut self, name: &str) -> &mut Writer {
+        if !self.first {
+            self.w.out.push(',');
+        }
+        self.first = false;
+        self.w.string(name);
+        self.w.out.push(':');
+        self.w
+    }
+
+    fn close(self) {
+        self.w.out.push('}');
+    }
+}
+
+impl Writer {
+    /// An empty writer.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { out: String::new() }
+    }
+
+    /// The text written so far, as bytes.
+    #[must_use]
+    pub fn into_bytes(self) -> alloc::vec::Vec<u8> {
+        self.out.into_bytes()
+    }
+
+    /// The length written so far, in bytes.
+    #[must_use]
+    pub const fn len(&self) -> usize {
+        self.out.len()
+    }
+
+    /// `true` when nothing is written.
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.out.is_empty()
+    }
+
+    fn obj(&mut self) -> Obj<'_> {
+        self.out.push('{');
+        Obj {
+            w: self,
+            first: true,
+        }
+    }
+
+    fn display(&mut self, v: impl Display) {
+        // Writing to a `String` cannot fail.
+        let _ = write!(self.out, "{v}");
+    }
+
+    /// A quoted, escaped string.
+    fn string(&mut self, s: &str) {
+        self.out.push('"');
+        for c in s.chars() {
+            match c {
+                '"' => self.out.push_str("\\\""),
+                '\\' => self.out.push_str("\\\\"),
+                '\n' => self.out.push_str("\\n"),
+                '\r' => self.out.push_str("\\r"),
+                '\t' => self.out.push_str("\\t"),
+                c if u32::from(c) < 0x20 => {
+                    let _ = write!(self.out, "\\u{:04x}", u32::from(c));
+                }
+                c => self.out.push(c),
+            }
+        }
+        self.out.push('"');
+    }
+
+    /// An integer written as a decimal string (`"12000"`).
+    fn int_string(&mut self, v: impl Display) {
+        self.out.push('"');
+        self.display(v);
+        self.out.push('"');
+    }
+
+    fn array<T>(&mut self, items: &[T], mut each: impl FnMut(&mut Self, &T)) {
+        self.out.push('[');
+        for (n, item) in items.iter().enumerate() {
+            if n > 0 {
+                self.out.push(',');
+            }
+            each(self, item);
+        }
+        self.out.push(']');
+    }
+
+    fn money(&mut self, m: &WireMoney) {
+        let mut o = self.obj();
+        o.key("minor").int_string(m.minor);
+        o.key("currency").string(m.currency.as_str());
+        o.close();
+    }
+
+    fn quantity(&mut self, q: &Quantity) {
+        let mut o = self.obj();
+        o.key("qty").int_string(q.qty);
+        o.key("unit").string(q.unit.as_str());
+        o.close();
+    }
+
+    fn millis(&mut self, d: Duration) {
+        self.display(d.as_millis());
+    }
+
+    fn value(&mut self, v: &Value) {
+        match v {
+            Value::Text(t) => self.string(t.as_str()),
+            Value::Bool(b) => self.out.push_str(if *b { "true" } else { "false" }),
+            Value::Null => self.out.push_str("null"),
+            Value::Money(m) => self.money(m),
+            Value::Rate(r) => {
+                let mut o = self.obj();
+                o.key("rate").string(r.as_str());
+                o.close();
+            }
+            Value::Quantity(q) => self.quantity(q),
+        }
+    }
+
+    fn fields(&mut self, f: &Fields) {
+        let mut o = self.obj();
+        for (k, v) in f.iter() {
+            o.key(k.as_str()).value(v);
+        }
+        o.close();
+    }
+
+    fn actor(&mut self, a: &Actor) {
+        let mut o = self.obj();
+        o.key("id").string(a.id.as_str());
+        o.key("kind").string(a.kind.as_str());
+        o.close();
+    }
+
+    fn edge(&mut self, e: &Edge) {
+        let mut o = self.obj();
+        o.key("id").string(e.id.as_str());
+        o.key("from").string(e.from.as_str());
+        o.key("to").string(e.to.as_str());
+        o.close();
+    }
+
+    /// One fault of a plan, as the request and the trace header both write it.
+    pub fn fault(&mut self, f: &FaultEcho) {
+        let mut o = self.obj();
+        o.key("id").string(f.id.as_str());
+        o.key("kind").string(f.kind.as_str());
+        o.key("target").string(f.target.as_str());
+        if let Some(p) = &f.params {
+            o.key("params").fields(p);
+        }
+        o.close();
+    }
+
+    fn change(&mut self, c: &Change) {
+        let mut o = self.obj();
+        o.key("field").string(c.field.as_str());
+        o.key("from").value(&c.from);
+        o.key("to").value(&c.to);
+        o.close();
+    }
+
+    fn send(&mut self, p: &SendPayload) {
+        let mut o = self.obj();
+        o.key("msg").string(p.msg.as_str());
+        o.key("op").string(p.op.as_str());
+        if let Some(r) = &p.reference {
+            o.key("ref").string(r.as_str());
+        }
+        if let Some(k) = &p.key {
+            o.key("key").string(k.as_str());
+        }
+        if let Some(a) = &p.amount {
+            o.key("amount").money(a);
+        }
+        if let Some(n) = p.attempt {
+            o.key("attempt").display(n);
+        }
+        if p.injected {
+            o.key("injected").out.push_str("true");
+        }
+        if let Some(d) = &p.duplicate_of {
+            o.key("duplicate_of").string(d.as_str());
+        }
+        o.close();
+    }
+
+    fn receive(&mut self, p: &ReceivePayload) {
+        let mut o = self.obj();
+        o.key("msg").string(p.msg.as_str());
+        if let Some(d) = p.delayed_by {
+            o.key("delayed_by").millis(d);
+        }
+        if p.duplicate {
+            o.key("duplicate").out.push_str("true");
+        }
+        if p.reordered {
+            o.key("reordered").out.push_str("true");
+        }
+        o.close();
+    }
+
+    fn drop_payload(&mut self, p: &DropPayload) {
+        let mut o = self.obj();
+        o.key("msg").string(p.msg.as_str());
+        o.key("reason").string(p.reason.as_str());
+        o.close();
+    }
+
+    fn timeout(&mut self, p: &TimeoutPayload) {
+        let mut o = self.obj();
+        o.key("msg").string(p.msg.as_str());
+        o.key("after").millis(p.after);
+        o.close();
+    }
+
+    fn state(&mut self, p: &StatePayload) {
+        let mut o = self.obj();
+        o.key("from").string(p.from.as_str());
+        o.key("to").string(p.to.as_str());
+        if p.caused_by_fault {
+            o.key("cause").string("fault");
+        }
+        if let Some(r) = &p.reference {
+            o.key("ref").string(r.as_str());
+        }
+        if let Some(k) = &p.key {
+            o.key("key").string(k.as_str());
+        }
+        o.close();
+    }
+
+    fn row_insert(&mut self, p: &RowInsertPayload) {
+        let mut o = self.obj();
+        o.key("table").string(p.table.as_str());
+        o.key("key").string(p.key.as_str());
+        o.key("row").fields(&p.row);
+        o.close();
+    }
+
+    fn row_update(&mut self, p: &RowUpdatePayload) {
+        let mut o = self.obj();
+        o.key("table").string(p.table.as_str());
+        o.key("key").string(p.key.as_str());
+        o.key("changes").array(&p.changes, Self::change);
+        o.close();
+    }
+
+    fn post_entry(&mut self, p: &PostEntryPayload) {
+        let mut o = self.obj();
+        o.key("entry").string(p.entry.as_str());
+        o.key("transfer").string(p.transfer.as_str());
+        o.key("account").string(p.account.as_str());
+        o.key("side").string(match p.side {
+            Side::Dr => "Dr",
+            Side::Cr => "Cr",
+        });
+        o.key("amount").money(&p.amount);
+        o.close();
+    }
+
+    fn invariant(&mut self, p: &InvariantPayload) {
+        let mut o = self.obj();
+        o.key("id").string(p.id.as_str());
+        o.key("status").string(match p.status {
+            InvariantStatus::Holds => "holds",
+            InvariantStatus::Violated => "violated",
+        });
+        o.key("measured").money(&p.measured);
+        o.key("expected").money(&p.expected);
+        o.key("discrepancy").money(&p.discrepancy);
+        o.close();
+    }
+
+    fn event(&mut self, e: &Event) {
+        let mut o = self.obj();
+        o.key("seq").display(e.seq);
+        o.key("t").display(e.t.as_millis());
+        o.key("kind").string(e.payload.kind().as_str());
+        if let Some(a) = &e.actor {
+            o.key("actor").string(a.as_str());
+        }
+        if let Some(edge) = &e.edge {
+            o.key("edge").string(edge.as_str());
+        }
+        if let Some(c) = &e.annotations.concurrent {
+            o.key("concurrent").string(c.as_str());
+        }
+        if let Some(m) = &e.annotations.marker {
+            o.key("marker").string(m.as_str());
+        }
+        let w = o.key("payload");
+        match &e.payload {
+            Payload::Send(p) => w.send(p),
+            Payload::Receive(p) => w.receive(p),
+            Payload::Drop(p) => w.drop_payload(p),
+            Payload::Timeout(p) => w.timeout(p),
+            Payload::State(p) => w.state(p),
+            Payload::RowInsert(p) => w.row_insert(p),
+            Payload::RowUpdate(p) => w.row_update(p),
+            Payload::PostEntry(p) => w.post_entry(p),
+            Payload::Invariant(p) => w.invariant(p),
+            Payload::Marker => w.out.push_str("{}"),
+        }
+        o.close();
+    }
+
+    /// The whole trace, in the contract's key order.
+    pub fn trace(&mut self, t: &Trace) {
+        let (major, minor) = t.schema_version();
+        let mut o = self.obj();
+        let w = o.key("schema_version");
+        w.out.push('"');
+        w.display(major);
+        w.out.push('.');
+        w.display(minor);
+        w.out.push('"');
+        o.key("model").string(t.header().model.as_str());
+        o.key("scenario").string(t.header().scenario.as_str());
+        o.key("seed").int_string(t.header().seed);
+        o.key("faults").array(t.faults(), Self::fault);
+        o.key("actors").array(t.actors(), Self::actor);
+        o.key("edges").array(t.edges(), Self::edge);
+        o.key("events").array(t.events(), Self::event);
+        o.close();
+    }
+
+    /// An error object: `schema_version` and `error` with `code`, `message` and, when the
+    /// offending field is known, a JSON Pointer `path`.
+    pub fn error(&mut self, code: &str, message: &str, path: Option<&str>) {
+        let mut o = self.obj();
+        let (major, minor) = sim_core::trace::SCHEMA_VERSION;
+        let w = o.key("schema_version");
+        w.out.push('"');
+        w.display(major);
+        w.out.push('.');
+        w.display(minor);
+        w.out.push('"');
+        let mut e = o.key("error").obj();
+        e.key("code").string(code);
+        e.key("message").string(message);
+        if let Some(p) = path {
+            e.key("path").string(p);
+        }
+        e.close();
+        o.close();
+    }
+}

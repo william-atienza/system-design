@@ -164,6 +164,10 @@ dependencies = [
 [[package]]
 name = "sim-wasm"
 version = "0.0.0"
+dependencies = [
+ "sim-core",
+ "sim-models",
+]
 
 [[package]]
 name = "sim-wasm-abi"
