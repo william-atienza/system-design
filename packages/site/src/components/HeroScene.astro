@@ -1,6 +1,8 @@
 ---
 // A still scene in the Ledger Sheet grammar for the home page: three trust zones, three nodes,
-// one packet in flight, a committed write and a discarded duplicate. Three roles are lit at most
+// the focal packet (PAY, with its amount tag) travelling from the API to the ledger, a committed
+// write and a discarded duplicate. The mobile app and its edge are not part of the focal motion,
+// so they are dimmed (PAL-11, PAL-12) and keep their chip word and glyph (PAL-13). Three roles are lit at most
 // (PAL-8), each with its glyph and outline cue (PAL-1). Built from HTML so every label keeps its
 // token size at any width (TYP-4). The drawing is aria-hidden; the caption tells the same story.
 import { strings, type Locale } from '../i18n/index.ts';
@@ -15,23 +17,22 @@ const s = strings(Astro.props.lang);
   <div class="scene-sheet" aria-hidden="true">
     <div class="scene-zone">
       <p class="zone-label">{s('scene.zone.customer')}</p>
-      <div class="scene-node" data-role="in-flight">
+      <div class="scene-node" data-role="in-flight" data-dim>
         <span class="node-name">{s('scene.node.app')}</span>
         <span class="chip" data-role="in-flight"><Glyph name="chevron" />{s('scene.chip.in-flight')}</span>
       </div>
     </div>
-    <div class="scene-edge">
-      <span class="packet" data-role="in-flight"><Glyph name="chevron" />{s('scene.packet.payment')}</span>
-    </div>
+    <div class="scene-edge" data-dim></div>
     <div class="scene-zone">
       <p class="zone-label">{s('scene.zone.services')}</p>
       <div class="scene-node">
         <span class="node-name">{s('scene.node.api')}</span>
       </div>
     </div>
-    <div class="scene-edge">
-      <span class="packet" data-role="in-flight"><Glyph name="chevron" />{s('scene.packet.payment')}</span>
-      <span class="packet" data-role="ghost">{s('scene.packet.duplicate')}</span>
+    <div class="scene-edge" data-role="in-flight">
+      <span class="packet" data-role="in-flight">{s('scene.packet.label')}</span>
+      <span class="amount-tag">{s('scene.amount')}</span>
+      <span class="packet" data-role="ghost">{s('scene.packet.label')}</span>
       <span class="edge-note">{s('scene.chip.ghost')}</span>
     </div>
     <div class="scene-zone">

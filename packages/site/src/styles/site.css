@@ -79,7 +79,7 @@ h5 {
 a {
   color: inherit;
   text-decoration-thickness: var(--ls-stroke-hair);
-  text-underline-offset: 3px;
+  text-underline-offset: var(--ls-space-4);
 }
 
 a:hover {
@@ -161,7 +161,7 @@ pre {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ls-space-8) var(--ls-space-24);
-  min-height: 64px;
+  min-height: var(--ls-space-64);
   padding-block: var(--ls-space-8);
 }
 
@@ -270,13 +270,14 @@ pre {
   color: var(--ls-color-canvas);
 }
 
-.theme-option input:focus-visible + span {
+/* A11Y-25: the ring goes around the whole group, in the focus-ring colour, 2 px outside it. */
+.theme-options:has(input:focus-visible) {
   outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
-  outline-offset: calc(-1 * var(--ls-space-4));
+  outline-offset: var(--ls-focus-offset);
 }
 
-.theme-option input:checked:focus-visible + span {
-  outline-color: var(--ls-color-canvas);
+.theme-option input:focus-visible {
+  outline: none;
 }
 
 /* Shared pieces */
@@ -383,8 +384,10 @@ pre {
 }
 
 .chip[data-role='compensating'] {
-  border: 4px double var(--ls-color-compensating);
-  padding-inline: 3px;
+  /* Double outline: two hair lines DOUBLE_OUTLINE_GAP (2 px) apart (PAL-15). The padding shrinks
+     by the extra border width, so the chip keeps CHIP_PADDING_X (6 px) from its outer edge. */
+  border: calc(2 * var(--ls-stroke-hair) + 2px) double var(--ls-color-compensating);
+  padding-inline: calc(6px - 2px - var(--ls-stroke-hair));
   color: var(--ls-color-compensating);
 }
 
@@ -429,13 +432,10 @@ pre {
   justify-items: start;
 }
 
-.hero h1 {
-  max-width: 18ch;
-}
-
-@media (min-width: 960px) {
+/* BREAKPOINT_WIDE (1200 px): copy and scene side by side. */
+@media (min-width: 1200px) {
   .hero {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 
@@ -529,15 +529,51 @@ pre {
   align-items: center;
   gap: var(--ls-space-8);
   min-height: var(--ls-space-64);
-  padding: var(--ls-space-8) var(--ls-space-16) var(--ls-space-8) 64px;
+  padding: var(--ls-space-8) var(--ls-space-16) var(--ls-space-8) var(--ls-space-64);
 }
 
 .scene-edge::before {
   content: '';
   position: absolute;
   inset-block: 0;
-  inset-inline-start: 47px;
+  inset-inline-start: var(--ls-space-48);
+  border-inline-start: var(--ls-stroke-hair) solid var(--ls-color-muted);
+}
+
+.scene-edge[data-role='in-flight']::before {
   border-inline-start: var(--ls-stroke-line) solid var(--ls-color-in-flight);
+}
+
+/* Dimmed: ink, muted and state colours become --ls-color-dim; geometry, word and glyph stay. */
+.scene-edge[data-dim]::before {
+  border-inline-start-color: var(--ls-color-dim);
+}
+
+.scene-node[data-dim],
+.scene-node[data-dim] .chip {
+  border-color: var(--ls-color-dim);
+  color: var(--ls-color-dim);
+}
+
+.scene-node[data-dim]::before {
+  background: var(--ls-color-dim);
+}
+
+/* Amount tag (MON-1): pill, ink hair outline, card fill, data type role, beside its packet. */
+.amount-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ls-size-packet);
+  padding-inline: 6px;
+  margin-inline-start: calc(var(--ls-space-4) - var(--ls-space-8));
+  border: var(--ls-stroke-hair) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-pill);
+  background: var(--ls-color-card);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .packet {
@@ -582,7 +618,19 @@ pre {
   gap: var(--ls-space-16);
   padding: 0;
   list-style: none;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+
+/* BREAKPOINT_MEDIUM (768 px): two columns; BREAKPOINT_WIDE (1200 px): four. */
+@media (min-width: 768px) {
+  .step-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .step-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .step-card {
@@ -631,7 +679,7 @@ pre {
   list-style: none;
 }
 
-@media (min-width: 960px) {
+@media (min-width: 1200px) {
   .legend {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -682,7 +730,8 @@ pre {
   background: var(--ls-color-muted);
 }
 
-.lesson-card:hover {
+.lesson-card:hover,
+.lesson-card:focus-within {
   border-color: var(--ls-color-ink);
 }
 
@@ -894,6 +943,7 @@ sd-player {
 }
 
 .prose th {
+  font-weight: var(--ls-weight-strong);
   font-size: var(--ls-text-12);
   line-height: var(--ls-leading-12);
   text-transform: uppercase;
@@ -925,7 +975,8 @@ sd-player {
 }
 
 .disclaimer .glyph {
-  margin-block-start: 2px;
+  /* Centres the 16 px glyph on the first 20 px line. */
+  margin-block-start: calc((var(--ls-leading-14) - var(--ls-size-icon-small)) / 2);
 }
 
 .footer-meta {
