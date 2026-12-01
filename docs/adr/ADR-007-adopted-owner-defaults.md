@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-01
-- **Deciders:** Program Supervisor (author, under the owner's delegation rule), Solution Architect (architecture gate)
+- **Deciders:** Program Supervisor (rulings, under the owner's delegation rule), Program Lead (author), Solution Architect (architecture gate, as `docs/adr/README.md` requires when the author is not the Solution Architect)
 - **Task:** none; plan, "Owner decisions"
 - **Review date:** 2027-06-01
 - **Supersedes / Superseded by:** none
@@ -14,11 +14,11 @@ The plan's "Owner decisions" table lists the decisions only the owner can make. 
 
 On 2026-12-01 the owner wrote, verbatim: "for every questions for me, ask Fable to suggest recommendations and pick the one more suited to our purpose and intent". The owner also wrote on 2026-12-01, verbatim: "For all decisions needed, you can ask Fable for recommendations". The plan records both under "Owner delegation rule", with the agents' reading of them.
 
-On 2026-12-01 the Program Supervisor ruled on decisions 2, 5, 6, 7, 9, 12 and 13. The test for every pick: does it help a banking or fintech architecture team learn the pros, cons and alternatives of a design, from a source they can trust and run offline? The signed record is in the plan, under the table ("Rulings of 2026-12-01"). This ADR records the defaults that engineers build against.
+On 2026-12-01 the Program Supervisor ruled on decisions 2, 5, 6, 7, 9, 12 and 13. The test for every pick: does it help a banking or fintech architecture team learn the pros, cons and alternatives of a design, from a source they can trust and run offline? The signed record is in the plan, under the table ("Rulings of 2026-12-01"). This ADR records the defaults that engineers build against. The delegation does not cover owner-only actions: repository settings, accounts, secrets, releases, spend above the cap, the domain purchase, and the gate App and its key stay with the owner.
 
 ## Decision
 
-1. **Decision 2, domain and brand.** The brand is "System-Design Animator". The site uses one registrable domain under `.dev`, used for this course only. The one origin is `https://www.<name>.dev`; the apex redirects to it. No other site and no user content is hosted on that domain or its subdomains. Until the owner buys and verifies the domain, the site stays on `github.io` and P0-76 stays Pending.
+1. **Decision 2, domain and brand.** The brand is "System-Design Animator". The site uses one registrable domain under `.dev`, used for this course only. The one origin is `https://www.<name>.dev`; the apex redirects to it. No other site and no user content is hosted on that domain or its subdomains. Until the owner buys and verifies the domain, work continues on the `github.io` preview with no public deploy before P0-76 (ADR-005 rule 2), and P0-76 stays Pending.
 2. **Decision 5, budget.** Recommended, owner to confirm: the per-task ceilings in the plan's "Budget control", at most three `max` effort tasks per milestone, and a monthly cap of 600 million tokens, counting input not read from cache plus output. This item is not adopted; the owner confirms or changes the numbers.
 3. **Decision 6, analytics.** None. Progress is stored in the browser only.
 4. **Decision 7, i18n languages.** English at launch, with the architecture ready (P0-80, P1-124). No second language is named. P1-125 waits for a named language and is deferred, not cancelled, if none is named by M3a entry.
