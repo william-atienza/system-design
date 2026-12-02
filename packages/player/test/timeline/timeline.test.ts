@@ -841,8 +841,10 @@ void test('crossing under 768 px moves focus from the track to the strip (2.4.3,
   mq.cross(true);
   assert.equal(markOf(s.doc.activeElement), inStrip[0], 'the first strip button');
   // Focus dropped to <body> before the change: the last place in the track still counts.
+  // Chromium fires focusout with relatedTarget null as CSS hides the track, before `change`.
   mq.cross(false);
   mark.fire('focusin');
+  mark.fire('focusout', { relatedTarget: null });
   s.doc.activeElement = null;
   mq.cross(true);
   assert.equal(markOf(s.doc.activeElement), id);
@@ -929,4 +931,161 @@ void test('one mark left out is said in the singular', () => {
 void test('the playhead line lets pointer events through to the marks', () => {
   const css = readFileSync(new URL('../../src/styles/timeline.css', import.meta.url), 'utf8');
   assert.match(css, /\.ls-tl-playhead line \{[^}]*pointer-events: none/);
+});
+
+/** Whether a node is still in the strip (a removed button has lost its parent). */
+const inStripNow = (strip: UiElement, e: UiElement | null): boolean => {
+  for (let n = e; n; n = n.parentElement) if (n === strip) return true;
+  return false;
+};
+
+void test('a resize rebuild after the breakpoint keeps focus on the strip button (2.4.3)', () => {
+  const g = globalThis as { ResizeObserver?: unknown };
+  let fire: () => void = () => undefined;
+  g.ResizeObserver = class {
+    constructor(cb: () => void) {
+      fire = cb;
+    }
+    observe(): void {}
+    disconnect(): void {}
+  };
+  try {
+    const mq = fakeNarrow(false);
+    const s = setup(example('idempotent-retry.json'), 'b1-lesson.json', undefined, mq.query);
+    s.player.seek(2);
+    const strip = s.el.find((e) => e.getAttribute('class') === 'ls-tl-strip');
+    assert.ok(strip);
+    const id = strip.children.at(-1)?.children[0]?.getAttribute('data-mark');
+    assert.ok(id);
+    const mark = s.el.find((e) => e.getAttribute('data-id') === id);
+    assert.ok(mark);
+    mark.fire('focusin');
+    mark.focus();
+    // 200% zoom from 1280: the media query changes first, then the track is resized.
+    mq.cross(true);
+    const before = s.doc.activeElement;
+    assert.equal(before?.getAttribute('data-mark'), id);
+    const track = s.el.find((e) => e.getAttribute('class') === 'ls-tl-track');
+    assert.ok(track);
+    track.rect = { left: 0, top: 0, width: 640, height: 100 };
+    fire();
+    assert.equal(s.tl.model?.width, 640, 'the track was rebuilt');
+    assert.ok(s.doc.activeElement !== before, 'the strip was redrawn');
+    assert.equal(s.doc.activeElement?.getAttribute('data-mark'), id, 'the same mark');
+    assert.ok(inStripNow(strip, s.doc.activeElement), 'on a button that is in the strip');
+  } finally {
+    delete g.ResizeObserver;
+  }
+});
+
+void test('a step change redraws the strip under focus without dropping it (2.4.3)', () => {
+  const s = setup(
+    example('idempotent-retry.json'),
+    'b1-lesson.json',
+    undefined,
+    fakeNarrow(true).query,
+  );
+  s.player.seek(2);
+  const strip = s.el.find((e) => e.getAttribute('class') === 'ls-tl-strip');
+  assert.ok(strip);
+  const button = strip.children[0]?.children[0];
+  assert.ok(button);
+  button.fire('focusin');
+  button.focus();
+  // ArrowRight or End with focus in the strip steps the player; the strip is drawn again.
+  for (let p = 3; p <= s.player.stepCount; p++) {
+    s.player.seek(p);
+    const active = s.doc.activeElement;
+    assert.ok(active !== null && active !== button, `step ${String(p)}: a new node`);
+    const onButton = inStripNow(strip, active);
+    const onRegion = active === s.el;
+    assert.ok(onButton || onRegion, `step ${String(p)}: focus stays in the timeline`);
+    if (onButton) assert.equal(active.getAttribute('class'), 'ls-button ls-tl-strip-mark');
+    if (onRegion) {
+      assert.equal(s.el.getAttribute('tabindex'), '-1');
+      break;
+    }
+  }
+  // A step with no marks sends focus to the timeline region.
+  const e = setup(pings(60), 'toy-lesson.json', undefined, fakeNarrow(true).query);
+  const model = e.tl.model;
+  assert.ok(model);
+  const empty = model.steps.findIndex(
+    (_, i) => !model.marks.some((m) => m.step === i || (m.kind === 'bar' && m.endStep === i)),
+  );
+  assert.ok(empty > 0);
+  e.player.seek(empty);
+  const list = e.el.find((x) => x.getAttribute('class') === 'ls-tl-strip');
+  const first = list?.children[0]?.children[0];
+  assert.ok(first);
+  assert.ok(first.getAttribute('data-mark'), 'the step before holds a mark');
+  first.focus();
+  e.player.seek(empty + 1);
+  assert.ok(e.doc.activeElement === e.el, 'the timeline region');
+  // A bar listed in the step it starts in and the step it ends in keeps focus on its mark.
+  const t = setup(
+    example('idempotent-retry.json'),
+    'b1-lesson.json',
+    undefined,
+    fakeNarrow(true).query,
+  );
+  const bar = t.tl.model?.marks.find(
+    (m) => m.kind === 'bar' && m.endStep !== null && m.endStep > m.step,
+  );
+  assert.ok(bar?.kind === 'bar' && bar.endStep !== null, 'B1 has a bar over two steps');
+  t.player.seek(bar.step + 1);
+  const tStrip = t.el.find((x) => x.getAttribute('class') === 'ls-tl-strip');
+  assert.ok(tStrip);
+  const own = tStrip.find((x) => x.getAttribute('data-mark') === bar.id);
+  assert.ok(own);
+  own.focus();
+  t.player.seek(bar.endStep + 1);
+  assert.ok(t.doc.activeElement !== own, 'the strip was redrawn');
+  assert.equal(t.doc.activeElement?.getAttribute('data-mark'), bar.id, 'the same mark');
+  assert.ok(inStripNow(tStrip, t.doc.activeElement));
+});
+
+void test('the collapse toggle is a timeline place: under 768 px focus goes to the strip', () => {
+  const mq = fakeNarrow(false);
+  const s = setup(example('idempotent-retry.json'), 'b1-lesson.json', undefined, mq.query);
+  s.player.seek(2);
+  const strip = s.el.find((e) => e.getAttribute('class') === 'ls-tl-strip');
+  assert.ok(strip);
+  const firstId = strip.children[0]?.children[0]?.getAttribute('data-mark');
+  assert.ok(firstId);
+  const toggle = s.el.find((e) => e.getAttribute('class')?.includes('ls-tl-toggle') === true);
+  assert.ok(toggle);
+  toggle.fire('focusin');
+  toggle.focus();
+  mq.cross(true);
+  assert.equal(s.doc.activeElement?.getAttribute('data-mark'), firstId, 'the first strip button');
+  // Focus already dropped to <body> from the hidden toggle: the same.
+  mq.cross(false);
+  toggle.fire('focusin');
+  // Chromium fires focusout (relatedTarget null) when CSS hides the side, before `change`.
+  toggle.fire('focusout', { relatedTarget: null });
+  s.doc.activeElement = null;
+  mq.cross(true);
+  const after = s.doc.activeElement as UiElement | null;
+  assert.equal(after?.getAttribute('data-mark'), firstId);
+});
+
+void test('a change that leaves focus on the side that still shows moves nothing', () => {
+  const mq = fakeNarrow(true);
+  const s = setup(example('idempotent-retry.json'), 'b1-lesson.json', undefined, mq.query);
+  s.player.seek(2);
+  const strip = s.el.find((e) => e.getAttribute('class') === 'ls-tl-strip');
+  const last = strip?.children.at(-1)?.children[0];
+  assert.ok(last);
+  last.fire('focusin');
+  last.focus();
+  // Still narrow (a change event that does not cross, or one fired twice): focus stays.
+  mq.cross(true);
+  assert.ok(s.doc.activeElement === last, 'the strip button keeps focus');
+  // Wide, with focus in the track: a second wide change leaves it on its mark.
+  mq.cross(false);
+  const onTrack = s.doc.activeElement as UiElement | null;
+  assert.equal(onTrack?.getAttribute('data-id'), last.getAttribute('data-mark'));
+  mq.cross(false);
+  assert.ok(s.doc.activeElement === onTrack);
 });
