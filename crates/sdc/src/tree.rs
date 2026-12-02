@@ -163,11 +163,43 @@ impl Block {
     }
 }
 
+/// The heading of the section of `steps.<lang>.md` that holds a lesson's outcome texts
+/// (schema 1.1, ruling on #103). No step id can take it: a step id is lower case.
+pub const OUTCOMES_HEADING: &str = "Outcomes";
+
+/// A lesson section heading, `<step-id>` or `<step-id>: <card title>` (schema 1.1): the step
+/// id, and the title when there is a colon. A step id never holds a colon.
+#[must_use]
+pub fn split_heading(text: &str) -> (&str, Option<&str>) {
+    match text.split_once(':') {
+        Some((id, title)) => (id.trim(), Some(title.trim())),
+        None => (text.trim(), None),
+    }
+}
+
+/// The text of inline nodes, without markup.
+#[must_use]
+pub fn plain_text(children: &[Inline]) -> String {
+    let mut out = String::new();
+    for i in children {
+        i.plain(&mut out);
+    }
+    out
+}
+
+/// Whether inline nodes are plain text only: no emphasis, code or link.
+#[must_use]
+pub fn is_plain(children: &[Inline]) -> bool {
+    children.iter().all(|i| matches!(i, Inline::Text(_)))
+}
+
 /// One `## <id>` section: the heading text and the blocks up to the next section.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Section {
     /// The heading text.
     pub id: String,
+    /// The heading as inline nodes, so a caller can tell plain text from markup.
+    pub heading: Vec<Inline>,
     /// The heading's line, from 1.
     pub line: usize,
     /// The blocks of the section.
@@ -371,12 +403,9 @@ impl Builder<'_> {
             Open::Paragraph(c) => self.block(Block::Paragraph(c), offset),
             Open::Heading(1, _, _) => {}
             Open::Heading(2, c, start) => {
-                let mut id = String::new();
-                for i in &c {
-                    i.plain(&mut id);
-                }
                 self.doc.sections.push(Section {
-                    id: id.trim().to_owned(),
+                    id: plain_text(&c).trim().to_owned(),
+                    heading: c,
                     line: line_col(self.src, start).0,
                     blocks: Vec::new(),
                 });

@@ -87,7 +87,7 @@ pub use guide::{
     GuideParts, GuideRule, GuideSchemaVersion, GuideSet, GuideStakes, GuideTemplate,
     GuideViolation, MAX_FIGURES, SIMULATION_FIELDS, WorkedExample, parse_guide,
 };
-pub use ident::{Date, LessonId, List, Slug, Text};
+pub use ident::{Date, LessonId, List, Slug, Text, is_forbidden_text_char};
 pub use invariant::Invariant;
 pub use lesson::{
     Alternative, Alternatives, Compliance, Decide, Difficulty, Lesson, LessonKind, Minutes, Naive,
@@ -103,14 +103,19 @@ pub use rules::{Rule, Violation};
 pub use scenario::{Fault, FaultKind, Params, Quantity, Rate, Scenario, Seed, Value};
 pub use scene::{Actor, Coord, Edge, EdgeStyle, GridX, GridY, Icon, Scene, Zone};
 pub use status::{ReviewState, SchemaVersion};
-pub use step::{CardType, PartName, Step};
+pub use step::{CardType, Outcome, PartName, Step};
 
-/// The version of this schema, written as `schema_version` in every `lesson.toml`.
+/// The latest lesson schema version, written as `schema_version` in a new `lesson.toml`.
 ///
 /// It is separate from the trace contract version (`docs/trace-contract.md`). Additive changes
 /// raise the minor number; a breaking change raises the major number and ships an `sdc`
-/// migration in the same pull request (ADR-003, Compatibility).
-pub const SCHEMA_VERSION: &str = "1.0";
+/// migration in the same pull request (ADR-003, Compatibility). 1.1 (P0-82, ruling on #103) adds
+/// the optional `[[outcomes]]` table, and step titles and outcome texts in `steps.<lang>.md`.
+pub const SCHEMA_VERSION: &str = "1.1";
+
+/// Every lesson schema version this reader accepts, oldest first. A 1.0 lesson stays valid and
+/// compiles as before; it has no outcomes and no step titles.
+pub const LESSON_SCHEMA_VERSIONS: &[&str] = &["1.0", SCHEMA_VERSION];
 
 /// Limits from the plan. The types enforce the structural ones; `sdc` enforces the rest.
 pub mod limits {
@@ -166,6 +171,12 @@ pub mod limits {
     pub const MAX_ACTOR_NAME_LEN: usize = 32;
     /// Longest invariant label, in characters.
     pub const MAX_INVARIANT_LABEL_LEN: usize = 60;
+    /// Longest step card title, in characters (schema 1.1; `sdc check`): the lesson title limit.
+    pub const MAX_STEP_TITLE_LEN: usize = MAX_TITLE_LEN;
+    /// Longest "you will be able to" text, in characters (schema 1.1; `sdc check`).
+    pub const MAX_OUTCOME_LEN: usize = 160;
+    /// Most "you will be able to" items in one lesson (schema 1.1).
+    pub const MAX_OUTCOMES: usize = 8;
     /// Longest free text in a parameter value (the trace contract's limit).
     pub const MAX_TEXT_LEN: usize = 256;
     /// Most decimal digits in a money amount; every such amount fits an `i64`.

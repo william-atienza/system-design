@@ -18,10 +18,10 @@ use crate::lesson::{Difficulty, LessonKind};
 use crate::limits::{
     GRID_HEIGHT, GRID_STEP, GRID_WIDTH, MAX_ACTOR_NAME_LEN, MAX_ALTERNATIVES, MAX_DURATION_MINUTES,
     MAX_EDGES, MAX_FAULT_PARAMS, MAX_FAULTS, MAX_INVARIANT_LABEL_LEN, MAX_INVARIANTS,
-    MAX_LESSON_ID_LEN, MAX_LINKS, MAX_MINOR_DIGITS, MAX_NODES, MAX_OPTIONS, MAX_PARAMS,
-    MAX_QUESTIONS, MAX_RATE_FRACTION_DIGITS, MAX_SCENARIOS, MAX_SLUG_LEN, MAX_STEPS, MAX_TEXT_LEN,
-    MAX_TITLE_LEN, MIN_ALTERNATIVES, MIN_DURATION_MINUTES, MIN_INVARIANTS, MIN_OPTIONS,
-    MIN_QUESTIONS,
+    MAX_LESSON_ID_LEN, MAX_LINKS, MAX_MINOR_DIGITS, MAX_NODES, MAX_OPTIONS, MAX_OUTCOME_LEN,
+    MAX_OUTCOMES, MAX_PARAMS, MAX_QUESTIONS, MAX_RATE_FRACTION_DIGITS, MAX_SCENARIOS, MAX_SLUG_LEN,
+    MAX_STEP_TITLE_LEN, MAX_STEPS, MAX_TEXT_LEN, MAX_TITLE_LEN, MIN_ALTERNATIVES,
+    MIN_DURATION_MINUTES, MIN_INVARIANTS, MIN_OPTIONS, MIN_QUESTIONS,
 };
 use crate::note::{
     Category, MAX_NOTE_TITLE_LEN, MAX_POINT_LEN, MAX_POINTS, MAX_SUMMARY_LEN, MAX_WHY_LEN, Need,
@@ -174,79 +174,140 @@ pub fn json_schema() -> Value {
     );
     let rate = format!("^-?(0|[1-9][0-9]*)(\\.[0-9]{{1,{MAX_RATE_FRACTION_DIGITS}}})?$");
     let coord = |max: u16| json!({ "type": "integer", "minimum": 0, "maximum": max, "multipleOf": GRID_STEP });
-    let lesson = {
-        let mut v = object(
-            "One lesson: lessons/<id>-<slug>/lesson.toml.",
-            json!({
-                "schema_version": r("schemaVersion"),
-                "id": r("lessonId"),
-                "slug": r("slug"),
-                "title": text(MAX_TITLE_LEN),
-                "kind": r("lessonKind"),
-                "status": r("reviewState"),
-                "verified_on": r("date"),
-                "duration_minutes": {
-                    "type": "integer",
-                    "minimum": MIN_DURATION_MINUTES,
-                    "maximum": MAX_DURATION_MINUTES,
+    let fields = json!({
+        "schema_version": r("schemaVersion"),
+        "id": r("lessonId"),
+        "slug": r("slug"),
+        "title": text(MAX_TITLE_LEN),
+        "kind": r("lessonKind"),
+        "status": r("reviewState"),
+        "verified_on": r("date"),
+        "duration_minutes": {
+            "type": "integer",
+            "minimum": MIN_DURATION_MINUTES,
+            "maximum": MAX_DURATION_MINUTES,
+        },
+        "difficulty": r("difficulty"),
+        "prerequisites": list(r("lessonId"), 0, MAX_LINKS, true),
+        "mitigates": list(r("slug"), 0, MAX_LINKS, true),
+        "notes": list(r("slug"), 0, MAX_LINKS, true),
+        "supported_faults": list(r("faultKind"), 0, FaultKind::ALL.len(), true),
+        "scene": r("scene"),
+        "scenarios": list(r("scenario"), 1, MAX_SCENARIOS, false),
+        "invariants": list(r("invariant"), MIN_INVARIANTS, MAX_INVARIANTS, false),
+        "parts": r("parts"),
+        "steps": list(r("step"), 1, MAX_STEPS, false),
+        "outcomes": list(r("outcome"), 0, MAX_OUTCOMES, false),
+    });
+    let required = [
+        "schema_version",
+        "id",
+        "slug",
+        "title",
+        "kind",
+        "status",
+        "duration_minutes",
+        "difficulty",
+        "scene",
+        "scenarios",
+        "invariants",
+        "parts",
+        "steps",
+    ];
+    let rules = json!([
+        kind_rule(LessonKind::Design, "scenario", "link"),
+        kind_rule(LessonKind::Concept, "scenario", "link"),
+        kind_rule(LessonKind::Application, "link", "scenario"),
+        {
+            "if": {
+                "type": "object",
+                "properties": { "status": { "const": ReviewState::Verified.as_str() } },
+            },
+            "then": {
+                "type": "object",
+                "properties": { "verified_on": true },
+                "required": ["verified_on"],
+            },
+            "else": {
+                "not": {
+                    "type": "object",
+                    "properties": { "verified_on": true },
+                    "required": ["verified_on"],
                 },
-                "difficulty": r("difficulty"),
-                "prerequisites": list(r("lessonId"), 0, MAX_LINKS, true),
-                "mitigates": list(r("slug"), 0, MAX_LINKS, true),
-                "notes": list(r("slug"), 0, MAX_LINKS, true),
-                "supported_faults": list(r("faultKind"), 0, FaultKind::ALL.len(), true),
-                "scene": r("scene"),
-                "scenarios": list(r("scenario"), 1, MAX_SCENARIOS, false),
-                "invariants": list(r("invariant"), MIN_INVARIANTS, MAX_INVARIANTS, false),
-                "parts": r("parts"),
-                "steps": list(r("step"), 1, MAX_STEPS, false),
-            }),
-            &[
-                "schema_version",
-                "id",
-                "slug",
-                "title",
-                "kind",
-                "status",
-                "duration_minutes",
-                "difficulty",
-                "scene",
-                "scenarios",
-                "invariants",
-                "parts",
-                "steps",
-            ],
-        );
+            },
+        },
+        version_rule(),
+    ]);
+    let with_rules = |mut v: Value| {
         if let Some(o) = v.as_object_mut() {
-            o.insert(
-                "allOf".into(),
-                json!([
-                    kind_rule(LessonKind::Design, "scenario", "link"),
-                    kind_rule(LessonKind::Concept, "scenario", "link"),
-                    kind_rule(LessonKind::Application, "link", "scenario"),
-                    {
-                        "if": {
-                            "type": "object",
-                            "properties": { "status": { "const": ReviewState::Verified.as_str() } },
-                        },
-                        "then": {
-                            "type": "object",
-                            "properties": { "verified_on": true },
-                            "required": ["verified_on"],
-                        },
-                        "else": {
-                            "not": {
-                                "type": "object",
-                                "properties": { "verified_on": true },
-                                "required": ["verified_on"],
-                            },
-                        },
-                    },
-                ]),
-            );
+            o.insert("allOf".into(), rules.clone());
         }
         v
     };
+    let lesson = with_rules(object(
+        "One lesson: lessons/<id>-<slug>/lesson.toml.",
+        fields.clone(),
+        &required,
+    ));
+    // The compiled lesson: the same fields, the default trace of each scenario, the step prose
+    // of every language, and (schema 1.1) the step titles and outcome texts of every language.
+    let mut emitted = fields;
+    let by_language = |what: &str, max: usize, entries: usize| {
+        json!({
+            "type": "object",
+            "description": format!("{what} by language code, such as en: id to plain text, never Markdown or HTML. Schema 1.1 only."),
+            "propertyNames": { "type": "string", "pattern": "^[a-z]{2}$" },
+            "additionalProperties": {
+                "type": "object",
+                "propertyNames": r("slug"),
+                "additionalProperties": text(max),
+                "maxProperties": entries,
+            },
+            "maxProperties": 32,
+        })
+    };
+    if let Some(o) = emitted.as_object_mut() {
+        o.insert(
+            "traces".into(),
+            json!({
+                "type": "object",
+                "description": "The default trace of each scenario: scenario id to a path relative to the build output folder, traces/<lesson-id>/<scenario-id>.json.",
+                "propertyNames": r("slug"),
+                "additionalProperties": { "type": "string", "pattern": "^traces/[a-z0-9-]+/[a-z0-9-]+\\.json$" },
+                "maxProperties": MAX_SCENARIOS,
+            }),
+        );
+        o.insert("prose".into(), r("lessonProseByLanguage"));
+        let titles = by_language("Step card titles", MAX_STEP_TITLE_LEN, MAX_STEPS);
+        let texts = by_language("Outcome texts", MAX_OUTCOME_LEN, MAX_OUTCOMES);
+        o.insert("titles".into(), titles);
+        o.insert("outcome_texts".into(), texts);
+    }
+    let mut emitted_required = required.to_vec();
+    emitted_required.extend(["traces", "prose"]);
+    let mut lesson_json = with_rules(object(
+        "What sdc build emits for one lesson: lessons/<id>/lesson.json. The lesson.toml fields; the default trace of each scenario; the step prose of every language as typed nodes; and, for a 1.1 lesson, the step titles and outcome texts of every language.",
+        emitted,
+        &emitted_required,
+    ));
+    if let Some(Value::Array(all)) = lesson_json.get_mut("allOf") {
+        all.push(json!({
+            "if": {
+                "type": "object",
+                "properties": { "schema_version": { "const": "1.0" } },
+                "required": ["schema_version"],
+            },
+            "then": {
+                "type": "object",
+                "properties": { "titles": false, "outcome_texts": false },
+            },
+            "else": {
+                "type": "object",
+                "properties": { "titles": true, "outcome_texts": true },
+                "required": ["titles", "outcome_texts"],
+            },
+        }));
+    }
     let parts = {
         let mut props = serde_json::Map::new();
         for p in PartName::ALL {
@@ -268,17 +329,21 @@ pub fn json_schema() -> Value {
         )
     };
 
-    json!({
+    let versions: Vec<String> = crate::LESSON_SCHEMA_VERSIONS
+        .iter()
+        .map(|v| v.replace('.', "\\."))
+        .collect();
+    let mut schema = json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": SCHEMA_ID,
         "title": format!("Lesson schema v{}", crate::SCHEMA_VERSION),
-        "description": "Emitted by crates/lesson-schema (P0-18, ADR-003). Normative types: the Rust crate. Rules across fields that a schema cannot state are in Lesson::validate.",
+        "description": "Emitted by crates/lesson-schema (P0-18, P0-82, ADR-003). The root is lesson.toml read as JSON; $defs/lessonJson is the compiled lesson. Normative types: the Rust crate. Rules across fields that a schema cannot state are in Lesson::validate.",
         "$ref": "#/$defs/lesson",
         "$defs": {
             "schemaVersion": {
-                "description": "major.minor of the lesson schema; separate from the trace contract version. This reader accepts exactly this version.",
+                "description": "major.minor of the lesson schema; separate from the trace contract version. This reader accepts 1.0 and 1.1; 1.1 adds [[outcomes]], and step titles and outcome texts in steps.<lang>.md.",
                 "type": "string",
-                "pattern": format!("^{}$", crate::SCHEMA_VERSION.replace('.', "\\.")),
+                "pattern": format!("^({})$", versions.join("|")),
             },
             "slug": {
                 "description": "Stable lower-case identifier: letters, digits and single hyphens, starting with a letter.",
@@ -425,10 +490,29 @@ pub fn json_schema() -> Value {
             },
             "partName": { "description": "An anatomy part, in order.", "enum": names(&PartName::ALL) },
             "step": object(
-                "A step: its id is also the section id in steps.<lang>.md.",
+                "A step: its id is also the section id in steps.<lang>.md, which holds the card title (schema 1.1) and body.",
                 json!({ "id": r("slug"), "part": r("partName"), "card": r("cardType"), "marker": r("slug") }),
                 &["id", "part", "card", "marker"],
             ),
+            "outcome": object(
+                "A \"you will be able to\" item of the learning checklist (schema 1.1), ticked when the step that teaches it completes. Its text is prose in the Outcomes section of steps.<lang>.md, keyed by this id.",
+                json!({ "id": r("slug"), "step": r("slug") }),
+                &["id", "step"],
+            ),
+            "lessonProse": {
+                "type": "object",
+                "description": "The step prose of one language: step id to the card body as typed nodes.",
+                "propertyNames": r("slug"),
+                "additionalProperties": list(r("block"), 0, MAX_PROSE_NODES, false),
+                "maxProperties": MAX_STEPS,
+            },
+            "lessonProseByLanguage": {
+                "type": "object",
+                "description": "Step prose by language code, such as en.",
+                "propertyNames": { "type": "string", "pattern": "^[a-z]{2}$" },
+                "additionalProperties": r("lessonProse"),
+                "maxProperties": 32,
+            },
             "stakes": object(
                 "Part 1: the money at stake.",
                 json!({ "amount": r("money") }),
@@ -493,6 +577,29 @@ pub fn json_schema() -> Value {
                 "enum": names(&[Difficulty::Introductory, Difficulty::Intermediate, Difficulty::Advanced]),
             },
             "lesson": lesson,
+            "lessonJson": lesson_json,
+        },
+    });
+    if let (Some(Value::Object(defs)), Value::Object(prose)) =
+        (schema.get_mut("$defs"), prose_defs())
+    {
+        defs.extend(prose);
+    }
+    schema
+}
+
+/// The rule between the schema version and the 1.1 additions (`Rule::SchemaVersion`): a 1.0
+/// lesson has no outcome.
+fn version_rule() -> Value {
+    json!({
+        "if": {
+            "type": "object",
+            "properties": { "schema_version": { "const": "1.0" } },
+            "required": ["schema_version"],
+        },
+        "then": {
+            "type": "object",
+            "properties": { "outcomes": { "type": "array", "maxItems": 0 } },
         },
     })
 }

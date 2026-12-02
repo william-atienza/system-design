@@ -7,6 +7,7 @@
 //! walked to a bounded depth and entry budget, and each file is read through a size bound. Diagnostics are sorted, so
 //! the output is the same bytes for the same tree.
 
+pub(crate) mod card;
 mod guide;
 mod lesson;
 mod notes;

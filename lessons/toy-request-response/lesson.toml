@@ -1,11 +1,13 @@
 # The walking-skeleton lesson (P0-20). Not part of the curriculum: the id `toy` is excluded from
-# lesson counts and from the catalogue.
-schema_version = "1.0"
+# lesson counts and from the catalogue. It is published as the sample lesson, so it is
+# `unreviewed`, not `draft` (P0-82). Schema 1.1: the card titles and the outcome texts are in
+# steps.en.md.
+schema_version = "1.1"
 id = "toy"
 slug = "request-response"
 title = "Toy: a payment request and its reply"
 kind = "design"
-status = "draft"
+status = "unreviewed"
 duration_minutes = 5
 difficulty = "introductory"
 supported_faults = ["drop", "delay", "duplicate"]
@@ -131,3 +133,17 @@ id = "decide"
 part = "decide"
 card = "decision"
 marker = "done"
+
+# The "you will be able to" checklist (schema 1.1). Each item ticks when its step completes.
+# The ids are stable: stored progress keys on them. The texts are in steps.en.md.
+[[outcomes]]
+id = "name-the-risk"
+step = "reply-lost"
+
+[[outcomes]]
+id = "use-a-key"
+step = "key-found"
+
+[[outcomes]]
+id = "choose-scope"
+step = "decide"

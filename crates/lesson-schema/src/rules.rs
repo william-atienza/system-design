@@ -33,6 +33,12 @@ pub enum Rule {
     EmptyPart,
     /// A step comes before a step of an earlier part.
     StepOrder,
+    /// A 1.0 lesson uses a 1.1 field (`[[outcomes]]`). Also stated in the JSON Schema.
+    SchemaVersion,
+    /// An outcome names a step the lesson does not declare.
+    OutcomeStep,
+    /// Two outcomes share an id.
+    DuplicateOutcome,
 }
 
 impl Rule {
@@ -49,6 +55,9 @@ impl Rule {
             Self::UnsupportedFault => "unsupported-fault",
             Self::EmptyPart => "empty-part",
             Self::StepOrder => "step-order",
+            Self::SchemaVersion => "schema-version",
+            Self::OutcomeStep => "outcome-step",
+            Self::DuplicateOutcome => "duplicate-outcome",
         }
     }
 
@@ -58,7 +67,7 @@ impl Rule {
     pub fn in_json_schema(self) -> bool {
         matches!(
             self,
-            Self::MissingPart | Self::NaiveForm | Self::VerifiedDate
+            Self::MissingPart | Self::NaiveForm | Self::VerifiedDate | Self::SchemaVersion
         )
     }
 }
@@ -128,6 +137,7 @@ impl Lesson {
         self.check_scenarios(&mut out);
         self.check_parts(&mut out);
         self.check_steps(&mut out);
+        self.check_step_text(&mut out);
         if out.0.is_empty() { Ok(()) } else { Err(out.0) }
     }
 
@@ -454,6 +464,40 @@ impl Lesson {
                     Rule::EmptyPart,
                     format!("parts.{part}"),
                     format!("part {} `{part}` has no step: add a [[steps]] entry with part = \"{part}\"", part.number()),
+                );
+            }
+        }
+    }
+
+    /// Schema 1.1: outcomes are allowed only from 1.1, have unique ids, and each names a step.
+    fn check_step_text(&self, out: &mut Out) {
+        if !self.schema_version.has_step_text() && !self.outcomes.is_empty() {
+            out.push(
+                Rule::SchemaVersion,
+                "outcomes",
+                "[[outcomes]] needs schema_version = \"1.1\"",
+            );
+        }
+        let mut seen = BTreeSet::new();
+        for (n, o) in self.outcomes.iter().enumerate() {
+            if !seen.insert(o.id.as_str()) {
+                out.push(
+                    Rule::DuplicateOutcome,
+                    format!("outcomes[{n}].id"),
+                    format!("outcome id `{}` is declared twice", o.id),
+                );
+            }
+        }
+        let steps: BTreeSet<&str> = self.steps.iter().map(|s| s.id.as_str()).collect();
+        for (n, o) in self.outcomes.iter().enumerate() {
+            if !steps.contains(o.step.as_str()) {
+                out.push(
+                    Rule::OutcomeStep,
+                    format!("outcomes[{n}].step"),
+                    format!(
+                        "outcome `{}` names step `{}`, which [[steps]] does not declare",
+                        o.id, o.step
+                    ),
                 );
             }
         }

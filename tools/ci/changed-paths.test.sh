@@ -25,7 +25,8 @@ check crates/lesson-schema/src/lib.rs rust,web
 check crates/lesson-schema/tests/valid/design-full.toml rust,web
 check Cargo.lock rust,web
 check clippy.toml rust
-check lessons/001-intro/lesson.toml rust
+check lessons/001-intro/lesson.toml rust,web
+check crates/sdc/src/build/emit.rs rust,web
 check kb/patterns/outbox.md rust,web,docs
 # Prettier-checked files outside packages/ (the gap found in review of P0-39).
 check docs/ci.md web,docs

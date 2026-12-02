@@ -27,9 +27,9 @@ use crate::status::ReviewState;
 
 /// The schema version written as `schema_version` in every `guide.toml`.
 ///
-/// Guides arrive in schema 1.1, an additive minor version: 1.1 is 1.0 plus the guide type. The
-/// shape of `lesson.toml` did not change, so lessons keep `schema_version = "1.0"`
-/// ([`crate::SCHEMA_VERSION`]) and nothing compiled from them changes.
+/// Guides arrive in schema 1.1, an additive minor version: 1.1 is 1.0 plus the guide type. P0-70
+/// left `lesson.toml` at 1.0; P0-82 then gave lessons their own 1.1 additions (step card text,
+/// [`crate::SCHEMA_VERSION`]), and a guide is still exactly 1.1.
 pub const GUIDE_SCHEMA_VERSION: &str = "1.1";
 
 /// Most figures in one worked example.

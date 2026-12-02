@@ -1,24 +1,41 @@
 // Compiled lesson data for the catalogue and lesson routes (P0-30).
 //
-// P0-20 (`sdc build`) writes `target/sdc/lessons/<id>/lesson.json`. Its prose format is not fixed
-// yet, so this module is the one place that reads it: a lesson record of the lesson schema
-// (P0-18) plus a `prose` object whose steps hold the typed prose structure of the guide schema
-// (P0-70), never Markdown text (issue #51). Until P0-20 lands, the build reads the toy lesson in
-// fixtures/lessons. Everything read here is checked, so malformed data fails the build.
+// `sdc build` (P0-20) writes `target/sdc/lessons/<id>/lesson.json`, whose shape is
+// `$defs/lessonJson` of the lesson schema (P0-82, ruling on #103): the lesson.toml fields;
+// `prose.<lang>.<step id>`, each step's body as the typed prose structure (never Markdown text,
+// issue #51); and for a lesson of schema 1.1, `titles.<lang>.<step id>` and
+// `outcome_texts.<lang>.<outcome id>` as plain strings, with `outcomes` binding each outcome to
+// a step. This module is the one place that reads it. Without a build, the site reads the copy
+// in fixtures/lessons, which test/sdc-build.test.ts keeps equal to the build. Everything read
+// here is checked, so malformed data fails the build.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Block, Inline } from '../../../player/src/generated/guide-v1.ts';
-import type { Lesson, ReviewState, Step } from '../../../player/src/generated/lesson-v1.ts';
+import type { LessonJson, ReviewState, Step } from '../../../player/src/generated/lesson-v1.ts';
 
 export type { Block, Inline, ReviewState, Step };
 
-/** The prose of one step: its title and body. */
+/** The language of the compiled text the site reads; the only locale today. */
+export const LESSON_LANGUAGE = 'en';
+
+/** The prose of one step: its card title (absent before schema 1.1) and body. */
 export interface StepProse {
-  readonly title: string;
+  readonly title?: string;
   readonly body: readonly Block[];
 }
 
-/** The prose the site renders: a one-line summary and each step's text, keyed by step id. */
+/** One "you will be able to" item, with its text in LESSON_LANGUAGE. */
+export interface SiteOutcome {
+  readonly id: string;
+  readonly text: string;
+  /** The step that teaches it. */
+  readonly step: string;
+}
+
+/**
+ * The prose the site renders: a summary (the text of the first paragraph of the first step,
+ * the stakes; empty when there is none) and each step's text, keyed by step id.
+ */
 export interface LessonProse {
   readonly summary: string;
   readonly steps: Readonly<Record<string, StepProse>>;
@@ -26,9 +43,17 @@ export interface LessonProse {
 
 /** The fields of a compiled lesson the site reads. */
 export type SiteLesson = Pick<
-  Lesson,
-  'id' | 'slug' | 'title' | 'kind' | 'status' | 'difficulty' | 'duration_minutes' | 'steps'
-> & { readonly prose: LessonProse };
+  LessonJson,
+  | 'id'
+  | 'slug'
+  | 'title'
+  | 'kind'
+  | 'status'
+  | 'difficulty'
+  | 'duration_minutes'
+  | 'steps'
+  | 'traces'
+> & { readonly prose: LessonProse; readonly outcomes: readonly SiteOutcome[] };
 
 /** Lesson ids that are not part of the curriculum (P0-20: the toy lesson). */
 export const NON_CURRICULUM_IDS: readonly string[] = ['toy'];
@@ -47,6 +72,7 @@ const PARTS = [
   'compliance',
   'decide',
 ] as const;
+const CARDS = ['situation', 'failure', 'mechanism', 'trade-off', 'decision', 'evidence'] as const;
 const SLUG = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 // Link destinations sdc check allows (docs/sdc-errors.md): https, http, mailto, relative paths.
 const LINK_PROTOCOLS = ['https:', 'http:', 'mailto:'];
@@ -102,6 +128,27 @@ function array(value: unknown, where: string): readonly unknown[] {
 function text(value: unknown, where: string): string {
   if (typeof value !== 'string' || value.trim() === '') fail(where, 'not a non-empty string');
   return value;
+}
+
+// Control, bidirectional and other invisible format characters (#113), except the joiners
+// U+200C and U+200D. sdc check refuses them already; the site refuses them again.
+const HIDDEN = /[\p{Cc}\u2028\u2029]|(?![\u200c\u200d])\p{Cf}/u;
+
+/** A non-empty plain string of at most `max` characters with no hidden character. */
+function plain(value: unknown, max: number, where: string): string {
+  const t = text(value, where);
+  // Characters, as sdc counts them: a surrogate pair is one.
+  if (t.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '_').length > max)
+    fail(where, `longer than ${String(max)} characters`);
+  if (HIDDEN.test(t)) fail(where, 'holds a control, bidirectional or invisible character');
+  return t;
+}
+
+/** The plain text of inline nodes. */
+function inlineText(nodes: readonly Inline[]): string {
+  return nodes
+    .map((n) => ('text' in n ? n.text : 'children' in n ? inlineText(n.children) : ''))
+    .join('');
 }
 
 function oneOf<const A extends readonly string[]>(
@@ -202,23 +249,56 @@ export function checkLesson(value: unknown, where: string): SiteLesson {
     const step = object(s, `${where}.steps[${String(i)}]`);
     text(step.id, `${where}.steps[${String(i)}].id`);
     oneOf(step.part, PARTS, `${where}.steps[${String(i)}].part`);
+    oneOf(step.card, CARDS, `${where}.steps[${String(i)}].card`);
     return step as unknown as Step;
   });
-  const prose = object(raw.prose, `${where}.prose`);
-  const stepProse = object(prose.steps, `${where}.prose.steps`);
+  const ids = new Set(steps.map((st) => st.id));
+  const byLang = (value: unknown, w: string): Json =>
+    value === undefined
+      ? {}
+      : object(object(value, w)[LESSON_LANGUAGE] ?? {}, `${w}.${LESSON_LANGUAGE}`);
+  const proseWhere = `${where}.prose.${LESSON_LANGUAGE}`;
+  const stepProse = object(object(raw.prose, `${where}.prose`)[LESSON_LANGUAGE], proseWhere);
+  const titles = byLang(raw.titles, `${where}.titles`);
   const proseSteps: Record<string, StepProse> = {};
   for (const step of steps) {
-    const w = `${where}.prose.steps.${step.id}`;
-    const p = object(stepProse[step.id], w);
-    proseSteps[step.id] = {
-      title: text(p.title, `${w}.title`),
-      body: array(p.body, `${w}.body`).map((b, i) => checkBlock(b, `${w}.body[${String(i)}]`)),
-    };
+    const w = `${proseWhere}.${step.id}`;
+    const body = array(stepProse[step.id], w).map((b, i) => checkBlock(b, `${w}[${String(i)}]`));
+    const title = titles[step.id];
+    proseSteps[step.id] =
+      title === undefined
+        ? { body }
+        : { title: plain(title, 80, `${where}.titles.${LESSON_LANGUAGE}.${step.id}`), body };
   }
-  for (const key of Object.keys(stepProse)) {
-    if (!steps.some((s) => s.id === key))
-      fail(`${where}.prose.steps.${key}`, 'no step has this id');
+  for (const [what, map] of [
+    ['prose', stepProse],
+    ['titles', titles],
+  ] as const) {
+    for (const key of Object.keys(map)) {
+      if (!ids.has(key)) fail(`${where}.${what}.${LESSON_LANGUAGE}.${key}`, 'no step has this id');
+    }
   }
+  const texts = byLang(raw.outcome_texts, `${where}.outcome_texts`);
+  const outcomes = (
+    raw.outcomes === undefined ? [] : array(raw.outcomes, `${where}.outcomes`)
+  ).flatMap((o, i): SiteOutcome[] => {
+    const w = `${where}.outcomes[${String(i)}]`;
+    const item = object(o, w);
+    const id = text(item.id, `${w}.id`);
+    const step = text(item.step, `${w}.step`);
+    if (!ids.has(step)) fail(`${w}.step`, 'no step has this id');
+    const t = texts[id];
+    return t === undefined
+      ? []
+      : [{ id, step, text: plain(t, 160, `${where}.outcome_texts.${LESSON_LANGUAGE}.${id}`) }];
+  });
+  const traces = object(raw.traces, `${where}.traces`);
+  for (const [scenario, file] of Object.entries(traces)) {
+    if (typeof file !== 'string' || !/^traces\/[a-z0-9-]+\/[a-z0-9-]+\.json$/.test(file))
+      fail(`${where}.traces.${scenario}`, 'not a trace path');
+  }
+  const first = steps[0] === undefined ? undefined : proseSteps[steps[0].id]?.body[0];
+  const summary = first?.kind === 'paragraph' ? inlineText(first.children).trim() : '';
   return {
     id,
     slug,
@@ -228,7 +308,9 @@ export function checkLesson(value: unknown, where: string): SiteLesson {
     difficulty: oneOf(raw.difficulty, DIFFICULTIES, `${where}.difficulty`),
     duration_minutes: minutes,
     steps,
-    prose: { summary: text(prose.summary, `${where}.prose.summary`), steps: proseSteps },
+    traces: traces as Readonly<Record<string, string>>,
+    prose: { summary, steps: proseSteps },
+    outcomes,
   };
 }
 
