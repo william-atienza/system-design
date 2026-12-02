@@ -9,7 +9,9 @@ import '@sda/tokens/fonts.css';
 import '../styles/site.css';
 import themeInit from '../scripts/theme-init.js?url';
 import Disclaimer from '../components/Disclaimer.astro';
+import OfflineIndicator from '../components/OfflineIndicator.astro';
 import ThemeSwitch from '../components/ThemeSwitch.astro';
+import UpdatePrompt from '../components/UpdatePrompt.astro';
 import { strings, type Locale } from '../i18n/index.ts';
 import { cataloguePath, REPOSITORY_URL, SECURITY_POLICY_URL, withBase } from '../lib/paths.ts';
 interface Props {
@@ -55,6 +57,8 @@ const pageTitle = title === s('site.name') ? title : `${title} · ${s('site.name
         <ThemeSwitch lang={lang} />
       </div>
     </header>
+    <OfflineIndicator lang={lang} />
+    <UpdatePrompt lang={lang} />
     <main id="main" tabindex="-1">
       <slot />
     </main>
