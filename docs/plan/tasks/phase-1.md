@@ -1446,7 +1446,7 @@ Goal: Release 1 passes every gate and is judged against the M2 exit gate. Accoun
 #### P1-139 · Home page polish: animated hero, lessons grid and one clear call to action
 
 - **Status:** Pending
-- **Milestone:** M2  ·  **Owner:** Senior Front-End Developer, with design sign-off by the Motion and Visual Designer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 7.3
+- **Milestone:** M2  ·  **Owner:** Senior Front-End Developer, with design sign-off by the Motion and Visual Designer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 7.4
 - **Depends on:** P0-30, P1-18, P1-34
 - **Goal:** The home page is the most visually compelling system-design teaching home page for Banking and Fintech architecture teams. A visitor sees one real payment flow, one clear next step and the lessons that exist.
 - **Context:** "Summary", "First release slice and its order", "Design language" (Ledger Sheet), "Performance budgets", "Accessibility". Home page copy from P1-34; lessons from P1-18; site shell from P0-30. Owner direction of 2026-12-01: the home page is the window of the project, so it must attract an audience by itself.
@@ -1482,7 +1482,7 @@ Goal: Release 1 passes every gate and is judged against the M2 exit gate. Accoun
 
 - **Status:** Pending
 - **Milestone:** M2  ·  **Owner:** Product and Team Lead  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 7.8
-- **Depends on:** P1-29 to P1-34, P0-52, P0-53, P0-78, P0-80, P1-43 to P1-45, P1-53, P1-56 to P1-61, P1-69, P1-118, P1-119
+- **Depends on:** P1-29 to P1-34, P1-139, P0-52, P0-53, P0-78, P0-80, P1-43 to P1-45, P1-53, P1-56 to P1-61, P1-69, P1-118, P1-119
 - **Goal:** A recorded go or no-go decision for Release 1, judged item by item against the M2 exit gate.
 - **Context:** "Milestones" (M2 row), "Definition of done per phase", "Review gates", "Merge authority", "Rollback", "Independent verification in batches", "Owner decisions" (3, 6, 13), "Operating model" (weekly digest).
 - **Scope:** In: evidence collection, the checklist, the decision, the owner report, backlog re-ranking. Out: fixing open defects, publishing the release, changing any gate.

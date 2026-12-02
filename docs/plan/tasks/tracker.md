@@ -1,6 +1,6 @@
 # Task tracker
 
-Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 2,919 agent-hours, about 16 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
+Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 2,927 agent-hours, about 16 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
 
 
 ## Phase 0: foundation
@@ -165,7 +165,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-33 | Cross-browser and mobile test matrix | M2 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 7.2 | Pending |
 | P1-34 | Landing page, catalogue copy and release notes | M2 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 6.4 | Pending |
 | P1-53 | Security review of the embeddable player and URL scenario state | M2 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 5.1 | Pending |
-| P1-139 | Home page polish: animated hero, lessons grid and one clear call to action | M2 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 7.3 | Pending |
+| P1-139 | Home page polish: animated hero, lessons grid and one clear call to action | M2 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 7.4 | Pending |
 | P1-35 | Release 1 go or no-go review | M2 | Product and Team Lead | Fable 5.2 | medium | 4.7 h | 7.8 | Pending |
 
 ### Sub-phase 1c Remaining core modules

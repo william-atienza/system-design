@@ -2218,8 +2218,8 @@
   "Title": "Home page polish: animated hero, lessons grid and one clear call to action",
   "Estimate (agent-hours)": 7.5,
   "Elapsed (hours)": 7.5,
-  "Planned start (day, 8 agents)": 6.4,
-  "Planned finish (day, 8 agents)": 7.3,
+  "Planned start (day, 8 agents)": 7.1,
+  "Planned finish (day, 8 agents)": 7.4,
   "Estimate": "7.5 agent-hours (elapsed about the same)"
  },
  {
@@ -2247,7 +2247,7 @@
   "Owner persona": "Product and Team Lead",
   "Model": "Fable 5.2",
   "Effort": "medium",
-  "Depends on": "P1-29 to P1-34, P0-52, P0-53, P0-78, P0-80, P1-43 to P1-45, P1-53, P1-56 to P1-61, P1-69, P1-118, P1-119",
+  "Depends on": "P1-29 to P1-34, P1-139, P0-52, P0-53, P0-78, P0-80, P1-43 to P1-45, P1-53, P1-56 to P1-61, P1-69, P1-118, P1-119",
   "Milestone": "M2",
   "Status": "Pending",
   "phase": "Phase 1: general system design",
