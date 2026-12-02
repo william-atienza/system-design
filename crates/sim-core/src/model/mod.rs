@@ -25,7 +25,9 @@
 //!    [`edge`]. A request and its reply travel on two edges, one each way. Stay within the
 //!    lesson's node and edge budget.
 //! 4. **Declare supported faults** ([`Model::supported_faults`]). A fault plan with any
-//!    other kind is refused before the run starts, never silently ignored.
+//!    other kind is refused before the run starts, never silently ignored. A model that
+//!    supports `concurrent-pair` also declares its two requests and their atomic steps
+//!    ([`Model::concurrent_pair`]) and handles [`Next::Step`].
 //! 5. **Declare one to four invariants** ([`Model::invariants`]), from
 //!    [`crate::invariant::builtin`] where they fit. Expose the facts they read through
 //!    [`crate::invariant::Ledger`] and [`crate::invariant::Payments`] on the state.
@@ -77,7 +79,7 @@ use alloc::vec::Vec;
 
 use crate::engine::{Config, Engine, MAX_STEPS, Next};
 use crate::error::Error;
-use crate::fault::{FaultKind, FaultPlan, FaultReport};
+use crate::fault::{FaultKind, FaultPlan, FaultReport, PairShape};
 use crate::ids::Slug;
 use crate::invariant::{Evaluator, Invariant};
 use crate::trace::{Actor, Edge, Fields, MAX_EVENTS, Trace};
@@ -103,6 +105,17 @@ pub trait Model {
 
     /// The fault kinds the model handles. Any other kind in a plan is an error.
     fn supported_faults(&self) -> &[FaultKind];
+
+    /// The two requests a `concurrent-pair` fault launches, each with its reference and its
+    /// number of atomic steps. The default declares none, and a plan with the fault is then
+    /// refused. A model that returns a pair handles each [`Next::Step`] as one atomic unit.
+    ///
+    /// # Errors
+    /// Any error building the pair, such as [`Error::InvalidPair`].
+    fn concurrent_pair(&self, params: &Params) -> Result<Option<PairShape>, Error> {
+        let _ = params;
+        Ok(None)
+    }
 
     /// The actors, in the order the trace lists them.
     ///
@@ -224,6 +237,9 @@ pub fn run<M: Model + ?Sized>(model: &M, request: &Request) -> Result<Finished<M
     }
     for e in model.edges(&params)? {
         engine.declare_edge(e.id, e.from, e.to)?;
+    }
+    if let Some(shape) = model.concurrent_pair(&params)? {
+        engine.declare_pair(shape)?;
     }
     engine.install_faults(&request.faults, model.supported_faults())?;
     let mut evaluator = Evaluator::new(model.invariants(&params)?)?;

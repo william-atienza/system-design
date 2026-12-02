@@ -230,6 +230,7 @@ impl Toy {
                     Data::Start(_) | Data::Timeout(..) => unreachable!("timer data"),
                 },
                 Next::Forged(_) => self.forged += 1,
+                _ => unreachable!("this toy declares no concurrent pair"),
             }
         }
         let report = self.e.fault_report();
@@ -1040,6 +1041,9 @@ fn kind_and_param_names_are_stable() {
             "inject-message",
             "replica-lag",
             "policy-bypass",
+            "concurrent-pair",
+            "late-return",
+            "file-replay",
         ]
     );
     for k in FaultKind::ALL {
@@ -1186,7 +1190,12 @@ fn every_fault_kind_is_covered_by_the_determinism_plan() {
         .map(|f| f.kind.as_str())
         .map(|k| FaultKind::from_name(k).unwrap().as_str())
         .collect();
-    assert_eq!(kinds.len(), FaultKind::ALL.len());
+    // `concurrent-pair` needs a model that declares a pair, and the rail faults a rail
+    // adapter; `tests/concurrent_pair.rs` and `tests/rail_faults.rs` cover their
+    // determinism, so these pinned digests stay byte-identical.
+    let later = ["concurrent-pair", "late-return", "file-replay"];
+    assert_eq!(kinds.len() + later.len(), FaultKind::ALL.len());
+    assert!(later.iter().all(|k| !kinds.contains(k)));
 }
 
 #[test]
