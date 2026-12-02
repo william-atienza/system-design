@@ -47,6 +47,8 @@ pub enum FaultProblem {
     DuplicateId,
     /// The plan has more than 32 faults, or a fault more than 16 parameters.
     TooMany,
+    /// A `concurrent-pair` fault, but the model declares no pair of requests.
+    NoPair,
 }
 
 impl FaultProblem {
@@ -66,6 +68,7 @@ impl FaultProblem {
             Self::Conflict { .. } => "fault can never take effect together with another",
             Self::DuplicateId => "fault id used twice",
             Self::TooMany => "too many faults or fault parameters",
+            Self::NoPair => "the model declares no concurrent pair of requests",
         }
     }
 }
