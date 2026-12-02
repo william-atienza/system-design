@@ -387,6 +387,35 @@ fn the_replay_is_the_first_result_under_its_own_reference() {
 }
 
 #[test]
+fn a_reused_key_sent_while_the_first_runs_is_refused_and_the_first_still_settles() {
+    // The second payment starts before the first has its answer, so both are unsettled when
+    // the answers arrive. Each answer settles the payment with its own key and reference.
+    for at in [1, 10, 25, 50] {
+        let f = run_with(
+            "keyed",
+            &[],
+            &[
+                (FINGERPRINT, word("checked")),
+                (SECOND_PAYMENT, word("reuse-key")),
+                (SECOND_AMOUNT, Value::Money(eur(9_500))),
+                (SECOND_AT, ms(at)),
+            ],
+        );
+        assert_charged_once(&f);
+        assert_eq!(
+            app_outcome(&f, 0),
+            Some(AppOutcome::Answered(Answer::Paid)),
+            "{at}"
+        );
+        assert_eq!(
+            app_outcome(&f, 1),
+            Some(AppOutcome::Answered(Answer::Mismatch)),
+            "{at}"
+        );
+    }
+}
+
+#[test]
 fn a_reused_key_whose_short_hash_collides_is_still_refused() {
     // `tr-2` for 516.40, 908.93 or 1112.63 EUR folds to the same `request-hash` as `tr-1`
     // for 120.00 EUR. The check compares the stored request itself, so each is refused.

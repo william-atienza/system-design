@@ -115,7 +115,7 @@
 //! | `design` | choice | `keyed` | `naive`, `keyed`, `unique-reference`, `dedupe-window` |
 //! | `key-write` | choice | `insert-first` | `insert-first`, `check-then-insert` (`keyed` only) |
 //! | `fingerprint` | choice | `checked` | `checked`, `unchecked` (`keyed` only) |
-//! | `key-ttl` | quantity, `milliseconds` | 86,400,000 (24 hours) | 1 to 604,800,000 (7 days) |
+//! | `key-ttl` | quantity, `milliseconds` | 86,400,000 (24 hours; a teaching default) | 1 to 604,800,000 (7 days) |
 //! | `dedupe-window` | quantity, `milliseconds` | 300,000 (5 minutes) | 1 to 86,400,000 |
 //! | `second-payment` | choice | `none` | `none`, `repeat`, `reuse-key` |
 //! | `second-amount` | money | 95.00 EUR | 1 to 10^12 minor units; the currency of `amount` |
@@ -793,10 +793,12 @@ impl Idempotency {
 
     /// The app receives an answer.
     ///
-    /// An answer with a key goes to the first unsettled payment that sent that key, whatever
+    /// An answer with a key goes to the unsettled payment with that key and its reference.
+    /// When none matches both, it goes to the first unsettled payment with the key, whatever
     /// its reference: the app trusts the key. That is the client side of MF-07, where a reused
-    /// key's replayed `paid` for `tr-1` settles `tr-2`. An answer without a key goes to its
-    /// reference.
+    /// key's replayed `paid` for `tr-1` settles `tr-2`. A late answer for a payment the app
+    /// gave up on, landing on a `reuse-key` payment this way, is part of MF-07 too. An answer
+    /// without a key goes to its reference.
     fn app_answer(
         state: &mut State,
         ctx: &mut Ctx<Msg>,
@@ -805,10 +807,15 @@ impl Idempotency {
         answer: Answer,
     ) -> Result<(), Error> {
         let found = match key {
-            Some(key) => state
-                .app_payments
-                .iter_mut()
-                .find(|p| p.outcome.is_none() && p.key.as_ref() == Some(key)),
+            Some(key) => {
+                let open = |p: &AppPayment| p.outcome.is_none() && p.key.as_ref() == Some(key);
+                let index = state
+                    .app_payments
+                    .iter()
+                    .position(|p| open(p) && p.transfer == *transfer)
+                    .or_else(|| state.app_payments.iter().position(open));
+                index.and_then(|i| state.app_payments.get_mut(i))
+            }
             None => state
                 .app_payments
                 .iter_mut()
