@@ -83,14 +83,14 @@ export function mountLive(options: LiveOptions): LiveRegions {
   /** Violations already announced, by scenario and seq, until the learner goes back before them. */
   const spoken = new Set<string>();
   /** The scenario the learner last heard about. */
-  let heard: string | null = null;
+  let heard = player.scenario;
   /** "Now showing ..." when the design changed since the last announcement, else nothing. */
   const designNote = (): string => {
-    const now = player.scenario;
-    if (now === heard) return '';
-    const first = heard === null;
-    heard = now;
-    return first || now === null ? '' : `Now showing ${designName(player.lesson, now)}. `;
+    const was = heard;
+    heard = player.scenario;
+    return heard === was || heard === null
+      ? ''
+      : `Now showing ${designName(player.lesson, heard)}. `;
   };
   const toggled = new Map<Element, boolean>();
 

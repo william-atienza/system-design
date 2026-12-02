@@ -294,8 +294,11 @@ export class Player {
     const timelines = new Map<Trace, Timeline>();
     for (const t of [trace, ...stepTraces]) {
       if (timelines.has(t)) continue;
-      const plays = stepTraces.length > 0 ? stepTraces.map((x) => x === t) : undefined;
-      timelines.set(t, buildTimeline({ trace: t, lesson, motion, plays }));
+      // With no lesson there are no step traces: `plays` is empty and every step binds.
+      timelines.set(
+        t,
+        buildTimeline({ trace: t, lesson, motion, plays: stepTraces.map((x) => x === t) }),
+      );
     }
     return timelines;
   }
@@ -308,10 +311,9 @@ export class Player {
     this.#stopActive();
     this.#timelines = timelines;
     const p = Math.min(position, timelines.get(this.#trace as Trace)?.steps.length ?? 0);
-    this.#timeline = timelines.get(this.#traceAt(p > 0 ? p - 1 : 0)) ?? null;
-    const timeline = this.#require();
+    this.#timeline = this.timelineAt(p > 0 ? p - 1 : 0);
     this.#show(p);
-    this.#status = p >= timeline.steps.length ? 'finished' : 'paused';
+    this.#status = p >= this.stepCount ? 'finished' : 'paused';
   }
 
   /**
@@ -319,7 +321,7 @@ export class Player {
    * the scene cuts to its frame and `design` goes out before the caller's own event.
    */
   #switch(index: number, position: number): void {
-    const next = this.#timelines.get(this.#traceAt(index)) ?? this.#require();
+    const next = this.timelineAt(index) ?? this.#require();
     const changed = next !== this.#timeline;
     this.#timeline = next;
     this.#show(position);
@@ -361,7 +363,7 @@ export class Player {
 
   #beginStep(index: number): Active | null {
     // A step of another scenario starts from that scenario's frame (#146).
-    if (this.#timelines.get(this.#traceAt(index)) !== this.#timeline) this.#switch(index, index);
+    if (this.timelineAt(index) !== this.#timeline) this.#switch(index, index);
     const timeline = this.#require();
     const step = timeline.steps[index];
     const scene = this.#scene;

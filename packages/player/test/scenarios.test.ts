@@ -78,7 +78,7 @@ void test('each step plays its part scenario; parts without one keep the one in 
   assert.ok(stepScenarios(none).every((id) => id === null));
   assert.equal(designName(lesson, NAIVE), 'the naive design');
   assert.equal(designName(lesson, FIXED), 'the fixed design');
-  assert.equal(designName(lesson, 'happy-path'), 'scenario happy path');
+  assert.equal(designName(undefined, FIXED), 'the naive design');
 });
 
 void test('the break step shows the second charge; the fix step shows one charge', () => {

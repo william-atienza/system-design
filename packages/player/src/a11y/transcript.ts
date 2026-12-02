@@ -90,23 +90,10 @@ export function createTranscript(options: TranscriptOptions): Transcript {
       return;
     }
     // Each step lists the events of its own scenario's timeline (#146). Step markers only open
-    // steps and have no row: say so, and count what is listed.
-    const stepTimeline = (i: number): Timeline => player.timelineAt(i) ?? timeline;
+    // steps and have no row: the note says so, and counts what is listed, once the list is built.
     let listed = 0;
     let markers = 0;
-    for (const step of timeline.steps) {
-      const events = stepTimeline(step.index).checked.trace.events;
-      for (let seq = step.first; seq < step.end; seq++) {
-        if (events[seq]?.kind === 'marker') markers += 1;
-        else listed += 1;
-      }
-    }
     const note = doc.createElement('p');
-    note.textContent = `${String(timeline.steps.length)} ${timeline.steps.length === 1 ? 'step' : 'steps'}. ${String(listed)} events are listed, with their full values${
-      markers === 0
-        ? '.'
-        : `; ${String(markers)} step ${markers === 1 ? 'marker is' : 'markers are'} not listed, as ${markers === 1 ? 'it only opens' : 'they only open'} a step.`
-    }`;
     dialog.appendChild(note);
 
     const content = options.content();
@@ -115,27 +102,25 @@ export function createTranscript(options: TranscriptOptions): Transcript {
     list.setAttribute('class', 'ls-transcript-steps');
     let design: string | null = null;
     for (const at of timeline.steps) {
-      const own = stepTimeline(at.index);
+      const own: Timeline = player.timelineAt(at.index) ?? timeline;
       const step = own.steps[at.index] ?? at;
       const events = own.checked.trace.events;
       const li = doc.createElement('li');
       li.setAttribute('data-step', String(step.index));
       if (step.index === shown) li.setAttribute('aria-current', 'step');
       const prose = step.id === null ? undefined : content?.steps[step.id];
+      // The design a step plays on is said where it changes, as the live region says it.
+      const scenario = own.checked.trace.scenario;
       const heading = doc.createElement('h3');
       heading.textContent = [
+        design === null || scenario === design
+          ? ''
+          : `Now showing ${designName(player.lesson, scenario)}. `,
         `Step ${String(step.index + 1)} of ${String(timeline.steps.length)}.`,
         step.card === null ? '' : ` ${cardWord(CARD_STYLES[step.card].label)}.`,
         prose ? ` ${prose.title}` : '',
       ].join('');
       li.appendChild(heading);
-      // The design a step plays on is said where it changes, as the live region says it.
-      const scenario = own.checked.trace.scenario;
-      if (design !== null && scenario !== design) {
-        const change = doc.createElement('p');
-        change.textContent = `Now showing ${designName(player.lesson, scenario)}.`;
-        li.appendChild(change);
-      }
       design = scenario;
       if (prose && prose.body.length > 0) {
         const body = doc.createElement('div');
@@ -147,6 +132,8 @@ export function createTranscript(options: TranscriptOptions): Transcript {
       for (let seq = step.first; seq < step.end; seq++) {
         const e = events[seq];
         if (!e) continue;
+        if (e.kind === 'marker') markers += 1;
+        else listed += 1;
         const s = sentenceFor(own, e);
         if (s === null) continue;
         const tr = doc.createElement('tr');
@@ -212,6 +199,11 @@ export function createTranscript(options: TranscriptOptions): Transcript {
       list.appendChild(li);
     }
     dialog.appendChild(list);
+    note.textContent = `${String(timeline.steps.length)} ${timeline.steps.length === 1 ? 'step' : 'steps'}. ${String(listed)} events are listed, with their full values${
+      markers === 0
+        ? '.'
+        : `; ${String(markers)} step ${markers === 1 ? 'marker is' : 'markers are'} not listed, as ${markers === 1 ? 'it only opens' : 'they only open'} a step.`
+    }`;
   };
 
   const finish = (): void => {

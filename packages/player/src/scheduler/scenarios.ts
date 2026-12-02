@@ -25,16 +25,13 @@ export function stepScenarios(lesson: Lesson | undefined): (string | null)[] {
   return own.map((id) => (current = id ?? current));
 }
 
-const words = (slug: string): string => slug.replaceAll('-', ' ');
-
-/** How the learner hears a design: "the naive design", "the fixed design" or the scenario. */
+/**
+ * How the learner hears a design. Only the naive, break and fix parts name a scenario, and the
+ * naive and break parts both run the naive design, so a scenario is the fixed design when the fix
+ * part names it, else the naive design.
+ */
 export function designName(lesson: Lesson | undefined, scenario: string): string {
-  if (lesson) {
-    if (partScenario(lesson, 'fix') === scenario) return 'the fixed design';
-    if (partScenario(lesson, 'naive') === scenario || partScenario(lesson, 'break') === scenario)
-      return 'the naive design';
-    const alt = lesson.parts.alternatives?.designs.find((d) => d.scenario === scenario);
-    if (alt) return `the ${words(alt.id)} design`;
-  }
-  return `scenario ${words(scenario)}`;
+  return lesson && partScenario(lesson, 'fix') === scenario
+    ? 'the fixed design'
+    : 'the naive design';
 }
