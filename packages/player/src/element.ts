@@ -123,9 +123,14 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         this.#observeSize();
         return;
       }
+      // The scene scrolls sideways in its own wrapper, so the player element is not a scroll
+      // container and the bottom sheet (position: sticky) sticks to the viewport (RSP-9).
+      const scroll = this.ownerDocument.createElement('div');
+      scroll.setAttribute('class', 'ls-scene-scroll');
+      this.prepend(scroll);
       this.#ownRenderer = createSvgRenderer({
         document: this.ownerDocument,
-        host: this,
+        host: scroll,
         label: this.getAttribute('aria-label') ?? 'Scene',
       });
       this.player.setRenderer(this.#ownRenderer);

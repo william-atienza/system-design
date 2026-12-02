@@ -71,6 +71,9 @@ export class FakeElement {
   appendChild(child: FakeElement): FakeElement {
     return this.insertBefore(child, null);
   }
+  prepend(child: FakeElement): void {
+    this.insertBefore(child, this.kids[0] ?? null);
+  }
   insertBefore(child: FakeElement, ref: FakeElement | null): FakeElement {
     child.remove();
     this.text = '';
@@ -118,6 +121,10 @@ export class FakeElement {
 
 export class FakeDocument {
   created = 0;
+  createElement(tag: string): FakeElement {
+    this.created++;
+    return new FakeElement('http://www.w3.org/1999/xhtml', tag);
+  }
   createElementNS(ns: string, tag: string): FakeElement {
     this.created++;
     return new FakeElement(ns, tag);

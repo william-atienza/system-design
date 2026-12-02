@@ -22,7 +22,10 @@
 }
 
 sd-player {
-  /* The layout (grid) is in card.css. */
+  /* The layout (grid) is in card.css. Not a scroll container: the sheet sticks to the viewport. */
+}
+
+.ls-scene-scroll {
   overflow-x: auto;
 }
 
