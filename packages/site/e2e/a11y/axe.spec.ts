@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { builtPages } from '../support/pages.ts';
+import type { Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
 
 const DIST = process.env['E2E_DIST'] ?? 'packages/site/dist';
@@ -15,12 +16,50 @@ const MOTION = ['no-preference', 'reduce'] as const;
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const pages = builtPages(resolve(REPO, DIST));
 
+/**
+ * Opens `url` with any `<meta http-equiv="refresh">` removed from the document, so a redirect page
+ * (the root page forwards to /en/) is audited as its own markup and does not land on its target.
+ * `mutate` rewrites the HTML further; the negative controls use it to plant a violation.
+ */
+async function openWithoutRefresh(
+  page: Page,
+  url: string,
+  mutate: (html: string) => string = (html) => html,
+): Promise<void> {
+  await page.route(
+    (u) => u.pathname === url,
+    async (route) => {
+      if (route.request().resourceType() !== 'document') {
+        await route.fallback();
+        return;
+      }
+      const response = await route.fetch();
+      const html = (await response.text()).replace(
+        /<meta[^>]+http-equiv=["']refresh["'][^>]*>/i,
+        '',
+      );
+      await route.fulfill({ response, body: mutate(html) });
+    },
+  );
+  await page.goto(url);
+  await page.waitForLoadState('networkidle');
+  expect(new URL(page.url()).pathname, 'the page must not navigate away').toBe(url);
+}
+
 // Negative control: the same axe configuration must flag a known violation, so a green run means
 // axe really ran and not that it silently checked nothing.
 test('axe flags an image with no alt text (negative control)', async ({ page }) => {
   await page.setContent(
     '<!doctype html><html lang="en"><head><title>control</title></head>' +
       '<body><main><h1>control</h1><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></main></body></html>',
+  );
+  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  expect(results.violations.map((v) => v.id)).toContain('image-alt');
+});
+
+test('axe flags a missing alt on the root page itself (negative control)', async ({ page }) => {
+  await openWithoutRefresh(page, '/', (html) =>
+    html.replace('<main', '<img src="/favicon.svg"><main'),
   );
   const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   expect(results.violations.map((v) => v.id)).toContain('image-alt');
@@ -42,8 +81,7 @@ for (const url of pages) {
           colorScheme: theme === 'vault' ? 'dark' : 'light',
           reducedMotion: motion,
         });
-        await page.goto(url);
-        await page.waitForLoadState('networkidle');
+        await openWithoutRefresh(page, url);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         expect(
           await page.evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches),
@@ -51,6 +89,12 @@ for (const url of pages) {
         ).toBe(motion === 'reduce');
 
         const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+        if (results.incomplete.length > 0) {
+          test.info().annotations.push({
+            type: 'axe needs review',
+            description: results.incomplete.map((v) => v.id).join(', '),
+          });
+        }
         const report = results.violations.map((v) => ({
           rule: v.id,
           impact: v.impact,
