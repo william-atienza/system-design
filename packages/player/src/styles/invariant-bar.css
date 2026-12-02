@@ -1,8 +1,9 @@
 /*
  * The invariant bar (P1-22): one to four invariants above the scene. Token variables only. State
  * is never colour alone: a glyph (tick, cross, hourglass), a word and, for a violation, the
- * amounts as text, with a broken outline on the violated row. A status change is `instant`; the
- * motion tokens already collapse under reduced motion, and nothing here loops.
+ * amounts as text, with a broken outline on the violated row. A status change is a plain swap:
+ * nothing here transitions or loops, so reduced motion has nothing to remove (A11Y-2 allows only
+ * opacity there, and `--ls-motion-instant` stays 120 ms under reduced motion).
  */
 
 .ls-inv-bar {
@@ -15,9 +16,6 @@
   color: var(--ls-color-ink);
   font-family: var(--ls-font-sans);
   font-size: var(--ls-text-14);
-  transition:
-    border-color var(--ls-motion-instant),
-    background-color var(--ls-motion-instant);
 }
 
 .ls-inv-bar[hidden] {

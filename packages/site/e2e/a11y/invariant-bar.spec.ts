@@ -148,3 +148,19 @@ for (const theme of THEMES) {
     });
   }
 }
+
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('the bar runs no animation or transition after a seek', async ({ page }) => {
+    await open(page, 'sheet');
+    await showBreak(page);
+    await expect(page.locator('.ls-inv[data-status="violated"]')).toContainText(SENTENCE);
+    const running = await page.evaluate(() =>
+      (document.querySelector('.ls-inv-bar') as Element)
+        .getAnimations({ subtree: true })
+        .map((a) => a.constructor.name),
+    );
+    expect(running).toEqual([]);
+  });
+});

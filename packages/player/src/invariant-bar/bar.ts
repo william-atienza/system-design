@@ -19,8 +19,8 @@ export interface InvariantBarOptions {
 
 export interface InvariantBar {
   readonly element: HTMLElement;
-  /** Move focus to the "Show on timeline" button of the violation that `seq` belongs to. */
-  focusViolation(seq: number): boolean;
+  /** Move focus to the "Show on timeline" button of the invariant `id`, when it is violated. */
+  focusViolation(id: string): boolean;
   sync(): void;
   destroy(): void;
 }
@@ -83,8 +83,8 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
   root.appendChild(more);
   host.prepend(root);
 
-  /** The "Show on timeline" button of each violated item, by the seq of its violation. */
-  const buttons = new Map<number, HTMLElement>();
+  /** The "Show on timeline" button of each violated item, by invariant id. */
+  const buttons = new Map<string, HTMLElement>();
   let drawn = '';
 
   const row = (item: BarItem): HTMLElement => {
@@ -114,6 +114,7 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
       button.setAttribute('type', 'button');
       button.setAttribute('class', 'ls-button ls-inv-show');
       button.setAttribute('data-seq', String(item.seq));
+      button.setAttribute('data-id', item.id);
       button.setAttribute('aria-describedby', `${id}-${item.id}`);
       button.textContent = 'Show on timeline';
       const seq = item.seq;
@@ -122,7 +123,7 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
       });
       text.setAttribute('id', `${id}-${item.id}`);
       li.appendChild(button);
-      buttons.set(seq, button);
+      buttons.set(item.id, button);
     }
     return li;
   };
@@ -143,7 +144,7 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
     drawn = key;
     const focused = doc.activeElement;
     const had = [...buttons.values()].some((b) => b === focused);
-    const hadSeq = had ? (focused as HTMLElement).getAttribute('data-seq') : null;
+    const hadId = had ? (focused as HTMLElement).getAttribute('data-id') : null;
     list.textContent = '';
     buttons.clear();
     for (const item of state.items) list.appendChild(row(item));
@@ -159,7 +160,7 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
     root.removeAttribute('hidden');
     // A redraw replaces the buttons: focus goes to the same violation's button, else to the bar.
     if (had) {
-      const again = hadSeq === null ? undefined : buttons.get(Number.parseInt(hadSeq, 10));
+      const again = hadId === null ? undefined : buttons.get(hadId);
       if (again) again.focus();
       else {
         root.setAttribute('tabindex', '-1');
@@ -177,12 +178,9 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
 
   return {
     element: root,
-    focusViolation(seq) {
+    focusViolation(id) {
       draw();
-      // A flag of a repeated violation belongs to the one that began it: the nearest start before.
-      let at: number | null = null;
-      for (const k of buttons.keys()) if (k <= seq && (at === null || k > at)) at = k;
-      const button = at === null ? undefined : buttons.get(at);
+      const button = buttons.get(id);
       if (!button) return false;
       button.focus();
       return true;

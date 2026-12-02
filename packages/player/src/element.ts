@@ -276,8 +276,13 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         document: this.ownerDocument,
         host: this,
         player: this.player,
-        // The flag of the violation, never a seek: the violation is already on the bar.
-        focusFlag: (seq) => this.#timeline?.focusMark(`flag:${String(seq)}`) ?? false,
+        // The flag of the violation, never a seek: the violation is already on the bar. Without
+        // a timeline there is no flag, so the bar offers no button.
+        ...(this.getAttribute('timeline') === 'off'
+          ? {}
+          : {
+              focusFlag: (seq: number) => this.#timeline?.focusMark(`flag:${String(seq)}`) ?? false,
+            }),
       });
     }
 
@@ -312,7 +317,10 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         ...(this.#hasTranscript() ? { onTranscript: this.#openTranscript } : {}),
         onSelect: (detail) => {
           // A flag names an invariant: the way back from the timeline to the bar.
-          if (detail.id.startsWith('flag:')) this.#bar?.focusViolation(detail.seq);
+          if (detail.id.startsWith('flag:')) {
+            const e = this.player.timeline?.checked.trace.events[detail.seq];
+            if (e?.kind === 'invariant') this.#bar?.focusViolation(e.payload.id);
+          }
           this.dispatchEvent(
             new CustomEvent('sd-select', { detail, bubbles: true, composed: true }),
           );

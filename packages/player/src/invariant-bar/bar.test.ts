@@ -33,7 +33,7 @@ function setup(traceName = 'duplicate-without-key.json') {
     player,
     narrow: null,
     onSelect: (d) => {
-      if (d.id.startsWith('flag:')) bar.focusViolation(d.seq);
+      if (d.id.startsWith('flag:')) bar.focusViolation('charged-once');
     },
   });
   player.load({ trace: example(traceName), lesson: lesson('b1-lesson.json') });
@@ -170,7 +170,7 @@ void test('focus stays on the button when a step completes with nothing changed'
   const timeline = s.player.timeline;
   assert.ok(timeline);
   s.player.seek((timeline.stepOfSeq[7] ?? 0) + 1);
-  s.bar.focusViolation(7);
+  s.bar.focusViolation('charged-once');
   const focused = s.doc.activeElement;
   s.bar.sync();
   assert.equal(s.doc.activeElement, focused);
