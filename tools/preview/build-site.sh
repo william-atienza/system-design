@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Build the static site the way CI and the deploy workflow do (P0-40), and leave it in
+# packages/site/dist. One script, so the preview artefact and the deployed site share every input.
+#
+#   tools/preview/build-site.sh preview   base path "/", for tools/preview/serve.sh and e2e
+#   tools/preview/build-site.sh deploy    base path and site URL of the Pages site
+#
+# Deploy values come from SITE_URL and BASE_PATH when set (the custom domain of P0-76 sets them
+# as repository variables), else from GITHUB_REPOSITORY: https://<owner>.github.io/<repo>/.
+# The commit comes from GITHUB_SHA, else from git, and is written to build.json before the build,
+# so the CSP manifest (P0-51) lists it. build.json holds no secret and no timestamp.
+set -euo pipefail
+
+mode="${1:-}"
+case "$mode" in preview | deploy) ;; *) echo "usage: $0 preview|deploy" >&2; exit 2 ;; esac
+
+cd "$(git rev-parse --show-toplevel)"
+
+commit="${GITHUB_SHA:-$(git rev-parse HEAD)}"
+if ! [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "error: commit '$commit' is not a 40-digit SHA" >&2; exit 1
+fi
+
+if [[ "$mode" == preview ]]; then
+  site_url="http://localhost:4321"
+  base_path="/"
+else
+  repository="${GITHUB_REPOSITORY:-}"
+  owner="${repository%%/*}"
+  name="${repository#*/}"
+  site_url="${SITE_URL:-}"
+  base_path="${BASE_PATH:-}"
+  if [[ -z "$site_url" || -z "$base_path" ]]; then
+    [[ "$repository" == */* ]] || { echo "error: set SITE_URL and BASE_PATH, or GITHUB_REPOSITORY" >&2; exit 1; }
+    site_url="${site_url:-https://${owner}.github.io}"
+    base_path="${base_path:-/${name}/}"
+  fi
+fi
+[[ "$base_path" == */ ]] || base_path="${base_path}/"
+[[ "$base_path" == /* ]] || { echo "error: BASE_PATH must start with /" >&2; exit 1; }
+
+# Values below are validated, so they need no JSON escaping.
+for v in "$site_url" "$base_path" "${GITHUB_RUN_ID:-local}" "${GITHUB_RUN_ATTEMPT:-0}"; do
+  [[ "$v" =~ ^[A-Za-z0-9:/._-]+$ ]] || { echo "error: unexpected character in '$v'" >&2; exit 1; }
+done
+
+printf '{"schema":1,"commit":"%s","build":"%s","attempt":"%s","mode":"%s","base":"%s"}\n' \
+  "$commit" "${GITHUB_RUN_ID:-local}" "${GITHUB_RUN_ATTEMPT:-0}" "$mode" "$base_path" \
+  > packages/site/public/build.json
+
+pnpm install --frozen-lockfile
+SITE_URL="$site_url" BASE_PATH="$base_path" pnpm --filter site build
+
+# The CSP step writes _headers for hosts that can set headers; Pages ignores it. Fail if it is missing.
+for f in build.json _headers index.html; do
+  [[ -f "packages/site/dist/$f" ]] || { echo "error: dist/$f is missing" >&2; exit 1; }
+done
+echo "built packages/site/dist ($mode, commit ${commit:0:12}, base $base_path)"
