@@ -233,6 +233,45 @@ void test('the bottom sheet toggle names the card and keeps its state', () => {
   assert.equal(button.textContent, 'Hide step details');
 });
 
+void test('Escape closes the open sheet and returns focus to its toggle', () => {
+  const s = setup();
+  const button = s.el.find((e) => e.tagName === 'BUTTON');
+  assert.ok(button);
+  s.el.fire('keydown', { key: 'Escape' });
+  assert.equal(s.el.getAttribute('data-sheet'), 'collapsed', 'closed already: nothing changes');
+  button.fire('click');
+  const inside = s.el.find((e) => e.getAttribute('class') === 'ls-card-sheet')?.children[0];
+  assert.ok(inside);
+  s.doc.activeElement = inside;
+  const e = inside.fire('keydown', { key: 'Escape' });
+  assert.equal(s.el.getAttribute('data-sheet'), 'collapsed');
+  assert.equal(button.getAttribute('aria-expanded'), 'false');
+  assert.equal(s.doc.activeElement, button);
+  assert.equal((e as { stopped?: boolean }).stopped, true);
+  button.fire('click');
+  s.el.fire('keydown', { key: 'a' });
+  assert.equal(s.el.getAttribute('data-sheet'), 'open', 'other keys leave it');
+});
+
+void test('an unticked item hides its tick and keeps its box; the tick does not fade (CARD-7)', () => {
+  const css = readFileSync(new URL('../../src/styles/card.css', import.meta.url), 'utf8');
+  assert.match(
+    css,
+    /\[aria-checked='false'\] \.ls-glyph use \{[^}]*visibility: hidden/,
+    'the tick is hidden while unticked',
+  );
+  assert.match(css, /\.ls-glyph \{[^}]*border: 1px solid var\(--ls-color-dim\)/, 'the box stays');
+  assert.doesNotMatch(css, /transition: color/);
+  assert.match(css, /\[aria-checked='true'\] \.ls-glyph \{[^}]*color: var\(--ls-color-canvas\)/);
+});
+
+void test('the page keeps focused controls clear of the sticky sheet (2.4.11)', () => {
+  const css = readFileSync(new URL('../../src/styles/card.css', import.meta.url), 'utf8');
+  const media = css.slice(css.indexOf('@media (max-width: 767px)'));
+  assert.match(media, /\nhtml \{|\s+html \{[^}]*scroll-padding-block-end: 96px/);
+  assert.match(media, /max-block-size: 96px/, 'the same 96 px the collapsed sheet covers');
+});
+
 void test('no content: the card falls back to the step number and keeps working', () => {
   const doc = new UiDocument();
   const host = doc.createElement('sd-player');

@@ -240,8 +240,12 @@ sd-player > .ls-timeline {
 .ls-checklist [role='checkbox'] .ls-glyph {
   border: 1px solid var(--ls-color-dim);
   border-radius: var(--ls-radius-chip);
-  color: var(--ls-color-dim);
-  transition: color var(--ls-motion-instant) linear;
+  color: var(--ls-color-canvas);
+}
+
+/* An unticked item shows its box only: the tick is hidden, not dimmed, and does not fade. */
+.ls-checklist [role='checkbox'][aria-checked='false'] .ls-glyph use {
+  visibility: hidden;
 }
 
 .ls-checklist [role='checkbox'][aria-checked='true'] .ls-glyph {
@@ -251,6 +255,11 @@ sd-player > .ls-timeline {
 }
 
 @media (max-width: 767px) {
+  /* 2.4.11: the page scrolls, not the player, so a focused control is kept clear of the sheet. */
+  html {
+    scroll-padding-block-end: 96px;
+  }
+
   /* RSP-9: a bottom sheet. Collapsed it shows the toggle, which names the type and title. */
   .ls-card-panel {
     position: sticky;
