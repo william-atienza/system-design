@@ -13,10 +13,12 @@ sim-models = { path = "../sim-models", version = "=0.0.0", default-features = fa
 
 # One feature per curriculum module, forwarded to `sim-models`, so a bundle carries only its
 # own module (`--no-default-features --features <module>`). `toy` is the M0 walking skeleton and
-# is on by default so the workspace's standard `cargo test` covers it.
+# `module-a` is curriculum module A (the payment path). Both are on by default so the workspace's
+# standard `cargo test` covers them.
 [features]
-default = ["toy"]
+default = ["toy", "module-a"]
 toy = ["sim-models/toy"]
+module-a = ["sim-models/module-a"]
 
 [lints]
 workspace = true

@@ -24,7 +24,7 @@ A lesson is a folder `lessons/<lesson-id>-<slug>/` with `lesson.toml` (structure
 | `outcome-step`      | an outcome names a step the lesson does not declare                                              | no                      |
 | `duplicate-outcome` | two outcomes share an id                                                                         | no                      |
 
-Content rules that need the prose are not types. `lesson_schema::limits` carries their constants, and `sdc check` (P0-19) enforces them. They are: 60 words per step card, sentences under 25 words, no raw HTML, and 20 KB of gzipped lesson data.
+Content rules that need the prose are not types. `lesson_schema::limits` carries their constants, and `sdc check` (P0-19) enforces them. They are: 60 words per step card, no raw HTML, and 20 KB of gzipped lesson data. The limit of 25 words per sentence is a Vale warning, not an `sdc` rule.
 
 ## Example
 
@@ -96,7 +96,7 @@ questions = [{ id = "retry-safe", options = ["key", "none"], answer = "key" }]
 id = "reply-lost"               # also the section id in steps.<lang>.md
 part = "break"
 card = "failure"                # situation | failure | mechanism | trade-off | decision | evidence
-marker = "reply-lost"           # the trace marker the step binds to
+marker = "reply-lost"           # a marker in the trace of the scenario this part plays
 
 [[outcomes]]                    # schema 1.1, optional, at most 8; the text is in steps.<lang>.md
 id = "explain-the-retry"        # stable: stored progress keys on it
@@ -119,6 +119,7 @@ The example is shortened: a real `design` lesson has every scenario the parts na
 | Edge styles      | `sync` (solid), `async` (dashed), `replication` (double line).                                                                                                                                                                                                                                                                                                                                                                            |
 | Faults           | `drop`, `delay`, `duplicate`, `reorder`, `crash-before-commit`, `crash-after-commit`, `dependency-slow`, `dependency-down`, `partition`, `clock-skew`, `inject-message`, `replica-lag`, `policy-bypass`, `concurrent-pair`, `late-return`, `file-replay`. Shape as in the trace contract: `id`, `kind`, `target` (an actor or edge id) and optional `params`. P0-13 owns the fault identifiers and must reconcile its list with this one. |
 | Parts by kind    | `design`: all nine. `concept`: `stakes`, `alternatives`, `trade-offs`, `when-not`, `compliance`, `decide`; parts 2 to 4 optional. `application`: all nine, with `[parts.naive] link`.                                                                                                                                                                                                                                                     |
+| Step marker      | must exist in the trace of the scenario the step's part plays: `parts.<part>.scenario` for `naive`, `break` and `fix`, else the fix scenario; with no fix part, the break scenario, then the first scenario by id. It need not exist in other scenarios. Checked by `sdc build` (SDC071), the same rule the lesson page uses to choose what a step plays.                                                                                 |
 | Step count       | derived from `[[steps]]`; not written in the file.                                                                                                                                                                                                                                                                                                                                                                                        |
 | Outcomes         | schema 1.1 only, optional, at most 8. `id` is unique and stable (renaming one resets stored progress); `step` is a step id. No text in `lesson.toml`.                                                                                                                                                                                                                                                                                     |
 | Unknown fields   | an error everywhere.                                                                                                                                                                                                                                                                                                                                                                                                                      |
