@@ -6,7 +6,7 @@ An animated, interactive system-design course for Banking and Fintech architectu
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/william-atienza/system-design/badge)](https://scorecard.dev/viewer/?uri=github.com/william-atienza/system-design)
 
-**Status:** planning complete; implementation has not started. All 324 tasks start as Pending.
+**Status:** Milestone M0 (walking skeleton) is being built. Task statuses are tracked in the [task tracker](docs/plan/tasks/tracker.md).
 
 ## The plan
 

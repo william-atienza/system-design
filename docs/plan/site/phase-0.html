@@ -2539,15 +2539,16 @@ and Team Lead, <code>needs:lead</code>.</li>
 id="p0-82--lesson-schema-11-step-card-text-and-checklist-outcomes">P0-82
 · Lesson schema 1.1: step card text and checklist outcomes</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> Solution
 Architect · <strong>Model:</strong> Opus 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 8.6 agent-hours (elapsed about the
 same); planned finish day 4.3</li>
 <li><strong>Depends on:</strong> P0-18, P0-20</li>
 <li><strong>Goal:</strong> <code>lesson.json</code> carries what the
-player and the site read: the title and body of every step card, and the
-learning-checklist outcomes bound to steps. The writer
+player and the site read: the title of every step card, and the
+learning-checklist outcomes bound to steps. The step body already ships
+as <code>prose.&lt;lang&gt;.&lt;step-id&gt;</code>. The writer
 (<code>sdc build</code>) and the reader (the site loader) change
 together, so they cannot drift again. Closes #103 and #117.</li>
 <li><strong>Context:</strong> "Lesson anatomy"; "Step card typology";
@@ -2565,16 +2566,19 @@ writes <code>prose.&lt;lang&gt;.&lt;step-id&gt;</code>, so a local
 runs without <code>target/sdc</code>.</li>
 <li><strong>Scope:</strong>
 <ul>
-<li>In: lesson schema version 1.1 (additive); <code>steps[].title</code>
-(text) and <code>steps[].body</code> (<code>Block[]</code>, the compiled
-typed structure of the guide schema) emitted by <code>sdc build</code>
-from <code>steps.&lt;lang&gt;.md</code>; an <code>outcomes</code> list
-of <code>{ id, text, step }</code> from a new <code>[[outcomes]]</code>
-table in <code>lesson.toml</code>, with <code>step</code> a step id and
-checked by <code>sdc check</code>; JSON Schema and generated TypeScript
-types; aligning the site loader with the emitted shape; a test that
-builds the toy lesson with <code>sdc build</code> and loads it through
-the site loader; a dated amendment note in ADR-003; fixtures.</li>
+<li>In: lesson schema version 1.1 (additive); card titles written as
+<code>## &lt;step-id&gt;: &lt;title&gt;</code> in
+<code>steps.&lt;lang&gt;.md</code> and emitted as
+<code>titles.&lt;lang&gt;.&lt;step-id&gt;</code>; an optional
+<code>[[outcomes]]</code> table in <code>lesson.toml</code> with only
+<code>id</code> and <code>step</code>, the outcome text in an
+<code>## Outcomes</code> section of <code>steps.&lt;lang&gt;.md</code>,
+emitted as <code>outcome_texts.&lt;lang&gt;.&lt;outcome-id&gt;</code>;
+new <code>sdc</code> codes SDC077 and up; JSON Schema and generated
+TypeScript types; aligning the site loader with the emitted shape; a
+test that builds the toy lesson with <code>sdc build</code> and loads it
+through the site loader; a dated amendment note in ADR-003;
+fixtures.</li>
 <li>Out: player rendering of the card (P0-26 and the P0-30 player
 mount), new content rules, note and guide types, a change to the trace
 contract, translations.</li>
@@ -2582,15 +2586,18 @@ contract, translations.</li>
 <li><strong>Deliverables:</strong>
 <ul>
 <li><code>crates/lesson-schema</code>: schema version 1.1 accepted
-alongside 1.0; the <code>[[outcomes]]</code> table; step text fields on
-the emitted lesson; unit tests; <code>valid/</code> and
+alongside 1.0; the <code>[[outcomes]]</code> table (<code>id</code>,
+<code>step</code>); <code>titles</code> and <code>outcome_texts</code>
+on the emitted lesson; unit tests; <code>valid/</code> and
 <code>invalid/</code> fixtures (unknown step id in an outcome, duplicate
-outcome id, empty text).</li>
+outcome id, empty text, a 1.1 addition in a 1.0 file).</li>
 <li><code>crates/sdc</code>: <code>sdc check</code> validates outcomes
-against step ids; <code>sdc build</code> emits
-<code>steps[].title</code>, <code>steps[].body</code> and
-<code>outcomes</code> into <code>lesson.json</code>, with the prose
-keyed by language as today; snapshots updated.</li>
+against step ids and outcome texts against outcomes in both directions;
+<code>sdc build</code> emits <code>titles</code>, <code>outcomes</code>
+and <code>outcome_texts</code> into <code>lesson.json</code>, with the
+prose keyed by language as today; the codes in
+<code>docs/sdc-errors.md</code>; a worst-case size test against SDC075;
+snapshots updated.</li>
 <li><code>packages/site/src/lib/lessons.ts</code> reads the emitted
 shape, using the generated types; the toy lesson gains
 <code>[[outcomes]]</code> and passes.</li>
@@ -2612,11 +2619,16 @@ version is separate from the guide schema version, which is already 1.1
 and does not change.</li>
 <li>A card with no content still shows "Step n" in the player, so an
 older <code>lesson.json</code> without the new fields loads.</li>
-<li>Body blocks use the typed structure of the guide schema. No raw HTML
-is allowed; the existing prose rules apply (body 60 words or fewer is
-enforced by <code>sdc check</code>, as before).</li>
+<li>Follow the Solution Architect's <a
+href="https://github.com/william-atienza/system-design/issues/103#issuecomment-7330239730">ruling
+on #103</a>: no <code>steps[].body</code> (the body is
+<code>prose.&lt;lang&gt;.&lt;step-id&gt;</code>, 60 words or fewer as
+before); no prose in <code>lesson.toml</code>; titles plain text of 1 to
+80 characters; no raw HTML or Markdown in titles or outcome texts.</li>
 <li>Each outcome names exactly one step id; one step may teach several
-outcomes. Outcome text is a plain sentence of 25 words or fewer.</li>
+outcomes. At most 8 outcomes; outcome text is plain text of at most 160
+characters (enforced). Keep sentences under 25 words as authoring
+guidance, not a check. Outcome ids are stable keys.</li>
 <li>Pick the loader fix by the emitted shape: change the reader, not the
 writer, unless the generated schema shows the writer is wrong. Record
 which in the PR body.</li>
@@ -2630,8 +2642,8 @@ the stated reason.</li>
 <li><code>cargo insta test --workspace --check</code> shows only the
 intended <code>lesson.json</code> snapshot changes.</li>
 <li><code>lesson.json</code> of the toy lesson carries
-<code>steps[].title</code>, <code>steps[].body</code> and
-<code>outcomes</code>; the emitted JSON Schema validates it.</li>
+<code>titles</code>, <code>outcomes</code> and
+<code>outcome_texts</code>; the emitted JSON Schema validates it.</li>
 <li><code>pnpm -r typecheck</code> passes with the regenerated
 types.</li>
 <li>The CI test builds the toy lesson with <code>sdc build</code> and
@@ -4819,7 +4831,7 @@ would need a secret on pull requests -&gt;
 id="p0-40--github-pages-deploy-with-per-pull-request-preview-artefacts">P0-40
 · GitHub Pages deploy with per-pull-request preview artefacts</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> Platform
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
@@ -5007,7 +5019,7 @@ Architect passes the QA gate for that pull request.</li>
 <h4 id="p0-42--golden-trace-snapshot-harness-and-change-policy">P0-42 ·
 Golden-trace snapshot harness and change policy</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> QA and QE
 Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
@@ -5097,7 +5109,7 @@ defect in the engine, not a harness setting to loosen.</li>
 id="p0-43--visual-regression-and-automated-accessibility-checks">P0-43 ·
 Visual regression and automated accessibility checks</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> QA and QE
 Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the

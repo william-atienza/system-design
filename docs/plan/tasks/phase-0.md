@@ -1026,17 +1026,17 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
 
 #### P0-82 · Lesson schema 1.1: step card text and checklist outcomes
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 4.3
 - **Depends on:** P0-18, P0-20
-- **Goal:** `lesson.json` carries what the player and the site read: the title and body of every step card, and the learning-checklist outcomes bound to steps. The writer (`sdc build`) and the reader (the site loader) change together, so they cannot drift again. Closes #103 and #117.
+- **Goal:** `lesson.json` carries what the player and the site read: the title of every step card, and the learning-checklist outcomes bound to steps. The step body already ships as `prose.<lang>.<step-id>`. The writer (`sdc build`) and the reader (the site loader) change together, so they cannot drift again. Closes #103 and #117.
 - **Context:** "Lesson anatomy"; "Step card typology"; "Repo layout" (`lesson.toml`, `steps.en.md`); "Content status"; ADR-003; P0-26 (step card), P0-30 (site shell and lesson route), P0-18 and P0-70 (the earlier additive schema changes and their ADR-003 notes). Issue #103: the schema has no step card text and no checklist binding. Issue #117: `packages/site/src/lib/lessons.ts` reads `prose.steps.<step-id>`, but `sdc build` writes `prose.<lang>.<step-id>`, so a local `make web` fails with `lesson.json.prose.steps: not an object` when a built `target/sdc` exists, and CI misses it because the web job runs without `target/sdc`.
 - **Scope:**
-  - In: lesson schema version 1.1 (additive); `steps[].title` (text) and `steps[].body` (`Block[]`, the compiled typed structure of the guide schema) emitted by `sdc build` from `steps.<lang>.md`; an `outcomes` list of `{ id, text, step }` from a new `[[outcomes]]` table in `lesson.toml`, with `step` a step id and checked by `sdc check`; JSON Schema and generated TypeScript types; aligning the site loader with the emitted shape; a test that builds the toy lesson with `sdc build` and loads it through the site loader; a dated amendment note in ADR-003; fixtures.
+  - In: lesson schema version 1.1 (additive); card titles written as `## <step-id>: <title>` in `steps.<lang>.md` and emitted as `titles.<lang>.<step-id>`; an optional `[[outcomes]]` table in `lesson.toml` with only `id` and `step`, the outcome text in an `## Outcomes` section of `steps.<lang>.md`, emitted as `outcome_texts.<lang>.<outcome-id>`; new `sdc` codes SDC077 and up; JSON Schema and generated TypeScript types; aligning the site loader with the emitted shape; a test that builds the toy lesson with `sdc build` and loads it through the site loader; a dated amendment note in ADR-003; fixtures.
   - Out: player rendering of the card (P0-26 and the P0-30 player mount), new content rules, note and guide types, a change to the trace contract, translations.
 - **Deliverables:**
-  - `crates/lesson-schema`: schema version 1.1 accepted alongside 1.0; the `[[outcomes]]` table; step text fields on the emitted lesson; unit tests; `valid/` and `invalid/` fixtures (unknown step id in an outcome, duplicate outcome id, empty text).
-  - `crates/sdc`: `sdc check` validates outcomes against step ids; `sdc build` emits `steps[].title`, `steps[].body` and `outcomes` into `lesson.json`, with the prose keyed by language as today; snapshots updated.
+  - `crates/lesson-schema`: schema version 1.1 accepted alongside 1.0; the `[[outcomes]]` table (`id`, `step`); `titles` and `outcome_texts` on the emitted lesson; unit tests; `valid/` and `invalid/` fixtures (unknown step id in an outcome, duplicate outcome id, empty text, a 1.1 addition in a 1.0 file).
+  - `crates/sdc`: `sdc check` validates outcomes against step ids and outcome texts against outcomes in both directions; `sdc build` emits `titles`, `outcomes` and `outcome_texts` into `lesson.json`, with the prose keyed by language as today; the codes in `docs/sdc-errors.md`; a worst-case size test against SDC075; snapshots updated.
   - `packages/site/src/lib/lessons.ts` reads the emitted shape, using the generated types; the toy lesson gains `[[outcomes]]` and passes.
   - A CI test (in the existing `web` or `rust` job, with no new workflow) that runs `sdc build` for the toy lesson and loads the result through the site loader.
   - ADR-003 amendment note, dated, stating the compatibility rule: 1.0 files stay valid and 1.0 output is unchanged except for the new fields.
@@ -1044,14 +1044,14 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
 - **Implementation notes:**
   - The change is additive. `schema_version = "1.0"` files still validate; the reader accepts 1.0 and 1.1. The lesson schema version is separate from the guide schema version, which is already 1.1 and does not change.
   - A card with no content still shows "Step n" in the player, so an older `lesson.json` without the new fields loads.
-  - Body blocks use the typed structure of the guide schema. No raw HTML is allowed; the existing prose rules apply (body 60 words or fewer is enforced by `sdc check`, as before).
-  - Each outcome names exactly one step id; one step may teach several outcomes. Outcome text is a plain sentence of 25 words or fewer.
+  - Follow the Solution Architect's [ruling on #103](https://github.com/william-atienza/system-design/issues/103#issuecomment-7330239730): no `steps[].body` (the body is `prose.<lang>.<step-id>`, 60 words or fewer as before); no prose in `lesson.toml`; titles plain text of 1 to 80 characters; no raw HTML or Markdown in titles or outcome texts.
+  - Each outcome names exactly one step id; one step may teach several outcomes. At most 8 outcomes; outcome text is plain text of at most 160 characters (enforced). Keep sentences under 25 words as authoring guidance, not a check. Outcome ids are stable keys.
   - Pick the loader fix by the emitted shape: change the reader, not the writer, unless the generated schema shows the writer is wrong. Record which in the PR body.
   - Existing goldens and trace JSON stay byte-identical.
 - **Acceptance checks:**
   - `cargo test -p lesson-schema && cargo test -p sdc` pass; 1.0 fixtures still validate and the new invalid fixtures fail for the stated reason.
   - `cargo insta test --workspace --check` shows only the intended `lesson.json` snapshot changes.
-  - `lesson.json` of the toy lesson carries `steps[].title`, `steps[].body` and `outcomes`; the emitted JSON Schema validates it.
+  - `lesson.json` of the toy lesson carries `titles`, `outcomes` and `outcome_texts`; the emitted JSON Schema validates it.
   - `pnpm -r typecheck` passes with the regenerated types.
   - The CI test builds the toy lesson with `sdc build` and loads it through the site loader; it fails if the loader and the writer disagree.
   - `make verify` passes.
@@ -1920,7 +1920,7 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 
 #### P0-40 · GitHub Pages deploy with per-pull-request preview artefacts
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 2.0
 - **Depends on:** P0-39, P0-30
 - **Goal:** Deploy `main` to GitHub Pages through OIDC, and attach a built site artefact to every pull request for preview and testing.
@@ -1992,7 +1992,7 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 
 #### P0-42 · Golden-trace snapshot harness and change policy
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.1
 - **Depends on:** P0-17, P0-20
 - **Goal:** Commit a golden trace per scenario and fail CI on any unexplained difference. Document how an intended change is proposed, reviewed and accepted.
@@ -2027,7 +2027,7 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 
 #### P0-43 · Visual regression and automated accessibility checks
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M0  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 3.8
 - **Depends on:** P0-40, P0-28
 - **Goal:** Add screenshot comparison and axe checks to CI across both themes, reduced motion and simulated colour-vision deficiency, so unintended visual or accessibility changes fail the build.
