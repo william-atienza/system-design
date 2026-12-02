@@ -1,5 +1,17 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-02: Home page now, lesson schema 1.1 (Product and Team Lead rulings under delegation)
+
+Batch 7 found that the site does not load the player yet, the home hero is a still drawing, and the site loader cannot read what `sdc build` writes (#117). Rulings made under delegation:
+
+- Ruling 1 (Product and Team Lead). P1-139 is split. New task P1-140, "Home page on the walking skeleton" (M0, E1.4, Senior Front-End Developer with design sign-off by the Motion and Visual Designer, Sonnet 5.5, high, 7.5 h), depends on P0-30, P0-29, P0-20 and P0-42. P1-139 stays in M2, narrowed to 3.8 h (effort medium, to match the estimate formula), and now depends on P1-140, P1-18 and P1-34. Its scope is: re-point the hero to the B1 golden trace, apply the P1-34 copy, drop the "Planned" rows and hold the Lighthouse budgets. The home page is the window of the project and must not wait for ten lessons.
+- Ruling 2 (Product and Team Lead). The hero plays the toy `fixed-reply-lost` trace, labelled as the sample flow. It is a real engine trace of the exact story the P1-139 spec names: 120.00 EUR, reply lost, one retry, charged once.
+- Ruling 3 (Product and Team Lead). P1-34 is not pulled in. P1-140 only cuts and reuses the existing P0-30 strings, plus one badge string ("Planned"), so it makes no new claim. P1-34 keeps copy ownership, and a Technical Writer style review covers the string diff.
+- Ruling 4 (Product and Team Lead). "Planned" is a site badge, not a new review state. The content status rules and the lesson schema are unchanged.
+- Ruling 5 (Product and Team Lead). Planned rows come from one data file, checked by a test against the R1 ids in `tasks.json`. A hand-kept list in the page would drift from the plan.
+- Ruling 6 (Solution Architect). Issue #103 becomes new task P0-82, "Lesson schema 1.1: step card text and checklist outcomes" (M0, E0.4, Solution Architect, Opus 5.5, high, 8.6 h), depends on P0-18 and P0-20. It also closes #117, because the emitted shape and the loader must change together. The change is additive; ADR-003 gains a dated amendment note, as P0-18 and P0-70 did. No new ADR: no contract, dependency or architecture choice changes.
+- Counts are now 324 tasks (Phase 0: 74, Phase 1: 135, M0: 62) and 2,939 agent-hours (2,926.8 + 7.5 + 8.6 - 3.7 = 2,939.2). Effort split: 187 high, 92 medium. Models: 90 Opus 5.5, 168 Sonnet 5.5. Each new estimate follows the plan formula: P1-140 is 6 x 1.0 x 1.25 = 7.5; P0-82 is 6 x 1.15 x 1.25 = 8.6; P1-139 is 3 x 1.0 x 1.25 = 3.8.
+
 ## 2026-12-01: Home page polish task (owner request)
 
 - New task: P1-139, home page polish (animated hero, lessons grid, one clear call to action), M2, 7.5 h. Depends on P0-30, P1-18 and P1-34. Counts are now 322 tasks and 2,927 agent-hours.
