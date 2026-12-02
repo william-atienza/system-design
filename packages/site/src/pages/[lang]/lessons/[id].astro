@@ -66,7 +66,7 @@ lesson.steps.forEach((step, index) => {
 const count = String(lesson.steps.length);
 ---
 
-<Base lang={lang} title={lesson.title} description={lesson.prose.summary}>
+<Base lang={lang} title={lesson.title} description={lesson.prose.summary === '' ? lesson.title : lesson.prose.summary}>
   <article class="lesson shell" data-lesson={lesson.id}>
     <header class="lesson-head">
       <a class="back-link" href={`${cataloguePath(base, lang)}#lessons`}>
@@ -75,7 +75,7 @@ const count = String(lesson.steps.length);
       </a>
       <p class="eyebrow">{s(KIND[lesson.kind])}</p>
       <h1>{lesson.title}</h1>
-      <p class="lead">{lesson.prose.summary}</p>
+      {lesson.prose.summary !== '' && <p class="lead">{lesson.prose.summary}</p>}
       <p class="lesson-meta">
         <span>{s(DIFFICULTY[lesson.difficulty])}</span>
         <span>{s('catalogue.minutes', { minutes: String(lesson.duration_minutes) })}</span>
@@ -109,7 +109,7 @@ const count = String(lesson.steps.length);
                         </span>
                         {s(CARD[step.card])}
                       </p>
-                      <h3>{prose.title}</h3>
+                      <h3>{prose.title ?? s('lesson.step', { number: String(index + 1), count })}</h3>
                       <div class="prose">
                         <Prose blocks={prose.body} />
                       </div>

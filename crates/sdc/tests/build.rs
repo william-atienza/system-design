@@ -7,6 +7,7 @@
     reason = "test helpers outside #[test] functions; a broken fixture should fail loudly"
 )]
 
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -97,6 +98,35 @@ fn the_toy_lesson_builds() {
     let lesson = std::fs::read_to_string(out.join("lessons/toy/lesson.json")).unwrap();
     assert!(lesson.contains("\"traces\""), "{lesson}");
     assert!(lesson.contains("\"kind\": \"paragraph\""), "{lesson}");
+    // Schema 1.1 (P0-82, ruling on #103): titles and outcome texts by language, plain
+    // strings; the step bodies stay where they were, under prose.
+    let doc: serde_json::Value = serde_json::from_str(&lesson).unwrap();
+    assert_eq!(doc["schema_version"], "1.1");
+    let steps = doc["steps"].as_array().unwrap();
+    for step in steps {
+        let id = step["id"].as_str().unwrap();
+        assert!(
+            step.get("body").is_none() && step.get("title").is_none(),
+            "{step}"
+        );
+        assert!(
+            doc["titles"]["en"][id]
+                .as_str()
+                .is_some_and(|t| !t.is_empty()),
+            "{id}"
+        );
+        assert!(doc["prose"]["en"][id].is_array(), "{id}");
+    }
+    assert_eq!(doc["titles"]["en"]["reply-lost"], "The reply is lost");
+    assert!(doc["prose"]["en"].get("Outcomes").is_none());
+    let outcomes = doc["outcomes"].as_array().unwrap();
+    assert_eq!(outcomes.len(), 3);
+    for o in outcomes {
+        assert_eq!(o.as_object().unwrap().len(), 2, "id and step only: {o}");
+        let id = o["id"].as_str().unwrap();
+        assert!(doc["outcome_texts"]["en"][id].as_str().is_some(), "{id}");
+        assert!(steps.iter().any(|s| s["id"] == o["step"]), "{o}");
+    }
     let trace = std::fs::read_to_string(out.join("traces/toy/naive-reply-lost.json")).unwrap();
     assert!(trace.starts_with("{\"schema_version\":\"1.0\",\"model\":\"request-response\""));
     assert!(trace.contains("\"marker\":\"done\""));
@@ -251,7 +281,7 @@ fn noise_steps() -> String {
 
 #[test]
 fn a_lesson_over_the_size_budget_fails_the_build() {
-    let text = fails("budget", |t, _| (t.to_owned(), noise_steps()));
+    let text = fails("budget", |t, s| (as_1_0(t, s).0, noise_steps()));
     assert!(text.contains("error[SDC075]"), "{text}");
     assert!(text.contains("lesson `toy` has about"), "{text}");
     assert!(text.contains("the budget is 20480"), "{text}");
@@ -268,4 +298,275 @@ fn output_is_not_written_through_a_symlink() {
     let result = build(&root, &link);
     assert_eq!(result.status.code(), Some(1));
     assert_eq!(std::fs::read_dir(&real).unwrap().count(), 0);
+}
+
+/// The toy lesson rewritten as schema 1.0: no outcomes, no card titles, no outcome texts.
+fn as_1_0(t: &str, s: &str) -> (String, String) {
+    let toml = t
+        .split("\n[[outcomes]]")
+        .next()
+        .unwrap()
+        .replace("schema_version = \"1.1\"", "schema_version = \"1.0\"");
+    let mut steps = String::new();
+    for line in s.split("\n## Outcomes").next().unwrap().lines() {
+        let line = match line.strip_prefix("## ") {
+            Some(h) => format!("## {}", h.split(':').next().unwrap()),
+            None => line.to_owned(),
+        };
+        steps.push_str(&line);
+        steps.push('\n');
+    }
+    (format!("{}\n", toml.trim_end()), steps)
+}
+
+#[test]
+fn a_1_0_lesson_builds_as_before() {
+    let root = root("v1-0", as_1_0);
+    let out = root.join("out");
+    let result = build(&root, &out);
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+    let lesson = std::fs::read_to_string(out.join("lessons/toy/lesson.json")).unwrap();
+    let doc: serde_json::Value = serde_json::from_str(&lesson).unwrap();
+    assert_eq!(doc["schema_version"], "1.0");
+    let keys: Vec<&String> = doc.as_object().unwrap().keys().collect();
+    for k in ["outcomes", "titles", "outcome_texts"] {
+        assert!(!keys.iter().any(|x| *x == k), "{k} in a 1.0 lesson.json");
+    }
+    assert!(doc["prose"]["en"]["stakes"].is_array());
+}
+
+#[test]
+fn a_1_1_addition_in_a_1_0_lesson_is_refused() {
+    let text = fails("v1-0-title", |t, s| {
+        let (t, s) = as_1_0(t, s);
+        (t, s.replacen("## stakes\n", "## stakes: Stakes\n", 1))
+    });
+    assert!(text.contains("error[SDC077]"), "{text}");
+    assert!(text.contains("card title of step `stakes`"), "{text}");
+    let text = fails("v1-0-outcomes", |t, s| {
+        let (_, s) = as_1_0(t, s);
+        (
+            t.replace("schema_version = \"1.1\"", "schema_version = \"1.0\""),
+            s,
+        )
+    });
+    assert!(text.contains("error[SDC077]"), "{text}");
+}
+
+#[test]
+fn outcomes_are_checked_in_both_directions() {
+    let text = fails("outcome-step", |t, s| {
+        (
+            t.replacen("step = \"decide\"", "step = \"nowhere\"", 1),
+            s.to_owned(),
+        )
+    });
+    assert!(text.contains("error[SDC078]"), "{text}");
+    assert!(text.contains("outcomes[2].step"), "{text}");
+    let text = fails("outcome-twice", |t, s| {
+        (
+            t.replacen("id = \"use-a-key\"", "id = \"name-the-risk\"", 1),
+            s.to_owned(),
+        )
+    });
+    assert!(text.contains("error[SDC079]"), "{text}");
+    let text = fails("outcome-no-text", |t, s| {
+        (
+            t.to_owned(),
+            s.replacen("- use-a-key: ", "- use-the-key: ", 1),
+        )
+    });
+    assert!(text.contains("error[SDC085]"), "{text}");
+    assert!(
+        text.contains("outcome `use-a-key` has no text in steps.en.md"),
+        "{text}"
+    );
+    assert!(text.contains("error[SDC086]"), "{text}");
+}
+
+#[test]
+fn titles_and_outcome_texts_are_plain_and_bounded() {
+    let long = "x".repeat(81);
+    let text = fails("title-long", |t, s| {
+        (t.to_owned(), s.replacen("Your decision", &long, 1))
+    });
+    assert!(
+        text.contains("error[SDC087]") && text.contains("81 characters"),
+        "{text}"
+    );
+    let text = fails("title-markup", |t, s| {
+        (
+            t.to_owned(),
+            s.replacen("Your decision", "Your *decision*", 1),
+        )
+    });
+    assert!(
+        text.contains("error[SDC087]") && text.contains("plain text only"),
+        "{text}"
+    );
+    let long = "x".repeat(161);
+    let text = fails("outcome-long", |t, s| {
+        (
+            t.to_owned(),
+            s.replacen(
+                "Choose a key scope and an expiry for your own payment API.",
+                &long,
+                1,
+            ),
+        )
+    });
+    assert!(
+        text.contains("error[SDC088]") && text.contains("161 characters"),
+        "{text}"
+    );
+    let text = fails("outcome-markup", |t, s| {
+        (
+            t.to_owned(),
+            s.replacen("Choose a key scope", "Choose a `key` scope", 1),
+        )
+    });
+    assert!(text.contains("error[SDC088]"), "{text}");
+}
+
+#[test]
+fn raw_html_in_card_text_is_refused() {
+    // Titles and outcome texts go through the same parse and the SDC034 and SDC035 checks as
+    // the step prose (ruling on #103, condition 8).
+    let text = fails("outcome-html", |t, s| {
+        (
+            t.to_owned(),
+            s.replacen(
+                "Choose a key scope",
+                "<img src=x onerror=alert(1)> Choose a key scope",
+                1,
+            ),
+        )
+    });
+    assert!(text.contains("error[SDC034]"), "{text}");
+    let text = fails("title-html", |t, s| {
+        (
+            t.to_owned(),
+            s.replacen("Your decision", "Your <b>decision</b>", 1),
+        )
+    });
+    assert!(text.contains("error[SDC034]"), "{text}");
+    let text = fails("title-link", |t, s| {
+        (
+            t.to_owned(),
+            s.replacen("Your decision", "[Your decision](javascript:alert(1))", 1),
+        )
+    });
+    assert!(text.contains("error[SDC035]"), "{text}");
+}
+
+#[test]
+fn bidirectional_characters_are_refused() {
+    // #113's list: a right-to-left override, an isolate or a zero-width space anywhere in a
+    // steps file (body, title or outcome text) is SDC089.
+    for (name, from, to) in [
+        ("body-bidi", "Pick a key scope", "Pick a \u{202E}key scope"),
+        ("title-bidi", "Your decision", "Your \u{2067}decision"),
+        ("outcome-zwsp", "Choose a key", "Choose\u{200B} a key"),
+    ] {
+        let text = fails(name, |t, s| (t.to_owned(), s.replacen(from, to, 1)));
+        assert!(text.contains("error[SDC089]"), "{name}: {text}");
+        assert!(text.contains("hidden character U+"), "{name}: {text}");
+    }
+}
+
+/// Deterministic prose of `words` words from a small vocabulary: English-like text with the
+/// repetition of real lessons, neither all one word nor random letters.
+fn words(seed: &mut u64, words: usize) -> String {
+    const VOCAB: [&str; 48] = [
+        "payment", "reply", "retry", "key", "ledger", "customer", "charge", "service", "store",
+        "request", "lost", "twice", "once", "amount", "EUR", "account", "balance", "entry",
+        "debit", "credit", "the", "a", "and", "then", "when", "its", "with", "without", "after",
+        "before", "stores", "checks", "finds", "sends", "returns", "writes", "reads", "timeout",
+        "network", "client", "server", "table", "row", "unique", "audit", "trail", "fee", "batch",
+    ];
+    let mut out = Vec::with_capacity(words);
+    for _ in 0..words {
+        *seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        // The top six bits pick a word; past the vocabulary, a common one.
+        let n = usize::try_from(*seed >> 58).unwrap();
+        out.push(VOCAB.get(n).copied().unwrap_or("the"));
+    }
+    out.join(" ")
+}
+
+#[test]
+fn a_worst_case_lesson_stays_under_the_budget() {
+    // Ruling on #103, condition 7: 64 steps with 60-word bodies and 80-character titles, and 8
+    // outcomes with 160-character texts, must stay under SDC075 (20 KB gzipped, estimated).
+    let root = root("worst-case", |t, _| {
+        let mut seed = 7;
+        let head = t.split("\n# Every marker").next().unwrap();
+        let mut toml = format!("{head}\n");
+        let mut steps = String::from("# Worst case\n");
+        let parts = [
+            ("stakes", "situation"),
+            ("naive", "situation"),
+            ("break", "failure"),
+            ("fix", "mechanism"),
+            ("alternatives", "decision"),
+            ("trade-offs", "trade-off"),
+            ("when-not", "decision"),
+            ("compliance", "evidence"),
+        ];
+        for n in 0..64 {
+            let (part, card) = parts.get(n).copied().unwrap_or(("decide", "decision"));
+            let marker = if n == 0 { "start" } else { "done" };
+            write!(
+                toml,
+                "\n[[steps]]\nid = \"step-{n}\"\npart = \"{part}\"\ncard = \"{card}\"\nmarker = \"{marker}\"\n"
+            )
+            .unwrap();
+            let mut title = format!("Step {n} {}", words(&mut seed, 20));
+            title.truncate(80);
+            let body: Vec<String> = (0..4)
+                .map(|_| format!("{}.", words(&mut seed, 15)))
+                .collect();
+            write!(
+                steps,
+                "\n## step-{n}: {}\n\n{}\n",
+                title.trim_end(),
+                body.join(" ")
+            )
+            .unwrap();
+        }
+        steps.push_str("\n## Outcomes\n\n");
+        for (n, step) in (0..64).step_by(8).enumerate() {
+            write!(
+                toml,
+                "\n[[outcomes]]\nid = \"outcome-{n}\"\nstep = \"step-{step}\"\n"
+            )
+            .unwrap();
+            let mut text = words(&mut seed, 40);
+            text.truncate(160);
+            writeln!(steps, "- outcome-{n}: {}", text.trim_end()).unwrap();
+        }
+        (toml, steps)
+    });
+    let out = root.join("out");
+    let result = build(&root, &out);
+    let text = format!(
+        "{}{}",
+        stdout(&result),
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert_eq!(result.status.code(), Some(0), "{text}");
+    // "lesson toy: <raw> bytes, about <gzip> gzipped". Measured at P0-82: 55,595 bytes raw,
+    // about 10,755 gzipped. It must stay under 14 KB, the low end of the effective budget on
+    // the wire (docs/sdc-errors.md), so the limits leave room for less repetitive prose.
+    let gzip: usize = text
+        .lines()
+        .find_map(|l| l.split("about ").nth(1)?.split(' ').next()?.parse().ok())
+        .unwrap();
+    assert!(gzip < 14 * 1024, "{text}");
+    let lesson = std::fs::read_to_string(out.join("lessons/toy/lesson.json")).unwrap();
+    let doc: serde_json::Value = serde_json::from_str(&lesson).unwrap();
+    assert_eq!(doc["titles"]["en"].as_object().unwrap().len(), 64);
+    assert_eq!(doc["outcome_texts"]["en"].as_object().unwrap().len(), 8);
 }

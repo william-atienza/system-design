@@ -1,6 +1,6 @@
-# Lesson format, schema version 1.0
+# Lesson format, schema version 1.1
 
-Owner: P0-18 (Solution Architect). Decision record: [ADR-003](adr/ADR-003-content-formats.md). Types: [`crates/lesson-schema`](../crates/lesson-schema/src/lib.rs). Fixtures: [`crates/lesson-schema/tests/`](../crates/lesson-schema/tests/).
+Owner: P0-18 (Solution Architect); schema 1.1 by P0-82, under the [ruling on #103](https://github.com/william-atienza/system-design/issues/103#issuecomment-7330239730). Decision record: [ADR-003](adr/ADR-003-content-formats.md). Types: [`crates/lesson-schema`](../crates/lesson-schema/src/lib.rs). Fixtures: [`crates/lesson-schema/tests/`](../crates/lesson-schema/tests/).
 
 A lesson is a folder `lessons/<lesson-id>-<slug>/` with `lesson.toml` (structure), `steps.<lang>.md` (prose, one section per step id) and `golden/` (traces). This page is the field reference for `lesson.toml`. The Rust types are the source of truth; the JSON Schema and the TypeScript types are generated from them at build time and never committed.
 
@@ -20,13 +20,16 @@ A lesson is a folder `lessons/<lesson-id>-<slug>/` with `lesson.toml` (structure
 | `unsupported-fault` | a scenario uses a fault that `supported_faults` does not list                                    | no                      |
 | `empty-part`        | a present part has no step                                                                       | no                      |
 | `step-order`        | a step comes after a step of a later part                                                        | no                      |
+| `schema-version`    | a `1.0` lesson has `[[outcomes]]` (schema 1.1)                                                   | yes                     |
+| `outcome-step`      | an outcome names a step the lesson does not declare                                              | no                      |
+| `duplicate-outcome` | two outcomes share an id                                                                         | no                      |
 
 Content rules that need the prose are not types. `lesson_schema::limits` carries their constants, and `sdc check` (P0-19) enforces them. They are: 60 words per step card, sentences under 25 words, no raw HTML, and 20 KB of gzipped lesson data.
 
 ## Example
 
 ```toml
-schema_version = "1.0"          # the lesson schema version, separate from the trace contract
+schema_version = "1.1"          # "1.0" or "1.1"; separate from the trace contract
 id = "b1"                       # lower-case letters and digits; the folder is b1-idempotency-keys
 slug = "idempotency-keys"
 title = "Idempotency keys"      # 1 to 80 characters
@@ -94,6 +97,10 @@ id = "reply-lost"               # also the section id in steps.<lang>.md
 part = "break"
 card = "failure"                # situation | failure | mechanism | trade-off | decision | evidence
 marker = "reply-lost"           # the trace marker the step binds to
+
+[[outcomes]]                    # schema 1.1, optional, at most 8; the text is in steps.<lang>.md
+id = "explain-the-retry"        # stable: stored progress keys on it
+step = "reply-lost"             # the step that teaches it; the checklist ticks it there
 ```
 
 The example is shortened: a real `design` lesson has every scenario the parts name and at least one step per part. [`design-full.toml`](../crates/lesson-schema/tests/valid/design-full.toml) is a complete one.
@@ -113,7 +120,28 @@ The example is shortened: a real `design` lesson has every scenario the parts na
 | Faults           | `drop`, `delay`, `duplicate`, `reorder`, `crash-before-commit`, `crash-after-commit`, `dependency-slow`, `dependency-down`, `partition`, `clock-skew`, `inject-message`, `replica-lag`, `policy-bypass`, `concurrent-pair`, `late-return`, `file-replay`. Shape as in the trace contract: `id`, `kind`, `target` (an actor or edge id) and optional `params`. P0-13 owns the fault identifiers and must reconcile its list with this one. |
 | Parts by kind    | `design`: all nine. `concept`: `stakes`, `alternatives`, `trade-offs`, `when-not`, `compliance`, `decide`; parts 2 to 4 optional. `application`: all nine, with `[parts.naive] link`.                                                                                                                                                                                                                                                     |
 | Step count       | derived from `[[steps]]`; not written in the file.                                                                                                                                                                                                                                                                                                                                                                                        |
+| Outcomes         | schema 1.1 only, optional, at most 8. `id` is unique and stable (renaming one resets stored progress); `step` is a step id. No text in `lesson.toml`.                                                                                                                                                                                                                                                                                     |
 | Unknown fields   | an error everywhere.                                                                                                                                                                                                                                                                                                                                                                                                                      |
+
+## The steps file
+
+`steps.<lang>.md` holds the prose of one language: a `# <title>` line, then one `## <step-id>` section per step, whose text is the card body (60 words or fewer). Schema 1.1 adds two things, both optional and both plain text:
+
+```markdown
+## reply-lost: The reply is lost
+
+The service charges the customer. Then its reply is lost.
+
+## Outcomes
+
+- explain-the-retry: Explain how a retry after a lost reply can charge a customer twice.
+```
+
+- **Card title.** Write it after the step id and a colon. It has 1 to 80 characters and does not count toward the 60 words. A step without a colon has no title, and the card shows "Step n".
+- **Outcome texts.** One `## Outcomes` section holds a bulleted list with one `<outcome-id>: <text>` item for each `[[outcomes]]` entry, at most 160 characters each. Every outcome needs a text in every steps file, and every item needs an outcome.
+- Titles and outcome texts are plain text: no emphasis, code, links or HTML, and no control, bidirectional or invisible characters. `sdc check` reports each problem (SDC077 to SDC079 and SDC085 to SDC089, [`docs/sdc-errors.md`](sdc-errors.md#lesson-schema-11-card-text)). A `1.0` lesson may use neither.
+
+`sdc build` writes them into `lesson.json` beside the step bodies: `prose.<lang>.<step-id>` (typed nodes, as before), `titles.<lang>.<step-id>` and `outcome_texts.<lang>.<outcome-id>` (plain strings), and `outcomes` as in `lesson.toml`. The shape is `$defs/lessonJson` of the emitted schema.
 
 ## Build outputs
 
@@ -123,6 +151,11 @@ The example is shortened: a real `design` lesson has every scenario the parts na
 
 ## Versioning
 
-The schema version is `major.minor`. An additive change raises the minor version. A breaking change raises the major version and ships an `sdc` migration that rewrites every lesson in the same pull request (ADR-003, Compatibility). This reader accepts exactly `1.0`; a lesson that claims a later minor version is an error until a reader that knows that version ships.
+The schema version is `major.minor`. An additive change raises the minor version. A breaking change raises the major version and ships an `sdc` migration that rewrites every lesson in the same pull request (ADR-003, Compatibility). This reader accepts `1.0` and `1.1`; a lesson that claims a later minor version is an error until a reader that knows that version ships. A `1.0` lesson compiles to the same `lesson.json` as before 1.1, and a `1.0` lesson that uses a 1.1 addition is an error, so no reader sees half a feature.
+
+| Version | Adds                                                                                             |
+| ------- | ------------------------------------------------------------------------------------------------ |
+| 1.0     | The lesson (P0-18).                                                                              |
+| 1.1     | `[[outcomes]]`; card titles and outcome texts in `steps.<lang>.md` (P0-82). Guides are also 1.1. |
 
 A new fault kind is additive and raises the minor version. Renaming or removing a fault kind after the first lesson ships is a major version, with an `sdc` migration.

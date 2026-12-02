@@ -127,6 +127,7 @@ fn check_lesson(
         if let Some(text) = read(root, f, out) {
             total = total.saturating_add(text.len());
             prose::check_markup(f, &text, 1, out);
+            prose::check_hidden(f, &text, out);
             prose_files.push((f.as_str(), text));
         }
     }
@@ -167,6 +168,7 @@ fn check_lesson(
     check_folder_matches(name, &lesson, &toml_rel, &src, &table, out);
     for (file, text) in &prose_files {
         check_steps_prose(file, text, &lesson, &toml_rel, &src, &table, out);
+        check_card_text(file, text, &lesson, &toml_rel, &src, &table, out);
     }
     let prose = prose_files
         .into_iter()
@@ -199,6 +201,44 @@ fn check_folder_matches(
                 "folder `{name}` does not match this lesson's id and slug: expected `{expected}`"
             ),
         ));
+    }
+}
+
+/// Schema 1.1: the card titles and outcome texts of one steps file, and the match between its
+/// outcome texts and `[[outcomes]]`, in both directions, as for steps.
+fn check_card_text(
+    file: &str,
+    text: &str,
+    lesson: &Lesson,
+    toml_rel: &str,
+    src: &str,
+    table: &Spanned<DeTable<'_>>,
+    out: &mut Vec<Diag>,
+) {
+    let card = super::card::read(file, &crate::tree::parse(text), lesson, out);
+    let lang = file.rsplit('/').next().unwrap_or(file);
+    for (n, o) in lesson.outcomes.iter().enumerate() {
+        if !card.outcomes.contains_key(o.id.as_str()) {
+            let at = locate(table, &format!("outcomes[{n}].id"))
+                .map_or((1, 1), |s| line_col(src, s.start));
+            out.push(Diag::at(
+                toml_rel,
+                at,
+                Code::OutcomeWithoutText,
+                format!("outcome `{}` has no text in {lang}", o.id),
+            ));
+        }
+    }
+    let line = card.outcomes_line.unwrap_or(1);
+    for id in card.outcomes.keys() {
+        if !lesson.outcomes.iter().any(|o| o.id.as_str() == id) {
+            out.push(Diag::at(
+                file,
+                (line, 1),
+                Code::TextWithoutOutcome,
+                format!("outcome `{id}` is not declared in [[outcomes]] in lesson.toml"),
+            ));
+        }
     }
 }
 
@@ -310,6 +350,9 @@ fn rule_code(rule: Rule) -> Code {
         Rule::UnsupportedFault => Code::UnsupportedFault,
         Rule::EmptyPart => Code::EmptyPart,
         Rule::StepOrder => Code::StepOrder,
+        Rule::SchemaVersion => Code::SchemaVersion,
+        Rule::OutcomeStep => Code::OutcomeStep,
+        Rule::DuplicateOutcome => Code::DuplicateOutcome,
         _ => Code::OtherRule,
     }
 }

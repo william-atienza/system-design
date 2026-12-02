@@ -18,14 +18,14 @@ const toy = JSON.parse(readFileSync(`${fixtures}toy/lesson.json`, 'utf8')) as Re
   unknown
 >;
 
-void test('the toy lesson fixture loads, with prose for every step', () => {
+void test('the toy lesson fixture loads, with a title and prose for every step', () => {
   const lessons = loadLessons(fixtures);
   assert.equal(lessons.length, 1);
   const [lesson] = lessons;
   assert.ok(lesson);
   assert.equal(lessonSegment(lesson), 'toy-request-response');
   assert.equal(isCurriculum(lesson), false);
-  for (const step of lesson.steps) assert.ok(lesson.prose.steps[step.id], step.id);
+  for (const step of lesson.steps) assert.ok(lesson.prose.steps[step.id]?.title, step.id);
 });
 
 void test('a draft lesson is not published', () => {
@@ -37,10 +37,46 @@ void test('malformed lesson data fails with its location', () => {
   assert.throws(() => checkLesson({ ...toy, id: 'B 1' }, 't'), /t\.id/);
   assert.throws(() => checkLesson({ ...toy, status: 'published' }, 't'), /t\.status/);
   assert.throws(() => checkLesson({ ...toy, duration_minutes: 2.5 }, 't'), /duration_minutes/);
+  assert.throws(() => checkLesson({ ...toy, prose: { en: {} } }, 't'), /t\.prose\.en\.stakes/);
   assert.throws(
-    () => checkLesson({ ...toy, prose: { summary: 'x', steps: {} } }, 't'),
-    /prose\.steps\.one-request/,
+    () => checkLesson({ ...toy, titles: { en: { nowhere: 'x' } } }, 't'),
+    /titles\.en\.nowhere: no step has this id/,
   );
+  assert.throws(
+    () => checkLesson({ ...toy, outcomes: [{ id: 'x', step: 'nowhere' }] }, 't'),
+    /outcomes\[0\]\.step/,
+  );
+});
+
+void test('a 1.1 lesson gives titles, a summary and outcomes; a 1.0 lesson gives none', () => {
+  const lesson = checkLesson(toy, 't');
+  assert.equal(lesson.prose.steps['reply-lost']?.title, 'The reply is lost');
+  assert.match(lesson.prose.summary, /120\.00 EUR/);
+  assert.deepEqual(
+    lesson.outcomes.map((o) => [o.id, o.step]),
+    [
+      ['name-the-risk', 'reply-lost'],
+      ['use-a-key', 'key-found'],
+      ['choose-scope', 'decide'],
+    ],
+  );
+  const old: Record<string, unknown> = { ...toy, schema_version: '1.0' };
+  delete old.titles;
+  delete old.outcomes;
+  delete old.outcome_texts;
+  const v10 = checkLesson(old, 't');
+  assert.equal(v10.prose.steps['reply-lost']?.title, undefined);
+  assert.equal(v10.outcomes.length, 0);
+});
+
+void test('card text with a hidden character fails (#113)', () => {
+  for (const bad of ['Your \u202Edecision', 'Your\u200Bdecision', 'Your\u0007decision']) {
+    assert.throws(
+      () => checkLesson({ ...toy, titles: { en: { decide: bad } } }, 't'),
+      /invisible character/,
+      JSON.stringify(bad),
+    );
+  }
 });
 
 void test('prose is a typed structure: unknown kinds and raw HTML text never render as markup', () => {

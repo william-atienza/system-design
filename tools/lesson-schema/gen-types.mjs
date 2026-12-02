@@ -131,7 +131,7 @@ const TARGETS = [
     outFile: 'packages/player/src/generated/lesson-v1.ts',
     schema: lessonSchema,
     idConst: 'LESSON_SCHEMA_ID',
-    allOfOn: ['lesson'],
+    allOfOn: ['lesson', 'lessonJson'],
     consts: {
       partName: 'PART_NAMES',
       cardType: 'CARD_TYPES',
