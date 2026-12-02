@@ -400,10 +400,10 @@ fn a_last_not_found_answers_pending_not_failed() {
 
 #[test]
 fn a_debit_landing_after_the_last_not_found_is_captured_not_failed() {
-    // Review case on #151: retries 1, the first debit delayed by 300 ms. The inquiry finds
-    // nothing (core banking answers at 305 ms), `pending` goes out at 335 ms, and the late
-    // debit lands at 355 ms, where core banking charges. The payment must end captured and
-    // the app `done`: never "debited but failed".
+    // Review and QA case on #151, at seed 42: retries 1, the first debit delayed by 300 ms.
+    // The inquiry finds nothing (core banking answers at 305 ms), `pending` goes out at 335 ms,
+    // and the late debit lands at 355 ms, where core banking charges. The payment must stay
+    // `unknown`, then end captured with the app `done`: never "debited but failed".
     let f = run_with(AWARE, &[slow_request()], &[(RETRIES, tries(1))]);
     assert_charged_once_throughout(&f);
     assert_eq!(f.state.charged().len(), 1);
