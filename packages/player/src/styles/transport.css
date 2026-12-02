@@ -1,0 +1,99 @@
+/*
+ * The transport bar and key-list dialog (P0-25). Token variables only. Every control is at least
+ * 44 by 44 px (A11Y-27) and shows a 2 px ring offset by 2 px when focused by keyboard (A11Y-25).
+ */
+
+.ls-transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ls-space-8);
+  padding: var(--ls-space-8) var(--ls-space-16);
+  background: var(--ls-color-card);
+  border: 1px solid var(--ls-color-rule);
+  border-radius: var(--ls-radius-card);
+  color: var(--ls-color-ink);
+  font-family: var(--ls-font-sans);
+  font-size: var(--ls-text-14);
+}
+
+.ls-button {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0 var(--ls-space-12);
+  background: var(--ls-color-card);
+  color: var(--ls-color-ink);
+  border: 1px solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-chip);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ls-button[aria-pressed='true'] {
+  background: var(--ls-color-ink);
+  color: var(--ls-color-canvas);
+}
+
+.ls-button[aria-disabled='true'] {
+  border-style: dashed;
+  color: var(--ls-color-dim);
+  cursor: default;
+}
+
+.ls-speed {
+  display: flex;
+  gap: var(--ls-space-4);
+}
+
+.ls-scrubber {
+  flex: 1 1 160px;
+  min-inline-size: 120px;
+  min-block-size: 44px;
+  margin: 0;
+  accent-color: var(--ls-color-ink);
+}
+
+.ls-button:focus-visible,
+.ls-scrubber:focus-visible {
+  outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ls-key-dialog {
+  max-inline-size: min(40rem, 92vw);
+  padding: var(--ls-space-16);
+  background: var(--ls-color-card);
+  color: var(--ls-color-ink);
+  border: 1px solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-card);
+  font-family: var(--ls-font-sans);
+  font-size: var(--ls-text-14);
+}
+
+.ls-key-dialog::backdrop {
+  background: var(--ls-color-scrim);
+}
+
+.ls-key-dialog h2 {
+  margin: 0 0 var(--ls-space-8);
+  font-size: var(--ls-text-20);
+}
+
+.ls-key-dialog table {
+  inline-size: 100%;
+  margin-block: var(--ls-space-12);
+  border-collapse: collapse;
+}
+
+.ls-key-dialog caption {
+  text-align: start;
+  color: var(--ls-color-muted);
+}
+
+.ls-key-dialog th,
+.ls-key-dialog td {
+  padding: var(--ls-space-4) var(--ls-space-8);
+  text-align: start;
+  border-block-end: 1px solid var(--ls-color-rule);
+  overflow-wrap: anywhere;
+}

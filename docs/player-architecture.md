@@ -4,15 +4,16 @@ Owner: P0-23 (Senior Front-End Developer). Package: [`packages/player`](../packa
 
 The player turns a precomputed trace into an animated scene. Each part depends only on the parts above it:
 
-| Part        | Folder           | Job                                                                                    | DOM?               |
-| ----------- | ---------------- | -------------------------------------------------------------------------------------- | ------------------ |
-| Wire types  | `src/types/`     | Re-exports the generated trace (P0-10) and lesson (P0-18) types. Nothing is hand-typed | No                 |
-| Scene graph | `src/scene/`     | The static scene (zones, nodes, edges) and a pure reducer per trace event              | No                 |
-| Scheduler   | `src/scheduler/` | Trace to timeline: steps, marker index, animation intents with times, step frames      | No                 |
-| Driver      | `src/anim/`      | Plays one step's animations: the Web Animations API driver, or the null driver         | Only when it plays |
-| Renderer    | `src/render/`    | The renderer interface, and the SVG renderer in `src/render/svg/` (P0-24)              | Only when it draws |
-| Player core | `src/player/`    | Load, seek, play, pause, speed, events out                                             | No                 |
-| Element     | `src/element.ts` | `<sd-player>`: a thin custom element around the core                                   | Yes                |
+| Part        | Folder                              | Job                                                                                    | DOM?               |
+| ----------- | ----------------------------------- | -------------------------------------------------------------------------------------- | ------------------ |
+| Wire types  | `src/types/`                        | Re-exports the generated trace (P0-10) and lesson (P0-18) types. Nothing is hand-typed | No                 |
+| Scene graph | `src/scene/`                        | The static scene (zones, nodes, edges) and a pure reducer per trace event              | No                 |
+| Scheduler   | `src/scheduler/`                    | Trace to timeline: steps, marker index, animation intents with times, step frames      | No                 |
+| Driver      | `src/anim/`                         | Plays one step's animations: the Web Animations API driver, or the null driver         | Only when it plays |
+| Renderer    | `src/render/`                       | The renderer interface, and the SVG renderer in `src/render/svg/` (P0-24)              | Only when it draws |
+| Player core | `src/player/`                       | Load, seek, play, pause, speed, events out                                             | No                 |
+| Transport   | `src/transport/`, `src/settings.ts` | The transport bar, key map and key list (P0-25); styled by `src/styles/transport.css`  | Yes                |
+| Element     | `src/element.ts`                    | `<sd-player>`: a thin custom element around the core                                   | Yes                |
 
 ## Data flow
 
@@ -179,6 +180,38 @@ An unknown event kind is `unknown-event-kind` in a trace of a minor version this
 
 Amounts stay a minor-unit string plus a currency code from the trace to the screen. `checkTrace` parses each amount with `parseMoney`, and the scene holds `Money`. `CURRENCY_EXPONENT` mirrors the engine's pinned ISO 4217 table (`crates/sim-core/src/money/iso4217.rs`), and `test/iso4217.test.ts` fails when they differ. So the player formats every currency the engine can write. `formatAmount` writes `12 000.00 EUR` with narrow no-break spaces, a full stop and U+2212 for minus (TYP-10 to TYP-13), from the string and the ISO 4217 exponent. No amount passes through a JavaScript number.
 
+## Transport and keys
+
+`<sd-player>` adds a transport bar (P0-25) unless `controls="off"` is set: Restart, Back, Play or Pause, Next, a scrubber, the speeds 0.5x, 1x and 2x, a `?` button for the key list. Every control is a native `<button>` or `<input type="range">`, 44 px at least, with a visible label and a 2 px focus ring. A disabled control stays focusable and says `aria-disabled`, so focus never falls out of the bar.
+
+- The scrubber ranges over steps (design-language refinement R24: the arrows move one step until event positions exist; Page Up and Page Down are handled by the player, one step each, because a native range skips a tenth of its range) (0 is the first frame, the step count is the end) and calls `seek`; it starts no timer. Moving the playhead by one event, which the key map lists for the scrubber, arrives with the timeline (P0-27). Until then the arrows and Page keys move it by one step.
+- Keys are heard on the element itself (`keydown` on the host), never on `document` or `window`, and never take focus on load. A text field, a button's own Space and Enter, and the scrubber's own arrows, Home and End win over the map (A11Y-21, A11Y-23). While the key list is open the other keys are quiet.
+- The setting "single-key shortcuts" (`PlayerSettings.singleKeyShortcuts`, element property `singleKeyShortcuts`, attribute `single-key-shortcuts="off"`) turns the whole map off. It lives in memory; the shell persists it. Controls keep working.
+- `1` to `9` show the scene after that many steps, clamped to the step count. Space on a finished run replays from the first step.
+- `F`, `C` and `/` are registered and have no handler: the fault deck and compare mode arrive in Phase 1 and search belongs to the shell. `T` calls the handler the accessibility layer supplies (P0-28).
+
+### Key map
+
+| Key                | Action                                                           | Scope                       |
+| ------------------ | ---------------------------------------------------------------- | --------------------------- |
+| Right arrow        | Next step                                                        | Player focused              |
+| Left arrow         | Previous step                                                    | Player focused              |
+| Space              | Play or pause                                                    | Player focused              |
+| Home               | Restart: first step, paused                                      | Player focused              |
+| End                | Last step, paused                                                | Player focused              |
+| 1 to 9             | Jump to that step                                                | Player focused              |
+| F                  | Open or close the fault deck                                     | Player focused              |
+| C                  | Turn compare mode on or off                                      | Player focused              |
+| T                  | Open or close the transcript                                     | Player focused              |
+| /                  | Open search                                                      | Player focused              |
+| ?                  | List the keys                                                    | Player focused              |
+| Escape             | Close the open panel, sheet, dialog or tooltip; leave fullscreen | Anywhere in the player      |
+| Tab, Shift+Tab     | Next or previous control or node                                 | Anywhere                    |
+| Enter              | Activate the focused control                                     | A control                   |
+| Left, Right arrow  | Move the playhead by one step                                    | Scrubber focused            |
+| Page Up, Page Down | Move the playhead by one step                                    | Scrubber focused            |
+| Up, Down arrow     | Move between options                                             | A selector, tabs or a group |
+
 ## Simulation loader
 
 Owner: P0-29. Code: `packages/player/src/wasm/` (`abi.ts`, `request.ts`, `output.ts`, `loader.ts`, `fallback.ts`), exported from `@sda/player/core`. The module's side of the contract is [`docs/wasm-abi.md`](wasm-abi.md).
@@ -201,25 +234,27 @@ The default playback never waits for WebAssembly: the compiled default trace pla
 
 ## Checks
 
-| Check                                         | Where                                                                         |
-| --------------------------------------------- | ----------------------------------------------------------------------------- |
-| Same trace gives an identical timeline        | `test/scheduler.test.ts`                                                      |
-| seek(N) equals play-to-N                      | `test/scene.test.ts`                                                          |
-| Unknown event kind is a typed error           | `test/scheduler.test.ts`                                                      |
-| Idle: no timer, frame callback or animation   | `test/idle.test.ts`                                                           |
-| Imports in Node with no DOM                   | `test/node-import.test.ts`                                                    |
-| No timer, `innerHTML`, inline style, storage  | `test/source-rules.test.ts`, ESLint                                           |
-| Motion constants equal the tokens             | `test/motion-tokens.test.ts` (tokens.md and `packages/tokens/src/motion.css`) |
-| Currency table equals the engine's ISO 4217   | `test/iso4217.test.ts`                                                        |
-| Budgets, 100k-event load, malformed shapes    | `test/budgets.test.ts`                                                        |
-| `/core` type-checks without the DOM library   | `tsconfig.core.json`                                                          |
-| Player JavaScript within 60 KB gzipped        | `test/size.test.ts` (upper bound until P0-41)                                 |
-| Golden frames: toy, B1 and a faulted run      | `test/render/golden.test.ts`                                                  |
-| Each design review item                       | `test/render/design.test.ts`                                                  |
-| Theme blocks and constants match their source | `test/render/theme.test.ts`                                                   |
-| Node string equals the patched DOM, any pair  | `test/render/dom.test.ts`                                                     |
-| Markup escaped, unsafe code points replaced   | `test/render/dom.test.ts`                                                     |
-| No `style=` or `<style` in any output         | `test/render/rules.test.ts`                                                   |
-| 10 nodes or 13 edges is `scale-limit`         | `test/render/rules.test.ts`                                                   |
+| Check                                                      | Where                                                                         |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Same trace gives an identical timeline                     | `test/scheduler.test.ts`                                                      |
+| seek(N) equals play-to-N                                   | `test/scene.test.ts`                                                          |
+| Unknown event kind is a typed error                        | `test/scheduler.test.ts`                                                      |
+| Idle: no timer, frame callback or animation                | `test/idle.test.ts`                                                           |
+| Imports in Node with no DOM                                | `test/node-import.test.ts`                                                    |
+| No timer, `innerHTML`, inline style, storage               | `test/source-rules.test.ts`, ESLint                                           |
+| Motion constants equal the tokens                          | `test/motion-tokens.test.ts` (tokens.md and `packages/tokens/src/motion.css`) |
+| Currency table equals the engine's ISO 4217                | `test/iso4217.test.ts`                                                        |
+| Budgets, 100k-event load, malformed shapes                 | `test/budgets.test.ts`                                                        |
+| `/core` type-checks without the DOM library                | `tsconfig.core.json`                                                          |
+| Player JavaScript within 60 KB gzipped                     | `test/size.test.ts` (upper bound until P0-41)                                 |
+| Keys, setting, listeners, idle after pause, scrub, restart | `test/transport/transport.test.ts`                                            |
+| Key list equals the design language and this page          | `test/transport/transport.test.ts`                                            |
+| Golden frames: toy, B1 and a faulted run                   | `test/render/golden.test.ts`                                                  |
+| Each design review item                                    | `test/render/design.test.ts`                                                  |
+| Theme blocks and constants match their source              | `test/render/theme.test.ts`                                                   |
+| Node string equals the patched DOM, any pair               | `test/render/dom.test.ts`                                                     |
+| Markup escaped, unsafe code points replaced                | `test/render/dom.test.ts`                                                     |
+| No `style=` or `<style` in any output                      | `test/render/rules.test.ts`                                                   |
+| 10 nodes or 13 edges is `scale-limit`                      | `test/render/rules.test.ts`                                                   |
 
 All of them run under `pnpm --filter player test`, which `make web` and CI run.

@@ -8,6 +8,8 @@ import type { PlayerEventMap, PlayerEventType } from './player/events.ts';
 import type { Renderer } from './render/renderer.ts';
 import { createSvgRenderer, sceneScale, type SvgRenderer } from './render/svg/renderer.ts';
 import type { MotionMode } from './scheduler/motion.ts';
+import { PlayerSettings, SINGLE_KEY_ATTRIBUTE, singleKeyFromAttribute } from './settings.ts';
+import { mountTransport, type Transport } from './transport/transport.ts';
 import type { Lesson, Trace } from './types/index.ts';
 
 export const ELEMENT_NAME = 'sd-player';
@@ -36,6 +38,8 @@ export interface SdPlayerElement extends HTMLElement {
   step(): Promise<void>;
   pause(): void;
   speed: number;
+  /** The single-key shortcuts setting (A11Y-21). The shell persists it; the player does not. */
+  singleKeyShortcuts: boolean;
   setRenderer(renderer: Renderer): void;
 }
 
@@ -66,8 +70,9 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
   if (reg.get(ELEMENT_NAME)) return true;
 
   class SdPlayer extends HTMLElement implements SdPlayerElement {
-    static readonly observedAttributes = ['motion'];
+    static readonly observedAttributes = ['motion', SINGLE_KEY_ATTRIBUTE];
     readonly player: Player;
+    readonly settings = new PlayerSettings();
 
     constructor() {
       super();
@@ -87,8 +92,22 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     #ownRenderer: SvgRenderer | null = null;
     #customRenderer = false;
     #resize: ResizeObserver | null = null;
+    #transport: Transport | null = null;
 
     connectedCallback(): void {
+      this.settings.singleKeyShortcuts = singleKeyFromAttribute(
+        this.getAttribute(SINGLE_KEY_ATTRIBUTE),
+      );
+      // The transport bar is part of the element; `controls="off"` leaves it out (a host that
+      // draws its own controls). Keys are heard on this element only.
+      if (!this.#transport && this.getAttribute('controls') !== 'off') {
+        this.#transport = mountTransport({
+          document: this.ownerDocument,
+          host: this,
+          player: this.player,
+          settings: this.settings,
+        });
+      }
       // The element draws with the SVG renderer unless the host attached its own. Children may
       // only be added once connected, never in the constructor.
       if (this.#customRenderer) return;
@@ -124,6 +143,9 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
 
     attributeChangedCallback(name: string): void {
       if (name === 'motion') this.player.setMotion(motionOf(this));
+      if (name === SINGLE_KEY_ATTRIBUTE) {
+        this.settings.singleKeyShortcuts = singleKeyFromAttribute(this.getAttribute(name));
+      }
     }
 
     disconnectedCallback(): void {
@@ -159,6 +181,12 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     }
     set speed(value: number) {
       this.player.setSpeed(value);
+    }
+    get singleKeyShortcuts(): boolean {
+      return this.settings.singleKeyShortcuts;
+    }
+    set singleKeyShortcuts(value: boolean) {
+      this.settings.singleKeyShortcuts = value;
     }
     setRenderer(renderer: Renderer): void {
       this.#customRenderer = true;

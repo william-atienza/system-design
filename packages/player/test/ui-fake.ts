@@ -1,0 +1,142 @@
+// A small interactive DOM for the transport, card, timeline and accessibility tests in Node:
+// elements with attributes, children, events that bubble, focus and a `value`. It implements
+// only what those components call. A host built here records every listener, so a test can
+// prove nothing was bound anywhere else.
+export interface FakeEvent {
+  type: string;
+  key?: string;
+  target: UiElement | null;
+  ctrlKey?: boolean;
+  altKey?: boolean;
+  metaKey?: boolean;
+  shiftKey?: boolean;
+  defaultPrevented: boolean;
+  preventDefault(): void;
+  stopPropagation(): void;
+}
+
+type Listener = (event: FakeEvent) => void;
+
+export class UiDocument {
+  activeElement: UiElement | null = null;
+  readonly bound: { readonly target: string; readonly type: string }[] = [];
+  createElement(tag: string): UiElement {
+    return new UiElement(this, tag);
+  }
+}
+
+export class UiElement {
+  readonly tagName: string;
+  readonly ownerDocument: UiDocument;
+  readonly attrs = new Map<string, string>();
+  readonly children: UiElement[] = [];
+  parentElement: UiElement | null = null;
+  value = '';
+  #text = '';
+  readonly #listeners = new Map<string, Set<Listener>>();
+  open = false;
+
+  constructor(doc: UiDocument, tag: string) {
+    this.ownerDocument = doc;
+    this.tagName = tag.toUpperCase();
+  }
+  get textContent(): string {
+    return this.children.length > 0 ? this.children.map((c) => c.textContent).join('') : this.#text;
+  }
+  set textContent(v: string) {
+    for (const c of this.children) c.parentElement = null;
+    this.children.length = 0;
+    this.#text = v;
+  }
+  getAttribute(name: string): string | null {
+    return this.attrs.get(name) ?? null;
+  }
+  setAttribute(name: string, value: string): void {
+    this.attrs.set(name, value);
+  }
+  removeAttribute(name: string): void {
+    this.attrs.delete(name);
+  }
+  appendChild(child: UiElement): UiElement {
+    child.remove();
+    this.#text = '';
+    this.children.push(child);
+    child.parentElement = this;
+    return child;
+  }
+  remove(): void {
+    const p = this.parentElement;
+    if (!p) return;
+    p.children.splice(p.children.indexOf(this), 1);
+    this.parentElement = null;
+  }
+  addEventListener(type: string, listener: Listener): void {
+    this.ownerDocument.bound.push({ target: this.tagName, type });
+    const set = this.#listeners.get(type) ?? new Set();
+    set.add(listener);
+    this.#listeners.set(type, set);
+  }
+  removeEventListener(type: string, listener: Listener): void {
+    this.#listeners.get(type)?.delete(listener);
+  }
+  listenerCount(type: string): number {
+    return this.#listeners.get(type)?.size ?? 0;
+  }
+  focus(): void {
+    this.ownerDocument.activeElement = this;
+  }
+  showModal(): void {
+    this.open = true;
+  }
+  close(): void {
+    this.open = false;
+    this.#dispatchHere(this.#make('close', this));
+  }
+  #make(type: string, target: UiElement, init: Partial<FakeEvent> = {}): FakeEvent {
+    const event: FakeEvent = {
+      type,
+      target,
+      defaultPrevented: false,
+      preventDefault() {
+        event.defaultPrevented = true;
+      },
+      stopPropagation() {
+        (event as { stopped?: boolean }).stopped = true;
+      },
+      ...init,
+    };
+    return event;
+  }
+  #dispatchHere(event: FakeEvent): void {
+    for (const l of [...(this.#listeners.get(event.type) ?? [])]) l(event);
+  }
+  /** Dispatch an event on this element: it bubbles up the parents until stopped. */
+  fire(type: string, init: Partial<FakeEvent> = {}): FakeEvent {
+    const event = this.#make(type, this, init);
+    this.bubble(event);
+    return event;
+  }
+  bubble(event: FakeEvent): void {
+    this.#dispatchHere(event);
+    if ((event as { stopped?: boolean }).stopped === true) return;
+    this.parentElement?.bubble(event);
+  }
+  find(pred: (e: UiElement) => boolean): UiElement | null {
+    if (pred(this)) return this;
+    for (const c of this.children) {
+      const f = c.find(pred);
+      if (f) return f;
+    }
+    return null;
+  }
+  control(name: string): UiElement {
+    const el = this.find((e) => e.getAttribute('data-control') === name);
+    if (!el) throw new Error(`no control ${name}`);
+    return el;
+  }
+}
+
+export const html = (v: UiElement): HTMLElement => v as unknown as HTMLElement;
+export const htmlDoc = (v: UiDocument): Document => v as unknown as Document;
+/** The fake behind a real-typed element the component returned. */
+export const ui = (v: unknown): UiElement => v as UiElement;

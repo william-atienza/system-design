@@ -30,7 +30,10 @@ const BANNED: [string, RegExp][] = [
   ['HTML sink', /\b(innerHTML|outerHTML|insertAdjacentHTML|srcdoc)\b|document\.write/],
   ['inline style', /\.style\b|style=|<style/],
   ['storage', /\b(localStorage|sessionStorage|indexedDB|document\.cookie)\b/],
-  ['host binding', /\baddEventListener\b|\bwindow\b|\bonmessage\b/],
+  [
+    'host binding',
+    /\b(document|window|globalThis|self|top|parent)\.addEventListener\b|\bwindow\b|\bonmessage\b/,
+  ],
   ['eval', /\beval\(|new Function\(/],
   ['float money', /\bparseFloat\(|\btoFixed\(/],
 ];
