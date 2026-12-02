@@ -9,6 +9,7 @@
     ".": "./src/tokens.ts",
     "./tokens.css": "./src/tokens.css",
     "./motion.css": "./src/motion.css",
+    "./fonts.css": "./src/fonts.css",
     "./icons/build.mjs": {
       "types": "./icons/build.d.mts",
       "default": "./icons/build.mjs"
