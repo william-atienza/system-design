@@ -8,3 +8,7 @@ __pycache__/
 graphify-graph.json
 packages/player/src/generated/
 packages/site/public/build.json
+
+# Playwright output (P0-43)
+test-results/
+playwright-report/

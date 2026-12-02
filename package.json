@@ -21,7 +21,7 @@
     "wasm:build": "tools/wasm/build.sh",
     "budget:size": "node tools/budget/size.mjs",
     "budget:perf": "node tools/stub.mjs budget:perf P0-41",
-    "e2e": "node tools/stub.mjs e2e P0-43",
+    "e2e": "pnpm --filter @sda/site e2e",
     "csp:check": "node tools/csp-check/check.mjs"
   },
   "devDependencies": {

@@ -86,7 +86,8 @@ jobs:
           # Per-package licence exceptions, each with a dependency issue (docs/security/supply-chain.md).
           # lightningcss (MPL-2.0): Vite's CSS transformer, build time only; issue #81. Pinned to the
           # reviewed version, so a new release is reviewed again.
-          allow-dependencies-licenses: pkg:npm/lightningcss@1.33.0, pkg:npm/lightningcss-android-arm64@1.33.0, pkg:npm/lightningcss-darwin-arm64@1.33.0, pkg:npm/lightningcss-darwin-x64@1.33.0, pkg:npm/lightningcss-freebsd-x64@1.33.0, pkg:npm/lightningcss-linux-arm-gnueabihf@1.33.0, pkg:npm/lightningcss-linux-arm64-gnu@1.33.0, pkg:npm/lightningcss-linux-arm64-musl@1.33.0, pkg:npm/lightningcss-linux-x64-gnu@1.33.0, pkg:npm/lightningcss-linux-x64-musl@1.33.0, pkg:npm/lightningcss-win32-arm64-msvc@1.33.0, pkg:npm/lightningcss-win32-x64-msvc@1.33.0
+          # axe-core and @axe-core/playwright (MPL-2.0): the accessibility checks of P0-43, test time only; issue #133.
+          allow-dependencies-licenses: pkg:npm/lightningcss@1.33.0, pkg:npm/lightningcss-android-arm64@1.33.0, pkg:npm/lightningcss-darwin-arm64@1.33.0, pkg:npm/lightningcss-darwin-x64@1.33.0, pkg:npm/lightningcss-freebsd-x64@1.33.0, pkg:npm/lightningcss-linux-arm-gnueabihf@1.33.0, pkg:npm/lightningcss-linux-arm64-gnu@1.33.0, pkg:npm/lightningcss-linux-arm64-musl@1.33.0, pkg:npm/lightningcss-linux-x64-gnu@1.33.0, pkg:npm/lightningcss-linux-x64-musl@1.33.0, pkg:npm/lightningcss-win32-arm64-msvc@1.33.0, pkg:npm/lightningcss-win32-x64-msvc@1.33.0, pkg:npm/axe-core@4.14.1, pkg:npm/%40axe-core/playwright@4.14.1
 
   report:
     name: open or update the advisory issue

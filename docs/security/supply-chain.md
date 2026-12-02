@@ -23,6 +23,7 @@ Exceptions granted:
 | Package                                                          | Licence | Reason                                                                                                                                                                                                                | Issue |
 | ---------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
 | `lightningcss` 1.33.0 and its `lightningcss-*` platform packages | MPL-2.0 | Vite's CSS transformer, a direct dependency of Vite 8 (Astro, P0-30), also used by the site's build guard to parse emitted CSS. Build time only; never modified, never shipped. The exception names this version only | #81   |
+| `axe-core` 4.14.1 and `@axe-core/playwright` 4.14.1              | MPL-2.0 | The accessibility engine and its Playwright binding for the e2e suite (P0-43). Test time only; never modified, never shipped. The exception names these versions only                                                 | #133  |
 
 Exceptions are listed in `allow-dependencies-licenses` of the dependency-review step in `.github/workflows/supply-chain.yml`.
 

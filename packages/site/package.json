@@ -7,9 +7,10 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "lint": "eslint src test scripts astro.config.mjs",
+    "lint": "eslint src test scripts e2e/a11y e2e/support playwright.config.ts astro.config.mjs",
     "test": "node --test 'test/**/*.test.ts'",
     "prebuild": "node ../../tools/contracts/gen-types.mjs && node ../../tools/lesson-schema/gen-types.mjs",
+    "e2e": "playwright test",
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro build && node scripts/check-dist.ts && node ../../tools/csp-check/check.mjs",
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview"
   },
@@ -19,6 +20,8 @@
     "astro": "7.4.13"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
     "lightningcss": "1.33.0",
     "parse5": "8.1.1"
   }
