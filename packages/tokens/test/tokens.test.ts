@@ -22,6 +22,7 @@ const motionRules = parseCss(readPackageFile('src/motion.css'));
 const motion = rule(motionRules, ':root');
 const motionReducedMedia = rule(motionRules, ':root', '(prefers-reduced-motion: reduce)');
 const motionReducedAttr = rule(motionRules, "[data-motion='reduce']");
+const motionFullAttr = rule(motionRules, "[data-motion='full']");
 const spec = specTokens();
 
 /** Token names declared in a rule (custom properties only). */
@@ -109,7 +110,14 @@ void test('every motion token has its normal and reduced-motion value from token
     }
   }
   assert.deepEqual([...motionReducedMedia.decls.entries()], [...motionReducedAttr.decls.entries()]);
-  assert.equal(motionRules.length, 3, 'motion.css has a rule this test does not know');
+  // The learner's "full motion" is the normal value of every token, so it wins over the media query.
+  assert.deepEqual(
+    [...motionFullAttr.decls.entries()],
+    [...motion.decls.entries()].filter(([k]) => motionFullAttr.decls.has(k)),
+  );
+  for (const { name, cells } of rows)
+    assert.ok(same(motionFullAttr.decls.get(name), cells[0]), `${name} full`);
+  assert.equal(motionRules.length, 4, 'motion.css has a rule this test does not know');
 });
 
 void test('under reduced motion travel collapses and state changes use the 120 ms fade', () => {

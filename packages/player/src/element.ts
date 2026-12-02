@@ -13,6 +13,9 @@ import { mountTransport, type Transport } from './transport/transport.ts';
 import { mountCardPanel, type CardPanel } from './card/panel.ts';
 import type { CardContent } from './card/types.ts';
 import { mountTimeline, type Timeline } from './timeline/track.ts';
+import { mountA11y, type A11yLayer } from './a11y/layer.ts';
+import { createReducedDriver } from './a11y/reduced-driver.ts';
+import type { AnimationDriver } from './anim/driver.ts';
 import type { Lesson, Trace } from './types/index.ts';
 
 export const ELEMENT_NAME = 'sd-player';
@@ -48,15 +51,23 @@ export interface SdPlayerElement extends HTMLElement {
   setRenderer(renderer: Renderer): void;
 }
 
+const REDUCE_QUERY = '(prefers-reduced-motion: reduce)';
+
 /**
- * Motion for the element: reduced when the `motion="reduce"` attribute is set (the learner's
- * setting, from the shell) or the system asks for reduced motion.
+ * Motion for the element (A11Y-1): the learner's setting wins, from the shell as
+ * `motion="reduce"` or `motion="full"`; with none, the system's `prefers-reduced-motion`.
  */
 function motionOf(el: HTMLElement): MotionMode {
-  if (el.getAttribute('motion') === 'reduce') return 'reduce';
-  const query =
-    typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const set = el.getAttribute('motion');
+  if (set === 'reduce' || set === 'full') return set;
+  const query = typeof matchMedia === 'function' ? matchMedia(REDUCE_QUERY) : null;
   return query?.matches === true ? 'reduce' : 'full';
+}
+
+/** Reduced motion swaps the driver for the reduced one; it does not shorten the same animations. */
+function driverFor(motion: MotionMode): AnimationDriver {
+  const base = hasWaapi() ? createWaapiDriver() : nullDriver;
+  return motion === 'reduce' ? createReducedDriver(base) : base;
 }
 
 function hasWaapi(): boolean {
@@ -81,10 +92,8 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
 
     constructor() {
       super();
-      this.player = new Player({
-        driver: hasWaapi() ? createWaapiDriver() : nullDriver,
-        motion: motionOf(this),
-      });
+      const motion = motionOf(this);
+      this.player = new Player({ driver: driverFor(motion), motion });
       for (const type of ELEMENT_EVENTS) {
         this.player.on(type, (detail: PlayerEventMap[typeof type]) => {
           this.dispatchEvent(
@@ -101,25 +110,51 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     #card: CardPanel | null = null;
     #timeline: Timeline | null = null;
     #content: CardContent | undefined;
+    #a11y: A11yLayer | null = null;
+    #query: MediaQueryList | null = null;
+    #title: string | undefined;
+    readonly #onQuery = (): void => {
+      this.#applyMotion();
+    };
+
+    /** `a11y="off"` leaves the transcript out, and with it everything that opens it. */
+    #hasTranscript(): boolean {
+      return this.getAttribute('a11y') !== 'off';
+    }
+
+    #openTranscript = (): void => {
+      this.#a11y?.transcript.toggle(this.#opener());
+    };
 
     connectedCallback(): void {
       this.settings.singleKeyShortcuts = singleKeyFromAttribute(
         this.getAttribute(SINGLE_KEY_ATTRIBUTE),
       );
-      // The transport bar is part of the element; `controls="off"` leaves it out (a host that
-      // draws its own controls). Keys are heard on this element only.
+      this.#watchMotion();
+      this.#reflectMotion();
+      // The element draws with the SVG renderer unless the host attached its own. Children may
+      // only be added once connected, never in the constructor. The focus order is the DOM order
+      // (A11Y-11): the scene (which the renderer puts first), the card, the transport, the
+      // timeline, then the dialogs. Keys are heard on this element only.
+      this.#mountCard();
       if (!this.#transport && this.getAttribute('controls') !== 'off') {
         this.#transport = mountTransport({
           document: this.ownerDocument,
           host: this,
           player: this.player,
           settings: this.settings,
+          ...(this.#hasTranscript() ? { onTranscript: this.#openTranscript } : {}),
+          ...(typeof this.requestFullscreen === 'function'
+            ? {
+                onFullscreen: () => {
+                  this.#toggleFullscreen();
+                },
+              }
+            : {}),
         });
       }
-      // The element draws with the SVG renderer unless the host attached its own. Children may
-      // only be added once connected, never in the constructor.
-      this.#mountCard();
       this.#mountTimeline();
+      this.#mountA11y();
       if (this.#customRenderer) return;
       // A move in the DOM disconnects and reconnects the element: keep the renderer, observe again.
       if (this.#ownRenderer) {
@@ -136,10 +171,97 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       this.#ownRenderer = createSvgRenderer({
         document: this.ownerDocument,
         host: scroll,
-        label: this.getAttribute('aria-label') ?? 'Scene',
+        label: this.#sceneLabel(),
       });
       this.player.setRenderer(this.#ownRenderer);
       this.#observeSize();
+    }
+
+    /** A11Y-11: the scene is a labelled group, `Scene: <lesson title>`. */
+    #sceneLabel(): string {
+      const named = this.getAttribute('aria-label');
+      if (named !== null && named !== '') return named;
+      return this.#title === undefined ? 'Scene' : `Scene: ${this.#title}`;
+    }
+
+    /**
+     * The motion in force, as `data-motion`, for the style sheets: the `motion` attribute wins
+     * over the system setting, and a media query cannot see the attribute (A11Y-1).
+     */
+    #reflectMotion(): void {
+      this.setAttribute('data-motion', motionOf(this));
+    }
+
+    #applyMotion(): void {
+      this.#reflectMotion();
+      const motion = motionOf(this);
+      this.player.setMotion(motion, driverFor(motion));
+    }
+
+    /** Follow the system setting while it changes; the listener is on the query, not the page. */
+    #watchMotion(): void {
+      if (this.#query || typeof matchMedia !== 'function') return;
+      this.#query = matchMedia(REDUCE_QUERY);
+      this.#query.addEventListener('change', this.#onQuery);
+    }
+
+    /** The control that opened a panel: the focused one inside the player, else its button. */
+    #opener(): HTMLElement | null {
+      const active = this.ownerDocument.activeElement;
+      if (active instanceof HTMLElement && this.contains(active)) return active;
+      return this.querySelector<HTMLElement>('[data-control="transcript"]');
+    }
+
+    #toggleFullscreen(): void {
+      const doc = this.ownerDocument;
+      if (doc.fullscreenElement === this) void doc.exitFullscreen();
+      else void this.requestFullscreen();
+    }
+
+    /** The live regions and the transcript (P0-28). */
+    #mountA11y(): void {
+      if (this.#a11y || this.getAttribute('a11y') === 'off') return;
+      this.#a11y = mountA11y({
+        document: this.ownerDocument,
+        host: this,
+        player: this.player,
+        content: () => this.#content,
+        prefix: 'ls-',
+        fallback: () =>
+          this.querySelector<HTMLElement>('[data-control="transcript"]') ?? this.#firstNode(),
+        onSelect: (seq) => {
+          this.#showEvent(seq);
+        },
+      });
+    }
+
+    #firstNode(): HTMLElement | null {
+      return this.querySelector<HTMLElement>('[data-id^="node:"]');
+    }
+
+    /** Focus a scene node: the scene draws every node as a focusable group. */
+    #focusNode(id: string): boolean {
+      const node = this.querySelector<SVGElement>(`[data-id="node:${id}"]`);
+      if (!node) return false;
+      if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1');
+      node.focus();
+      return true;
+    }
+
+    /**
+     * A transcript row's Show: the same as selecting its mark on the timeline, or a seek when the
+     * timeline is off, then focus on the node of the event, else on the first node (2.4.3).
+     */
+    #showEvent(seq: number): void {
+      if (this.#timeline) this.#timeline.selectEvent(seq);
+      else {
+        const step = this.player.timeline?.stepOfSeq[seq];
+        if (step !== undefined) this.player.seek(Math.min(this.player.stepCount, step + 1));
+      }
+      const e = this.player.timeline?.checked.trace.events[seq];
+      const actor = e !== undefined && 'actor' in e && typeof e.actor === 'string' ? e.actor : null;
+      if (actor !== null && this.#focusNode(actor)) return;
+      this.#firstNode()?.focus();
     }
 
     /** The step card, state diff and checklist; `card="off"` leaves them out. */
@@ -150,6 +272,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         host: this,
         player: this.player,
         ...(this.#content === undefined ? {} : { content: this.#content }),
+        ...(this.#hasTranscript() ? { onTranscript: this.#openTranscript } : {}),
         onOutcome: (detail) => {
           this.dispatchEvent(
             new CustomEvent('sd-outcome', { detail, bubbles: true, composed: true }),
@@ -166,13 +289,10 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         host: this,
         player: this.player,
         focusNode: (id) => {
-          // The related node (TL-11). Nodes become real tab stops in P0-28; until then focus is
-          // still moved to it, which a scene group can take with tabindex -1.
-          const node = this.querySelector<SVGElement>(`[data-id="node:${id}"]`);
-          if (!node) return;
-          if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1');
-          node.focus();
+          // The related node (TL-11).
+          this.#focusNode(id);
         },
+        ...(this.#hasTranscript() ? { onTranscript: this.#openTranscript } : {}),
         onSelect: (detail) => {
           this.dispatchEvent(
             new CustomEvent('sd-select', { detail, bubbles: true, composed: true }),
@@ -203,7 +323,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     }
 
     attributeChangedCallback(name: string): void {
-      if (name === 'motion') this.player.setMotion(motionOf(this));
+      if (name === 'motion') this.#applyMotion();
       if (name === SINGLE_KEY_ATTRIBUTE) {
         this.settings.singleKeyShortcuts = singleKeyFromAttribute(this.getAttribute(name));
       }
@@ -214,12 +334,20 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       this.player.pause();
       this.#resize?.disconnect();
       this.#resize = null;
+      this.#query?.removeEventListener('change', this.#onQuery);
+      this.#query = null;
     }
 
+    #setTitle(lesson: Lesson | undefined): void {
+      this.#title = lesson?.title;
+      this.#ownRenderer?.setLabel(this.#sceneLabel());
+    }
     load(input: { readonly lesson?: Lesson; readonly trace: Trace }): void {
+      this.#setTitle(input.lesson);
       this.player.load(input);
     }
     loadLesson(lesson: Lesson): void {
+      this.#setTitle(lesson);
       this.player.loadLesson(lesson);
     }
     loadTrace(trace: Trace): void {

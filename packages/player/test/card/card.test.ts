@@ -411,7 +411,7 @@ void test('more than six changes: six lines, "n more", a <p> without a handler, 
   const plain = make();
   plain.player.seek(step + 1);
   const more = plain.el.find((e) => e.getAttribute('class') === 'ls-diff-more');
-  assert.equal(more?.textContent, '1 more change in the transcript');
+  assert.equal(more?.textContent, '1 more change not shown');
   assert.equal(more.children.length, 0, 'plain text, no control');
   assert.equal(
     plain.el.find((e) => e.getAttribute('class') === 'ls-diff')?.find((e) => e.tagName === 'UL')

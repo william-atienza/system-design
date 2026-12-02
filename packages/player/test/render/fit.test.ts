@@ -1012,12 +1012,12 @@ void test('a 32-code-point name is cut, stays in its node and keeps its full acc
       assert.equal(cps.length, 20, `${e.id} cut to 20 code points at ${String(scale)}`);
       assert.equal(cps.at(-1), '…');
       assert.ok(e.end <= e.room + 0.01, `${e.id} ends at ${String(e.end)}, room ${String(e.room)}`);
-      assert.equal(attr(e.node, 'aria-label'), name);
+      assert.ok((attr(e.node, 'aria-label') ?? '').startsWith(`${name}, `));
       assert.equal(attr(e.node, 'role'), 'group');
     }
-  // A whole name adds no accessible name: P0-28 owns node semantics.
+  // A whole name is named too (A11Y-12): actor, icon (unless it only repeats the name), zone, then the state when there is one.
   for (const e of nameExtents(named('Ledger'), 1))
-    assert.equal(attr(e.node, 'aria-label'), undefined);
+    assert.match(attr(e.node, 'aria-label') ?? '', /^Ledger, ([a-z ]+, )?[A-Za-z ]+ zone/);
 });
 
 void test('a long trace-only slug is cut to 20 code points as a safety net', () => {
@@ -1036,7 +1036,10 @@ void test('a long trace-only slug is cut to 20 code points as a safety net', () 
     const cps = codePoints(name.text);
     assert.equal(cps.at(-1), '…', 'cut with an ellipsis');
     assert.equal(cps.length, 20, `20 code points with the ellipsis at ${String(scale)}`);
-    assert.equal(attr(node, 'aria-label'), long.replaceAll('-', ' '), 'the full name');
+    assert.ok(
+      (attr(node, 'aria-label') ?? '').startsWith(`${long.replaceAll('-', ' ')}, `),
+      'the full name',
+    );
   }
 });
 
@@ -1293,7 +1296,7 @@ void test('a hidden-row count has an accessible name; a cut name label is capped
   // A cut name's accessible name holds at most 256 code points.
   const huge = 'n'.repeat(5000);
   for (const e of nameExtents(named(huge), 1))
-    assert.equal(codePoints(attr(e.node, 'aria-label') ?? '').length, 256);
+    assert.equal(codePoints((attr(e.node, 'aria-label') ?? '').split(', ')[0] ?? '').length, 256);
 });
 
 void test('a cell updated to a short amount is not cut (Maintainer M3 repro, 0.72 to 0.75)', () => {

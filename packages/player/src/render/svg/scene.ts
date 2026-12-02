@@ -234,7 +234,13 @@ export function sceneTree(frame: Frame, options: SceneOptions = {}, extras: Extr
     ...[...frame.state.packets.values()].map((p) => drawPacket(ctx, p)),
     ...(extras.packets ?? []).map(({ packet, id }) => drawPacket(ctx, packet, id)),
   ];
-  const nodes = frame.spec.nodes.map((n) => drawNode(ctx, n, extras.chips?.get(n.id) ?? null));
+  // A11Y-11: nodes are in reading order, by zone and then left to right, so the focus order
+  // follows the DOM order.
+  const zoneOrder = new Map(frame.spec.zones.map((z, i) => [z.id, i] as const));
+  const reading = [...frame.spec.nodes].sort(
+    (a, b) => (zoneOrder.get(a.zone) ?? 0) - (zoneOrder.get(b.zone) ?? 0) || a.x - b.x || a.y - b.y,
+  );
+  const nodes = reading.map((n) => drawNode(ctx, n, extras.chips?.get(n.id) ?? null));
   const rows = (extras.rows ?? []).map(({ node, row }) => {
     const spec = ctx.nodes.get(node);
     if (!spec) return null;

@@ -1,0 +1,118 @@
+/*
+ * The accessibility layer (P0-28): the visually hidden live regions, the focus ring on scene nodes
+ * and marks, the transcript dialog, and forced-colours mode. Token variables only.
+ */
+
+/* The live regions are read, not seen: one polite and one assertive region per player. */
+.ls-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* A11Y-25: a 2 px ring, offset 2 px, in the focus-ring colour, on a focused node. */
+.ls-node:focus-visible {
+  outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ls-transcript {
+  inline-size: min(64rem, 94vw);
+  max-block-size: 90vh;
+  padding: var(--ls-space-16);
+  overflow: auto;
+  background: var(--ls-color-card);
+  color: var(--ls-color-ink);
+  border: 1px solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-card);
+  font-family: var(--ls-font-sans);
+  font-size: var(--ls-text-14);
+}
+
+.ls-transcript::backdrop {
+  background: var(--ls-color-scrim);
+}
+
+.ls-transcript-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ls-space-16);
+}
+
+.ls-transcript h2 {
+  margin: 0;
+  font-size: var(--ls-text-20);
+}
+
+.ls-transcript h3 {
+  margin: var(--ls-space-16) 0 var(--ls-space-8);
+  font-size: var(--ls-text-16);
+}
+
+.ls-transcript-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ls-transcript-steps > li[aria-current='step'] {
+  padding-inline-start: var(--ls-space-8);
+  border-inline-start: var(--ls-stroke-ring) solid var(--ls-color-ink);
+}
+
+.ls-transcript table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.ls-transcript th,
+.ls-transcript td {
+  padding: var(--ls-space-4) var(--ls-space-8);
+  text-align: start;
+  vertical-align: top;
+  border-block-end: 1px solid var(--ls-color-rule);
+  overflow-wrap: anywhere;
+}
+
+.ls-transcript td:nth-child(2),
+.ls-transcript td:nth-child(6) {
+  font-family: var(--ls-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ls-transcript button:focus-visible {
+  outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Forced colours: state keeps its glyphs and outline styles; the system colours draw them. */
+@media (forced-colors: active) {
+  .ls-node__box,
+  .ls-tl-shape,
+  .ls-card,
+  .ls-transport,
+  .ls-timeline {
+    forced-color-adjust: auto;
+    stroke: CanvasText;
+    border-color: CanvasText;
+  }
+
+  .ls-tl-pennant,
+  .ls-glyph {
+    fill: CanvasText;
+  }
+
+  .ls-node:focus-visible,
+  .ls-tl-mark:focus-visible,
+  .ls-button:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}

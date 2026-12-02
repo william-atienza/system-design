@@ -91,6 +91,25 @@ function hiddenRows(ctx: DrawContext, node: NodeSpec): number {
   return Math.max(0, shown - STORE_ROWS_MAX) + (ctx.state.trimmed.get(node.id) ?? 0);
 }
 
+/**
+ * A11Y-12: `<actor>, <icon>, <Zone> zone, state: <state>`, for example "Payments API, payments
+ * service, Services zone, state: replaying". A node with no chip has no state clause.
+ */
+export function nodeName(ctx: DrawContext, node: NodeSpec, chip: Chip | null): string {
+  const zone = ctx.spec.zones.find((z) => z.id === node.zone)?.label ?? node.zone;
+  const zoneText = `${zone.charAt(0)}${zone.slice(1).toLowerCase()} zone`;
+  // The icon word says what kind of thing the node is; where it only repeats the name ("Ledger,
+  // ledger") it is left out, so a screen reader does not say the same word twice.
+  const icon = node.icon.replaceAll('-', ' ');
+  const parts = [
+    cut(node.name, NAME_LABEL_MAX),
+    ...(icon.toLowerCase() === node.name.toLowerCase() ? [] : [icon]),
+    zoneText,
+    ...(chip ? [`state: ${chip.word.replaceAll('-', ' ')}`] : []),
+  ];
+  return parts.join(', ');
+}
+
 export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | null): VNode {
   const box = nodeBox(node);
   const id = `node:${node.id}`;
@@ -98,7 +117,6 @@ export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | n
   const role = roleOf(chip);
   const small = compact(ctx);
   const nameY = small ? NAME_Y_COMPACT : NAME_Y;
-  const cutName = codePoints(node.name).length > NAME_MAX;
   const hidden = node.kind === 'node' ? 0 : hiddenRows(ctx, node);
   const hiddenText = hidden > 0 ? `+${String(hidden)}` : '';
   // The name ends 8 px inside the box, or 4 px before the hidden-row count (NEP-12).
@@ -147,9 +165,11 @@ export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | n
       class: classes('ls-node', `ls-node--${node.kind}`, `ls-role--${role}`, dimClass(ctx, id)),
       'data-id': id,
       transform: `translate(${String(box.x)} ${String(box.y)})`,
-      // A name cut by the safety net keeps its full text as the node's accessible name.
-      role: cutName ? 'group' : undefined,
-      'aria-label': cutName ? cut(node.name, NAME_LABEL_MAX) : undefined,
+      // A11Y-12: a focusable group named by its actor, icon, zone and state. A name cut by the
+      // safety net keeps its full text in the accessible name.
+      role: 'group',
+      tabindex: '0',
+      'aria-label': nodeName(ctx, node, chip),
     },
     h('rect', { class: 'ls-node__box', width: box.width, height: box.height }),
     role === 'compensating'

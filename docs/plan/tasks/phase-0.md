@@ -1325,7 +1325,7 @@ Goal: a framework-free, accessible SVG player that plays a precomputed trace wit
 
 #### P0-28 · Accessibility layer
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 3.4
 - **Depends on:** P0-25, P0-26
 - **Goal:** Make the player usable without sight, without a pointer and without motion. Target is WCAG 2.2 AA, which is a release gate.

@@ -63,7 +63,7 @@
 </g>
 </g>
 <g class="ls-layer ls-layer--nodes">
-<g class="ls-node ls-node--node ls-role--none ls-dim" data-id="node:client" transform="translate(168 64)">
+<g class="ls-node ls-node--node ls-role--none ls-dim" data-id="node:client" transform="translate(168 64)" role="group" tabindex="0" aria-label="Mobile app, Customer zone">
 <rect class="ls-node__box" width="272" height="64">
 </rect>
 <rect class="ls-node__spine" x="0" y="8" height="48">
@@ -74,7 +74,7 @@
 <text class="ls-node__name" x="48" y="26">Mobile app</text>
 </g>
 </g>
-<g class="ls-node ls-node--node ls-role--waiting" data-id="node:api" transform="translate(168 304)">
+<g class="ls-node ls-node--node ls-role--waiting" data-id="node:api" transform="translate(168 304)" role="group" tabindex="0" aria-label="Payments API, payments service, Services zone, state: timeout">
 <rect class="ls-node__box" width="272" height="64">
 </rect>
 <rect class="ls-node__spine" x="0" y="8" height="48">
@@ -92,7 +92,7 @@
 </g>
 </g>
 </g>
-<g class="ls-node ls-node--store ls-role--none ls-dim" data-id="node:broker" transform="translate(664 276)">
+<g class="ls-node ls-node--store ls-role--none ls-dim" data-id="node:broker" transform="translate(664 276)" role="group" tabindex="0" aria-label="Broker, message broker, Services zone">
 <rect class="ls-node__box" width="352" height="120">
 </rect>
 <rect class="ls-node__spine" x="0" y="8" height="104">
@@ -104,7 +104,7 @@
 <text class="ls-table__head" x="20" y="80" textLength="24" lengthAdjust="spacingAndGlyphs">KEY</text>
 </g>
 </g>
-<g class="ls-node ls-node--store ls-role--none ls-dim" data-id="node:wallets" transform="translate(128 492)">
+<g class="ls-node ls-node--store ls-role--none ls-dim" data-id="node:wallets" transform="translate(128 492)" role="group" tabindex="0" aria-label="Wallets, database, Data zone">
 <rect class="ls-node__box" width="352" height="120">
 </rect>
 <rect class="ls-node__spine" x="0" y="8" height="104">
@@ -133,7 +133,7 @@
 </g>
 </g>
 </g>
-<g class="ls-node ls-node--store ls-role--none ls-dim" data-id="node:replica" transform="translate(664 492)">
+<g class="ls-node ls-node--store ls-role--none ls-dim" data-id="node:replica" transform="translate(664 492)" role="group" tabindex="0" aria-label="Replica, database, Data zone">
 <rect class="ls-node__box" width="352" height="120">
 </rect>
 <rect class="ls-node__spine" x="0" y="8" height="104">

@@ -167,7 +167,7 @@ export function mountCardPanel(options: CardPanelOptions): CardPanel {
         });
         diffMore.appendChild(link);
       } else {
-        diffMore.textContent = `${text} in the transcript`;
+        diffMore.textContent = `${text} not shown`;
       }
     }
   };
