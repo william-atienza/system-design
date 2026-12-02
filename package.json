@@ -22,7 +22,7 @@
     "budget:size": "node tools/budget/size.mjs",
     "budget:perf": "node tools/stub.mjs budget:perf P0-41",
     "e2e": "node tools/stub.mjs e2e P0-43",
-    "csp:check": "node tools/stub.mjs csp:check P0-51"
+    "csp:check": "node tools/csp-check/check.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
