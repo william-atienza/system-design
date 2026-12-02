@@ -311,7 +311,7 @@ void test('the key list matches the design language and the player architecture'
     return out;
   };
   const expected = KEY_LIST.map((r) => [r.key, r.action, r.scope]);
-  // R23: the scrubber's arrows move one step until event positions exist.
+  // R24: the scrubber's arrows move one step until event positions exist.
   const planned = rowsOf('design-language.md', '### Key map').map((r) =>
     r[0] === 'Left, Right arrow' ? [r[0], 'Move the playhead by one step', r[2]] : r,
   );

@@ -363,7 +363,7 @@ Goal: one visual and motion system that every scene, page and lesson uses withou
 
 #### P0-07 · Actor icon set and money glyph sprite
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 2.0
 - **Depends on:** P0-05
 - **Goal:** A single SVG sprite holds the 21 actor icons and the money glyph marks, each with an accessible title.
@@ -762,7 +762,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-57 · Concurrent-pair fault, schedule control and presets
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 3.3
 - **Depends on:** P0-11, P0-13
 - **Goal:** The engine can run two requests concurrently under a seed-chosen, repeatable interleaving, and exposes named fault presets for the catalogue.
@@ -827,7 +827,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-60 · Late-return and file-replay faults; rail adapter hooks
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3b  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 3.3
 - **Depends on:** P0-13
 - **Goal:** The fault plan supports late returns and file replay, with hook points a rail adapter model can implement, so module I failures reproduce by preset.
@@ -929,7 +929,7 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
 
 #### P0-20 · `sdc build`
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 3.9
 - **Depends on:** P0-19, P0-15
 - **Goal:** One command runs every authored scenario natively, proves each narration step binds to a trace marker, and emits lesson JSON and default traces for the site.
@@ -1696,7 +1696,7 @@ Goal: a reviewed-frontmatter graph that ships to users, with AI-inferred structu
 
 #### P0-36 · `sdc graph`: canonical typed graph and fit matrices
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 2.9
 - **Depends on:** P0-34, P0-19
 - **Goal:** Build the canonical typed graph and the fit matrices from reviewed frontmatter only. The command fails on broken links, orphans and fit edges without evidence.

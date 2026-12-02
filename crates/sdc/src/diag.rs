@@ -108,6 +108,28 @@ pub enum Code {
     GuideEmptyPart,
     /// The guide's files together exceed the raw guide data limit.
     GuideDataSize,
+    /// A step names a marker that a scenario's trace does not contain.
+    UnboundMarker,
+    /// A scenario names a model that is not built in.
+    UnknownModel,
+    /// A scenario's run was refused or failed.
+    RunFailed,
+    /// A fault of a scenario never took effect.
+    FaultNoEffect,
+    /// A lesson's data is over the gzipped size budget.
+    LessonBudget,
+    /// Markdown in a lesson that the compiled prose has no node for.
+    LessonMarkdown,
+    /// `sdc graph`: a link in note frontmatter names no note.
+    GraphUnresolved,
+    /// `sdc graph`: a link points at a note type the relation does not allow.
+    GraphTargetType,
+    /// `sdc graph`: a symmetric relation is written on one side only.
+    GraphOneWay,
+    /// `sdc graph`: a published note has no typed edge in or out.
+    GraphOrphan,
+    /// `sdc graph`: a fit note has no evidence.
+    GraphFitEvidence,
 }
 
 impl Code {
@@ -166,6 +188,17 @@ impl Code {
             Self::GuideMarkdown => "SDC068",
             Self::GuideEmptyPart => "SDC069",
             Self::GuideDataSize => "SDC070",
+            Self::UnboundMarker => "SDC071",
+            Self::UnknownModel => "SDC072",
+            Self::RunFailed => "SDC073",
+            Self::FaultNoEffect => "SDC074",
+            Self::LessonBudget => "SDC075",
+            Self::LessonMarkdown => "SDC076",
+            Self::GraphUnresolved => "SDC080",
+            Self::GraphTargetType => "SDC081",
+            Self::GraphOneWay => "SDC082",
+            Self::GraphOrphan => "SDC083",
+            Self::GraphFitEvidence => "SDC084",
         }
     }
 
@@ -286,7 +319,7 @@ impl Code {
                 "keep exactly four sections, in order: stakes, worked-example, template, checklist"
             }
             Self::GuideRule => "see the message; guides/README.md lists the rules",
-            Self::GuideMarkdown => {
+            Self::GuideMarkdown | Self::LessonMarkdown => {
                 "use headings (### and deeper), paragraphs, emphasis, lists, code, links and tables only"
             }
             Self::GuideEmptyPart => {
@@ -295,6 +328,26 @@ impl Code {
             Self::GuideDataSize => {
                 "shorten the guide: guide.toml and its prose files are capped at 64 KiB together"
             }
+            Self::UnboundMarker => {
+                "give the step a marker the scenario's run reaches, or change the scenario"
+            }
+            Self::UnknownModel => "use a model id that sim-models builds in",
+            Self::RunFailed => "fix the scenario's parameters, seed or faults as the message says",
+            Self::FaultNoEffect => {
+                "aim the fault at a message the run sends, or remove it from the scenario"
+            }
+            Self::LessonBudget => {
+                "shorten the lesson: its data is capped at 20 KB gzipped, traces excluded"
+            }
+            Self::GraphUnresolved => {
+                "fix the link to name a note by its filename without .md, or add the note"
+            }
+            Self::GraphTargetType => {
+                "point the relation at a note type it allows; docs/knowledge-model.md lists them"
+            }
+            Self::GraphOneWay => "write the same relation on the other note too",
+            Self::GraphOrphan => "link the note with a relation or a fit note, or leave it a draft",
+            Self::GraphFitEvidence => "add at least one source to `evidence`",
             _ => "see docs/sdc-errors.md",
         }
     }
