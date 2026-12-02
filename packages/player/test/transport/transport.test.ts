@@ -7,9 +7,14 @@ import { readFileSync } from 'node:fs';
 import { createWaapiDriver } from '../../src/anim/waapi-driver.ts';
 import { Player } from '../../src/player/player.ts';
 import { PlayerSettings, singleKeyFromAttribute } from '../../src/settings.ts';
-import { KEY_LIST, actionForKey, isTextTarget } from '../../src/transport/keymap.ts';
+import {
+  KEY_LIST,
+  actionForKey,
+  controlOwnsKey,
+  isTextTarget,
+} from '../../src/transport/keymap.ts';
 import { mountTransport } from '../../src/transport/transport.ts';
-import { FakeTimeline, RecordingRenderer, example, flush, lesson } from '../helpers.ts';
+import { FakeTimeline, RecordingRenderer, clone, example, flush, lesson } from '../helpers.ts';
 import { UiDocument, UiElement, html, htmlDoc, ui } from '../ui-fake.ts';
 
 function setup(options: { singleKey?: boolean } = {}) {
@@ -306,6 +311,100 @@ void test('the key list matches the design language and the player architecture'
     return out;
   };
   const expected = KEY_LIST.map((r) => [r.key, r.action, r.scope]);
-  assert.deepEqual(rowsOf('design-language.md', '### Key map'), expected);
+  // R24: the scrubber's arrows move one step until event positions exist.
+  const planned = rowsOf('design-language.md', '### Key map').map((r) =>
+    r[0] === 'Left, Right arrow' ? [r[0], 'Move the playhead by one step', r[2]] : r,
+  );
+  assert.deepEqual(planned, expected);
   assert.deepEqual(rowsOf('player-architecture.md', '### Key map'), expected);
+});
+
+void test('Page Up and Page Down on the scrubber move one step, in a lesson of 20 or more steps', () => {
+  const trace = clone(example('toy-request-response.json'));
+  const events: Record<string, unknown>[] = [
+    { seq: 0, t: 0, kind: 'marker', actor: 'client', marker: 'm-0', payload: {} },
+  ];
+  for (let i = 1; i < 25; i++) {
+    events.push({
+      seq: i,
+      t: i,
+      kind: 'marker',
+      actor: 'client',
+      marker: `m-${String(i)}`,
+      payload: {},
+    });
+  }
+  const doc = new UiDocument();
+  const host = doc.createElement('sd-player');
+  const player = new Player();
+  player.load({ trace: { ...trace, events } as never });
+  assert.ok(player.stepCount >= 20);
+  const transport = mountTransport({
+    document: htmlDoc(doc),
+    host: html(host),
+    player,
+    settings: new PlayerSettings(),
+  });
+  const scrub = ui(transport.element).control('scrubber');
+  player.seek(10);
+  assert.equal(scrub.fire('keydown', { key: 'PageUp' }).defaultPrevented, true);
+  assert.equal(player.position, 11);
+  scrub.fire('keydown', { key: 'PageDown' });
+  scrub.fire('keydown', { key: 'PageDown' });
+  assert.equal(player.position, 9);
+  player.seek(0);
+  scrub.fire('keydown', { key: 'PageDown' });
+  assert.equal(player.position, 0);
+});
+
+void test('the key dialog id uses a prefix and the ? key returns focus to the focused control', () => {
+  const s = setup();
+  const next = s.bar.control('next');
+  key(next, '?');
+  assert.equal(s.transport.keyDialog.isOpen, true);
+  const id = ui(s.transport.keyDialog.element).getAttribute('aria-labelledby');
+  assert.match(id ?? '', /^ls-key-dialog-title-\d+$/);
+  key(ui(s.transport.keyDialog.element), 'Escape');
+  assert.equal(s.doc.activeElement, next);
+});
+
+void test('keymap edges: Back is one step, chords and text fields are left alone, a held key repeats nothing', () => {
+  const s = setup();
+  s.player.seek(5);
+  key(s.host, 'ArrowLeft');
+  assert.equal(s.player.position, 4, 'Back moves one step');
+  key(s.host, 'ArrowRight', { altKey: true });
+  key(s.host, 'ArrowLeft', { shiftKey: true });
+  key(s.host, 'ArrowLeft', { ctrlKey: true });
+  assert.equal(s.player.position, 4, 'Alt, Shift and Ctrl chords are not ours');
+  for (const [tag, attrs] of [
+    ['textarea', {}],
+    ['div', { contenteditable: 'true' }],
+    ['select', {}],
+    ['input', { type: 'search' }],
+  ] as const) {
+    const el = s.doc.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    s.host.appendChild(el);
+    key(el, 'ArrowLeft');
+    key(el, '2');
+    assert.equal(s.player.position, 4, `${tag} keeps its keys`);
+  }
+  assert.equal(controlOwnsKey({ tagName: 'INPUT', getAttribute: () => 'range' }, 'PageUp'), true);
+  assert.equal(controlOwnsKey({ tagName: 'INPUT', getAttribute: () => 'range' }, 'PageDown'), true);
+  // While the key list is open the player's other keys are quiet.
+  key(s.host, '?');
+  key(s.host, 'ArrowLeft');
+  key(s.host, '1');
+  assert.equal(s.player.position, 4);
+  s.transport.keyDialog.close();
+  // A held key does not toggle, restart or open the transcript again.
+  key(s.host, ' ', { repeat: true });
+  assert.equal(s.player.status, 'paused');
+  key(s.host, 'Home', { repeat: true });
+  assert.equal(s.player.position, 4);
+  key(s.host, 't', { repeat: true });
+  assert.equal(s.transcripts(), 0);
+  key(s.host, 't');
+  assert.equal(s.transcripts(), 1);
 });

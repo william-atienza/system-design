@@ -39,7 +39,7 @@ export const KEY_LIST: readonly KeyRow[] = [
   },
   { key: 'Tab, Shift+Tab', action: 'Next or previous control or node', scope: 'Anywhere' },
   { key: 'Enter', action: 'Activate the focused control', scope: 'A control' },
-  { key: 'Left, Right arrow', action: 'Move the playhead by one event', scope: 'Scrubber focused' },
+  { key: 'Left, Right arrow', action: 'Move the playhead by one step', scope: 'Scrubber focused' },
   { key: 'Page Up, Page Down', action: 'Move the playhead by one step', scope: 'Scrubber focused' },
   {
     key: 'Up, Down arrow',

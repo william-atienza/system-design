@@ -27,6 +27,7 @@ use crate::note::{
     Category, MAX_NOTE_TITLE_LEN, MAX_POINT_LEN, MAX_POINTS, MAX_SUMMARY_LEN, MAX_WHY_LEN, Need,
     NoteKind, Persona, Property,
 };
+use crate::relation::Relation;
 use crate::scenario::FaultKind;
 use crate::scene::{EdgeStyle, Icon, Zone};
 use crate::status::ReviewState;
@@ -999,6 +1000,122 @@ pub fn guide_json_schema() -> Value {
         "description": "Emitted by crates/lesson-schema (P0-70, ADR-003). The root is guide.toml read as JSON; $defs/guideJson is the compiled guide. Normative types: the Rust crate.",
         "$ref": "#/$defs/guide",
         "$defs": Value::Object(defs),
+    })
+}
+
+/// One cell of a fit matrix: a published fit note.
+fn graph_cell_schema() -> Value {
+    json!({
+        "description": "One published fit note: how well a design fits a technology or language.",
+        "type": "object",
+        "properties": {
+            "design": { "$ref": "#/$defs/noteId" },
+            "target": { "$ref": "#/$defs/noteId" },
+            "level": { "type": "integer", "minimum": 0, "maximum": 4 },
+            "level_name": { "enum": FitLevel::ALL.iter().map(|l| l.name()).collect::<Vec<_>>() },
+            "ops_cost": { "enum": names(OpsCost::ALL) },
+            "why": { "$ref": "#/$defs/text" },
+            "caveats": { "$ref": "#/$defs/texts" },
+            "evidence": { "type": "array", "items": { "$ref": "#/$defs/text" }, "minItems": 1, "maxItems": 8 },
+            "reviewed_by": { "enum": names(Persona::ALL) },
+            "reviewed_on": { "$ref": "#/$defs/date" },
+            "source": { "type": "string" },
+        },
+        "required": ["design", "target", "level", "level_name", "ops_cost", "why", "caveats", "evidence", "reviewed_by", "reviewed_on", "source"],
+        "additionalProperties": false,
+    })
+}
+
+/// The `$id` of the emitted graph schema.
+pub const GRAPH_SCHEMA_ID: &str =
+    "https://github.com/william-atienza/system-design/crates/lesson-schema/graph-v1.schema.json";
+
+/// The JSON Schema for what `sdc graph` emits (P0-36, ADR-004): `$defs/graph` is `graph.json`
+/// and `$defs/fitMatrix` is `fit-matrix.json`. The root accepts either.
+#[must_use]
+pub fn graph_json_schema() -> Value {
+    let note_id =
+        json!({ "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 64 });
+    let text = json!({ "type": "string", "minLength": 1, "maxLength": 512 });
+    let texts = json!({ "type": "array", "items": { "$ref": "#/$defs/text" }, "maxItems": 8 });
+    let kinds: Vec<&str> = NoteKind::ALL.iter().map(|k| k.as_str()).collect();
+    let mut relations: Vec<&str> = Relation::ALL.iter().map(|r| r.as_str()).collect();
+    relations.push("fit");
+    let statuses = names(ReviewState::ALL);
+    json!({
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": GRAPH_SCHEMA_ID,
+        "title": "Graph schema v1.0",
+        "description": "Emitted by crates/lesson-schema (P0-36, ADR-004). $defs/graph is graph.json, $defs/fitMatrix is fit-matrix.json. Normative types: the Rust crate and sdc graph.",
+        "oneOf": [{ "$ref": "#/$defs/graph" }, { "$ref": "#/$defs/fitMatrix" }],
+        "$defs": {
+            "noteId": note_id,
+            "text": text,
+            "texts": texts,
+            "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+            "node": {
+                "description": "One published note. Fit notes are edges, not nodes.",
+                "type": "object",
+                "properties": {
+                    "id": { "$ref": "#/$defs/noteId" },
+                    "type": { "enum": kinds },
+                    "status": { "enum": statuses },
+                    "title": { "$ref": "#/$defs/text" },
+                    "summary": { "$ref": "#/$defs/text" },
+                    "category": { "enum": names(Category::ALL) },
+                    "pros": { "$ref": "#/$defs/texts" },
+                    "cons": { "$ref": "#/$defs/texts" },
+                },
+                "required": ["id", "type", "status", "title", "summary"],
+                "additionalProperties": false,
+            },
+            "edge": {
+                "description": "One typed edge. `source` is the note that declares it: the start for a relation, the fit note for a fit. `level` is the fit level, on fit edges only.",
+                "type": "object",
+                "properties": {
+                    "relation": { "enum": relations },
+                    "from": { "$ref": "#/$defs/noteId" },
+                    "to": { "$ref": "#/$defs/noteId" },
+                    "source": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(--[a-z0-9]+(-[a-z0-9]+)*)?$" },
+                    "level": { "type": "integer", "minimum": 0, "maximum": 4 },
+                },
+                "required": ["relation", "from", "to", "source"],
+                "additionalProperties": false,
+            },
+            "graph": {
+                "description": "graph.json: published notes and the typed edges between them, sorted.",
+                "type": "object",
+                "properties": {
+                    "schema_version": { "const": "1.0" },
+                    "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+                    "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
+                },
+                "required": ["schema_version", "nodes", "edges"],
+                "additionalProperties": false,
+            },
+            "cell": graph_cell_schema(),
+            "matrix": {
+                "type": "object",
+                "properties": {
+                    "target_kind": { "enum": ["technology", "language"] },
+                    "designs": { "type": "array", "items": { "$ref": "#/$defs/noteId" } },
+                    "targets": { "type": "array", "items": { "$ref": "#/$defs/noteId" } },
+                    "cells": { "type": "array", "items": { "$ref": "#/$defs/cell" } },
+                },
+                "required": ["target_kind", "designs", "targets", "cells"],
+                "additionalProperties": false,
+            },
+            "fitMatrix": {
+                "description": "fit-matrix.json: designs by technologies, and designs by languages.",
+                "type": "object",
+                "properties": {
+                    "schema_version": { "const": "1.0" },
+                    "matrices": { "type": "array", "items": { "$ref": "#/$defs/matrix" }, "minItems": 2, "maxItems": 2 },
+                },
+                "required": ["schema_version", "matrices"],
+                "additionalProperties": false,
+            },
+        },
     })
 }
 
