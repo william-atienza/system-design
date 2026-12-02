@@ -14,7 +14,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.core.json",
     "prelint": "node ../../tools/contracts/gen-types.mjs",
     "lint": "eslint src test",
-    "pretest": "node ../../tools/contracts/gen-types.mjs",
+    "pretest": "node ../../tools/contracts/gen-types.mjs && node ../../tools/lesson-schema/gen-types.mjs && ../../tools/wasm/build.sh",
     "test": "node --test 'src/**/*.test.ts' 'test/**/*.test.ts'"
   },
   "devDependencies": {}
