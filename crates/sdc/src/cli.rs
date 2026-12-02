@@ -32,8 +32,8 @@ pub const USAGE: &str = "usage: sdc <command> [options]
 
 commands:
   check [--root <dir>] [--format human|json]   validate every lesson, guide and note
-  build [--root <dir>] [--out <dir>]           check, then compile guides to JSON (P0-70);
-                                               lessons and traces arrive with P0-20
+  build [--root <dir>] [--out <dir>]           check, then run every scenario and compile
+                                               lessons, traces and guides to JSON
   graph [--check]                              build the knowledge graph (P0-36, not yet)
   parity <lab>                                 compare a lab with the simulation (not yet)
 

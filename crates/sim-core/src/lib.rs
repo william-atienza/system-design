@@ -32,7 +32,10 @@ pub mod trace;
 pub use clock::{Duration, Time};
 pub use engine::{Config, Delivery, Engine, Forged, Next, Outgoing, TimerId, Wake};
 pub use error::Error;
-pub use fault::{CrashPoint, FaultKind, FaultPlan, FaultReport};
+pub use fault::{
+    CrashPoint, FaultKind, FaultPlan, FaultReport, Lane, PairShape, Preset, RailEvent, RailHooks,
+    RailItem, RailReturn, RailStatus, Schedule, Step,
+};
 pub use ids::{ActorId, EdgeId, MsgId, Slug, Text};
 pub use invariant::{Evaluator, Invariant, Outcome};
 pub use model::{AnyModel, Ctx, Model, Params, Request, Run};

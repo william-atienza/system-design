@@ -42,12 +42,12 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-15 | `Model` trait and toy reference model | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.6 | Under testing |
 | P0-16 | `sim-wasm` export and compact JSON writer | M0 | Principal Software Engineer | Sonnet 5.5 | high | 7.5 h | 3.9 | Pending |
 | P0-17 | Engine property tests: determinism and conservation | M0 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 3.9 | Pending |
-| P0-57 | Concurrent-pair fault, schedule control and presets | M2 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.3 | Pending |
+| P0-57 | Concurrent-pair fault, schedule control and presets | M2 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.3 | Under testing |
 | P0-59 | Bounded interleaving enumerator | M3b | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 4.2 | Pending |
-| P0-60 | Late-return and file-replay faults; rail adapter hooks | M3b | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.3 | Pending |
+| P0-60 | Late-return and file-replay faults; rail adapter hooks | M3b | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.3 | Under testing |
 | P0-18 | `lesson-schema` crate | M0 | Solution Architect | Opus 5.5 | high | 8.6 h | 2.2 | Under testing |
 | P0-19 | `sdc check` | M0 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 2.5 | Under testing |
-| P0-20 | `sdc build` | M0 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 3.9 | Pending |
+| P0-20 | `sdc build` | M0 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 3.9 | Under testing |
 | P0-21 | Prerendered first frame | M0 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 4.3 | Pending |
 | P0-22 | Lesson authoring guide | M0 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 4.1 | Pending |
 | P0-58 | Catalogue entry type and binding checks | M2 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 2.7 | Pending |
