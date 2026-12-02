@@ -12,6 +12,68 @@ import { transform } from 'lightningcss';
 type Node = DefaultTreeAdapterTypes.Node;
 type Element = DefaultTreeAdapterTypes.Element;
 
+/**
+ * Problems with the raw bytes of a file in dist/ (#88). Chrome honours a UTF-16 byte-order mark and
+ * sniffs the encoding of some files, so a file decoded as UTF-8 here could be read as UTF-16
+ * there and run a script the checks never saw. Refuses a UTF-16 or UTF-32 BOM, any NUL byte and
+ * any byte sequence that is not valid UTF-8. A UTF-8 BOM is allowed.
+ */
+export function checkBytes(bytes: Uint8Array): string[] {
+  const [a, b, c, d] = bytes;
+  const problems: string[] = [];
+  if ((a === 0xff && b === 0xfe) || (a === 0xfe && b === 0xff)) {
+    problems.push('starts with a UTF-16 byte-order mark');
+  }
+  if (
+    (a === 0xff && b === 0xfe && c === 0 && d === 0) ||
+    (a === 0 && b === 0 && c === 0xfe && d === 0xff)
+  ) {
+    problems.push('starts with a UTF-32 byte-order mark');
+  }
+  if (bytes.includes(0)) problems.push('contains a NUL byte');
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    problems.push('is not valid UTF-8');
+  }
+  return problems;
+}
+
+const TEXT_EXTENSIONS = new Set([
+  'html', 'css', 'svg', 'js', 'mjs', 'json', 'txt', 'webmanifest',
+]); // prettier-ignore
+const TEXT_NAMES = new Set(['_headers']);
+/** Binary kinds dist/ may hold, each with the magic bytes its file must start with. */
+const BINARY_MAGIC: Readonly<Record<string, readonly number[]>> = {
+  woff2: [0x77, 0x4f, 0x46, 0x32],
+  wasm: [0x00, 0x61, 0x73, 0x6d],
+  png: [0x89, 0x50, 0x4e, 0x47],
+  ico: [0x00, 0x00, 0x01, 0x00],
+};
+
+/**
+ * Problems with one file of dist/ judged by its bytes and name: text kinds must be plain UTF-8
+ * (checkBytes), binary kinds must start with their magic bytes, and any other kind fails, so a
+ * new file type is a reviewed decision. `path` is the path in dist/.
+ */
+export function checkFile(path: string, bytes: Uint8Array): string[] {
+  const name = path.split('/').pop() ?? path;
+  const extension = name.includes('.') ? (name.split('.').pop() ?? '').toLowerCase() : '';
+  if (TEXT_EXTENSIONS.has(extension) || TEXT_NAMES.has(name)) return checkBytes(bytes);
+  const magic = BINARY_MAGIC[extension];
+  if (magic === undefined)
+    return [`has the file kind "${extension}", which check-dist does not allow`];
+  return magic.every((b, i) => bytes[i] === b) ? [] : [`is not a valid .${extension} file`];
+}
+
+/** The path of a URL path inside the base path, or null when it lies outside it (#87). */
+export function stripBase(path: string, base: string): string | null {
+  const prefix = base.replace(/\/+$/, '');
+  if (prefix === '') return path;
+  if (path === prefix) return '/';
+  return path.startsWith(`${prefix}/`) ? path.slice(prefix.length) : null;
+}
+
 /** A stand-in origin for the site: every same-origin URL resolves to it. */
 export const SITE_ORIGIN = 'https://site.invalid';
 
@@ -42,7 +104,7 @@ const ELEMENTS = new Set([
 const ATTRIBUTES = new Set([
   'lang', 'dir', 'charset', 'name', 'content', 'http-equiv', 'rel', 'href', 'src', 'type',
   'class', 'id', 'tabindex', 'hidden', 'role', 'value', 'start', 'scope', 'lesson',
-  'viewBox', 'width', 'height', 'x', 'y', 'rx', 'd', 'focusable',
+  'viewBox', 'width', 'height', 'x', 'y', 'rx', 'd', 'focusable', 'integrity',
 ]); // prettier-ignore
 
 // Attributes whose value is a URL. Only href and src are allowed today; the rest are listed so the
@@ -151,7 +213,8 @@ function checkElement(el: Element, base: string, problems: string[]): void {
   }
   if (tag === 'meta') {
     const equiv = attr(el, 'http-equiv')?.toLowerCase();
-    if (equiv !== undefined && equiv !== 'refresh')
+    // The CSP meta tag is added by the P0-51 integration; `pnpm csp:check` pins its exact form.
+    if (equiv !== undefined && equiv !== 'refresh' && equiv !== 'content-security-policy')
       problems.push(`has <meta http-equiv="${equiv}">`);
     if (equiv === 'refresh') {
       // Fail closed: accept only the exact form the shell emits ("0; url=/en/"). Browsers follow
@@ -231,6 +294,9 @@ const SVG_ATTRIBUTES = new Set([
 
 const TEXT_ELEMENTS = new Set(['title', 'desc']);
 
+/** The one namespace a standalone SVG may declare (#88). */
+export const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+
 /**
  * Every rule a standalone SVG in dist/ breaks (public/ files such as favicon.svg). An SVG opened
  * directly runs its own scripts, so only drawing elements and plain presentation attributes pass:
@@ -252,6 +318,19 @@ export function checkSvg(svg: string): string[] {
   const roots = childrenOf(fragment).filter(isElement);
   if (roots.length !== 1 || roots[0]?.tagName !== 'svg') {
     problems.push('is not a single <svg> document');
+  }
+  // Only the <svg> element and whitespace sit at the top level (#88).
+  for (const node of childrenOf(fragment)) {
+    if (node.nodeName === '#text' && 'value' in node && node.value.trim() !== '') {
+      problems.push('has text outside the <svg> element');
+    }
+  }
+  const rootSvg = roots[0];
+  if (
+    rootSvg?.tagName === 'svg' &&
+    rootSvg.attrs.find((a) => a.name === 'xmlns')?.value !== SVG_NAMESPACE
+  ) {
+    problems.push(`<svg> does not declare xmlns="${SVG_NAMESPACE}" exactly`);
   }
   const all = roots.flatMap((root) => collect(root, []));
   for (const el of all) {

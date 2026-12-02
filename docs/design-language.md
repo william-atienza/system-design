@@ -155,7 +155,7 @@ One focal motion needs a quiet background. The quiet is a colour, not an opacity
 
 ## Typography
 
-- **TYP-1** Interface text and prose must use `--ls-font-sans` (IBM Plex Sans). Amounts, keys, identifiers, state chips, packet labels, timestamps and code must use `--ls-font-mono` (IBM Plex Mono).
+- **TYP-1** Interface text and prose must use `--ls-font-sans` (the IBM Plex Sans typeface, self-hosted as an OFL Modified Version named SDA Sans). Amounts, keys, identifiers, state chips, packet labels, timestamps and code must use `--ls-font-mono` (the IBM Plex Mono typeface, self-hosted as an OFL Modified Version named SDA Mono).
 - **TYP-2** Fonts must be self-hosted, subset per language and loaded with `font-display: swap` over the system fallback stack in the token. No font is fetched from a third party.
 - **TYP-3** Three font files are in the Latin budget of 70 KB: Sans 400, Sans 600 and Mono 400. No other weight or style may ship. Emphasis in mono text uses size or position, never weight.
 - **TYP-4** Only the six sizes of the type scale may be used: 12, 14, 16, 20, 24 and 32 px. No text is smaller than 12 px in any layout, theme or scale.

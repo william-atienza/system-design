@@ -15,7 +15,8 @@ use crate::trace::Kind;
 pub enum Error {
     /// A slug is empty, too long or not `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`.
     InvalidSlug,
-    /// Free text is longer than 256 characters.
+    /// Free text is longer than 256 characters, or has a control, bidirectional, invisible or
+    /// noncharacter code point.
     InvalidText,
     /// A wire currency code is not three upper-case letters, or is one of the codes the
     /// contract refuses for having no minor unit. A code can be valid on the wire and still
@@ -128,7 +129,7 @@ impl Error {
     pub const fn message(self) -> &'static str {
         match self {
             Self::InvalidSlug => "invalid slug",
-            Self::InvalidText => "text longer than 256 characters",
+            Self::InvalidText => "text too long, or with a control or invisible character",
             Self::InvalidCurrency => "invalid currency code",
             Self::InvalidRate => "invalid rate",
             Self::InvalidInteger => "invalid integer string",

@@ -52,6 +52,10 @@ jobs:
             echo "::error::path classifier output is malformed"; exit 1
           fi
           echo "$flags" >> "$GITHUB_OUTPUT"
+      # ASP-58: no bidirectional-control, zero-width, tag or control characters in any file.
+      # Runs on every change, whatever paths it touches.
+      - name: Hidden characters (ASP-58)
+        run: python3 tools/ci/check-chars.py
 
   rust:
     name: rust (fmt, clippy, test, wasm)
