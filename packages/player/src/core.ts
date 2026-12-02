@@ -76,3 +76,4 @@ export { Player, isSpeed, type PlayerOptions, type PlayerStatus } from './player
 export type { PlayerEventMap, PlayerEventType, PlayerListener } from './player/events.ts';
 export type * from './types/index.ts';
 export { EVENT_KINDS, TRACE_SCHEMA_MAJOR } from './types/index.ts';
+export * from './wasm/index.ts';

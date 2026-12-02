@@ -8,7 +8,7 @@ import {
   shouldRegister,
   type ContainerLike,
 } from '../../src/sw/register.ts';
-import { watchOnline } from '../../src/sw/ui.ts';
+import { startServiceWorker, watchOnline } from '../../src/sw/ui.ts';
 
 const env = { pathname: '/en/lessons/x/', base: '/', framed: false, secure: true, supported: true };
 
@@ -127,16 +127,71 @@ void test('the page reads the kill value before registering, with no-store', asy
   assert.equal(await isKilled(() => Promise.reject(new Error('offline')), '/v'), false);
 });
 
-void test('retire unregisters every registration and deletes only sda caches', async () => {
-  const unregistered: number[] = [];
+void test('retire unregisters only this scope and deletes only sda caches', async () => {
+  const unregistered: string[] = [];
   const names = new Set(['sda-shell-A', 'sda-runtime-A', 'other']);
+  const reg = (scope: string) => ({
+    scope,
+    unregister: () => (unregistered.push(scope), Promise.resolve(true)),
+  });
   await retire(
-    () =>
-      Promise.resolve(
-        [0, 1].map((n) => ({ unregister: () => (unregistered.push(n), Promise.resolve(true)) })),
-      ),
+    () => Promise.resolve([reg('https://u.github.io/sda/'), reg('https://u.github.io/other/')]),
     { keys: () => Promise.resolve([...names]), delete: (n) => Promise.resolve(names.delete(n)) },
+    '/sda/',
   );
-  assert.deepEqual(unregistered, [0, 1]);
+  assert.deepEqual(unregistered, ['https://u.github.io/sda/']);
   assert.deepEqual([...names], ['other']);
+});
+
+function pageWindow(kill: boolean) {
+  const registered: string[] = [];
+  const unregistered: string[] = [];
+  const button = { disabled: false, addEventListener: () => undefined };
+  const prompt = {
+    hidden: true,
+    dataset: { swUrl: '/sda/sw.js', swScope: '/sda/', swVersion: '/sda/version.json' },
+    querySelector: () => button,
+  };
+  const win = {
+    location: {
+      pathname: '/sda/en/',
+      href: 'https://u.github.io/sda/en/',
+      reload: () => undefined,
+    },
+    isSecureContext: true,
+    navigator: {
+      serviceWorker: {
+        controller: null,
+        register: (url: string) => (registered.push(url), Promise.reject(new Error('no'))),
+        getRegistrations: () =>
+          Promise.resolve([
+            {
+              scope: 'https://u.github.io/sda/',
+              unregister: () => (unregistered.push('sda'), Promise.resolve(true)),
+            },
+          ]),
+        addEventListener: () => undefined,
+      },
+    },
+    fetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve({ kill }) }),
+    caches: { keys: () => Promise.resolve([]), delete: () => Promise.resolve(true) },
+  } as Record<string, unknown>;
+  win.self = win;
+  win.top = win;
+  return { win, prompt, registered, unregistered };
+}
+
+void test('startServiceWorker registers nothing on the kill value and retires the registration', async () => {
+  const { win, prompt, registered, unregistered } = pageWindow(true);
+  await startServiceWorker(win as unknown as Window, prompt as unknown as HTMLElement);
+  assert.deepEqual(registered, []);
+  assert.deepEqual(unregistered, ['sda']);
+});
+
+void test('startServiceWorker registers when there is no kill value', async () => {
+  const { win, prompt, registered } = pageWindow(false);
+  await assert.rejects(
+    startServiceWorker(win as unknown as Window, prompt as unknown as HTMLElement),
+  );
+  assert.deepEqual(registered, ['/sda/sw.js']);
 });

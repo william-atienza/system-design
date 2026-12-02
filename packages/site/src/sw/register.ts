@@ -58,12 +58,20 @@ export async function isKilled(
   }
 }
 
-/** Removes every registration of this origin and every `sda-` cache. */
+/**
+ * Removes the registrations whose scope is this site's (`scope`, a path with a trailing slash) and
+ * every `sda-` cache. The origin may be shared (github.io), so another site's worker stays.
+ */
 export async function retire(
-  registrations: () => Promise<readonly { unregister(): Promise<boolean> }[]>,
+  registrations: () => Promise<readonly { scope: string; unregister(): Promise<boolean> }[]>,
   caches: { keys(): Promise<string[]>; delete(name: string): Promise<boolean> },
+  scope: string,
 ): Promise<void> {
-  for (const registration of await registrations()) await registration.unregister();
+  for (const registration of await registrations()) {
+    if (new URL(registration.scope, 'https://site.invalid').pathname === scope) {
+      await registration.unregister();
+    }
+  }
   for (const name of await caches.keys()) if (name.startsWith('sda-')) await caches.delete(name);
 }
 

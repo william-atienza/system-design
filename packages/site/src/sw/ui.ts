@@ -62,7 +62,7 @@ export async function startServiceWorker(win: Window, prompt: HTMLElement): Prom
   if (button === null) return;
   const container = win.navigator.serviceWorker as unknown as ContainerLike;
   if (await isKilled((u, init) => win.fetch(u, init), version)) {
-    await retire(() => win.navigator.serviceWorker.getRegistrations(), win.caches);
+    await retire(() => win.navigator.serviceWorker.getRegistrations(), win.caches, scope);
     return;
   }
   await register(container, workerUrl(win, url), scope, {
