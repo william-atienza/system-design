@@ -1,10 +1,14 @@
-//! The binding rule (trace contract, "Trace contract"): every step's marker must exist in the
-//! trace of every authored scenario. A narration step that names a marker a run never
-//! reaches would leave the player with nothing to show, so the build fails instead.
+//! The binding rule (trace contract, "Trace contract"; per-part since batch 8): a step's marker
+//! must exist in the trace of the scenario its part plays. That is the part's own scenario
+//! (`parts.<part>.scenario`), else the fix scenario, the same rule the lesson page uses to pick
+//! what it plays (#146). A narration step that names a marker its run never reaches would
+//! leave the player with nothing to show, so the build fails instead. A marker need not exist
+//! in the scenarios of other parts: the naive run has no replay, and the fix run no second
+//! charge.
 
 use std::collections::BTreeSet;
 
-use lesson_schema::Lesson;
+use lesson_schema::{Lesson, PartName};
 use sim_core::Trace;
 
 use crate::diag::{Code, Diag};
@@ -18,26 +22,55 @@ fn markers(trace: &Trace) -> BTreeSet<&str> {
         .collect()
 }
 
-/// One diagnostic for each (scenario, step) pair whose marker the scenario's trace lacks, in
-/// scenario then step order. `traces` holds one trace per scenario, in scenario order.
+/// The scenario a part names itself: `naive` (unless it links), `break` and `fix`.
+fn own_scenario(lesson: &Lesson, part: PartName) -> Option<&str> {
+    let parts = &lesson.parts;
+    match part {
+        PartName::Naive => parts.naive.as_ref().and_then(|n| n.scenario.as_ref()),
+        PartName::Break => parts.break_it.as_ref().map(|p| &p.scenario),
+        PartName::Fix => parts.fix.as_ref().map(|p| &p.scenario),
+        _ => None,
+    }
+    .map(lesson_schema::Slug::as_str)
+}
+
+/// The scenario a step of `part` plays: the part's own scenario, else the fix scenario. A
+/// lesson with no fix part (a `concept` lesson) falls back to the break scenario, then to its
+/// first scenario by id. That is the site's order: `lesson.json` keys `traces` by scenario id,
+/// sorted, and the page takes the first key.
+#[must_use]
+pub fn played_scenario(lesson: &Lesson, part: PartName) -> Option<&str> {
+    own_scenario(lesson, part)
+        .or_else(|| own_scenario(lesson, PartName::Fix))
+        .or_else(|| own_scenario(lesson, PartName::Break))
+        .or_else(|| lesson.scenarios.iter().map(|s| s.id.as_str()).min())
+}
+
+/// One diagnostic for each step whose marker is missing from the trace of the scenario its
+/// part plays, in step order. `traces` holds the trace of every scenario that ran; a step
+/// whose scenario did not run is skipped, since the run has its own diagnostic.
 pub fn check(file: &str, lesson: &Lesson, traces: &[(&str, &Trace)]) -> Vec<Diag> {
     let mut out = Vec::new();
-    for (scenario, trace) in traces {
+    for step in &lesson.steps {
+        let Some(scenario) = played_scenario(lesson, step.part) else {
+            continue;
+        };
+        let Some((_, trace)) = traces.iter().find(|(id, _)| *id == scenario) else {
+            continue;
+        };
         let have = markers(trace);
-        for step in &lesson.steps {
-            if !have.contains(step.marker.as_str()) {
-                out.push(Diag::file(
-                    file,
-                    Code::UnboundMarker,
-                    format!(
-                        "lesson `{}`, scenario `{scenario}`, step `{}`: marker `{}` is not in the trace; the trace has {}",
-                        lesson.id,
-                        step.id,
-                        step.marker,
-                        list(&have)
-                    ),
-                ));
-            }
+        if !have.contains(step.marker.as_str()) {
+            out.push(Diag::file(
+                file,
+                Code::UnboundMarker,
+                format!(
+                    "lesson `{}`, scenario `{scenario}`, step `{}`: marker `{}` is not in the trace of the scenario the step's part plays; the trace has {}",
+                    lesson.id,
+                    step.id,
+                    step.marker,
+                    list(&have)
+                ),
+            ));
         }
     }
     out
@@ -51,5 +84,64 @@ fn list(have: &BTreeSet<&str>) -> String {
             .map(|m| format!("`{m}`"))
             .collect::<Vec<_>>()
             .join(", ")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TOY: &str = include_str!("../../../../lessons/toy-request-response/lesson.toml");
+
+    fn toy() -> Lesson {
+        lesson_schema::parse_lesson(TOY).expect("the toy lesson parses")
+    }
+
+    #[test]
+    fn a_part_plays_its_own_scenario_else_the_fix() {
+        let lesson = toy();
+        let played = |p| played_scenario(&lesson, p);
+        assert_eq!(played(PartName::Naive), Some("naive-reply-lost"));
+        assert_eq!(played(PartName::Break), Some("naive-reply-lost"));
+        assert_eq!(played(PartName::Fix), Some("fixed-reply-lost"));
+        for part in [
+            PartName::Stakes,
+            PartName::Alternatives,
+            PartName::TradeOffs,
+            PartName::WhenNot,
+            PartName::Compliance,
+            PartName::Decide,
+        ] {
+            assert_eq!(played(part), Some("fixed-reply-lost"), "{part:?}");
+        }
+    }
+
+    #[test]
+    fn with_no_fix_part_the_break_then_the_first_scenario_by_id_is_played() {
+        let mut lesson = toy();
+        lesson.parts.fix = None;
+        assert_eq!(
+            played_scenario(&lesson, PartName::Decide),
+            Some("naive-reply-lost")
+        );
+        lesson.parts.break_it = None;
+        lesson.parts.naive = None;
+        // Authored order is happy-path, naive-reply-lost, fixed-reply-lost; by id the fix is first.
+        assert_eq!(
+            played_scenario(&lesson, PartName::Decide),
+            Some("fixed-reply-lost")
+        );
+    }
+
+    #[test]
+    fn a_linked_naive_part_plays_the_fix() {
+        let mut lesson = toy();
+        let naive = lesson.parts.naive.as_mut().unwrap();
+        naive.scenario = None;
+        naive.link = Some(lesson_schema::parse_lesson(TOY).unwrap().id);
+        assert_eq!(
+            played_scenario(&lesson, PartName::Naive),
+            Some("fixed-reply-lost")
+        );
     }
 }
