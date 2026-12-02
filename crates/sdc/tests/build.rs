@@ -1,6 +1,6 @@
-//! `sdc build` on lessons (P0-20): scenarios run natively, every step's marker binds to every
-//! trace, and the output is deterministic. Each case copies the toy lesson into a scratch root,
-//! changes one thing, and checks the diagnostic.
+//! `sdc build` on lessons (P0-20): scenarios run natively, every step's marker binds to the
+//! trace of the scenario its part plays, and the output is deterministic. Each case copies the
+//! toy lesson into a scratch root, changes one thing, and checks the diagnostic.
 #![forbid(unsafe_code)]
 #![expect(
     clippy::unwrap_used,
@@ -143,34 +143,58 @@ fn two_builds_give_identical_bytes() {
 }
 
 #[test]
-fn an_unbound_step_fails_the_build_naming_lesson_scenario_and_step() {
+fn a_marker_only_in_another_parts_scenario_fails() {
     let text = fails("unbound", |t, s| {
-        // The `retry` marker is in two scenarios, not in the happy path.
-        let t = t.replacen("marker = \"done\"", "marker = \"retry\"", 1);
+        // `replayed` is in the fix run only; the break step plays `naive-reply-lost`.
+        let t = t.replacen("marker = \"charged\"", "marker = \"replayed\"", 1);
         (t, s.to_owned())
     });
     assert!(text.contains("error[SDC071]"), "{text}");
     assert!(
-        text.contains("lesson `toy`, scenario `happy-path`, step `key-found`: marker `retry` is not in the trace"),
+        text.contains("lesson `toy`, scenario `naive-reply-lost`, step `reply-lost`: marker `replayed` is not in the trace of the scenario the step's part plays"),
         "{text}"
     );
-    assert!(!text.contains("scenario `naive-reply-lost`"), "{text}");
+    assert!(!text.contains("scenario `fixed-reply-lost`"), "{text}");
+    assert!(!text.contains("scenario `happy-path`"), "{text}");
 }
 
 #[test]
-fn a_marker_no_run_reaches_fails_every_scenario() {
+fn a_marker_need_not_be_in_other_parts_scenarios() {
+    // `replayed` is only in the fix run. The fix step plays it, and so does a trade-offs step,
+    // which has no scenario of its own; neither needs the naive run or the happy path.
+    let root = root("per-part", |t, s| {
+        let t = t.replacen(
+            "id = \"key-found\"\npart = \"fix\"\ncard = \"mechanism\"\nmarker = \"done\"",
+            "id = \"key-found\"\npart = \"fix\"\ncard = \"mechanism\"\nmarker = \"replayed\"",
+            1,
+        );
+        let t = t.replacen(
+            "id = \"costs\"\npart = \"trade-offs\"\ncard = \"trade-off\"\nmarker = \"done\"",
+            "id = \"costs\"\npart = \"trade-offs\"\ncard = \"trade-off\"\nmarker = \"replayed\"",
+            1,
+        );
+        assert_eq!(t.matches("marker = \"replayed\"").count(), 2, "{t}");
+        (t, s.to_owned())
+    });
+    let out = root.join("out");
+    let result = build(&root, &out);
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+}
+
+#[test]
+fn a_marker_no_run_reaches_fails_on_the_scenario_the_part_plays() {
     let text = fails("never", |t, s| {
         (
             t.replacen("marker = \"start\"", "marker = \"nowhere\"", 1),
             s.to_owned(),
         )
     });
-    for scenario in ["happy-path", "naive-reply-lost", "fixed-reply-lost"] {
-        assert!(
-            text.contains(&format!("scenario `{scenario}`, step `stakes`")),
-            "{text}"
-        );
-    }
+    // The stakes part has no scenario, so it plays the fix scenario.
+    assert!(
+        text.contains("scenario `fixed-reply-lost`, step `stakes`"),
+        "{text}"
+    );
+    assert_eq!(text.matches("error[SDC071]").count(), 1, "{text}");
 }
 
 #[test]
@@ -502,7 +526,7 @@ fn a_worst_case_lesson_stays_under_the_budget() {
     // outcomes with 160-character texts, must stay under SDC075 (20 KB gzipped, estimated).
     let root = root("worst-case", |t, _| {
         let mut seed = 7;
-        let head = t.split("\n# Every marker").next().unwrap();
+        let head = t.split("\n# Each step binds").next().unwrap();
         let mut toml = format!("{head}\n");
         let mut steps = String::from("# Worst case\n");
         let parts = [

@@ -21,7 +21,8 @@ pub struct Step {
     pub part: PartName,
     /// The card type, exactly one of six.
     pub card: CardType,
-    /// The trace marker the step binds to; `sdc build` checks it exists in every scenario.
+    /// The trace marker the step binds to; `sdc build` checks it exists in the trace of the
+    /// scenario the step's part plays (the part's own, else the fix scenario).
     pub marker: Slug,
 }
 
