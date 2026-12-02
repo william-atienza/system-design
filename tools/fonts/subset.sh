@@ -52,12 +52,13 @@ fetch() { # url sri dir
 fetch "$sans_url" "$sans_sri" sans
 fetch "$mono_url" "$mono_sri" mono
 
-subset() { # source name old new
+subset() { # source name old new (name is the output file name without extension)
   local src="$1" name="$2" old="$3" new="$4"
   pyftsubset "$src" --unicodes="$unicodes" --layout-features="$features" --hinting \
     --notdef-outline --flavor=woff2 --output-file="$work/$name.woff2"
-  # The OFL reserves the name "Plex" for the unmodified fonts. A subset is a modified version, so
-  # its internal family names change; the copyright and licence records stay as they are.
+  # The OFL reserves the name "Plex". A subset is a Modified Version, so it is released as "SDA
+  # Sans" and "SDA Mono": the family, full, PostScript and typographic names change, and so do the
+  # CSS family names and the file names. The copyright and licence records stay as they are.
   python3 - "$work/$name.woff2" "$old" "$new" <<'PY'
 import sys
 from fontTools.ttLib import TTFont
@@ -80,11 +81,11 @@ PY
 }
 
 p="package/fonts/complete/woff2"
-subset "$work/sans/$p/IBMPlexSans-Regular.woff2" IBMPlexSans-Regular Sans Sans
-subset "$work/sans/$p/IBMPlexSans-SemiBold.woff2" IBMPlexSans-SemiBold Sans Sans
-subset "$work/mono/$p/IBMPlexMono-Regular.woff2" IBMPlexMono-Regular Mono Mono
+subset "$work/sans/$p/IBMPlexSans-Regular.woff2" SDASans-Regular Sans Sans
+subset "$work/sans/$p/IBMPlexSans-SemiBold.woff2" SDASans-SemiBold Sans Sans
+subset "$work/mono/$p/IBMPlexMono-Regular.woff2" SDAMono-Regular Mono Mono
 
-for f in IBMPlexSans-Regular IBMPlexSans-SemiBold IBMPlexMono-Regular; do
+for f in SDASans-Regular SDASans-SemiBold SDAMono-Regular; do
   if [ "$check" = 1 ]; then
     cmp "$work/$f.woff2" "$out/$f.woff2" || { echo "error: $f.woff2 differs from the committed file" >&2; exit 1; }
   else

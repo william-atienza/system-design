@@ -19,10 +19,10 @@
 :root {
   /* Type */
   --ls-font-sans:
-    'IBM Plex Sans', 'IBM Plex Sans Fallback', system-ui, -apple-system, 'Segoe UI', Roboto,
-    'Helvetica Neue', Arial, sans-serif;
+    'SDA Sans', 'SDA Sans Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
   --ls-font-mono:
-    'IBM Plex Mono', 'IBM Plex Mono Fallback', ui-monospace, 'SFMono-Regular', Menlo, Consolas,
+    'SDA Mono', 'SDA Mono Fallback', ui-monospace, 'SFMono-Regular', Menlo, Consolas,
     'Liberation Mono', monospace;
   --ls-text-12: 12px;
   --ls-text-14: 14px;
