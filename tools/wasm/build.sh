@@ -10,13 +10,22 @@ cd "$(git rev-parse --show-toplevel)"
 modules=(toy)
 out=target/wasm
 mkdir -p "$out"
+# Remove a leftover temp file if a step fails; after a successful `mv` there is nothing to remove.
+tmp=""
+trap 'if [[ -n "$tmp" ]]; then rm -f "$tmp"; fi' EXIT
 for m in "${modules[@]}"; do
   cargo build --quiet --locked --release -p sim-wasm-abi --target wasm32-unknown-unknown \
     --no-default-features --features "$m"
-  cp target/wasm32-unknown-unknown/release/sim_wasm_abi.wasm "$out/$m.wasm"
+  # Write to a temp file in the same directory, then rename it into place, so a reader never
+  # sees a partial bundle and two concurrent builds cannot clash on the destination.
+  tmp="$(mktemp "$out/.$m.XXXXXX")"
+  cp target/wasm32-unknown-unknown/release/sim_wasm_abi.wasm "$tmp"
   if command -v wasm-opt >/dev/null; then
-    wasm-opt -Oz --strip-debug --strip-producers "$out/$m.wasm" -o "$out/$m.wasm"
+    wasm-opt -Oz --strip-debug --strip-producers "$tmp" -o "$tmp"
   fi
+  chmod 644 "$tmp" # mktemp creates 0600; keep the bundle world-readable like a plain cp
+  mv -f "$tmp" "$out/$m.wasm"
+  tmp=""
   echo "built $out/$m.wasm ($(wc -c <"$out/$m.wasm") bytes)"
 done
 node tools/wasm/parity.mjs "$out"/*.wasm
