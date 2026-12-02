@@ -18,16 +18,17 @@ Changes to `Makefile`, `.github/workflows/`, `.github/actions/`, `tools/ci/`, `.
 
 ## Job map
 
-| Job       | Runs when        | Local command                                                                         | Budget | Owner of later additions                 |
-| --------- | ---------------- | ------------------------------------------------------------------------------------- | ------ | ---------------------------------------- |
-| `changes` | always           | `tools/ci/changed-paths.sh <base-sha>`                                                | 5 min  | P0-39                                    |
-| `rust`    | `rust`           | `make rust` (fmt, clippy `-D warnings`, tests, WASM build)                            | 30 min | P0-41 adds size budgets                  |
-| `content` | `rust` or `docs` | `make content` (`sdc check`, `sdc build`, `sdc graph --check`)                        | 20 min | P0-19, P0-20, P0-36 replace the stubs    |
-| `web`     | `web`            | `make web` (Prettier, typecheck, ESLint, `node:test`, site build, WASM build, size)   | 20 min | P0-43 adds e2e, visual and accessibility |
-| `docs`    | `docs` or `plan` | `make plan-check` (when `plan`), `make docs-lint` (when `docs`: Vale, lychee offline) | 15 min | P0-32 adds Pagefind once the site builds |
-| `ci-lint` | `lint`           | `make ci-lint` (actionlint, shellcheck, classifier tests)                             | 10 min | P0-50 adds the unsafe-code policy check  |
-| `preview` | pull requests    | `tools/preview/build-site.sh preview`                                                 | 20 min | P0-43 runs e2e against the artefact      |
-| `ci-ok`   | always           | none                                                                                  | 5 min  | the single required status check         |
+| Job       | Runs when        | Local command                                                                         | Budget | Owner of later additions                   |
+| --------- | ---------------- | ------------------------------------------------------------------------------------- | ------ | ------------------------------------------ |
+| `changes` | always           | `tools/ci/changed-paths.sh <base-sha>`                                                | 5 min  | P0-39                                      |
+| `rust`    | `rust`           | `make rust` (fmt, clippy `-D warnings`, tests, WASM build)                            | 30 min | P0-41 adds size budgets                    |
+| `content` | `rust` or `docs` | `make content` (`sdc check`, `sdc build`, `sdc graph --check`)                        | 20 min | P0-19, P0-20, P0-36 replace the stubs      |
+| `web`     | `web`            | `make web` (Prettier, typecheck, ESLint, `node:test`, site build, WASM build, size)   | 20 min | P0-43 adds e2e, visual and accessibility   |
+| `docs`    | `docs` or `plan` | `make plan-check` (when `plan`), `make docs-lint` (when `docs`: Vale, lychee offline) | 15 min | P0-32 adds Pagefind once the site builds   |
+| `ci-lint` | `lint`           | `make ci-lint` (actionlint, shellcheck, classifier tests)                             | 10 min | P0-50 adds the unsafe-code policy check    |
+| `preview` | pull requests    | `tools/preview/build-site.sh preview`                                                 | 20 min | P0-43 runs e2e against the artefact        |
+| `e2e`     | pull requests    | `pnpm e2e` on the downloaded `site-preview` artefact (Playwright, axe WCAG 2.2 AA)    | 20 min | P0-43; run locally: build, then `pnpm e2e` |
+| `ci-ok`   | always           | none                                                                                  | 5 min  | the single required status check           |
 
 **Hidden characters (ASP-58).** The `changes` job also runs `python3 tools/ci/check-chars.py` on every change, whatever paths it touches. It fails on control, bidirectional, zero-width, tag and other format characters in any tracked text file (U+200C and U+200D are allowed only under `lessons/`, `kb/` and `guides/`), and on any file that is not valid UTF-8 unless it is binary by an explicit rule. Every file whose bytes decode is scanned, whatever its name or attributes say, and a NUL byte counts as a control character, so a file cannot hide text by looking binary. Only a file that does not decode is checked against the binary rules: a known binary extension (the two PNGs under `docs/assets/`) or the `binary` attribute in `.gitattributes`, read from the base commit (`origin/main`), so a pull request cannot exempt its own files. `.gitattributes` is a code-owner path. `tools/ci/check-chars.test.sh` runs in `make ci-lint`.
 
