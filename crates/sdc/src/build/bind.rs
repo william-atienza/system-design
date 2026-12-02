@@ -36,13 +36,14 @@ fn own_scenario(lesson: &Lesson, part: PartName) -> Option<&str> {
 
 /// The scenario a step of `part` plays: the part's own scenario, else the fix scenario. A
 /// lesson with no fix part (a `concept` lesson) falls back to the break scenario, then to its
-/// first scenario, as the site does when it picks a lesson's default trace.
+/// first scenario by id. That is the site's order: `lesson.json` keys `traces` by scenario id,
+/// sorted, and the page takes the first key.
 #[must_use]
 pub fn played_scenario(lesson: &Lesson, part: PartName) -> Option<&str> {
     own_scenario(lesson, part)
         .or_else(|| own_scenario(lesson, PartName::Fix))
         .or_else(|| own_scenario(lesson, PartName::Break))
-        .or_else(|| lesson.scenarios.as_slice().first().map(|s| s.id.as_str()))
+        .or_else(|| lesson.scenarios.iter().map(|s| s.id.as_str()).min())
 }
 
 /// One diagnostic for each step whose marker is missing from the trace of the scenario its
@@ -90,9 +91,10 @@ fn list(have: &BTreeSet<&str>) -> String {
 mod tests {
     use super::*;
 
+    const TOY: &str = include_str!("../../../../lessons/toy-request-response/lesson.toml");
+
     fn toy() -> Lesson {
-        let src = include_str!("../../../../lessons/toy-request-response/lesson.toml");
-        lesson_schema::parse_lesson(src).expect("the toy lesson parses")
+        lesson_schema::parse_lesson(TOY).expect("the toy lesson parses")
     }
 
     #[test]
@@ -115,7 +117,7 @@ mod tests {
     }
 
     #[test]
-    fn with_no_fix_part_the_break_then_the_first_scenario_is_played() {
+    fn with_no_fix_part_the_break_then_the_first_scenario_by_id_is_played() {
         let mut lesson = toy();
         lesson.parts.fix = None;
         assert_eq!(
@@ -124,9 +126,22 @@ mod tests {
         );
         lesson.parts.break_it = None;
         lesson.parts.naive = None;
+        // Authored order is happy-path, naive-reply-lost, fixed-reply-lost; by id the fix is first.
         assert_eq!(
             played_scenario(&lesson, PartName::Decide),
-            Some("happy-path")
+            Some("fixed-reply-lost")
+        );
+    }
+
+    #[test]
+    fn a_linked_naive_part_plays_the_fix() {
+        let mut lesson = toy();
+        let naive = lesson.parts.naive.as_mut().unwrap();
+        naive.scenario = None;
+        naive.link = Some(lesson_schema::parse_lesson(TOY).unwrap().id);
+        assert_eq!(
+            played_scenario(&lesson, PartName::Naive),
+            Some("fixed-reply-lost")
         );
     }
 }

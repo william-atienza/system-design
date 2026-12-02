@@ -14,12 +14,13 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 sim-wasm = { path = "../sim-wasm", version = "=0.0.0", default-features = false }
 
-# One feature per curriculum module, forwarded to `sim-wasm` (P0-16). `toy` is on by default
-# so the workspace's standard `cargo build` covers it; a bundle is built with
+# One feature per curriculum module, forwarded to `sim-wasm` (P0-16). `toy` and `module-a` are
+# on by default so the workspace's standard `cargo build` covers them; a bundle is built with
 # `--no-default-features --features <module>`.
 [features]
-default = ["toy"]
+default = ["toy", "module-a"]
 toy = ["sim-wasm/toy"]
+module-a = ["sim-wasm/module-a"]
 
 # This crate cannot inherit the workspace lints. Its raw exports are the one place the
 # workspace `forbid` is relaxed, and a workspace `forbid` cannot be relaxed per crate (see the
