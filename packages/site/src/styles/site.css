@@ -1074,3 +1074,42 @@ sd-player {
 .redirect {
   padding-block: var(--ls-space-64);
 }
+
+/* Offline indicator and update prompt (P0-33): quiet bands under the header. */
+.offline-indicator,
+.update-prompt {
+  margin: 0;
+  padding: var(--ls-space-8) var(--ls-space-16);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+  color: var(--ls-color-ink);
+  background: var(--ls-color-card);
+  border-block-end: var(--ls-stroke-hair) solid var(--ls-color-rule);
+}
+
+.update-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ls-space-8) var(--ls-space-16);
+}
+
+.update-prompt[hidden],
+.offline-indicator[hidden] {
+  display: none;
+}
+
+.update-prompt p {
+  margin: 0;
+}
+
+.update-prompt button {
+  min-block-size: var(--ls-size-target);
+  padding: 0 var(--ls-space-16);
+  font: inherit;
+  color: var(--ls-color-ink);
+  background: var(--ls-color-canvas);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-chip);
+  cursor: pointer;
+}

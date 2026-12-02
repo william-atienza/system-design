@@ -1,0 +1,20 @@
+---
+// Offline indicator (P0-33): hidden until the browser reports it is offline. It is a status
+// region, so a screen reader announces the change politely. Without script it stays hidden.
+import { strings, type Locale } from '../i18n/index.ts';
+interface Props {
+  lang: Locale;
+}
+const s = strings(Astro.props.lang);
+---
+
+<p class="offline-indicator" role="status" data-offline-indicator hidden>{s('offline.label')}</p>
+
+<script>
+  import { watchOnline } from '../sw/ui.ts';
+  for (const el of document.querySelectorAll<HTMLElement>('[data-offline-indicator]')) {
+    watchOnline(window, (online) => {
+      el.hidden = online;
+    });
+  }
+</script>

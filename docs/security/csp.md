@@ -24,7 +24,7 @@ The integration adds an `integrity` attribute (SHA-384) to every `<script src>`,
 
 ## Trusted Types
 
-The code uses no HTML sink, so the default policy list is empty (`trusted-types 'none'`) and every string sink throws in browsers that support it. A task that needs a sink adds one named policy to `src/security/trusted-types.ts`, under review. Wildcards are refused.
+The code uses no HTML sink, so every string sink throws in browsers that support Trusted Types. The one policy is `sda-sw` (P0-33): Chromium treats `navigator.serviceWorker.register()` as a TrustedScriptURL sink, so the page registers through a policy whose `createScriptURL` accepts only the exact `<base>sw.js` URL and throws on anything else. A task that needs another sink adds one named policy to `src/security/trusted-types.ts`, under review. Wildcards are refused.
 
 ## Checks
 
@@ -45,11 +45,19 @@ The browser test `packages/site/e2e/security/csp.spec.ts` fails on any `security
 
 The build writes `dist/_headers` (Netlify and Cloudflare Pages syntax). It repeats the policy per page, adds `frame-ancestors 'none'`, and sets `Referrer-Policy`, `X-Content-Type-Options`, `Cross-Origin-Opener-Policy` and `Permissions-Policy`. It has one block per page and no `/*` rule, because such hosts merge matching blocks and two CSP headers would intersect, which would cancel `'wasm-unsafe-eval'` on lesson pages.
 
+## Service worker
+
+The worker (`dist/sw.js`, P0-33) runs under `script-src 'self'` and uses no `eval`. `version.json` and `sw.js` are in the manifest. `_headers` gives `/sw.js` its own block with `default-src 'self'`.
+
+Kill switch: before registering, the page reads `version.json` with `no-store`; on `kill: true` it registers nothing and removes every registration and `sda-` cache. A running worker reads `version.json` on every page request. After the kill value it handles no request and stores nothing.
+
+The scan of built scripts is strict everywhere, with one exception. `fetch()` and `new URL()` may take variables only in `sw.js` (it handles requests) and in the `UpdatePrompt` page script and its shared `ui` chunk (they read `version.json` from the base path). There, a variable passes, and a literal is checked only when it names another origin or a file with an extension that is not in the manifest. `connect-src 'self'` is the runtime backstop: the browser refuses any other origin. `serviceWorker.register()` may take a variable only when `sw.js` is in the manifest.
+
 ## Known gaps
 
 - `frame-ancestors`, `report-uri`, `report-to` and `sandbox` do not work in a meta tag. GitHub Pages therefore gives no clickjacking protection and no violation reports. The `_headers` file closes this on hosts that read it.
 - A meta policy applies only to content parsed after the tag. A script that runs before it cannot exist, because the tag is first.
 - `X-Content-Type-Options` and `Permissions-Policy` cannot be set by meta tag, so they apply only through `_headers`.
 - Trusted Types is not supported in every browser. Where it is missing, the rest of the policy still holds.
-- The scan of built scripts is a pattern match, not a proof. It rejects a load whose target is not a string literal, and a reviewer reads any new loader.
+- The scan of built scripts is a pattern match, not a proof. Outside `sw.js` and the `UpdatePrompt` script it rejects a load whose target is not a string literal; inside them, variables pass to `fetch()` and `new URL()` and `connect-src 'self'` is the backstop. A reviewer reads any new loader.
 - The browser test needs a runner that P0-43 delivers. Until then the static checks and `test/csp.test.ts` stand in for it.
