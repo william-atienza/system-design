@@ -129,34 +129,33 @@ How each piece connects:
 
 ### Limits
 
-| Item                            | Limit                 | Code           |
-| ------------------------------- | --------------------- | -------------- |
-| Words in one step card body     | 60 or fewer           | SDC033         |
-| Words in one sentence           | under 25 (Vale warns) | Vale           |
-| Actors (nodes) in the scene     | 9                     | SDC013         |
-| Edges                           | 12                    | SDC013         |
-| Outcomes (checklist items)      | 8                     | SDC013         |
-| Invariants                      | one to four           | SDC013         |
-| "Decide" questions              | three to five         | SDC013         |
-| Options in one question         | two to five           | SDC013         |
-| Alternative designs             | two to four           | SDC013         |
-| Scenarios                       | 16                    | SDC013         |
-| Steps                           | 64                    | SDC013         |
-| Card title / outcome text       | 80 / 160 characters   | SDC087, SDC088 |
-| Compiled `lesson.json`, gzipped | 20 KB                 | SDC075         |
+| Item                            | Limit                 | Code                        |
+| ------------------------------- | --------------------- | --------------------------- |
+| Words in one step card body     | 60 or fewer           | SDC033                      |
+| Words in one sentence           | under 25 (Vale warns) | Vale                        |
+| Actors (nodes) in the scene     | 9                     | SDC013                      |
+| Edges                           | 12                    | SDC013                      |
+| Outcomes (checklist items)      | 8                     | SDC013                      |
+| Invariants                      | one to four           | SDC013                      |
+| "Decide" questions              | three to five         | SDC013                      |
+| Options in one question         | two to five           | SDC013                      |
+| Alternative designs             | two to four           | SDC013                      |
+| Scenarios                       | 16                    | SDC013                      |
+| Steps                           | 64                    | SDC013                      |
+| Card title / outcome text       | 80 / 160 characters   | SDC087, SDC088              |
+| Compiled `lesson.json`, gzipped | 20 KB                 | SDC075                      |
+| Actor name (shown on the node)  | 20 characters         | none: the player cuts at 20 |
 
-| Actor name (shown on the node) | 20 characters or fewer | none: the player cuts at 20 |
-
-Actor names render at 12 px on the lesson page. `sdc` allows 32 characters, but the player cuts a name at 20 (`NAME_MAX` in `packages/player/src/render/svg/node.ts`) and shows the full name only to assistive technology. Write 20 or fewer.
+Actor names render at 14 px, or 12 px when the scene is scaled below 0.86. `sdc` allows 32 characters, but the player cuts a name at 20 (`NAME_MAX` in `packages/player/src/render/svg/node.ts`) and shows the full name only to assistive technology. Write 20 or fewer.
 
 **Scene geometry.** A position is the centre of the box, in px on the 8 px grid, on a 1200 by 675 scene. The box sizes come from [`packages/player/src/render/svg/constants.ts`](../packages/player/src/render/svg/constants.ts):
 
-| Box   | Width | Height                  |
-| ----- | ----- | ----------------------- |
-| node  | 272   | 64                      |
-| store | 352   | 96 plus 24 for each row |
+| Box             | Width | Height                  |
+| --------------- | ----- | ----------------------- |
+| node            | 272   | 64                      |
+| store or ledger | 352   | 96 plus 24 for each row |
 
-Keep a 24 px margin between every box and the edge of the scene, and the whole box inside 675 high. That puts node centres at x from 160 to 1040 and store centres at x from 200 to 1000. For y, a node centre runs from 56 to 619. A store with n rows (at most 4) has its centre between 24 + (96 + 24n) / 2 and 651 - (96 + 24n) / 2. The comment above `[scene]` in the toy [`lesson.toml`](../lessons/toy-request-response/lesson.toml) gives the x margin rule for the client and the store.
+Keep a 24 px margin between every box and the edge of the scene, and the whole box inside 675 high. That puts node centres at x from 160 to 1040 and store centres at x from 200 to 1000. For y, a node centre runs from 56 to 616 on the grid. A store with n rows (at most 4) has its centre between 24 + (96 + 24n) / 2 and 651 - (96 + 24n) / 2. The toy lesson's store sits at x = 1008, 8 px outside this range; do not copy its position (tracked as a follow-up).
 
 A store table shows at most 3 columns and 4 rows. Older rows fold into a "+n" count, so design the steps to need four rows or fewer.
 
@@ -239,7 +238,7 @@ Before you open a pull request:
    ```
 
 3. Run `cargo run --locked -p sdc -- check`, then `cargo run --locked -p sdc -- build`. Both exit 0.
-4. Run `cargo test --locked -p sdc --test golden`. A new step changes no scenario, so the goldens do not change. If one does, read [`docs/golden-traces.md`](golden-traces.md) before you go on. Do not use `cargo insta test --workspace` for a practice change: other `sdc` tests, such as `crates/sdc/tests/build.rs`, hard-code the toy's nine step ids and three outcomes, and fail when you add a step.
+4. Run `cargo test --locked -p sdc --test golden`. A new step changes no scenario, so the goldens do not change. If one does, read [`docs/golden-traces.md`](golden-traces.md) before you go on. Do not use `cargo insta test --workspace` for a practice change: other `sdc` tests, such as `crates/sdc/tests/build.rs`, hard-code the toy's nine step ids, and fail when you add a step.
 5. Undo the change if you only wanted to practise. The toy lesson is the published sample, so a pull request changes it only with a reason. If you keep a change, also refresh the site fixtures as [`packages/site/fixtures/lessons/README.md`](../packages/site/fixtures/lessons/README.md) says. Until then `packages/site/test/sdc-build.test.ts` fails.
 
 ### Troubleshooting
