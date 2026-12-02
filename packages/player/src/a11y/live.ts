@@ -116,16 +116,18 @@ export function mountLive(options: LiveOptions): LiveRegions {
       pending = true;
       return;
     }
-    const key = (seq: number): string => `${player.scenario ?? ''} ${String(seq)}`;
-    for (const step of timeline.steps) {
-      if (step.index < position) continue;
-      for (const v of violationsIn(timeline, step.index)) spoken.delete(key(v.seq));
+    // Keyed by the scenario of the timeline the violation is on: each step is re-armed on its own
+    // timeline (#146), so going back before a violation of another design re-arms it too.
+    const key = (t: Timeline, seq: number): string => `${t.checked.trace.scenario} ${String(seq)}`;
+    for (let i = position; i < timeline.steps.length; i++) {
+      const t = player.timelineAt(i) ?? timeline;
+      for (const v of violationsIn(t, i)) spoken.delete(key(t, v.seq));
     }
     const fresh: string[] = [];
     for (let i = 0; i < position; i++) {
       for (const v of violationsIn(timeline, i)) {
-        if (spoken.has(key(v.seq))) continue;
-        spoken.add(key(v.seq));
+        if (spoken.has(key(timeline, v.seq))) continue;
+        spoken.add(key(timeline, v.seq));
         fresh.push(v.text);
       }
     }

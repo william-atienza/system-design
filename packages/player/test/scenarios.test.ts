@@ -237,3 +237,36 @@ void test('the live region says the change of design once, with the step', () =>
   player.seek(1);
   assert.equal(said(), 'Step 1 of 9. Situation.');
 });
+
+void test('going back before a violation of another design re-arms it (review repro)', () => {
+  const doc = new UiDocument();
+  const host = doc.createElement('sd-player');
+  const player = new Player();
+  const live = mountLive({
+    document: htmlDoc(doc),
+    host: html(host),
+    player,
+    content: () => undefined,
+  });
+  player.load({ lesson: toy(), trace: trace(FIXED), scenarios: [trace(NAIVE)] });
+  const assertive = ui(live.assertive);
+  const said: string[] = [];
+  let last = '';
+  const seen = (): void => {
+    if (assertive.textContent !== last && assertive.textContent !== '')
+      said.push(assertive.textContent);
+    last = assertive.textContent;
+  };
+  player.seek(3); // after the break step, on the naive design: the violation is announced
+  seen();
+  assert.equal(said.length, 1);
+  assert.match(said[0] ?? '', /^Invariant violated: /);
+  player.seek(3); // the same place again: nothing new
+  seen();
+  assert.equal(said.length, 1);
+  player.seek(0); // back before it, onto the stakes step of the fixed design
+  seen();
+  player.seek(3); // forward again: announced once more
+  seen();
+  assert.equal(said.length, 2);
+});

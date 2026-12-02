@@ -17,12 +17,17 @@ import { cardContent, type CompiledLesson, type SdPlayerElement, type Trace } fr
 /** The event a mount dispatches on its wrapper once the player shows the first frame. */
 export const READY_EVENT = 'sda-player-ready';
 
-/** JSON.parse with a shape check: an object with the array `key`, or an array of such. */
-function parse(text: string, key: string): unknown {
+/**
+ * JSON.parse with a shape check: an object with the array `key`, or with `list`, an array of
+ * such objects.
+ */
+function parse(text: string, key: string, list = false): unknown {
   const value: unknown = JSON.parse(text);
   const ok = (v: unknown): boolean =>
     typeof v === 'object' && v !== null && Array.isArray((v as Record<string, unknown>)[key]);
-  if (Array.isArray(value) ? !value.every(ok) : !ok(value)) throw new Error(`bad ${key} data`);
+  if (list ? !Array.isArray(value) || !value.every(ok) : !ok(value)) {
+    throw new Error(`bad ${key} data`);
+  }
   return value;
 }
 
@@ -68,7 +73,8 @@ export function drawSprite(doc: Document, text: string | undefined): void {
     t.textContent = title;
     symbol.appendChild(t);
     for (const [tag, attrs] of shapes) {
-      const allowed = SHAPES[tag];
+      // Own keys only: a tag such as `constructor` or `__proto__` is not a shape.
+      const allowed = Object.hasOwn(SHAPES, tag) ? SHAPES[tag] : undefined;
       if (!allowed) continue;
       const shape = doc.createElementNS(SVG, tag);
       for (const name of allowed) {
@@ -91,7 +97,8 @@ export function mountPlayer(root: HTMLElement): SdPlayerElement {
   }
   const lesson = parse(lessonText, 'steps') as CompiledLesson;
   const trace = parse(traceText, 'events') as Trace;
-  const scenarios = scenariosText === undefined ? [] : (parse(scenariosText, 'events') as Trace[]);
+  const scenarios =
+    scenariosText === undefined ? [] : (parse(scenariosText, 'events', true) as Trace[]);
   const content = cardContent(lesson, root.dataset.lang);
   drawSprite(root.ownerDocument, root.dataset.sprite);
   player.load({ lesson, trace, scenarios });
