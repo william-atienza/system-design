@@ -98,6 +98,11 @@ export function mountLive(options: LiveOptions): LiveRegions {
   const announceViolations = (position: number): void => {
     const timeline = player.timeline;
     if (!timeline) return;
+    // Nothing is said while the scrubber moves: it is said once, when it rests (A11Y-19).
+    if (scrubbing) {
+      pending = true;
+      return;
+    }
     for (const step of timeline.steps) {
       if (step.index < position) continue;
       for (const v of violationsIn(timeline, step.index)) spoken.delete(v.seq);
@@ -139,10 +144,25 @@ export function mountLive(options: LiveOptions): LiveRegions {
   const onInput = (): void => {
     scrubbing = true;
   };
+  // A range input fires `change` on every key press: while a key is held the scrubber has not
+  // come to rest, so it rests on the key's release instead.
+  let keyHeld = false;
+  const onKeyDown = (): void => {
+    keyHeld = true;
+  };
+  const onKeyUp = (): void => {
+    keyHeld = false;
+    rest();
+  };
+  const onChange = (): void => {
+    if (!keyHeld) rest();
+  };
   host.addEventListener('input', onInput, true);
-  host.addEventListener('change', rest);
+  host.addEventListener('keydown', onKeyDown, true);
+  host.addEventListener('change', onChange);
   host.addEventListener('pointerup', rest);
   host.addEventListener('pointercancel', rest);
+  host.addEventListener('keyup', onKeyUp);
 
   const unsubscribe = [
     player.on('load', () => {
@@ -163,9 +183,11 @@ export function mountLive(options: LiveOptions): LiveRegions {
     assertive,
     destroy() {
       host.removeEventListener('input', onInput, true);
-      host.removeEventListener('change', rest);
+      host.removeEventListener('keydown', onKeyDown, true);
+      host.removeEventListener('change', onChange);
       host.removeEventListener('pointerup', rest);
       host.removeEventListener('pointercancel', rest);
+      host.removeEventListener('keyup', onKeyUp);
       for (const u of unsubscribe) u();
       polite.remove();
       assertive.remove();

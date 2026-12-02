@@ -12,6 +12,8 @@ export interface A11yOptions {
   readonly player: Player;
   readonly content: () => CardContent | undefined;
   readonly onSelect?: (seq: number) => void;
+  readonly prefix?: string;
+  readonly fallback?: () => HTMLElement | null;
 }
 
 export interface A11yLayer {
@@ -29,6 +31,8 @@ export function mountA11y(options: A11yOptions): A11yLayer {
     content: options.content,
     shown: () => Math.max(0, options.player.position - 1),
     ...(options.onSelect ? { onSelect: options.onSelect } : {}),
+    ...(options.prefix === undefined ? {} : { prefix: options.prefix }),
+    ...(options.fallback ? { fallback: options.fallback } : {}),
   });
   return {
     live,

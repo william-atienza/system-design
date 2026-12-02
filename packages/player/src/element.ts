@@ -117,11 +117,21 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       this.#applyMotion();
     };
 
+    /** `a11y="off"` leaves the transcript out, and with it everything that opens it. */
+    #hasTranscript(): boolean {
+      return this.getAttribute('a11y') !== 'off';
+    }
+
+    #openTranscript = (): void => {
+      this.#a11y?.transcript.toggle(this.#opener());
+    };
+
     connectedCallback(): void {
       this.settings.singleKeyShortcuts = singleKeyFromAttribute(
         this.getAttribute(SINGLE_KEY_ATTRIBUTE),
       );
       this.#watchMotion();
+      this.#reflectMotion();
       // The element draws with the SVG renderer unless the host attached its own. Children may
       // only be added once connected, never in the constructor. The focus order is the DOM order
       // (A11Y-11): the scene (which the renderer puts first), the card, the transport, the
@@ -133,9 +143,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
           host: this,
           player: this.player,
           settings: this.settings,
-          onTranscript: () => {
-            this.#a11y?.transcript.toggle(this.#opener());
-          },
+          ...(this.#hasTranscript() ? { onTranscript: this.#openTranscript } : {}),
           ...(typeof this.requestFullscreen === 'function'
             ? {
                 onFullscreen: () => {
@@ -174,7 +182,16 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       return this.#title === undefined ? 'Scene' : `Scene: ${this.#title}`;
     }
 
+    /**
+     * The motion in force, as `data-motion`, for the style sheets: the `motion` attribute wins
+     * over the system setting, and a media query cannot see the attribute (A11Y-1).
+     */
+    #reflectMotion(): void {
+      this.setAttribute('data-motion', motionOf(this));
+    }
+
     #applyMotion(): void {
+      this.#reflectMotion();
       const motion = motionOf(this);
       this.player.setMotion(motion, driverFor(motion));
     }
@@ -207,10 +224,42 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         host: this,
         player: this.player,
         content: () => this.#content,
+        prefix: 'ls-',
+        fallback: () =>
+          this.querySelector<HTMLElement>('[data-control="transcript"]') ?? this.#firstNode(),
         onSelect: (seq) => {
-          this.#timeline?.selectEvent(seq);
+          this.#showEvent(seq);
         },
       });
+    }
+
+    #firstNode(): HTMLElement | null {
+      return this.querySelector<HTMLElement>('[data-id^="node:"]');
+    }
+
+    /** Focus a scene node: the scene draws every node as a focusable group. */
+    #focusNode(id: string): boolean {
+      const node = this.querySelector<SVGElement>(`[data-id="node:${id}"]`);
+      if (!node) return false;
+      if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1');
+      node.focus();
+      return true;
+    }
+
+    /**
+     * A transcript row's Show: the same as selecting its mark on the timeline, or a seek when the
+     * timeline is off, then focus on the node of the event, else on the first node (2.4.3).
+     */
+    #showEvent(seq: number): void {
+      if (this.#timeline) this.#timeline.selectEvent(seq);
+      else {
+        const step = this.player.timeline?.stepOfSeq[seq];
+        if (step !== undefined) this.player.seek(Math.min(this.player.stepCount, step + 1));
+      }
+      const e = this.player.timeline?.checked.trace.events[seq];
+      const actor = e !== undefined && 'actor' in e && typeof e.actor === 'string' ? e.actor : null;
+      if (actor !== null && this.#focusNode(actor)) return;
+      this.#firstNode()?.focus();
     }
 
     /** The step card, state diff and checklist; `card="off"` leaves them out. */
@@ -221,9 +270,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         host: this,
         player: this.player,
         ...(this.#content === undefined ? {} : { content: this.#content }),
-        onTranscript: () => {
-          this.#a11y?.transcript.toggle(this.#opener());
-        },
+        ...(this.#hasTranscript() ? { onTranscript: this.#openTranscript } : {}),
         onOutcome: (detail) => {
           this.dispatchEvent(
             new CustomEvent('sd-outcome', { detail, bubbles: true, composed: true }),
@@ -240,12 +287,10 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         host: this,
         player: this.player,
         focusNode: (id) => {
-          // The related node (TL-11): the scene draws every node as a focusable group.
-          const node = this.querySelector<SVGElement>(`[data-id="node:${id}"]`);
-          if (!node) return;
-          if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1');
-          node.focus();
+          // The related node (TL-11).
+          this.#focusNode(id);
         },
+        ...(this.#hasTranscript() ? { onTranscript: this.#openTranscript } : {}),
         onSelect: (detail) => {
           this.dispatchEvent(
             new CustomEvent('sd-select', { detail, bubbles: true, composed: true }),

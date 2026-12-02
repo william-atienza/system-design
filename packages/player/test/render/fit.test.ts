@@ -1015,9 +1015,9 @@ void test('a 32-code-point name is cut, stays in its node and keeps its full acc
       assert.ok((attr(e.node, 'aria-label') ?? '').startsWith(`${name}, `));
       assert.equal(attr(e.node, 'role'), 'group');
     }
-  // A whole name is named too (A11Y-12): actor, icon, zone, then the state when there is one.
+  // A whole name is named too (A11Y-12): actor, icon (unless it only repeats the name), zone, then the state when there is one.
   for (const e of nameExtents(named('Ledger'), 1))
-    assert.match(attr(e.node, 'aria-label') ?? '', /^Ledger, [a-z ]+, [A-Za-z ]+ zone/);
+    assert.match(attr(e.node, 'aria-label') ?? '', /^Ledger, ([a-z ]+, )?[A-Za-z ]+ zone/);
 });
 
 void test('a long trace-only slug is cut to 20 code points as a safety net', () => {

@@ -11,6 +11,8 @@ import { createTranscript } from '../../src/a11y/transcript.ts';
 import { createWaapiDriver } from '../../src/anim/waapi-driver.ts';
 import type { AnimationBatch, AnimationDriver } from '../../src/anim/driver.ts';
 import type { CardContent } from '../../src/card/types.ts';
+import { ELEMENT_NAME, defineSdPlayer, type SdPlayerElement } from '../../src/element.ts';
+import { stateDiff } from '../../src/card/state-diff.ts';
 import { Player } from '../../src/player/player.ts';
 import type { MotionSpec } from '../../src/render/renderer.ts';
 import { sceneTree } from '../../src/render/svg/scene.ts';
@@ -21,7 +23,8 @@ import { mountTransport } from '../../src/transport/transport.ts';
 import { PlayerSettings } from '../../src/settings.ts';
 import { cases, frameAt } from '../render/cases.ts';
 import { FakeDocument, FakeElement } from '../render/fake-dom.ts';
-import { FakeTimeline, RecordingRenderer, example, flush, lesson } from '../helpers.ts';
+import { FakeTimeline, RecordingRenderer, clone, example, flush, lesson } from '../helpers.ts';
+import type { Trace } from '../../src/types/index.ts';
 import { UiDocument, UiElement, html, htmlDoc, ui } from '../ui-fake.ts';
 
 const byName = (name: string) => {
@@ -59,7 +62,7 @@ void test('every node is a focusable group named by actor, icon, zone and state 
   }
   const names = nodes.map((n) => attr(n, 'aria-label'));
   assert.ok(names.includes('Payments API, payments service, Services zone, state: replaying'));
-  assert.ok(names.some((x) => /^Ledger, ledger, Services zone/.test(x ?? '')));
+  assert.ok(names.some((x) => /^Ledger, Services zone/.test(x ?? '')));
   assert.ok(names.some((x) => /^Key store, database, Data zone/.test(x ?? '')));
 });
 
@@ -510,4 +513,346 @@ void test('the manual checklist exists and is linked from the architecture page'
   ]) {
     assert.match(list, new RegExp(`^## .*${heading}`, 'm'));
   }
+});
+
+// ---- the element wires the layer (a11y on, a11y off, timeline off) ----
+
+class Host extends UiElement {
+  constructor() {
+    super(new UiDocument(), 'sd-player');
+  }
+  dispatchEvent(): boolean {
+    return true;
+  }
+}
+
+type Mounted = SdPlayerElement & {
+  connectedCallback(): void;
+  attributeChangedCallback(name: string): void;
+};
+
+/** `<sd-player>` on a fake DOM, connected, with its parts as the attributes allow. */
+function withElement(
+  attrs: Readonly<Record<string, string>>,
+  body: (el: Mounted, dom: UiElement) => void,
+  trace: Trace = example('idempotent-retry.json'),
+  lessonName: string | null = 'b1-lesson.json',
+): void {
+  const g = globalThis as { HTMLElement?: unknown };
+  g.HTMLElement = Host;
+  try {
+    const defined = new Map<string, CustomElementConstructor>();
+    defineSdPlayer({
+      get: (n: string) => defined.get(n),
+      define: (n: string, c: CustomElementConstructor) => defined.set(n, c),
+    } as unknown as CustomElementRegistry);
+    const Ctor = defined.get(ELEMENT_NAME);
+    assert.ok(Ctor);
+    const el = new Ctor() as Mounted;
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    el.connectedCallback();
+    el.load({ trace, ...(lessonName ? { lesson: lesson(lessonName) } : {}) });
+    body(el, ui(el));
+  } finally {
+    delete g.HTMLElement;
+  }
+}
+
+const dialogOf = (dom: UiElement): UiElement => {
+  const d = dom.find((e) => e.getAttribute('class') === 'ls-transcript');
+  assert.ok(d);
+  return d;
+};
+
+function pingTrace(count: number): Trace {
+  const base = clone(example('toy-request-response.json'));
+  const events: Record<string, unknown>[] = [
+    { seq: 0, t: 0, kind: 'marker', actor: 'client', marker: 'start', payload: {} },
+  ];
+  for (let i = 0; i < count; i++) {
+    const seq = events.length;
+    events.push({
+      seq,
+      t: i * 3,
+      kind: 'send',
+      actor: 'client',
+      edge: 'client-to-service',
+      payload: { msg: `m${String(i)}`, op: 'ping' },
+    });
+    events.push({
+      seq: seq + 1,
+      t: i * 3 + 1,
+      kind: 'receive',
+      actor: 'service',
+      edge: 'client-to-service',
+      payload: { msg: `m${String(i)}` },
+    });
+  }
+  return { ...base, events } as unknown as Trace;
+}
+
+void test('with the layer on, the bar, the card and the timeline each open the transcript', () => {
+  withElement({}, (el, dom) => {
+    const dialog = dialogOf(dom);
+    dom.control('transcript').fire('click');
+    assert.equal(dialog.open, true, 'the transport button');
+    dialog.fire('keydown', { key: 'Escape' });
+    assert.equal(dialog.open, false);
+    // The card's "+n more changes in the transcript".
+    const timeline = el.player.timeline;
+    assert.ok(timeline);
+    const step = timeline.steps.findIndex((_, i) => stateDiff(timeline, i).length > 6);
+    assert.ok(step >= 0);
+    el.seek(step + 1);
+    const link = dom.find((e) => e.getAttribute('class') === 'ls-link');
+    assert.ok(link);
+    link.fire('click');
+    assert.equal(dialog.open, true, 'the card link');
+    dialog.fire('keydown', { key: 'Escape' });
+  });
+  withElement(
+    {},
+    (_el, dom) => {
+      const button = dom.find(
+        (e) => e.getAttribute('class')?.includes('ls-tl-more-button') === true,
+      );
+      assert.ok(button, 'the timeline note is a button');
+      button.fire('click');
+      assert.equal(dialogOf(dom).open, true, 'the timeline note');
+    },
+    pingTrace(300),
+    'toy-lesson.json',
+  );
+});
+
+void test('with a11y="off" nothing offers a transcript that is not there', () => {
+  withElement({ a11y: 'off' }, (el, dom) => {
+    assert.equal(
+      dom.find((e) => e.getAttribute('data-control') === 'transcript'),
+      null,
+      'no Transcript button',
+    );
+    assert.equal(
+      dom.find((e) => e.getAttribute('class') === 'ls-transcript'),
+      null,
+    );
+    const timeline = el.player.timeline;
+    assert.ok(timeline);
+    el.seek(timeline.steps.findIndex((_, i) => stateDiff(timeline, i).length > 6) + 1);
+    const more = dom.find((e) => e.getAttribute('class') === 'ls-diff-more');
+    assert.ok(more);
+    assert.equal(more.children.length, 0, 'plain text, no control');
+    assert.doesNotMatch(more.textContent, /transcript/);
+    // The `T` key has nothing to open.
+    const ev = dom.fire('keydown', { key: 't' });
+    assert.equal(ev.defaultPrevented, false);
+  });
+  withElement(
+    { a11y: 'off' },
+    (_el, dom) => {
+      assert.equal(
+        dom.find((e) => e.getAttribute('class')?.includes('ls-tl-more-button') === true),
+        null,
+      );
+      const note = dom.find((e) => e.getAttribute('class') === 'ls-tl-more-note');
+      assert.ok(note, 'the note stays, as plain text');
+      assert.doesNotMatch(note.textContent, /transcript/);
+    },
+    pingTrace(300),
+    'toy-lesson.json',
+  );
+});
+
+void test('Show moves focus to the event node; with timeline="off" it still seeks first (2.4.3)', () => {
+  for (const attrs of [{}, { timeline: 'off' }]) {
+    withElement(attrs, (el, dom) => {
+      const timeline = el.player.timeline;
+      assert.ok(timeline);
+      const e = timeline.checked.trace.events.find((x) => x.kind === 'post-entry');
+      assert.ok(e && 'actor' in e);
+      el.seek(0);
+      dom.control('transcript').fire('click');
+      const show = dom.find((x) => x.getAttribute('data-show') === String(e.seq));
+      assert.ok(show);
+      show.fire('click');
+      assert.equal(dialogOf(dom).open, false);
+      assert.ok(el.player.position > 0, `${JSON.stringify(attrs)}: it seeked`);
+      const node = dom.find((x) => x.getAttribute('data-id') === `node:${e.actor}`);
+      assert.ok(node);
+      assert.equal(dom.ownerDocument.activeElement, node, 'the node of the event has focus');
+    });
+  }
+  // An event with no node of its own (an invariant) lands on the first node of the scene.
+  withElement({}, (el, dom) => {
+    const timeline = el.player.timeline;
+    assert.ok(timeline);
+    const e = timeline.checked.trace.events.find((x) => x.kind === 'invariant');
+    assert.ok(e);
+    dom.control('transcript').fire('click');
+    dom.find((x) => x.getAttribute('data-show') === String(e.seq))?.fire('click');
+    const active = dom.ownerDocument.activeElement;
+    assert.ok(active);
+    assert.match(active.getAttribute('data-id') ?? '', /^node:/);
+  });
+});
+
+void test('the transcript returns focus to a fallback when its opener left the player (2.4.3)', () => {
+  const s = transcriptSetup('toy-request-response.json', 'toy-lesson.json');
+  const fallback = s.doc.createElement('button');
+  s.host.appendChild(fallback);
+  const t = createTranscript({
+    document: htmlDoc(s.doc),
+    host: html(s.host),
+    player: s.player,
+    content: () => content,
+    shown: () => 0,
+    fallback: () => html(fallback),
+  });
+  t.open(html(s.opener));
+  s.opener.remove();
+  t.close();
+  assert.equal(s.doc.activeElement, fallback);
+  // An opener that is still there gets focus back, as before.
+  t.open(html(fallback));
+  t.close();
+  assert.equal(s.doc.activeElement, fallback);
+});
+
+void test('the transcript ids carry the prefix and are unique per player', () => {
+  const a = transcriptSetup('toy-request-response.json', 'toy-lesson.json');
+  const b = transcriptSetup('toy-request-response.json', 'toy-lesson.json');
+  a.t.open(html(a.opener));
+  b.t.open(html(b.opener));
+  const idA = a.el.getAttribute('aria-labelledby');
+  const idB = b.el.getAttribute('aria-labelledby');
+  assert.match(idA ?? '', /^ls-transcript-title-\d+$/);
+  assert.notEqual(idA, idB);
+  assert.equal(a.el.find((e) => e.getAttribute('id') === idA)?.tagName, 'H2');
+});
+
+void test('the header says what is listed: markers have no row', () => {
+  const s = transcriptSetup('idempotent-retry.json', 'b1-lesson.json');
+  s.t.open(html(s.opener));
+  const timeline = s.player.timeline;
+  assert.ok(timeline);
+  const events = timeline.checked.trace.events;
+  const markers = events.filter((e) => e.kind === 'marker').length;
+  assert.ok(markers > 0);
+  const note = s.el.find((e) => e.tagName === 'P');
+  assert.ok(note);
+  assert.match(
+    note.textContent,
+    new RegExp(
+      `^${String(timeline.steps.length)} steps\\. ${String(events.length - markers)} events are listed`,
+    ),
+  );
+  assert.match(
+    note.textContent,
+    new RegExp(`${String(markers)} step markers? (is|are) not listed`),
+  );
+  assert.doesNotMatch(s.el.textContent, /Every event of the run is listed/);
+});
+
+void test('motion="reduce" is reflected as data-motion, and wins over the system setting', () => {
+  withElement({ motion: 'reduce' }, (el) => {
+    assert.equal(el.getAttribute('data-motion'), 'reduce');
+    el.setAttribute('motion', 'full');
+    el.attributeChangedCallback('motion');
+    assert.equal(el.getAttribute('data-motion'), 'full');
+  });
+  const g = globalThis as { matchMedia?: unknown };
+  g.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
+  try {
+    withElement({}, (el) => {
+      assert.equal(el.getAttribute('data-motion'), 'reduce', 'the system setting');
+    });
+    withElement({ motion: 'full' }, (el) => {
+      assert.equal(el.getAttribute('data-motion'), 'full', 'the learner overrides it');
+    });
+  } finally {
+    delete g.matchMedia;
+  }
+  const css = readFileSync(new URL('../../../tokens/src/motion.css', import.meta.url), 'utf8');
+  assert.match(css, /\[data-motion='reduce'\]\s*\{/, 'the tokens answer to the attribute');
+});
+
+void test('reduced fades last 120 ms of real time at every speed', () => {
+  const specs: MotionSpec[] = [
+    {
+      target: 'packet:m1',
+      keyframes: [{ opacity: 0 }, { opacity: 1 }],
+      timing: { delay: 0, duration: 560, easing: 'ease' },
+    } as unknown as MotionSpec,
+  ];
+  for (const rate of [0.25, 0.5, 1, 2]) {
+    const [only] = reduceSpecs(specs, rate);
+    assert.ok(only);
+    assert.equal(only.timing.duration / rate, REDUCED_MAX_MS, `${String(rate)}x`);
+  }
+  const seen: number[] = [];
+  const inner = {
+    play: (list: readonly MotionSpec[], _duration: number, r: number) => {
+      seen.push((list[0]?.timing.duration ?? 0) / r);
+      return { finished: Promise.resolve(), cancel() {} } as unknown as AnimationBatch;
+    },
+    hold: () => Promise.resolve(),
+  } as unknown as AnimationDriver;
+  createReducedDriver(inner).play(specs, 560, 0.5);
+  assert.deepEqual(seen, [REDUCED_MAX_MS]);
+});
+
+void test('no violation is announced while the real scrubber moves, only when a key is released', () => {
+  const doc = new UiDocument();
+  const host = doc.createElement('sd-player');
+  const player = new Player();
+  const live = mountLive({
+    document: htmlDoc(doc),
+    host: html(host),
+    player,
+    content: () => undefined,
+  });
+  mountTransport({
+    document: htmlDoc(doc),
+    host: html(host),
+    player,
+    settings: new PlayerSettings(),
+  });
+  player.load({ trace: example('duplicate-without-key.json') });
+  const timeline = player.timeline;
+  assert.ok(timeline);
+  const at = timeline.steps.findIndex((_, i) => violationsIn(timeline, i).length > 0);
+  assert.ok(at >= 0);
+  const scrub = ui(host).control('scrubber');
+  const assertive = ui(live.assertive);
+  // A key held on the scrubber: each key press fires input then change, but it has not rested.
+  scrub.fire('keydown', { key: 'ArrowRight' });
+  for (let p = 1; p <= at + 1; p++) {
+    scrub.value = String(p);
+    scrub.fire('input');
+    scrub.fire('change');
+  }
+  assert.equal(player.position, at + 1);
+  assert.equal(assertive.textContent, '', 'nothing while the key is held');
+  scrub.fire('keyup', { key: 'ArrowRight' });
+  assert.match(assertive.textContent, /^Invariant violated/);
+  // A pointer drag: nothing until it is released.
+  player.seek(0);
+  const before = assertive.textContent;
+  scrub.fire('input');
+  scrub.value = String(at + 1);
+  scrub.fire('input');
+  assert.equal(assertive.textContent, before);
+  scrub.fire('pointerup');
+  assert.notEqual(assertive.textContent, '');
+  // The flag is set in the capture phase, ahead of the scrubber's own handler.
+  const order: string[] = [];
+  host.addEventListener('input', () => order.push('capture'), true);
+  scrub.addEventListener('input', () => order.push('target'));
+  scrub.fire('input');
+  assert.deepEqual(order, ['capture', 'target']);
+  live.destroy();
+  assert.equal(
+    ui(host).find((e) => e.getAttribute('aria-live') === 'assertive'),
+    null,
+  );
 });

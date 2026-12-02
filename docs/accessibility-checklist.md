@@ -19,7 +19,17 @@ How to use it: open the toy lesson and a lesson with a violation (the idempotenc
 - [ ] With the cursor in a text field inside the page, none of those keys act (A11Y-21). With "single-key shortcuts" off, none of them act, and every control still works with Tab, Enter and Space.
 - [ ] On the scrubber, the arrows move the playhead and do not step the player twice (A11Y-23).
 - [ ] Every action that can be done by dragging can be done by a click and by the keyboard (A11Y-28).
+- [ ] The timeline's marks are one tab stop: Tab enters the track once, the arrows, Home and End move along the marks, and Enter or Space selects. Those keys do not also step the player.
 - [ ] Enter on a timeline mark seeks to its step and moves focus to the related node (TL-11).
+- [ ] Every control, node and timeline mark has a pointer target of at least 24 by 24 CSS px, or has 24 px clear around it (WCAG 2.5.8). Check the marks of a dense track (the idempotency lesson), at 100% and at 200% zoom.
+
+## Reflow, spacing and contrast
+
+- [ ] At a width of 320 CSS px (or 400% zoom of a 1280 px window) the page needs no sideways scrolling except the scene and the timeline track, which scroll inside their own box; the card, the transport and the transcript reflow, with nothing cut or hidden (WCAG 1.4.10).
+- [ ] With text spacing raised (line height 1.5, paragraph spacing 2 times the size, letter spacing 0.12 em, word spacing 0.16 em, for example with a bookmarklet or extension), no text is cut off or overlaps (WCAG 1.4.12).
+- [ ] Text has a contrast of 4.5 to 1 at least (3 to 1 for text of 24 px or more), and the parts of a control, a mark or a node that show its state have 3 to 1 against what is behind them, in both themes. A mark not yet reached is still readable (WCAG 1.4.3, 1.4.11).
+- [ ] Anything that appears on hover or focus (a tooltip, an abbreviation's expansion) can be dismissed with Escape, can be hovered over without it vanishing, and stays until dismissed (WCAG 1.4.13).
+- [ ] The visible text of each control is part of its accessible name: say "Transcript", "Show", "Hide timeline" to a voice-control tool and the control answers (WCAG 2.5.3). The `?` button's name contains "?".
 
 ## Screen reader
 
@@ -29,7 +39,7 @@ How to use it: open the toy lesson and a lesson with a violation (the idempotenc
 - [ ] Each control has a name, a role and its state (play or pause, pressed speed, expanded sheet, checked outcome) (A11Y-14).
 - [ ] When a step begins, the polite region says "Step n of N. <Card type>. <Title>." and nothing else (A11Y-16). Packets, chips and rows are silent (A11Y-17).
 - [ ] A violated invariant is announced once, assertively. Scrub back before it and forward again: it is announced once more (A11Y-18).
-- [ ] While the scrubber is dragged or arrowed, nothing is announced; when it rests, one announcement (A11Y-19).
+- [ ] While the scrubber is dragged or arrowed, nothing is announced, a violation included; when it rests (the pointer is released, or the key is), one announcement (A11Y-19).
 - [ ] Amounts are read as the amount then the currency code (for example "120.00 EUR"), and Dr and Cr are read as "debit" and "credit" (K-23).
 
 ## Transcript
@@ -37,8 +47,9 @@ How to use it: open the toy lesson and a lesson with a violation (the idempotenc
 - [ ] T and the Transcript button open it; it is an ordered list of steps with the card text and a table of events (A11Y-8, A11Y-10).
 - [ ] It marks the current step. Every event, state change, amount and violation the animation shows is in it, in full (A11Y-7, K-24).
 - [ ] A learner who never sees the scene can answer each "Decide" question from the transcript and the step cards.
-- [ ] Each row's Show button is at least 44 px and moves the scene and focus to that event (TL-11).
-- [ ] Escape closes it and focus returns to the control that opened it (A11Y-24).
+- [ ] Each row's Show button is at least 44 px and moves the scene to that event. Focus goes to the node of the event (or the first node when it has none), so it is never left on a closed dialog or the page (TL-11, WCAG 2.4.3).
+- [ ] Escape closes it and focus returns to the control that opened it (A11Y-24). If that control is gone (a card button after the step changed), focus goes to the Transcript button.
+- [ ] With the Transcript off (`a11y="off"`), no button, key or "in the transcript" link offers it.
 
 ## Reduced motion
 

@@ -109,9 +109,17 @@ export class UiElement {
   }
   /** The first descendant that matches `[name="value"]` (the only selector the tests need). */
   querySelector(selector: string): UiElement | null {
-    const m = /^\[([\w-]+)="([^"]*)"\]$/.exec(selector);
+    const m = /^\[([\w-]+)([\^]?)="([^"]*)"\]$/.exec(selector);
     if (!m) throw new Error(`unsupported selector ${selector}`);
-    return this.find((e) => e !== this && e.getAttribute(m[1] ?? '') === m[2]);
+    const want = m[3] ?? '';
+    return this.find((e) => {
+      if (e === this) return false;
+      const v = e.getAttribute(m[1] ?? '');
+      return m[2] === '^' ? v !== null && v.startsWith(want) : v === want;
+    });
+  }
+  prepend(child: UiElement): void {
+    this.insertBefore(child, this.children[0] ?? null);
   }
   contains(other: UiElement | null): boolean {
     for (let n = other; n; n = n.parentElement) if (n === this) return true;

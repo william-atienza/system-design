@@ -21,7 +21,12 @@ function opacityOnly(keyframes: readonly MotionKeyframe[]): MotionKeyframe[] | n
   return kept.length >= 2 ? kept : null;
 }
 
-export function reduceSpecs(specs: readonly MotionSpec[]): MotionSpec[] {
+/**
+ * Opacity-only specs of at most 120 ms of real time. Durations are in ms at 1x and the driver
+ * plays them at `rate`, so at 0.5x a 120 ms step would take 240 ms: the cap is 120 times the rate.
+ */
+export function reduceSpecs(specs: readonly MotionSpec[], rate = 1): MotionSpec[] {
+  const cap = REDUCED_MAX_MS * Math.max(0, rate);
   const out: MotionSpec[] = [];
   for (const spec of specs) {
     const keyframes = opacityOnly(spec.keyframes);
@@ -31,7 +36,7 @@ export function reduceSpecs(specs: readonly MotionSpec[]): MotionSpec[] {
       keyframes,
       timing: {
         delay: spec.timing.delay,
-        duration: Math.min(REDUCED_MAX_MS, spec.timing.duration),
+        duration: Math.min(cap, spec.timing.duration),
         easing: 'linear',
       },
     });
@@ -41,7 +46,7 @@ export function reduceSpecs(specs: readonly MotionSpec[]): MotionSpec[] {
 
 export function createReducedDriver(inner: AnimationDriver): AnimationDriver {
   return {
-    play: (specs, duration, rate) => inner.play(reduceSpecs(specs), duration, rate),
+    play: (specs, duration, rate) => inner.play(reduceSpecs(specs, rate), duration, rate),
     hold: (ms, rate) => inner.hold(ms, rate),
   };
 }

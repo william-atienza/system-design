@@ -27,7 +27,17 @@ export interface TranscriptOptions {
   readonly shown: () => number;
   /** A row's "Show in scene" action: seek there and focus the related node (TL-11). */
   readonly onSelect?: (seq: number) => void;
+  /** The id prefix of the player (the renderer's default is `ls-`). */
+  readonly prefix?: string;
+  /**
+   * Where focus goes on close when the control that opened the transcript is no longer in the
+   * player (2.4.3): the Transcript button, else the scene.
+   */
+  readonly fallback?: () => HTMLElement | null;
 }
+
+/** Ids stay unique when two players share a page. */
+let counter = 0;
 
 interface DialogLike extends HTMLElement {
   showModal?: () => void;
@@ -41,9 +51,11 @@ function cardWord(label: string): string {
 
 export function createTranscript(options: TranscriptOptions): Transcript {
   const { document: doc, host, player } = options;
+  counter += 1;
+  const titleId = `${options.prefix ?? 'ls-'}transcript-title-${String(counter)}`;
   const dialog: DialogLike = doc.createElement('dialog');
   dialog.setAttribute('class', 'ls-transcript');
-  dialog.setAttribute('aria-labelledby', 'ls-transcript-title');
+  dialog.setAttribute('aria-labelledby', titleId);
   host.appendChild(dialog);
 
   let opener: HTMLElement | null = null;
@@ -55,7 +67,7 @@ export function createTranscript(options: TranscriptOptions): Transcript {
     const head = doc.createElement('div');
     head.setAttribute('class', 'ls-transcript-head');
     const title = doc.createElement('h2');
-    title.setAttribute('id', 'ls-transcript-title');
+    title.setAttribute('id', titleId);
     title.textContent = 'Transcript';
     head.appendChild(title);
     const closeButton = doc.createElement('button');
@@ -73,8 +85,14 @@ export function createTranscript(options: TranscriptOptions): Transcript {
       return;
     }
     const events = timeline.checked.trace.events;
+    // Step markers only open steps and have no row: say so, and count what is listed.
+    const markers = events.filter((e) => e.kind === 'marker').length;
     const note = doc.createElement('p');
-    note.textContent = `${String(timeline.steps.length)} steps, ${String(events.length)} events. Every event of the run is listed, with its full values.`;
+    note.textContent = `${String(timeline.steps.length)} steps. ${String(events.length - markers)} events are listed, with their full values${
+      markers === 0
+        ? '.'
+        : `; ${String(markers)} step ${markers === 1 ? 'marker is' : 'markers are'} not listed, as ${markers === 1 ? 'it only opens' : 'they only open'} a step.`
+    }`;
     dialog.appendChild(note);
 
     const content = options.content();
@@ -173,7 +191,9 @@ export function createTranscript(options: TranscriptOptions): Transcript {
   const finish = (): void => {
     const back = opener;
     opener = null;
-    back?.focus();
+    // An opener that left the player (a card button redrawn, a panel hidden) cannot take focus.
+    const target = back !== null && host.contains(back) ? back : (options.fallback?.() ?? null);
+    target?.focus();
   };
 
   const close = (): void => {

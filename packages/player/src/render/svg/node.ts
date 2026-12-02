@@ -98,9 +98,12 @@ function hiddenRows(ctx: DrawContext, node: NodeSpec): number {
 export function nodeName(ctx: DrawContext, node: NodeSpec, chip: Chip | null): string {
   const zone = ctx.spec.zones.find((z) => z.id === node.zone)?.label ?? node.zone;
   const zoneText = `${zone.charAt(0)}${zone.slice(1).toLowerCase()} zone`;
+  // The icon word says what kind of thing the node is; where it only repeats the name ("Ledger,
+  // ledger") it is left out, so a screen reader does not say the same word twice.
+  const icon = node.icon.replaceAll('-', ' ');
   const parts = [
     cut(node.name, NAME_LABEL_MAX),
-    node.icon.replaceAll('-', ' '),
+    ...(icon.toLowerCase() === node.name.toLowerCase() ? [] : [icon]),
     zoneText,
     ...(chip ? [`state: ${chip.word.replaceAll('-', ' ')}`] : []),
   ];

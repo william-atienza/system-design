@@ -63,7 +63,7 @@
 </g>
 </g>
 <g class="ls-layer ls-layer--nodes">
-<g class="ls-node ls-node--node ls-role--none ls-dim" data-id="node:client" transform="translate(168 64)" role="group" tabindex="0" aria-label="Mobile app, mobile app, Customer zone">
+<g class="ls-node ls-node--node ls-role--none ls-dim" data-id="node:client" transform="translate(168 64)" role="group" tabindex="0" aria-label="Mobile app, Customer zone">
 <rect class="ls-node__box" width="272" height="64">
 </rect>
 <rect class="ls-node__spine" x="0" y="8" height="48">

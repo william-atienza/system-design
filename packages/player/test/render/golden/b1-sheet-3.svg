@@ -49,7 +49,7 @@
 </g>
 </g>
 <g class="ls-layer ls-layer--nodes">
-<g class="ls-node ls-node--node ls-role--none ls-dim" data-id="node:client" transform="translate(168 64)" role="group" tabindex="0" aria-label="Mobile app, mobile app, Customer zone">
+<g class="ls-node ls-node--node ls-role--none ls-dim" data-id="node:client" transform="translate(168 64)" role="group" tabindex="0" aria-label="Mobile app, Customer zone">
 <rect class="ls-node__box" width="272" height="64">
 </rect>
 <rect class="ls-node__spine" x="0" y="8" height="48">
@@ -71,7 +71,7 @@
 <text class="ls-node__name" x="48" y="26">Payments API</text>
 </g>
 </g>
-<g class="ls-node ls-node--ledger ls-role--none ls-dim" data-id="node:ledger" transform="translate(664 264)" role="group" tabindex="0" aria-label="Ledger, ledger, Services zone">
+<g class="ls-node ls-node--ledger ls-role--none ls-dim" data-id="node:ledger" transform="translate(664 264)" role="group" tabindex="0" aria-label="Ledger, Services zone">
 <rect class="ls-node__box" width="352" height="144">
 </rect>
 <rect class="ls-node__spine" x="0" y="8" height="128">
