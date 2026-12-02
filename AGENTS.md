@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Short-form operating manual for every agent session (P0-73). It repeats the plan's "Agent implementation guide" in [`docs/plan/full-plan.md`](docs/plan/full-plan.md#agent-implementation-guide) and never adds rules. The long form is [`docs/operating-guide.md`](docs/operating-guide.md).
+Short-form operating manual for every agent session (P0-73). It repeats the plan's "Agent implementation guide" in [`docs/plan/full-plan.md`](docs/plan/full-plan.md#agent-implementation-guide) and never adds rules. The long form is [`docs/operating-guide.md`](docs/operating-guide.md). To write or change a lesson, read the [authoring guide](docs/authoring-guide.md).
 
 **If this file, the guide and a task disagree, stop and escalate** (label `needs:arch`, or `needs:lead` for product and content). Do not pick one silently.
 

@@ -1,12 +1,254 @@
 # Authoring guide
 
-Owner: P0-22 (Fintech Domain SME and Content Author) for lessons and notes; this first version holds the Guides section, added by P0-70 (Solution Architect), and the lesson card titles and outcomes, added by P0-82 (Solution Architect). Formats: [ADR-003](adr/ADR-003-content-formats.md). Lesson fields: [`docs/lesson-format.md`](lesson-format.md). Note vocabulary: [`docs/knowledge-model.md`](knowledge-model.md). Error codes: [`docs/sdc-errors.md`](sdc-errors.md).
+Owner: P0-22 (Technical Writer) for lessons; the Guides section was added by P0-70 (Solution Architect). Formats: [ADR-003](adr/ADR-003-content-formats.md). Lesson fields: [`docs/lesson-format.md`](lesson-format.md). Note vocabulary: [`docs/knowledge-model.md`](knowledge-model.md). Error codes: [`docs/sdc-errors.md`](sdc-errors.md). Golden traces: [`docs/golden-traces.md`](golden-traces.md).
 
-## Lessons: card titles and outcomes
+This guide takes you from nothing to a lesson that `sdc` accepts and builds. The worked example is the toy lesson, [`lessons/toy-request-response/`](../lessons/toy-request-response/). Open its `lesson.toml` and `steps.en.md` beside this page.
+
+## Lessons
+
+### Get the tool
+
+Authors need only `sdc`, the content compiler. No prebuilt binary is published yet, so build it from the repository with a Rust toolchain (`rust-toolchain.toml` pins the version):
+
+```sh
+cargo build --locked --release -p sdc      # binary at target/release/sdc
+cargo run --locked -p sdc -- check         # or run it in place, from the repository root
+```
+
+The commands below use the second form. Run them from the repository root; `--root <dir>` checks another tree.
+
+| Command                   | What it does                                                                             | Exit status                         |
+| ------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------- |
+| `sdc check`               | Reads every lesson, note and guide and reports each problem with a file, line and code.  | 0 clean, 1 problems found, 2 misuse |
+| `sdc build`               | Checks, then runs every scenario through the simulation and compiles lessons and traces. | the same                            |
+| `sdc check --format json` | The same diagnostics as a JSON array, for tools.                                         | the same                            |
+
+Every diagnostic has a code, such as `SDC033`. Look it up in [`docs/sdc-errors.md`](sdc-errors.md). The hint under the message says how to fix it.
+
+### Choose the kind
+
+A lesson has a `kind` in `lesson.toml`. The kind sets which of the nine parts it needs.
+
+| Kind          | Use it to                                 | Parts required                                                                                                      |
+| ------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `design`      | show one design fail, then hold           | all nine                                                                                                            |
+| `concept`     | explain an idea with no simulation to run | `stakes`, `alternatives`, `trade-offs`, `when-not`, `compliance`, `decide`; `naive`, `break` and `fix` are optional |
+| `application` | apply a design lesson to a product module | all nine; `[parts.naive]` has `link = "<lesson id>"` instead of a scenario                                          |
+
+A missing part is SDC020. Steps must follow the order of the parts (SDC028), and every present part needs at least one step (SDC027).
+
+### The nine parts
+
+| #   | Part           | The learner leaves knowing                         | Card types that fit | Toy step        |
+| --- | -------------- | -------------------------------------------------- | ------------------- | --------------- |
+| 1   | `stakes`       | what a failure costs, in money                     | situation           | `stakes`        |
+| 2   | `naive`        | the obvious design, working on a good day          | situation           | `first-attempt` |
+| 3   | `break`        | the exact fault that breaks it, as a money outcome | failure             | `reply-lost`    |
+| 4   | `fix`          | the mechanism that holds under the same fault      | mechanism           | `key-found`     |
+| 5   | `alternatives` | two to four designs and how they differ            | decision            | `compare`       |
+| 6   | `trade-offs`   | what the fix costs to run                          | trade-off           | `costs`         |
+| 7   | `when-not`     | when the fix is the wrong choice                   | decision            | `when-not`      |
+| 8   | `compliance`   | what an auditor could check                        | evidence            | `audit`         |
+| 9   | `decide`       | the choices they must make on their own system     | decision            | `decide`        |
+
+The six card types are `situation`, `failure`, `mechanism`, `trade-off`, `decision` and `evidence`. A step has exactly one. State a failure as a money or compliance outcome ("120.00 EUR charged as 240.00 EUR"), not as a technical event.
+
+### The two files side by side
+
+`lesson.toml` holds structure. `steps.en.md` holds the words. They meet at the step id.
+
+`lesson.toml` (shortened from the toy lesson):
+
+```toml
+schema_version = "1.1"
+id = "toy"
+slug = "request-response"
+title = "Toy: a payment request and its reply"
+kind = "design"
+status = "unreviewed"
+duration_minutes = 5
+difficulty = "introductory"
+supported_faults = ["drop", "delay", "duplicate"]
+
+[scene]
+actors = [
+  { id = "client", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 96 },
+  { id = "service", name = "Payments API", icon = "payments-service", zone = "services", x = 600, y = 336 },
+]
+edges = [
+  { id = "client-to-service", from = "client", to = "service", style = "sync" },
+  { id = "service-to-client", from = "service", to = "client", style = "sync" },
+]
+
+[[scenarios]]
+id = "naive-reply-lost"
+model = "request-response"
+seed = "42"
+params = { variant = "naive", amount = { minor = "12000", currency = "EUR" } }
+faults = [{ id = "lose-reply", kind = "drop", target = "service-to-client" }]
+
+[[invariants]]
+id = "charged-once"
+label = "Customer charged exactly once"
+
+[parts.break]
+scenario = "naive-reply-lost"
+
+[[steps]]
+id = "reply-lost"
+part = "break"
+card = "failure"
+marker = "charged"
+```
+
+`steps.en.md`:
+
+```markdown
+# Toy: a payment request and its reply
+
+## reply-lost: The reply is lost
+
+The service charges the customer. Then its reply is lost.
+```
+
+How each piece connects:
+
+- **Scenario.** One run of one simulation model with fixed inputs. `model` names a model built into `sim-models`; `request-response` is the toy model. Give a scenario to every part that plays a simulation: the toy plays `naive-reply-lost` in `naive` and `break`, and `fixed-reply-lost` in `fix`.
+- **Fault.** A failure injected into a scenario. `kind` must appear in the lesson's `supported_faults`, and `target` must be an actor or an edge id. Here the reply edge drops its message. A fault that changes nothing in the run fails `sdc build` (SDC074).
+- **Seed.** A string holding an unsigned 64-bit integer. The same model, parameters, faults and seed give the same trace, byte for byte. Use `"42"` unless the lesson is about timing or ordering.
+- **Invariant.** A rule the system must keep, such as "Customer charged exactly once". One to four per lesson. The player shows it turning red when the trace breaks it.
+- **Marker.** A named point in a trace. A step's `marker` must exist in the trace of every scenario of the lesson. Otherwise `sdc build` fails with SDC071 and lists the markers the trace has. The toy model records `start`, `charged`, `replayed`, `timeout`, `retry`, `done` and `gave-up`, each at most once per run. Check the model's doc comment for its list before you bind a step.
+- **Step id.** Lower-case letters, digits and single hyphens. It is the `id` in `[[steps]]` and the heading of the section in `steps.en.md`. A step with no section is SDC030, and a section with no step is SDC031.
+
+### Money, numbers and safe values
+
+- Money is minor units in a string plus an ISO 4217 code, always in this exact form: `amount = { minor = "12000", currency = "EUR" }`. A number, a decimal string or an `X` currency is SDC011. `12000` EUR minor units is 120.00 EUR.
+- Other values are text, a boolean, a rate (`{ rate = "0.0025" }`) or a quantity (`{ qty = "3", unit = "attempts" }`). Never a bare number.
+- In prose, write an amount the way a reader says it, with the code: "120.00 EUR".
+- Use clearly fake data. Never write a real account number, card number, name or credential.
+
+### Limits
+
+| Item                            | Limit                 | Code           |
+| ------------------------------- | --------------------- | -------------- |
+| Words in one step card body     | 60 or fewer           | SDC033         |
+| Words in one sentence           | under 25 (Vale warns) | Vale           |
+| Actors (nodes) in the scene     | 9                     | SDC013         |
+| Edges                           | 12                    | SDC013         |
+| Invariants                      | one to four           | SDC013         |
+| "Decide" questions              | three to five         | SDC013         |
+| Options in one question         | two to five           | SDC013         |
+| Alternative designs             | two to four           | SDC013         |
+| Scenarios                       | 16                    | SDC013         |
+| Steps                           | 64                    | SDC013         |
+| Card title / outcome text       | 80 / 160 characters   | SDC087, SDC088 |
+| Compiled `lesson.json`, gzipped | 20 KB                 | SDC075         |
+
+Positions are node centres in px on the 8 px grid, within 1200 by 675. The other fields and their limits are in [`docs/lesson-format.md`](lesson-format.md).
+
+### Write for the scene
+
+Every step must be showable: a learner has to see something change when the step starts. The design language ([`docs/design-language.md`](design-language.md)) sets the limits that matter to an author.
+
+- One idea and one focal motion per step. If a step needs two things to travel at once, split it.
+- A step lights at most three state colours in the scene (PAL-9). More than three means the step is two steps.
+- Bind the step to the marker where the change appears, not to a marker that comes later.
+- State what the learner should look at: "The service charges the customer. Then its reply is lost." names a charge and a lost message, and the scene shows both.
+- Never rely on colour alone. The player pairs every state with a glyph and text, and your wording should too: say "charged twice", not "turns red".
+
+### The lesson summary rule
+
+The site shows a short summary of each lesson. There is no summary field. The site takes it from the text of the **first block of the first step**, and only if that block is a paragraph. If the first block is a heading, a list, a table or code, the summary is empty (issue #142 tracks a real field).
+
+So, in the first step (the `stakes` step):
+
+1. Start with one plain paragraph that states the stakes in money: "A retry can charge a customer twice: 120.00 EUR becomes 240.00 EUR."
+2. Put nothing before it: no heading, no list, no image.
+3. Keep it under 25 words, so that it fits one line of the grid.
+
+### Review states, badges and `draft`
+
+A lesson carries one `status`. The plan's "Content status" has the full table.
+
+| Status         | Meaning                                                          | What learners see                              |
+| -------------- | ---------------------------------------------------------------- | ---------------------------------------------- |
+| `draft`        | Not yet wired, or not yet through peer review.                   | Nothing: the lesson is not published           |
+| `unreviewed`   | Published; the subject-matter expert (SME) gate has not passed.  | An "Unreviewed" badge                          |
+| `sme-reviewed` | The SME Reviewer has passed it; the SME Verifier has not signed. | A "Not yet independently verified" badge       |
+| `verified`     | The SME Verifier has signed, with a date (`verified_on`).        | A note: "AI-verified, not professional advice" |
+
+How a `draft` lesson is handled. `sdc check` and `sdc build` check and compile it like any other lesson, so a broken marker or a long card still fails CI. The site build then leaves it out of the published lesson list. Use `draft` while a script is being written, and move to `unreviewed` when the lesson is wired to its scene and its goldens. A new lesson never starts as `verified`. Set `status = "verified"` and `verified_on = "<quoted date>"` together, only once the SME gate has passed (SDC022 otherwise).
+
+Wording rules for learner-facing text:
+
+- Write "commonly mapped to", never "compliant". A lesson does not state that a design satisfies a regulation. The Vale rule `SDA.Compliant` makes the word an error.
+- Tag every regulatory fact and every payment-rail rule you are not sure of with "(verify with SME)". The SME Verifier clears the tag.
+- Say what a source says and name it. Content is teaching material, not advice ([`docs/disclaimer.md`](disclaimer.md)).
+
+### Checklist
+
+Before you open a pull request:
+
+- [ ] The folder is `lessons/<id>-<slug>` and matches `id` and `slug` (SDC004).
+- [ ] The kind's required parts are all present, and each has a step.
+- [ ] Every step has a `part`, a `card` and a `marker` that exists in every scenario.
+- [ ] No step body is over 60 words. The first block of the first step is a paragraph.
+- [ ] Money is `{ minor = "...", currency = "..." }` everywhere. Amounts in prose carry a currency code.
+- [ ] Between one and four invariants, and three to five decide questions.
+- [ ] The scene has at most 9 nodes and 12 edges, on the 8 px grid.
+- [ ] No "compliant". Uncertain rail or regulatory facts say "(verify with SME)".
+- [ ] `cargo run --locked -p sdc -- check` and `cargo run --locked -p sdc -- build` exit 0.
+- [ ] `make docs-lint` is clean (Vale and lychee).
+- [ ] If anything under `lessons/*/golden/` changed, the pull request body has a **Golden changes** section ([`docs/golden-traces.md`](golden-traces.md)).
+
+### Worked task: add one step to the toy lesson
+
+1. In `lessons/toy-request-response/lesson.toml`, add the step after `reply-lost` and before `key-found` (steps follow part order):
+
+   ```toml
+   [[steps]]
+   id = "money-moved"
+   part = "break"
+   card = "failure"
+   marker = "charged"
+   ```
+
+2. In `steps.en.md`, add the section in the same place, with a title and a body of at most 60 words:
+
+   ```markdown
+   ## money-moved: The money has already left
+
+   The customer is charged 120.00 EUR. The app still believes the payment failed.
+   ```
+
+3. Run `cargo run --locked -p sdc -- check`, then `cargo run --locked -p sdc -- build`. Both exit 0.
+4. Run `cargo insta test --workspace --check`. A new step changes no scenario, so the goldens do not change. If one does, read [`docs/golden-traces.md`](golden-traces.md) before you go on.
+5. Undo the change if you only wanted to practise. The toy lesson is the published sample, so a pull request changes it only with a reason.
+
+### Troubleshooting
+
+| You see                          | Cause                                                      | Fix                                                                     |
+| -------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `SDC011` on an amount            | Money written as a number or a decimal string              | `{ minor = "12000", currency = "EUR" }`                                 |
+| `SDC012` unknown field           | A misspelt key, or a field from a newer schema             | Match the field names in `docs/lesson-format.md`                        |
+| `SDC013` over a limit            | Too many nodes, edges, invariants, questions or steps      | Cut to the limit in the table above, or split the lesson                |
+| `SDC020` missing part            | The kind needs a part with no `[parts.<name>]` table       | Add the table, even an empty one for prose-only parts                   |
+| `SDC024` unknown reference       | An id names an actor, scenario or step that does not exist | Fix the spelling, or declare the thing                                  |
+| `SDC028` step order              | A step comes after a step of a later part                  | Reorder the `[[steps]]` and the sections                                |
+| `SDC030` or `SDC031`             | A step with no section, or a section with no step          | Make the step ids and the `##` headings match                           |
+| `SDC033` card too long           | More than 60 words in one step                             | Cut it, or split the step                                               |
+| `SDC034` raw HTML                | A tag or comment in the Markdown                           | Use Markdown                                                            |
+| `SDC071` marker not in the trace | The step binds a marker the scenario does not record       | Pick a marker the model records, and check every scenario of the lesson |
+| `SDC074` fault took no effect    | The fault targets something the run never uses             | Target the edge or actor the scenario really uses                       |
+| `SDC075` lesson data too large   | `lesson.json` is over 20 KB gzipped                        | Shorten prose or drop a scenario                                        |
+| Golden check fails               | A scenario or the engine changed the trace                 | Follow `docs/golden-traces.md`; add the **Golden changes** section      |
+| Vale: "compliant"                | A banned word in learner text                              | Write "commonly mapped to"                                              |
+
+### Card titles and outcomes
 
 Lesson schema 1.1 (P0-82) lets a lesson name each step card and list what the learner will be able to do. Both are optional, and both need `schema_version = "1.1"`. The format is in [`docs/lesson-format.md`](lesson-format.md#the-steps-file); the toy lesson ([`lessons/toy-request-response/`](../lessons/toy-request-response/)) uses both.
 
-### Card titles
+#### Card titles
 
 Write the title after the step id in the section heading: `## reply-lost: The reply is lost`.
 
@@ -14,7 +256,7 @@ Write the title after the step id in the section heading: `## reply-lost: The re
 - Plain text only, at most 80 characters. The title does not count toward the 60-word body.
 - A step without a title shows "Step n". Give every step a title or none.
 
-### Outcomes
+#### Outcomes
 
 The checklist under the card reads "You will be able to", then one item per outcome. An item ticks when the step that teaches it completes.
 
