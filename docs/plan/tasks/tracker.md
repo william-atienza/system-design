@@ -1,6 +1,6 @@
 # Task tracker
 
-Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 2,919 agent-hours, about 16 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
+Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 2,927 agent-hours, about 16 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
 
 
 ## Phase 0: foundation
@@ -25,7 +25,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 |---|---|---|---|---|---|---|---|---|
 | P0-05 | Ledger Sheet design language specification | M0 | Motion and Visual Designer | Fable 5.2 | max | 37.5 h | 1.6 | Under testing |
 | P0-06 | Design tokens as CSS variables | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 1.7 | Under testing |
-| P0-07 | Actor icon set and money glyph sprite | M0 | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 2.0 | Pending |
+| P0-07 | Actor icon set and money glyph sprite | M0 | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 2.0 | Under testing |
 | P0-08 | Static style-guide page | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 2.1 | Pending |
 | P0-09 | Self-hosted, subset fonts | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 1.9 | Under testing |
 
@@ -78,7 +78,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 |---|---|---|---|---|---|---|---|---|
 | P0-34 | Note types, frontmatter properties and relation vocabulary | M0 | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 2.6 | Under testing |
 | P0-35 | Obsidian vault setup | M0 | Knowledge Curator | Sonnet 5.5 | medium | 3.8 h | 2.7 | Pending |
-| P0-36 | `sdc graph`: canonical typed graph and fit matrices | M0 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 2.9 | Pending |
+| P0-36 | `sdc graph`: canonical typed graph and fit matrices | M0 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 2.9 | Under testing |
 | P0-37 | Graphify spike on a seed vault | M0 | Knowledge Curator | Sonnet 5.5 | medium | 3.8 h | 2.9 | Pending |
 | P0-38 | `tools/graph-audit`: Graphify versus canonical graph | M0 | Knowledge Curator | Sonnet 5.5 | medium | 3.8 h | 3.2 | Pending |
 | P0-55 | Framework, regulation, methodology and control note types | M0 | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 3.0 | Pending |
@@ -165,6 +165,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-33 | Cross-browser and mobile test matrix | M2 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 7.2 | Pending |
 | P1-34 | Landing page, catalogue copy and release notes | M2 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 6.4 | Pending |
 | P1-53 | Security review of the embeddable player and URL scenario state | M2 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 5.1 | Pending |
+| P1-139 | Home page polish: animated hero, lessons grid and one clear call to action | M2 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 7.4 | Pending |
 | P1-35 | Release 1 go or no-go review | M2 | Product and Team Lead | Fable 5.2 | medium | 4.7 h | 7.8 | Pending |
 
 ### Sub-phase 1c Remaining core modules
