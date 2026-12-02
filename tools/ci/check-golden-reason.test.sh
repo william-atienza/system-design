@@ -39,6 +39,12 @@ expect "a commented-out heading with text below fails" 1 env PR_BODY=$'<!-- ### 
 expect "a heading inside a code fence fails" 1 env PR_BODY=$'```\n### Golden changes\nThe reply is now retried after 2 s, so the retry event moves.\n```\n' "$chk" "$base"
 expect "a fenced heading with an empty real section fails" 1 env PR_BODY=$'```\n### Golden changes\nThe reply is now retried after 2 s, so the retry event moves.\n```\n### Golden changes\n\n### Gates\n' "$chk" "$base"
 expect "a fenced heading then a real section passes" 0 env PR_BODY=$'~~~\n### Golden changes\n~~~\n### Golden changes\nThe reply is now retried after 2 s, so the retry event moves.\n' "$chk" "$base"
+expect "4-backtick fence is not closed by 3 backticks" 1 env PR_BODY=$'````\n```\n### Golden changes\nThe reply is now retried after 2 s, so the retry event moves.\n```\n````\n### Golden changes\n\n### Gates\n' "$chk" "$base"
+expect "4-tilde fence is not closed by 3 tildes" 1 env PR_BODY=$'~~~~\n~~~\n### Golden changes\nThe reply is now retried after 2 s, so the retry event moves.\n~~~\n~~~~\n### Golden changes\n\n### Gates\n' "$chk" "$base"
+expect "a closer with trailing text keeps the fence open" 1 env PR_BODY=$'```\n``` not a closer\n### Golden changes\nThe reply is now retried after 2 s, so the retry event moves.\n' "$chk" "$base"
+expect "a closer indented by 4 spaces keeps the fence open" 1 env PR_BODY=$'```\n    ```\n### Golden changes\nThe reply is now retried after 2 s, so the retry event moves.\n' "$chk" "$base"
+expect "a longer closer closes the fence" 0 env PR_BODY=$'```\ncode\n`````\n### Golden changes\nThe reply is now retried after 2 s, so the retry event moves.\n' "$chk" "$base"
+expect "a closer indented by 3 spaces closes the fence" 0 env PR_BODY=$'```\ncode\n   ```\n### Golden changes\nThe reply is now retried after 2 s, so the retry event moves.\n' "$chk" "$base"
 expect "a short reason fails" 1 env PR_BODY=$'### Golden changes\nfix\n' "$chk" "$base"
 
 git reset -q --hard "$base"

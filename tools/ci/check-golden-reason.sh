@@ -20,16 +20,27 @@ fi
 # so neither can hide a heading or a reason). Then the text between a "Golden changes" heading
 # (any level) and the next heading. Carriage returns (a body typed in a browser) are dropped.
 reason="$(tr -d '\r' <<<"$body" | awk '
-  BEGIN { on = 0; comment = 0; fence = "" }
+  BEGIN { on = 0; comment = 0; fence = ""; fchar = ""; flen = 0 }
   {
     line = $0
-    t = line; sub(/^ +/, "", t); t = substr(t, 1, 3)
-    isfence = (t == "```" || t == "~~~")
-    if (fence != "") {                      # inside a fenced block: skip to its closing fence
-      if (isfence && t == fence) fence = ""
+    # CommonMark fence line: at most 3 spaces of indent, then a run of 3 or more of one
+    # character (backtick or tilde), then the rest of the line.
+    ind = match(line, /^ */); ind = RLENGTH
+    rest = substr(line, ind + 1)
+    ch = substr(rest, 1, 1); run = 0
+    if (ind <= 3 && (ch == "`" || ch == "~")) {
+      while (substr(rest, run + 1, 1) == ch) run++
+      after = substr(rest, run + 1)
+    }
+    isfence = (run >= 3)
+    if (fence != "") {                      # inside a fence: only a real closer ends it
+      if (isfence && ch == fchar && run >= flen && after ~ /^[ \t]*$/) fence = ""
       next
     }
-    if (!comment && isfence) { fence = t; next }
+    # An opener; a backtick fence cannot have a backtick in its info string.
+    if (!comment && isfence && !(ch == "`" && index(after, "`") > 0)) {
+      fence = "x"; fchar = ch; flen = run; next
+    }
     out = ""
     while (length(line) > 0) {              # strip HTML comments, which may span lines
       if (comment) {
