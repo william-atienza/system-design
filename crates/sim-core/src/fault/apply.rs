@@ -11,6 +11,7 @@ use alloc::vec::Vec;
 
 use super::FaultKind;
 use super::plan::{CrashPoint, Fault, Spec, Target};
+use super::schedule::Schedule;
 use crate::clock::{Duration, Time};
 use crate::error::Error;
 use crate::ids::{ActorId, MsgId, Slug};
@@ -35,6 +36,9 @@ pub struct FaultOutcome {
 pub struct FaultReport {
     /// One outcome per fault.
     pub outcomes: Vec<FaultOutcome>,
+    /// The interleaving a `concurrent-pair` fault ran under, named or seed-picked; `None`
+    /// without one.
+    pub schedule: Option<Schedule>,
 }
 
 impl FaultReport {
@@ -58,6 +62,20 @@ pub(crate) struct SendFate {
     pub reorder: Option<(usize, Duration)>,
     /// `inject-message` replays and their gap.
     pub replays: Vec<(usize, Duration)>,
+    /// `file-replay` faults and their gap.
+    pub file_replays: Vec<(usize, Duration)>,
+    /// `late-return` faults and their gap.
+    pub late_returns: Vec<(usize, Duration)>,
+}
+
+impl SendFate {
+    /// `true` if a fault needs the message's data again later.
+    pub fn needs_copy(&self) -> bool {
+        !self.duplicates.is_empty()
+            || !self.replays.is_empty()
+            || !self.file_replays.is_empty()
+            || !self.late_returns.is_empty()
+    }
 }
 
 /// Where a partition cuts a message in transit.
@@ -178,6 +196,8 @@ impl FaultState {
                     fate.reorder.get_or_insert((i, hold));
                 }
                 Spec::Replay { after, .. } => fate.replays.push((i, after)),
+                Spec::FileReplay { after, .. } => fate.file_replays.push((i, after)),
+                Spec::LateReturn { after, .. } => fate.late_returns.push((i, after)),
                 _ => {}
             }
         }
@@ -243,6 +263,7 @@ impl FaultState {
                     effects,
                 })
                 .collect(),
+            schedule: None,
         }
     }
 }
