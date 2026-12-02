@@ -16,6 +16,11 @@ export const test = base.extend<{ external: string[] }>({
         seen.push(url);
         await route.abort();
       });
+      // WebSockets bypass context.route; refuse every one and record its URL.
+      await context.routeWebSocket(/.*/, async (ws) => {
+        seen.push(ws.url());
+        await ws.close();
+      });
       await use(seen);
     },
     { auto: true },

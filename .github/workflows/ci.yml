@@ -196,7 +196,7 @@ jobs:
           path: packages/site/dist
       - run: pnpm install --frozen-lockfile
       # The browser build that matches the pinned @playwright/test, from Playwright's own CDN.
-      - run: pnpm --filter @sda/site exec playwright install --with-deps chromium
+      - run: pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium
       - run: pnpm e2e
 
   # One stable required check. It fails if any job failed or was cancelled,
