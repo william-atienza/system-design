@@ -78,6 +78,7 @@ export function load(
           entries.set(key(k), r);
           return Promise.resolve();
         },
+        match: (k: string | FakeRequest) => Promise.resolve(entries.get(key(k))?.clone()),
       });
     },
     match: (k: string | FakeRequest) => {

@@ -154,7 +154,7 @@ void test('a network page that is not HTML is not stored', async () => {
   assert.equal(sw.store.get('sda-runtime-B1')?.size ?? 0, 0);
 });
 
-void test('each start reads version.json with no-store, once', async () => {
+void test('each page request reads version.json with no-store, never memoized', async () => {
   const sw = load(config);
   sw.handler = (url) =>
     url.endsWith('version.json')
@@ -163,9 +163,58 @@ void test('each start reads version.json with no-store, once', async () => {
   await sw.fetchEvent(req('/en/', 'navigate'));
   await sw.fetchEvent(req('/en/', 'navigate'));
   const reads = sw.fetched.filter((f) => f.url.endsWith('/version.json'));
-  assert.equal(reads.length, 1);
-  assert.equal(reads[0]?.cache, 'no-store');
+  assert.equal(reads.length, 2);
+  assert.ok(reads.every((r) => r.cache === 'no-store'));
   assert.deepEqual(sw.calls, []);
+});
+
+void test('a kill value set after the first read still reaches a running worker, which then stops', async () => {
+  const sw = load(config, { 'sda-shell-B1': ['/en/'] });
+  let kill = false;
+  sw.handler = (url) =>
+    url.endsWith('version.json')
+      ? basic(`{"schema":1,"build":"B1","kill":${String(kill)}}`, 'application/json')
+      : basic('p');
+  await sw.fetchEvent(req('/en/', 'navigate'));
+  assert.deepEqual(sw.calls, []);
+  kill = true;
+  await sw.fetchEvent(req('/en/lessons/a/', 'navigate'));
+  assert.deepEqual(sw.calls, ['unregister']);
+  assert.deepEqual([...sw.store.keys()], []);
+  // Afterwards the worker leaves every request to the browser and writes no cache.
+  const page = await sw.fetchEvent(req('/en/lessons/b/', 'navigate'));
+  const asset = await sw.fetchEvent(req('/_astro/z.abcdefgh.js'));
+  assert.equal(page.response, undefined);
+  assert.equal(asset.response, undefined);
+  assert.deepEqual([...sw.store.keys()], []);
+});
+
+void test('a page response that arrives after the kill is not stored', async () => {
+  const sw = load(config);
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  sw.handler = async (url) => {
+    if (url.endsWith('version.json'))
+      return basic('{"schema":1,"build":"B1","kill":true}', 'application/json');
+    await gate;
+    return basic('slow');
+  };
+  const pending = sw.fetchEvent(req('/en/slow/', 'navigate'));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  release();
+  await pending;
+  assert.deepEqual([...sw.store.keys()], []);
+});
+
+void test('lookups read only this build caches, not another cache of the origin', async () => {
+  const sw = load(config, { other: ['/en/lessons/x/'] });
+  sw.handler = () => {
+    throw new Error('offline');
+  };
+  const { response } = await sw.fetchEvent(req('/en/lessons/x/', 'navigate'));
+  assert.equal(response?.status, 503);
 });
 
 void test('a different build id in version.json asks the browser for a new worker', async () => {

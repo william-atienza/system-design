@@ -18,6 +18,7 @@ const scope = withBase(base, '');
   data-update-prompt
   data-sw-url={withBase(base, 'sw.js')}
   data-sw-scope={scope}
+  data-sw-version={withBase(base, 'version.json')}
   hidden
 >
   <p>{s('update.text')}</p>
@@ -27,6 +28,10 @@ const scope = withBase(base, '');
 <script>
   import { startServiceWorker } from '../sw/ui.ts';
   for (const el of document.querySelectorAll<HTMLElement>('[data-update-prompt]')) {
-    startServiceWorker(window, el);
+    startServiceWorker(window, el).catch((error: unknown) => {
+      // Registration can fail (private mode, blocked storage). The site works without it, but the
+      // failure is logged so it is not silent.
+      console.error('service worker:', error);
+    });
   }
 </script>

@@ -93,7 +93,10 @@ export default function csp(): AstroIntegration {
           const dir = path.replace(/index\.html$/, '');
           pages.push({ url: `${base.replace(/\/+$/, '')}/${dir}`, type: pageTypeOf(path) });
         }
-        writeFileSync(join(dist, '_headers'), headersFile(pages));
+        writeFileSync(
+          join(dist, '_headers'),
+          headersFile(pages, `${base.replace(/\/+$/, '')}/sw.js`),
+        );
         writeFileSync(
           join(dist, MANIFEST_NAME),
           `${JSON.stringify(buildManifest(dist), null, 2)}\n`,

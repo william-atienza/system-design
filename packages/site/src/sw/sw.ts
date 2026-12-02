@@ -11,8 +11,8 @@
 //    a page never mixes old and new assets. The first install claims open pages, since no older
 //    worker's assets exist to mix with.
 //  - Cache names carry the build id. Activate deletes every other "sda-" cache.
-//  - Each start fetches version.json with cache "no-store". {kill:true} unregisters this worker
-//    and clears its caches; a different build id asks the browser to look for a new worker. The
+//  - Each start, and every page request, fetches version.json with cache "no-store". {kill:true}
+//    unregisters this worker, clears its caches and stops it from handling or storing anything; a different build id asks the browser to look for a new worker. The
 //    format of version.json is frozen from here on: {"schema":1,"build":string,"kill":boolean}.
 //  - No timer, no background sync, no push: the worker does nothing while idle.
 
@@ -102,17 +102,26 @@ async function cleanOld(): Promise<boolean> {
 }
 
 async function killSwitch(): Promise<void> {
+  killed = true;
   const names = (await caches.keys()).filter((name) => name.startsWith(PREFIX));
   await Promise.all(names.map((name) => caches.delete(name)));
   await self.registration.unregister();
   for (const client of await self.clients.matchAll()) client.postMessage({ type: 'killed' });
 }
 
+// Set once version.json carries the kill value. From then on the worker handles no request and
+// writes no cache, whatever else is still in flight.
+let killed = false;
 let versionCheck: Promise<void> | undefined;
 
-/** Reads version.json once per worker start. Offline or unreadable: does nothing. */
+/**
+ * Reads version.json: at each start and on every page request, never memoized beyond the read in
+ * flight, so a kill switch set later still reaches a running worker. Offline or unreadable: does
+ * nothing.
+ */
 function checkVersion(): Promise<void> {
-  versionCheck ??= (async () => {
+  if (versionCheck !== undefined) return versionCheck;
+  versionCheck = (async () => {
     try {
       const response = await fetch(`${CONFIG.base}version.json`, { cache: 'no-store' });
       if (!response.ok) return;
@@ -125,33 +134,44 @@ function checkVersion(): Promise<void> {
       }
     } catch {
       // No network, or a bad file: keep the current worker.
+    } finally {
+      versionCheck = undefined;
     }
   })();
   return versionCheck;
+}
+
+/** A stored response from this build's two caches only, never another cache of the origin. */
+async function lookup(url: string): Promise<Response | undefined> {
+  for (const name of [RUNTIME, SHELL]) {
+    const hit = await (await caches.open(name)).match(url);
+    if (hit !== undefined) return hit;
+  }
+  return undefined;
 }
 
 async function pageResponse(request: Request): Promise<Response> {
   try {
     const response = await fetch(request);
     const html = response.headers.get('content-type')?.includes('text/html') === true;
-    if (storable(response) && html) {
+    if (!killed && storable(response) && html) {
       const cache = await caches.open(RUNTIME);
       await cache.put(request.url, response.clone());
     }
     return response;
   } catch {
-    const hit = (await caches.match(request.url)) ?? (await caches.match(CONFIG.base));
     const home = CONFIG.precache.find((path) => path.endsWith('/'));
-    const fallback = hit ?? (home === undefined ? undefined : await caches.match(home));
+    const hit = (await lookup(request.url)) ?? (await lookup(CONFIG.base));
+    const fallback = hit ?? (home === undefined ? undefined : await lookup(home));
     return fallback ?? new Response('Offline', { status: 503, statusText: 'Offline' });
   }
 }
 
 async function assetResponse(request: Request): Promise<Response> {
-  const hit = await caches.match(request.url);
+  const hit = await lookup(request.url);
   if (hit !== undefined) return hit;
   const response = await fetch(request);
-  if (storable(response)) {
+  if (!killed && storable(response)) {
     const cache = await caches.open(RUNTIME);
     await cache.put(request.url, response.clone());
   }
@@ -174,6 +194,7 @@ self.addEventListener('activate', (event: Waitable) => {
 });
 
 self.addEventListener('fetch', (event: FetchLike) => {
+  if (killed) return;
   const kind = classify(event.request);
   if (kind === 'skip') return;
   if (kind === 'page') event.waitUntil(checkVersion());

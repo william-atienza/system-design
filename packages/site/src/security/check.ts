@@ -81,7 +81,7 @@ const PINNED: Readonly<Record<string, string>> = {
   'base-uri': "'self'",
   'form-action': "'none'",
   'require-trusted-types-for': "'script'",
-  'trusted-types': "'none'",
+  'trusted-types': 'sda-sw',
 };
 
 /** Problems with the policy text of a page: pinned directives, script-src and no extras. */
@@ -161,28 +161,34 @@ export function checkSvgFile(svg: string, base: string): string[] {
 
 // A load by a built script. Strict loaders (dynamic import, worker, streaming WASM) must name a
 // string literal that is in the manifest. A service worker registration may name a variable, since
-// its URL comes from the base path, but then the worker file must be in the manifest. fetch() and
-// new URL() take variables freely (a library or a worker passes requests around); a literal that
-// names another origin, or a file that is not in the manifest, still fails.
+// its URL comes from the base path, but then the worker file must be in the manifest. In the files
+// of LENIENT_FILES, fetch() and new URL() also take variables, and a literal fails only when it
+// names another origin or a file that is not in the manifest.
 const LOADERS =
   /\b(import|new\s+Worker|new\s+SharedWorker|instantiateStreaming|serviceWorker\.register|fetch|new\s+URL)\s*\(\s*([^,)]*)/g;
 const LENIENT = new Set(['fetch', 'new URL']);
+// Only the worker and the page scripts that register it (UpdatePrompt and its ui chunk) may pass variables to fetch() and
+// new URL(): the worker handles requests, and the page script reads version.json from the base path.
+// Everywhere else the strict rule applies. connect-src 'self' is the runtime backstop.
+const LENIENT_FILES = /^sw\.js$|^_astro\/(UpdatePrompt\.[\w.-]*|ui\.[\w-]+)\.js$/;
 const SAME_SITE = /^(?![a-z][a-z0-9+.-]*:|\/\/)/i;
 
 /** Problems with what a built script loads. `file` is its dist/ path. */
 export function checkScript(js: string, file: string, manifest: Manifest, base: string): string[] {
   const out: string[] = [];
+  const lenient = LENIENT_FILES.test(file);
   for (const m of js.matchAll(LOADERS)) {
     const kind = (m[1] ?? '').replace(/\s+/g, ' ');
     const arg = (m[2] ?? '').trim();
     const literal = /^(["'`])([^"'`$]*)\1$/.exec(arg)?.[2];
     if (literal === undefined) {
-      if (LENIENT.has(kind)) continue;
+      if (lenient && LENIENT.has(kind)) continue;
       if (kind === 'serviceWorker.register' && manifest.files['sw.js'] !== undefined) continue;
       out.push(`${kind}(${arg}) has a target that is not a string literal`);
       continue;
     }
-    if (LENIENT.has(kind) && SAME_SITE.test(literal) && !/\.[a-z0-9]+$/i.test(literal)) continue;
+    if (lenient && LENIENT.has(kind) && SAME_SITE.test(literal) && !/\.[a-z0-9]+$/i.test(literal))
+      continue;
     const url = new URL(literal, `${ORIGIN}/${file}`);
     const target = url.origin === ORIGIN ? distPathOf(url.pathname, base) : null;
     if (target === null || manifest.files[target] === undefined) {

@@ -37,6 +37,36 @@ export interface ContainerLike {
   addEventListener(type: 'controllerchange', listener: () => void): void;
 }
 
+/**
+ * Whether version.json carries the kill value. Read with no-store before any registration, so a
+ * killed site never registers again. Offline or unreadable: false.
+ */
+export async function isKilled(
+  load: (
+    url: string,
+    init: { cache: 'no-store' },
+  ) => Promise<{ ok: boolean; json(): Promise<unknown> }>,
+  url: string,
+): Promise<boolean> {
+  try {
+    const response = await load(url, { cache: 'no-store' });
+    if (!response.ok) return false;
+    const data = await response.json();
+    return typeof data === 'object' && data !== null && (data as { kill?: unknown }).kill === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Removes every registration of this origin and every `sda-` cache. */
+export async function retire(
+  registrations: () => Promise<readonly { unregister(): Promise<boolean> }[]>,
+  caches: { keys(): Promise<string[]>; delete(name: string): Promise<boolean> },
+): Promise<void> {
+  for (const registration of await registrations()) await registration.unregister();
+  for (const name of await caches.keys()) if (name.startsWith('sda-')) await caches.delete(name);
+}
+
 export interface UpdateFlow {
   /** Called when a new worker waits and the learner should be asked. */
   readonly onUpdateReady: (confirm: () => void) => void;

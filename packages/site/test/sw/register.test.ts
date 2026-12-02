@@ -1,7 +1,13 @@
 // The page side of the service worker (P0-33): when to register, and the update flow.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { register, shouldRegister, type ContainerLike } from '../../src/sw/register.ts';
+import {
+  isKilled,
+  register,
+  retire,
+  shouldRegister,
+  type ContainerLike,
+} from '../../src/sw/register.ts';
 import { watchOnline } from '../../src/sw/ui.ts';
 
 const env = { pathname: '/en/lessons/x/', base: '/', framed: false, secure: true, supported: true };
@@ -99,4 +105,38 @@ void test('the offline indicator follows the online and offline events', () => {
   listeners.online?.();
   listeners.offline?.();
   assert.deepEqual(seen, [false, true, false]);
+});
+
+const answer =
+  (body: unknown, ok = true) =>
+  () =>
+    Promise.resolve({ ok, json: () => Promise.resolve(body) });
+
+void test('the page reads the kill value before registering, with no-store', async () => {
+  let init: unknown;
+  const load = (_u: string, i: { cache: 'no-store' }) => {
+    init = i;
+    return answer({ schema: 1, build: 'x', kill: true })();
+  };
+  assert.equal(await isKilled(load, '/version.json'), true);
+  assert.deepEqual(init, { cache: 'no-store' });
+  assert.equal(await isKilled(answer({ kill: false }), '/v'), false);
+  assert.equal(await isKilled(answer({ kill: 'true' }), '/v'), false);
+  assert.equal(await isKilled(answer(null), '/v'), false);
+  assert.equal(await isKilled(answer({ kill: true }, false), '/v'), false);
+  assert.equal(await isKilled(() => Promise.reject(new Error('offline')), '/v'), false);
+});
+
+void test('retire unregisters every registration and deletes only sda caches', async () => {
+  const unregistered: number[] = [];
+  const names = new Set(['sda-shell-A', 'sda-runtime-A', 'other']);
+  await retire(
+    () =>
+      Promise.resolve(
+        [0, 1].map((n) => ({ unregister: () => (unregistered.push(n), Promise.resolve(true)) })),
+      ),
+    { keys: () => Promise.resolve([...names]), delete: (n) => Promise.resolve(names.delete(n)) },
+  );
+  assert.deepEqual(unregistered, [0, 1]);
+  assert.deepEqual([...names], ['other']);
 });
