@@ -13,10 +13,14 @@ mkdir -p "$out"
 for m in "${modules[@]}"; do
   cargo build --quiet --locked --release -p sim-wasm-abi --target wasm32-unknown-unknown \
     --no-default-features --features "$m"
-  cp target/wasm32-unknown-unknown/release/sim_wasm_abi.wasm "$out/$m.wasm"
+  # Write to a temp file in the same directory, then rename it into place, so a reader never
+  # sees a partial bundle and two concurrent builds cannot clash on the destination.
+  tmp="$out/.$m.$$.tmp"
+  cp target/wasm32-unknown-unknown/release/sim_wasm_abi.wasm "$tmp"
   if command -v wasm-opt >/dev/null; then
-    wasm-opt -Oz --strip-debug --strip-producers "$out/$m.wasm" -o "$out/$m.wasm"
+    wasm-opt -Oz --strip-debug --strip-producers "$tmp" -o "$tmp"
   fi
+  mv -f "$tmp" "$out/$m.wasm"
   echo "built $out/$m.wasm ($(wc -c <"$out/$m.wasm") bytes)"
 done
 node tools/wasm/parity.mjs "$out"/*.wasm

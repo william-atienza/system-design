@@ -1,6 +1,5 @@
 // Helpers for the loader tests: the real toy bundle, the committed golden fixtures, and fake
 // browser features.
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import type { FetchLike, LoaderEnv } from '../../src/wasm/index.ts';
 import { WasmLoader } from '../../src/wasm/index.ts';
@@ -9,10 +8,13 @@ const root = new URL('../../../../', import.meta.url);
 const bundlePath = new URL('target/wasm/toy.wasm', root);
 const fixtureDir = new URL('crates/sim-wasm/tests/fixtures/', root);
 
-/** The built toy bundle. Builds it with `tools/wasm/build.sh` when it is missing. */
+/** The built toy bundle. The package's `pretest` script builds it once before the tests start. */
 export function toyBundle(): Uint8Array {
   if (!existsSync(bundlePath)) {
-    execFileSync(new URL('tools/wasm/build.sh', root).pathname, { stdio: 'inherit' });
+    throw new Error(
+      `missing ${bundlePath.pathname}: run tests through \`pnpm --filter @sda/player test\` ` +
+        '(its pretest builds the bundle) or run tools/wasm/build.sh first',
+    );
   }
   return new Uint8Array(readFileSync(bundlePath));
 }
