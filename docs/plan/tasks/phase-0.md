@@ -929,7 +929,7 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
 
 #### P0-20 · `sdc build`
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 3.9
 - **Depends on:** P0-19, P0-15
 - **Goal:** One command runs every authored scenario natively, proves each narration step binds to a trace marker, and emits lesson JSON and default traces for the site.
