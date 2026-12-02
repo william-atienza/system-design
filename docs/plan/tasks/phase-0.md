@@ -1,6 +1,6 @@
 # Phase 0: foundation (part 1 of 2)
 
-Covers sub-phases 0a, 0b and 0c: 33 tasks in epics E0.1 to E0.4. Source of truth: `full-plan.md`. Part 2 covers 0d, 0e and 0f.
+Covers sub-phases 0a, 0b and 0c: 34 tasks in epics E0.1 to E0.4. Source of truth: `full-plan.md`. Part 2 covers 0d, 0e and 0f.
 
 **Status lifecycle.** Every task moves Pending -> In progress -> Under testing -> Done, as defined in "Agent implementation guide > Task status workflow". Pending leaves only when every dependency is Done and every named owner decision is closed. In progress needs branch `task/<ID>-<slug>` and a linked draft pull request. Under testing starts when the pull request is marked ready. Done is set by automation after the merge queue merges and post-merge checks pass. "Blocked" is not a status; use a `needs:*` label. Agents update the **Status** line in this file and the GitHub `status:*` label together; after issues exist, GitHub is the source of truth.
 
@@ -1023,6 +1023,45 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
   - [ ] Product Engineer confirmed every command and error reference is accurate.
   - [ ] Linked from `AGENTS.md` and `CONTRIBUTING.md`.
 - **Escalate if:** the guide exposes a schema gap an author cannot work around -> Solution Architect, `needs:arch`. A content-policy question arises -> Product and Team Lead, `needs:lead`.
+
+#### P0-82 · Lesson schema 1.1: step card text and checklist outcomes
+
+- **Status:** Pending
+- **Milestone:** M0  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 4.3
+- **Depends on:** P0-18, P0-20
+- **Goal:** `lesson.json` carries what the player and the site read: the title and body of every step card, and the learning-checklist outcomes bound to steps. The writer (`sdc build`) and the reader (the site loader) change together, so they cannot drift again. Closes #103 and #117.
+- **Context:** "Lesson anatomy"; "Step card typology"; "Repo layout" (`lesson.toml`, `steps.en.md`); "Content status"; ADR-003; P0-26 (step card), P0-30 (site shell and lesson route), P0-18 and P0-70 (the earlier additive schema changes and their ADR-003 notes). Issue #103: the schema has no step card text and no checklist binding. Issue #117: `packages/site/src/lib/lessons.ts` reads `prose.steps.<step-id>`, but `sdc build` writes `prose.<lang>.<step-id>`, so a local `make web` fails with `lesson.json.prose.steps: not an object` when a built `target/sdc` exists, and CI misses it because the web job runs without `target/sdc`.
+- **Scope:**
+  - In: lesson schema version 1.1 (additive); `steps[].title` (text) and `steps[].body` (`Block[]`, the compiled typed structure of the guide schema) emitted by `sdc build` from `steps.<lang>.md`; an `outcomes` list of `{ id, text, step }` from a new `[[outcomes]]` table in `lesson.toml`, with `step` a step id and checked by `sdc check`; JSON Schema and generated TypeScript types; aligning the site loader with the emitted shape; a test that builds the toy lesson with `sdc build` and loads it through the site loader; a dated amendment note in ADR-003; fixtures.
+  - Out: player rendering of the card (P0-26 and the P0-30 player mount), new content rules, note and guide types, a change to the trace contract, translations.
+- **Deliverables:**
+  - `crates/lesson-schema`: schema version 1.1 accepted alongside 1.0; the `[[outcomes]]` table; step text fields on the emitted lesson; unit tests; `valid/` and `invalid/` fixtures (unknown step id in an outcome, duplicate outcome id, empty text).
+  - `crates/sdc`: `sdc check` validates outcomes against step ids; `sdc build` emits `steps[].title`, `steps[].body` and `outcomes` into `lesson.json`, with the prose keyed by language as today; snapshots updated.
+  - `packages/site/src/lib/lessons.ts` reads the emitted shape, using the generated types; the toy lesson gains `[[outcomes]]` and passes.
+  - A CI test (in the existing `web` or `rust` job, with no new workflow) that runs `sdc build` for the toy lesson and loads the result through the site loader.
+  - ADR-003 amendment note, dated, stating the compatibility rule: 1.0 files stay valid and 1.0 output is unchanged except for the new fields.
+  - `docs/lesson-format.md` and `docs/authoring-guide.md` updated for the new table and the step text.
+- **Implementation notes:**
+  - The change is additive. `schema_version = "1.0"` files still validate; the reader accepts 1.0 and 1.1. The lesson schema version is separate from the guide schema version, which is already 1.1 and does not change.
+  - A card with no content still shows "Step n" in the player, so an older `lesson.json` without the new fields loads.
+  - Body blocks use the typed structure of the guide schema. No raw HTML is allowed; the existing prose rules apply (body 60 words or fewer is enforced by `sdc check`, as before).
+  - Each outcome names exactly one step id; one step may teach several outcomes. Outcome text is a plain sentence of 25 words or fewer.
+  - Pick the loader fix by the emitted shape: change the reader, not the writer, unless the generated schema shows the writer is wrong. Record which in the PR body.
+  - Existing goldens and trace JSON stay byte-identical.
+- **Acceptance checks:**
+  - `cargo test -p lesson-schema && cargo test -p sdc` pass; 1.0 fixtures still validate and the new invalid fixtures fail for the stated reason.
+  - `cargo insta test --workspace --check` shows only the intended `lesson.json` snapshot changes.
+  - `lesson.json` of the toy lesson carries `steps[].title`, `steps[].body` and `outcomes`; the emitted JSON Schema validates it.
+  - `pnpm -r typecheck` passes with the regenerated types.
+  - The CI test builds the toy lesson with `sdc build` and loads it through the site loader; it fails if the loader and the writer disagree.
+  - `make verify` passes.
+- **Definition of done:**
+  - [ ] Schema 1.1, compiler support, loader fix, fixtures, test and documentation merged.
+  - [ ] ADR-003 carries a dated amendment note with the compatibility statement.
+  - [ ] Peer review approved by Product Engineer (`sda-product-bot`), as the `sdc` author.
+  - [ ] Architecture gate countersigned by the Product and Team Lead; QA gate passed.
+  - [ ] Issues #103 and #117 closed by the pull request.
+- **Escalate if:** the change cannot be additive: stop and raise a major-version proposal with the Fable lead. A card or outcome rule needs a content-policy decision: Product and Team Lead, `needs:lead`.
 
 #### P0-58 · Catalogue entry type and binding checks
 

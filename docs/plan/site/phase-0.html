@@ -107,7 +107,7 @@ Product security</a></li>
 </ul></li>
 </ul></nav><main><h1 id="phase-0-foundation-part-1-of-2">Phase 0:
 foundation (part 1 of 2)</h1>
-<p>Covers sub-phases 0a, 0b and 0c: 33 tasks in epics E0.1 to E0.4.
+<p>Covers sub-phases 0a, 0b and 0c: 34 tasks in epics E0.1 to E0.4.
 Source of truth: <code>full-plan.md</code>. Part 2 covers 0d, 0e and
 0f.</p>
 <p><strong>Status lifecycle.</strong> Every task moves Pending -&gt; In
@@ -2534,6 +2534,129 @@ and <code>CONTRIBUTING.md</code>.</label></li>
 author cannot work around -&gt; Solution Architect,
 <code>needs:arch</code>. A content-policy question arises -&gt; Product
 and Team Lead, <code>needs:lead</code>.</li>
+</ul>
+<h4
+id="p0-82--lesson-schema-11-step-card-text-and-checklist-outcomes">P0-82
+· Lesson schema 1.1: step card text and checklist outcomes</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> Solution
+Architect · <strong>Model:</strong> Opus 5.5 · <strong>Effort:</strong>
+high · <strong>Estimate:</strong> 8.6 agent-hours (elapsed about the
+same); planned finish day 4.3</li>
+<li><strong>Depends on:</strong> P0-18, P0-20</li>
+<li><strong>Goal:</strong> <code>lesson.json</code> carries what the
+player and the site read: the title and body of every step card, and the
+learning-checklist outcomes bound to steps. The writer
+(<code>sdc build</code>) and the reader (the site loader) change
+together, so they cannot drift again. Closes #103 and #117.</li>
+<li><strong>Context:</strong> "Lesson anatomy"; "Step card typology";
+"Repo layout" (<code>lesson.toml</code>, <code>steps.en.md</code>);
+"Content status"; ADR-003; P0-26 (step card), P0-30 (site shell and
+lesson route), P0-18 and P0-70 (the earlier additive schema changes and
+their ADR-003 notes). Issue #103: the schema has no step card text and
+no checklist binding. Issue #117:
+<code>packages/site/src/lib/lessons.ts</code> reads
+<code>prose.steps.&lt;step-id&gt;</code>, but <code>sdc build</code>
+writes <code>prose.&lt;lang&gt;.&lt;step-id&gt;</code>, so a local
+<code>make web</code> fails with
+<code>lesson.json.prose.steps: not an object</code> when a built
+<code>target/sdc</code> exists, and CI misses it because the web job
+runs without <code>target/sdc</code>.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: lesson schema version 1.1 (additive); <code>steps[].title</code>
+(text) and <code>steps[].body</code> (<code>Block[]</code>, the compiled
+typed structure of the guide schema) emitted by <code>sdc build</code>
+from <code>steps.&lt;lang&gt;.md</code>; an <code>outcomes</code> list
+of <code>{ id, text, step }</code> from a new <code>[[outcomes]]</code>
+table in <code>lesson.toml</code>, with <code>step</code> a step id and
+checked by <code>sdc check</code>; JSON Schema and generated TypeScript
+types; aligning the site loader with the emitted shape; a test that
+builds the toy lesson with <code>sdc build</code> and loads it through
+the site loader; a dated amendment note in ADR-003; fixtures.</li>
+<li>Out: player rendering of the card (P0-26 and the P0-30 player
+mount), new content rules, note and guide types, a change to the trace
+contract, translations.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>crates/lesson-schema</code>: schema version 1.1 accepted
+alongside 1.0; the <code>[[outcomes]]</code> table; step text fields on
+the emitted lesson; unit tests; <code>valid/</code> and
+<code>invalid/</code> fixtures (unknown step id in an outcome, duplicate
+outcome id, empty text).</li>
+<li><code>crates/sdc</code>: <code>sdc check</code> validates outcomes
+against step ids; <code>sdc build</code> emits
+<code>steps[].title</code>, <code>steps[].body</code> and
+<code>outcomes</code> into <code>lesson.json</code>, with the prose
+keyed by language as today; snapshots updated.</li>
+<li><code>packages/site/src/lib/lessons.ts</code> reads the emitted
+shape, using the generated types; the toy lesson gains
+<code>[[outcomes]]</code> and passes.</li>
+<li>A CI test (in the existing <code>web</code> or <code>rust</code>
+job, with no new workflow) that runs <code>sdc build</code> for the toy
+lesson and loads the result through the site loader.</li>
+<li>ADR-003 amendment note, dated, stating the compatibility rule: 1.0
+files stay valid and 1.0 output is unchanged except for the new
+fields.</li>
+<li><code>docs/lesson-format.md</code> and
+<code>docs/authoring-guide.md</code> updated for the new table and the
+step text.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The change is additive. <code>schema_version = "1.0"</code> files
+still validate; the reader accepts 1.0 and 1.1. The lesson schema
+version is separate from the guide schema version, which is already 1.1
+and does not change.</li>
+<li>A card with no content still shows "Step n" in the player, so an
+older <code>lesson.json</code> without the new fields loads.</li>
+<li>Body blocks use the typed structure of the guide schema. No raw HTML
+is allowed; the existing prose rules apply (body 60 words or fewer is
+enforced by <code>sdc check</code>, as before).</li>
+<li>Each outcome names exactly one step id; one step may teach several
+outcomes. Outcome text is a plain sentence of 25 words or fewer.</li>
+<li>Pick the loader fix by the emitted shape: change the reader, not the
+writer, unless the generated schema shows the writer is wrong. Record
+which in the PR body.</li>
+<li>Existing goldens and trace JSON stay byte-identical.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo test -p lesson-schema &amp;&amp; cargo test -p sdc</code>
+pass; 1.0 fixtures still validate and the new invalid fixtures fail for
+the stated reason.</li>
+<li><code>cargo insta test --workspace --check</code> shows only the
+intended <code>lesson.json</code> snapshot changes.</li>
+<li><code>lesson.json</code> of the toy lesson carries
+<code>steps[].title</code>, <code>steps[].body</code> and
+<code>outcomes</code>; the emitted JSON Schema validates it.</li>
+<li><code>pnpm -r typecheck</code> passes with the regenerated
+types.</li>
+<li>The CI test builds the toy lesson with <code>sdc build</code> and
+loads it through the site loader; it fails if the loader and the writer
+disagree.</li>
+<li><code>make verify</code> passes.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Schema 1.1, compiler support, loader
+fix, fixtures, test and documentation merged.</label></li>
+<li><label><input type="checkbox" />ADR-003 carries a dated amendment
+note with the compatibility statement.</label></li>
+<li><label><input type="checkbox" />Peer review approved by Product
+Engineer (<code>sda-product-bot</code>), as the <code>sdc</code>
+author.</label></li>
+<li><label><input type="checkbox" />Architecture gate countersigned by
+the Product and Team Lead; QA gate passed.</label></li>
+<li><label><input type="checkbox" />Issues #103 and #117 closed by the
+pull request.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the change cannot be additive: stop
+and raise a major-version proposal with the Fable lead. A card or
+outcome rule needs a content-policy decision: Product and Team Lead,
+<code>needs:lead</code>.</li>
 </ul>
 <h4 id="p0-58--catalogue-entry-type-and-binding-checks">P0-58 ·
 Catalogue entry type and binding checks</h4>
