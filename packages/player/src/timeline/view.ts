@@ -7,7 +7,6 @@ import {
   BAR_HEIGHT,
   GUTTER,
   LANE_HEIGHT,
-  MARK_SIZE,
   type Mark,
   type Outcome,
   type TimelineModel,
@@ -36,14 +35,14 @@ function use(prefix: string, name: string, x: number, y: number): VNode {
   });
 }
 
-/** A mark's pointer target: at least 24 by 24, centred on the mark, never over another's (TL-11). */
-function hit(cx: number, cy: number): VNode {
+/** A mark's pointer target: a lane high and at least 24 wide, never over another's (TL-11). */
+function hit(m: Mark): VNode {
   return h('rect', {
     class: 'ls-tl-hit',
-    x: cx - MARK_SIZE / 2,
-    y: cy - MARK_SIZE / 2,
-    width: MARK_SIZE,
-    height: MARK_SIZE,
+    x: m.hit.x,
+    y: m.hit.y,
+    width: m.hit.width,
+    height: LANE_HEIGHT,
   });
 }
 
@@ -54,7 +53,7 @@ function markNode(m: Mark, prefix: string, height: number): VNode {
     'data-step': String(m.step),
     'data-phase': 'future',
     role: 'button',
-    tabindex: '0',
+    tabindex: '-1',
     'aria-label': m.name,
   };
   if (m.kind === 'bar') {
@@ -73,7 +72,7 @@ function markNode(m: Mark, prefix: string, height: number): VNode {
         rx: 2,
       }),
       use(prefix, GLYPH_BY_OUTCOME[outcome], gx, m.y),
-      hit(m.x + m.width / 2, m.y + BAR_HEIGHT / 2),
+      hit(m),
     );
   }
   if (m.kind === 'diamond') {
@@ -85,7 +84,7 @@ function markNode(m: Mark, prefix: string, height: number): VNode {
         class: 'ls-tl-shape',
         d: `M${String(m.x)} ${String(m.y - r)}L${String(m.x + r)} ${String(m.y)}L${String(m.x)} ${String(m.y + r)}L${String(m.x - r)} ${String(m.y)}Z`,
       }),
-      hit(m.x, m.y),
+      hit(m),
     );
   }
   return h(
@@ -97,7 +96,7 @@ function markNode(m: Mark, prefix: string, height: number): VNode {
       d: `M${String(m.x)} ${String(m.y)}h${String(GLYPH)}l-3 6l3 6h-${String(GLYPH)}Z`,
     }),
     use(prefix, 'cross', m.x + 1, m.y),
-    hit(m.x + GLYPH / 2, m.y + GLYPH / 2),
+    hit(m),
   );
 }
 
@@ -121,21 +120,32 @@ export function trackTree(model: TimelineModel, prefix: string): VNode {
   });
   const axis = model.ticks.flatMap((tick) => [
     h('line', { x1: tick.x, y1: AXIS_HEIGHT - 4, x2: tick.x, y2: model.height }),
-    t('text', { x: tick.x + 3, y: 12 }, `${String(tick.t)} ms`),
+    t(
+      'text',
+      {
+        x: tick.anchor === 'end' ? tick.x - 3 : tick.x + 3,
+        y: 12,
+        'text-anchor': tick.anchor,
+      },
+      `${String(tick.t)} ms`,
+    ),
   ]);
   const brackets = model.brackets.flatMap((b) => [
     h('path', {
       'data-id': b.id,
       d: `M${String(b.x + 4)} ${String(b.y0)}H${String(b.x)}V${String(b.y1)}H${String(b.x + 4)}`,
     }),
-    t('text', { x: b.x - 4, y: b.y0 - 2 }, 'concurrent'),
+    t('text', { x: b.labelX, y: 26 }, 'concurrent'),
   ]);
   return h(
     'svg',
     {
       class: 'ls-tl-svg',
+      width: model.width,
+      height: model.height,
       viewBox: `0 0 ${String(model.width)} ${String(model.height)}`,
-      role: 'group',
+      role: 'toolbar',
+      'aria-orientation': 'horizontal',
       'aria-label': 'Timeline of the run',
       'data-id': 'timeline',
     },
@@ -162,7 +172,7 @@ export function trackTree(model: TimelineModel, prefix: string): VNode {
         'aria-hidden': 'true',
       },
       h('line', { x1: 0, y1: AXIS_HEIGHT, x2: 0, y2: model.height }),
-      h('rect', { class: 'ls-tl-handle', x: -22, y: AXIS_HEIGHT, width: 44, height: 44 }),
+      h('rect', { class: 'ls-tl-handle', x: -22, y: 0, width: 44, height: AXIS_HEIGHT }),
     ),
   );
 }

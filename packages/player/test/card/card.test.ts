@@ -2,6 +2,7 @@
 // list for the toy trace, a checklist that ticks in order and resets, and prose built from DOM
 // nodes only.
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { createWaapiDriver } from '../../src/anim/waapi-driver.ts';
 import { mountCardPanel, type OutcomeDetail } from '../../src/card/panel.ts';
@@ -247,4 +248,70 @@ void test('no content: the card falls back to the step number and keeps working'
   );
   panel.destroy();
   assert.equal(host.children.length, 0);
+});
+
+void test('the sheet sticks to the viewport: sd-player is not a scroll container, the scene wrapper is', () => {
+  const css = (file: string) =>
+    readFileSync(new URL(`../../src/styles/${file}`, import.meta.url), 'utf8');
+  const rule = (text: string, selector: string): string => {
+    const at = text.indexOf(`\n${selector} {`);
+    assert.ok(at >= 0, selector);
+    return text.slice(at, text.indexOf('}', at));
+  };
+  for (const file of ['player.css', 'card.css']) {
+    const text = css(file);
+    for (const m of text.matchAll(/(?:^|\n)(sd-player)\s*\{([^}]*)\}/g)) {
+      assert.doesNotMatch(m[2] ?? '', /overflow/, `${file}: sd-player must not scroll`);
+    }
+  }
+  assert.match(rule(css('player.css'), '.ls-scene-scroll'), /overflow-x: auto/);
+  const card = css('card.css');
+  assert.match(card, /\.ls-card-panel\s*\{[^}]*position: sticky/);
+  assert.match(card, /\[data-sheet='collapsed'\]\s*\{[^}]*max-block-size: 96px/);
+});
+
+void test('the six card labels are the design language literals', () => {
+  assert.deepEqual(
+    Object.values(CARD_STYLES).map((s) => s.label),
+    ['SITUATION', 'FAILURE', 'MECHANISM', 'TRADE-OFF', 'DECISION', 'EVIDENCE'],
+  );
+});
+
+void test('more than six changes: six lines, "n more", a <p> without a handler, a <button> with one', () => {
+  const make = (onTranscript?: () => void) => {
+    const doc = new UiDocument();
+    const host = doc.createElement('sd-player');
+    const player = new Player();
+    const panel = mountCardPanel({
+      document: htmlDoc(doc),
+      host: html(host),
+      player,
+      ...(onTranscript ? { onTranscript } : {}),
+    });
+    player.load({ trace: example('idempotent-retry.json'), lesson: lesson('b1-lesson.json') });
+    return { player, el: ui(panel.element) };
+  };
+  const timeline = make().player.timeline;
+  assert.ok(timeline);
+  const step = timeline.steps.findIndex((_, i) => stateDiff(timeline, i).length === 7);
+  assert.ok(step >= 0, 'b1 has a step with 7 diff lines');
+  const plain = make();
+  plain.player.seek(step + 1);
+  const more = plain.el.find((e) => e.getAttribute('class') === 'ls-diff-more');
+  assert.equal(more?.textContent, '1 more change in the transcript');
+  assert.equal(more.children.length, 0, 'plain text, no control');
+  assert.equal(
+    plain.el.find((e) => e.getAttribute('class') === 'ls-diff')?.find((e) => e.tagName === 'UL')
+      ?.children.length,
+    6,
+  );
+  let opened = 0;
+  const wired = make(() => {
+    opened += 1;
+  });
+  wired.player.seek(step + 1);
+  const link = wired.el.find((e) => e.getAttribute('class') === 'ls-link');
+  assert.equal(link?.tagName, 'BUTTON');
+  link.fire('click');
+  assert.equal(opened, 1);
 });

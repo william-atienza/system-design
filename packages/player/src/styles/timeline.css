@@ -29,19 +29,33 @@
 .ls-tl-track {
   flex: 1 1 480px;
   min-inline-size: 0;
+  overflow-x: auto;
 }
 
+/* One user unit is one pixel: the track is laid out at its measured width, never scaled down. */
 .ls-tl-svg {
   display: block;
-  inline-size: 100%;
-  block-size: auto;
+  max-inline-size: none;
   overflow: visible;
+}
+
+.ls-tl-more {
+  margin-block-start: var(--ls-space-8);
+}
+
+.ls-tl-more-note {
+  margin: 0;
+  color: var(--ls-color-muted);
+}
+
+.ls-tl-strip-empty {
+  color: var(--ls-color-muted);
 }
 
 .ls-tl-lane-bg {
   fill: none;
   stroke: var(--ls-color-rule);
-  stroke-width: 1;
+  stroke-width: var(--ls-stroke-hair);
 }
 
 .ls-tl-lane-name {
@@ -63,26 +77,26 @@
 .ls-tl-band {
   fill: var(--ls-color-band);
   stroke: var(--ls-color-zone-rule);
-  stroke-width: 1;
+  stroke-width: var(--ls-stroke-hair);
   vector-effect: non-scaling-stroke;
 }
 
 .ls-tl-brackets path {
   fill: none;
   stroke: var(--ls-color-ink);
-  stroke-width: 1.5;
+  stroke-width: var(--ls-stroke-line);
 }
 
 .ls-tl-brackets text {
   fill: var(--ls-color-ink);
   font-family: var(--ls-font-mono);
   font-size: var(--ls-text-12);
-  text-anchor: end;
+  text-anchor: start;
 }
 
 .ls-tl-playhead line {
   stroke: var(--ls-color-ink);
-  stroke-width: 2;
+  stroke-width: var(--ls-stroke-ring);
 }
 
 .ls-tl-handle,
@@ -105,11 +119,18 @@
 .ls-tl-bar .ls-tl-shape {
   fill: var(--ls-color-card);
   stroke: var(--ls-color-in-flight);
-  stroke-width: 1.5;
+  stroke-width: var(--ls-stroke-line);
 }
 
-.ls-tl-bar[data-phase='future'] {
-  opacity: 0.45;
+/* A mark not yet reached is drawn in the dim colour, never faded (contrast holds). */
+.ls-tl-bar[data-phase='future'] .ls-tl-shape,
+.ls-tl-diamond[data-phase='future'] .ls-tl-shape,
+.ls-tl-flag[data-phase='future'] .ls-tl-shape {
+  stroke: var(--ls-color-dim);
+}
+
+.ls-tl-mark[data-phase='future'] .ls-tl-glyph {
+  color: var(--ls-color-dim);
 }
 
 .ls-tl-bar[data-phase='done'].ls-tl-bar-committed .ls-tl-shape {
@@ -117,21 +138,23 @@
   stroke: var(--ls-color-committed);
 }
 
+/* Failed: the card colour with a broken outline and a cross, not a fill alone. */
 .ls-tl-bar[data-phase='done'].ls-tl-bar-failed .ls-tl-shape {
-  fill: var(--ls-color-failed);
+  fill: var(--ls-color-card);
   stroke: var(--ls-color-failed);
+  stroke-dasharray: var(--ls-dash-broken);
 }
 
 .ls-tl-bar[data-phase='done'].ls-tl-bar-waiting .ls-tl-shape {
   fill: var(--ls-color-card);
   stroke: var(--ls-color-waiting);
-  stroke-dasharray: 1 3;
+  stroke-dasharray: var(--ls-dash-dotted);
 }
 
 .ls-tl-bar[data-phase='done'].ls-tl-bar-ghost .ls-tl-shape {
   fill: var(--ls-color-card);
   stroke: var(--ls-color-ghost);
-  stroke-dasharray: 4 3;
+  stroke-dasharray: var(--ls-dash-ghost);
 }
 
 .ls-tl-bar[data-phase='done'].ls-tl-bar-compensating .ls-tl-shape {
@@ -143,6 +166,7 @@
   color: var(--ls-color-on-state);
 }
 
+.ls-tl-bar[data-phase='done'].ls-tl-bar-failed .ls-tl-glyph,
 .ls-tl-bar[data-phase='done'].ls-tl-bar-waiting .ls-tl-glyph,
 .ls-tl-bar[data-phase='done'].ls-tl-bar-ghost .ls-tl-glyph {
   color: var(--ls-color-ink);
@@ -152,18 +176,13 @@
 .ls-tl-diamond .ls-tl-shape {
   fill: var(--ls-color-card);
   stroke: var(--ls-color-ink);
-  stroke-width: 1.5;
-}
-
-.ls-tl-diamond[data-phase='future'],
-.ls-tl-flag[data-phase='future'] {
-  opacity: 0.45;
+  stroke-width: var(--ls-stroke-line);
 }
 
 /* TL-6: a violation flag in the failed colour, with a cross in the pennant. */
 .ls-tl-flag .ls-tl-shape {
   stroke: var(--ls-color-failed);
-  stroke-width: 1.5;
+  stroke-width: var(--ls-stroke-line);
 }
 
 .ls-tl-pennant {
@@ -175,7 +194,7 @@
 }
 
 .ls-tl-mark[aria-current='true'] .ls-tl-shape {
-  stroke-width: 3;
+  stroke-width: calc(var(--ls-stroke-ring) + var(--ls-stroke-hair));
 }
 
 .ls-tl-mark:focus-visible {

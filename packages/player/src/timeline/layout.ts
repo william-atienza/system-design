@@ -3,25 +3,39 @@
 // on the playhead: scrubbing only moves the band and the playhead over this layout.
 //
 // Marks are capped (MARKS_MAX) so the track holds a bounded number of elements, whatever the
-// length of the trace (PERF-1): violation flags first, then message bars, then diamonds, each in
-// trace order. The marks that do not fit are counted and left to the transcript.
+// length of the trace (PERF-1). Violation flags come first (a run's failures are never hidden);
+// the rest is picked round-robin across the steps, so that every step keeps a mark before any
+// step keeps a second one. The marks that do not fit are counted (`truncated`) and left to the
+// transcript, which the track says in words.
+//
+// The element bound (TIMELINE_ELEMENTS_MAX) holds because a scene has at most NODES_MAX nodes
+// (NEP-31): lanes are 3 elements each, a bar 4, a diamond 3, a flag 5.
 import { addMinorUnits, formatAmount, parseMoney, type MinorUnits, type Money } from '../money.ts';
 import { isCompensatingOp } from '../scene/vocabulary.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
 import type { TraceEvent } from '../types/index.ts';
 
-/** The track's own coordinate space (an SVG viewBox), the width of the 1200 px scene grid. */
+/** The track's default width (an SVG viewBox); the controller passes the measured width instead,
+ * so one user unit is one pixel and nothing is scaled below its size (1.4.11, 2.5.8). */
 export const TRACK_WIDTH = 1200;
-export const GUTTER = 176;
+/** The narrowest track laid out; a narrower container scrolls it sideways. */
+export const TRACK_MIN_WIDTH = 480;
+/** The lane names' column; the longest name of the lessons fits at 14 px. */
+export const GUTTER = 200;
+/** The most nodes a scene has (NEP-31), so the most lanes. */
+export const NODES_MAX = 9;
 /** Room kept at the right end of the axis for the last mark and its glyph. */
 export const AXIS_PAD = 24;
 export const LANE_HEIGHT = 24;
-export const AXIS_HEIGHT = 20;
+/** Tick labels on the first row, the `concurrent` labels on the second. */
+export const AXIS_HEIGHT = 32;
 export const BAR_HEIGHT = 12;
 export const BAR_MIN_WIDTH = 8;
 export const MARK_SIZE = 24;
 /** Marks drawn at most; the element budget of the track (PERF-1) rests on it. */
 export const MARKS_MAX = 24;
+/** The smallest pointer target of a mark, per axis (WCAG 2.5.8). */
+export const HIT_MIN = 24;
 export const BRACKETS_MAX = 4;
 export const TICKS_MAX = 5;
 /** The element budget of the whole track at its worst case, asserted by the tests. */
@@ -47,6 +61,8 @@ export interface Mark {
   readonly width: number;
   readonly y: number;
   readonly outcome: Outcome | null;
+  /** The pointer target: at least HIT_MIN square, never over another mark's on the lane. */
+  readonly hit: { readonly x: number; readonly y: number; readonly width: number };
   /** The step in which a bar ends (its receive, drop or timeout), or null while it is open. */
   readonly endStep: number | null;
   /** Accessible name: states the event (TL-11). */
@@ -56,6 +72,8 @@ export interface Mark {
 export interface Bracket {
   readonly id: string;
   readonly x: number;
+  /** Where the `concurrent` label starts: inside the axis band, clear of the right edge. */
+  readonly labelX: number;
   readonly y0: number;
   readonly y1: number;
 }
@@ -63,6 +81,8 @@ export interface Bracket {
 export interface Tick {
   readonly t: number;
   readonly x: number;
+  /** The last label ends at its tick, so it stays inside the track. */
+  readonly anchor: 'start' | 'end';
 }
 
 export interface StepSpan {
@@ -96,7 +116,7 @@ export interface TimelineModel {
   readonly steps: readonly StepSpan[];
   /** Counters after `p` steps, for p = 0 to the step count. */
   readonly counters: readonly Counters[];
-  /** Marks that did not fit under MARKS_MAX. */
+  /** Marks that did not fit under MARKS_MAX: told in the track, listed in the transcript. */
   readonly truncated: number;
 }
 
@@ -121,10 +141,36 @@ function hasMoney(fields: readonly unknown[]): boolean {
 }
 
 interface Pending {
-  readonly mark: Omit<Mark, 'x' | 'width' | 'y'>;
+  readonly mark: Omit<Mark, 'x' | 'width' | 'y' | 'hit'>;
 }
 
-export function computeTimeline(timeline: Timeline): TimelineModel {
+/** Pick at most `max` of the bars and diamonds, round-robin across the steps. */
+function spread(items: readonly Pending[], max: number): Pending[] {
+  if (max <= 0) return [];
+  const byStep = new Map<number, Pending[]>();
+  // Bars come before diamonds within a step, as they carry the message.
+  const ordered = [
+    ...items.filter((p) => p.mark.kind === 'bar'),
+    ...items.filter((p) => p.mark.kind !== 'bar'),
+  ];
+  for (const p of ordered) byStep.set(p.mark.step, [...(byStep.get(p.mark.step) ?? []), p]);
+  const steps = [...byStep.keys()].sort((a, b) => a - b);
+  const picked: Pending[] = [];
+  for (let round = 0; picked.length < max; round++) {
+    let any = false;
+    for (const step of steps) {
+      const p = byStep.get(step)?.[round];
+      if (p === undefined) continue;
+      any = true;
+      picked.push(p);
+      if (picked.length >= max) break;
+    }
+    if (!any) break;
+  }
+  return picked;
+}
+
+export function computeTimeline(timeline: Timeline, width: number = TRACK_WIDTH): TimelineModel {
   const events: readonly TraceEvent[] = timeline.checked.trace.events;
   const lanes = timeline.spec.nodes.map((n) => ({ node: n.id, name: n.name, icon: n.icon }));
   const laneOf = new Map(lanes.map((l, i) => [l.node, i] as const));
@@ -285,15 +331,16 @@ export function computeTimeline(timeline: Timeline): TimelineModel {
   }
 
   // ---- the cap, then geometry ----
-  const picked = [...flags, ...bars, ...diamonds].slice(0, MARKS_MAX);
+  const keptFlags = flags.slice(0, MARKS_MAX);
+  const picked = [...keptFlags, ...spread([...bars, ...diamonds], MARKS_MAX - keptFlags.length)];
   const truncated = flags.length + bars.length + diamonds.length - picked.length;
   picked.sort((a, b) => a.mark.seq - b.mark.seq || a.mark.t0 - b.mark.t0);
 
-  const axisWidth = TRACK_WIDTH - GUTTER - AXIS_PAD;
+  const axisWidth = Math.max(1, width - GUTTER - AXIS_PAD);
   const x = (t: number): number => GUTTER + Math.round((t / tMax) * axisWidth * 10) / 10;
   const height = AXIS_HEIGHT + lanes.length * LANE_HEIGHT;
   const taken = new Set<string>();
-  const marks: Mark[] = picked.map(({ mark }) => {
+  const placed: Omit<Mark, 'hit'>[] = picked.map(({ mark }) => {
     const laneY = AXIS_HEIGHT + mark.lane * LANE_HEIGHT;
     if (mark.kind === 'bar') {
       const x0 = x(mark.t0);
@@ -318,6 +365,39 @@ export function computeTimeline(timeline: Timeline): TimelineModel {
     };
   });
 
+  // ---- pointer targets: at least HIT_MIN wide, a lane high, none over another on its lane ----
+  const hits = new Map<string, Mark['hit']>();
+  const byLane = new Map<number, Omit<Mark, 'hit'>[]>();
+  for (const m of placed) byLane.set(m.lane, [...(byLane.get(m.lane) ?? []), m]);
+  for (const [lane, laneMarks] of byLane) {
+    const natural = (m: Omit<Mark, 'hit'>): { x0: number; w: number } =>
+      m.kind === 'bar'
+        ? { x0: m.x - Math.max(0, (HIT_MIN - m.width) / 2), w: Math.max(HIT_MIN, m.width) }
+        : { x0: (m.kind === 'flag' ? m.x + 6 : m.x) - HIT_MIN / 2, w: HIT_MIN };
+    const sorted = [...laneMarks].sort((a, b) => natural(a).x0 - natural(b).x0 || a.seq - b.seq);
+    let right = 0;
+    sorted.forEach((m, i) => {
+      const n = natural(m);
+      const x0 = Math.max(n.x0, right);
+      const next = sorted[i + 1];
+      // A long bar gives way to the mark after it, down to the minimum.
+      const w =
+        next !== undefined && n.w > HIT_MIN
+          ? Math.max(HIT_MIN, Math.min(n.w, natural(next).x0 - x0))
+          : n.w;
+      hits.set(m.id, {
+        x: Math.round(x0 * 10) / 10,
+        y: AXIS_HEIGHT + lane * LANE_HEIGHT,
+        width: w,
+      });
+      right = x0 + w;
+    });
+  }
+  const marks: Mark[] = placed.map((m) => ({
+    ...m,
+    hit: hits.get(m.id) ?? { x: m.x, y: m.y, width: HIT_MIN },
+  }));
+
   // ---- concurrent brackets (TL-7): one per group that has marks on two lanes or more ----
   const groups = new Map<string, number[]>();
   for (const m of marks) {
@@ -332,6 +412,7 @@ export function computeTimeline(timeline: Timeline): TimelineModel {
     brackets.push({
       id: `bracket:${group}`,
       x: Math.min(...members.map((m) => m.x)) - 8,
+      labelX: Math.max(GUTTER, Math.min(Math.min(...members.map((m) => m.x)) - 8, width - 76)),
       y0: Math.min(...members.map((m) => m.y)) - BAR_HEIGHT / 2,
       y1: Math.max(...members.map((m) => m.y)) + BAR_HEIGHT / 2,
     });
@@ -343,8 +424,10 @@ export function computeTimeline(timeline: Timeline): TimelineModel {
   for (let i = 0; i < count; i++) {
     const t = Math.round((tMax * i) / (count - 1));
     if (ticks.at(-1)?.t === t) continue;
-    ticks.push({ t, x: x(t) });
+    ticks.push({ t, x: x(t), anchor: 'start' });
   }
+  const lastTick = ticks.pop();
+  if (lastTick) ticks.push({ ...lastTick, anchor: 'end' });
   const steps: StepSpan[] = timeline.steps.map((s, i) => {
     const t0 = s.first < events.length ? tAt(s.first) : tMax;
     const t1 = s.end > s.first ? Math.max(t0, tAt(s.end - 1)) : t0;
@@ -384,7 +467,7 @@ export function computeTimeline(timeline: Timeline): TimelineModel {
   return {
     lanes,
     tMax,
-    width: TRACK_WIDTH,
+    width,
     height,
     marks,
     brackets,

@@ -4,15 +4,17 @@ Owner: P0-23 (Senior Front-End Developer). Package: [`packages/player`](../packa
 
 The player turns a precomputed trace into an animated scene. Each part depends only on the parts above it:
 
-| Part        | Folder           | Job                                                                                    | DOM?               |
-| ----------- | ---------------- | -------------------------------------------------------------------------------------- | ------------------ |
-| Wire types  | `src/types/`     | Re-exports the generated trace (P0-10) and lesson (P0-18) types. Nothing is hand-typed | No                 |
-| Scene graph | `src/scene/`     | The static scene (zones, nodes, edges) and a pure reducer per trace event              | No                 |
-| Scheduler   | `src/scheduler/` | Trace to timeline: steps, marker index, animation intents with times, step frames      | No                 |
-| Driver      | `src/anim/`      | Plays one step's animations: the Web Animations API driver, or the null driver         | Only when it plays |
-| Renderer    | `src/render/`    | The renderer interface, and the SVG renderer in `src/render/svg/` (P0-24)              | Only when it draws |
-| Player core | `src/player/`    | Load, seek, play, pause, speed, events out                                             | No                 |
-| Element     | `src/element.ts` | `<sd-player>`: a thin custom element around the core                                   | Yes                |
+| Part        | Folder                                     | Job                                                                                    | DOM?               |
+| ----------- | ------------------------------------------ | -------------------------------------------------------------------------------------- | ------------------ |
+| Wire types  | `src/types/`                               | Re-exports the generated trace (P0-10) and lesson (P0-18) types. Nothing is hand-typed | No                 |
+| Scene graph | `src/scene/`                               | The static scene (zones, nodes, edges) and a pure reducer per trace event              | No                 |
+| Scheduler   | `src/scheduler/`                           | Trace to timeline: steps, marker index, animation intents with times, step frames      | No                 |
+| Driver      | `src/anim/`                                | Plays one step's animations: the Web Animations API driver, or the null driver         | Only when it plays |
+| Renderer    | `src/render/`                              | The renderer interface, and the SVG renderer in `src/render/svg/` (P0-24)              | Only when it draws |
+| Player core | `src/player/`                              | Load, seek, play, pause, speed, events out                                             | No                 |
+| Transport   | `src/transport/`, `src/settings.ts`        | The transport bar, key map and key list (P0-25); styled by `src/styles/transport.css`  | Yes                |
+| Timeline    | `src/timeline/`, `src/styles/timeline.css` | The timeline track: lanes, marks, band, playhead, counters, strip (P0-27)              | Yes                |
+| Element     | `src/element.ts`                           | `<sd-player>`: a thin custom element around the core                                   | Yes                |
 
 ## Data flow
 
@@ -183,7 +185,7 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 
 `<sd-player>` adds a transport bar (P0-25) unless `controls="off"` is set: Restart, Back, Play or Pause, Next, a scrubber, the speeds 0.5x, 1x and 2x, a `?` button for the key list. Every control is a native `<button>` or `<input type="range">`, 44 px at least, with a visible label and a 2 px focus ring. A disabled control stays focusable and says `aria-disabled`, so focus never falls out of the bar.
 
-- The scrubber ranges over steps (0 is the first frame, the step count is the end) and calls `seek`; it starts no timer. Moving the playhead by one event, which the key map lists for the scrubber, arrives with the timeline (P0-27). Until then the arrows and Page keys move it by one step.
+- The scrubber ranges over steps (design-language refinement R24: the arrows move one step until event positions exist; Page Up and Page Down are handled by the player, one step each, because a native range skips a tenth of its range) (0 is the first frame, the step count is the end) and calls `seek`; it starts no timer. Moving the playhead by one event, which the key map lists for the scrubber, arrives with the timeline (P0-27). Until then the arrows and Page keys move it by one step.
 - Keys are heard on the element itself (`keydown` on the host), never on `document` or `window`, and never take focus on load. A text field, a button's own Space and Enter, and the scrubber's own arrows, Home and End win over the map (A11Y-21, A11Y-23). While the key list is open the other keys are quiet.
 - The setting "single-key shortcuts" (`PlayerSettings.singleKeyShortcuts`, element property `singleKeyShortcuts`, attribute `single-key-shortcuts="off"`) turns the whole map off. It lives in memory; the shell persists it. Controls keep working.
 - `1` to `9` show the scene after that many steps, clamped to the step count. Space on a finished run replays from the first step.
@@ -207,7 +209,7 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 | Escape             | Close the open panel, sheet, dialog or tooltip; leave fullscreen | Anywhere in the player      |
 | Tab, Shift+Tab     | Next or previous control or node                                 | Anywhere                    |
 | Enter              | Activate the focused control                                     | A control                   |
-| Left, Right arrow  | Move the playhead by one event                                   | Scrubber focused            |
+| Left, Right arrow  | Move the playhead by one step                                    | Scrubber focused            |
 | Page Up, Page Down | Move the playhead by one step                                    | Scrubber focused            |
 | Up, Down arrow     | Move between options                                             | A selector, tabs or a group |
 
@@ -219,19 +221,21 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 - **Which step.** While a step plays, the card of that step shows; at rest after `p` steps it is step `p - 1`, and step 0 before anything has played. A paused step keeps its card.
 - **State diff.** One sentence and one glyph per change in the step, from the step's trace events (the same events the reducer applies, so the card and the scene cannot disagree): messages sent, dropped or timed out, rows added, values changed, entries posted, state changes and invariant results. Values go through `cellValue` and `formatAmount`; no amount is a JavaScript number. At most six lines show; the rest are counted, and the count opens the transcript when the accessibility layer supplies one. The diff reads trace events, as the transcript (P0-28) does.
 - **Checklist.** An item is ticked when its step index is below the player's position, so playing, seeking and restarting give the same ticks. A change dispatches `sd-outcome` with `{ id, step, done }` on the element; the shell persists progress.
-- **Layout.** From 1200 px the card sits right of the scene, in a column of `clamp(288, 288 + (w - 1200) / 2, 400)` px; from 768 to 1199 px it sits below; under 768 px it is a bottom sheet whose collapsed toggle names the card type and title. No height is fixed and nothing clips, so longer text grows the card.
+- **Layout.** The scene sits in its own `ls-scene-scroll` wrapper, which scrolls sideways; `sd-player` itself is not a scroll container, so the bottom sheet sticks to the viewport. From 1200 px the card sits right of the scene, in a column of `clamp(288, 288 + (w - 1200) / 2, 400)` px; from 768 to 1199 px it sits below; under 768 px it is a bottom sheet whose collapsed toggle names the card type and title. No height is fixed and nothing clips, so longer text grows the card.
 
 ## Timeline track
 
 `<sd-player>` adds a timeline track below the scene (P0-27) unless `timeline="off"` is set. `computeTimeline` lays the whole track out once per trace load, from the same `Timeline` the scene uses; afterwards the track changes only attributes: the current-step band and the playhead by `transform`, a mark's `data-phase`, and the counters by text replacement, once per step.
 
-- **Lanes and axis.** One lane per scene node, in the scene's order, 24 units high, on one linear axis of simulated milliseconds. The track draws in a 1200-wide viewBox, so a long trace compresses the axis and adds no elements.
+- **Lanes and axis.** One lane per scene node, in the scene's order, 24 units high, on one linear axis of simulated milliseconds. The track is laid out at the width of its container (`computeTimeline(timeline, width)`, at least 480; a `ResizeObserver` lays it out again on a change), so one unit is one pixel and nothing is scaled below its size. A narrower container scrolls the track sideways. The last tick label ends at its tick and the `concurrent` labels sit in the axis band, so no label leaves the track.
 - **Marks.** A bar per message (`send` to its `receive`, `drop` or `timeout`; a redelivery adds a ghost bar from the original send), a diamond per money event on the lane of the store that changed, a flag per invariant violation, and a bracket per `concurrent` group on two lanes or more. Each mark is a `role="button"` group with an accessible name such as `PAY, Mobile app to Payments API, 30 ms, committed`. Outcome is the bar's outline style and 12 px glyph as well as colour.
-- **Element budget.** At most 24 marks (flags first, then bars, then diamonds), 4 brackets and 5 ticks are drawn; the rest are counted in `truncated` and left to the transcript. The worst case is 180 elements, asserted by `test/timeline/timeline.test.ts`; the scene's 400 is checked separately.
+- **Element budget.** At most 24 marks, 4 brackets and 5 ticks are drawn. Violation flags are kept first; the other marks are chosen round-robin across the steps (bars before diamonds within a step), so every step keeps a mark before any keeps a second. The rest are counted in `truncated`; the track says so ("n more events in the transcript" as a button when the element passes `onTranscript`, "n more events not drawn" as plain text otherwise). The worst case is 180 elements and relies on a scene having at most 9 nodes (NEP-31): 9 lanes of 3 elements, 24 flags of 5, 5 ticks of 2, 4 brackets of 2 and a few fixed ones. `test/timeline/timeline.test.ts` pins every limit and the sum.
+- **Targets.** Each mark has a pointer target a lane high and at least 24 wide (WCAG 2.5.8), shifted along its lane so that none overlaps another; a long bar's target gives way to the next mark's. The playhead handle sits in the axis band, over no lane. A mark not yet reached is drawn in `--ls-color-dim`, never faded.
+- **Keys.** The marks are one tab stop (roving tabindex on a `role="toolbar"`): Left and Up, Right and Down, Home and End move focus along them in trace order, and Enter and Space select; these keys do not reach the transport.
 - **Phase.** A bar is outline-only (`active`) between its send step and its end step, then shows its outcome (`done`); before its send it is `future`. Positions are step boundaries, so "the playhead is inside a bar" means the send step is complete and the end step is not.
 - **Selection.** Click, Enter or Space on a mark (or its button in the strip) seeks to the end of the step that holds the event and moves focus to the related node (the sender of a bar, the store of a diamond). A flag names an invariant, not a node, so it seeks only. A click on the track seeks to the step under it. The element dispatches `sd-select` with `{ seq, id }`.
 - **Counters.** Elapsed time, attempts (sends that carry an `attempt`), messages and money moved: the sum of `Dr` legs per currency, by `addMinorUnits` (BigInt over minor-unit strings), one total per currency, never mixed.
-- **Widths.** From 1200 px the track is open; from 768 to 1199 px a button collapses it (the state lives in memory); below 768 px it becomes a strip of buttons for the current step's marks.
+- **Widths.** From 1200 px the track is open; from 768 to 1199 px a button collapses it (the state lives in memory); below 768 px it becomes a strip of buttons for the current step's marks, the bars that end in the step included, or the line "No marks in this step".
 
 ## Accessibility layer
 
