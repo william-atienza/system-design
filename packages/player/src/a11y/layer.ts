@@ -11,7 +11,7 @@ export interface A11yOptions {
   readonly host: HTMLElement;
   readonly player: Player;
   readonly content: () => CardContent | undefined;
-  readonly onSelect?: (seq: number) => void;
+  readonly onSelect?: (seq: number, index: number) => void;
   readonly prefix?: string;
   readonly fallback?: () => HTMLElement | null;
 }
