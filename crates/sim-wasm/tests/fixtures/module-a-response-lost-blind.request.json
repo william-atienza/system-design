@@ -1,0 +1,1 @@
+{"schema_version":"1.0","model":"payment-path","scenario":"blind-response-lost","seed":"42","params":{"retry-policy":"blind"},"faults":[{"id":"lose-debit-answer","kind":"drop","target":"core-to-payments"}]}
