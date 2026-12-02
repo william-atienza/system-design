@@ -2383,7 +2383,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 
 #### P0-51 · Meta CSP, SRI, build manifest check and Trusted Types
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 2.3
 - **Depends on:** P0-30, P0-46
 - **Goal:** Ship a strict meta-tag CSP with hashed or external-only scripts and styles, SRI on static tags, a build manifest check and Trusted Types. A CI test fails on any violation.
