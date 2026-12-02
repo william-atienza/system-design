@@ -28,7 +28,7 @@ export const NODES_MAX = 9;
 export const AXIS_PAD = 24;
 export const LANE_HEIGHT = 24;
 /** Tick labels on the first row, the `concurrent` labels on the second. */
-export const AXIS_HEIGHT = 32;
+export const AXIS_HEIGHT = 44;
 export const BAR_HEIGHT = 12;
 export const BAR_MIN_WIDTH = 8;
 export const MARK_SIZE = 24;
@@ -38,6 +38,10 @@ export const MARKS_MAX = 24;
 export const HIT_MIN = 24;
 export const BRACKETS_MAX = 4;
 export const TICKS_MAX = 5;
+/** The width of a tick label's character (12 px monospace) and the gap kept between labels. */
+export const TICK_CHAR = 7.2;
+export const TICK_GAP = 8;
+const tickLabel = (t: number): string => `${String(t)} ms`;
 /** The element budget of the whole track at its worst case, asserted by the tests. */
 export const TIMELINE_ELEMENTS_MAX = 180;
 
@@ -428,6 +432,27 @@ export function computeTimeline(timeline: Timeline, width: number = TRACK_WIDTH)
   }
   const lastTick = ticks.pop();
   if (lastTick) ticks.push({ ...lastTick, anchor: 'end' });
+  // A label that would meet its neighbour is dropped (RSP-10); the first and the last stay.
+  const kept: Tick[] = [];
+  const reach = (k: Tick): { from: number; to: number } => {
+    const w = tickLabel(k.t).length * TICK_CHAR;
+    return k.anchor === 'end'
+      ? { from: k.x - 3 - w, to: k.x - 3 }
+      : { from: k.x + 3, to: k.x + 3 + w };
+  };
+  const endTick = ticks.at(-1);
+  ticks.forEach((k, i) => {
+    if (i === ticks.length - 1) {
+      kept.push(k);
+      return;
+    }
+    const prev = kept.at(-1);
+    const meetsPrev = prev !== undefined && reach(prev).to + TICK_GAP > reach(k).from;
+    const meetsEnd = endTick !== undefined && reach(k).to + TICK_GAP > reach(endTick).from;
+    if (!meetsPrev && !meetsEnd) kept.push(k);
+  });
+  ticks.length = 0;
+  ticks.push(...kept);
   const steps: StepSpan[] = timeline.steps.map((s, i) => {
     const t0 = s.first < events.length ? tAt(s.first) : tMax;
     const t1 = s.end > s.first ? Math.max(t0, tAt(s.end - 1)) : t0;

@@ -1,59 +1,59 @@
-<svg class="ls-tl-svg" width="1200" height="80" viewBox="0 0 1200 80" role="toolbar" aria-orientation="horizontal" aria-label="Timeline of the run" data-id="timeline">
-<g class="ls-tl-lanes">
-<rect class="ls-tl-lane-bg" x="0" y="32" width="1200" height="24">
+<svg class="ls-tl-svg" width="1200" height="92" viewBox="0 0 1200 92" role="toolbar" aria-orientation="horizontal" aria-label="Timeline of the run" data-id="timeline">
+<g class="ls-tl-lanes" aria-hidden="true">
+<rect class="ls-tl-lane-bg" x="0" y="44" width="1200" height="24">
 </rect>
-<use class="ls-icon" href="#ls-actor-mobile-app" x="4" y="36" width="16" height="16" aria-hidden="true">
+<use class="ls-icon" href="#ls-actor-mobile-app" x="4" y="48" width="16" height="16" aria-hidden="true">
 </use>
-<text class="ls-tl-lane-name" x="26" y="48">Mobile app</text>
-<rect class="ls-tl-lane-bg" x="0" y="56" width="1200" height="24">
+<text class="ls-tl-lane-name" x="26" y="60">Mobile app</text>
+<rect class="ls-tl-lane-bg" x="0" y="68" width="1200" height="24">
 </rect>
-<use class="ls-icon" href="#ls-actor-payments-service" x="4" y="60" width="16" height="16" aria-hidden="true">
+<use class="ls-icon" href="#ls-actor-payments-service" x="4" y="72" width="16" height="16" aria-hidden="true">
 </use>
-<text class="ls-tl-lane-name" x="26" y="72">Balance service</text>
+<text class="ls-tl-lane-name" x="26" y="84">Balance service</text>
 </g>
-<g class="ls-tl-axis">
-<line x1="200" y1="28" x2="200" y2="80">
+<g class="ls-tl-axis" aria-hidden="true">
+<line x1="200" y1="40" x2="200" y2="92">
 </line>
 <text x="203" y="12" text-anchor="start">0 ms</text>
-<line x1="446.6" y1="28" x2="446.6" y2="80">
+<line x1="446.6" y1="40" x2="446.6" y2="92">
 </line>
 <text x="449.6" y="12" text-anchor="start">24 ms</text>
-<line x1="693.1" y1="28" x2="693.1" y2="80">
+<line x1="693.1" y1="40" x2="693.1" y2="92">
 </line>
 <text x="696.1" y="12" text-anchor="start">48 ms</text>
-<line x1="929.4" y1="28" x2="929.4" y2="80">
+<line x1="929.4" y1="40" x2="929.4" y2="92">
 </line>
 <text x="932.4" y="12" text-anchor="start">71 ms</text>
-<line x1="1176" y1="28" x2="1176" y2="80">
+<line x1="1176" y1="40" x2="1176" y2="92">
 </line>
 <text x="1173" y="12" text-anchor="end">95 ms</text>
 </g>
-<rect class="ls-tl-band" data-id="band" x="0" y="32" width="1" height="48" transform="translate(200 0)" aria-hidden="true">
+<rect class="ls-tl-band" data-id="band" x="0" y="44" width="1" height="48" transform="translate(200 0)" aria-hidden="true">
 </rect>
-<g class="ls-tl-brackets">
+<g class="ls-tl-brackets" aria-hidden="true">
 </g>
 <g class="ls-tl-marks">
 <g data-id="bar:m1" data-seq="1" data-step="0" data-phase="future" role="button" tabindex="-1" aria-label="GET BALANCE, Mobile app to Balance service, 40 ms, committed" class="ls-tl-mark ls-tl-bar ls-tl-bar-committed" data-outcome="committed">
-<rect class="ls-tl-shape" x="200" y="38" width="410.9" height="12" rx="2">
+<rect class="ls-tl-shape" x="200" y="50" width="410.9" height="12" rx="2">
 </rect>
-<use class="ls-tl-glyph" href="#ls-glyph-tick" x="596.9" y="38" width="12" height="12" aria-hidden="true">
+<use class="ls-tl-glyph" href="#ls-glyph-tick" x="596.9" y="50" width="12" height="12" aria-hidden="true">
 </use>
-<rect class="ls-tl-hit" x="200" y="32" width="410.9" height="24">
+<rect class="ls-tl-hit" x="200" y="44" width="410.9" height="24">
 </rect>
 </g>
 <g data-id="bar:m2" data-seq="5" data-step="1" data-phase="future" role="button" tabindex="-1" aria-label="BALANCE, Balance service to Mobile app, 40 ms, committed" class="ls-tl-mark ls-tl-bar ls-tl-bar-committed" data-outcome="committed">
-<rect class="ls-tl-shape" x="765.1" y="62" width="410.9" height="12" rx="2">
+<rect class="ls-tl-shape" x="765.1" y="74" width="410.9" height="12" rx="2">
 </rect>
-<use class="ls-tl-glyph" href="#ls-glyph-tick" x="1162" y="62" width="12" height="12" aria-hidden="true">
+<use class="ls-tl-glyph" href="#ls-glyph-tick" x="1162" y="74" width="12" height="12" aria-hidden="true">
 </use>
-<rect class="ls-tl-hit" x="765.1" y="56" width="410.9" height="24">
+<rect class="ls-tl-hit" x="765.1" y="68" width="410.9" height="24">
 </rect>
 </g>
 </g>
 <g class="ls-tl-playhead" data-id="playhead" transform="translate(200 0)" aria-hidden="true">
-<line x1="0" y1="32" x2="0" y2="80">
+<line x1="0" y1="44" x2="0" y2="92">
 </line>
-<rect class="ls-tl-handle" x="-22" y="0" width="44" height="32">
+<rect class="ls-tl-handle" x="-22" y="0" width="44" height="44">
 </rect>
 </g>
 </svg>
