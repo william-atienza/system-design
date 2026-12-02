@@ -19,7 +19,8 @@ const pages = builtPages(resolve(REPO, DIST));
 /**
  * Rewrites the document at `url` on the local origin: any `<meta http-equiv="refresh">` is removed,
  * so a redirect page (the root forwards to /en/) is audited as its own markup, and `mutate` can
- * rewrite the HTML further (the negative controls plant a violation). Only the same origin is
+ * rewrite the HTML first (the negative controls plant a violation). The removed tags are returned,
+ * because axe's `meta-refresh` rule (SC 2.2.1) would otherwise never see them. Only the same origin is
  * matched; any other document falls back to the context route that aborts and records it.
  */
 async function rewriteDocument(
@@ -27,7 +28,9 @@ async function rewriteDocument(
   origin: string,
   url: string,
   mutate: (html: string) => string = (html) => html,
-): Promise<void> {
+): Promise<string[]> {
+  // Every refresh tag that is removed, so the caller can check what was taken out of the audit.
+  const stripped: string[] = [];
   await page.route(
     (u) => u.origin === origin && u.pathname === url,
     async (route) => {
@@ -36,13 +39,17 @@ async function rewriteDocument(
         return;
       }
       const response = await route.fetch();
-      const html = (await response.text()).replace(
-        /<meta[^>]+http-equiv=["']refresh["'][^>]*>/i,
-        '',
+      const html = mutate(await response.text()).replace(
+        /<meta[^>]+http-equiv=["']refresh["'][^>]*>/gi,
+        (tag) => {
+          stripped.push(tag);
+          return '';
+        },
       );
-      await route.fulfill({ response, body: mutate(html) });
+      await route.fulfill({ response, body: html });
     },
   );
+  return stripped;
 }
 
 /** Opens `url` with the refresh suppressed and checks the page stayed where it was sent. */
@@ -53,9 +60,13 @@ async function openWithoutRefresh(
   mutate?: (html: string) => string,
 ): Promise<void> {
   const origin = new URL(baseURL ?? '').origin;
-  await rewriteDocument(page, origin, url, mutate);
+  const stripped = await rewriteDocument(page, origin, url, mutate);
   await page.goto(url);
   await page.waitForLoadState('networkidle');
+  // An instant redirect (delay 0) is allowed by axe's meta-refresh rule; a timed one is not.
+  for (const tag of stripped) {
+    expect(tag, 'a meta refresh must be instant (delay 0)').toMatch(/content=["']\s*0\s*[;,"']/i);
+  }
   expect(page.url(), 'the page must not navigate away').toBe(origin + url);
 }
 
@@ -94,6 +105,15 @@ test('an off-origin navigation to the same path is aborted and recorded', async 
   await rewriteDocument(page, new URL(baseURL ?? '').origin, '/');
   await page.goto('https://example.invalid/').catch(() => undefined);
   expect(external).toEqual(['https://example.invalid/']);
+});
+
+test('a timed meta refresh is not hidden by the strip (negative control)', async ({
+  page,
+  baseURL,
+}) => {
+  await expect(
+    openWithoutRefresh(page, baseURL, '/', (html) => html.replace('content="0;', 'content="5;')),
+  ).rejects.toThrow('instant');
 });
 
 test('the build has pages to check', () => {
