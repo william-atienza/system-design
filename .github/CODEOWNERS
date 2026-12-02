@@ -14,6 +14,7 @@
 /labs/**/package-lock.json   @william-atienza
 /labs/**/go.sum              @william-atienza
 /.npmrc                      @william-atienza
+/.gitattributes              @william-atienza
 /package.json                @william-atienza
 /pnpm-workspace.yaml         @william-atienza
 /Cargo.toml                  @william-atienza

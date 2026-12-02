@@ -61,6 +61,48 @@ const validators = {
   request: ajv.getSchema('trace-v1#/$defs/request'),
 };
 
+// Characters no string may contain (issue #89, ASP-58): control characters (Cc), the bidirectional
+// controls and every other format character (Cf) except U+200C and U+200D, U+2028 and U+2029, and
+// noncharacters. Every string in a document is either a slug, a currency or another pattern
+// that already excludes these, or free text, so the check covers all strings, keys included.
+// The same list is in sim-core (`is_forbidden_text_char`) and lesson-schema (`Text`).
+const FORBIDDEN = [
+  [0x0, 0x1f],
+  [0x7f, 0x9f],
+  [0xad, 0xad],
+  [0x600, 0x605],
+  [0x61c, 0x61c],
+  [0x6dd, 0x6dd],
+  [0x70f, 0x70f],
+  [0x890, 0x891],
+  [0x8e2, 0x8e2],
+  [0x180e, 0x180e],
+  [0x200b, 0x200b],
+  [0x200e, 0x200f],
+  [0x2028, 0x202e],
+  [0x2060, 0x2064],
+  [0x2066, 0x206f],
+  [0xfdd0, 0xfdef],
+  [0xfeff, 0xfeff],
+  [0xfff9, 0xfffb],
+  [0x110bd, 0x110bd],
+  [0x110cd, 0x110cd],
+  [0x13430, 0x1343f],
+  [0x1bca0, 0x1bca3],
+  [0x1d173, 0x1d17a],
+  [0xe0001, 0xe0001],
+  [0xe0020, 0xe007f],
+];
+/** The first forbidden code point of `str` as upper-case hex, or null. */
+export function forbiddenChar(str) {
+  for (const ch of str) {
+    const u = ch.codePointAt(0);
+    if ((u & 0xfffe) === 0xfffe || FORBIDDEN.some(([lo, hi]) => u >= lo && u <= hi))
+      return u.toString(16).toUpperCase().padStart(4, '0');
+  }
+  return null;
+}
+
 // Layer 1. A small JSON parser that also enforces depth and rejects duplicate keys.
 function parseStrict(text) {
   let i = 0;
@@ -145,6 +187,8 @@ function parseStrict(text) {
     // A lone surrogate (\ud800 with no pair) is valid JSON but not valid UTF-8, so a Rust reader
     // would refuse what this one accepts.
     if (!str.isWellFormed()) fail('string with a lone surrogate');
+    const hidden = forbiddenChar(str);
+    if (hidden !== null) fail(`string with a forbidden character (U+${hidden})`);
     return str;
   };
   const out = value(1);

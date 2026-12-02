@@ -9,3 +9,4 @@ docs/contracts/examples/invalid/
 crates/sdc/tests/fixtures/
 # Note fixtures: the exact frontmatter bytes (quote styles, list forms, bad YAML) are the test input.
 crates/lesson-schema/tests/fixtures/notes/
+crates/sim-wasm/tests/fixtures/

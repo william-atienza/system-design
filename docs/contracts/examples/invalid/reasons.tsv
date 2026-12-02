@@ -42,3 +42,9 @@ newer-minor.json	is newer than this checker (1.0)
 lone-surrogate.json	string with a lone surrogate
 receive-twice.json	was already received on client-to-service without duplicate: true
 duplicate-flag-on-original.json	is a first delivery marked duplicate: true, but its send has no duplicate_of
+bidi-in-text.json	string with a forbidden character (U+202E)
+zero-width-space-in-text.json	string with a forbidden character (U+200B)
+control-in-text.json	string with a forbidden character (U+001B)
+line-separator-in-text.json	string with a forbidden character (U+2028)
+tag-character-in-text.json	string with a forbidden character (U+E0041)
+noncharacter-in-text.json	string with a forbidden character (U+FDD0)
