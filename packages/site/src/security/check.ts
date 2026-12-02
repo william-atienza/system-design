@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse, parseFragment, type DefaultTreeAdapterTypes } from 'parse5';
-import { allowsWasm, metaPolicy, pageTypeOf } from './csp.ts';
+import { allowsWasm, metaPolicy, pageTypeOf, type PageType } from './csp.ts';
 import { distPathOf, listFiles, MANIFEST_NAME, sri, type Manifest } from './manifest.ts';
 
 type Node = DefaultTreeAdapterTypes.Node;
@@ -69,6 +69,45 @@ function scanElements(all: readonly Element[], page: string, base: string): stri
   return out;
 }
 
+// The baseline, written out here and not derived from csp.ts, so a change to the builder that
+// widens the policy still fails the check. Each directive must appear once with exactly this value.
+const PINNED: Readonly<Record<string, string>> = {
+  'default-src': "'self'",
+  'style-src': "'self'",
+  'img-src': "'self' data:",
+  'font-src': "'self'",
+  'connect-src': "'self'",
+  'object-src': "'none'",
+  'base-uri': "'self'",
+  'form-action': "'none'",
+  'require-trusted-types-for': "'script'",
+  'trusted-types': "'none'",
+};
+
+/** Problems with the policy text of a page: pinned directives, script-src and no extras. */
+export function checkPolicy(policy: string, type: PageType): string[] {
+  const out: string[] = [];
+  const seen = new Map<string, string>();
+  for (const part of policy.split(';')) {
+    const [name = '', ...values] = part.trim().split(/\s+/);
+    if (name === '') continue;
+    if (seen.has(name)) out.push(`CSP repeats ${name}`);
+    seen.set(name, values.join(' '));
+  }
+  const script = allowsWasm(type) ? "'self' 'wasm-unsafe-eval'" : "'self'";
+  const wanted = { ...PINNED, 'script-src': script };
+  for (const [name, value] of Object.entries(wanted)) {
+    if (seen.get(name) !== value) out.push(`CSP ${name} is not ${JSON.stringify(value)}`);
+  }
+  for (const name of seen.keys()) {
+    if (!(name in wanted)) out.push(`CSP has the directive ${name}, which is not in the baseline`);
+  }
+  if (/unsafe-inline|unsafe-eval|\*|https?:/.test(policy.replace("'wasm-unsafe-eval'", ''))) {
+    out.push('CSP holds unsafe-inline, unsafe-eval, a wildcard or an origin');
+  }
+  return out;
+}
+
 /** Every problem on one built HTML page. */
 export function checkHtml(html: string, page: string, manifest: Manifest, base: string): string[] {
   const out: string[] = [];
@@ -95,15 +134,7 @@ export function checkHtml(html: string, page: string, manifest: Manifest, base: 
     if (policy !== expected) {
       out.push(`CSP is not the ${type} policy: ${JSON.stringify(policy)}`);
     }
-    if (
-      policy !== undefined &&
-      /unsafe-inline|unsafe-eval(?!')|\*|https?:/.test(policy.replace("'wasm-unsafe-eval'", ''))
-    ) {
-      out.push('CSP holds unsafe-inline, unsafe-eval, a wildcard or an origin');
-    }
-    if (policy !== undefined && policy.includes("'wasm-unsafe-eval'") !== allowsWasm(type)) {
-      out.push(`'wasm-unsafe-eval' is wrong for a ${type} page`);
-    }
+    if (policy !== undefined) out.push(...checkPolicy(policy, type));
   }
   out.push(...scanElements(all, page, base));
   for (const el of all) {

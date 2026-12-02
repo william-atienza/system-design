@@ -9,7 +9,13 @@ import { headerPolicy, headersFile, metaPolicy, pageTypeOf } from '../src/securi
 import { trustedTypesDirective } from '../src/security/trusted-types.ts';
 import { secure } from '../src/security/integration.ts';
 import { buildManifest, distPathOf, MANIFEST_NAME, sri } from '../src/security/manifest.ts';
-import { checkDist, checkHtml, checkScript, checkSvgFile } from '../src/security/check.ts';
+import {
+  checkDist,
+  checkHtml,
+  checkPolicy,
+  checkScript,
+  checkSvgFile,
+} from '../src/security/check.ts';
 
 const JS = new TextEncoder().encode('console.log(1);\n');
 const CSS = new TextEncoder().encode('body{margin:0}\n');
@@ -170,4 +176,35 @@ void test('distPathOf keeps to the base path on a / boundary', () => {
   assert.equal(distPathOf('/sda/_astro/a.js', '/sda/'), '_astro/a.js');
   assert.equal(distPathOf('/sdaevil/_astro/a.js', '/sda/'), null);
   assert.equal(distPathOf('/_astro/a.js', '/'), '_astro/a.js');
+});
+
+void test('csp:check pins the baseline independently of the builder', () => {
+  assert.deepEqual(checkPolicy(metaPolicy('static'), 'static'), []);
+  assert.deepEqual(checkPolicy(metaPolicy('lesson'), 'lesson'), []);
+  const widen = (p: string, from: string, to: string): string => p.replace(from, to);
+  const base = metaPolicy('static');
+  for (const bad of [
+    widen(base, "script-src 'self'", "script-src 'self' 'unsafe-eval'"),
+    widen(base, "script-src 'self'", "script-src 'self' 'unsafe-inline'"),
+    widen(base, "style-src 'self'", "style-src 'self' 'unsafe-inline'"),
+    widen(base, "connect-src 'self'", "connect-src 'self' https://example.com"),
+    widen(base, "trusted-types 'none'", 'trusted-types x'),
+    `${base}; frame-src *`,
+    `${base}; script-src 'self'`,
+    widen(base, "script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'"),
+  ]) {
+    assert.ok(checkPolicy(bad, 'static').length > 0, bad);
+  }
+  // 'unsafe-eval' in the policy of a lesson page fails too, though 'wasm-unsafe-eval' is allowed.
+  const lesson = widen(
+    metaPolicy('lesson'),
+    "'wasm-unsafe-eval'",
+    "'wasm-unsafe-eval' 'unsafe-eval'",
+  );
+  assert.ok(checkPolicy(lesson, 'lesson').length > 0);
+});
+
+void test('a wrong policy on a built page fails checkHtml even when it is the only change', () => {
+  const widened = secured.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'");
+  assert.ok(checkHtml(widened, 'en/index.html', manifest, '/').length > 0);
 });
