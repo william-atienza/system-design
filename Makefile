@@ -83,6 +83,8 @@ ci-lint:
 	shellcheck $$(git ls-files '*.sh')
 	tools/ci/changed-paths.test.sh >/dev/null
 	tools/ci/check-dco.test.sh >/dev/null
+	tools/ci/check-chars.test.sh >/dev/null
+	python3 tools/ci/check-chars.py
 	tools/ci/apply-settings.test.sh >/dev/null
 	tools/ci/check-dependency-issue.test.sh >/dev/null
 	tools/ci/check-settings.sh

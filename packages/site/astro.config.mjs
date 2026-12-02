@@ -12,6 +12,7 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
+import csp from './src/security/integration.ts';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -26,6 +27,7 @@ export default defineConfig({
   base: base.endsWith('/') ? base : `${base}/`,
   trailingSlash: 'always',
   output: 'static',
+  integrations: [csp()],
   build: {
     format: 'directory',
     inlineStylesheets: 'never',

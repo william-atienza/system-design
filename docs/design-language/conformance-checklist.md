@@ -37,17 +37,17 @@ The design gate uses this checklist. The gate holder copies the parts that apply
 
 ## B. Type and icons
 
-| #   | Check                                                                                                  | Rules                 | Method  |
-| --- | ------------------------------------------------------------------------------------------------------ | --------------------- | ------- |
-| B1  | Only IBM Plex Sans and IBM Plex Mono are used, self-hosted, in three files, within 70 KB for Latin     | TYP-1 to TYP-3        | Test    |
-| B2  | Only the sizes 12, 14, 16, 20, 24 and 32 px occur. No text is below 12 px                              | TYP-4                 | Test    |
-| B3  | Each component uses its type role                                                                      | TYP-9                 | Inspect |
-| B4  | Amounts use tabular numerals and align on the decimal point in columns                                 | TYP-5                 | Inspect |
-| B5  | Amounts are written as number, space, ISO 4217 code, with the right decimals and group separator       | TYP-10 to TYP-13      | Test    |
-| B6  | No currency symbol, no comma in an amount, no parentheses for a negative                               | TYP-10, TYP-12, PAL-4 | Test    |
-| B7  | The 21 actor icons exist with their ids and titles: 24 px grid, 1.5 px stroke, no fill, `currentColor` | ICO-1, ICO-5          | Test    |
-| B8  | Every icon is recognisable at 16 px and distinct from the others in greyscale                          | ICO-2                 | Inspect |
-| B9  | No icon uses a brand shape or a currency symbol, and no icon takes a state colour                      | ICO-3, ICO-4          | Inspect |
+| #   | Check                                                                                                             | Rules                 | Method  |
+| --- | ----------------------------------------------------------------------------------------------------------------- | --------------------- | ------- |
+| B1  | Only the IBM Plex typefaces (SDA Sans and SDA Mono) are used, self-hosted, in three files, within 70 KB for Latin | TYP-1 to TYP-3        | Test    |
+| B2  | Only the sizes 12, 14, 16, 20, 24 and 32 px occur. No text is below 12 px                                         | TYP-4                 | Test    |
+| B3  | Each component uses its type role                                                                                 | TYP-9                 | Inspect |
+| B4  | Amounts use tabular numerals and align on the decimal point in columns                                            | TYP-5                 | Inspect |
+| B5  | Amounts are written as number, space, ISO 4217 code, with the right decimals and group separator                  | TYP-10 to TYP-13      | Test    |
+| B6  | No currency symbol, no comma in an amount, no parentheses for a negative                                          | TYP-10, TYP-12, PAL-4 | Test    |
+| B7  | The 21 actor icons exist with their ids and titles: 24 px grid, 1.5 px stroke, no fill, `currentColor`            | ICO-1, ICO-5          | Test    |
+| B8  | Every icon is recognisable at 16 px and distinct from the others in greyscale                                     | ICO-2                 | Inspect |
+| B9  | No icon uses a brand shape or a currency symbol, and no icon takes a state colour                                 | ICO-3, ICO-4          | Inspect |
 
 ## C. Scene, zones and palette
 
