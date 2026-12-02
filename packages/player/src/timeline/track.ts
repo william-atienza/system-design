@@ -32,6 +32,8 @@ export interface Timeline {
   readonly model: TimelineModel | null;
   /** Select the mark's event: seek past its step and focus its node. */
   select(id: string): void;
+  /** Select by event: the mark of that event, or just seek past its step when it has none. */
+  selectEvent(seq: number): void;
   sync(): void;
   destroy(): void;
 }
@@ -297,6 +299,20 @@ export function mountTimeline(options: TimelineOptions): Timeline {
       return model;
     },
     select,
+    selectEvent(seq) {
+      const m = marksOf().find((x) => x.seq === seq);
+      if (m) {
+        select(m.id);
+        return;
+      }
+      const step = player.timeline?.stepOfSeq[seq];
+      if (step === undefined) return;
+      try {
+        player.seek(Math.min(player.stepCount, step + 1));
+      } catch {
+        /* a position the player refuses changes nothing */
+      }
+    },
     sync: update,
     destroy() {
       root.removeEventListener('click', onClick);

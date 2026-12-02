@@ -42,7 +42,9 @@ interface Active {
 
 /** Close the current rate segment of a step at step time `at` and open one at `rate`. */
 function closeSegment(pace: Active['pace'], at: number, rate: number): void {
-  const t = Math.max(pace.at, at);
+  // A driver that reports no usable time (NaN) counts as 0: the hold then falls back to the
+  // step's duration at its rate (#90).
+  const t = Math.max(pace.at, Number.isFinite(at) ? at : 0);
   pace.active += (t - pace.at) / pace.rate;
   pace.at = t;
   pace.rate = rate;

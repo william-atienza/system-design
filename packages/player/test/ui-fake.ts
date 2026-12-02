@@ -97,14 +97,25 @@ export class UiElement {
     p.children.splice(p.children.indexOf(this), 1);
     this.parentElement = null;
   }
-  addEventListener(type: string, listener: Listener): void {
+  addEventListener(type: string, listener: Listener, capture?: boolean): void {
     this.ownerDocument.bound.push({ target: this.tagName, type });
-    const set = this.#listeners.get(type) ?? new Set();
+    const key = capture === true ? `capture:${type}` : type;
+    const set = this.#listeners.get(key) ?? new Set();
     set.add(listener);
-    this.#listeners.set(type, set);
+    this.#listeners.set(key, set);
   }
-  removeEventListener(type: string, listener: Listener): void {
-    this.#listeners.get(type)?.delete(listener);
+  removeEventListener(type: string, listener: Listener, capture?: boolean): void {
+    this.#listeners.get(capture === true ? `capture:${type}` : type)?.delete(listener);
+  }
+  /** The first descendant that matches `[name="value"]` (the only selector the tests need). */
+  querySelector(selector: string): UiElement | null {
+    const m = /^\[([\w-]+)="([^"]*)"\]$/.exec(selector);
+    if (!m) throw new Error(`unsupported selector ${selector}`);
+    return this.find((e) => e !== this && e.getAttribute(m[1] ?? '') === m[2]);
+  }
+  contains(other: UiElement | null): boolean {
+    for (let n = other; n; n = n.parentElement) if (n === this) return true;
+    return false;
   }
   listenerCount(type: string): number {
     return this.#listeners.get(type)?.size ?? 0;
@@ -134,12 +145,20 @@ export class UiElement {
     };
     return event;
   }
+  #dispatchCapture(event: FakeEvent): void {
+    for (const l of [...(this.#listeners.get(`capture:${event.type}`) ?? [])]) l(event);
+  }
   #dispatchHere(event: FakeEvent): void {
     for (const l of [...(this.#listeners.get(event.type) ?? [])]) l(event);
   }
   /** Dispatch an event on this element: it bubbles up the parents until stopped. */
   fire(type: string, init: Partial<FakeEvent> = {}): FakeEvent {
     const event = this.#make(type, this, init);
+    // Capture runs from the outermost ancestor down to the target's parent; then the target and
+    // its ancestors in bubbling order.
+    const path: UiElement[] = [];
+    for (let n = this.parentElement; n; n = n.parentElement) path.unshift(n);
+    for (const n of path) n.#dispatchCapture(event);
     this.bubble(event);
     return event;
   }

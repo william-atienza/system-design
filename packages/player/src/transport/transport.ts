@@ -23,6 +23,8 @@ export interface TransportOptions {
   readonly settings: PlayerSettings;
   /** `T` and the Transcript button. Supplied by the accessibility layer (P0-28). */
   readonly onTranscript?: () => void;
+  /** The Full screen button. Escape leaves fullscreen natively, so there is no trap (A11Y-24). */
+  readonly onFullscreen?: () => void;
 }
 
 export interface Transport {
@@ -80,9 +82,11 @@ export function mountTransport(options: TransportOptions): Transport {
   keys.setAttribute('aria-haspopup', 'dialog');
 
   const transcript = options.onTranscript ? button(doc, 'Transcript', 'transcript') : null;
+  const fullscreen = options.onFullscreen ? button(doc, 'Full screen', 'fullscreen') : null;
 
   for (const el of [restart, back, play, next, scrub, speedGroup]) bar.appendChild(el);
   if (transcript) bar.appendChild(transcript);
+  if (fullscreen) bar.appendChild(fullscreen);
   bar.appendChild(keys);
 
   const keyDialog = createKeyDialog(doc, { singleKeysOn: () => settings.singleKeyShortcuts });
@@ -209,6 +213,14 @@ export function mountTransport(options: TransportOptions): Transport {
     ]),
   ];
   if (transcript) clicks.push([transcript, () => run({ type: 'transcript' })]);
+  if (fullscreen) {
+    clicks.push([
+      fullscreen,
+      () => {
+        options.onFullscreen?.();
+      },
+    ]);
+  }
   const disabled = (el: HTMLElement): boolean => el.getAttribute('aria-disabled') === 'true';
   for (const [el, fn] of clicks) {
     el.addEventListener('click', () => {

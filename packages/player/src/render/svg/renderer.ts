@@ -13,6 +13,8 @@ import { SCENE_WIDTH } from '../../scheduler/motion.ts';
 /** Where the renderer puts its root `<svg>`: a custom element, or any DOM parent. */
 export interface SvgHost {
   appendChild(node: Element): unknown;
+  /** When the host has it, the scene goes first, so it is first in the focus order (A11Y-11). */
+  prepend?(node: Element): void;
 }
 
 export interface SvgRendererOptions extends SceneOptions {
@@ -25,6 +27,8 @@ export interface SvgRenderer extends Renderer {
   readonly root: Element | null;
   /** Change the scene scale (ID-5) and redraw the last frame. */
   setScale(scale: number): void;
+  /** Change the scene's accessible name (A11Y-11: `Scene: <title>`) and redraw. */
+  setLabel(label: string): void;
 }
 
 export { renderFrameSvg };
@@ -60,7 +64,8 @@ export function createSvgRenderer(options: SvgRendererOptions): SvgRenderer {
     if (root === null) {
       const built = build(doc, tree);
       root = built.root;
-      host.appendChild(root);
+      if (host.prepend) host.prepend(root);
+      else host.appendChild(root);
       return built.ids;
     }
     return patch(doc, root, tree);
@@ -83,6 +88,11 @@ export function createSvgRenderer(options: SvgRendererOptions): SvgRenderer {
     setScale(scale: number): void {
       if (scale === scene.scale) return;
       scene = { ...scene, scale };
+      if (last) draw(sceneTree(last, scene));
+    },
+    setLabel(label: string): void {
+      if (label === scene.label) return;
+      scene = { ...scene, label };
       if (last) draw(sceneTree(last, scene));
     },
     destroy(): void {

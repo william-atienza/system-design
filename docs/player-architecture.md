@@ -233,6 +233,17 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 - **Counters.** Elapsed time, attempts (sends that carry an `attempt`), messages and money moved: the sum of `Dr` legs per currency, by `addMinorUnits` (BigInt over minor-unit strings), one total per currency, never mixed.
 - **Widths.** From 1200 px the track is open; from 768 to 1199 px a button collapses it (the state lives in memory); below 768 px it becomes a strip of buttons for the current step's marks.
 
+## Accessibility layer
+
+P0-28 makes the player usable without sight, pointer or motion (WCAG 2.2 AA). The manual keyboard and screen-reader list the gate uses is [accessibility-checklist.md](accessibility-checklist.md).
+
+- **Names and focus order.** The scene is a group named `Scene: <lesson title>` (`setLabel`). Every node is a focusable group (`role="group"`, `tabindex="0"`) named `<actor>, <icon>, <Zone> zone, state: <state>`; a name cut at 20 code points keeps its full text there. Nodes are drawn in reading order (zone, then left to right), and the element adds its parts in the order scene, card, transport, timeline, dialogs, so the DOM order is the focus order. Edges and packets are never focusable. Rows and legs are named groups.
+- **Live regions.** One polite region says `Step n of N. <Card type>. <Title>.` when a step begins or the player lands on one. One assertive region announces a violation: once on arrival, armed again when the learner goes back before it. While the scrubber moves (`input` seen in the capture phase on the element), announcements wait for `change` or the end of the pointer gesture (A11Y-19).
+- **Transcript.** `T` or the button opens a dialog: an ordered list of steps, each with its card text and a table of its events (number, time, actor, event, detail, invariant), from the same timeline and trace as the scene. The sentences follow `kind-to-visual.md`, amounts come from `formatAmount`, `Dr` and `Cr` carry `debit` and `credit`, and an event of an unknown kind reads "Unknown event skipped". Like the card's diff, it walks trace events (part of #90). Escape closes it and focus returns to the opener.
+- **Reduced motion.** `motion="reduce"` or `"full"` (the learner's setting) wins over `prefers-reduced-motion`, which the element follows through a listener on the media query, not on the page. Reduced motion swaps the driver for `createReducedDriver`: it plays opacity only, drops transforms, and caps each animation at 120 ms; the timeline for reduced motion already has no travel, so the still frame holds the lit route and the order badges.
+- **Fullscreen.** A Full screen button calls the element's `requestFullscreen`. No key is captured, so Escape leaves it natively and Tab moves through the player and out of it. A cropped scene is not built yet; a focused node scrolls into view inside the element, and the page shell keeps `scroll-padding-block-end` for the sheet (P0-30).
+- **Attributes.** `a11y="off"` leaves the live regions and the transcript out, for a host that supplies its own.
+
 ## Compatibility
 
 - The public API above is version 0 of `@sda/player`, which is private to this repository until the first release. Until then a change may break callers, and must update every caller in the same pull request.
@@ -241,29 +252,30 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 
 ## Checks
 
-| Check                                                            | Where                                                                         |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Same trace gives an identical timeline                           | `test/scheduler.test.ts`                                                      |
-| seek(N) equals play-to-N                                         | `test/scene.test.ts`                                                          |
-| Unknown event kind is a typed error                              | `test/scheduler.test.ts`                                                      |
-| Idle: no timer, frame callback or animation                      | `test/idle.test.ts`                                                           |
-| Imports in Node with no DOM                                      | `test/node-import.test.ts`                                                    |
-| No timer, `innerHTML`, inline style, storage                     | `test/source-rules.test.ts`, ESLint                                           |
-| Motion constants equal the tokens                                | `test/motion-tokens.test.ts` (tokens.md and `packages/tokens/src/motion.css`) |
-| Currency table equals the engine's ISO 4217                      | `test/iso4217.test.ts`                                                        |
-| Budgets, 100k-event load, malformed shapes                       | `test/budgets.test.ts`                                                        |
-| `/core` type-checks without the DOM library                      | `tsconfig.core.json`                                                          |
-| Player JavaScript within 60 KB gzipped                           | `test/size.test.ts` (upper bound until P0-41)                                 |
-| Keys, setting, listeners, idle after pause, scrub, restart       | `test/transport/transport.test.ts`                                            |
-| Key list equals the design language and this page                | `test/transport/transport.test.ts`                                            |
-| Card types, diff, checklist, prose as nodes                      | `test/card/card.test.ts`                                                      |
-| Timeline lanes, bars, flags, counters, selection, element budget | `test/timeline/timeline.test.ts`                                              |
-| Golden frames: toy, B1 and a faulted run                         | `test/render/golden.test.ts`                                                  |
-| Each design review item                                          | `test/render/design.test.ts`                                                  |
-| Theme blocks and constants match their source                    | `test/render/theme.test.ts`                                                   |
-| Node string equals the patched DOM, any pair                     | `test/render/dom.test.ts`                                                     |
-| Markup escaped, unsafe code points replaced                      | `test/render/dom.test.ts`                                                     |
-| No `style=` or `<style` in any output                            | `test/render/rules.test.ts`                                                   |
-| 10 nodes or 13 edges is `scale-limit`                            | `test/render/rules.test.ts`                                                   |
+| Check                                                             | Where                                                                         |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Same trace gives an identical timeline                            | `test/scheduler.test.ts`                                                      |
+| seek(N) equals play-to-N                                          | `test/scene.test.ts`                                                          |
+| Unknown event kind is a typed error                               | `test/scheduler.test.ts`                                                      |
+| Idle: no timer, frame callback or animation                       | `test/idle.test.ts`                                                           |
+| Imports in Node with no DOM                                       | `test/node-import.test.ts`                                                    |
+| No timer, `innerHTML`, inline style, storage                      | `test/source-rules.test.ts`, ESLint                                           |
+| Motion constants equal the tokens                                 | `test/motion-tokens.test.ts` (tokens.md and `packages/tokens/src/motion.css`) |
+| Currency table equals the engine's ISO 4217                       | `test/iso4217.test.ts`                                                        |
+| Budgets, 100k-event load, malformed shapes                        | `test/budgets.test.ts`                                                        |
+| `/core` type-checks without the DOM library                       | `tsconfig.core.json`                                                          |
+| Player JavaScript within 60 KB gzipped                            | `test/size.test.ts` (upper bound until P0-41)                                 |
+| Keys, setting, listeners, idle after pause, scrub, restart        | `test/transport/transport.test.ts`                                            |
+| Key list equals the design language and this page                 | `test/transport/transport.test.ts`                                            |
+| Card types, diff, checklist, prose as nodes                       | `test/card/card.test.ts`                                                      |
+| Timeline lanes, bars, flags, counters, selection, element budget  | `test/timeline/timeline.test.ts`                                              |
+| Node names, focus order, live regions, transcript, reduced driver | `test/a11y/a11y.test.ts`                                                      |
+| Golden frames: toy, B1 and a faulted run                          | `test/render/golden.test.ts`                                                  |
+| Each design review item                                           | `test/render/design.test.ts`                                                  |
+| Theme blocks and constants match their source                     | `test/render/theme.test.ts`                                                   |
+| Node string equals the patched DOM, any pair                      | `test/render/dom.test.ts`                                                     |
+| Markup escaped, unsafe code points replaced                       | `test/render/dom.test.ts`                                                     |
+| No `style=` or `<style` in any output                             | `test/render/rules.test.ts`                                                   |
+| 10 nodes or 13 edges is `scale-limit`                             | `test/render/rules.test.ts`                                                   |
 
 All of them run under `pnpm --filter player test`, which `make web` and CI run.
