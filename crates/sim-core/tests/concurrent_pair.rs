@@ -466,13 +466,11 @@ fn shapes_and_schedule_text_are_bounded() {
 #[test]
 fn the_preset_registry_has_stable_ids() {
     let names: Vec<&str> = Preset::ALL.iter().map(|p| p.as_str()).collect();
-    assert_eq!(names, vec!["concurrent-pair"]);
+    assert_eq!(names, vec!["concurrent-pair", "late-return", "file-replay"]);
     for p in Preset::ALL {
         assert_eq!(Preset::from_name(p.as_str()), Some(p));
     }
-    // Reserved for P0-60, not registered yet.
-    assert_eq!(Preset::from_name("late-return"), None);
-    assert_eq!(Preset::from_name("file-replay"), None);
+    assert_eq!(Preset::from_name("meteor"), None);
 
     let plan = Preset::ConcurrentPair.expand(slug("wallet")).unwrap();
     assert_eq!(plan.faults().len(), 1);

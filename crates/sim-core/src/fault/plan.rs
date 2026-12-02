@@ -9,7 +9,7 @@ use super::{FaultKind, TargetClass};
 use crate::clock::{Duration, Time};
 use crate::error::Error;
 use crate::ids::{ActorId, EdgeId, Slug, Text};
-use crate::money::{RATE_SCALE, Rate};
+use crate::money::{Money, RATE_SCALE, Rate};
 use crate::trace::{
     Actor, Edge, FaultEcho, Fields, MAX_FAULT_PARAMS, MAX_FAULTS, Value, WireMoney,
 };
@@ -292,6 +292,22 @@ pub enum Spec {
         /// When.
         window: Window,
     },
+    /// `late-return`.
+    LateReturn {
+        /// Which rail items.
+        matching: Match,
+        /// Gap between the item's arrival at the rail and the return.
+        after: Duration,
+        /// A partial return; `None` returns the whole item.
+        amount: Option<Money>,
+    },
+    /// `file-replay`.
+    FileReplay {
+        /// Which files.
+        matching: Match,
+        /// Gap between the file's arrival and its second delivery.
+        after: Duration,
+    },
     /// `concurrent-pair`.
     ConcurrentPair {
         /// When the two requests launch.
@@ -310,7 +326,9 @@ impl Spec {
             | Self::Delay { matching: m, .. }
             | Self::Duplicate { matching: m, .. }
             | Self::Reorder { matching: m, .. }
-            | Self::Replay { matching: m, .. } => Some(m),
+            | Self::Replay { matching: m, .. }
+            | Self::LateReturn { matching: m, .. }
+            | Self::FileReplay { matching: m, .. } => Some(m),
             _ => None,
         }
     }
@@ -685,6 +703,34 @@ fn parse_pair(fields: Option<&Fields>) -> Result<Spec, FaultProblem> {
     })
 }
 
+/// `late-return` and `file-replay`.
+fn parse_rail(kind: FaultKind, fields: Option<&Fields>) -> Result<Spec, FaultProblem> {
+    use Param::{After, Amount};
+    let with = |extra: &[Param]| -> Vec<Param> { MATCH.iter().chain(extra).copied().collect() };
+    if kind == FaultKind::FileReplay {
+        let r = Reader::new(fields, &with(&[After]))?;
+        return Ok(Spec::FileReplay {
+            matching: r.matching()?,
+            after: r.millis(After, 0)?.unwrap_or_default(),
+        });
+    }
+    let r = Reader::new(fields, &with(&[After, Amount]))?;
+    let amount = match r.money(Amount)? {
+        Some(w) => Some(
+            Money::from_wire(w)
+                .ok()
+                .filter(|m| m.minor() > 0)
+                .ok_or(FaultProblem::OutOfRange(Amount))?,
+        ),
+        None => None,
+    };
+    Ok(Spec::LateReturn {
+        matching: r.matching()?,
+        after: r.required_millis(After, 1)?,
+        amount,
+    })
+}
+
 fn parse_spec(kind: FaultKind, fields: Option<&Fields>) -> Result<Spec, FaultProblem> {
     use Param::{After, Amount, At, By, Hold, Key, Latency, Nth, Op, Ref, Replay, RestartAfter};
     let with = |extra: &[Param], base: &[Param]| -> Vec<Param> {
@@ -756,6 +802,7 @@ fn parse_spec(kind: FaultKind, fields: Option<&Fields>) -> Result<Spec, FaultPro
             }
         }
         FaultKind::ConcurrentPair => parse_pair(fields)?,
+        FaultKind::LateReturn | FaultKind::FileReplay => parse_rail(kind, fields)?,
         FaultKind::InjectMessage => {
             let all = with(&[Replay, After, At, Latency, Ref, Key, Amount], &MATCH);
             let r = Reader::new(fields, &all)?;
