@@ -112,11 +112,11 @@
 //!
 //! # Invariants
 //!
-//! - `charged-once` (`ChargedExactlyOnce`, "Customer charged exactly once", in the
+//! - `charged-once` ([`ChargedExactlyOnce`], "Customer charged exactly once", in the
 //!   amount's currency): core banking never charges `tr-1` more than once. A double charge
 //!   of 120.00 EUR shows measured 24000, expected 12000 and a discrepancy of 12000 minor
 //!   units.
-//! - `reply-in-budget` (`ReplyInBudget`, "Reply within the latency budget", for A1): the app
+//! - `reply-in-budget` ([`ReplyInBudget`], "Reply within the latency budget", for A1): the app
 //!   has an answer within `budget` of its first `pay`. The trace contract measures every
 //!   invariant in money, so this one measures the payment the customer is still waiting on
 //!   past the budget: 0 while the budget holds, the amount (expected 0) once it is broken.
@@ -205,3 +205,1098 @@ pub const MARKERS: &[&str] = &[
     "app-gave-up",
     "over-budget",
 ];
+
+use alloc::boxed::Box;
+use alloc::format;
+use alloc::vec;
+use alloc::vec::Vec;
+
+use sim_core::engine::TimerId;
+use sim_core::invariant::{ChargedExactlyOnce, Payment, Payments};
+use sim_core::model::{
+    Ctx, Journal, Leg, Message, Model, ParamKind, ParamSpec, Params, Status, Table, actor, edge,
+};
+use sim_core::trace::{Actor, Annotations, Edge, Fields, Value};
+use sim_core::{
+    ActorId, Currency, Duration, EdgeId, Error, FaultKind, Invariant, Money, MsgId, Next, Outcome,
+    Slug, Text,
+};
+
+const APP: &str = "app";
+const GATEWAY: &str = "gateway";
+const PAYMENTS: &str = "payments";
+const LEDGER: &str = "ledger";
+const CORE: &str = "core-banking";
+const APP_TO_GATEWAY: &str = "app-to-gateway";
+const GATEWAY_TO_APP: &str = "gateway-to-app";
+const GATEWAY_TO_PAYMENTS: &str = "gateway-to-payments";
+const PAYMENTS_TO_GATEWAY: &str = "payments-to-gateway";
+const PAYMENTS_TO_CORE: &str = "payments-to-core";
+const CORE_TO_PAYMENTS: &str = "core-to-payments";
+
+const TRANSFER: &str = "tr-1";
+const PAYMENTS_TABLE: &str = "payments";
+
+const fn ms(name: &'static str, min: i128, max: i128, default: i128) -> ParamSpec {
+    ParamSpec {
+        name,
+        kind: ParamKind::Quantity {
+            unit: "milliseconds",
+            min,
+            max,
+            default,
+        },
+    }
+}
+
+const fn attempts(name: &'static str, max: i128, default: i128) -> ParamSpec {
+    ParamSpec {
+        name,
+        kind: ParamKind::Quantity {
+            unit: "attempts",
+            min: 0,
+            max,
+            default,
+        },
+    }
+}
+
+const PARAMS: &[ParamSpec] = &[
+    ParamSpec {
+        name: RETRY_POLICY,
+        kind: ParamKind::Choice {
+            options: &["blind", "unknown-aware"],
+            default: "unknown-aware",
+        },
+    },
+    ParamSpec {
+        name: AMOUNT,
+        kind: ParamKind::Money {
+            currencies: &["EUR", "PHP", "JPY", "KWD"],
+            min: 1,
+            max: 1_000_000_000_000,
+            default: 12_000,
+        },
+    },
+    ms(APP_LATENCY, 1, 60_000, 20),
+    ms(SERVICE_LATENCY, 1, 60_000, 5),
+    ms(CORE_LATENCY, 1, 60_000, 30),
+    ms(JITTER, 0, 1_000, 0),
+    ms(CORE_TIMEOUT, 1, 600_000, 200),
+    ms(BACKOFF, 0, 60_000, 50),
+    attempts(RETRIES, 5, 2),
+    ms(APP_TIMEOUT, 1, 600_000, 2_000),
+    attempts(APP_RETRIES, 3, 0),
+    ms(BUDGET, 1, 600_000, 500),
+];
+
+const FAULTS: &[FaultKind] = &[
+    FaultKind::Drop,
+    FaultKind::Delay,
+    FaultKind::DependencySlow,
+    FaultKind::DependencyDown,
+];
+
+/// The payment request path model.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PaymentPath;
+
+/// What the payments service does when core banking does not answer in time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RetryPolicy {
+    /// A timeout is a failure: send a new `debit` with a new reference.
+    Blind,
+    /// A timeout is an unknown outcome: inquire, and retry only with the same reference.
+    UnknownAware,
+}
+
+/// How the payments service answers the app.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Answer {
+    /// Core banking debited the customer.
+    Paid,
+    /// The payments service gave up (`blind`), or core banking has no such debit and no
+    /// retries are left.
+    Failed,
+    /// The outcome is still unknown and no retries are left (`unknown-aware`).
+    Pending,
+}
+
+impl Answer {
+    const fn op(self) -> &'static str {
+        match self {
+            Self::Paid => "paid",
+            Self::Failed => "failed",
+            Self::Pending => "pending",
+        }
+    }
+}
+
+/// What travels on messages and timers.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Msg {
+    /// The app asks to pay (app to gateway, gateway to payments).
+    Pay {
+        /// The transfer's business reference.
+        transfer: Text,
+        /// The amount.
+        amount: Money,
+    },
+    /// The payments service's answer (payments to gateway, gateway to app).
+    Reply {
+        /// The transfer it answers.
+        transfer: Text,
+        /// What it says.
+        answer: Answer,
+    },
+    /// Debit the customer (payments to core banking).
+    Debit {
+        /// The customer's transfer, for the charge.
+        transfer: Text,
+        /// The core reference: core banking charges each one at most once.
+        core_ref: Text,
+        /// The amount.
+        amount: Money,
+    },
+    /// Ask whether a core reference was debited (payments to core banking).
+    Inquire {
+        /// The core reference.
+        core_ref: Text,
+    },
+    /// Core banking has debited the reference (the answer to `debit` and to `inquire`).
+    Debited {
+        /// The core reference.
+        core_ref: Text,
+    },
+    /// Core banking has no debit with the reference.
+    NotFound {
+        /// The core reference.
+        core_ref: Text,
+    },
+    /// The app's answer timer for one attempt.
+    AppTimeout {
+        /// The attempt it guards, from 1.
+        attempt: u16,
+    },
+    /// The app's latency budget.
+    Budget,
+    /// The payments service's timer for one call to core banking.
+    CoreTimeout {
+        /// The payment.
+        payment: Text,
+        /// The call it guards, from 1.
+        call: u16,
+    },
+    /// The payments service's backoff before the next call to core banking.
+    Backoff {
+        /// The payment.
+        payment: Text,
+        /// The call it follows.
+        call: u16,
+    },
+}
+
+/// Where one payment stands at the payments service.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Phase {
+    /// A `debit` is out.
+    Debiting,
+    /// An `inquire` is out.
+    Inquiring,
+    /// Waiting out the backoff before the next call.
+    BackingOff,
+    /// Core banking debited it; `paid` was sent.
+    Captured,
+    /// The service gave up; `failed` was sent.
+    Failed,
+    /// Retries are spent and the outcome is unknown; `pending` was sent.
+    Unknown,
+}
+
+/// One payment at the payments service.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PaymentRun {
+    id: Text,
+    transfer: Text,
+    amount: Money,
+    phase: Phase,
+    /// Calls made to core banking, the first `debit` included.
+    calls: u16,
+    /// The reference of the latest call.
+    core_ref: Text,
+    /// Every core reference used for this payment.
+    refs: Vec<Text>,
+    timer: Option<TimerId>,
+    waiting_on: Option<MsgId>,
+}
+
+impl PaymentRun {
+    /// The payment id (`p-1`).
+    #[must_use]
+    pub fn id(&self) -> &str {
+        self.id.as_str()
+    }
+
+    /// Where it stands.
+    #[must_use]
+    pub const fn phase(&self) -> Phase {
+        self.phase
+    }
+
+    /// Calls made to core banking, the first `debit` included.
+    #[must_use]
+    pub const fn calls(&self) -> u16 {
+        self.calls
+    }
+
+    /// Every core reference used, in order.
+    #[must_use]
+    pub fn refs(&self) -> &[Text] {
+        &self.refs
+    }
+}
+
+/// Everything the five actors know.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct State {
+    policy: RetryPolicy,
+    amount: Money,
+    app_latency: Duration,
+    service_latency: Duration,
+    core_latency: Duration,
+    jitter: u64,
+    core_timeout: Duration,
+    backoff: Duration,
+    retries: u16,
+    app_timeout: Duration,
+    app_retries: u16,
+    // App.
+    app: Status,
+    app_attempt: u16,
+    app_request: Option<MsgId>,
+    app_timer: Option<TimerId>,
+    budget_timer: Option<TimerId>,
+    answered: bool,
+    late: bool,
+    // Payments service and its ledger store.
+    payments: Vec<PaymentRun>,
+    rows: Table,
+    // Core banking.
+    journal: Journal,
+    debited: Vec<Text>,
+    // Facts for the invariants.
+    requested: Vec<Payment>,
+    charged: Vec<Payment>,
+}
+
+impl State {
+    /// The retry policy this run used.
+    #[must_use]
+    pub const fn policy(&self) -> RetryPolicy {
+        self.policy
+    }
+
+    /// The app's state word.
+    #[must_use]
+    pub fn app_state(&self) -> &str {
+        self.app.get()
+    }
+
+    /// How many `pay` attempts the app made.
+    #[must_use]
+    pub const fn app_attempts(&self) -> u16 {
+        self.app_attempt
+    }
+
+    /// `true` once the app's latency budget ran out with no answer.
+    #[must_use]
+    pub const fn over_budget(&self) -> bool {
+        self.late
+    }
+
+    /// The payments the payments service handled, in order.
+    #[must_use]
+    pub fn payments(&self) -> &[PaymentRun] {
+        &self.payments
+    }
+
+    /// The ledger store's `payments` table.
+    #[must_use]
+    pub const fn rows(&self) -> &Table {
+        &self.rows
+    }
+
+    /// Core banking's journal.
+    #[must_use]
+    pub const fn journal(&self) -> &Journal {
+        &self.journal
+    }
+}
+
+impl Payments for State {
+    fn requested(&self) -> &[Payment] {
+        &self.requested
+    }
+
+    fn charged(&self) -> &[Payment] {
+        &self.charged
+    }
+}
+
+/// "Reply within the latency budget": the app has an answer within `budget` of its first
+/// `pay`. Measured in money, as the trace contract requires: `measured` is the amount the
+/// customer is still waiting on past the budget (0 while it holds), `expected` is 0.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct ReplyInBudget {
+    id: Slug,
+    amount: Money,
+}
+
+impl ReplyInBudget {
+    /// The invariant's id.
+    pub const ID: &'static str = "reply-in-budget";
+
+    /// The invariant for a payment of `amount`.
+    ///
+    /// # Errors
+    /// None in practice; the id is a valid slug.
+    pub fn new(amount: Money) -> Result<Self, Error> {
+        Ok(Self {
+            id: Slug::new(Self::ID)?,
+            amount,
+        })
+    }
+}
+
+impl Invariant<State> for ReplyInBudget {
+    fn id(&self) -> &Slug {
+        &self.id
+    }
+
+    fn check(&self, state: &State) -> Result<Outcome, Error> {
+        let zero = Money::zero(self.amount.currency());
+        let waiting = if state.late { self.amount } else { zero };
+        Outcome::new(waiting, zero)
+    }
+}
+
+fn id(s: &str) -> Result<ActorId, Error> {
+    ActorId::new(s)
+}
+
+fn slug(s: &str) -> Result<Slug, Error> {
+    Slug::new(s)
+}
+
+fn text(s: &str) -> Result<Text, Error> {
+    Text::new(s)
+}
+
+fn status(word: &str) -> Result<Value, Error> {
+    Ok(Value::Text(text(word)?))
+}
+
+/// `base` doubled `times` times, saturating at the largest duration a run allows.
+fn doubled(base: Duration, times: u16) -> Result<Duration, Error> {
+    let mut ms = base.as_millis();
+    for _ in 0..times {
+        ms = ms.saturating_mul(2).min(600_000);
+    }
+    Duration::from_millis(ms)
+}
+
+impl PaymentPath {
+    /// The latency of one message on a hop: the base, plus 0 to `jitter` from the seed.
+    fn latency(state: &State, ctx: &mut Ctx<Msg>, base: Duration) -> Result<Duration, Error> {
+        if state.jitter == 0 {
+            return Ok(base);
+        }
+        let bound = state.jitter.checked_add(1).ok_or(Error::CounterOverflow)?;
+        let extra = ctx.rng().below(bound)?;
+        base.checked_add(Duration::from_millis(extra)?)
+    }
+
+    fn payment_mut<'a>(state: &'a mut State, payment: &str) -> Option<&'a mut PaymentRun> {
+        state.payments.iter_mut().find(|p| p.id.as_str() == payment)
+    }
+
+    // ---- App ------------------------------------------------------------------------------
+
+    /// The app sends attempt `attempt` of `pay` and arms its answer timer.
+    fn app_pay(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        annotations: Annotations,
+    ) -> Result<(), Error> {
+        let attempt = state
+            .app_attempt
+            .checked_add(1)
+            .ok_or(Error::CounterOverflow)?;
+        let transfer = text(TRANSFER)?;
+        let latency = Self::latency(state, ctx, state.app_latency)?;
+        let msg = ctx.send(
+            Message::new(
+                EdgeId::new(APP_TO_GATEWAY)?,
+                slug("pay")?,
+                Msg::Pay {
+                    transfer: transfer.clone(),
+                    amount: state.amount,
+                },
+            )
+            .latency(latency)
+            .reference(transfer)
+            .amount(state.amount)
+            .attempt(attempt)
+            .on_send(annotations),
+        )?;
+        state.app_attempt = attempt;
+        state.app_request = Some(msg);
+        state.app_timer =
+            Some(ctx.set_timer(id(APP)?, state.app_timeout, Msg::AppTimeout { attempt })?);
+        Ok(())
+    }
+
+    /// The app receives an answer.
+    fn app_answer(state: &mut State, ctx: &mut Ctx<Msg>, answer: Answer) -> Result<(), Error> {
+        if state.app.is("done") || state.app.is("failed") {
+            return Ok(());
+        }
+        if !state.answered {
+            state.answered = true;
+            if let Some(timer) = state.budget_timer.take() {
+                ctx.cancel_timer(timer)?;
+            }
+        }
+        if let Some(timer) = state.app_timer.take() {
+            ctx.cancel_timer(timer)?;
+        }
+        let word = match answer {
+            Answer::Paid => "done",
+            Answer::Failed => "failed",
+            Answer::Pending => "pending",
+        };
+        if state.app.is(word) {
+            return Ok(());
+        }
+        let marker = ctx.marker(word)?;
+        state.app.set(ctx, word, marker).map(|_| ())
+    }
+
+    /// The app's answer timer fired: resend, or stop waiting.
+    fn app_timeout(state: &mut State, ctx: &mut Ctx<Msg>, attempt: u16) -> Result<(), Error> {
+        if !state.app.is("waiting") || attempt != state.app_attempt {
+            return Ok(());
+        }
+        state.app_timer = None;
+        let Some(msg) = state.app_request.clone() else {
+            return Ok(());
+        };
+        let marker = ctx.marker("app-timeout")?;
+        ctx.timeout(&id(APP)?, &msg, state.app_timeout, marker)?;
+        if attempt <= state.app_retries {
+            let retry = ctx.marker("app-retry")?;
+            Self::app_pay(state, ctx, retry)
+        } else {
+            let gave_up = ctx.marker("app-gave-up")?;
+            state.app.set(ctx, "timed-out", gave_up).map(|_| ())
+        }
+    }
+
+    /// The latency budget ran out.
+    fn budget(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
+        state.budget_timer = None;
+        if state.answered {
+            return Ok(());
+        }
+        state.late = true;
+        ctx.record_marker(Some(id(APP)?), "over-budget")?;
+        Ok(())
+    }
+
+    // ---- Gateway --------------------------------------------------------------------------
+
+    /// The gateway passes `pay` to the payments service.
+    fn gateway_pay(
+        state: &State,
+        ctx: &mut Ctx<Msg>,
+        transfer: Text,
+        amount: Money,
+    ) -> Result<(), Error> {
+        let latency = Self::latency(state, ctx, state.service_latency)?;
+        let marker = ctx.marker("forwarded")?;
+        ctx.send(
+            Message::new(
+                EdgeId::new(GATEWAY_TO_PAYMENTS)?,
+                slug("pay")?,
+                Msg::Pay {
+                    transfer: transfer.clone(),
+                    amount,
+                },
+            )
+            .latency(latency)
+            .reference(transfer)
+            .amount(amount)
+            .on_send(marker),
+        )?;
+        Ok(())
+    }
+
+    /// The gateway passes an answer back to the app.
+    fn gateway_reply(
+        state: &State,
+        ctx: &mut Ctx<Msg>,
+        transfer: Text,
+        answer: Answer,
+    ) -> Result<(), Error> {
+        let latency = Self::latency(state, ctx, state.app_latency)?;
+        ctx.send(
+            Message::new(
+                EdgeId::new(GATEWAY_TO_APP)?,
+                slug(answer.op())?,
+                Msg::Reply {
+                    transfer: transfer.clone(),
+                    answer,
+                },
+            )
+            .latency(latency)
+            .reference(transfer)
+            .amount(state.amount),
+        )?;
+        Ok(())
+    }
+
+    // ---- Payments service -----------------------------------------------------------------
+
+    /// A new payment: record it, then send the first `debit`.
+    fn payments_pay(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        transfer: Text,
+        amount: Money,
+    ) -> Result<(), Error> {
+        let n = state
+            .payments
+            .len()
+            .checked_add(1)
+            .ok_or(Error::CounterOverflow)?;
+        let payment = text(&format!("p-{n}"))?;
+        let mut row = Fields::new();
+        row.insert(slug("status")?, status("pending")?)?;
+        row.insert(slug("amount")?, Value::Money(amount.to_wire()))?;
+        row.insert(slug("ref")?, Value::Text(payment.clone()))?;
+        let recorded = ctx.marker("recorded")?;
+        state.rows.insert(ctx, payment.as_str(), row, recorded)?;
+        state.payments.push(PaymentRun {
+            id: payment.clone(),
+            transfer,
+            amount,
+            phase: Phase::Debiting,
+            calls: 0,
+            core_ref: payment.clone(),
+            refs: vec![payment.clone()],
+            timer: None,
+            waiting_on: None,
+        });
+        let sent = ctx.marker("debit-sent")?;
+        Self::call_core(state, ctx, payment.as_str(), Phase::Debiting, sent)
+    }
+
+    /// One call to core banking for `payment` (a `debit` or an `inquire` with its current
+    /// reference), guarded by the core timeout.
+    fn call_core(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        payment: &str,
+        phase: Phase,
+        annotations: Annotations,
+    ) -> Result<(), Error> {
+        let latency = Self::latency(state, ctx, state.core_latency)?;
+        let timeout = state.core_timeout;
+        let edge = EdgeId::new(PAYMENTS_TO_CORE)?;
+        let Some(run) = Self::payment_mut(state, payment) else {
+            return Ok(());
+        };
+        let call = run.calls.checked_add(1).ok_or(Error::CounterOverflow)?;
+        let core_ref = run.core_ref.clone();
+        let message = if phase == Phase::Inquiring {
+            Message::new(
+                edge,
+                slug("inquire")?,
+                Msg::Inquire {
+                    core_ref: core_ref.clone(),
+                },
+            )
+        } else {
+            Message::new(
+                edge,
+                slug("debit")?,
+                Msg::Debit {
+                    transfer: run.transfer.clone(),
+                    core_ref: core_ref.clone(),
+                    amount: run.amount,
+                },
+            )
+            .amount(run.amount)
+        };
+        let msg = ctx.send(
+            message
+                .latency(latency)
+                .reference(core_ref)
+                .attempt(call)
+                .on_send(annotations),
+        )?;
+        let timer = ctx.set_timer(
+            id(PAYMENTS)?,
+            timeout,
+            Msg::CoreTimeout {
+                payment: run.id.clone(),
+                call,
+            },
+        )?;
+        run.calls = call;
+        run.phase = phase;
+        run.timer = Some(timer);
+        run.waiting_on = Some(msg);
+        Ok(())
+    }
+
+    /// Sets the payment's row status.
+    fn set_row(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        payment: &str,
+        word: &str,
+        annotations: Annotations,
+    ) -> Result<(), Error> {
+        state
+            .rows
+            .update(ctx, payment, &[("status", status(word)?)], annotations)?;
+        Ok(())
+    }
+
+    /// The payments service answers the gateway, and the payment ends in `phase`.
+    fn payments_answer(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        payment: &str,
+        answer: Answer,
+        annotations: Annotations,
+    ) -> Result<(), Error> {
+        let latency = Self::latency(state, ctx, state.service_latency)?;
+        let amount = state.amount;
+        let Some(run) = Self::payment_mut(state, payment) else {
+            return Ok(());
+        };
+        if let Some(timer) = run.timer.take() {
+            ctx.cancel_timer(timer)?;
+        }
+        run.waiting_on = None;
+        run.phase = match answer {
+            Answer::Paid => Phase::Captured,
+            Answer::Failed => Phase::Failed,
+            Answer::Pending => Phase::Unknown,
+        };
+        let transfer = run.transfer.clone();
+        ctx.send(
+            Message::new(
+                EdgeId::new(PAYMENTS_TO_GATEWAY)?,
+                slug(answer.op())?,
+                Msg::Reply {
+                    transfer: transfer.clone(),
+                    answer,
+                },
+            )
+            .latency(latency)
+            .reference(transfer)
+            .amount(amount)
+            .on_send(annotations),
+        )?;
+        Ok(())
+    }
+
+    /// The payments service's timer for a call to core banking fired.
+    fn payments_timeout(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        payment: &str,
+        call: u16,
+    ) -> Result<(), Error> {
+        let policy = state.policy;
+        let retries = state.retries;
+        let timeout = state.core_timeout;
+        let backoff = state.backoff;
+        let Some(run) = Self::payment_mut(state, payment) else {
+            return Ok(());
+        };
+        if run.calls != call || !matches!(run.phase, Phase::Debiting | Phase::Inquiring) {
+            return Ok(());
+        }
+        run.timer = None;
+        let msg = run.waiting_on.take();
+        // Calls after the first are retries; none left once `calls` exceeds `retries`.
+        let spent = run.calls > retries;
+        if spent {
+            // Phase is set by `payments_answer` below.
+        } else {
+            run.phase = Phase::BackingOff;
+            let wait = doubled(backoff, call.saturating_sub(1))?;
+            run.timer = Some(ctx.set_timer(
+                id(PAYMENTS)?,
+                wait,
+                Msg::Backoff {
+                    payment: run.id.clone(),
+                    call,
+                },
+            )?);
+        }
+        if let Some(msg) = msg {
+            let marker = ctx.marker("timeout")?;
+            ctx.timeout(&id(PAYMENTS)?, &msg, timeout, marker)?;
+        }
+        match (policy, spent) {
+            (RetryPolicy::Blind, false) => {
+                Self::set_row(state, ctx, payment, "retrying", Annotations::NONE)
+            }
+            (RetryPolicy::Blind, true) => {
+                let gave_up = ctx.marker("gave-up")?;
+                Self::set_row(state, ctx, payment, "failed", gave_up)?;
+                Self::payments_answer(state, ctx, payment, Answer::Failed, Annotations::NONE)
+            }
+            (RetryPolicy::UnknownAware, _) => {
+                let unknown = ctx.marker("held-unknown")?;
+                Self::set_row(state, ctx, payment, "unknown", unknown)?;
+                if spent {
+                    let unresolved = ctx.marker("unresolved")?;
+                    Self::payments_answer(state, ctx, payment, Answer::Pending, unresolved)
+                } else {
+                    Ok(())
+                }
+            }
+        }
+    }
+
+    /// The backoff ran out: the next call to core banking.
+    fn payments_backoff(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        payment: &str,
+        call: u16,
+    ) -> Result<(), Error> {
+        let policy = state.policy;
+        let Some(run) = Self::payment_mut(state, payment) else {
+            return Ok(());
+        };
+        if run.calls != call || run.phase != Phase::BackingOff {
+            return Ok(());
+        }
+        run.timer = None;
+        match policy {
+            RetryPolicy::Blind => {
+                // A timeout was a failure, so this is a new instruction with a new reference.
+                let n = run.calls.checked_add(1).ok_or(Error::CounterOverflow)?;
+                let core_ref = text(&format!("{}-r{n}", run.id.as_str()))?;
+                run.core_ref = core_ref.clone();
+                run.refs.push(core_ref.clone());
+                state.rows.update(
+                    ctx,
+                    payment,
+                    &[("ref", Value::Text(core_ref))],
+                    Annotations::NONE,
+                )?;
+                let retry = ctx.marker("retry")?;
+                Self::call_core(state, ctx, payment, Phase::Debiting, retry)
+            }
+            RetryPolicy::UnknownAware => {
+                let inquiry = ctx.marker("inquiry")?;
+                Self::call_core(state, ctx, payment, Phase::Inquiring, inquiry)
+            }
+        }
+    }
+
+    /// Core banking says it debited `core_ref`.
+    fn payments_debited(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        core_ref: &Text,
+    ) -> Result<(), Error> {
+        let policy = state.policy;
+        let Some(run) = state.payments.iter().find(|p| p.refs.contains(core_ref)) else {
+            return Ok(());
+        };
+        let open = match run.phase {
+            Phase::Debiting | Phase::Inquiring | Phase::BackingOff => true,
+            // Only `unknown-aware` keeps an unknown payment open to a late answer.
+            Phase::Unknown => policy == RetryPolicy::UnknownAware,
+            Phase::Captured | Phase::Failed => false,
+        };
+        if !open {
+            return Ok(());
+        }
+        let payment = run.id.clone();
+        let captured = ctx.marker("captured")?;
+        Self::set_row(state, ctx, payment.as_str(), "captured", captured)?;
+        Self::payments_answer(
+            state,
+            ctx,
+            payment.as_str(),
+            Answer::Paid,
+            Annotations::NONE,
+        )
+    }
+
+    /// Core banking says it has no debit with `core_ref`: safe to send it again.
+    fn payments_not_found(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        core_ref: &Text,
+    ) -> Result<(), Error> {
+        let retries = state.retries;
+        let Some(run) = state
+            .payments
+            .iter_mut()
+            .find(|p| p.phase == Phase::Inquiring && p.core_ref == *core_ref)
+        else {
+            return Ok(());
+        };
+        if let Some(timer) = run.timer.take() {
+            ctx.cancel_timer(timer)?;
+        }
+        run.waiting_on = None;
+        let payment = run.id.clone();
+        if run.calls > retries {
+            let gave_up = ctx.marker("gave-up")?;
+            Self::set_row(state, ctx, payment.as_str(), "failed", gave_up)?;
+            return Self::payments_answer(
+                state,
+                ctx,
+                payment.as_str(),
+                Answer::Failed,
+                Annotations::NONE,
+            );
+        }
+        let retry = ctx.marker("retry")?;
+        Self::call_core(state, ctx, payment.as_str(), Phase::Debiting, retry)
+    }
+
+    // ---- Core banking ---------------------------------------------------------------------
+
+    /// Core banking answers on `core-to-payments`.
+    fn core_answer(
+        state: &State,
+        ctx: &mut Ctx<Msg>,
+        op: &str,
+        data: Msg,
+        core_ref: Text,
+        annotations: Annotations,
+    ) -> Result<(), Error> {
+        let latency = Self::latency(state, ctx, state.core_latency)?;
+        ctx.send(
+            Message::new(EdgeId::new(CORE_TO_PAYMENTS)?, slug(op)?, data)
+                .latency(latency)
+                .reference(core_ref)
+                .on_send(annotations),
+        )?;
+        Ok(())
+    }
+
+    /// Core banking receives `debit`: it charges each reference at most once.
+    fn core_debit(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        transfer: Text,
+        core_ref: Text,
+        amount: Money,
+    ) -> Result<(), Error> {
+        let data = Msg::Debited {
+            core_ref: core_ref.clone(),
+        };
+        if state.debited.contains(&core_ref) {
+            let already = ctx.marker("already-debited")?;
+            return Self::core_answer(state, ctx, "debited", data, core_ref, already);
+        }
+        let legs = [
+            Leg::debit("customer", amount)?,
+            Leg::credit("merchant", amount)?,
+        ];
+        let first = if state.journal.entries() == 0 {
+            ctx.marker("charged")?
+        } else {
+            ctx.marker("charged-again")?
+        };
+        state.journal.post(ctx, core_ref.as_str(), &legs, first)?;
+        state.debited.push(core_ref.clone());
+        state.charged.push(Payment { transfer, amount });
+        Self::core_answer(state, ctx, "debited", data, core_ref, Annotations::NONE)
+    }
+
+    /// Core banking receives `inquire`.
+    fn core_inquire(state: &State, ctx: &mut Ctx<Msg>, core_ref: Text) -> Result<(), Error> {
+        if state.debited.contains(&core_ref) {
+            let found = ctx.marker("found")?;
+            let data = Msg::Debited {
+                core_ref: core_ref.clone(),
+            };
+            Self::core_answer(state, ctx, "found", data, core_ref, found)
+        } else {
+            let not_found = ctx.marker("not-found")?;
+            let data = Msg::NotFound {
+                core_ref: core_ref.clone(),
+            };
+            Self::core_answer(state, ctx, "not-found", data, core_ref, not_found)
+        }
+    }
+
+    fn delivered(state: &mut State, ctx: &mut Ctx<Msg>, to: &str, data: Msg) -> Result<(), Error> {
+        match (to, data) {
+            (GATEWAY, Msg::Pay { transfer, amount }) => {
+                Self::gateway_pay(state, ctx, transfer, amount)
+            }
+            (GATEWAY, Msg::Reply { transfer, answer }) => {
+                Self::gateway_reply(state, ctx, transfer, answer)
+            }
+            (PAYMENTS, Msg::Pay { transfer, amount }) => {
+                Self::payments_pay(state, ctx, transfer, amount)
+            }
+            (PAYMENTS, Msg::Debited { core_ref }) => Self::payments_debited(state, ctx, &core_ref),
+            (PAYMENTS, Msg::NotFound { core_ref }) => {
+                Self::payments_not_found(state, ctx, &core_ref)
+            }
+            (
+                CORE,
+                Msg::Debit {
+                    transfer,
+                    core_ref,
+                    amount,
+                },
+            ) => Self::core_debit(state, ctx, transfer, core_ref, amount),
+            (CORE, Msg::Inquire { core_ref }) => Self::core_inquire(state, ctx, core_ref),
+            (APP, Msg::Reply { answer, .. }) => Self::app_answer(state, ctx, answer),
+            _ => Ok(()),
+        }
+    }
+
+    fn woke(state: &mut State, ctx: &mut Ctx<Msg>, data: Msg) -> Result<(), Error> {
+        match data {
+            Msg::AppTimeout { attempt } => Self::app_timeout(state, ctx, attempt),
+            Msg::Budget => Self::budget(state, ctx),
+            Msg::CoreTimeout { payment, call } => {
+                Self::payments_timeout(state, ctx, payment.as_str(), call)
+            }
+            Msg::Backoff { payment, call } => {
+                Self::payments_backoff(state, ctx, payment.as_str(), call)
+            }
+            _ => Ok(()),
+        }
+    }
+}
+
+fn currency(params: &Params) -> Result<Currency, Error> {
+    Ok(params.money(AMOUNT)?.currency())
+}
+
+fn attempts_param(params: &Params, name: &str) -> Result<u16, Error> {
+    u16::try_from(params.quantity(name)?).map_err(|_| Error::UndeclaredParam)
+}
+
+impl Model for PaymentPath {
+    type State = State;
+    type Msg = Msg;
+
+    fn id(&self) -> &str {
+        ID
+    }
+
+    fn params(&self) -> &[ParamSpec] {
+        PARAMS
+    }
+
+    fn markers(&self) -> &[&str] {
+        MARKERS
+    }
+
+    fn supported_faults(&self) -> &[FaultKind] {
+        FAULTS
+    }
+
+    fn actors(&self, _: &Params) -> Result<Vec<Actor>, Error> {
+        Ok(vec![
+            actor(APP, "client")?,
+            actor(GATEWAY, "service")?,
+            actor(PAYMENTS, "service")?,
+            actor(LEDGER, "store")?,
+            actor(CORE, "external")?,
+        ])
+    }
+
+    fn edges(&self, _: &Params) -> Result<Vec<Edge>, Error> {
+        Ok(vec![
+            edge(APP_TO_GATEWAY, APP, GATEWAY)?,
+            edge(GATEWAY_TO_APP, GATEWAY, APP)?,
+            edge(GATEWAY_TO_PAYMENTS, GATEWAY, PAYMENTS)?,
+            edge(PAYMENTS_TO_GATEWAY, PAYMENTS, GATEWAY)?,
+            edge(PAYMENTS_TO_CORE, PAYMENTS, CORE)?,
+            edge(CORE_TO_PAYMENTS, CORE, PAYMENTS)?,
+        ])
+    }
+
+    fn invariants(&self, params: &Params) -> Result<Vec<Box<dyn Invariant<State>>>, Error> {
+        Ok(vec![
+            Box::new(ChargedExactlyOnce::new(currency(params)?)?),
+            Box::new(ReplyInBudget::new(params.money(AMOUNT)?)?),
+        ])
+    }
+
+    fn init(&self, params: &Params, ctx: &mut Ctx<Msg>) -> Result<State, Error> {
+        let policy = match params.choice(RETRY_POLICY)? {
+            "blind" => RetryPolicy::Blind,
+            _ => RetryPolicy::UnknownAware,
+        };
+        let amount = params.money(AMOUNT)?;
+        let jitter = u64::try_from(params.quantity(JITTER)?).map_err(|_| Error::UndeclaredParam)?;
+        let mut state = State {
+            policy,
+            amount,
+            app_latency: params.duration(APP_LATENCY)?,
+            service_latency: params.duration(SERVICE_LATENCY)?,
+            core_latency: params.duration(CORE_LATENCY)?,
+            jitter,
+            core_timeout: params.duration(CORE_TIMEOUT)?,
+            backoff: params.duration(BACKOFF)?,
+            retries: attempts_param(params, RETRIES)?,
+            app_timeout: params.duration(APP_TIMEOUT)?,
+            app_retries: attempts_param(params, APP_RETRIES)?,
+            app: Status::new(id(APP)?, "idle")?,
+            app_attempt: 0,
+            app_request: None,
+            app_timer: None,
+            budget_timer: None,
+            answered: false,
+            late: false,
+            payments: Vec::new(),
+            rows: Table::new(id(LEDGER)?, PAYMENTS_TABLE)?,
+            journal: Journal::new(id(CORE)?),
+            debited: Vec::new(),
+            requested: vec![Payment {
+                transfer: text(TRANSFER)?,
+                amount,
+            }],
+            charged: Vec::new(),
+        };
+        state.app.set(ctx, "waiting", Annotations::NONE)?;
+        state.budget_timer =
+            Some(ctx.set_timer(id(APP)?, params.duration(BUDGET)?, Msg::Budget)?);
+        let start = ctx.marker("start")?;
+        Self::app_pay(&mut state, ctx, start)?;
+        Ok(state)
+    }
+
+    fn handle(&self, state: &mut State, next: Next<Msg>, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
+        match next {
+            Next::Delivered(d) => Self::delivered(state, ctx, d.to.as_str(), d.data),
+            Next::Woke(w) => Self::woke(state, ctx, w.data),
+            // The model supports none of `inject-message`, `concurrent-pair` or the rail
+            // faults, so nothing is forged and no step or rail event comes due.
+            _ => Ok(()),
+        }
+    }
+}

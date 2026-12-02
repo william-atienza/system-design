@@ -8,7 +8,7 @@
 //! byte-identical output.
 //!
 //! A bundle carries only the models of its curriculum module: Cargo features forward to
-//! `sim-models`, and at M0 only `toy` exists. The ABI is in `docs/wasm-abi.md`.
+//! `sim-models`, and `toy` and `module-a` exist so far. The ABI is in `docs/wasm-abi.md`.
 #![no_std]
 #![forbid(unsafe_code)]
 

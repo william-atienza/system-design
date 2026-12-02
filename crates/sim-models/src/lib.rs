@@ -24,6 +24,8 @@ pub mod toy;
 static MODELS: &[&(dyn AnyModel + Sync)] = &[
     #[cfg(feature = "toy")]
     &toy::request_response::RequestResponse,
+    #[cfg(feature = "module-a")]
+    &payment_path::PaymentPath,
 ];
 
 /// Every model built in with the enabled features, in a fixed order.
