@@ -20,6 +20,9 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     locale: 'en-US',
+    // The worker would fetch outside the page's own requests; blocking it keeps the external-request
+    // assertion complete.
+    serviceWorkers: 'block',
     viewport: { width: 1200, height: 800 },
     // Local runs can point at a browser that is already installed; CI installs the pinned one.
     launchOptions: process.env['E2E_CHROMIUM']

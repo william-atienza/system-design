@@ -15,6 +15,17 @@ const MOTION = ['no-preference', 'reduce'] as const;
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const pages = builtPages(resolve(REPO, DIST));
 
+// Negative control: the same axe configuration must flag a known violation, so a green run means
+// axe really ran and not that it silently checked nothing.
+test('axe flags an image with no alt text (negative control)', async ({ page }) => {
+  await page.setContent(
+    '<!doctype html><html lang="en"><head><title>control</title></head>' +
+      '<body><main><h1>control</h1><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></main></body></html>',
+  );
+  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  expect(results.violations.map((v) => v.id)).toContain('image-alt');
+});
+
 test('the build has pages to check', () => {
   expect(pages).toContain('/');
   expect(pages.length).toBeGreaterThanOrEqual(3);
@@ -34,6 +45,10 @@ for (const url of pages) {
         await page.goto(url);
         await page.waitForLoadState('networkidle');
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        expect(
+          await page.evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches),
+          'reduced motion emulation',
+        ).toBe(motion === 'reduce');
 
         const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
         const report = results.violations.map((v) => ({
