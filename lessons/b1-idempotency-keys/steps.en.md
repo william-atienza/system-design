@@ -1,0 +1,100 @@
+# Idempotency keys
+
+## stakes: One lost reply, two charges
+
+A lost reply and one automatic retry can charge a customer twice: 120.00 EUR becomes 240.00 EUR.
+
+Both debits look valid on their own, so nobody notices until the customer complains (failure catalogue, MF-01).
+
+## one-tap: The app sends one payment
+
+The customer taps "Pay 120.00 EUR". The app sends the payment through the API gateway to the payments service. The service records it as pending and asks core banking to debit the account.
+
+## good-day: On a good day, it works
+
+Core banking debits 120.00 EUR and answers. The service marks the payment captured and replies "paid", and the app shows success. The design has one rule for trouble: if no reply comes before the timeout, send the payment again.
+
+## reply-lost: The money moved, but the reply is lost
+
+Core banking debits 120.00 EUR, and the service replies "paid". The reply is lost between the gateway and the app, as on a weak mobile signal. The app times out. It cannot tell a lost reply from a payment that never happened.
+
+## charged-twice: The retry charges 120.00 EUR again
+
+The app sends the payment again. To the service it is a new payment, so it records a second one and debits again. The customer paid 240.00 EUR for one 120.00 EUR purchase. "Customer charged exactly once" is broken.
+
+## key-sent: The app sends a key with the payment
+
+When the payment screen opens, the app creates one random key for this payment, such as k-7f3a. It sends the key with the request, and the same key with every retry. A second tap reuses it too (MF-02).
+
+## key-inserted: The key is written first, as in progress
+
+Before any money moves, the service inserts the key into the idempotency key table, scoped to this customer. The row says IN_PROGRESS and holds a fingerprint of the request. A unique rule on customer and key lets only one insert win (MF-13).
+
+## reply-stored: The reply is stored with the key
+
+Core banking debits 120.00 EUR once. The service saves the reply "paid" on the key row and marks it COMPLETED. Then the reply is lost on the way to the app, exactly as before.
+
+## replayed: The retry gets the stored reply
+
+The app retries with the same key. The service finds the completed row, checks that the fingerprint matches, and returns the stored "paid". Core banking is not called. The customer is charged 120.00 EUR once, and the invariant holds.
+
+## alt-unique-reference: Alternative: a unique payment reference
+
+The app sends its own payment reference, and the payments ledger refuses a second row with it. Like the key table, the retry moves no money. Unlike it, the app gets a "duplicate" error, not "paid", and must ask for the result.
+
+## alt-dedupe-window: Alternative: a duplicate window on the server
+
+With no client key, the service refuses a payment that matches a recent one: same customer, payee and amount within a few minutes. It stops this retry. It also blocks a genuine second purchase of 120.00 EUR, and misses a retry that arrives after the window.
+
+## costs: What the key table costs
+
+Indicative figures, compared with the naive design. Verify with SME before you size a system.
+
+| Dimension   | Key table                                      |
+| ----------- | ---------------------------------------------- |
+| Consistency | One debit per key                              |
+| Latency     | One insert and one update per payment          |
+| Storage     | One row per key, kept past the longest retry   |
+| Operations  | An expiry job and a sweep for stuck rows       |
+| Failure     | If the key table is down, payments stop        |
+
+## when-not: When a key is the wrong tool
+
+- The operation is naturally idempotent, such as setting a status or replacing a record.
+- The system below already refuses a repeated reference and returns the first result (verify with SME).
+- A batch file carries a unique file id that the receiver checks.
+- The request is a read: it moves no money.
+
+## audit: What an auditor can check
+
+The key table links every request to one payment and its stored reply. An auditor can sample retried requests and confirm one debit per key. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME). This is teaching material, not legal advice.
+
+## data-scope: What the key table may hold
+
+Store a fingerprint of the request, such as a hash, not the request itself. Keep card numbers and credentials out of stored replies, or the table may come into PCI DSS scope (verify with SME). Delete rows by policy once the longest retry has passed.
+
+## decide-scope: Decide: how wide is a key?
+
+Your API serves many merchants, and each picks its own keys, so two may send the same one. Scope keys per client, or globally? Per client. A global scope would replay one merchant's reply to another and skip a real payment.
+
+## decide-retention: Decide: how long do you keep a key?
+
+Your app queues payments offline and retries for up to 24 hours. Keep keys for one hour, past the longest retry, or forever? Past the longest retry. A key that expires first lets a late retry charge again (MF-08). Forever costs storage and gains nothing.
+
+## decide-mismatch: Decide: same key, different amount
+
+A client bug sends key k-7f3a again, but for 95.00 EUR. Replay the stored reply, charge 95.00 EUR, or reject? Reject with a clear error and move no money. A replay hides the bug, and a charge breaks the promise of the key (MF-07).
+
+## decide-race: Decide: two requests, one key, same moment
+
+Two requests with one key arrive at the same moment. Check for the key and then insert it, or insert first under a unique rule? Insert first. With check-then-insert, both requests find nothing and both charge (MF-13).
+
+## Outcomes
+
+- explain-double-charge: Explain how a lost reply and an automatic retry charge a customer twice.
+- insert-key-first: Describe why the key is inserted as in progress before any money moves.
+- replay-the-reply: Show how a retry with the same key gets the stored reply instead of a second debit.
+- compare-alternatives: Compare a key table with a unique payment reference and a server-side duplicate window.
+- weigh-costs: Name what a key table costs in latency, storage, operations and failure behaviour.
+- name-the-evidence: Name the evidence a key table gives an auditor, and what it must not store.
+- choose-scope-and-retention: Choose a key scope, a retention period and a race-safe insert for your own payment API.

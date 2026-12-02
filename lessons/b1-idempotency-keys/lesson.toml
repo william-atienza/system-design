@@ -1,0 +1,275 @@
+# B1 Idempotency keys (P1-11 slice 1): the template lesson of M1. Every later lesson copies its
+# structure and tone (docs/authoring-guide.md, "Template notes from B1").
+#
+# Status `draft`: `sdc check` and `sdc build` check it, and the site does not publish it.
+# PROVISIONAL until P1-18.B1 wires it:
+# - the scene: lane E (P1-12, docs/design/scenes/b1-idempotency-keys.md) sets the positions;
+# - the model, parameter and marker names: they follow the P1-02 spec and the P1-01 marker
+#   list, and are rebound to the idempotency model's published list when it exists.
+# Schema 1.1: the card titles and the outcome texts are in steps.en.md.
+schema_version = "1.1"
+id = "b1"
+slug = "idempotency-keys"
+title = "Idempotency keys"
+kind = "design"
+status = "draft"
+duration_minutes = 12
+difficulty = "intermediate"
+prerequisites = ["a2"]
+mitigates = ["mf-01", "mf-02", "mf-07", "mf-08", "mf-13"]
+notes = ["idempotency-keys"]
+supported_faults = ["drop", "delay", "duplicate", "concurrent-pair"]
+
+# Actor and edge ids follow the payment path model (P1-01), which the idempotency model composes.
+# The key table and the ledger are both written in place by the payments service, so they have
+# no edges. They are named apart on purpose, so that nobody reads the key table as the ledger
+# (#143). Positions are provisional, on the 8 px grid: lane E replaces them.
+[scene]
+actors = [
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 96 },
+  { id = "gateway", name = "API gateway", icon = "api-gateway", zone = "edge", x = 600, y = 96 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 600, y = 336 },
+  { id = "core-banking", name = "Core banking", icon = "core-banking", zone = "external", x = 1032, y = 336 },
+  { id = "keys", name = "Idempotency keys", icon = "database", zone = "data", x = 360, y = 576 },
+  { id = "ledger", name = "Payments ledger", icon = "ledger", zone = "data", x = 840, y = 576 },
+]
+edges = [
+  { id = "app-to-gateway", from = "app", to = "gateway", style = "sync" },
+  { id = "gateway-to-app", from = "gateway", to = "app", style = "sync" },
+  { id = "gateway-to-payments", from = "gateway", to = "payments", style = "sync" },
+  { id = "payments-to-gateway", from = "payments", to = "gateway", style = "sync" },
+  { id = "payments-to-core", from = "payments", to = "core-banking", style = "sync" },
+  { id = "core-to-payments", from = "core-banking", to = "payments", style = "sync" },
+]
+
+# One story, one seed: a customer pays 120.00 EUR; the reply to the app is lost; the app resends
+# once. Only `design` changes between scenarios, so compare mode lines them up step for step.
+[[scenarios]]
+id = "naive-happy"
+model = "idempotency"
+seed = "42"
+params = { design = "naive", amount = { minor = "12000", currency = "EUR" }, app-retries = { qty = "1", unit = "attempts" } }
+
+[[scenarios]]
+id = "naive-reply-lost"
+model = "idempotency"
+seed = "42"
+params = { design = "naive", amount = { minor = "12000", currency = "EUR" }, app-retries = { qty = "1", unit = "attempts" } }
+faults = [{ id = "lose-reply", kind = "drop", target = "gateway-to-app" }]
+
+[[scenarios]]
+id = "keyed-reply-lost"
+model = "idempotency"
+seed = "42"
+params = { design = "keyed", amount = { minor = "12000", currency = "EUR" }, app-retries = { qty = "1", unit = "attempts" } }
+faults = [{ id = "lose-reply", kind = "drop", target = "gateway-to-app" }]
+
+[[scenarios]]
+id = "unique-reference-reply-lost"
+model = "idempotency"
+seed = "42"
+params = { design = "unique-reference", amount = { minor = "12000", currency = "EUR" }, app-retries = { qty = "1", unit = "attempts" } }
+faults = [{ id = "lose-reply", kind = "drop", target = "gateway-to-app" }]
+
+[[scenarios]]
+id = "dedupe-window-reply-lost"
+model = "idempotency"
+seed = "42"
+params = { design = "dedupe-window", amount = { minor = "12000", currency = "EUR" }, app-retries = { qty = "1", unit = "attempts" } }
+faults = [{ id = "lose-reply", kind = "drop", target = "gateway-to-app" }]
+
+[[invariants]]
+id = "charged-once"
+label = "Customer charged exactly once"
+
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+
+[parts.naive]
+scenario = "naive-happy"
+
+[parts.break]
+scenario = "naive-reply-lost"
+
+[parts.fix]
+scenario = "keyed-reply-lost"
+
+# Each alternative is compared with the fix, one pair at a time (P1-24 compare mode). The names
+# are the `design` values P1-02 is asked to provide.
+[parts.alternatives]
+designs = [
+  { id = "unique-reference", scenario = "unique-reference-reply-lost" },
+  { id = "dedupe-window", scenario = "dedupe-window-reply-lost" },
+]
+
+[parts.trade-offs]
+
+[parts.when-not]
+
+[parts.compliance]
+controls = ["audit-trail"]
+
+[parts.decide]
+questions = [
+  { id = "key-scope", options = ["per-client", "global"], answer = "per-client" },
+  { id = "key-retention", options = ["one-hour", "past-longest-retry", "forever"], answer = "past-longest-retry" },
+  { id = "key-mismatch", options = ["replay", "charge", "reject"], answer = "reject" },
+  { id = "key-race", options = ["check-then-insert", "insert-first"], answer = "insert-first" },
+]
+
+# Steps, in part order. Each binds to the marker where its change first appears in the scenario
+# its part plays (the fix scenario for parts 6 to 9). Markers marked (P) are provisional names
+# implied by the P1-02 spec; the others are in the P1-01 marker list.
+
+# 1. Stakes
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "start"
+
+# 2. Naive design, on a good day (naive-happy)
+[[steps]]
+id = "one-tap"
+part = "naive"
+card = "situation"
+marker = "start"
+
+[[steps]]
+id = "good-day"
+part = "naive"
+card = "situation"
+marker = "done"
+
+# 3. Break it (naive-reply-lost)
+[[steps]]
+id = "reply-lost"
+part = "break"
+card = "failure"
+marker = "app-timeout"
+
+[[steps]]
+id = "charged-twice"
+part = "break"
+card = "failure"
+marker = "charged-again"
+
+# 4. The fix (keyed-reply-lost)
+[[steps]]
+id = "key-sent"
+part = "fix"
+card = "mechanism"
+marker = "start"
+
+[[steps]]
+id = "key-inserted"
+part = "fix"
+card = "mechanism"
+marker = "key-inserted" # (P)
+
+[[steps]]
+id = "reply-stored"
+part = "fix"
+card = "mechanism"
+marker = "key-completed" # (P)
+
+[[steps]]
+id = "replayed"
+part = "fix"
+card = "mechanism"
+marker = "replayed" # (P)
+
+# 5. Alternatives: bound to the app's resend, which the fix and both alternatives share, so the
+# two sides of compare mode meet at the same moment.
+[[steps]]
+id = "alt-unique-reference"
+part = "alternatives"
+card = "decision"
+marker = "app-retry"
+
+[[steps]]
+id = "alt-dedupe-window"
+part = "alternatives"
+card = "decision"
+marker = "app-retry"
+
+# 6. Trade-offs
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "key-inserted" # (P)
+
+# 7. When not to use
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "done"
+
+# 8. Compliance notes
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "done"
+
+[[steps]]
+id = "data-scope"
+part = "compliance"
+card = "evidence"
+marker = "key-completed" # (P)
+
+# 9. Decide
+[[steps]]
+id = "decide-scope"
+part = "decide"
+card = "decision"
+marker = "done"
+
+[[steps]]
+id = "decide-retention"
+part = "decide"
+card = "decision"
+marker = "done"
+
+[[steps]]
+id = "decide-mismatch"
+part = "decide"
+card = "decision"
+marker = "done"
+
+[[steps]]
+id = "decide-race"
+part = "decide"
+card = "decision"
+marker = "done"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "explain-double-charge"
+step = "charged-twice"
+
+[[outcomes]]
+id = "insert-key-first"
+step = "key-inserted"
+
+[[outcomes]]
+id = "replay-the-reply"
+step = "replayed"
+
+[[outcomes]]
+id = "compare-alternatives"
+step = "alt-dedupe-window"
+
+[[outcomes]]
+id = "weigh-costs"
+step = "costs"
+
+[[outcomes]]
+id = "name-the-evidence"
+step = "data-scope"
+
+[[outcomes]]
+id = "choose-scope-and-retention"
+step = "decide-race"
