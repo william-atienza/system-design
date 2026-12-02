@@ -76,7 +76,7 @@ function slug(value: unknown, path: string): string {
  * Whether `value` has more than `max` code points; stops counting past the limit. A surrogate
  * pair is one code point and a lone surrogate is one, as a for-of loop counts them.
  */
-function longerThan(value: string, max: number): boolean {
+export function longerThan(value: string, max: number): boolean {
   if (value.length <= max) return false;
   let n = 0;
   for (let i = 0; i < value.length; i++) {
