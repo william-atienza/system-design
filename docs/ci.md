@@ -36,16 +36,16 @@ Changes to `Makefile`, `.github/workflows/`, `.github/actions/`, `tools/ci/`, `.
 
 ## Scope wired now and scope owned by later tasks
 
-| P0-39 scope item                           | State                                                                                                                                 | Owner        |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| fmt, clippy, tests, WASM target build      | wired (`make rust`)                                                                                                                   | P0-39        |
-| `sdc check`, `build`, `graph --check`      | `check` is real (P0-19, [error codes](sdc-errors.md)); `build` compiles guides (P0-70) and not yet lessons; `graph --check` is a stub | P0-20, P0-36 |
-| Prettier, typecheck, ESLint, unit test     | wired (`make web`)                                                                                                                    | P0-39        |
-| `pnpm --filter site build`                 | wired; stub until the Astro shell lands                                                                                               | P0-30        |
-| `pnpm wasm:build`, `pnpm budget:size`      | wired (P0-16): build the bundles, check parity, and check 150 KB gzipped; P0-41 adds the rest of the budgets                          | P0-16, P0-41 |
-| Golden traces (`cargo insta test --check`) | deferred: no snapshot tests exist yet; the task that adds `insta` wires it into `make rust`                                           | P0-17        |
-| Playwright browser cache, e2e              | deferred                                                                                                                              | P0-43        |
-| Pagefind index check                       | deferred until the site builds                                                                                                        | P0-32        |
+| P0-39 scope item                           | State                                                                                                                                                         | Owner        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| fmt, clippy, tests, WASM target build      | wired (`make rust`)                                                                                                                                           | P0-39        |
+| `sdc check`, `build`, `graph --check`      | `check` is real (P0-19, [error codes](sdc-errors.md)); `build` compiles guides (P0-70) and not yet lessons; `graph --check` is a stub                         | P0-20, P0-36 |
+| Prettier, typecheck, ESLint, unit test     | wired (`make web`)                                                                                                                                            | P0-39        |
+| `pnpm --filter site build`                 | wired; stub until the Astro shell lands                                                                                                                       | P0-30        |
+| `pnpm wasm:build`, `pnpm budget:size`      | wired (P0-16): build the bundles, check parity, and check 150 KB gzipped; P0-41 adds the rest of the budgets                                                  | P0-16, P0-41 |
+| Golden traces (`cargo insta test --check`) | wired (`make golden`, job `golden`): snapshots, byte-identity script, and a reason in the pull request body for a changed golden ([policy](golden-traces.md)) | P0-42        |
+| Playwright browser cache, e2e              | deferred                                                                                                                                                      | P0-43        |
+| Pagefind index check                       | deferred until the site builds                                                                                                                                | P0-32        |
 
 ## Toolchain in CI
 

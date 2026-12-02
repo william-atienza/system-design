@@ -2,3 +2,5 @@
 docs/plan/tasks/tasks.csv -text
 # sdc fixtures are exact test input: line endings must not change on checkout.
 crates/sdc/tests/fixtures/** text eol=lf
+# Golden traces are compared byte for byte (P0-42): no line-ending conversion on checkout.
+lessons/*/golden/* -text
