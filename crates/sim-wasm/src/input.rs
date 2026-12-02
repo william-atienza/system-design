@@ -389,7 +389,7 @@ fn value_at(v: &Json, path: &str) -> Res<Value> {
     match v {
         Json::Str(s) => Text::new(s)
             .map(Value::Text)
-            .map_err(|_| fail_at("text too long", path)),
+            .map_err(|_| fail_at("not valid text: too long, or a control or invisible character", path)),
         Json::Bool(b) => Ok(Value::Bool(*b)),
         Json::Null => Ok(Value::Null),
         Json::Num => Err(fail_at("numbers are not allowed here", path)),
