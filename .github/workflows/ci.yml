@@ -92,6 +92,35 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: make content
 
+  # Golden traces (P0-42, docs/golden-traces.md): the snapshot check never accepts a change, and a
+  # pull request that changes a golden must explain it in its "Golden changes" section.
+  golden:
+    name: golden (insta check, reason)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-targets: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Pinned version, built from the crates.io source checked against the registry index.
+      - name: Install cargo-insta (pinned, dependency issue linked in docs/golden-traces.md)
+        run: cargo install --locked --version =1.49.0 cargo-insta
+      - run: make golden
+      - name: A changed golden needs a reason in the pull request body
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: tools/ci/check-golden-reason.sh "$BASE_SHA"
+
   web:
     name: web (format, typecheck, lint, test, build)
     needs: changes
@@ -204,7 +233,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, rust, content, web, docs, ci-lint, preview, e2e]
+    needs: [changes, rust, content, golden, web, docs, ci-lint, preview, e2e]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
