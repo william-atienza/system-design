@@ -36,13 +36,13 @@ A result of `0` from `run` means the address did not fit in 32 bits, which canno
 
 ## Bounds
 
-| Limit            | Value                                                                             |
-| ---------------- | --------------------------------------------------------------------------------- |
-| Request          | 64 KiB. `alloc` refuses more; `run` answers `limit-exceeded` for a longer buffer. |
-| Nesting depth    | 10 (the root is depth 1).                                                         |
-| Faults           | 32, with at most 16 parameters each; 32 fields in a parameter map.                |
-| Events and steps | 100,000 events and 1,000,000 queue items per run, from the engine.                |
-| Trace            | 16 MiB; a longer trace is answered with `limit-exceeded`.                         |
+| Limit            | Value                                                                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Request          | 64 KiB. `alloc` refuses more; `run` answers a fixed `limit-exceeded` object for a longer length (it does not read the buffer, which the caller frees). |
+| Nesting depth    | 10 (the root is depth 1).                                                                                                                              |
+| Faults           | 32, with at most 16 parameters each; 32 fields in a parameter map.                                                                                     |
+| Events and steps | 100,000 events and 1,000,000 queue items per run, from the engine.                                                                                     |
+| Trace            | 16 MiB; a longer trace is answered with `limit-exceeded`.                                                                                              |
 
 The parser is hand-written and linear in the input. A 1 MB garbage buffer cannot be handed to the module (`alloc` returns `0`), and 64 KiB of garbage is refused in microseconds.
 

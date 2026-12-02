@@ -13,6 +13,7 @@ mod notes;
 mod prose;
 
 pub use guide::Loaded as LoadedGuide;
+pub use lesson::Loaded as LoadedLesson;
 pub(crate) use prose::options as prose_options;
 
 use std::path::Path;
@@ -247,12 +248,21 @@ pub(crate) fn read(root: &Path, rel: &str, out: &mut Vec<Diag>) -> Option<String
 /// Runs every check under `root` and returns the diagnostics, sorted and without duplicates.
 /// The root is made canonical once; every folder listed and file opened must stay under it.
 pub fn run(root: &Path) -> Vec<Diag> {
-    run_with_guides(root).0
+    run_with_content(root).0
 }
 
-/// [`run`], and the guides that have the right shape, for `sdc build` to compile. The guides
-/// are only meaningful when no diagnostic was reported.
-pub fn run_with_guides(root: &Path) -> (Vec<Diag>, Vec<LoadedGuide>) {
+/// What `sdc build` compiles: the guides and lessons that have the right shape. Only
+/// meaningful when no diagnostic was reported.
+#[derive(Default)]
+pub struct Content {
+    /// Guides, in folder order.
+    pub guides: Vec<LoadedGuide>,
+    /// Lessons, in folder order.
+    pub lessons: Vec<LoadedLesson>,
+}
+
+/// [`run`], and the content that has the right shape, for `sdc build` to compile.
+pub fn run_with_content(root: &Path) -> (Vec<Diag>, Content) {
     let mut out = Vec::new();
     let root = match std::fs::canonicalize(root) {
         Ok(r) => r,
@@ -262,14 +272,14 @@ pub fn run_with_guides(root: &Path) -> (Vec<Diag>, Vec<LoadedGuide>) {
                 Code::Unreadable,
                 format!("cannot open the root folder: {}", io_text(&e)),
             ));
-            return (out, Vec::new());
+            return (out, Content::default());
         }
     };
     let mut budget = MAX_ENTRIES;
-    lesson::check_all(&root, &mut budget, &mut out);
+    let lessons = lesson::check_all(&root, &mut budget, &mut out);
     let guides = guide::check_all(&root, &mut budget, &mut out);
     notes::check_all(&root, &mut budget, &mut out);
     out.sort();
     out.dedup();
-    (out, guides)
+    (out, Content { guides, lessons })
 }

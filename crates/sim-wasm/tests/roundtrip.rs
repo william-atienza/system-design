@@ -226,4 +226,12 @@ fn hidden_characters_in_text_are_refused_but_zwj_and_zwnj_pass_the_text_rule() {
     // ZWJ and ZWNJ pass the text rule; the model then refuses the value for another reason.
     let out = run_json(ok.replace('X', "a\\u200db").as_bytes());
     assert!(!text(&out).contains("not valid text"), "{}", text(&out));
+
+fn the_fixed_answer_for_a_request_over_64_kib_is_limit_exceeded() {
+    let out = sim_wasm::request_too_large();
+    assert_eq!(
+        text(&out),
+        r#"{"schema_version":"1.0","error":{"code":"limit-exceeded","message":"request larger than 64 KiB"}}"#
+    );
+    assert_eq!(out, run_json(&vec![b' '; 64 * 1024 + 1]));
 }

@@ -494,8 +494,9 @@ impl Model for RequestResponse {
                 Msg::Timeout { attempt } => Self::on_timeout(state, ctx, attempt),
                 Msg::Pay { .. } | Msg::Paid => Ok(()),
             },
-            // The model does not support `inject-message`, so nothing is ever forged.
-            Next::Forged(_) => Ok(()),
+            // The model supports neither `inject-message` nor `concurrent-pair`, so nothing
+            // is ever forged and no step comes due.
+            _ => Ok(()),
         }
     }
 }

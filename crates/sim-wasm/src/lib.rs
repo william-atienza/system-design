@@ -88,6 +88,17 @@ pub fn run_json(request: &[u8]) -> Vec<u8> {
     try_run(request).unwrap_or_else(|f| error_bytes(&f))
 }
 
+/// The answer for a request longer than [`MAX_INPUT`] bytes, which `alloc` never hands out: a
+/// fixed `limit-exceeded` error object. The raw `run` export uses it when it is given a length
+/// above the limit, so the answer is the same whatever the caller did.
+#[must_use]
+pub fn request_too_large() -> Vec<u8> {
+    error_bytes(&Failure::new(
+        Code::LimitExceeded,
+        "request larger than 64 KiB",
+    ))
+}
+
 /// The most request bytes `alloc` will hand out (the contract's 64 KiB).
 pub const MAX_INPUT: usize = MAX_REQUEST_BYTES;
 

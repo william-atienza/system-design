@@ -95,6 +95,8 @@ dependencies = [
  "lesson-schema",
  "pulldown-cmark",
  "serde_json",
+ "sim-core",
+ "sim-models",
  "toml",
 ]
 

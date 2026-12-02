@@ -70,6 +70,16 @@ for (const file of process.argv.slice(2)) {
   const junk = new Uint8Array(64 * 1024).fill(0x7b);
   if (!call(x, junk)?.includes('"error"')) fail(`${file}: garbage input was not refused`);
   if (performance.now() - start > 2000) fail(`${file}: garbage took too long`);
+  // A length over 64 KiB is answered with the fixed limit-exceeded object; the buffer is not ours
+  // to free, so the caller frees it.
+  const small = x.alloc(8);
+  const big = x.run(small, 70_000);
+  const bigText = dec.decode(
+    new Uint8Array(x.memory.buffer, Number(big >> 32n), Number(big & 0xffffffffn)).slice(),
+  );
+  if (!bigText.includes('"limit-exceeded"')) fail(`${file}: an oversize length gave ${bigText}`);
+  x.dealloc(Number(big >> 32n), Number(big & 0xffffffffn));
+  x.dealloc(small, 8);
   if (call(x, new Uint8Array(1_000_000)) !== null) fail(`${file}: a 1 MB buffer was allocated`);
   console.log(`parity ok: ${file}`);
 }

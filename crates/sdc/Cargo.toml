@@ -21,3 +21,7 @@ pulldown-cmark = { version = "=0.13.6", default-features = false }
 # JSON for the compiled guides (and, with P0-20, lessons). Same version as lesson-schema, so no
 # new package (dependency issue #44).
 serde_json = "1.0.154"
+
+# The native run of every scenario (P0-20). Workspace crates, not new packages.
+sim-core = { path = "../sim-core", version = "=0.0.0" }
+sim-models = { path = "../sim-models", version = "=0.0.0" }
