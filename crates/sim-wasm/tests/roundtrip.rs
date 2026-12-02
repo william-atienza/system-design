@@ -211,6 +211,24 @@ fn many_faults_are_a_limit_not_a_trap() {
 }
 
 #[test]
+fn hidden_characters_in_text_are_refused_but_zwj_and_zwnj_pass_the_text_rule() {
+    let ok = r#"{"schema_version":"1.0","model":"request-response","scenario":"s","seed":"1","params":{"variant":"X"},"faults":[]}"#;
+    for hidden in ["\\u202e", "\\u200b", "\\u001b", "\\u2028", "\\ufeff"] {
+        let out = run_json(ok.replace('X', &format!("a{hidden}b")).as_bytes());
+        assert!(is_error(&out), "{hidden}");
+        assert_eq!(code(&out), "invalid-request");
+        assert!(
+            text(&out).contains("\"path\":\"/params/variant\""),
+            "{}",
+            text(&out)
+        );
+    }
+    // ZWJ and ZWNJ pass the text rule; the model then refuses the value for another reason.
+    let out = run_json(ok.replace('X', "a\\u200db").as_bytes());
+    assert!(!text(&out).contains("not valid text"), "{}", text(&out));
+}
+
+#[test]
 fn the_fixed_answer_for_a_request_over_64_kib_is_limit_exceeded() {
     let out = sim_wasm::request_too_large();
     assert_eq!(

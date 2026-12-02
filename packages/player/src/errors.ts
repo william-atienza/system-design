@@ -27,7 +27,15 @@ export type PlayerErrorCode =
   /** A trace whose shape the player cannot read: a missing payload, a field of the wrong type. */
   | 'invalid-trace'
   /** A lesson whose scene the player cannot read: a missing actor name, a field of the wrong type. */
-  | 'invalid-lesson';
+  | 'invalid-lesson'
+  /** The simulation module cannot be used here (P0-29): see `FallbackReason`. The default trace plays. */
+  | 'wasm-unavailable'
+  /** The module breaks the ABI of ADR-002 rule 5: an import, a missing or extra export, a wrong version. */
+  | 'wasm-bad-module'
+  /** What the module returned is not a trace the player will read: too large, not JSON, unsafe, invalid. */
+  | 'wasm-bad-output'
+  /** The engine answered with an error object: it refused the request. `message` and `path` come from it. */
+  | 'run-refused';
 
 export class PlayerError extends Error {
   readonly code: PlayerErrorCode;

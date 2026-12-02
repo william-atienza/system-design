@@ -27,7 +27,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-06 | Design tokens as CSS variables | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 1.7 | Under testing |
 | P0-07 | Actor icon set and money glyph sprite | M0 | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 2.0 | Under testing |
 | P0-08 | Static style-guide page | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 2.1 | Pending |
-| P0-09 | Self-hosted, subset fonts | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 1.9 | Pending |
+| P0-09 | Self-hosted, subset fonts | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 1.9 | Under testing |
 
 ### Sub-phase 0c Engine and contracts
 
@@ -41,7 +41,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-14 | Invariant trait and evaluator | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.2 | Under testing |
 | P0-15 | `Model` trait and toy reference model | M0 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.6 | Under testing |
 | P0-16 | `sim-wasm` export and compact JSON writer | M0 | Principal Software Engineer | Sonnet 5.5 | high | 7.5 h | 3.9 | Under testing |
-| P0-17 | Engine property tests: determinism and conservation | M0 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 3.9 | Pending |
+| P0-17 | Engine property tests: determinism and conservation | M0 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 3.9 | Under testing |
 | P0-57 | Concurrent-pair fault, schedule control and presets | M2 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.3 | Under testing |
 | P0-59 | Bounded interleaving enumerator | M3b | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 4.2 | Pending |
 | P0-60 | Late-return and file-replay faults; rail adapter hooks | M3b | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.3 | Under testing |
@@ -64,7 +64,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-26 | Step card, state diff list and learning checklist | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 3.1 | Under testing |
 | P0-27 | Timeline track | M0 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 3.2 | Pending |
 | P0-28 | Accessibility layer | M0 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 3.4 | Pending |
-| P0-29 | WASM loader with fallback to default traces | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 4.1 | Pending |
+| P0-29 | WASM loader with fallback to default traces | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 4.1 | Under testing |
 | P0-30 | Astro site shell | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 1.9 | Under testing |
 | P0-31 | Local progress with file export and validated import | M0 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 2.1 | Pending |
 | P0-32 | Pagefind search and command palette | M0 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 4.2 | Pending |

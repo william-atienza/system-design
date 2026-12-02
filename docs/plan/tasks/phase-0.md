@@ -426,7 +426,7 @@ Goal: one visual and motion system that every scene, page and lesson uses withou
 
 #### P0-09 · Self-hosted, subset fonts
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 1.9
 - **Depends on:** P0-06
 - **Goal:** IBM Plex Sans and Mono load from our origin within the 70 KB Latin budget and cause no layout shift.
@@ -733,7 +733,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-17 · Engine property tests: determinism and conservation
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 3.9
 - **Depends on:** P0-15
 - **Goal:** Property tests prove that the same seed gives the same trace and that engine primitives never create or destroy money.
@@ -1359,7 +1359,7 @@ Goal: a framework-free, accessible SVG player that plays a precomputed trace wit
 
 #### P0-29 · WASM loader with fallback to default traces
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.1
 - **Depends on:** P0-16, P0-23
 - **Goal:** Load the lesson's module WASM on demand and call `run` when faults or seed change. Without WASM, the player still plays the compiled default traces.
