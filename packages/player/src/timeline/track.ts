@@ -49,6 +49,12 @@ export interface Timeline {
   readonly model: TimelineModel | null;
   /** Select the mark's event: seek past its step and focus its node. */
   select(id: string): void;
+  /**
+   * Move focus to a mark without seeking (P1-22): the mark in the track, its button in the strip
+   * under 768 px (else the first one, else the region), or the toggle when the track is collapsed.
+   * False when the timeline has no such mark.
+   */
+  focusMark(id: string): boolean;
   /** Select by event: the mark of that event, or just seek past its step when it has none. */
   selectEvent(seq: number): void;
   sync(): void;
@@ -491,6 +497,10 @@ export function mountTimeline(options: TimelineOptions): Timeline {
     player.on('load', () => {
       rebuild();
     }),
+    // Another scenario's trace has other marks (#146). rebuild() keeps focus in the track.
+    player.on('design', () => {
+      rebuild();
+    }),
     player.on('seek', () => {
       show(Math.max(0, player.position - 1));
     }),
@@ -509,6 +519,24 @@ export function mountTimeline(options: TimelineOptions): Timeline {
       return model;
     },
     select,
+    focusMark(id) {
+      if (!marksOf().some((m) => m.id === id)) return false;
+      if (root.getAttribute('data-open') === 'false') {
+        toggle.focus();
+        return true;
+      }
+      if (narrow?.matches === true) {
+        const target =
+          stripButtons.find((b) => b.getAttribute('data-mark') === id) ?? stripButtons[0];
+        if (target) target.focus();
+        else focusRegion();
+        return true;
+      }
+      rove = id;
+      update();
+      (ids.get(id) as HTMLElement | undefined)?.focus();
+      return true;
+    },
     selectEvent(seq) {
       const m = marksOf().find((x) => x.seq === seq);
       if (m) {

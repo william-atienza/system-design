@@ -2,11 +2,14 @@
 // player. The polite one announces the step that begins: "Step 4 of 12. Failure. The reply is
 // lost." and nothing else about it. The assertive one announces an invariant that became violated,
 // once per occurrence: it is armed again when the learner goes back before the violation. While
-// the scrubber is being moved, announcements wait until it rests (A11Y-19).
+// the scrubber is being moved, announcements wait until it rests (A11Y-19). When the step that is
+// announced plays on another design than the last one announced (#146, part scenarios), the
+// sentence starts with "Now showing the fixed design.": once per change, however it was crossed.
 import { formatAmount, parseMoney } from '../money.ts';
 import { CARD_STYLES, type CardContent } from '../card/types.ts';
 import type { Player } from '../player/player.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
+import { designName } from '../scheduler/scenarios.ts';
 
 export interface LiveRegions {
   readonly polite: HTMLElement;
@@ -77,8 +80,18 @@ export function mountLive(options: LiveOptions): LiveRegions {
 
   let scrubbing = false;
   let pending = false;
-  /** Violations already announced, by seq, until the learner goes back before them. */
-  const spoken = new Set<number>();
+  /** Violations already announced, by scenario and seq, until the learner goes back before them. */
+  const spoken = new Set<string>();
+  /** The scenario the learner last heard about. */
+  let heard = player.scenario;
+  /** "Now showing ..." when the design changed since the last announcement, else nothing. */
+  const designNote = (): string => {
+    const was = heard;
+    heard = player.scenario;
+    return heard === was || heard === null
+      ? ''
+      : `Now showing ${designName(player.lesson, heard)}. `;
+  };
   const toggled = new Map<Element, boolean>();
 
   const say = (region: HTMLElement, text: string): void => {
@@ -91,7 +104,7 @@ export function mountLive(options: LiveOptions): LiveRegions {
 
   const announceStep = (index: number): void => {
     const timeline = player.timeline;
-    if (timeline) say(polite, stepAnnouncement(timeline, index, options.content()));
+    if (timeline) say(polite, designNote() + stepAnnouncement(timeline, index, options.content()));
   };
 
   /** On arriving at `position`: re-arm what lies ahead, announce what lies behind and is new. */
@@ -103,15 +116,18 @@ export function mountLive(options: LiveOptions): LiveRegions {
       pending = true;
       return;
     }
-    for (const step of timeline.steps) {
-      if (step.index < position) continue;
-      for (const v of violationsIn(timeline, step.index)) spoken.delete(v.seq);
+    // Keyed by the scenario of the timeline the violation is on: each step is re-armed on its own
+    // timeline (#146), so going back before a violation of another design re-arms it too.
+    const key = (t: Timeline, seq: number): string => `${t.checked.trace.scenario} ${String(seq)}`;
+    for (let i = position; i < timeline.steps.length; i++) {
+      const t = player.timelineAt(i) ?? timeline;
+      for (const v of violationsIn(t, i)) spoken.delete(key(t, v.seq));
     }
     const fresh: string[] = [];
     for (let i = 0; i < position; i++) {
       for (const v of violationsIn(timeline, i)) {
-        if (spoken.has(v.seq)) continue;
-        spoken.add(v.seq);
+        if (spoken.has(key(timeline, v.seq))) continue;
+        spoken.add(key(timeline, v.seq));
         fresh.push(v.text);
       }
     }
@@ -126,7 +142,7 @@ export function mountLive(options: LiveOptions): LiveRegions {
     const p = player.position;
     const timeline = player.timeline;
     if (timeline) {
-      if (p === 0) say(polite, `Start. ${String(timeline.steps.length)} steps.`);
+      if (p === 0) say(polite, `${designNote()}Start. ${String(timeline.steps.length)} steps.`);
       else announceStep(p - 1);
     }
     announceViolations(p);
@@ -177,6 +193,7 @@ export function mountLive(options: LiveOptions): LiveRegions {
     player.on('load', () => {
       spoken.clear();
       pending = false;
+      heard = player.scenario;
     }),
     player.on('step-start', ({ index }) => {
       announceStep(index);

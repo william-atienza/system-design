@@ -806,7 +806,7 @@ sd-player {
   display: block;
 }
 
-/* The player mount (LessonPlayer.astro): the player, then the re-run control. */
+/* The player mount (LessonPlayer.astro): the player, and a line for when it could not load. */
 .player-mount {
   min-width: 0;
 }
@@ -834,6 +834,26 @@ sd-player {
     width: var(--player-width);
     margin-inline: calc((100% - var(--player-width)) / 2);
   }
+}
+
+/* The icon sprite that mount.ts draws once per page (#153): out of the flow, never painted. */
+.ls-sprite {
+  position: absolute;
+  overflow: hidden;
+}
+
+/* A mount that failed (#143): the player and its controls are hidden, the line says so. */
+.player-mount[data-state='failed'] .player {
+  display: none;
+}
+
+.player-error {
+  margin: 0;
+  padding: var(--ls-space-16) var(--ls-space-24);
+  border: var(--ls-stroke-hair) solid var(--ls-color-rule);
+  border-radius: var(--ls-radius-card);
+  background: var(--ls-color-card);
+  color: var(--ls-color-muted);
 }
 
 .player-fallback {

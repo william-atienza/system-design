@@ -37,6 +37,23 @@ void test('mount data is the compiled lesson and the scenario trace, compacted',
   assert.equal((JSON.parse(data.trace) as { scenario: string }).scenario, 'fixed-reply-lost');
 });
 
+void test('without parts the mount has one trace: the home hero is unchanged', () => {
+  assert.equal(mountData(toy(), 'fixed-reply-lost', lessonsDir).scenarios, undefined);
+});
+
+void test('with parts the mount adds the trace of every other scenario a step plays (#146)', () => {
+  const data = mountData(toy(), 'fixed-reply-lost', lessonsDir, true);
+  assert.ok(data.scenarios !== undefined);
+  assert.doesNotMatch(data.scenarios, /\n/);
+  const traces = JSON.parse(data.scenarios) as { scenario: string }[];
+  // The naive and break parts play naive-reply-lost; the fix part and those after it the default.
+  assert.deepEqual(
+    traces.map((t) => t.scenario),
+    ['naive-reply-lost'],
+  );
+  assert.deepEqual(traces[0], JSON.parse(read('../fixtures/traces/toy/naive-reply-lost.json')));
+});
+
 void test('every trace the toy lesson names has a fixture, for builds without target/sdc', () => {
   const lesson = toy();
   for (const scenario of Object.keys(lesson.traces)) {

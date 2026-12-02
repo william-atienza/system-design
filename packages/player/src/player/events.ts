@@ -9,6 +9,11 @@ export interface PlayerEventMap {
   'step-start': { readonly index: number };
   /** A step finished: the scene shows its end frame. P0-26's checklist ticks on this. */
   'step-complete': { readonly index: number };
+  /**
+   * The scene moved to another scenario's timeline (#146): sent before the `seek` or
+   * `step-start` that crossed into it. `player.timeline` is already the new one.
+   */
+  design: { readonly scenario: string; readonly position: number };
   /** The scene jumped to a position (steps completed). */
   seek: { readonly position: number };
   play: { readonly position: number };
