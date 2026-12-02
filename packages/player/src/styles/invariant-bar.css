@@ -1,0 +1,123 @@
+/*
+ * The invariant bar (P1-22): one to four invariants above the scene. Token variables only. State
+ * is never colour alone: a glyph (tick, cross, hourglass), a word and, for a violation, the
+ * amounts as text, with a broken outline on the violated row. A status change is a plain swap:
+ * nothing here transitions or loops, so reduced motion has nothing to remove (A11Y-2 allows only
+ * opacity there, and `--ls-motion-instant` stays 120 ms under reduced motion).
+ */
+
+.ls-inv-bar {
+  padding: var(--ls-space-8) var(--ls-space-16);
+  background: var(--ls-color-card);
+  border: 1px solid var(--ls-color-rule);
+  border-block-start-width: var(--ls-stroke-line);
+  border-block-start-color: var(--ls-color-ink);
+  border-radius: var(--ls-radius-card);
+  color: var(--ls-color-ink);
+  font-family: var(--ls-font-sans);
+  font-size: var(--ls-text-14);
+}
+
+.ls-inv-bar[hidden] {
+  display: none;
+}
+
+.ls-inv-bar[data-state='violated'] {
+  border-color: var(--ls-color-failed);
+}
+
+.ls-inv-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ls-space-8) var(--ls-space-24);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ls-inv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ls-space-4) var(--ls-space-8);
+  min-inline-size: 0;
+  padding-block: var(--ls-space-4);
+  padding-inline-start: var(--ls-space-8);
+  border-inline-start: var(--ls-stroke-spine) solid var(--ls-color-rule);
+  overflow-wrap: anywhere;
+}
+
+.ls-inv[data-status='holds'] {
+  border-inline-start-color: var(--ls-color-committed);
+  border-inline-start-style: solid;
+}
+
+/* A violated row has a broken edge as well as its colour and cross. */
+.ls-inv[data-status='violated'] {
+  border-inline-start-color: var(--ls-color-failed);
+  border-inline-start-style: dashed;
+}
+
+.ls-inv .ls-glyph {
+  fill: none;
+  stroke: currentcolor;
+  /* 1.5 px at 16 px on a 24 px grid. */
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ls-inv[data-status='holds'] .ls-glyph {
+  color: var(--ls-color-committed);
+}
+
+.ls-inv[data-status='violated'] .ls-glyph {
+  color: var(--ls-color-failed);
+}
+
+.ls-inv[data-status='unknown'] .ls-glyph,
+.ls-inv[data-status='unknown'] .ls-inv-word {
+  color: var(--ls-color-muted);
+}
+
+.ls-inv-text {
+  font-weight: var(--ls-weight-strong);
+}
+
+.ls-inv-word {
+  font-weight: var(--ls-weight-regular);
+}
+
+.ls-inv-value {
+  font-family: var(--ls-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ls-inv-more {
+  margin: var(--ls-space-4) 0 0;
+  color: var(--ls-color-muted);
+}
+
+.ls-inv-more:empty {
+  display: none;
+}
+
+.ls-inv-show:focus-visible {
+  outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .ls-inv-bar {
+    forced-color-adjust: auto;
+    border-color: CanvasText;
+  }
+
+  .ls-inv-bar .ls-glyph {
+    color: CanvasText;
+  }
+
+  .ls-inv-show:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
