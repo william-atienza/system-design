@@ -320,14 +320,26 @@ pub enum Answer {
     Failed,
     /// The outcome is still unknown and no retries are left (`unknown-aware`).
     Pending,
+    /// A request with this idempotency key is still running (sent only by models that
+    /// compose this one, such as the idempotency model).
+    InProgress,
+    /// The request repeats one already taken; nothing was charged for it (sent only by
+    /// composing models).
+    Duplicate,
+    /// The idempotency key was used before with another request; nothing was charged (sent
+    /// only by composing models).
+    Mismatch,
 }
 
 impl Answer {
-    const fn op(self) -> &'static str {
+    pub(crate) const fn op(self) -> &'static str {
         match self {
             Self::Paid => "paid",
             Self::Failed => "failed",
             Self::Pending => "pending",
+            Self::InProgress => "in-progress",
+            Self::Duplicate => "duplicate",
+            Self::Mismatch => "mismatch",
         }
     }
 }
@@ -341,6 +353,8 @@ pub enum Msg {
         transfer: Text,
         /// The amount.
         amount: Money,
+        /// The idempotency key, if the app sends one (never in this model).
+        key: Option<Text>,
     },
     /// The payments service's answer (payments to gateway, gateway to app).
     Reply {
@@ -348,6 +362,8 @@ pub enum Msg {
         transfer: Text,
         /// What it says.
         answer: Answer,
+        /// The idempotency key of the request it answers, if any.
+        key: Option<Text>,
     },
     /// Debit the customer (payments to core banking).
     Debit {
@@ -380,6 +396,11 @@ pub enum Msg {
     },
     /// The app's latency budget.
     Budget,
+    /// The app starts payment `payment`, from 1 (used only by composing models).
+    AppPay {
+        /// Which payment.
+        payment: u16,
+    },
     /// The payments service's timer for one call to core banking.
     CoreTimeout {
         /// The payment.
@@ -437,6 +458,12 @@ impl PaymentRun {
         self.id.as_str()
     }
 
+    /// The customer's transfer it pays.
+    #[must_use]
+    pub fn transfer(&self) -> &str {
+        self.transfer.as_str()
+    }
+
     /// Where it stands.
     #[must_use]
     pub const fn phase(&self) -> Phase {
@@ -479,14 +506,32 @@ pub struct State {
     answered: bool,
     late: bool,
     // Payments service and its ledger store.
-    payments: Vec<PaymentRun>,
+    pub(crate) payments: Vec<PaymentRun>,
     rows: Table,
+    /// `true` when a composing model sends the payments service's answers itself: they are
+    /// queued in `held` instead of sent (false in this model).
+    pub(crate) hold_answers: bool,
+    pub(crate) held: Vec<Held>,
     // Core banking.
     journal: Journal,
     debited: Vec<Text>,
     // Facts for the invariants.
-    requested: Vec<Payment>,
+    pub(crate) requested: Vec<Payment>,
     charged: Vec<Payment>,
+}
+
+/// An answer the payments service has decided on but not sent, for a composing model that
+/// stores it before it sends it ([`State::hold_answers`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Held {
+    /// The payment it answers.
+    pub(crate) payment: Text,
+    /// The customer's transfer.
+    pub(crate) transfer: Text,
+    /// The answer.
+    pub(crate) answer: Answer,
+    /// The narration the send would have carried.
+    pub(crate) annotations: Annotations,
 }
 
 impl State {
@@ -530,6 +575,17 @@ impl State {
     #[must_use]
     pub const fn journal(&self) -> &Journal {
         &self.journal
+    }
+}
+
+impl State {
+    /// The amount the customer asked to pay for `transfer`; the run's amount if there is no
+    /// such request.
+    pub(crate) fn amount_of(&self, transfer: &Text) -> Money {
+        self.requested
+            .iter()
+            .find(|p| p.transfer == *transfer)
+            .map_or(self.amount, |p| p.amount)
     }
 }
 
@@ -592,6 +648,14 @@ fn text(s: &str) -> Result<Text, Error> {
     Text::new(s)
 }
 
+/// `message` with its idempotency key in the trace, if it has one.
+fn with_key(message: Message<Msg>, key: Option<Text>) -> Message<Msg> {
+    match key {
+        Some(key) => message.key(key),
+        None => message,
+    }
+}
+
 fn status(word: &str) -> Result<Value, Error> {
     Ok(Value::Text(text(word)?))
 }
@@ -607,7 +671,11 @@ fn doubled(base: Duration, times: u16) -> Result<Duration, Error> {
 
 impl PaymentPath {
     /// The latency of one message on a hop: the base, plus 0 to `jitter` from the seed.
-    fn latency(state: &State, ctx: &mut Ctx<Msg>, base: Duration) -> Result<Duration, Error> {
+    pub(crate) fn latency(
+        state: &State,
+        ctx: &mut Ctx<Msg>,
+        base: Duration,
+    ) -> Result<Duration, Error> {
         if state.jitter == 0 {
             return Ok(base);
         }
@@ -641,6 +709,7 @@ impl PaymentPath {
                 Msg::Pay {
                     transfer: transfer.clone(),
                     amount: state.amount,
+                    key: None,
                 },
             )
             .latency(latency)
@@ -674,6 +743,8 @@ impl PaymentPath {
             Answer::Paid => "done",
             Answer::Failed => "failed",
             Answer::Pending => "pending",
+            // Only composing models send these, and they bring their own app.
+            Answer::InProgress | Answer::Duplicate | Answer::Mismatch => return Ok(()),
         };
         if state.app.is(word) {
             return Ok(());
@@ -715,29 +786,30 @@ impl PaymentPath {
 
     // ---- Gateway --------------------------------------------------------------------------
 
-    /// The gateway passes `pay` to the payments service.
+    /// The gateway passes `pay` to the payments service, with its idempotency key if any.
     fn gateway_pay(
         state: &State,
         ctx: &mut Ctx<Msg>,
         transfer: Text,
         amount: Money,
+        key: Option<Text>,
     ) -> Result<(), Error> {
         let latency = Self::latency(state, ctx, state.service_latency)?;
         let marker = ctx.marker("forwarded")?;
-        ctx.send(
-            Message::new(
-                EdgeId::new(GATEWAY_TO_PAYMENTS)?,
-                slug("pay")?,
-                Msg::Pay {
-                    transfer: transfer.clone(),
-                    amount,
-                },
-            )
-            .latency(latency)
-            .reference(transfer)
-            .amount(amount)
-            .on_send(marker),
-        )?;
+        let message = Message::new(
+            EdgeId::new(GATEWAY_TO_PAYMENTS)?,
+            slug("pay")?,
+            Msg::Pay {
+                transfer: transfer.clone(),
+                amount,
+                key: key.clone(),
+            },
+        )
+        .latency(latency)
+        .reference(transfer)
+        .amount(amount)
+        .on_send(marker);
+        ctx.send(with_key(message, key))?;
         Ok(())
     }
 
@@ -747,28 +819,30 @@ impl PaymentPath {
         ctx: &mut Ctx<Msg>,
         transfer: Text,
         answer: Answer,
+        key: Option<Text>,
     ) -> Result<(), Error> {
         let latency = Self::latency(state, ctx, state.app_latency)?;
-        ctx.send(
-            Message::new(
-                EdgeId::new(GATEWAY_TO_APP)?,
-                slug(answer.op())?,
-                Msg::Reply {
-                    transfer: transfer.clone(),
-                    answer,
-                },
-            )
-            .latency(latency)
-            .reference(transfer)
-            .amount(state.amount),
-        )?;
+        let amount = state.amount_of(&transfer);
+        let message = Message::new(
+            EdgeId::new(GATEWAY_TO_APP)?,
+            slug(answer.op())?,
+            Msg::Reply {
+                transfer: transfer.clone(),
+                answer,
+                key: key.clone(),
+            },
+        )
+        .latency(latency)
+        .reference(transfer)
+        .amount(amount);
+        ctx.send(with_key(message, key))?;
         Ok(())
     }
 
     // ---- Payments service -----------------------------------------------------------------
 
     /// A new payment: record it, then send the first `debit`.
-    fn payments_pay(
+    pub(crate) fn payments_pay(
         state: &mut State,
         ctx: &mut Ctx<Msg>,
         transfer: Text,
@@ -883,7 +957,7 @@ impl PaymentPath {
         annotations: Annotations,
     ) -> Result<(), Error> {
         let latency = Self::latency(state, ctx, state.service_latency)?;
-        let amount = state.amount;
+        let hold = state.hold_answers;
         let Some(run) = Self::payment_mut(state, payment) else {
             return Ok(());
         };
@@ -893,10 +967,21 @@ impl PaymentPath {
         run.waiting_on = None;
         run.phase = match answer {
             Answer::Paid => Phase::Captured,
-            Answer::Failed => Phase::Failed,
-            Answer::Pending => Phase::Unknown,
+            Answer::Pending | Answer::InProgress => Phase::Unknown,
+            Answer::Failed | Answer::Duplicate | Answer::Mismatch => Phase::Failed,
         };
         let transfer = run.transfer.clone();
+        let amount = run.amount;
+        if hold {
+            // A composing model stores the answer first, then sends it itself.
+            state.held.push(Held {
+                payment: text(payment)?,
+                transfer,
+                answer,
+                annotations,
+            });
+            return Ok(());
+        }
         ctx.send(
             Message::new(
                 EdgeId::new(PAYMENTS_TO_GATEWAY)?,
@@ -904,6 +989,7 @@ impl PaymentPath {
                 Msg::Reply {
                     transfer: transfer.clone(),
                     answer,
+                    key: None,
                 },
             )
             .latency(latency)
@@ -1146,17 +1232,36 @@ impl PaymentPath {
         }
     }
 
-    fn delivered(state: &mut State, ctx: &mut Ctx<Msg>, to: &str, data: Msg) -> Result<(), Error> {
+    /// Hands a delivered message to the actor it reached.
+    pub(crate) fn delivered(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        to: &str,
+        data: Msg,
+    ) -> Result<(), Error> {
         match (to, data) {
-            (GATEWAY, Msg::Pay { transfer, amount }) => {
-                Self::gateway_pay(state, ctx, transfer, amount)
-            }
-            (GATEWAY, Msg::Reply { transfer, answer }) => {
-                Self::gateway_reply(state, ctx, transfer, answer)
-            }
-            (PAYMENTS, Msg::Pay { transfer, amount }) => {
-                Self::payments_pay(state, ctx, transfer, amount)
-            }
+            (
+                GATEWAY,
+                Msg::Pay {
+                    transfer,
+                    amount,
+                    key,
+                },
+            ) => Self::gateway_pay(state, ctx, transfer, amount, key),
+            (
+                GATEWAY,
+                Msg::Reply {
+                    transfer,
+                    answer,
+                    key,
+                },
+            ) => Self::gateway_reply(state, ctx, transfer, answer, key),
+            (
+                PAYMENTS,
+                Msg::Pay {
+                    transfer, amount, ..
+                },
+            ) => Self::payments_pay(state, ctx, transfer, amount),
             (PAYMENTS, Msg::Debited { core_ref }) => Self::payments_debited(state, ctx, &core_ref),
             (PAYMENTS, Msg::NotFound { core_ref }) => {
                 Self::payments_not_found(state, ctx, &core_ref)
@@ -1175,7 +1280,8 @@ impl PaymentPath {
         }
     }
 
-    fn woke(state: &mut State, ctx: &mut Ctx<Msg>, data: Msg) -> Result<(), Error> {
+    /// Hands a fired timer to the actor that set it.
+    pub(crate) fn woke(state: &mut State, ctx: &mut Ctx<Msg>, data: Msg) -> Result<(), Error> {
         match data {
             Msg::AppTimeout { attempt } => Self::app_timeout(state, ctx, attempt),
             Msg::Budget => Self::budget(state, ctx),
@@ -1247,13 +1353,40 @@ impl Model for PaymentPath {
     }
 
     fn init(&self, params: &Params, ctx: &mut Ctx<Msg>) -> Result<State, Error> {
+        let mut state = Self::state(params)?;
+        state.app.set(ctx, "waiting", Annotations::NONE)?;
+        state.budget_timer =
+            Some(ctx.set_timer(id(APP)?, params.duration(BUDGET)?, Msg::Budget)?);
+        let start = ctx.marker("start")?;
+        Self::app_pay(&mut state, ctx, start)?;
+        Ok(state)
+    }
+
+    fn handle(&self, state: &mut State, next: Next<Msg>, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
+        match next {
+            Next::Delivered(d) => Self::delivered(state, ctx, d.to.as_str(), d.data),
+            Next::Woke(w) => Self::woke(state, ctx, w.data),
+            // The model supports none of `inject-message`, `concurrent-pair` or the rail
+            // faults, so nothing is forged and no step or rail event comes due.
+            _ => Ok(()),
+        }
+    }
+}
+
+impl PaymentPath {
+    /// The state before anything happens: every actor idle, no timer set. Reads every
+    /// parameter of this model except `budget`, so a composing model declares them all.
+    ///
+    /// # Errors
+    /// [`Error::UndeclaredParam`] for a parameter the caller does not declare.
+    pub(crate) fn state(params: &Params) -> Result<State, Error> {
         let policy = match params.choice(RETRY_POLICY)? {
             "blind" => RetryPolicy::Blind,
             _ => RetryPolicy::UnknownAware,
         };
         let amount = params.money(AMOUNT)?;
         let jitter = u64::try_from(params.quantity(JITTER)?).map_err(|_| Error::UndeclaredParam)?;
-        let mut state = State {
+        Ok(State {
             policy,
             amount,
             app_latency: params.duration(APP_LATENCY)?,
@@ -1274,6 +1407,8 @@ impl Model for PaymentPath {
             late: false,
             payments: Vec::new(),
             rows: Table::new(id(LEDGER)?, PAYMENTS_TABLE)?,
+            hold_answers: false,
+            held: Vec::new(),
             journal: Journal::new(id(CORE)?),
             debited: Vec::new(),
             requested: vec![Payment {
@@ -1281,22 +1416,6 @@ impl Model for PaymentPath {
                 amount,
             }],
             charged: Vec::new(),
-        };
-        state.app.set(ctx, "waiting", Annotations::NONE)?;
-        state.budget_timer =
-            Some(ctx.set_timer(id(APP)?, params.duration(BUDGET)?, Msg::Budget)?);
-        let start = ctx.marker("start")?;
-        Self::app_pay(&mut state, ctx, start)?;
-        Ok(state)
-    }
-
-    fn handle(&self, state: &mut State, next: Next<Msg>, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
-        match next {
-            Next::Delivered(d) => Self::delivered(state, ctx, d.to.as_str(), d.data),
-            Next::Woke(w) => Self::woke(state, ctx, w.data),
-            // The model supports none of `inject-message`, `concurrent-pair` or the rail
-            // faults, so nothing is forged and no step or rail event comes due.
-            _ => Ok(()),
-        }
+        })
     }
 }
