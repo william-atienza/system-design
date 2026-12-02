@@ -133,6 +133,17 @@
   color: var(--ls-color-dim);
 }
 
+/* TL-4: the outcome glyph appears when the outcome happens, not before (an open bar's chevron
+   says it is in flight, which is already true). */
+.ls-tl-mark .ls-tl-glyph {
+  visibility: hidden;
+}
+
+.ls-tl-mark[data-phase='done'] .ls-tl-glyph,
+.ls-tl-bar-in-flight .ls-tl-glyph {
+  visibility: visible;
+}
+
 .ls-tl-bar[data-phase='done'].ls-tl-bar-committed .ls-tl-shape {
   fill: var(--ls-color-committed);
   stroke: var(--ls-color-committed);

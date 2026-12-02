@@ -149,8 +149,8 @@ export function trackTree(model: TimelineModel, prefix: string): VNode {
       'aria-label': 'Timeline of the run',
       'data-id': 'timeline',
     },
-    h('g', { class: 'ls-tl-lanes' }, ...lanes),
-    h('g', { class: 'ls-tl-axis' }, ...axis),
+    h('g', { class: 'ls-tl-lanes', 'aria-hidden': 'true' }, ...lanes),
+    h('g', { class: 'ls-tl-axis', 'aria-hidden': 'true' }, ...axis),
     h('rect', {
       class: 'ls-tl-band',
       'data-id': 'band',
@@ -161,7 +161,7 @@ export function trackTree(model: TimelineModel, prefix: string): VNode {
       transform: `translate(${String(GUTTER)} 0)`,
       'aria-hidden': 'true',
     }),
-    h('g', { class: 'ls-tl-brackets' }, ...brackets),
+    h('g', { class: 'ls-tl-brackets', 'aria-hidden': 'true' }, ...brackets),
     h('g', { class: 'ls-tl-marks' }, ...model.marks.map((m) => markNode(m, prefix, model.height))),
     h(
       'g',

@@ -16,6 +16,8 @@ import {
   MARKS_MAX,
   NODES_MAX,
   TICKS_MAX,
+  TICK_CHAR,
+  TICK_GAP,
   TIMELINE_ELEMENTS_MAX,
   computeTimeline,
   formatMs,
@@ -405,7 +407,7 @@ void test('a long trace keeps a mark in every step it can, and says what it left
   const plain = setup(pings(300), 'toy-lesson.json');
   const note = plain.el.find((e) => e.getAttribute('class') === 'ls-tl-more-note');
   assert.ok(note);
-  assert.match(note.textContent, /^\d+ more events not drawn$/);
+  assert.match(note.textContent, /^\d+ more marks not on the track$/);
   assert.equal(
     plain.el.find((e) => e.getAttribute('class')?.includes('ls-tl-more-button') === true),
     null,
@@ -416,7 +418,7 @@ void test('a long trace keeps a mark in every step it can, and says what it left
     (e) => e.getAttribute('class')?.includes('ls-tl-more-button') === true,
   );
   assert.ok(button);
-  assert.match(button.textContent, /^\d+ more events in the transcript$/);
+  assert.match(button.textContent, /^\d+ more marks not on the track, listed in the transcript$/);
   button.fire('click');
   assert.equal(opened, 1);
   const none = setup(example('toy-request-response.json'), 'toy-lesson.json');
@@ -492,7 +494,7 @@ void test('every mark has a pointer target of 24 px or more that overlaps no oth
     }
   }
   const tree = serialize(trackTree(computeTimeline(byName('b1')), 'ls-'));
-  assert.match(tree, /class="ls-tl-handle" x="-22" y="0" width="44" height="32"/);
+  assert.match(tree, /class="ls-tl-handle" x="-22" y="0" width="44" height="44"/);
 });
 
 void test('the strip lists a bar in the step it ends in, and says when a step has no marks', () => {
@@ -594,4 +596,175 @@ void test('a track resized by its container is laid out again at the new width',
   } finally {
     delete g.ResizeObserver;
   }
+});
+
+void test('the playhead handle is a 44 by 44 target in the axis band (TL-9)', () => {
+  assert.equal(AXIS_HEIGHT, 44);
+  const tree = serialize(trackTree(computeTimeline(byName('b1')), 'ls-'));
+  assert.match(tree, /class="ls-tl-handle" x="-22" y="0" width="44" height="44"/);
+});
+
+void test('the outcome glyph is hidden until the outcome happens (TL-4)', () => {
+  const css = readFileSync(new URL('../../src/styles/timeline.css', import.meta.url), 'utf8');
+  assert.match(css, /\.ls-tl-mark \.ls-tl-glyph \{[^}]*visibility: hidden/);
+  assert.match(css, /\[data-phase='done'\] \.ls-tl-glyph[^{]*\{[^}]*visibility: visible/);
+  // A bar before its step is `future`, so its glyph is hidden by that rule.
+  const s = setup(example('idempotent-retry.json'), 'b1-lesson.json');
+  const bar = s.el.find((e) => e.getAttribute('data-id') === 'bar:m2');
+  assert.equal(bar?.getAttribute('data-phase'), 'future');
+  s.player.seek(s.player.stepCount);
+  assert.equal(bar.getAttribute('data-phase'), 'done');
+});
+
+void test('tick labels never meet at any width, 768 included (RSP-10)', () => {
+  for (const name of ['toy', 'b1', 'faulted']) {
+    for (const width of [480, 600, 768, 800, 849, 900, 1200]) {
+      const model = computeTimeline(byName(name), width);
+      const spans = model.ticks.map((k) => {
+        const w = `${String(k.t)} ms`.length * TICK_CHAR;
+        return k.anchor === 'end'
+          ? { from: k.x - 3 - w, to: k.x - 3 }
+          : { from: k.x + 3, to: k.x + 3 + w };
+      });
+      for (let i = 1; i < spans.length; i++) {
+        const a = spans[i - 1];
+        const b = spans[i];
+        assert.ok(
+          a && b && a.to + TICK_GAP <= b.from,
+          `${name}@${String(width)}: tick ${String(i)}`,
+        );
+      }
+      assert.equal(model.ticks.at(-1)?.t, model.tMax, 'the end label stays');
+      assert.equal(model.ticks[0]?.t, 0, 'the first stays');
+    }
+  }
+  // Where labels would meet, one is dropped.
+  const narrow = computeTimeline(byName('b1'), 480);
+  assert.ok(narrow.ticks.length < TICKS_MAX);
+});
+
+void test('a rebuild by a resize keeps focus on the roved mark (2.4.3, 2.4.7)', () => {
+  const g = globalThis as { ResizeObserver?: unknown };
+  let fire: () => void = () => undefined;
+  g.ResizeObserver = class {
+    constructor(cb: () => void) {
+      fire = cb;
+    }
+    observe(): void {}
+    disconnect(): void {}
+  };
+  try {
+    const s = setup(example('idempotent-retry.json'), 'b1-lesson.json');
+    const find = (id: string) => s.el.find((e) => e.getAttribute('data-id') === id);
+    const mark = find('bar:m3');
+    assert.ok(mark);
+    mark.fire('focusin');
+    mark.focus();
+    assert.equal(s.doc.activeElement, mark);
+    const track = s.el.find((e) => e.getAttribute('class') === 'ls-tl-track');
+    assert.ok(track);
+    track.rect = { left: 0, top: 0, width: 700, height: 100 };
+    fire();
+    const again = find('bar:m3');
+    assert.ok(again && again !== mark, 'the track was rebuilt');
+    assert.equal(s.doc.activeElement, again, 'focus is on the same mark in the new track');
+    // Focus that was elsewhere stays there.
+    const other = s.doc.createElement('button');
+    s.host.appendChild(other);
+    other.focus();
+    track.rect = { left: 0, top: 0, width: 640, height: 100 };
+    fire();
+    assert.equal(s.doc.activeElement, other);
+  } finally {
+    delete g.ResizeObserver;
+  }
+});
+
+void test('the gutter, the axis and the bracket labels are not read inside the toolbar', () => {
+  const tree = serialize(trackTree(computeTimeline(byName('b1')), 'ls-'));
+  for (const c of ['ls-tl-lanes', 'ls-tl-axis', 'ls-tl-brackets'])
+    assert.match(tree, new RegExp(`class="${c}" aria-hidden="true"`));
+});
+
+void test('a crowded B1 keeps a mark in every step that had one: the pick is not in trace order', () => {
+  const base = clone(example('idempotent-retry.json'));
+  const first = computeTimeline(buildTimeline({ trace: base, lesson: lesson('b1-lesson.json') }));
+  const stepsBefore = new Set(first.marks.map((m) => m.step));
+  assert.ok(stepsBefore.size >= 3);
+  assert.equal(first.truncated, 0);
+  const events = base.events as unknown as Record<string, unknown>[];
+  const crowd: Record<string, unknown>[] = [];
+  for (let i = 0; i < 300; i++) {
+    crowd.push({
+      seq: 0,
+      t: 0,
+      kind: 'send',
+      actor: 'client',
+      edge: 'client-to-api',
+      payload: { msg: `p${String(i)}`, op: 'ping' },
+    });
+    crowd.push({
+      seq: 0,
+      t: 0,
+      kind: 'receive',
+      actor: 'api',
+      edge: 'client-to-api',
+      payload: { msg: `p${String(i)}` },
+    });
+  }
+  const all = [events[0], ...crowd, ...events.slice(1)].map((e, seq) => ({ ...e, seq }));
+  const trace = { ...base, events: all } as unknown as Trace;
+  const timeline = buildTimeline({ trace, lesson: lesson('b1-lesson.json') });
+  const model = computeTimeline(timeline);
+  assert.ok(model.truncated > 0);
+  assert.equal(model.marks.length, MARKS_MAX);
+  const stepsAfter = new Set(model.marks.map((m) => m.step));
+  // The 300 pings sit in the first step. Every later step that held a mark still holds one:
+  // a pick in trace order would spend all 24 marks on the crowd.
+  for (const step of stepsBefore) assert.ok(stepsAfter.has(step), `step ${String(step)}`);
+  assert.ok(model.marks.filter((m) => m.step === 0).length < MARKS_MAX);
+});
+
+void test('brackets are capped at four, however many concurrent groups there are', () => {
+  const base = clone(example('toy-request-response.json'));
+  const events: Record<string, unknown>[] = [
+    { seq: 0, t: 0, kind: 'marker', actor: 'client', marker: 'start', payload: {} },
+  ];
+  for (let g = 0; g < 8; g++) {
+    for (const [actor, edge] of [
+      ['client', 'client-to-service'],
+      ['service', 'service-to-client'],
+    ] as const) {
+      events.push({
+        seq: events.length,
+        t: g * 10,
+        kind: 'send',
+        actor,
+        edge,
+        concurrent: `g${String(g)}`,
+        payload: { msg: `${actor}${String(g)}`, op: 'ping' },
+      });
+    }
+  }
+  const trace = { ...base, events } as unknown as Trace;
+  const model = computeTimeline(buildTimeline({ trace, lesson: lesson('toy-lesson.json') }));
+  assert.equal(model.brackets.length, BRACKETS_MAX);
+});
+
+void test('more violations than marks are capped at MARKS_MAX flags', () => {
+  const src = byName('duplicate-without-key');
+  const violated = src.checked.trace.events.find(
+    (e) => e.kind === 'invariant' && e.payload.status === 'violated',
+  );
+  assert.ok(violated);
+  const base = clone(example('duplicate-without-key.json'));
+  const events = [...(base.events as unknown as Record<string, unknown>[])];
+  const template = clone(violated) as unknown as Record<string, unknown>;
+  const lastT = events.at(-1)?.['t'] as number;
+  for (let i = 0; i < 40; i++) events.push({ ...template, seq: events.length, t: lastT + i });
+  const trace = { ...base, events } as unknown as Trace;
+  const model = computeTimeline(buildTimeline({ trace }));
+  assert.equal(model.marks.length, MARKS_MAX);
+  assert.ok(model.marks.every((m) => m.kind === 'flag'));
+  assert.ok(model.truncated > 0);
 });

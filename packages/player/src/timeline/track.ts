@@ -148,19 +148,19 @@ export function mountTimeline(options: TimelineOptions): Timeline {
     more.textContent = '';
     const n = model?.truncated ?? 0;
     if (n === 0) return;
-    const text = `${String(n)} more ${n === 1 ? 'event' : 'events'}`;
+    const text = `${String(n)} more ${n === 1 ? 'mark' : 'marks'} not on the track`;
     const open = options.onTranscript;
     if (open) {
       const b = doc.createElement('button');
       b.setAttribute('type', 'button');
       b.setAttribute('class', 'ls-button ls-tl-more-button');
-      b.textContent = `${text} in the transcript`;
+      b.textContent = `${text}, listed in the transcript`;
       b.addEventListener('click', open);
       more.appendChild(b);
     } else {
       const p = doc.createElement('p');
       p.setAttribute('class', 'ls-tl-more-note');
-      p.textContent = `${text} not drawn`;
+      p.textContent = text;
       more.appendChild(p);
     }
   };
@@ -234,6 +234,8 @@ export function mountTimeline(options: TimelineOptions): Timeline {
 
   /** Lay the track out at its measured width: one user unit is one pixel. `fresh` starts over. */
   const rebuild = (fresh = true): void => {
+    // A rebuild replaces the marks: focus that was on one goes to the same stop in the new track.
+    const focused = svg !== null && isInside(doc.activeElement, svg);
     svg?.remove();
     svg = null;
     model = null;
@@ -259,6 +261,10 @@ export function mountTimeline(options: TimelineOptions): Timeline {
     drawStrip();
     drawMore();
     update();
+    if (focused) {
+      const id = activeMark();
+      if (id !== null) (ids.get(id) as HTMLElement | undefined)?.focus();
+    }
   };
 
   const resize = (): void => {
