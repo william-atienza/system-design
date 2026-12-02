@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // WebAssembly parity check (P0-16). For each bundle given, instantiate it with no imports,
-// run every request fixture of crates/sim-wasm/tests/fixtures/ through the real ABI
+// run its request fixtures in crates/sim-wasm/tests/fixtures/ (those named after the bundle's
+// module, `<module>-*.request.json`, at least one; a bundle carries only its own module's
+// models, so it cannot run the others) through the real ABI
 // (alloc, write, run, read, dealloc), and require:
 //   - the output is byte-identical to the native output committed beside the request
 //     (`*.expected.json`, which `cargo test -p sim-wasm` checks against the safe crate);
@@ -9,7 +11,7 @@
 //   - bad input and a 64 KiB garbage buffer come back as error objects in bounded time.
 // Usage: node tools/wasm/parity.mjs BUNDLE.wasm...
 import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { check } from '../contracts/validate.mjs';
 
@@ -52,7 +54,12 @@ function call(x, bytes) {
 for (const file of process.argv.slice(2)) {
   const x = await load(file);
   if (x.version() !== 1 << 16) fail(`${file}: version() is ${x.version()}`);
-  for (const name of readdirSync(dir).filter((n) => n.endsWith('.request.json'))) {
+  const module = basename(file, '.wasm');
+  const own = readdirSync(dir).filter(
+    (n) => n.startsWith(`${module}-`) && n.endsWith('.request.json'),
+  );
+  if (own.length === 0) fail(`${file}: no ${module}-*.request.json fixture`);
+  for (const name of own) {
     const request = readFileSync(join(dir, name));
     const expected = readFileSync(join(dir, name.replace('.request.', '.expected.')), 'utf8');
     const got = call(x, request);

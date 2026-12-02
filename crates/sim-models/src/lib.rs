@@ -15,6 +15,8 @@ extern crate alloc;
 
 use sim_core::AnyModel;
 
+#[cfg(feature = "module-a")]
+pub mod payment_path;
 #[cfg(feature = "toy")]
 pub mod toy;
 
@@ -22,6 +24,8 @@ pub mod toy;
 static MODELS: &[&(dyn AnyModel + Sync)] = &[
     #[cfg(feature = "toy")]
     &toy::request_response::RequestResponse,
+    #[cfg(feature = "module-a")]
+    &payment_path::PaymentPath,
 ];
 
 /// Every model built in with the enabled features, in a fixed order.

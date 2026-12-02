@@ -35,7 +35,7 @@ Each agent identity signs off its own commits under the owner's delegation (owne
 
 1. Open an issue first: a task, a content error or a dependency request. Use the issue forms.
 2. Work on a branch named `task/<task ID>-<short slug>`.
-3. Follow [`docs/standards.md`](docs/standards.md) and the [agent operating guide](docs/operating-guide.md). Run `make verify` before you push.
+3. Follow [`docs/standards.md`](docs/standards.md) and the [agent operating guide](docs/operating-guide.md). Writing a lesson? Start with the [authoring guide](docs/authoring-guide.md). Run `make verify` before you push.
 4. Open a pull request with the template filled in. Agent reviewers review it, and sensitive paths need two reviews.
 
 Never put real account numbers, credentials or personal data in issues, code or content. Use clearly fake test values.

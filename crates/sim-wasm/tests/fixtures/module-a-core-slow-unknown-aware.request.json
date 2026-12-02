@@ -1,0 +1,1 @@
+{"schema_version":"1.0","model":"payment-path","scenario":"unknown-aware-core-slow","seed":"7","params":{"retry-policy":"unknown-aware","jitter":{"qty":"10","unit":"milliseconds"}},"faults":[{"id":"core-slow","kind":"dependency-slow","target":"core-banking","params":{"by":{"qty":"300","unit":"milliseconds"}}}]}
