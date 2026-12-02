@@ -392,6 +392,10 @@ void test('keymap edges: Back is one step, chords and text fields are left alone
   }
   assert.equal(controlOwnsKey({ tagName: 'INPUT', getAttribute: () => 'range' }, 'PageUp'), true);
   assert.equal(controlOwnsKey({ tagName: 'INPUT', getAttribute: () => 'range' }, 'PageDown'), true);
+  const range = { tagName: 'INPUT', getAttribute: () => 'range' };
+  for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'])
+    assert.equal(controlOwnsKey(range, k), true, k);
+  assert.equal(controlOwnsKey(range, 't'), false);
   // While the key list is open the player's other keys are quiet.
   key(s.host, '?');
   key(s.host, 'ArrowLeft');
