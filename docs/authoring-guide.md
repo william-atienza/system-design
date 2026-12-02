@@ -15,7 +15,7 @@ cargo build --locked --release -p sdc      # binary at target/release/sdc
 cargo run --locked -p sdc -- check         # or run it in place, from the repository root
 ```
 
-The commands below use the second form. Run them from the repository root; `--root <dir>` checks another tree.
+To run the golden checks you also need `cargo-insta`: `cargo install --locked --version =1.49.0 cargo-insta` (it is in the dev container). The commands below use the second form. Run them from the repository root; `--root <dir>` checks another tree.
 
 | Command                   | What it does                                                                             | Exit status                         |
 | ------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------- |
@@ -116,9 +116,9 @@ How each piece connects:
 - **Scenario.** One run of one simulation model with fixed inputs. `model` names a model built into `sim-models`; `request-response` is the toy model. Give a scenario to every part that plays a simulation: the toy plays `naive-reply-lost` in `naive` and `break`, and `fixed-reply-lost` in `fix`.
 - **Fault.** A failure injected into a scenario. `kind` must appear in the lesson's `supported_faults`, and `target` must be an actor or an edge id. Here the reply edge drops its message. A fault that changes nothing in the run fails `sdc build` (SDC074).
 - **Seed.** A string holding an unsigned 64-bit integer. The same model, parameters, faults and seed give the same trace, byte for byte. Use `"42"` unless the lesson is about timing or ordering.
-- **Invariant.** A rule the system must keep, such as "Customer charged exactly once". One to four per lesson. The player shows it turning red when the trace breaks it.
-- **Marker.** A named point in a trace. A step's `marker` must exist in the trace of every scenario of the lesson. Otherwise `sdc build` fails with SDC071 and lists the markers the trace has. The toy model records `start`, `charged`, `replayed`, `timeout`, `retry`, `done` and `gave-up`, each at most once per run. Check the model's doc comment for its list before you bind a step.
-- **Step id.** Lower-case letters, digits and single hyphens. It is the `id` in `[[steps]]` and the heading of the section in `steps.en.md`. A step with no section is SDC030, and a section with no step is SDC031.
+- **Invariant.** A rule the system must keep, such as "Customer charged exactly once". One to four per lesson. The invariant bar will show it broken when the trace breaks it. The bar is not on `main` yet.
+- **Marker.** A named point in a trace. A step's `marker` must exist in the trace of every scenario of the lesson. Otherwise `sdc build` fails with SDC071 and lists the markers the trace has. The toy model records `start`, `charged`, `replayed`, `timeout`, `retry`, `done` and `gave-up`, each at most once per run. The list is the `MARKERS` constant in [`crates/sim-models/src/toy/request_response.rs`](../crates/sim-models/src/toy/request_response.rs). Read the model's list before you bind a step.
+- **Step id.** Lower-case letters, digits and single hyphens, starting with a letter, at most 64 characters. It is the `id` in `[[steps]]` and the heading of the section in `steps.en.md`. A step with no section is SDC030, and a section with no step is SDC031.
 
 ### Money, numbers and safe values
 
@@ -135,6 +135,7 @@ How each piece connects:
 | Words in one sentence           | under 25 (Vale warns) | Vale           |
 | Actors (nodes) in the scene     | 9                     | SDC013         |
 | Edges                           | 12                    | SDC013         |
+| Outcomes (checklist items)      | 8                     | SDC013         |
 | Invariants                      | one to four           | SDC013         |
 | "Decide" questions              | three to five         | SDC013         |
 | Options in one question         | two to five           | SDC013         |
@@ -144,7 +145,22 @@ How each piece connects:
 | Card title / outcome text       | 80 / 160 characters   | SDC087, SDC088 |
 | Compiled `lesson.json`, gzipped | 20 KB                 | SDC075         |
 
-Positions are node centres in px on the 8 px grid, within 1200 by 675. The other fields and their limits are in [`docs/lesson-format.md`](lesson-format.md).
+| Actor name (shown on the node) | 20 characters or fewer | none: the player cuts at 20 |
+
+Actor names render at 12 px on the lesson page. `sdc` allows 32 characters, but the player cuts a name at 20 (`NAME_MAX` in `packages/player/src/render/svg/node.ts`) and shows the full name only to assistive technology. Write 20 or fewer.
+
+**Scene geometry.** A position is the centre of the box, in px on the 8 px grid, on a 1200 by 675 scene. The box sizes come from [`packages/player/src/render/svg/constants.ts`](../packages/player/src/render/svg/constants.ts):
+
+| Box   | Width | Height                  |
+| ----- | ----- | ----------------------- |
+| node  | 272   | 64                      |
+| store | 352   | 96 plus 24 for each row |
+
+Keep a 24 px margin between every box and the edge of the scene, and the whole box inside 675 high. That puts node centres at x from 160 to 1040 and store centres at x from 200 to 1000. For y, a node centre runs from 56 to 619. A store with n rows (at most 4) has its centre between 24 + (96 + 24n) / 2 and 651 - (96 + 24n) / 2. The comment above `[scene]` in the toy [`lesson.toml`](../lessons/toy-request-response/lesson.toml) gives the x margin rule for the client and the store.
+
+A store table shows at most 3 columns and 4 rows. Older rows fold into a "+n" count, so design the steps to need four rows or fewer.
+
+The other fields and their limits are in [`docs/lesson-format.md`](lesson-format.md).
 
 ### Write for the scene
 
@@ -154,7 +170,8 @@ Every step must be showable: a learner has to see something change when the step
 - A step lights at most three state colours in the scene (PAL-9). More than three means the step is two steps.
 - Bind the step to the marker where the change appears, not to a marker that comes later.
 - State what the learner should look at: "The service charges the customer. Then its reply is lost." names a charge and a lost message, and the scene shows both.
-- Never rely on colour alone. The player pairs every state with a glyph and text, and your wording should too: say "charged twice", not "turns red".
+- Never rely on colour alone. The player pairs every state with a glyph and text, and your wording should too: say "shows it broken" or "charged twice", not "turns red".
+- Reduced motion shows each step as its end state, with nothing travelling. So the card text must name the order of events ("The service charges the customer. Then its reply is lost."), because a reader with reduced motion cannot watch the order.
 
 ### The lesson summary rule
 
@@ -164,7 +181,7 @@ So, in the first step (the `stakes` step):
 
 1. Start with one plain paragraph that states the stakes in money: "A retry can charge a customer twice: 120.00 EUR becomes 240.00 EUR."
 2. Put nothing before it: no heading, no list, no image.
-3. Keep it under 25 words, so that it fits one line of the grid.
+3. Keep it under 25 words. This is guidance: Vale warns on a longer sentence, and nothing on the site cuts the summary.
 
 ### Review states, badges and `draft`
 
@@ -222,27 +239,28 @@ Before you open a pull request:
    ```
 
 3. Run `cargo run --locked -p sdc -- check`, then `cargo run --locked -p sdc -- build`. Both exit 0.
-4. Run `cargo insta test --workspace --check`. A new step changes no scenario, so the goldens do not change. If one does, read [`docs/golden-traces.md`](golden-traces.md) before you go on.
-5. Undo the change if you only wanted to practise. The toy lesson is the published sample, so a pull request changes it only with a reason.
+4. Run `cargo test --locked -p sdc --test golden`. A new step changes no scenario, so the goldens do not change. If one does, read [`docs/golden-traces.md`](golden-traces.md) before you go on. Do not use `cargo insta test --workspace` for a practice change: other `sdc` tests, such as `crates/sdc/tests/build.rs`, hard-code the toy's nine step ids and three outcomes, and fail when you add a step.
+5. Undo the change if you only wanted to practise. The toy lesson is the published sample, so a pull request changes it only with a reason. If you keep a change, also refresh the site fixtures as [`packages/site/fixtures/lessons/README.md`](../packages/site/fixtures/lessons/README.md) says. Until then `packages/site/test/sdc-build.test.ts` fails.
 
 ### Troubleshooting
 
-| You see                          | Cause                                                      | Fix                                                                     |
-| -------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `SDC011` on an amount            | Money written as a number or a decimal string              | `{ minor = "12000", currency = "EUR" }`                                 |
-| `SDC012` unknown field           | A misspelt key, or a field from a newer schema             | Match the field names in `docs/lesson-format.md`                        |
-| `SDC013` over a limit            | Too many nodes, edges, invariants, questions or steps      | Cut to the limit in the table above, or split the lesson                |
-| `SDC020` missing part            | The kind needs a part with no `[parts.<name>]` table       | Add the table, even an empty one for prose-only parts                   |
-| `SDC024` unknown reference       | An id names an actor, scenario or step that does not exist | Fix the spelling, or declare the thing                                  |
-| `SDC028` step order              | A step comes after a step of a later part                  | Reorder the `[[steps]]` and the sections                                |
-| `SDC030` or `SDC031`             | A step with no section, or a section with no step          | Make the step ids and the `##` headings match                           |
-| `SDC033` card too long           | More than 60 words in one step                             | Cut it, or split the step                                               |
-| `SDC034` raw HTML                | A tag or comment in the Markdown                           | Use Markdown                                                            |
-| `SDC071` marker not in the trace | The step binds a marker the scenario does not record       | Pick a marker the model records, and check every scenario of the lesson |
-| `SDC074` fault took no effect    | The fault targets something the run never uses             | Target the edge or actor the scenario really uses                       |
-| `SDC075` lesson data too large   | `lesson.json` is over 20 KB gzipped                        | Shorten prose or drop a scenario                                        |
-| Golden check fails               | A scenario or the engine changed the trace                 | Follow `docs/golden-traces.md`; add the **Golden changes** section      |
-| Vale: "compliant"                | A banned word in learner text                              | Write "commonly mapped to"                                              |
+| You see                          | Cause                                                                                             | Fix                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `SDC011` on an amount            | Money written as a number or a decimal string                                                     | `{ minor = "12000", currency = "EUR" }`                                 |
+| `SDC012` unknown field           | A misspelt key, or a field from a newer schema                                                    | Match the field names in `docs/lesson-format.md`                        |
+| `SDC013` over a limit            | Too many nodes, edges, invariants, questions or steps                                             | Cut to the limit in the table above, or split the lesson                |
+| `SDC020` missing part            | The kind needs a part with no `[parts.<name>]` table                                              | Add the table, even an empty one for prose-only parts                   |
+| `SDC024` unknown reference       | An id names an actor, scenario or step that does not exist                                        | Fix the spelling, or declare the thing                                  |
+| `SDC028` step order              | A step comes after a step of a later part                                                         | Reorder the `[[steps]]` and the sections                                |
+| `SDC030` or `SDC031`             | A step with no section, or a section with no step                                                 | Make the step ids and the `##` headings match                           |
+| `SDC089` hidden character        | A control, bidirectional or invisible character, often pasted from a web page or a word processor | Delete it, or retype the line                                           |
+| `SDC033` card too long           | More than 60 words in one step                                                                    | Cut it, or split the step                                               |
+| `SDC034` raw HTML                | A tag or comment in the Markdown                                                                  | Use Markdown                                                            |
+| `SDC071` marker not in the trace | The step binds a marker the scenario does not record                                              | Pick a marker the model records, and check every scenario of the lesson |
+| `SDC074` fault took no effect    | The fault targets something the run never uses                                                    | Target the edge or actor the scenario really uses                       |
+| `SDC075` lesson data too large   | `lesson.json` is over 20 KB gzipped                                                               | Shorten prose or drop a scenario                                        |
+| Golden check fails               | A scenario or the engine changed the trace                                                        | Follow `docs/golden-traces.md`; add the **Golden changes** section      |
+| Vale: "compliant"                | A banned word in learner text                                                                     | Write "commonly mapped to"                                              |
 
 ### Card titles and outcomes
 
@@ -311,6 +329,6 @@ A guide starts as `draft` and passes the same SME gate as a lesson. Set `status 
 Before opening a pull request:
 
 ```sh
-cargo run -p sdc -- check
-cargo run -p sdc -- build
+cargo run --locked -p sdc -- check
+cargo run --locked -p sdc -- build
 ```
