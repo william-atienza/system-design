@@ -1,0 +1,15 @@
+{
+  "_comment": "The R1 lessons that are not built yet (P1-140). One row each, in curriculum order. A row shows a Planned badge and no link until a lesson with the same id builds; then the page shows that lesson instead. test/home.test.ts checks these ids against the R1 lesson ids in docs/plan/tasks/tasks.json.",
+  "lessons": [
+    { "id": "a1", "code": "A1", "title": "Anatomy of a payment request" },
+    { "id": "a2", "code": "A2", "title": "Timeouts, retries and the unknown outcome" },
+    { "id": "b1", "code": "B1", "title": "Idempotency keys" },
+    { "id": "b2", "code": "B2", "title": "Money types and the double-entry ledger" },
+    { "id": "b3", "code": "B3", "title": "Isolation levels and balances" },
+    { "id": "d1", "code": "D1", "title": "Dual writes and the transactional outbox with CDC" },
+    { "id": "d3", "code": "D3", "title": "Saga for transfers" },
+    { "id": "e1", "code": "E1", "title": "Circuit breaker and bulkhead for core banking" },
+    { "id": "e2", "code": "E2", "title": "Rate limiting mechanisms for open-banking APIs" },
+    { "id": "g1", "code": "G1", "title": "Reconciliation" }
+  ]
+}

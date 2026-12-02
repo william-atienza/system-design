@@ -1,12 +1,17 @@
 ---
-// Home and catalogue (P0-30): what the course is, how a lesson works, how to read a scene, and
-// the lessons built from compiled lesson data. Static HTML; the only script is the theme switch.
+// Home and catalogue (P0-30, P1-140): the sample flow played by the engine, one call to action,
+// how a lesson works, how to read a scene, and the lessons: built ones from compiled lesson data,
+// the rest as Planned rows (src/data/planned-lessons.json). Static HTML; the scripts are the theme
+// switch and the player. The hero plays the toy scenario `fixed-reply-lost` and never autoplays
+// under reduced motion (player/hero.ts); its static sequence (flowSteps) shows the same facts.
 import Base from '../../layouts/Base.astro';
 import Glyph, { type GlyphName } from '../../components/Glyph.astro';
-import HeroScene from '../../components/HeroScene.astro';
+import LessonPlayer from '../../components/LessonPlayer.astro';
+import Prose from '../../components/Prose.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
 import { LOCALES, strings, type Locale, type StringKey } from '../../i18n/index.ts';
 import { buildLessons, isCurriculum, lessonSegment, type SiteLesson } from '../../lib/lessons.ts';
+import { flowSteps, gridRows } from '../../lib/home.ts';
 import { lessonPath } from '../../lib/paths.ts';
 
 export function getStaticPaths() {
@@ -17,9 +22,10 @@ const lang = Astro.params.lang as Locale;
 const s = strings(lang);
 const base = import.meta.env.BASE_URL;
 const lessons = buildLessons();
-const curriculum = lessons.filter(isCurriculum);
+const rows = gridRows(lessons);
 const samples = lessons.filter((l) => !isCurriculum(l));
 const sample = samples[0];
+const flow = sample ? flowSteps(sample) : [];
 
 const KIND: Record<SiteLesson['kind'], StringKey> = {
   design: 'lesson.kind.design',
@@ -61,10 +67,37 @@ const LEGEND: { role: string; glyph: GlyphName; label: StringKey }[] = [
             </a>
           )
         }
-        <a class="button" href="#lessons">{s('home.cta.lessons')}</a>
+        <a class="link-quiet" href="#lessons">{s('home.cta.lessons')}</a>
       </div>
     </div>
-    <HeroScene lang={lang} />
+    {
+      sample && (
+        <section class="hero-demo" data-hero aria-labelledby="sample-heading">
+          <h2 id="sample-heading" class="sample-label">{s('home.sample.heading')}</h2>
+          <p class="sample-caption">{s('home.sample.caption')}</p>
+          <LessonPlayer
+            lang={lang}
+            lesson={sample}
+            scenario="fixed-reply-lost"
+            label={s('lesson.player.label', { title: sample.title })}
+            card="off"
+            timeline="off"
+            class="hero-player"
+          />
+          <ol class="flow-static">
+            {flow.map((step, i) => (
+              <li class="flow-step">
+                <span class="step-number">
+                  {s('lesson.step', { number: String(i + 1), count: String(flow.length) })}
+                </span>
+                <h3>{step.title}</h3>
+                <Prose blocks={step.body} />
+              </li>
+            ))}
+          </ol>
+        </section>
+      )
+    }
   </section>
 
   <section class="band-section" aria-labelledby="steps-heading">
@@ -109,22 +142,35 @@ const LEGEND: { role: string; glyph: GlyphName; label: StringKey }[] = [
       <p>{s('catalogue.lead')}</p>
     </div>
     {
-      curriculum.length > 0 ? (
+      rows.length > 0 ? (
         <ul class="lesson-grid">
-          {curriculum.map((lesson) => (
-            <li class="card lesson-card">
-              <p class="card-kind">{s(KIND[lesson.kind])}</p>
-              <h3>
-                <a href={lessonPath(base, lang, lessonSegment(lesson))}>{lesson.title}</a>
-              </h3>
-              {lesson.prose.summary !== '' && <p>{lesson.prose.summary}</p>}
-              <p class="lesson-meta">
-                <span>{s(DIFFICULTY[lesson.difficulty])}</span>
-                <span>{s('catalogue.minutes', { minutes: String(lesson.duration_minutes) })}</span>
-                <StatusBadge lang={lang} status={lesson.status} />
-              </p>
-            </li>
-          ))}
+          {rows.map((row) =>
+            row.kind === 'built' ? (
+              <li class="card lesson-card" data-lesson={row.lesson.id}>
+                <p class="card-kind">{s(KIND[row.lesson.kind])}</p>
+                <h3>
+                  <a href={lessonPath(base, lang, lessonSegment(row.lesson))}>{row.lesson.title}</a>
+                </h3>
+                {row.lesson.prose.summary !== '' && <p>{row.lesson.prose.summary}</p>}
+                <p class="lesson-meta">
+                  <span>{s(DIFFICULTY[row.lesson.difficulty])}</span>
+                  <span>{s('catalogue.minutes', { minutes: String(row.lesson.duration_minutes) })}</span>
+                  <StatusBadge lang={lang} status={row.lesson.status} />
+                </p>
+              </li>
+            ) : (
+              <li class="card lesson-card lesson-planned" data-lesson={row.planned.id} data-planned>
+                <p class="card-kind">{row.planned.code}</p>
+                <h3>{row.planned.title}</h3>
+                <p class="lesson-meta">
+                  <span class="badge">
+                    <Glyph name="note" />
+                    {s('catalogue.planned')}
+                  </span>
+                </p>
+              </li>
+            ),
+          )}
         </ul>
       ) : (
         <div class="empty-state">
@@ -161,3 +207,7 @@ const LEGEND: { role: string; glyph: GlyphName; label: StringKey }[] = [
     }
   </section>
 </Base>
+
+<script>
+  import '../../player/hero.ts';
+</script>

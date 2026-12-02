@@ -1,11 +1,11 @@
 /*
  * Site shell styles (P0-30), built only from Ledger Sheet tokens (@sda/tokens, P0-06).
  * Strict 2D: no shadows, gradients or blur (ID-1). Colour carries state, never identity (PAL-2):
- * state colours appear only on the scene, chips and packets, always with a glyph or line cue.
+ * state colours appear only on the scene, chips, always with a glyph or line cue.
  * Sizes come from tokens. The only px values are player constants of tokens.md:
  *   BREAKPOINT_MEDIUM 768, BREAKPOINT_WIDE 1200 (and SCENE_WIDTH 1200 as the content cap),
- *   NODE_WIDTH 272, CARD_COLUMN_MIN 288, CHIP_PADDING_X 6, DOUBLE_OUTLINE_GAP 2,
- *   PACKET_WIDTH_BASE 12 and PACKET_WIDTH_PER_CHAR 8, EDGE_BADGE_SIZE 16 (as --ls-size-packet);
+ *   CARD_COLUMN_MIN 288, CHIP_PADDING_X 6, DOUBLE_OUTLINE_GAP 2,
+ *   and the home hero's own 1024 (BREAKPOINT_HERO: from there the scene and its transport bar fit);
  * plus the 1 px box of the standard visually-hidden utility.
  */
 
@@ -120,7 +120,7 @@ pre {
   padding-inline: var(--ls-space-16);
 }
 
-/* Glyphs: 16 px outside nodes, 12 px inside chips and packets. */
+/* Glyphs: 16 px outside nodes, 12 px inside chips. */
 .glyph {
   flex: none;
   width: var(--ls-size-icon-small);
@@ -362,8 +362,7 @@ pre {
 }
 
 /* State chips (design language, "State cues per component"): word, glyph and outline cue. */
-.chip,
-.packet {
+.chip {
   display: inline-flex;
   align-items: center;
   gap: var(--ls-space-4);
@@ -384,8 +383,7 @@ pre {
   color: var(--ls-color-ink);
 }
 
-.chip .glyph,
-.packet .glyph {
+.chip .glyph {
   width: var(--ls-size-glyph);
   height: var(--ls-size-glyph);
 }
@@ -445,9 +443,8 @@ pre {
 /* Home: hero */
 .hero {
   display: grid;
-  gap: var(--ls-space-48);
-  align-items: center;
-  padding-block: var(--ls-space-64);
+  gap: var(--ls-space-32);
+  padding-block: var(--ls-space-48) var(--ls-space-32);
 }
 
 .hero-copy {
@@ -456,200 +453,128 @@ pre {
   justify-items: start;
 }
 
-/* BREAKPOINT_WIDE (1200 px): copy and scene side by side. */
-@media (min-width: 1200px) {
-  .hero {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-
-/* Home: the still scene */
-.hero-scene {
-  display: grid;
-  gap: var(--ls-space-12);
-  padding: var(--ls-space-16);
-  background: var(--ls-color-card);
-  border: var(--ls-stroke-hair) solid var(--ls-color-rule);
-  border-radius: var(--ls-radius-card);
-}
-
-.hero-scene figcaption {
-  font-size: var(--ls-text-14);
-  line-height: var(--ls-leading-14);
+/* The quiet link (P1-140): one primary action per page, so a second link is plain text. */
+.link-quiet {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ls-size-target);
+  font-weight: var(--ls-weight-regular);
   color: var(--ls-color-muted);
 }
 
-.scene-sheet {
-  padding-block: var(--ls-space-8);
-  background: var(--ls-color-canvas);
-  border: var(--ls-stroke-hair) solid var(--ls-color-rule);
-  border-radius: var(--ls-radius-card);
+.link-quiet:hover {
+  color: var(--ls-color-ink);
 }
 
-.scene-zone {
+/* Home: the sample flow. The player plays it; the static sequence tells the same flow without
+   motion. The sequence shows under reduced motion, and while the player is not ready (no script,
+   or it failed); otherwise the player is the only copy. */
+.hero-demo {
   display: grid;
-  gap: var(--ls-space-8);
-  padding: var(--ls-space-8) var(--ls-space-16);
+  gap: var(--ls-space-12);
+  min-width: 0;
 }
 
-.scene-zone + .scene-edge + .scene-zone,
-.scene-edge + .scene-zone {
-  border-block-start: var(--ls-stroke-hair) solid var(--ls-color-zone-rule);
+/* The scene fills the content width, so it draws at scale 1 at 1280 px: its 14 px labels stay
+   14 px. The hero is as high as the scene is (about 680 px at 1200 px). */
+.hero-player sd-player {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'scene'
+    'transport';
 }
 
-.zone-label {
-  font-size: var(--ls-text-12);
-  line-height: var(--ls-leading-12);
+.hero-player {
+  /* Design: no label under 14 px in the hero. The 12 px text role becomes 14 px here only. */
+  --ls-text-12: var(--ls-text-14);
+  --ls-leading-12: var(--ls-leading-14);
+}
+
+.hero-player .ls-transport {
+  gap: var(--ls-space-4);
+  padding-inline: var(--ls-space-8);
+}
+
+.sample-label {
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
   font-weight: var(--ls-weight-strong);
   text-transform: uppercase;
   letter-spacing: var(--ls-tracking-caps);
   color: var(--ls-color-muted);
 }
 
-.scene-node {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ls-space-8);
-  width: 100%;
-  max-width: 272px;
-  min-height: var(--ls-space-64);
-  padding: var(--ls-space-8) var(--ls-space-12) var(--ls-space-8) var(--ls-space-16);
-  background: var(--ls-color-card);
-  border: var(--ls-stroke-line) solid var(--ls-color-ink);
-  border-radius: var(--ls-radius-node);
-}
-
-.scene-node::before {
-  content: '';
-  position: absolute;
-  inset-block: var(--ls-space-8);
-  inset-inline-start: var(--ls-space-4);
-  width: var(--ls-stroke-spine);
-  border-radius: var(--ls-radius-bar);
-  background: var(--ls-color-muted);
-}
-
-.scene-node[data-role='in-flight']::before {
-  background: var(--ls-color-in-flight);
-}
-
-.scene-node[data-role='committed']::before {
-  background: var(--ls-color-committed);
-}
-
-.node-name {
-  font-size: var(--ls-text-14);
-  line-height: var(--ls-leading-14);
-  font-weight: var(--ls-weight-strong);
-}
-
-.scene-edge {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--ls-space-8);
-  min-height: var(--ls-space-64);
-  padding: var(--ls-space-8) var(--ls-space-16) var(--ls-space-8) var(--ls-space-64);
-}
-
-.scene-edge::before {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: var(--ls-space-48);
-  border-inline-start: var(--ls-stroke-line) solid var(--ls-color-muted);
-}
-
-.scene-edge[data-role='in-flight']::before {
-  border-inline-start-color: var(--ls-color-in-flight);
-}
-
-/* PAL-16: a lit edge carries its state as a 16 px glyph badge at the midpoint of its route. */
-.edge-badge {
-  position: absolute;
-  inset-block-start: calc(50% - var(--ls-size-packet) / 2);
-  inset-inline-start: calc(
-    var(--ls-space-48) + var(--ls-stroke-line) / 2 - var(--ls-size-packet) / 2
-  );
-  display: grid;
-  place-items: center;
-  width: var(--ls-size-packet);
-  height: var(--ls-size-packet);
-  border: var(--ls-stroke-hair) solid var(--ls-color-in-flight);
-  border-radius: var(--ls-radius-pill);
-  background: var(--ls-color-card);
-  color: var(--ls-color-in-flight);
-}
-
-.edge-badge .glyph {
-  width: var(--ls-size-glyph);
-  height: var(--ls-size-glyph);
-}
-
-/* Dimmed: ink, muted and state colours become --ls-color-dim; geometry, word and glyph stay. */
-.scene-edge[data-dim]::before {
-  border-inline-start-color: var(--ls-color-dim);
-}
-
-.scene-node[data-dim],
-.scene-node[data-dim] .chip {
-  border-color: var(--ls-color-dim);
-  color: var(--ls-color-dim);
-}
-
-.scene-node[data-dim]::before {
-  background: var(--ls-color-dim);
-}
-
-/* Amount tag (MON-1): pill, ink hair outline, card fill, data type role, beside its packet. */
-.amount-tag {
-  display: inline-flex;
-  align-items: center;
-  height: var(--ls-size-packet);
-  padding-inline: 6px;
-  margin-inline-start: calc(var(--ls-space-4) - var(--ls-space-8));
-  border: var(--ls-stroke-hair) solid var(--ls-color-ink);
-  border-radius: var(--ls-radius-pill);
-  background: var(--ls-color-card);
-  font-family: var(--ls-font-mono);
-  font-size: var(--ls-text-12);
-  /* 16 px high in all (MON-1): the line box is the tag minus its two hair borders. */
-  line-height: calc(var(--ls-size-packet) - 2 * var(--ls-stroke-hair));
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.packet {
-  /* NEP-23: 16 px high; 12 px plus 8 px per label character wide (36 px for PAY). */
-  height: var(--ls-size-packet);
-  width: calc(12px + 3 * 8px);
-  justify-content: center;
-  padding-inline: 0;
-  line-height: calc(var(--ls-size-packet) - 2 * var(--ls-stroke-hair));
-  border: var(--ls-stroke-hair) solid transparent;
-  border-radius: var(--ls-radius-pill);
-}
-
-.packet[data-role='in-flight'] {
-  background: var(--ls-color-in-flight);
-  border-color: var(--ls-color-in-flight);
-  color: var(--ls-color-on-state);
-}
-
-.packet[data-role='ghost'] {
-  background: var(--ls-color-card);
-  border-style: dashed;
-  border-color: var(--ls-color-ghost);
+.sample-caption {
+  max-width: var(--ls-measure-prose);
   color: var(--ls-color-muted);
 }
 
-.edge-note {
-  font-size: var(--ls-text-12);
-  line-height: var(--ls-leading-12);
+.flow-static {
+  display: none;
+  gap: var(--ls-space-12);
+  padding: 0;
+  list-style: none;
+}
+
+/* The static steps take over from the scene under reduced motion (the player stays, paused, for
+   a visitor who presses Play), below 1024 px, where the scene would scroll sideways, cut its
+   ledger and wrap the transport bar, with script off, and when the player failed. In the
+   last three cases the scene is hidden, so the label is followed directly by the steps. */
+@media (prefers-reduced-motion: reduce) {
+  .flow-static {
+    display: grid;
+  }
+}
+
+@media (max-width: 1023px) {
+  .hero-player {
+    display: none;
+  }
+
+  .flow-static {
+    display: grid;
+  }
+}
+
+@media (scripting: none) {
+  .hero-player {
+    display: none;
+  }
+
+  .flow-static {
+    display: grid;
+  }
+}
+
+.hero-player[data-state='failed'] {
+  display: none;
+}
+
+.hero-demo:has([data-state='failed']) .flow-static {
+  display: grid;
+}
+
+@media (min-width: 768px) {
+  .flow-static {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.flow-step {
+  display: grid;
+  align-content: start;
+  gap: var(--ls-space-4);
+  padding: var(--ls-space-12) var(--ls-space-16);
+  background: var(--ls-color-card);
+  border-block-start: var(--ls-stroke-ring) solid var(--ls-color-ink);
+}
+
+.flow-step h3 {
+  font-size: var(--ls-text-16);
+  line-height: var(--ls-leading-16);
+}
+
+.flow-step p {
   color: var(--ls-color-muted);
 }
 
@@ -781,7 +706,12 @@ pre {
   background: var(--ls-color-muted);
 }
 
-.lesson-card:hover,
+/* A planned lesson has no page: no link, and a muted spine. */
+.lesson-planned {
+  background: var(--ls-color-canvas);
+}
+
+.lesson-card:has(a):hover,
 .lesson-card:focus-within {
   border-color: var(--ls-color-ink);
 }
