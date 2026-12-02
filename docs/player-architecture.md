@@ -4,15 +4,16 @@ Owner: P0-23 (Senior Front-End Developer). Package: [`packages/player`](../packa
 
 The player turns a precomputed trace into an animated scene. Each part depends only on the parts above it:
 
-| Part        | Folder           | Job                                                                                    | DOM?               |
-| ----------- | ---------------- | -------------------------------------------------------------------------------------- | ------------------ |
-| Wire types  | `src/types/`     | Re-exports the generated trace (P0-10) and lesson (P0-18) types. Nothing is hand-typed | No                 |
-| Scene graph | `src/scene/`     | The static scene (zones, nodes, edges) and a pure reducer per trace event              | No                 |
-| Scheduler   | `src/scheduler/` | Trace to timeline: steps, marker index, animation intents with times, step frames      | No                 |
-| Driver      | `src/anim/`      | Plays one step's animations: the Web Animations API driver, or the null driver         | Only when it plays |
-| Renderer    | `src/render/`    | The renderer interface, and the SVG renderer in `src/render/svg/` (P0-24)              | Only when it draws |
-| Player core | `src/player/`    | Load, seek, play, pause, speed, events out                                             | No                 |
-| Element     | `src/element.ts` | `<sd-player>`: a thin custom element around the core                                   | Yes                |
+| Part        | Folder                              | Job                                                                                    | DOM?               |
+| ----------- | ----------------------------------- | -------------------------------------------------------------------------------------- | ------------------ |
+| Wire types  | `src/types/`                        | Re-exports the generated trace (P0-10) and lesson (P0-18) types. Nothing is hand-typed | No                 |
+| Scene graph | `src/scene/`                        | The static scene (zones, nodes, edges) and a pure reducer per trace event              | No                 |
+| Scheduler   | `src/scheduler/`                    | Trace to timeline: steps, marker index, animation intents with times, step frames      | No                 |
+| Driver      | `src/anim/`                         | Plays one step's animations: the Web Animations API driver, or the null driver         | Only when it plays |
+| Renderer    | `src/render/`                       | The renderer interface, and the SVG renderer in `src/render/svg/` (P0-24)              | Only when it draws |
+| Player core | `src/player/`                       | Load, seek, play, pause, speed, events out                                             | No                 |
+| Transport   | `src/transport/`, `src/settings.ts` | The transport bar, key map and key list (P0-25); styled by `src/styles/transport.css`  | Yes                |
+| Element     | `src/element.ts`                    | `<sd-player>`: a thin custom element around the core                                   | Yes                |
 
 ## Data flow
 
@@ -183,7 +184,7 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 
 `<sd-player>` adds a transport bar (P0-25) unless `controls="off"` is set: Restart, Back, Play or Pause, Next, a scrubber, the speeds 0.5x, 1x and 2x, a `?` button for the key list. Every control is a native `<button>` or `<input type="range">`, 44 px at least, with a visible label and a 2 px focus ring. A disabled control stays focusable and says `aria-disabled`, so focus never falls out of the bar.
 
-- The scrubber ranges over steps (0 is the first frame, the step count is the end) and calls `seek`; it starts no timer. Moving the playhead by one event, which the key map lists for the scrubber, arrives with the timeline (P0-27). Until then the arrows and Page keys move it by one step.
+- The scrubber ranges over steps (design-language refinement R23: the arrows move one step until event positions exist; Page Up and Page Down are handled by the player, one step each, because a native range skips a tenth of its range) (0 is the first frame, the step count is the end) and calls `seek`; it starts no timer. Moving the playhead by one event, which the key map lists for the scrubber, arrives with the timeline (P0-27). Until then the arrows and Page keys move it by one step.
 - Keys are heard on the element itself (`keydown` on the host), never on `document` or `window`, and never take focus on load. A text field, a button's own Space and Enter, and the scrubber's own arrows, Home and End win over the map (A11Y-21, A11Y-23). While the key list is open the other keys are quiet.
 - The setting "single-key shortcuts" (`PlayerSettings.singleKeyShortcuts`, element property `singleKeyShortcuts`, attribute `single-key-shortcuts="off"`) turns the whole map off. It lives in memory; the shell persists it. Controls keep working.
 - `1` to `9` show the scene after that many steps, clamped to the step count. Space on a finished run replays from the first step.
@@ -207,7 +208,7 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 | Escape             | Close the open panel, sheet, dialog or tooltip; leave fullscreen | Anywhere in the player      |
 | Tab, Shift+Tab     | Next or previous control or node                                 | Anywhere                    |
 | Enter              | Activate the focused control                                     | A control                   |
-| Left, Right arrow  | Move the playhead by one event                                   | Scrubber focused            |
+| Left, Right arrow  | Move the playhead by one step                                    | Scrubber focused            |
 | Page Up, Page Down | Move the playhead by one step                                    | Scrubber focused            |
 | Up, Down arrow     | Move between options                                             | A selector, tabs or a group |
 

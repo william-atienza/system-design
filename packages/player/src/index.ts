@@ -20,9 +20,10 @@ export {
 export { patch, build, type PatchDocument } from './render/svg/patch.ts';
 export { ELEMENT_EVENTS, ELEMENT_NAME, defineSdPlayer, type SdPlayerElement } from './element.ts';
 
-import { defineSdPlayer } from './element.ts';
-
-defineSdPlayer();
 export { PlayerSettings, SINGLE_KEY_ATTRIBUTE, singleKeyFromAttribute } from './settings.ts';
 export { KEY_LIST, actionForKey, type KeyAction, type KeyRow } from './transport/keymap.ts';
 export { mountTransport, type Transport, type TransportOptions } from './transport/transport.ts';
+
+import { defineSdPlayer } from './element.ts';
+
+defineSdPlayer();

@@ -23,13 +23,15 @@ export interface TransportOptions {
   readonly settings: PlayerSettings;
   /** `T` and the Transcript button. Supplied by the accessibility layer (P0-28). */
   readonly onTranscript?: () => void;
+  /** The id prefix of the player (the renderer's default is `ls-`). */
+  readonly prefix?: string;
 }
 
 export interface Transport {
   readonly element: HTMLElement;
   readonly keyDialog: KeyDialog;
   /** Run a key-map action, as its key or its control would. Returns whether it did anything. */
-  run(action: KeyAction): boolean;
+  run(action: KeyAction, from?: HTMLElement | null): boolean;
   sync(): void;
   destroy(): void;
 }
@@ -76,7 +78,7 @@ export function mountTransport(options: TransportOptions): Transport {
   });
 
   const keys = button(doc, '?', 'keys');
-  keys.setAttribute('aria-label', 'Keyboard shortcuts');
+  keys.setAttribute('aria-label', '? Keyboard shortcuts');
   keys.setAttribute('aria-haspopup', 'dialog');
 
   const transcript = options.onTranscript ? button(doc, 'Transcript', 'transcript') : null;
@@ -85,7 +87,10 @@ export function mountTransport(options: TransportOptions): Transport {
   if (transcript) bar.appendChild(transcript);
   bar.appendChild(keys);
 
-  const keyDialog = createKeyDialog(doc, { singleKeysOn: () => settings.singleKeyShortcuts });
+  const keyDialog = createKeyDialog(doc, {
+    singleKeysOn: () => settings.singleKeyShortcuts,
+    ...(options.prefix === undefined ? {} : { prefix: options.prefix }),
+  });
   bar.appendChild(keyDialog.element);
   host.appendChild(bar);
 
@@ -121,12 +126,12 @@ export function mountTransport(options: TransportOptions): Transport {
     }
   };
 
-  const run = (action: KeyAction): boolean => {
+  const run = (action: KeyAction, from?: HTMLElement | null): boolean => {
     switch (action.type) {
       case 'reserved':
         return false;
       case 'keys':
-        keyDialog.toggle(keys);
+        keyDialog.toggle(from ?? keys);
         return true;
       case 'transcript':
         if (!options.onTranscript) return false;
@@ -189,8 +194,19 @@ export function mountTransport(options: TransportOptions): Transport {
     const target = e.target as TargetLike | null;
     // Escape and the dialog's own keys are the dialog's. Everything else is a single-key shortcut.
     if (!settings.singleKeyShortcuts || keyDialog.isOpen) return;
+    // A held key must not toggle, restart or open again and again.
+    if (
+      e.repeat &&
+      (action.type === 'toggle' || action.type === 'restart' || action.type === 'transcript')
+    ) {
+      if (e.key === ' ') e.preventDefault();
+      return;
+    }
     if (isTextTarget(target) || controlOwnsKey(target, e.key)) return;
-    if (run(action)) e.preventDefault();
+    // The dialog returns focus to the control that had it (A11Y-24); the player element itself
+    // cannot take focus, so then it is the key-list button.
+    const from = target !== null && (target as unknown) !== host ? (target as HTMLElement) : keys;
+    if (run(action, from)) e.preventDefault();
   };
 
   const clicks: [HTMLElement, () => void][] = [
@@ -225,6 +241,20 @@ export function mountTransport(options: TransportOptions): Transport {
       });
   };
   scrub.addEventListener('input', onScrub);
+  // A native range moves Page Up and Page Down by max(step, range / 10), which skips steps in a
+  // long lesson: the scrubber moves by one step instead (key map, Scrubber focused).
+  scrub.addEventListener('keydown', (event) => {
+    const key = event.key;
+    if ((key !== 'PageUp' && key !== 'PageDown') || !loaded()) return;
+    event.preventDefault();
+    const next = Math.min(
+      player.stepCount,
+      Math.max(0, player.position + (key === 'PageUp' ? 1 : -1)),
+    );
+    guard(() => {
+      player.seek(next);
+    });
+  });
 
   host.addEventListener('keydown', onKey);
   const unsubscribe = [
