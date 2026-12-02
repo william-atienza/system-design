@@ -1,6 +1,6 @@
-//! `sdc build` on lessons (P0-20): scenarios run natively, every step's marker binds to every
-//! trace, and the output is deterministic. Each case copies the toy lesson into a scratch root,
-//! changes one thing, and checks the diagnostic.
+//! `sdc build` on lessons (P0-20): scenarios run natively, every step's marker binds to the
+//! trace of the scenario its part plays, and the output is deterministic. Each case copies the
+//! toy lesson into a scratch root, changes one thing, and checks the diagnostic.
 #![forbid(unsafe_code)]
 #![expect(
     clippy::unwrap_used,
@@ -143,34 +143,154 @@ fn two_builds_give_identical_bytes() {
 }
 
 #[test]
-fn an_unbound_step_fails_the_build_naming_lesson_scenario_and_step() {
+fn a_marker_only_in_another_parts_scenario_fails() {
     let text = fails("unbound", |t, s| {
-        // The `retry` marker is in two scenarios, not in the happy path.
-        let t = t.replacen("marker = \"done\"", "marker = \"retry\"", 1);
+        // `replayed` is in the fix run only; the break step plays `naive-reply-lost`.
+        let t = t.replacen("marker = \"charged\"", "marker = \"replayed\"", 1);
         (t, s.to_owned())
     });
     assert!(text.contains("error[SDC071]"), "{text}");
     assert!(
-        text.contains("lesson `toy`, scenario `happy-path`, step `key-found`: marker `retry` is not in the trace"),
+        text.contains("lesson `toy`, scenario `naive-reply-lost`, step `reply-lost`: marker `replayed` is not in the trace of the scenario the step's part plays"),
         "{text}"
     );
-    assert!(!text.contains("scenario `naive-reply-lost`"), "{text}");
+    assert!(!text.contains("scenario `fixed-reply-lost`"), "{text}");
+    assert!(!text.contains("scenario `happy-path`"), "{text}");
 }
 
 #[test]
-fn a_marker_no_run_reaches_fails_every_scenario() {
+fn a_marker_need_not_be_in_other_parts_scenarios() {
+    // `replayed` is only in the fix run. The fix step plays it, and so does a trade-offs step,
+    // which has no scenario of its own; neither needs the naive run or the happy path.
+    let root = root("per-part", |t, s| {
+        let t = t.replacen(
+            "id = \"key-found\"\npart = \"fix\"\ncard = \"mechanism\"\nmarker = \"done\"",
+            "id = \"key-found\"\npart = \"fix\"\ncard = \"mechanism\"\nmarker = \"replayed\"",
+            1,
+        );
+        let t = t.replacen(
+            "id = \"costs\"\npart = \"trade-offs\"\ncard = \"trade-off\"\nmarker = \"done\"",
+            "id = \"costs\"\npart = \"trade-offs\"\ncard = \"trade-off\"\nmarker = \"replayed\"",
+            1,
+        );
+        assert_eq!(t.matches("marker = \"replayed\"").count(), 2, "{t}");
+        (t, s.to_owned())
+    });
+    let out = root.join("out");
+    let result = build(&root, &out);
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+}
+
+#[test]
+fn a_marker_no_run_reaches_fails_on_the_scenario_the_part_plays() {
     let text = fails("never", |t, s| {
         (
             t.replacen("marker = \"start\"", "marker = \"nowhere\"", 1),
             s.to_owned(),
         )
     });
-    for scenario in ["happy-path", "naive-reply-lost", "fixed-reply-lost"] {
-        assert!(
-            text.contains(&format!("scenario `{scenario}`, step `stakes`")),
-            "{text}"
+    // The stakes part has no scenario, so it plays the fix scenario.
+    assert!(
+        text.contains("scenario `fixed-reply-lost`, step `stakes`"),
+        "{text}"
+    );
+    assert_eq!(text.matches("error[SDC071]").count(), 1, "{text}");
+}
+
+/// Removes the blank-line-separated TOML block that starts with `start`.
+fn drop_block(t: &str, start: &str) -> String {
+    let (before, rest) = t.split_once(start).unwrap();
+    let after = rest.split_once("\n\n").map_or("", |(_, a)| a);
+    format!("{before}{after}")
+}
+
+/// Removes the `## <id>` section of a steps file, up to the next `## ` heading.
+fn drop_section(s: &str, id: &str) -> String {
+    let (before, rest) = s.split_once(&format!("## {id}:")).unwrap();
+    let after = rest
+        .split_once("\n## ")
+        .map_or(String::new(), |(_, a)| format!("## {a}"));
+    format!("{before}{after}")
+}
+
+#[test]
+fn a_naive_and_a_fix_step_each_fail_on_their_own_scenario() {
+    let text = fails("own-scenario", |t, s| {
+        let t = t.replacen(
+            "id = \"first-attempt\"\npart = \"naive\"\ncard = \"situation\"\nmarker = \"start\"",
+            "id = \"first-attempt\"\npart = \"naive\"\ncard = \"situation\"\nmarker = \"replayed\"",
+            1,
         );
-    }
+        let t = t.replacen(
+            "id = \"key-found\"\npart = \"fix\"\ncard = \"mechanism\"\nmarker = \"done\"",
+            "id = \"key-found\"\npart = \"fix\"\ncard = \"mechanism\"\nmarker = \"gave-up\"",
+            1,
+        );
+        (t, s.to_owned())
+    });
+    assert!(
+        text.contains("scenario `naive-reply-lost`, step `first-attempt`: marker `replayed`"),
+        "{text}"
+    );
+    assert!(
+        text.contains("scenario `fixed-reply-lost`, step `key-found`: marker `gave-up`"),
+        "{text}"
+    );
+    assert_eq!(text.matches("error[SDC071]").count(), 2, "{text}");
+    assert_eq!(text.matches("error[").count(), 2, "{text}");
+}
+
+#[test]
+fn a_concept_lesson_with_no_scenario_part_plays_the_first_scenario_by_id() {
+    // QA's case on #154: authored order `fixed-reply-lost`, `happy-path`, `a-naive`. The site
+    // plays the first trace key, and `traces` is sorted by id, so the page plays `a-naive`.
+    // A decide step bound to `replayed`, which only the fix run has, must fail there.
+    let text = fails("concept-by-id", |t, s| {
+        let mut t = t.replacen("kind = \"design\"", "kind = \"concept\"", 1);
+        for block in [
+            "[parts.naive]",
+            "[parts.break]",
+            "[parts.fix]",
+            "[[steps]]\nid = \"first-attempt\"",
+            "[[steps]]\nid = \"reply-lost\"",
+            "[[steps]]\nid = \"key-found\"",
+            "[[outcomes]]\nid = \"name-the-risk\"",
+            "[[outcomes]]\nid = \"use-a-key\"",
+        ] {
+            t = drop_block(&t, block);
+        }
+        // Move the fix scenario first, and rename the naive one so that it sorts first.
+        let head = "[[scenarios]]\nid = \"fixed-reply-lost\"";
+        let (before, rest) = t.split_once(head).unwrap();
+        let (body, after) = rest.split_once("\n\n").unwrap();
+        let block = format!("{head}{body}\n\n");
+        t = format!("{before}{after}").replacen(
+            "[[scenarios]]",
+            &format!("{block}[[scenarios]]"),
+            1,
+        );
+        let t = t.replace("naive-reply-lost", "a-naive").replacen(
+            "id = \"decide\"\npart = \"decide\"\ncard = \"decision\"\nmarker = \"done\"",
+            "id = \"decide\"\npart = \"decide\"\ncard = \"decision\"\nmarker = \"replayed\"",
+            1,
+        );
+        let mut s = s.to_owned();
+        for id in ["first-attempt", "reply-lost", "key-found"] {
+            s = drop_section(&s, id);
+        }
+        let s = s
+            .lines()
+            .filter(|l| !l.starts_with("- name-the-risk:") && !l.starts_with("- use-a-key:"))
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        (t, s)
+    });
+    assert!(
+        text.contains("scenario `a-naive`, step `decide`: marker `replayed`"),
+        "{text}"
+    );
+    assert_eq!(text.matches("error[").count(), 1, "{text}");
 }
 
 #[test]
@@ -502,7 +622,7 @@ fn a_worst_case_lesson_stays_under_the_budget() {
     // outcomes with 160-character texts, must stay under SDC075 (20 KB gzipped, estimated).
     let root = root("worst-case", |t, _| {
         let mut seed = 7;
-        let head = t.split("\n# Every marker").next().unwrap();
+        let head = t.split("\n[[steps]]").next().unwrap();
         let mut toml = format!("{head}\n");
         let mut steps = String::from("# Worst case\n");
         let parts = [

@@ -81,7 +81,8 @@ questions = [
   { id = "key-expiry", options = ["hours", "days", "never"], answer = "days" },
 ]
 
-# Every marker is in all three scenarios: the build binds each step to each trace.
+# Each step binds to the trace of the scenario its part plays: naive and break play
+# `naive-reply-lost`, every other part plays the fix scenario, `fixed-reply-lost`.
 [[steps]]
 id = "stakes"
 part = "stakes"

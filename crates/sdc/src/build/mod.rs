@@ -2,8 +2,8 @@
 //!
 //! Guides (P0-70) become one `guides/<id>/guide.json` each. Lessons (P0-20) are run natively:
 //! every authored scenario goes through `sim-models` with its declared faults and seed, every
-//! step's marker must exist in every scenario's trace ([`bind`]), and the build writes
-//! `lessons/<id>/lesson.json` and one default trace per scenario, `traces/<id>/<scenario>.json`,
+//! step's marker must exist in the trace of the scenario its part plays ([`bind`]), and the
+//! build writes `lessons/<id>/lesson.json` and one default trace per scenario, `traces/<id>/<scenario>.json`,
 //! so the player works without WASM. The layout is documented in `docs/sdc-errors.md`.
 //!
 //! `build` runs every check first and stops on any problem; it writes nothing unless the whole

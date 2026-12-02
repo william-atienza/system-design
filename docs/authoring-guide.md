@@ -117,7 +117,7 @@ How each piece connects:
 - **Fault.** A failure injected into a scenario. `kind` must appear in the lesson's `supported_faults`, and `target` must be an actor or an edge id. Here the reply edge drops its message. A fault that changes nothing in the run fails `sdc build` (SDC074).
 - **Seed.** A string holding an unsigned 64-bit integer. The same model, parameters, faults and seed give the same trace, byte for byte. Use `"42"` unless the lesson is about timing or ordering.
 - **Invariant.** A rule the system must keep, such as "Customer charged exactly once". One to four per lesson. The invariant bar will show it broken when the trace breaks it. The bar is not on `main` yet.
-- **Marker.** A named point in a trace. A step's `marker` must exist in the trace of every scenario of the lesson. Otherwise `sdc build` fails with SDC071 and lists the markers the trace has. The toy model records `start`, `charged`, `replayed`, `timeout`, `retry`, `done` and `gave-up`, each at most once per run. The list is the `MARKERS` constant in [`crates/sim-models/src/toy/request_response.rs`](../crates/sim-models/src/toy/request_response.rs). Read the model's list before you bind a step.
+- **Marker.** A named point in a trace. A step's `marker` must exist in the trace of the scenario its part plays: the part's own scenario (`naive`, `break` or `fix`), else the fix scenario. A lesson with no fix part uses its break scenario, then its first scenario by id. Otherwise `sdc build` fails with SDC071 and lists the markers the trace has. The toy model records `start`, `charged`, `replayed`, `timeout`, `retry`, `done` and `gave-up`, each at most once per run. The list is the `MARKERS` constant in [`crates/sim-models/src/toy/request_response.rs`](../crates/sim-models/src/toy/request_response.rs). Read the model's list before you bind a step.
 - **Step id.** Lower-case letters, digits and single hyphens, starting with a letter, at most 64 characters. It is the `id` in `[[steps]]` and the heading of the section in `steps.en.md`. A step with no section is SDC030, and a section with no step is SDC031.
 
 ### Money, numbers and safe values
@@ -207,7 +207,7 @@ Before you open a pull request:
 
 - [ ] The folder is `lessons/<id>-<slug>` and matches `id` and `slug` (SDC004).
 - [ ] The kind's required parts are all present, and each has a step.
-- [ ] Every step has a `part`, a `card` and a `marker` that exists in every scenario.
+- [ ] Every step has a `part`, a `card` and a `marker` that exists in the scenario its part plays.
 - [ ] No step body is over 60 words. The first block of the first step is a paragraph.
 - [ ] Money is `{ minor = "...", currency = "..." }` everywhere. Amounts in prose carry a currency code.
 - [ ] Between one and four invariants, and three to five decide questions.
@@ -243,23 +243,23 @@ Before you open a pull request:
 
 ### Troubleshooting
 
-| You see                          | Cause                                                                                             | Fix                                                                     |
-| -------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `SDC011` on an amount            | Money written as a number or a decimal string                                                     | `{ minor = "12000", currency = "EUR" }`                                 |
-| `SDC012` unknown field           | A misspelt key, or a field from a newer schema                                                    | Match the field names in `docs/lesson-format.md`                        |
-| `SDC013` over a limit            | Too many nodes, edges, invariants, questions or steps                                             | Cut to the limit in the table above, or split the lesson                |
-| `SDC020` missing part            | The kind needs a part with no `[parts.<name>]` table                                              | Add the table, even an empty one for prose-only parts                   |
-| `SDC024` unknown reference       | An id names an actor, scenario or step that does not exist                                        | Fix the spelling, or declare the thing                                  |
-| `SDC028` step order              | A step comes after a step of a later part                                                         | Reorder the `[[steps]]` and the sections                                |
-| `SDC030` or `SDC031`             | A step with no section, or a section with no step                                                 | Make the step ids and the `##` headings match                           |
-| `SDC089` hidden character        | A control, bidirectional or invisible character, often pasted from a web page or a word processor | Delete it, or retype the line                                           |
-| `SDC033` card too long           | More than 60 words in one step                                                                    | Cut it, or split the step                                               |
-| `SDC034` raw HTML                | A tag or comment in the Markdown                                                                  | Use Markdown                                                            |
-| `SDC071` marker not in the trace | The step binds a marker the scenario does not record                                              | Pick a marker the model records, and check every scenario of the lesson |
-| `SDC074` fault took no effect    | The fault targets something the run never uses                                                    | Target the edge or actor the scenario really uses                       |
-| `SDC075` lesson data too large   | `lesson.json` is over 20 KB gzipped                                                               | Shorten prose or drop a scenario                                        |
-| Golden check fails               | A scenario or the engine changed the trace                                                        | Follow `docs/golden-traces.md`; add the **Golden changes** section      |
-| Vale: "compliant"                | A banned word in learner text                                                                     | Write "commonly mapped to"                                              |
+| You see                          | Cause                                                                                             | Fix                                                                |
+| -------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `SDC011` on an amount            | Money written as a number or a decimal string                                                     | `{ minor = "12000", currency = "EUR" }`                            |
+| `SDC012` unknown field           | A misspelt key, or a field from a newer schema                                                    | Match the field names in `docs/lesson-format.md`                   |
+| `SDC013` over a limit            | Too many nodes, edges, invariants, questions or steps                                             | Cut to the limit in the table above, or split the lesson           |
+| `SDC020` missing part            | The kind needs a part with no `[parts.<name>]` table                                              | Add the table, even an empty one for prose-only parts              |
+| `SDC024` unknown reference       | An id names an actor, scenario or step that does not exist                                        | Fix the spelling, or declare the thing                             |
+| `SDC028` step order              | A step comes after a step of a later part                                                         | Reorder the `[[steps]]` and the sections                           |
+| `SDC030` or `SDC031`             | A step with no section, or a section with no step                                                 | Make the step ids and the `##` headings match                      |
+| `SDC089` hidden character        | A control, bidirectional or invisible character, often pasted from a web page or a word processor | Delete it, or retype the line                                      |
+| `SDC033` card too long           | More than 60 words in one step                                                                    | Cut it, or split the step                                          |
+| `SDC034` raw HTML                | A tag or comment in the Markdown                                                                  | Use Markdown                                                       |
+| `SDC071` marker not in the trace | The step binds a marker the scenario does not record                                              | Pick a marker that the scenario of the step's part records         |
+| `SDC074` fault took no effect    | The fault targets something the run never uses                                                    | Target the edge or actor the scenario really uses                  |
+| `SDC075` lesson data too large   | `lesson.json` is over 20 KB gzipped                                                               | Shorten prose or drop a scenario                                   |
+| Golden check fails               | A scenario or the engine changed the trace                                                        | Follow `docs/golden-traces.md`; add the **Golden changes** section |
+| Vale: "compliant"                | A banned word in learner text                                                                     | Write "commonly mapped to"                                         |
 
 ### Card titles and outcomes
 
