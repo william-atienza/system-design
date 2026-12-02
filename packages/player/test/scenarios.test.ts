@@ -45,7 +45,7 @@ function charges(player: Player): number {
 const invariant = (player: Player): string | undefined =>
   player.scene?.invariants.get('charged-once')?.status;
 
-void test('each step plays its part scenario; parts without one keep the one in force', () => {
+void test('a step plays its part scenario, else fix, else break, else the first by id (#146, #154)', () => {
   const lesson = toy();
   assert.deepEqual(
     lesson.steps.map((s) => s.part),
@@ -61,8 +61,9 @@ void test('each step plays its part scenario; parts without one keep the one in 
       'decide',
     ],
   );
+  // The stakes step has no scenario of its own: it plays the fix scenario, as sdc binds it.
   assert.deepEqual(stepScenarios(lesson), [
-    NAIVE,
+    FIXED,
     NAIVE,
     NAIVE,
     FIXED,
@@ -73,8 +74,22 @@ void test('each step plays its part scenario; parts without one keep the one in 
     FIXED,
   ]);
   assert.deepEqual(stepScenarios(undefined), []);
-  const none = clone(lesson) as { parts: Record<string, unknown> } & Lesson;
+  type Mutable = Lesson & { parts: Record<string, unknown>; scenarios: { id: string }[] };
+  // An application lesson: the naive part links to another lesson and names no scenario.
+  const linked = clone(lesson) as Mutable;
+  linked.parts['naive'] = { link: 'other-lesson' };
+  assert.deepEqual(stepScenarios(linked).slice(0, 3), [FIXED, FIXED, NAIVE]);
+  // No fix part: the break scenario.
+  const noFix = clone(lesson) as Mutable;
+  delete noFix.parts['fix'];
+  assert.deepEqual(stepScenarios(noFix)[0], NAIVE);
+  assert.deepEqual(stepScenarios(noFix)[3], NAIVE);
+  // No part scenario: the first scenario by id, not by authored order.
+  const none = clone(lesson) as Mutable;
   none.parts = {};
+  none.scenarios = [{ id: 'naive-reply-lost' }, { id: 'happy-path' }, { id: 'fixed-reply-lost' }];
+  assert.ok(stepScenarios(none).every((id) => id === FIXED));
+  none.scenarios = [];
   assert.ok(stepScenarios(none).every((id) => id === null));
   assert.equal(designName(lesson, NAIVE), 'the naive design');
   assert.equal(designName(lesson, FIXED), 'the fixed design');
@@ -83,7 +98,7 @@ void test('each step plays its part scenario; parts without one keep the one in 
 
 void test('the break step shows the second charge; the fix step shows one charge', () => {
   const { player } = setup();
-  assert.equal(player.scenario, NAIVE);
+  assert.equal(player.scenario, FIXED); // the stakes step
   player.seek(3); // after the break step (reply-lost)
   assert.equal(player.scenario, NAIVE);
   assert.equal(charges(player), 2);
@@ -94,18 +109,19 @@ void test('the break step shows the second charge; the fix step shows one charge
   assert.equal(invariant(player), 'holds');
   assert.equal(player.timelineAt(2)?.checked.trace.scenario, NAIVE);
   assert.equal(player.timelineAt(3)?.checked.trace.scenario, FIXED);
-  // On each timeline only the steps of its own parts hold events: the break step holds the naive
-  // run from the first charge to its end, the fix step the whole fixed run.
+  // On each timeline only the steps of its own parts hold events. The naive run opens at the naive
+  // step and the break step holds it from the first charge to its end. The fixed run opens at the
+  // stakes step, which holds it up to the fix step's marker `done`.
   const naive = player.timelineAt(2);
   const fixed = player.timelineAt(3);
   assert.ok(naive && fixed);
   assert.deepEqual(
     naive.steps.map((st) => st.end - st.first),
-    [4, 0, 14, 0, 0, 0, 0, 0, 0],
+    [0, 4, 14, 0, 0, 0, 0, 0, 0],
   );
   assert.deepEqual(
     fixed.steps.map((st) => st.end - st.first),
-    [0, 0, 0, 17, 0, 0, 0, 0, 0],
+    [16, 0, 0, 1, 0, 0, 0, 0, 0],
   );
 });
 
@@ -113,7 +129,7 @@ void test('crossing a part boundary sends design once, before the seek or the st
   const { clock, player, log } = setup();
   player.seek(2);
   player.seek(3);
-  assert.deepEqual(log, ['seek 2', 'seek 3']);
+  assert.deepEqual(log, [`design ${NAIVE} 2`, 'seek 2', 'seek 3']);
   log.length = 0;
   // Next from the break step: the fix step starts on the fixed design's frame.
   void player.step();
@@ -131,8 +147,17 @@ void test('crossing a part boundary sends design once, before the seek or the st
   // A scrub across both boundaries: one design per change, none when nothing changes.
   player.seek(9);
   player.seek(5);
+  player.seek(2);
   player.seek(1);
-  assert.deepEqual(log, [`design ${FIXED} 9`, 'seek 9', 'seek 5', `design ${NAIVE} 1`, 'seek 1']);
+  assert.deepEqual(log, [
+    `design ${FIXED} 9`,
+    'seek 9',
+    'seek 5',
+    `design ${NAIVE} 2`,
+    'seek 2',
+    `design ${FIXED} 1`,
+    'seek 1',
+  ]);
 });
 
 void test('continuous play crosses the boundary once and ends on the fixed design', async () => {
@@ -147,7 +172,7 @@ void test('continuous play crosses the boundary once and ends on the fixed desig
   assert.equal(player.position, player.stepCount);
   assert.deepEqual(
     log.filter((l) => l.startsWith('design')),
-    [`design ${FIXED} 3`],
+    [`design ${NAIVE} 1`, `design ${FIXED} 3`],
   );
   assert.equal(charges(player), 1);
 });
@@ -196,12 +221,15 @@ void test('the live region says the change of design once, with the step', () =>
   player.load({ lesson: toy(), trace: fixed, scenarios: [trace(NAIVE)] });
   const polite = ui(live.polite);
   const said = (): string => polite.textContent.replaceAll(String.fromCharCode(0xa0), '');
+  player.seek(2);
+  assert.equal(said(), 'Now showing the naive design. Step 2 of 9. Situation.');
   player.seek(3);
   assert.equal(said(), 'Step 3 of 9. Failure.');
   player.seek(4);
   assert.equal(said(), 'Now showing the fixed design. Step 4 of 9. Mechanism.');
   player.seek(5);
   assert.equal(said(), 'Step 5 of 9. Decision.');
+  // The stakes step plays the fix scenario too: no change of design back to it.
   player.seek(1);
-  assert.equal(said(), 'Now showing the naive design. Step 1 of 9. Situation.');
+  assert.equal(said(), 'Step 1 of 9. Situation.');
 });

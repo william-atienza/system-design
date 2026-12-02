@@ -285,16 +285,19 @@ Owner: P0-30 follow-up (#146), Senior Front-End Developer; design note for the S
 
 A design lesson tells its story on more than one design: the naive and break parts run the naive scenario, the fix part the fixed one (lesson schema, `parts.<part>.scenario`). Until #146 the lesson page played the fix scenario on every step, so the toy lesson never showed the naive design charging twice.
 
-**Which trace a step plays.** `stepScenarios(lesson)` gives each step its part's scenario. A part without one (stakes, alternatives, trade-offs, when-not, compliance, decide) keeps the scenario in force, so every part after the fix plays the fix scenario. Steps before the first part with a scenario (the stakes) play that first scenario, which is the naive one in a design lesson. The issue's wording was "fall back to the fix scenario"; the rule above gives the same answer for every part after the fix, and for the stakes it shows the design the learner is about to meet, with no change of design between the stakes and the naive part. A lesson with no part scenario plays its default trace on every step. A step whose scenario has no trace loaded also plays the default trace: so the home hero, which loads one trace, is unchanged.
+**Which trace a step plays.** `stepScenarios(lesson)` gives each step its own part's scenario (`parts.naive` unless it links to another lesson, `parts.break`, `parts.fix`). Every other step plays the fix scenario, else the break scenario, else the lesson's first scenario by id. This is the order of `played_scenario` in `crates/sdc/src/build/bind.rs` (#154), and the same fallback the site uses for the default trace (`lib/lessons.ts`), so a step that passes SDC071 plays the trace it was checked against. A lesson with no scenario plays its default trace on every step. A step whose scenario has no trace loaded also plays the default trace: so the home hero, which loads one trace, is unchanged.
 
 **One timeline per trace, one position for all.** `load({ lesson, trace, scenarios })` builds one timeline for each trace that a step plays, each with every lesson step, so position `p` means the same step on all of them and the transport, scrubber, card and key `1` to `9` need no change. On a timeline only the steps that play its trace bind their markers (`plays`); the others hold no events. The first step that plays a trace opens at seq 0, as step 1 always did, so no event of that run is lost. The toy lesson then gives:
 
-| Step   | Part          | Scenario           | Events on its own timeline                                                       |
-| ------ | ------------- | ------------------ | -------------------------------------------------------------------------------- |
-| 1, 2   | stakes, naive | `naive-reply-lost` | the request up to the first charge (step 2 binds the same marker and holds none) |
-| 3      | break         | `naive-reply-lost` | first charge, lost reply, timeout, retry, second charge, violation, end          |
-| 4      | fix           | `fixed-reply-lost` | the whole fixed run, from its first event: one charge, the key replays the reply |
-| 5 to 9 | the rest      | `fixed-reply-lost` | none: the scene keeps the fixed run's end                                        |
+| Step   | Part     | Scenario           | Events on its own timeline                                                      |
+| ------ | -------- | ------------------ | ------------------------------------------------------------------------------- |
+| 1      | stakes   | `fixed-reply-lost` | the fixed run from its first event up to the marker `done`, where step 4 starts |
+| 2      | naive    | `naive-reply-lost` | the naive run from its first event up to the first charge                       |
+| 3      | break    | `naive-reply-lost` | first charge, lost reply, timeout, retry, second charge, violation, end         |
+| 4      | fix      | `fixed-reply-lost` | the last event of the fixed run; the scene already shows its one charge         |
+| 5 to 9 | the rest | `fixed-reply-lost` | none: the scene keeps the fixed run's end                                       |
+
+The toy's markers were written for one trace. With the stakes step on the fix scenario, it holds the fixed run up to `done`, where the fix step binds, so the learner sees the fixed run before the naive one and the fix step only cuts to its end. Binding the fix step to an earlier marker of the fixed run (`charged`, for example) would let it play the retry and the key's replay. That is a lesson-data change, outside this follow-up, and it would also change the home hero.
 
 Without `plays`, a step would end where the next step's marker falls in its own trace, and that marker may belong to another part's story: the break step would stop before the second charge as soon as the fix step bound a marker the naive run also has. With `plays`, an author binds each part's steps to markers of that part's own scenario, and they do not cut each other.
 
@@ -304,7 +307,7 @@ Without `plays`, a step would end where the next step's marker falls in its own 
 
 **Costs.** Each trace adds its timeline and frames in memory, built once at load: three toy traces build in a few milliseconds. The page carries each trace once. The default trace and the extra traces are compact JSON in data attributes, so no request is added and `check.ts` reads nothing new. `stepScenarios` is DOM-free and the site build imports it to choose which traces to embed, so the page and the player cannot disagree.
 
-**Authoring rule for real lessons.** Bind each step to a marker of its own part's scenario, in order within that scenario. The first step of a part with a new scenario starts that run from its first event, so it should be a step whose card can introduce the run (for B1: the fix part opens on the keyed design receiving the same request).
+**Authoring rule for real lessons.** Bind each step to a marker of the scenario its part plays, in order within that scenario. The first step that plays a scenario opens its run at seq 0. In a design lesson that is the stakes step for the fix scenario, so the fix part's first marker decides how much of the fixed run the stakes step shows: put it early (for B1, where the keyed design first sees the request), and let the fix part play the key at work.
 
 ## Compatibility
 

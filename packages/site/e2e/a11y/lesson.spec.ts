@@ -49,7 +49,10 @@ test.describe('motion allowed', () => {
     await expect(page.locator('[data-player-error]')).toBeHidden();
     const toggle = page.locator('sd-player button', { hasText: /^(Pause|Play)$/ });
     await toggle.click();
-    await expect.poll(async () => (await state(page)).position).toBeGreaterThan(0);
+    // The first step can hold a long run (the toy's stakes step), so allow it time to finish.
+    await expect
+      .poll(async () => (await state(page)).position, { timeout: 30_000 })
+      .toBeGreaterThan(0);
     expect(external, 'the mount makes no request outside the site').toEqual([]);
   });
 
@@ -57,8 +60,13 @@ test.describe('motion allowed', () => {
     page,
   }) => {
     await open(page);
-    expect(await state(page)).toEqual({ position: 0, scenario: 'naive-reply-lost' });
-    for (const p of [1, 2, 3]) await press(page, 'next', p);
+    // The stakes step plays the fix scenario (#146, #154); the naive step starts the naive run.
+    expect(await state(page)).toEqual({ position: 0, scenario: 'fixed-reply-lost' });
+    await press(page, 'next', 1);
+    await press(page, 'next', 2);
+    expect((await state(page)).scenario).toBe('naive-reply-lost');
+    await expect(polite(page)).toHaveText(/^Now showing the naive design\. Step 2 of 9\./);
+    await press(page, 'next', 3);
     // After the break step: the naive design charged twice.
     expect((await state(page)).scenario).toBe('naive-reply-lost');
     await expect(legs(page)).toHaveCount(4);

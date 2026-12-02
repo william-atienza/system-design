@@ -4,7 +4,7 @@
 // plays them) read the same answer. See docs/player-architecture.md, "Part scenarios".
 import type { Lesson } from '../types/index.ts';
 
-/** The scenario a part names: `parts.naive`, `parts.break` and `parts.fix` have one. */
+/** The scenario a part names itself: `parts.naive` (unless it links), `break` and `fix`. */
 function partScenario(lesson: Lesson, part: string): string | undefined {
   const p = (lesson.parts as Readonly<Record<string, { readonly scenario?: string } | undefined>>)[
     part
@@ -13,16 +13,21 @@ function partScenario(lesson: Lesson, part: string): string | undefined {
 }
 
 /**
- * The scenario of each step, in step order. A step plays its part's scenario. A part without one
- * (stakes, alternatives, trade-offs and the rest) keeps the scenario in force, so every part after
- * the fix plays the fix scenario; steps before the first part with a scenario play that first
- * scenario. With no part scenario at all, every entry is null: the host's default trace plays.
+ * The scenario of each step, in step order: the part's own scenario (naive, break, fix), else the
+ * fix scenario, else the break scenario, else the lesson's first scenario by id (sorted, as the
+ * site's default trace in lib/lessons.ts). This is the order of
+ * `played_scenario` in crates/sdc/src/build/bind.rs (#146, #154), so a step that passes SDC071
+ * plays the trace it was checked against. A lesson with no scenario gives nulls: the host's
+ * default trace plays.
  */
 export function stepScenarios(lesson: Lesson | undefined): (string | null)[] {
   if (!lesson) return [];
-  const own = lesson.steps.map((s) => partScenario(lesson, s.part) ?? null);
-  let current = own.find((id) => id !== null) ?? null;
-  return own.map((id) => (current = id ?? current));
+  const fallback =
+    partScenario(lesson, 'fix') ??
+    partScenario(lesson, 'break') ??
+    lesson.scenarios.map((s) => s.id).sort()[0] ??
+    null;
+  return lesson.steps.map((s) => partScenario(lesson, s.part) ?? fallback);
 }
 
 /**
