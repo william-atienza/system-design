@@ -2348,9 +2348,12 @@ error.</li>
 <li>Every scenario runs through <code>sim-models</code> natively with
 its declared faults and seed. Output is byte-identical to the WASM
 path.</li>
-<li>Binding rule: every step's marker must exist in every authored
-scenario's trace. A missing marker fails the build with lesson, scenario
-and step named.</li>
+<li>Binding rule (amended 2026-12-02, #154): a step's marker must exist
+in the trace of the scenario its part plays. That is the part's own
+scenario (naive unless it links, break, fix), else the fix scenario,
+else the break scenario, else the scenario with the lowest id. The
+player uses the same order (#146). A missing marker fails the build with
+lesson, scenario and step named.</li>
 <li>Emit one default trace per scenario, so the player works without
 WASM.</li>
 <li>Enforce 20 KB gzipped or less of lesson data per lesson, excluding
@@ -2467,7 +2470,7 @@ Architect, <code>needs:arch</code>.</li>
 <h4 id="p0-22--lesson-authoring-guide">P0-22 · Lesson authoring
 guide</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> Technical
 Writer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
@@ -3610,7 +3613,7 @@ Accountable: Senior Front-End Developer. Label:
 Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 3.8
 agent-hours (elapsed about the same); planned finish day 1.9</li>
-<li><strong>Depends on:</strong> P0-06</li>
+<li><strong>Depends on:</strong> P0-06, P0-82</li>
 <li><strong>Goal:</strong> Create the Astro app with a base layout,
 theme switch, lesson route, catalogue route and i18n routing with
 English as the only locale.</li>

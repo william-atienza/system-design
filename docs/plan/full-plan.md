@@ -637,7 +637,7 @@ The trace is an ordered list of events. Each event has a simulated time, a kind,
 
 - Event kinds: `send`, `receive`, `drop`, `timeout`, `state`, `row-insert`, `row-update`, `post-entry`, `invariant`, `marker`.
 - The player maps kinds to visuals. Models never mention pixels, colours or durations.
-- Each lesson step binds to a marker. The compiler fails the build when a marker is missing from any authored scenario.
+- Each lesson step binds to a marker. The compiler fails the build when the marker is missing from the trace of the scenario the step's part plays: the part's own scenario, else fix, else break, else the lowest scenario id (amended 2026-12-02, #154).
 - Money payloads are an integer minor-unit string plus a currency code. The schema rejects a numeric amount.
 - The contract is versioned. A golden trace per scenario is committed and reviewed like code. The change policy is in the "Agent implementation guide".
 
