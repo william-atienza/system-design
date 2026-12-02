@@ -8,6 +8,8 @@ set -euo pipefail
 base="$1"
 body="${PR_BODY:-}"
 
+indent() { while IFS= read -r l; do printf '  %s\n' "$l"; done; }
+
 changed="$(git diff --name-only "$base"...HEAD -- 'lessons/*/golden/*')"
 if [[ -z "$changed" ]]; then
   echo "no golden trace changed"
@@ -43,11 +45,11 @@ squashed="$(tr -d '[:space:][:punct:]' <<<"$reason" | tr '[:upper:]' '[:lower:]'
 case "$squashed" in
   "" | none | na | tbd | todo | nothing)
     echo "::error::goldens changed but the pull request body has no reason under a \"Golden changes\" heading (docs/golden-traces.md)"
-    echo "Changed goldens:"; sed 's/^/  /' <<<"$changed"
+    echo "Changed goldens:"; indent <<<"$changed"
     exit 1 ;;
 esac
 if (( ${#squashed} < 20 )); then
   echo "::error::the \"Golden changes\" section is too short to be a reason (docs/golden-traces.md)"
   exit 1
 fi
-echo "golden changes explained:"; sed 's/^/  /' <<<"$changed"
+echo "golden changes explained:"; indent <<<"$changed"
