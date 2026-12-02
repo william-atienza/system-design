@@ -24,7 +24,7 @@ A lesson is a folder `lessons/<lesson-id>-<slug>/` with `lesson.toml` (structure
 | `outcome-step`      | an outcome names a step the lesson does not declare                                              | no                      |
 | `duplicate-outcome` | two outcomes share an id                                                                         | no                      |
 
-Content rules that need the prose are not types. `lesson_schema::limits` carries their constants, and `sdc check` (P0-19) enforces them. They are: 60 words per step card, sentences under 25 words, no raw HTML, and 20 KB of gzipped lesson data.
+Content rules that need the prose are not types. `lesson_schema::limits` carries their constants, and `sdc check` (P0-19) enforces them. They are: 60 words per step card, no raw HTML, and 20 KB of gzipped lesson data. The limit of 25 words per sentence is a Vale warning, not an `sdc` rule.
 
 ## Example
 
