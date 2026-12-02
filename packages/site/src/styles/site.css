@@ -1,11 +1,11 @@
 /*
  * Site shell styles (P0-30), built only from Ledger Sheet tokens (@sda/tokens, P0-06).
  * Strict 2D: no shadows, gradients or blur (ID-1). Colour carries state, never identity (PAL-2):
- * state colours appear only on the scene, chips and packets, always with a glyph or line cue.
+ * state colours appear only on the scene, chips, always with a glyph or line cue.
  * Sizes come from tokens. The only px values are player constants of tokens.md:
  *   BREAKPOINT_MEDIUM 768, BREAKPOINT_WIDE 1200 (and SCENE_WIDTH 1200 as the content cap),
- *   NODE_WIDTH 272, CARD_COLUMN_MIN 288, CHIP_PADDING_X 6, DOUBLE_OUTLINE_GAP 2,
- *   PACKET_WIDTH_BASE 12 and PACKET_WIDTH_PER_CHAR 8, EDGE_BADGE_SIZE 16 (as --ls-size-packet);
+ *   CARD_COLUMN_MIN 288, CHIP_PADDING_X 6, DOUBLE_OUTLINE_GAP 2,
+ *   and the home hero's own 1024 (BREAKPOINT_HERO: from there the scene and its transport bar fit);
  * plus the 1 px box of the standard visually-hidden utility.
  */
 
@@ -120,7 +120,7 @@ pre {
   padding-inline: var(--ls-space-16);
 }
 
-/* Glyphs: 16 px outside nodes, 12 px inside chips and packets. */
+/* Glyphs: 16 px outside nodes, 12 px inside chips. */
 .glyph {
   flex: none;
   width: var(--ls-size-icon-small);
@@ -482,6 +482,12 @@ pre {
   grid-template-areas:
     'scene'
     'transport';
+}
+
+.hero-player {
+  /* Design: no label under 14 px in the hero. The 12 px text role becomes 14 px here only. */
+  --ls-text-12: var(--ls-text-14);
+  --ls-leading-12: var(--ls-leading-14);
 }
 
 .hero-player .ls-transport {
