@@ -4,7 +4,14 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkPage, checkStylesheet, checkSvg, linkedStylesheets } from '../src/lib/dist-check.ts';
+import {
+  checkFile,
+  checkPage,
+  checkStylesheet,
+  checkSvg,
+  linkedStylesheets,
+  stripBase,
+} from '../src/lib/dist-check.ts';
 import { extractDisclaimer } from '../src/lib/disclaimer.ts';
 import en from '../src/i18n/en.json' with { type: 'json' };
 
@@ -28,30 +35,43 @@ const all = files(dist, '.html');
 const sheets = files(dist, '.css');
 const scanned = new Set(sheets.map((sheet) => `/${relative(dist, sheet).split(sep).join('/')}`));
 const base = process.env.BASE_PATH?.replace(/\/?$/, '') ?? '';
+// Every text file must decode as plain UTF-8, and every binary file must be an allowed kind, before
+// any content check reads it (#88). A file that fails is reported once, and left out of the content checks that follow.
+const undecodable = new Set<string>();
+for (const file of files(dist, '')) {
+  const path = relative(dist, file).split(sep).join('/');
+  const bad = checkFile(path, readFileSync(file));
+  for (const p of bad) problems.push(`${path}: ${p}`);
+  if (bad.length > 0) undecodable.add(file);
+}
 for (const page of all) {
+  if (undecodable.has(page)) continue;
   const path = relative(dist, page).split(sep).join('/');
   const html = readFileSync(page, 'utf8');
   for (const p of checkPage(html, required, path)) problems.push(`${path}: ${p}`);
   // Every linked stylesheet must be a .css file in dist/ that this script scanned.
   for (const target of linkedStylesheets(html, path)) {
-    const local = base !== '' && target.startsWith(base) ? target.slice(base.length) : target;
-    if (!local.endsWith('.css') || !scanned.has(local)) {
+    const local = stripBase(target, base);
+    if (local === null || !local.endsWith('.css') || !scanned.has(local)) {
       problems.push(`${path}: links stylesheet ${target}, which is not a scanned .css file`);
     }
   }
 }
 const svgs = files(dist, '.svg');
 for (const svg of svgs) {
+  if (undecodable.has(svg)) continue;
   const path = relative(dist, svg).split(sep).join('/');
   for (const p of checkSvg(readFileSync(svg, 'utf8'))) problems.push(`${path}: ${p}`);
 }
 // Every file in dist/ is a kind this script checks, or a script bundle Astro emitted.
-const known = /\.(html|css|svg)$|^_astro\/[\w.-]+\.js$|^\.well-known\/security\.txt$/;
+const known =
+  /\.(html|css|svg)$|^_astro\/[\w.-]+\.js$|^\.well-known\/security\.txt$|^_headers$|^csp-manifest\.json$/;
 for (const file of files(dist, '')) {
   const path = relative(dist, file).split(sep).join('/');
   if (!known.test(path)) problems.push(`${path}: a file kind check-dist does not check`);
 }
 for (const sheet of sheets) {
+  if (undecodable.has(sheet)) continue;
   const path = relative(dist, sheet).split(sep).join('/');
   for (const p of checkStylesheet(readFileSync(sheet, 'utf8'), path))
     problems.push(`${path}: ${p}`);

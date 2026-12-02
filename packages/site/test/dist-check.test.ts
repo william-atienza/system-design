@@ -4,10 +4,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
+  checkBytes,
+  checkFile,
   checkPage,
   checkStylesheet,
   checkSvg,
   linkedStylesheets,
+  stripBase,
   SECURITY_LINK,
 } from '../src/lib/dist-check.ts';
 
@@ -294,3 +297,98 @@ for (const [name, svg] of SVG_PAYLOADS) {
     assert.ok(checkSvg(svg).length > 0, `no problem reported for ${name}`);
   });
 }
+
+// #88: the bytes of every file, and one fixture per SVG XML rule.
+const bytes = (...b: number[]): Uint8Array => Uint8Array.from(b);
+const utf16 = (text: string, bom: number[]): Uint8Array => {
+  const out: number[] = [...bom];
+  for (const ch of text) out.push(ch.charCodeAt(0), 0);
+  return Uint8Array.from(out);
+};
+
+void test('plain UTF-8, with or without a UTF-8 BOM, passes the byte check', () => {
+  assert.deepEqual(checkBytes(new TextEncoder().encode('<svg>\u00e9</svg>')), []);
+  assert.deepEqual(checkBytes(bytes(0xef, 0xbb, 0xbf, 0x3c, 0x73)), []);
+});
+
+void test('a UTF-16 file with a byte-order mark fails the byte check', () => {
+  const script = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>';
+  for (const bom of [
+    [0xff, 0xfe],
+    [0xfe, 0xff],
+  ]) {
+    const problems = checkBytes(utf16(script, bom));
+    assert.ok(
+      problems.some((p) => p.includes('UTF-16 byte-order mark')),
+      String(bom),
+    );
+  }
+});
+
+void test('a UTF-32 mark, a NUL byte and invalid UTF-8 fail the byte check', () => {
+  assert.ok(checkBytes(bytes(0xff, 0xfe, 0, 0, 0x3c, 0, 0, 0)).some((p) => p.includes('UTF-32')));
+  assert.ok(checkBytes(bytes(0x3c, 0x00, 0x73)).some((p) => p.includes('NUL')));
+  assert.ok(checkBytes(bytes(0x3c, 0xc3, 0x28)).some((p) => p.includes('not valid UTF-8')));
+  assert.ok(checkBytes(bytes(0xc0, 0xaf)).some((p) => p.includes('not valid UTF-8')));
+});
+
+const NS = 'xmlns="http://www.w3.org/2000/svg"';
+// [rule, fixture, message that rule alone produces]. A fixture may also trip a rule the HTML parser
+// ties to it (an element inside <desc> also leaves the SVG namespace); the message must be there.
+const SVG_RULES: [string, string, string][] = [
+  ['non-SVG-namespace element', `<svg ${NS}><p></p></svg>`, 'outside the SVG namespace'],
+  ['raw "<" in title text', `<svg ${NS}><title>a &lt; b</title></svg>`, 'has text holding "<"'],
+  ['element inside desc', `<svg ${NS}><desc><g></g></desc></svg>`, 'holds an element'],
+  ['top-level text', `<svg ${NS}></svg>text`, 'has text outside the <svg> element'],
+  ['missing xmlns', '<svg viewBox="0 0 1 1"></svg>', 'does not declare xmlns'],
+  ['other xmlns', '<svg xmlns="http://www.w3.org/1999/xhtml"></svg>', 'does not declare xmlns'],
+  ['text in a drawing element', `<svg ${NS}><g>hi</g></svg>`, 'only title and desc may hold'],
+  ['comment', `<svg ${NS}><!-- x --></svg>`, 'comment, CDATA section'],
+];
+for (const [rule, svg, message] of SVG_RULES) {
+  void test(`SVG rule: ${rule}`, () => {
+    assert.ok(
+      checkSvg(svg).some((p) => p.includes(message)),
+      JSON.stringify(checkSvg(svg)),
+    );
+  });
+}
+
+void test('whitespace around the root and an XML declaration still pass', () => {
+  assert.deepEqual(checkSvg(`<?xml version="1.0"?>\n<svg ${NS}>\n<title>a</title>\n</svg>\n`), []);
+});
+
+// #87: the base path is stripped on a "/" boundary only.
+void test('stripBase strips the base path only at a / boundary', () => {
+  assert.equal(stripBase('/sda/_astro/a.css', '/sda'), '/_astro/a.css');
+  assert.equal(stripBase('/sdaevil/_astro/a.css', '/sda'), null);
+  assert.equal(stripBase('/_astro/a.css', ''), '/_astro/a.css');
+});
+
+// Binary files pass by magic bytes; text files by UTF-8; any other kind fails.
+void test('checkFile: binary kinds need their magic bytes, text kinds need UTF-8, others fail', () => {
+  assert.deepEqual(checkFile('_astro/a.woff2', bytes(0x77, 0x4f, 0x46, 0x32, 0, 1, 0xff)), []);
+  assert.deepEqual(checkFile('m/x.wasm', bytes(0x00, 0x61, 0x73, 0x6d, 1, 0, 0, 0)), []);
+  assert.deepEqual(checkFile('i.png', bytes(0x89, 0x50, 0x4e, 0x47, 0xff, 0)), []);
+  assert.deepEqual(checkFile('favicon.ico', bytes(0, 0, 1, 0, 0xff)), []);
+  assert.ok(checkFile('a.woff2', bytes(1, 2, 3, 4)).length > 0, 'wrong magic');
+  assert.ok(checkFile('a.wasm', new TextEncoder().encode('<script>')).length > 0);
+  assert.ok(checkFile('a.exe', bytes(1, 2)).length > 0, 'unknown kind');
+  assert.ok(checkFile('a', bytes(1, 2)).length > 0, 'no extension');
+  assert.deepEqual(checkFile('_headers', new TextEncoder().encode('/\n  X: y\n')), []);
+  for (const name of [
+    'a.html',
+    'a.css',
+    'a.svg',
+    'a.js',
+    'a.mjs',
+    'a.json',
+    'a.txt',
+    'a.webmanifest',
+  ]) {
+    assert.deepEqual(checkFile(name, new TextEncoder().encode('ok')), [], name);
+    assert.ok(checkFile(name, bytes(0xff, 0xfe, 0x3c, 0)).length > 0, `${name} UTF-16`);
+    assert.ok(checkFile(name, bytes(0x61, 0, 0x62)).length > 0, `${name} NUL`);
+    assert.ok(checkFile(name, bytes(0xc0, 0xaf)).length > 0, `${name} invalid UTF-8`);
+  }
+});
