@@ -136,6 +136,11 @@ export function mountTimeline(options: TimelineOptions): Timeline {
   /** The strip's mark buttons, in order. */
   let stripButtons: HTMLElement[] = [];
   const drawStrip = (): void => {
+    // Redrawing replaces the buttons: focus on one goes back to the new button for the same
+    // mark, else the first button, else the timeline region, never to <body> (2.4.3, 2.4.7).
+    const active = doc.activeElement;
+    const hadFocus = isInside(active, strip);
+    const focusedMark = hadFocus ? markIdOf(active) : null;
     strip.textContent = '';
     stripButtons = [];
     let count = 0;
@@ -159,6 +164,11 @@ export function mountTimeline(options: TimelineOptions): Timeline {
       li.textContent = 'No marks in this step';
       strip.appendChild(li);
     }
+    if (!hadFocus) return;
+    const target =
+      stripButtons.find((b) => b.getAttribute('data-mark') === focusedMark) ?? stripButtons[0];
+    if (target) target.focus();
+    else focusRegion();
   };
 
   const drawMore = (): void => {
@@ -401,12 +411,14 @@ export function mountTimeline(options: TimelineOptions): Timeline {
 
   // 2.4.3 and 2.4.7: crossing the 768 px breakpoint hides the track or the strip that holds
   // focus, which would drop it to <body>. Focus goes to the same mark on the other side: the
-  // strip's button for the roved mark, or the roved mark in the track. Without one it goes to the
-  // first strip button, the toggle of a collapsed track, or the timeline region itself.
+  // strip's button for the roved mark, or the roved mark in the track (the toggle when the track
+  // is collapsed). Under 768 px without that button it goes to the first one, else the region.
   /** Where focus was in the timeline: kept because the browser may move it before `change`. */
   let lastFocus: { readonly where: 'track' | 'strip'; readonly id: string | null } | null = null;
   const focusPlace = (target: Element | null): typeof lastFocus => {
     if (svg !== null && isInside(target, svg)) return { where: 'track', id: markIdOf(target) };
+    // The collapse toggle is the track's side too: it is hidden under 768 px.
+    if (target === toggle) return { where: 'track', id: null };
     if (isInside(target, strip)) return { where: 'strip', id: markIdOf(target) };
     return null;
   };
@@ -424,9 +436,8 @@ export function mountTimeline(options: TimelineOptions): Timeline {
     const narrowNow = narrow?.matches === true;
     if (narrowNow === (was.where === 'strip')) return;
     if (narrowNow) {
-      const id = was.id ?? activeMark();
       const target =
-        stripButtons.find((b) => b.getAttribute('data-mark') === id) ?? stripButtons[0];
+        stripButtons.find((b) => b.getAttribute('data-mark') === was.id) ?? stripButtons[0];
       if (target) target.focus();
       else focusRegion();
     } else {
@@ -436,20 +447,21 @@ export function mountTimeline(options: TimelineOptions): Timeline {
       }
       if (was.id !== null && ids.has(was.id)) rove = was.id;
       update();
+      // A strip button names a mark, and every mark is drawn in the track: there is always one.
       const id = activeMark();
       const target = id === null ? undefined : ids.get(id);
-      if (target) (target as HTMLElement).focus();
-      else focusRegion();
+      (target as HTMLElement | undefined)?.focus();
     }
   };
   const onFocusTrack = (event: Event): void => {
     lastFocus = focusPlace(event.target as Element | null);
   };
   const onFocusOut = (event: Event): void => {
-    // Focus that leaves the timeline (for a control, the page or another window) is no longer
-    // the timeline's. A side hidden by CSS drops focus without a focusout, so that is kept.
+    // Focus that moves to another control outside the timeline is no longer the timeline's. A
+    // null relatedTarget is kept: Chromium fires it when CSS hides the focused side, before the
+    // media query's `change`, and that is exactly the place `change` must restore.
     const to = (event as FocusEvent).relatedTarget as Element | null;
-    if (!isInside(to, root)) lastFocus = null;
+    if (to !== null && !isInside(to, root)) lastFocus = null;
   };
   const narrow =
     options.narrow !== undefined
