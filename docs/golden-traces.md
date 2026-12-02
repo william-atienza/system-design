@@ -35,7 +35,7 @@ CI runs `make golden`, which is `cargo insta test --workspace --check` plus the 
 4. In the pull request body, fill in the **Golden changes** section: what changed in behaviour, and why the new trace is right. "Updated snapshots" is not a reason.
 5. Apply the label `golden-change`. Request the gates below.
 
-CI step `tools/ci/check-golden-reason.sh` fails a pull request that adds, changes or removes anything under `lessons/*/golden/` when the body has no **Golden changes** section with real text. A comment, "None" and "N/A" do not count.
+CI step `tools/ci/check-golden-reason.sh` fails a pull request that adds, changes or removes anything under `lessons/*/golden/` when the body has no **Golden changes** section with real text. The rule is at least 20 characters of real text. HTML comments and fenced code blocks anywhere in the body are ignored, because a reviewer does not see them, so a reason or a heading inside one does not count. Placeholders such as "None" or "N/A" fail because they are too short or listed as empty, not because of their wording alone. Editing a pull request body does not re-run CI: after you fix the reason, push a new commit (an empty one is enough) so the check runs again.
 
 ### Gates
 

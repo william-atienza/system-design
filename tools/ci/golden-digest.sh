@@ -11,6 +11,9 @@ cd "$(git rev-parse --show-toplevel)"
 
 digests() {
   local files
+  if [[ -n "$(find lessons -path 'lessons/*/golden/*' -type l)" ]]; then
+    echo "golden-digest: a symlink under lessons/*/golden/ is not allowed" >&2; return 1
+  fi
   files="$(find lessons -path 'lessons/*/golden/*' -type f | LC_ALL=C sort)"
   [[ -n "$files" ]] || { echo "golden-digest: no golden files found" >&2; return 1; }
   # Hash the working-tree bytes, so an uncommitted change is seen too.

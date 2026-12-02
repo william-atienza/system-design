@@ -156,6 +156,14 @@ fn no_golden_is_orphaned_or_missing() {
             .iter()
             .filter_map(|n| n.strip_suffix(".snap.json").map(|s| format!("{s}.json")))
             .collect();
+        let headers: BTreeSet<String> = names(&golden_dir)
+            .iter()
+            .filter_map(|n| n.strip_suffix(".snap").map(|s| format!("{s}.json")))
+            .collect();
+        assert_eq!(
+            headers, committed,
+            "lesson `{id}`: a `.snap` header and its `.snap.json` trace must come in pairs"
+        );
         assert_eq!(
             built, committed,
             "lesson `{id}`: scenarios and committed goldens differ (a golden for a removed \

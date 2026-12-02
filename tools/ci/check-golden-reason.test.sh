@@ -34,6 +34,11 @@ expect "section saying None fails" 1 env PR_BODY=$'### Golden changes\nNone.\n' 
 expect "a reason in another section does not count" 1 env PR_BODY=$'### Outcome\nThe retry key changed the trace for good reasons.\n### Golden changes\n' "$chk" "$base"
 expect "a real reason passes" 0 env PR_BODY=$'### Golden changes\n\nThe reply is now retried after 2 s, so the retry event moves.\n\n### Out of scope\n' "$chk" "$base"
 expect "a real reason with CRLF passes" 0 env PR_BODY=$'## Golden changes\r\n\r\nThe reply is now retried after 2 s, so the retry event moves.\r\n' "$chk" "$base"
+expect "a heading and reason inside an HTML comment fails" 1 env PR_BODY=$'### Golden changes\n<!-- The reply is now retried after 2 s, so the retry event moves. -->\n' "$chk" "$base"
+expect "a commented-out heading with text below fails" 1 env PR_BODY=$'<!-- ### Golden changes -->\nThe reply is now retried after 2 s, so the retry event moves.\n' "$chk" "$base"
+expect "a heading inside a code fence fails" 1 env PR_BODY=$'```\n### Golden changes\nThe reply is now retried after 2 s, so the retry event moves.\n```\n' "$chk" "$base"
+expect "a fenced heading with an empty real section fails" 1 env PR_BODY=$'```\n### Golden changes\nThe reply is now retried after 2 s, so the retry event moves.\n```\n### Golden changes\n\n### Gates\n' "$chk" "$base"
+expect "a fenced heading then a real section passes" 0 env PR_BODY=$'~~~\n### Golden changes\n~~~\n### Golden changes\nThe reply is now retried after 2 s, so the retry event moves.\n' "$chk" "$base"
 expect "a short reason fails" 1 env PR_BODY=$'### Golden changes\nfix\n' "$chk" "$base"
 
 git reset -q --hard "$base"

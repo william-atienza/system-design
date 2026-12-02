@@ -16,17 +16,22 @@ if [[ -z "$changed" ]]; then
   exit 0
 fi
 
-# The text between a "Golden changes" heading (any level) and the next heading, with HTML
-# comments and blank lines removed. Carriage returns (a body typed in a browser) are dropped.
+# What a reviewer sees: the body without HTML comments and fenced code blocks (both anywhere,
+# so neither can hide a heading or a reason). Then the text between a "Golden changes" heading
+# (any level) and the next heading. Carriage returns (a body typed in a browser) are dropped.
 reason="$(tr -d '\r' <<<"$body" | awk '
-  BEGIN { on = 0; comment = 0 }
-  /^#+[[:space:]]+Golden changes[[:space:]]*$/ { on = 1; next }
-  /^#+[[:space:]]/ { on = 0 }
-  on {
+  BEGIN { on = 0; comment = 0; fence = "" }
+  {
     line = $0
-    # Strip HTML comments, which may span lines.
+    t = line; sub(/^ +/, "", t); t = substr(t, 1, 3)
+    isfence = (t == "```" || t == "~~~")
+    if (fence != "") {                      # inside a fenced block: skip to its closing fence
+      if (isfence && t == fence) fence = ""
+      next
+    }
+    if (!comment && isfence) { fence = t; next }
     out = ""
-    while (length(line) > 0) {
+    while (length(line) > 0) {              # strip HTML comments, which may span lines
       if (comment) {
         i = index(line, "-->")
         if (i == 0) { line = ""; break }
@@ -37,7 +42,9 @@ reason="$(tr -d '\r' <<<"$body" | awk '
         out = out substr(line, 1, i - 1); line = substr(line, i + 4); comment = 1
       }
     }
-    if (out ~ /[^[:space:]]/) print out
+    if (out ~ /^#+[[:space:]]+Golden changes[[:space:]]*$/) { on = 1; next }
+    if (out ~ /^#+[[:space:]]/) { on = 0 }
+    if (on && out ~ /[^[:space:]]/) print out
   }')"
 
 # Reject placeholders: none, n/a, tbd, or fewer than 20 characters in total.
