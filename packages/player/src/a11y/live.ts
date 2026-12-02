@@ -147,8 +147,17 @@ export function mountLive(options: LiveOptions): LiveRegions {
   // A range input fires `change` on every key press: while a key is held the scrubber has not
   // come to rest, so it rests on the key's release instead.
   let keyHeld = false;
-  const onKeyDown = (): void => {
+  const onKeyDown = (event: Event): void => {
     keyHeld = true;
+    // Page Up, Page Down, Home and End on the scrubber move the playhead by a `seek` of their own,
+    // with no `input` event ahead of it: the key itself marks the scrubbing (A11Y-19).
+    const e = event as KeyboardEvent;
+    const target = e.target as Element | null;
+    if (
+      ['PageUp', 'PageDown', 'Home', 'End'].includes(e.key) &&
+      target?.getAttribute('type') === 'range'
+    )
+      scrubbing = true;
   };
   const onKeyUp = (): void => {
     keyHeld = false;

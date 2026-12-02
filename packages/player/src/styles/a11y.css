@@ -16,11 +16,6 @@
   border: 0;
 }
 
-/* A11Y-26: a focused element is never left under the bottom sheet (96 px at most, RSP-9). */
-sd-player {
-  scroll-padding-block-end: 96px;
-}
-
 /* A11Y-25: a 2 px ring, offset 2 px, in the focus-ring colour, on a focused node. */
 .ls-node:focus-visible {
   outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);

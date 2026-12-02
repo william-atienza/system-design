@@ -35,6 +35,21 @@
   }
 }
 
+/* The learner's "Full motion" wins over a system setting to reduce: the same values as :root. */
+[data-motion='full'] {
+  --ls-motion-instant: 120ms;
+  --ls-motion-quick: 240ms;
+  --ls-motion-travel-min: 320ms;
+  --ls-motion-travel-max: 900ms;
+  --ls-motion-settle: 480ms;
+  --ls-motion-scene: 720ms;
+  --ls-motion-gap: 80ms;
+  --ls-ease-travel: cubic-bezier(0.4, 0, 0.2, 1);
+  --ls-ease-arrive: cubic-bezier(0, 0, 0.2, 1);
+  --ls-ease-stop: cubic-bezier(0.4, 0, 1, 1);
+  --ls-ease-fade: linear;
+}
+
 [data-motion='reduce'] {
   --ls-motion-instant: 120ms;
   --ls-motion-quick: 120ms;

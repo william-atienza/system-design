@@ -856,3 +856,78 @@ void test('no violation is announced while the real scrubber moves, only when a 
     null,
   );
 });
+
+void test('holding Page Up or Page Down over a violation announces nothing until the key is released (A11Y-19)', () => {
+  const doc = new UiDocument();
+  const host = doc.createElement('sd-player');
+  const player = new Player();
+  const live = mountLive({
+    document: htmlDoc(doc),
+    host: html(host),
+    player,
+    content: () => undefined,
+  });
+  mountTransport({
+    document: htmlDoc(doc),
+    host: html(host),
+    player,
+    settings: new PlayerSettings(),
+  });
+  player.load({ trace: example('duplicate-without-key.json') });
+  const timeline = player.timeline;
+  assert.ok(timeline);
+  const at = timeline.steps.findIndex((_, i) => violationsIn(timeline, i).length > 0);
+  assert.ok(at >= 0);
+  const scrub = ui(host).control('scrubber');
+  const assertive = ui(live.assertive);
+  const polite = ui(live.polite);
+  const before = polite.textContent;
+  for (let i = 0; i <= at; i++) {
+    const down = scrub.fire('keydown', { key: 'PageUp' });
+    assert.equal(down.defaultPrevented, true, 'the player moved the playhead itself');
+  }
+  assert.equal(player.position, at + 1, 'it moved over the violation');
+  assert.equal(assertive.textContent, '', 'no violation while the key is held');
+  assert.equal(polite.textContent, before, 'no step either');
+  scrub.fire('keyup', { key: 'PageUp' });
+  assert.match(assertive.textContent, /^Invariant violated/);
+  assert.match(polite.textContent, /^Step /);
+  // Back over it with Page Down: armed again, said once on release only.
+  assertive.textContent = '';
+  for (let i = 0; i <= at; i++) scrub.fire('keydown', { key: 'PageDown' });
+  assert.equal(assertive.textContent, '');
+  scrub.fire('keyup', { key: 'PageDown' });
+  assert.equal(assertive.textContent, '', 'going back announces no violation');
+  for (let i = 0; i <= at; i++) scrub.fire('keydown', { key: 'PageUp' });
+  assert.equal(assertive.textContent, '');
+  scrub.fire('keyup', { key: 'PageUp' });
+  assert.match(assertive.textContent, /^Invariant violated/);
+  // A plain key elsewhere does not mark scrubbing: a step played by the transport is said at once.
+  const next = ui(host).control('next');
+  player.seek(0);
+  next.fire('click');
+  assert.match(polite.textContent, /^Step 1 /);
+  live.destroy();
+});
+
+void test('a one-step run says "1 step", the page keeps no inert scroll padding, motion="full" resets', () => {
+  const doc = new UiDocument();
+  const host = doc.createElement('sd-player');
+  const player = new Player();
+  player.load({ trace: pingTrace(1) });
+  assert.equal(player.stepCount, 1);
+  const t = createTranscript({
+    document: htmlDoc(doc),
+    host: html(host),
+    player,
+    content: () => undefined,
+    shown: () => 0,
+  });
+  t.open(null);
+  assert.match(ui(t.element).find((e) => e.tagName === 'P')?.textContent ?? '', /^1 step\. /);
+  const a11y = readFileSync(new URL('../../src/styles/a11y.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(a11y, /scroll-padding/, 'card.css owns the root padding');
+  const motion = readFileSync(new URL('../../../tokens/src/motion.css', import.meta.url), 'utf8');
+  assert.match(motion, /\[data-motion='full'\]\s*\{[^}]*--ls-motion-quick: 240ms/);
+  assert.match(motion, /\[data-motion='full'\]\s*\{[^}]*--ls-motion-travel-max: 900ms/);
+});

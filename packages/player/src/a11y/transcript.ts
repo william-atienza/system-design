@@ -88,7 +88,7 @@ export function createTranscript(options: TranscriptOptions): Transcript {
     // Step markers only open steps and have no row: say so, and count what is listed.
     const markers = events.filter((e) => e.kind === 'marker').length;
     const note = doc.createElement('p');
-    note.textContent = `${String(timeline.steps.length)} steps. ${String(events.length - markers)} events are listed, with their full values${
+    note.textContent = `${String(timeline.steps.length)} ${timeline.steps.length === 1 ? 'step' : 'steps'}. ${String(events.length - markers)} events are listed, with their full values${
       markers === 0
         ? '.'
         : `; ${String(markers)} step ${markers === 1 ? 'marker is' : 'markers are'} not listed, as ${markers === 1 ? 'it only opens' : 'they only open'} a step.`

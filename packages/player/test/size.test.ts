@@ -1,6 +1,7 @@
 // An upper bound on the player's JavaScript size until the real size check lands (P0-41): every
 // runtime source file, with types stripped but not minified or tree-shaken, gzipped together,
-// must stay within the 60 KB budget ("Performance budget", Player JavaScript).
+// with the indentation taken out (the least a minifier does), must stay within the 60 KB budget
+// ("Performance budget", Player JavaScript).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -34,8 +35,11 @@ void test('player JavaScript stays within 60 KB gzipped', (t) => {
           },
         }).outputText,
     )
-    .join('\n');
+    .join('\n')
+    .replace(/^\s+/gm, '');
   const gz = gzipSync(js, { level: 9 }).length;
-  t.diagnostic(`player core: ${String(js.length)} bytes, ${String(gz)} bytes gzipped (unminified)`);
+  t.diagnostic(
+    `player core: ${String(js.length)} bytes, ${String(gz)} bytes gzipped (unminified, indentation stripped)`,
+  );
   assert.ok(gz <= BUDGET, `${String(gz)} bytes gzipped`);
 });
