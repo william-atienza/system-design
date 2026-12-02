@@ -17,16 +17,20 @@ interface DialogLike extends HTMLElement {
   close?: () => void;
 }
 
+let counter = 0;
+
 export function createKeyDialog(
   doc: Document,
-  options: { readonly singleKeysOn: () => boolean },
+  options: { readonly singleKeysOn: () => boolean; readonly prefix?: string },
 ): KeyDialog {
+  counter += 1;
+  const titleId = `${options.prefix ?? 'ls-'}key-dialog-title-${String(counter)}`;
   const dialog = doc.createElement('dialog') as DialogLike;
   dialog.setAttribute('class', 'ls-key-dialog');
-  dialog.setAttribute('aria-labelledby', 'ls-key-dialog-title');
+  dialog.setAttribute('aria-labelledby', titleId);
 
   const title = doc.createElement('h2');
-  title.setAttribute('id', 'ls-key-dialog-title');
+  title.setAttribute('id', titleId);
   title.textContent = 'Keyboard shortcuts';
   dialog.appendChild(title);
 

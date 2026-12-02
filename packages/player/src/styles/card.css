@@ -16,8 +16,9 @@ sd-player {
   gap: var(--ls-space-16);
 }
 
-sd-player > .ls-scene {
+sd-player > .ls-scene-scroll {
   grid-area: scene;
+  min-inline-size: 0;
 }
 
 sd-player > .ls-transport {
@@ -62,7 +63,7 @@ sd-player > .ls-timeline {
   background: var(--ls-color-card);
   border: 1px solid var(--ls-color-rule);
   border-radius: var(--ls-radius-card);
-  border-block-start-width: var(--ls-stroke-ring);
+  border-block-start-width: var(--ls-stroke-line);
   border-block-start-color: var(--ls-color-ink);
 }
 
@@ -77,8 +78,22 @@ sd-player > .ls-timeline {
 }
 
 .ls-card[data-rule='broken-failed'] {
-  border-block-start-style: dashed;
-  border-block-start-color: var(--ls-color-failed);
+  position: relative;
+  border-block-start-color: transparent;
+}
+
+/* PAL-15: a broken rule, 12 px dashes and 4 px gaps (--ls-dash-broken), drawn as a gradient. */
+.ls-card[data-rule='broken-failed']::before {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(-1 * var(--ls-stroke-line));
+  inset-inline: 0;
+  block-size: var(--ls-stroke-line);
+  background: repeating-linear-gradient(
+    to right,
+    var(--ls-color-failed) 0 12px,
+    transparent 12px 16px
+  );
 }
 
 .ls-card[data-rule='double-ink'] {
@@ -223,14 +238,14 @@ sd-player > .ls-timeline {
 }
 
 .ls-checklist [role='checkbox'] .ls-glyph {
-  border: 1px solid var(--ls-color-ink);
+  border: 1px solid var(--ls-color-dim);
   border-radius: var(--ls-radius-chip);
-  opacity: 0.4;
-  transition: opacity var(--ls-motion-instant) linear;
+  color: var(--ls-color-dim);
+  transition: color var(--ls-motion-instant) linear;
 }
 
 .ls-checklist [role='checkbox'][aria-checked='true'] .ls-glyph {
-  opacity: 1;
+  border-color: var(--ls-color-ink);
   background: var(--ls-color-ink);
   color: var(--ls-color-canvas);
 }
@@ -258,6 +273,12 @@ sd-player > .ls-timeline {
 
   .ls-card-panel[data-sheet='collapsed'] .ls-card-sheet {
     display: none;
+  }
+
+  /* RSP-9: collapsed, the sheet covers 96 px of the scene at most. */
+  .ls-card-panel[data-sheet='collapsed'] {
+    max-block-size: 96px;
+    overflow: hidden;
   }
 
   .ls-card-panel[data-sheet='open'] .ls-card-sheet {

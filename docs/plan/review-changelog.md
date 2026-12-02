@@ -1,5 +1,9 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-01: Home page polish task (owner request)
+
+- New task: P1-139, home page polish (animated hero, lessons grid, one clear call to action), M2, 7.5 h. Depends on P0-30, P1-18 and P1-34. Counts are now 322 tasks and 2,927 agent-hours.
+
 ## 2026-12-01: Swift for iOS mobile client labs (owner request)
 
 - Owner decision 16 gains Swift as the mobile client lab language for iOS, with Kotlin parity for Android. Record: ADR-008. "The five lab languages" still means the five service-side languages.

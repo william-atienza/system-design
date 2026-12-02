@@ -22,7 +22,10 @@
 }
 
 sd-player {
-  /* The layout (grid) is in card.css. */
+  /* The layout (grid) is in card.css. Not a scroll container: the sheet sticks to the viewport. */
+}
+
+.ls-scene-scroll {
   overflow-x: auto;
 }
 
@@ -373,8 +376,8 @@ sd-player {
 .ls-tag--back .ls-tag__box {
   stroke: var(--ls-role, var(--ls-color-ink));
 }
+/* FLT-5: a fault tag is the label in the chip type role, in a broken ink outline. */
 .ls-tag--fault .ls-tag__box {
-  stroke: var(--ls-color-failed);
   stroke-dasharray: var(--ls-dash-broken);
 }
 .ls-tag__text,
@@ -385,9 +388,8 @@ sd-player {
   font-variant-numeric: tabular-nums;
 }
 .ls-tag--fault .ls-tag__text {
-  fill: var(--ls-color-failed);
-  font-family: var(--ls-font-sans);
-  font-weight: var(--ls-weight-strong);
+  font-weight: var(--ls-weight-regular);
+  font-variant-numeric: normal;
   letter-spacing: var(--ls-tracking-caps);
 }
 .ls-tag__swatch {

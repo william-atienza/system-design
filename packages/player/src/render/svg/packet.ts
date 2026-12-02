@@ -15,7 +15,7 @@ import {
 } from './constants.ts';
 import { classes, dimClass, spriteAt, type DrawContext } from './context.ts';
 import { along, placeDistance, type Box, type Point } from './edge-router.ts';
-import { amountTag, dataText, dataWidth, keyTag, stamp, useGlyph } from './glyphs.ts';
+import { amountTag, keyTag, stamp, useGlyph } from './glyphs.ts';
 import { codePoints, h, num, t, type VNode } from './vtree.ts';
 
 export function packetWidth(label: string): number {
@@ -60,6 +60,8 @@ export function packetState(p: PacketState): string {
 }
 
 const FAULT_LABEL = 'INJECTED';
+/** FLT-5: the fault label is in the chip type role, so it has the chip word's advance. */
+const FAULT_LABEL_WIDTH = FAULT_LABEL.length * MONO_CHAR_WIDTH;
 
 /** One tag beside a packet: its left edge and centre line, in device px from the packet centre. */
 interface TagSlot {
@@ -75,7 +77,7 @@ function tagSlots(ctx: DrawContext, packet: PacketState, width: number, row: boo
   if (packetState(packet) === 'compensating') kinds.push(['back', PACKET_HEIGHT]);
   if (packet.amount) kinds.push(['amount', amountTag(packet.amount, 0, 0).width]);
   if (packet.key !== null) kinds.push(['key', keyTag(ctx, packet.key, 0, 0, false).width]);
-  if (packet.injected) kinds.push(['fault', 12 + dataWidth(FAULT_LABEL)]);
+  if (packet.injected) kinds.push(['fault', 12 + FAULT_LABEL_WIDTH]);
   let x = width / 2 + TAG_GAP;
   let y = PACKET_HEIGHT + TAG_GAP;
   return kinds.map(([kind, w]) => {
@@ -160,7 +162,17 @@ export function drawPacket(
             width: slot.width,
             height: PACKET_HEIGHT,
           }),
-          dataText({ class: 'ls-tag__text', x: 6, y: 4 }, FAULT_LABEL),
+          t(
+            'text',
+            {
+              class: 'ls-tag__text',
+              x: 6,
+              y: 4,
+              textLength: FAULT_LABEL_WIDTH,
+              lengthAdjust: 'spacingAndGlyphs',
+            },
+            FAULT_LABEL,
+          ),
         );
     }
   });
