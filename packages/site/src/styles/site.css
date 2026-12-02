@@ -876,12 +876,34 @@ sd-player {
   display: block;
 }
 
+/* The player mount (LessonPlayer.astro): the player, then the re-run control. */
+.player-mount {
+  min-width: 0;
+}
+
 .player {
-  aspect-ratio: 16 / 9;
-  max-width: 1200px;
+  min-width: 0;
   background: var(--ls-color-card);
   border: var(--ls-stroke-hair) solid var(--ls-color-rule);
   border-radius: var(--ls-radius-card);
+}
+
+/* Until the player has loaded, and without script, the frame keeps the scene's shape. Once it has
+   loaded, nothing fixes its height: the card and the timeline grow with their text. */
+.player-mount:not([data-state='ready']) .player {
+  aspect-ratio: 16 / 9;
+}
+
+/* From BREAKPOINT_WIDE the card sits right of the scene in a column that grows with the viewport
+   (card.css), so the lesson's player is wider than the 1200 px text column: up to the full scene
+   plus the widest card column, centred, with the shell's gutter on each side. Otherwise the scene
+   would drop below its 1200 px width and scroll sideways next to the card. */
+@media (min-width: 1200px) {
+  .lesson-player {
+    --player-width: min(100vw - 2 * var(--ls-space-16), 1200px + 400px + var(--ls-space-32));
+    width: var(--player-width);
+    margin-inline: calc((100% - var(--player-width)) / 2);
+  }
 }
 
 .player-fallback {

@@ -53,7 +53,15 @@ export type SiteLesson = Pick<
   | 'duration_minutes'
   | 'steps'
   | 'traces'
-> & { readonly prose: LessonProse; readonly outcomes: readonly SiteOutcome[] };
+> & {
+  readonly prose: LessonProse;
+  readonly outcomes: readonly SiteOutcome[];
+  /**
+   * The scenario the lesson page plays: the `fix` part's, else the `break` part's, else the
+   * first in `traces`; undefined when the lesson has no trace.
+   */
+  readonly scenario: string | undefined;
+};
 
 /** Lesson ids that are not part of the curriculum (P0-20: the toy lesson). */
 export const NON_CURRICULUM_IDS: readonly string[] = ['toy'];
@@ -297,6 +305,14 @@ export function checkLesson(value: unknown, where: string): SiteLesson {
     if (typeof file !== 'string' || !/^traces\/[a-z0-9-]+\/[a-z0-9-]+\.json$/.test(file))
       fail(`${where}.traces.${scenario}`, 'not a trace path');
   }
+  const parts = raw.parts === undefined ? {} : object(raw.parts, `${where}.parts`);
+  const partScenario = (name: string): unknown => {
+    const part = parts[name];
+    return typeof part === 'object' && part !== null ? (part as Json).scenario : undefined;
+  };
+  const scenario = [partScenario('fix'), partScenario('break'), ...Object.keys(traces)].find(
+    (id): id is string => typeof id === 'string' && Object.hasOwn(traces, id),
+  );
   const first = steps[0] === undefined ? undefined : proseSteps[steps[0].id]?.body[0];
   const summary = first?.kind === 'paragraph' ? inlineText(first.children).trim() : '';
   return {
@@ -311,6 +327,7 @@ export function checkLesson(value: unknown, where: string): SiteLesson {
     traces: traces as Readonly<Record<string, string>>,
     prose: { summary, steps: proseSteps },
     outcomes,
+    scenario,
   };
 }
 

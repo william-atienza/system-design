@@ -49,6 +49,10 @@ printf '{"schema":1,"commit":"%s","build":"%s","attempt":"%s","mode":"%s","base"
   > packages/site/public/build.json
 
 pnpm install --frozen-lockfile
+# The lesson page mounts the player, whose types are generated before the site build ("prebuild"
+# in packages/site/package.json); the lesson types come from the lesson-schema crate, so the
+# pinned Rust toolchain must be present, as in the CI web job.
+rustup show active-toolchain >/dev/null || rustup toolchain install
 SITE_URL="$site_url" BASE_PATH="$base_path" pnpm --filter site build
 
 # The CSP step writes _headers for hosts that can set headers; Pages ignores it. Fail if it is missing.

@@ -9,10 +9,12 @@
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint src test scripts astro.config.mjs",
     "test": "node --test 'test/**/*.test.ts'",
+    "prebuild": "node ../../tools/contracts/gen-types.mjs && node ../../tools/lesson-schema/gen-types.mjs",
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro build && node scripts/check-dist.ts && node ../../tools/csp-check/check.mjs",
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview"
   },
   "dependencies": {
+    "@sda/player": "workspace:*",
     "@sda/tokens": "workspace:*",
     "astro": "7.4.13"
   },
