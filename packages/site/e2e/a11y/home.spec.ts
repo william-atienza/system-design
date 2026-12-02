@@ -1,7 +1,6 @@
-// Browser test of the home page (P1-140), written against the Playwright runner of P0-43
-// (`pnpm e2e`). The hero plays the sample flow, autoplays only without reduced motion, always
+// Browser test of the home page (P1-140), run by the Playwright runner of P0-43 (`pnpm e2e`). The hero plays the sample flow, autoplays only without reduced motion, always
 // has a pause control, and the static sequence shows when motion is reduced.
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/fixtures.ts';
 
 const HOME = '/en/';
 
@@ -12,12 +11,18 @@ test.describe('motion allowed', () => {
     await page.goto(HOME);
     const mount = page.locator('[data-hero] [data-player-mount]');
     await expect(mount).toHaveAttribute('data-state', 'ready');
+    // The flow starts once the whole transport bar is in view, so the Pause control is reachable.
+    await page.locator('[data-hero] .ls-transport').scrollIntoViewIfNeeded();
     const toggle = page.locator('[data-hero] sd-player button', { hasText: /^(Pause|Play)$/ });
     await expect(toggle).toHaveText('Pause');
+    // Autoplay is not a learner's action: the live regions stay silent until one.
+    const live = page.locator('[data-hero] sd-player [aria-live]');
+    await expect(live.first()).toHaveAttribute('aria-live', 'off');
     await toggle.focus();
     await page.keyboard.press('Enter');
     await expect(toggle).toHaveText('Play');
     await expect(toggle).toBeFocused();
+    await expect(live.first()).toHaveAttribute('aria-live', 'polite');
     await expect(page.locator('.flow-static')).toBeHidden();
   });
 });
