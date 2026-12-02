@@ -21,20 +21,29 @@
 //! - **`unknown-aware`** (the fix): a timeout is an unknown outcome. The row goes to
 //!   `unknown`, and after `backoff` the service sends `inquire` with the same core reference.
 //!   Core banking answers `found` (the debit happened: the row is captured, nothing is sent
-//!   again) or `not-found` (it did not: the service sends `debit` again, with the same
-//!   reference). Core banking refuses to charge a reference twice, so a late first `debit`
-//!   that arrives after the retry is answered `debited` without a second charge.
+//!   again) or `not-found` (it has not yet: the service sends `debit` again, with the same
+//!   reference). In this model core banking refuses to charge a reference twice, so a late
+//!   first `debit` that arrives after the retry is answered `debited` without a second
+//!   charge. That is an assumption of the model, not a claim about every core: many legacy
+//!   cores do not deduplicate on the instruction reference, which is why the inquiry exists
+//!   (verify with the SME before a lesson states it).
+//!
+//! Reusing the core reference against core banking's check is idempotency on the
+//! payments-to-core hop: the core reference acts as the key. Narration must not say that the
+//! fix "has no idempotency".
 //!
 //! Each further call to core banking (a retried `debit` or an `inquire`) uses one of
 //! `retries`, and the backoff doubles on each. When none are left, `blind` marks the payment
 //! `failed` and answers `failed`; `unknown-aware` keeps it `unknown` and answers `pending`,
-//! because it still does not know. A late `debited` or `found` still captures an
-//! `unknown-aware` payment and sends `paid`.
+//! because it still does not know. That includes a last `not-found`: an earlier `debit` may
+//! still be travelling and land after it, so `not-found` is not final. A late `debited` or
+//! `found` still captures an `unknown-aware` payment and sends `paid`.
 //!
 //! The app waits `app-timeout` for an answer and resends `pay` up to `app-retries` times.
-//! There is no idempotency key in this model, so the payments service treats a resent `pay`
-//! as a new payment (`p-2`): that gap is the subject of B1 and of the idempotency model
-//! (P1-02), which composes this one. `app-retries` is 0 by default.
+//! There is no idempotency key on the app-to-payments hop, so the payments service treats a
+//! resent `pay` as a new payment (`p-2`) with a new core reference: that gap is the subject
+//! of B1 and of the idempotency model (P1-02), which composes this one. `app-retries` is 0 by
+//! default.
 //!
 //! The app also has a latency budget, `budget`, measured from its first `pay`. An answer
 //! (`paid`, `failed` or `pending`) that arrives within it keeps the budget; none by then
@@ -49,7 +58,7 @@
 //! | `app` | `client` | The customer app: pays, waits, may resend |
 //! | `gateway` | `service` | The API gateway: passes `pay` in and answers out |
 //! | `payments` | `service` | The payments service: records, debits, times out, retries or inquires |
-//! | `ledger` | `store` | The payments service's ledger store, table `payments` (one row per payment) |
+//! | `ledger` | `store` | The payments store: the payments service's operational table `payments` (one row per payment). Not the book of record; label it "Payments store" in a scene, never "Ledger" (#143) |
 //! | `core-banking` | `external` | Holds the customer's account; posts the debit journal entry |
 //!
 //! | Edge | From | To | Carries |
@@ -61,13 +70,16 @@
 //! | `payments-to-core` | `payments` | `core-banking` | `debit`, `inquire` |
 //! | `core-to-payments` | `core-banking` | `payments` | `debited`, `found`, `not-found` |
 //!
-//! The ledger store is written in place by the payments service, so it has no edges.
+//! The payments store (actor `ledger`, the spec's "ledger store") is written in place by the
+//! payments service, so it has no edges. Core banking is the book of record for the
+//! customer's account and holds the journal.
 //!
 //! # State words
 //!
 //! - `app`: `idle`, `waiting`, then `done`, `failed`, `pending` or `timed-out`.
 //! - `payments` row `status`: `pending`, then `retrying` (`blind`) or `unknown`
-//!   (`unknown-aware`), then `captured` or `failed`, or `unknown` at the end.
+//!   (`unknown-aware`), then `captured`; or `failed` (`blind` only), or `unknown` at the end
+//!   (`unknown-aware` only).
 //!
 //! # Parameters
 //!
@@ -106,6 +118,10 @@
 //!   while it is down. `blind` gives up and answers `failed`; `unknown-aware` answers
 //!   `pending`, or charges once if core banking comes back within its retries. Nobody is
 //!   charged twice.
+//! - **Late debit, no retries left:** `delay` on `payments-to-core` with `retries` 1.
+//!   `unknown-aware` gets `not-found` before the late `debit` lands, answers `pending`, then
+//!   captures the payment when the late `debited` arrives. It never answers `failed` for a
+//!   payment that is then debited.
 //!
 //! `drop` and `delay` on the other edges, and the windowed faults on the other actors, also
 //! work: they lose or slow the hop they target.
@@ -120,6 +136,9 @@
 //!   has an answer within `budget` of its first `pay`. The trace contract measures every
 //!   invariant in money, so this one measures the payment the customer is still waiting on
 //!   past the budget: 0 while the budget holds, the amount (expected 0) once it is broken.
+//!   **Do not surface it** in a lesson or the invariant bar: shown as money it misleads.
+//!   It is wired only once the contract lets an invariant carry a quantity in milliseconds
+//!   (issue #156, ADR-002). Until then it is internal to the model and its tests.
 //!
 //! # Markers
 //!
@@ -141,8 +160,8 @@
 //! | `not-found` | core banking's first `not-found` |
 //! | `retry` | the first retried `debit` (`blind`: new reference; `unknown-aware`: same reference) |
 //! | `captured` | the first row update to `captured` |
-//! | `gave-up` | the first row update to `failed` |
-//! | `unresolved` | the first `pending` answer: retries spent, outcome still unknown |
+//! | `gave-up` | the first row update to `failed` (`blind` only) |
+//! | `unresolved` | the first `pending` answer: retries spent (or a last `not-found`), outcome still unknown |
 //! | `done` | the app's change to `done` |
 //! | `failed` | the app's change to `failed` |
 //! | `pending` | the app's change to `pending` |
@@ -315,8 +334,7 @@ pub enum RetryPolicy {
 pub enum Answer {
     /// Core banking debited the customer.
     Paid,
-    /// The payments service gave up (`blind`), or core banking has no such debit and no
-    /// retries are left.
+    /// The payments service gave up (`blind` only; `unknown-aware` never answers it).
     Failed,
     /// The outcome is still unknown and no retries are left (`unknown-aware`).
     Pending,
@@ -810,6 +828,9 @@ impl PaymentPath {
         phase: Phase,
         annotations: Annotations,
     ) -> Result<(), Error> {
+        if !state.payments.iter().any(|p| p.id.as_str() == payment) {
+            return Ok(());
+        }
         let latency = Self::latency(state, ctx, state.core_latency)?;
         let timeout = state.core_timeout;
         let edge = EdgeId::new(PAYMENTS_TO_CORE)?;
@@ -882,6 +903,9 @@ impl PaymentPath {
         answer: Answer,
         annotations: Annotations,
     ) -> Result<(), Error> {
+        if !state.payments.iter().any(|p| p.id.as_str() == payment) {
+            return Ok(());
+        }
         let latency = Self::latency(state, ctx, state.service_latency)?;
         let amount = state.amount;
         let Some(run) = Self::payment_mut(state, payment) else {
@@ -1064,14 +1088,18 @@ impl PaymentPath {
         run.waiting_on = None;
         let payment = run.id.clone();
         if run.calls > retries {
-            let gave_up = ctx.marker("gave-up")?;
-            Self::set_row(state, ctx, payment.as_str(), "failed", gave_up)?;
+            // `not-found` settles nothing while an earlier `debit` may still be travelling: it
+            // can land after this answer. With no retries left the payment stays `unknown`,
+            // answers `pending`, and stays open to a late `debited`.
+            let unknown = ctx.marker("held-unknown")?;
+            Self::set_row(state, ctx, payment.as_str(), "unknown", unknown)?;
+            let unresolved = ctx.marker("unresolved")?;
             return Self::payments_answer(
                 state,
                 ctx,
                 payment.as_str(),
-                Answer::Failed,
-                Annotations::NONE,
+                Answer::Pending,
+                unresolved,
             );
         }
         let retry = ctx.marker("retry")?;

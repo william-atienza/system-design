@@ -384,26 +384,77 @@ fn unknown_aware_charges_once_when_the_dependency_comes_back() {
 }
 
 #[test]
-fn not_found_with_no_retries_left_fails_without_charging() {
-    let f = run_with(
-        AWARE,
-        &[fault(
-            "lose-debit-and-retry",
-            "drop",
-            "payments-to-core",
-            &[(
-                "count",
-                Value::Quantity(Quantity {
-                    qty: 1,
-                    unit: slug("messages"),
-                }),
-            )],
-        )],
-        &[(RETRIES, tries(1))],
-    );
+fn a_last_not_found_answers_pending_not_failed() {
+    // The debit is lost and the one retry is spent on the inquiry: `not-found` with no retries
+    // left. A `debit` could still be travelling, so the payment stays `unknown` and the app
+    // hears `pending`, never `failed`.
+    let f = run_with(AWARE, &[drop_request()], &[(RETRIES, tries(1))]);
     assert_eq!(f.state.charged().len(), 0);
-    assert_eq!(f.state.app_state(), "failed");
-    assert!(markers(&f.run.trace).contains(&"gave-up"));
+    assert_eq!(f.state.app_state(), "pending");
+    assert_eq!(row_status(&f), word("unknown"));
+    assert_eq!(f.state.payments()[0].phase(), Phase::Unknown);
+    let m = markers(&f.run.trace);
+    assert!(m.contains(&"not-found") && m.contains(&"unresolved"));
+    assert!(!m.contains(&"gave-up"));
+}
+
+#[test]
+fn a_debit_landing_after_the_last_not_found_is_captured_not_failed() {
+    // Review case on #151: retries 1, the first debit delayed by 300 ms. The inquiry finds
+    // nothing (core banking answers at 305 ms), `pending` goes out at 335 ms, and the late
+    // debit lands at 355 ms, where core banking charges. The payment must end captured and
+    // the app `done`: never "debited but failed".
+    let f = run_with(AWARE, &[slow_request()], &[(RETRIES, tries(1))]);
+    assert_charged_once_throughout(&f);
+    assert_eq!(f.state.charged().len(), 1);
+    assert_eq!(f.state.payments()[0].phase(), Phase::Captured);
+    assert_eq!(row_status(&f), word("captured"));
+    assert_eq!(f.state.app_state(), "done");
+    let m = markers(&f.run.trace);
+    let order: Vec<usize> = ["not-found", "unresolved", "charged", "captured", "done"]
+        .iter()
+        .map(|x| m.iter().position(|y| y == x).unwrap())
+        .collect();
+    assert!(order.windows(2).all(|w| w[0] < w[1]), "{m:?}");
+    assert!(!m.contains(&"gave-up"));
+    // The charge lands after the `pending` answer left the payments service.
+    let t_of = |name: &str| {
+        f.run
+            .trace
+            .events()
+            .iter()
+            .find(|e| e.annotations.marker.as_ref().map(Slug::as_str) == Some(name))
+            .unwrap()
+            .t
+            .as_millis()
+    };
+    assert!(t_of("unresolved") < t_of("charged"));
+}
+
+#[test]
+fn unknown_aware_never_answers_failed() {
+    let faults = [
+        vec![],
+        vec![drop_request()],
+        vec![drop_response()],
+        vec![slow_request()],
+        vec![core_slow()],
+        vec![core_down(None)],
+        vec![core_down(Some(400))],
+    ];
+    for retries in 0..=5 {
+        for f in &faults {
+            let r = run_with(AWARE, f, &[(RETRIES, tries(retries))]);
+            assert!(
+                r.state
+                    .payments()
+                    .iter()
+                    .all(|p| p.phase() != Phase::Failed),
+                "retries {retries}, faults {f:?}"
+            );
+            assert_ne!(r.state.app_state(), "failed");
+        }
+    }
 }
 
 #[test]

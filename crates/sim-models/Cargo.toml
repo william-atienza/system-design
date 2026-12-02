@@ -10,14 +10,14 @@ license.workspace = true
 [dependencies]
 sim-core = { path = "../sim-core", version = "=0.0.0" }
 
+[dev-dependencies]
+insta = { version = "=1.49.0", default-features = false }
+
 # One feature per curriculum module, so a WASM bundle carries only its own module's models
 # (P0-16 builds each with `--no-default-features --features <module>`). `toy` is the
 # walking-skeleton reference model; `module-a` is curriculum module A (foundations of a payment
 # path: the payment path model). Both are on by default so the workspace's standard
 # `cargo clippy` and `cargo test` commands build and check them.
-[dev-dependencies]
-insta = { version = "=1.49.0", default-features = false }
-
 [features]
 default = ["toy", "module-a"]
 toy = []
