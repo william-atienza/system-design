@@ -1,0 +1,154 @@
+{
+  "symbols": [
+    {
+      "id": "actor-customer",
+      "title": "Customer",
+      "zones": ["customer"]
+    },
+    {
+      "id": "actor-mobile-app",
+      "title": "Mobile app",
+      "zones": ["customer"]
+    },
+    {
+      "id": "actor-third-party-provider",
+      "title": "Third-party provider",
+      "zones": ["customer"]
+    },
+    {
+      "id": "actor-merchant-device",
+      "title": "Merchant device",
+      "zones": ["customer"]
+    },
+    {
+      "id": "actor-api-gateway",
+      "title": "API gateway",
+      "zones": ["edge"]
+    },
+    {
+      "id": "actor-payments-service",
+      "title": "Payments service",
+      "zones": ["services"]
+    },
+    {
+      "id": "actor-ledger",
+      "title": "Ledger",
+      "zones": ["services", "data"]
+    },
+    {
+      "id": "actor-fraud-engine",
+      "title": "Fraud engine",
+      "zones": ["services"]
+    },
+    {
+      "id": "actor-scheduler",
+      "title": "Clock or scheduler",
+      "zones": ["services"]
+    },
+    {
+      "id": "actor-worker",
+      "title": "Worker",
+      "zones": ["services"]
+    },
+    {
+      "id": "actor-message-broker",
+      "title": "Message broker",
+      "zones": ["data"]
+    },
+    {
+      "id": "actor-database",
+      "title": "Database",
+      "zones": ["data"]
+    },
+    {
+      "id": "actor-cache",
+      "title": "Cache",
+      "zones": ["data"]
+    },
+    {
+      "id": "actor-hsm",
+      "title": "HSM",
+      "zones": ["data"]
+    },
+    {
+      "id": "actor-core-banking",
+      "title": "Core banking system",
+      "zones": ["external"]
+    },
+    {
+      "id": "actor-card-network",
+      "title": "Card network",
+      "zones": ["external"]
+    },
+    {
+      "id": "actor-regulator",
+      "title": "Regulator or audit",
+      "zones": ["external"]
+    },
+    {
+      "id": "actor-rail-switch",
+      "title": "Rail switch",
+      "zones": ["external"]
+    },
+    {
+      "id": "actor-settlement-bank",
+      "title": "Settlement bank",
+      "zones": ["external"]
+    },
+    {
+      "id": "actor-acquirer",
+      "title": "Acquirer",
+      "zones": ["external"]
+    },
+    {
+      "id": "actor-issuer",
+      "title": "Issuer",
+      "zones": ["external"]
+    },
+    {
+      "id": "glyph-tick",
+      "title": "Committed",
+      "zones": []
+    },
+    {
+      "id": "glyph-cross",
+      "title": "Failed",
+      "zones": []
+    },
+    {
+      "id": "glyph-hourglass",
+      "title": "Waiting",
+      "zones": []
+    },
+    {
+      "id": "glyph-back",
+      "title": "Compensating",
+      "zones": []
+    },
+    {
+      "id": "glyph-chevron",
+      "title": "In flight",
+      "zones": []
+    },
+    {
+      "id": "glyph-key",
+      "title": "Idempotency key",
+      "zones": []
+    },
+    {
+      "id": "glyph-seal",
+      "title": "Sealed by the audit chain",
+      "zones": []
+    },
+    {
+      "id": "glyph-hold",
+      "title": "Hold",
+      "zones": []
+    },
+    {
+      "id": "glyph-stamp",
+      "title": "Sequence",
+      "zones": []
+    }
+  ]
+}

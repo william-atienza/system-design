@@ -172,9 +172,9 @@
 <text class="ls-tag__text" x="38" y="4" textLength="36" lengthAdjust="spacingAndGlyphs">k:w-1</text>
 </g>
 <g class="ls-tag ls-tag--fault" transform="translate(106 0)">
-<rect class="ls-tag__box" x="0" y="-8" width="69.6" height="16">
+<rect class="ls-tag__box" x="0" y="-8" width="73.44" height="16">
 </rect>
-<text class="ls-tag__text" x="6" y="4" textLength="57.6" lengthAdjust="spacingAndGlyphs">INJECTED</text>
+<text class="ls-tag__text" x="6" y="4" textLength="61.44" lengthAdjust="spacingAndGlyphs">INJECTED</text>
 </g>
 </g>
 </g>

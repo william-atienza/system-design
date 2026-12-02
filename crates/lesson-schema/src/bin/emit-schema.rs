@@ -9,6 +9,8 @@
 //! emit-schema --note --out <file>  write the knowledge-note schema to <file>
 //! emit-schema --guide              print the guide schema (P0-70)
 //! emit-schema --guide --out <file> write the guide schema to <file>
+//! emit-schema --graph              print the graph and fit-matrix schema (P0-36)
+//! emit-schema --graph --out <file> write it to <file>
 //! emit-schema --note-to-json <f>…  print {"<f>": <the note's frontmatter read as JSON>, …}
 //! ```
 #![forbid(unsafe_code)]
@@ -81,13 +83,17 @@ fn run(args: &[String]) -> Result<(), String> {
         [flag, o, out] if flag == "--guide" && o == "--out" => {
             return write(out, &lesson_schema::schema::guide_json_schema());
         }
+        [flag] if flag == "--graph" => pretty(&lesson_schema::schema::graph_json_schema())?,
+        [flag, o, out] if flag == "--graph" && o == "--out" => {
+            return write(out, &lesson_schema::schema::graph_json_schema());
+        }
         [flag, files @ ..] if flag == "--note-to-json" && !files.is_empty() => {
             pretty(&notes_to_json(files)?)?
         }
         [flag, files @ ..] if flag == "--toml-to-json" && !files.is_empty() => {
             pretty(&toml_to_json(files)?)?
         }
-        _ => return Err("usage: emit-schema [--out <file> | --toml-to-json <file>... | --note [--out <file>] | --guide [--out <file>] | --note-to-json <file>...]".into()),
+        _ => return Err("usage: emit-schema [--out <file> | --toml-to-json <file>... | --note [--out <file>] | --guide [--out <file>] | --graph [--out <file>] | --note-to-json <file>...]".into()),
     };
     std::io::stdout()
         .write_all(text.as_bytes())

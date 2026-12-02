@@ -18,7 +18,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { emit, guideSchema, lessonSchema, noteSchema, root } from './emit.mjs';
+import { emit, graphSchema, guideSchema, lessonSchema, noteSchema, root } from './emit.mjs';
 
 const dir = join(root, 'crates/lesson-schema/tests');
 const expect = { valid: true, invalid: false, rules: true };
@@ -105,6 +105,37 @@ for (const id of emitted) {
   files.push(rel);
 }
 for (const b of builds) rmSync(b, { recursive: true, force: true });
+
+// The graph (P0-36): `sdc graph` on the seed vault must emit graph.json and fit-matrix.json that
+// the graph schema accepts, and emit the same bytes twice.
+const graphs = graphSchema();
+ajv.addSchema(graphs);
+const graphOuts = [1, 2].map((n) => {
+  const out = mkdtempSync(join(tmpdir(), `sdc-graph-${n}-`));
+  execFileSync(
+    'cargo',
+    [...['run', '--quiet', '--locked', '-p', 'sdc', '--', 'graph', '--root', root, '--out', out]],
+    { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] },
+  );
+  return out;
+});
+for (const [file, def] of [
+  ['graph.json', 'graph'],
+  ['fit-matrix.json', 'fitMatrix'],
+]) {
+  const validate = ajv.compile({ $ref: `${graphs.$id}#/$defs/${def}` });
+  const [first, second] = graphOuts.map((o) => readFileSync(join(o, file), 'utf8'));
+  const rel = `sdc graph: ${file}`;
+  if (first !== second) {
+    failures += 1;
+    console.log(`FAIL ${rel}: two runs gave different bytes`);
+  } else if (!validate(JSON.parse(first))) {
+    failures += 1;
+    console.log(`FAIL ${rel}: ${ajv.errorsText(validate.errors ?? [])}`);
+  } else console.log(`ok   ${rel}`);
+  files.push(rel);
+}
+for (const o of graphOuts) rmSync(o, { recursive: true, force: true });
 
 // Knowledge notes (P0-34): crates/lesson-schema/tests/fixtures/notes/ and the seed vault kb/.
 // The frontmatter is read by the Rust reader (emit-schema --note-to-json), so both sides see

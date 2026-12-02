@@ -240,7 +240,7 @@ fn run_with(seed: u64, transfers: u32, invariants: bool) -> Trace {
                     }
                 }
             }
-            Next::Forged(_) => unreachable!("this run injects no messages"),
+            _ => unreachable!("this run injects no messages and runs no pair"),
         }
         if invariants {
             evaluator.evaluate_into(&books, &mut e).unwrap();

@@ -251,12 +251,27 @@ cargo run -p lesson-schema --bin emit-schema -- --note
 
 `pnpm lesson:check` runs every note fixture and every seed note through that schema and compares the verdict with the Rust reader.
 
+## The graph
+
+`sdc graph [--check] [--root <dir>] [--out <dir>] [--today <date>]` (P0-36, ADR-004) builds the canonical typed graph from frontmatter alone. Body links, Graphify output and any inferred data are never read. It runs every `sdc check` first and stops on any problem. `--check` writes nothing; without it, `graph.json` and `fit-matrix.json` go to `--out` (default `target/sdc`, not committed). Two runs on one tree give the same bytes. Both files are validated against the schema from `emit-schema --graph`.
+
+| Code   | The check                                                                                                                               |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| SDC080 | Every wikilink in a relation, and the `design` and `target` of a fit, names a note that exists.                                         |
+| SDC081 | The linked note has a type the relation allows from the start note's type; a fit links a design to a technology or language.            |
+| SDC082 | `alternatives` and `composes_with` are written on both notes. The message names both files.                                             |
+| SDC083 | A published note has at least one typed edge in or out. A fit note is an edge between its design and its target, so it counts for both. |
+| SDC084 | A fit has at least one `evidence` entry.                                                                                                |
+
+A fit with no `reviewed_by` and `reviewed_on` outside `draft` is already SDC050. A fit whose `reviewed_on` is twelve months or more before today is a warning on standard error, not an error; `--today` fixes the date for tests, and no output file depends on it.
+
+Only notes whose status is not `draft` are emitted. Draft notes are checked, so a broken link in a draft still fails. An edge ships only when the note that declares it and both ends are published; an edge to a draft note is left out and reported as a warning. `graph.json` holds the published notes as nodes (a fit note is an edge, not a node) and the edges sorted by relation, start and end; each edge names the note that declares it (`source`), and a fit edge carries its `level`. `fit-matrix.json` holds two matrices, designs by technologies and designs by languages, with one cell per published fit and the cell's level, ops cost, reason, caveats, evidence and review.
+
 ## What later tasks add
 
 | Task  | Adds                                                                                                                    |
 | ----- | ----------------------------------------------------------------------------------------------------------------------- |
 | P0-35 | Vault settings, one template per type and the fit view. Templates sit outside the note walk or pass it.                 |
-| P0-36 | `sdc graph`: link resolution, target types, symmetry, orphans and the fit matrices.                                     |
 | P0-55 | `framework`, `regulation` and `methodology` types, the full `control` properties and the relation `commonly_mapped_to`. |
 | P0-58 | The catalogue columns on `failure-mode` notes, and the `planned` and `reproducible` bindings.                           |
 | P0-71 | Six extension types and their relations.                                                                                |
