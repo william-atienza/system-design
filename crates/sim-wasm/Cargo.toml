@@ -7,5 +7,16 @@ rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
 
+[dependencies]
+sim-core = { path = "../sim-core", version = "=0.0.0" }
+sim-models = { path = "../sim-models", version = "=0.0.0", default-features = false }
+
+# One feature per curriculum module, forwarded to `sim-models`, so a bundle carries only its
+# own module (`--no-default-features --features <module>`). `toy` is the M0 walking skeleton and
+# is on by default so the workspace's standard `cargo test` covers it.
+[features]
+default = ["toy"]
+toy = ["sim-models/toy"]
+
 [lints]
 workspace = true

@@ -699,7 +699,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 
 #### P0-16 · `sim-wasm` export and compact JSON writer
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Principal Software Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 3.9
 - **Depends on:** P0-15
 - **Goal:** One small WASM bundle per curriculum module exposes a single `run` function and returns a contract-valid JSON trace within the size budget.

@@ -1,0 +1,1 @@
+{"schema_version":"1.0","model":"request-response","scenario":"lost-reply","seed":"7","params":{"variant":"naive","retries":{"qty":"1","unit":"attempts"},"timeout":{"qty":"100","unit":"milliseconds"}},"faults":[{"id":"drop-first-reply","kind":"drop","target":"service-to-client","params":{"nth":{"qty":"1","unit":"messages"}}}]}
