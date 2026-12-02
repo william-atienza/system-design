@@ -1,0 +1,1 @@
+{"schema_version":"1.0","model":"idempotency","scenario":"check-then-insert-race","seed":"42","params":{"design":"keyed","key-write":"check-then-insert"},"faults":[{"id":"race","kind":"concurrent-pair","target":"payments","params":{"at":{"qty":"1","unit":"milliseconds"},"schedule":"abab"}}]}

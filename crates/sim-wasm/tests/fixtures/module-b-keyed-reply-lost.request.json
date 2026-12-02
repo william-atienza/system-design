@@ -1,0 +1,1 @@
+{"schema_version":"1.0","model":"idempotency","scenario":"keyed-reply-lost","seed":"42","params":{"design":"keyed","amount":{"minor":"12000","currency":"EUR"},"app-retries":{"qty":"1","unit":"attempts"}},"faults":[{"id":"lose-reply","kind":"drop","target":"gateway-to-app"}]}
