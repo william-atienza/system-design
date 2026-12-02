@@ -91,7 +91,10 @@ mod exports {
                 }
                 out
             }
-            // Nothing to free: no buffer, an empty one, or a length `alloc` never hands out.
+            // Nothing to free: a length `alloc` never hands out cannot be a buffer of ours, so it is
+            // not read, and the answer is the fixed `limit-exceeded` object.
+            (false, Ok(n), 1..) if n > MAX_INPUT => sim_wasm::request_too_large(),
+            // Nothing to free: no buffer, or an empty one.
             _ => sim_wasm::run_json(&[]),
         };
         pack(out.into_boxed_slice())

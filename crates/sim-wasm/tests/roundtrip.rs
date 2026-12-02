@@ -209,3 +209,13 @@ fn many_faults_are_a_limit_not_a_trap() {
     );
     expect_error(req.as_bytes(), "limit-exceeded");
 }
+
+#[test]
+fn the_fixed_answer_for_a_request_over_64_kib_is_limit_exceeded() {
+    let out = sim_wasm::request_too_large();
+    assert_eq!(
+        text(&out),
+        r#"{"schema_version":"1.0","error":{"code":"limit-exceeded","message":"request larger than 64 KiB"}}"#
+    );
+    assert_eq!(out, run_json(&vec![b' '; 64 * 1024 + 1]));
+}
