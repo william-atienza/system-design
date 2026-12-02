@@ -50,13 +50,13 @@ With no client key, the service refuses a payment that matches a recent one: sam
 
 Indicative figures, compared with the naive design. Verify with SME before you size a system.
 
-| Dimension   | Key table                                      |
-| ----------- | ---------------------------------------------- |
-| Consistency | One debit per key                              |
-| Latency     | One insert and one update per payment          |
-| Storage     | One row per key, kept past the longest retry   |
-| Operations  | An expiry job and a sweep for stuck rows       |
-| Failure     | If the key table is down, payments stop        |
+| Dimension   | Key table                                    |
+| ----------- | -------------------------------------------- |
+| Consistency | One debit per key                            |
+| Latency     | One insert and one update per payment        |
+| Storage     | One row per key, kept past the longest retry |
+| Operations  | An expiry job and a sweep for stuck rows     |
+| Failure     | If the key table is down, payments stop      |
 
 ## when-not: When a key is the wrong tool
 

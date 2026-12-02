@@ -265,6 +265,23 @@ The checklist under the card reads "You will be able to", then one item per outc
 
 Write each text as something a reader can do at work, starting with a verb: "Explain how a retry after a lost reply can charge a customer twice." Keep it under 160 characters and under 25 words. Plain text only. Do not rename an outcome id once the lesson is published: stored progress keys on it.
 
+### Template notes from B1
+
+[B1 Idempotency keys](../lessons/b1-idempotency-keys/) is the template lesson. Copy its shape, then change the story. These are the patterns to reuse.
+
+- **One story, one seed.** Every scenario has the same amount, seed and fault. Only the `design` parameter changes, so compare mode lines the runs up step for step.
+- **A scenario for each playing part.** `naive` plays the happy run. `break` and `fix` play the same fault. The alternatives each name their own run, and parts 6 to 9 show the fix.
+- **Bind where the change appears.** Choose the marker in the scenario the step's part plays. Bind both alternative steps to a marker the fix and every alternative share, such as the retry arriving.
+- **Two steps to break it.** The first shows the fault and what the client cannot know. The second states the money outcome and names the invariant in quotes.
+- **One mechanism per fix step.** Order the fix steps the way the scene shows them: the key is sent, written first, completed, then replayed.
+- **Alternatives one pair at a time.** One step for each alternative, each compared with the fix only: what it shares with the fix, then where it differs.
+- **Trade-offs as a table.** One card with five rows (consistency, latency, storage or cost, operations, failure behaviour), labelled indicative.
+- **When not as checks.** Each item is a condition a reader can test on their own system.
+- **Compliance in two cards.** First what an auditor can check, with "commonly mapped to", a "(verify with SME)" tag and the disclaimer sentence. Then what the data may hold.
+- **One question per decide step.** Give the situation, the options in the order of `options`, then the answer first and the reason after it.
+- **Cite the catalogue.** Name the failure catalogue entry, such as "(MF-13)", after a failure claim. Tag a number or a rule with no source "(verify with SME)".
+- **Name stores by role.** "Idempotency keys" and "Payments ledger", never two stores a reader could confuse.
+
 ## Guides
 
 A guide is for an architecture team that has to make a decision on its own system this week. It gives them a method, one worked case and a blank form. It does not animate anything: when the point is to watch a design fail, write a lesson.
