@@ -25,9 +25,13 @@ use alloc::vec::Vec;
 
 use crate::clock::{Clock, Duration, Time};
 use crate::error::Error;
+use crate::fault::concurrent::Pair;
+use crate::fault::file_replay::check_file;
+use crate::fault::late_return::{PendingReturn, item_of, returned_amount};
+use crate::fault::rail_hooks::{RailEvent, RailReturn};
 use crate::fault::{
-    CrashPoint, Cut, FaultKind, FaultPlan, FaultReport, FaultState, INJECTED_PREFIX, SendFate,
-    Spec, Target,
+    CrashPoint, Cut, FaultError, FaultKind, FaultPlan, FaultProblem, FaultReport, FaultState,
+    INJECTED_PREFIX, Lane, PairShape, Param, Schedule, SendFate, Spec, Step, Target,
 };
 use crate::ids::{ActorId, EdgeId, MsgId, Slug};
 use crate::queue::{EventQueue, QueueKey};
@@ -134,8 +138,10 @@ pub struct Forged {
     pub payload: SendPayload,
 }
 
-/// What [`Engine::step`] hands back.
+/// What [`Engine::step`] hands back. New kinds of event may be added, so a model's match
+/// needs a catch-all arm.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Next<P> {
     /// A message arrived.
     Delivered(Delivery<P>),
@@ -143,12 +149,18 @@ pub enum Next<P> {
     Woke(Wake<P>),
     /// A forged message arrived.
     Forged(Forged),
+    /// One atomic step of a concurrent pair is due ([`crate::fault::concurrent`]).
+    Step(Step),
+    /// A rail fault reached the rail adapter ([`crate::fault::rail_hooks`]).
+    Rail(RailEvent<P>),
 }
 
 /// What a queued delivery carries.
 #[derive(Clone, Debug)]
 enum Cargo<P> {
     Model(P),
+    /// A `file-replay` copy: the model's data, handed over as a rail replay.
+    FileCopy(P),
     Forged(Box<SendPayload>),
 }
 
@@ -185,12 +197,16 @@ enum Tick<P> {
     Restart(usize),
     /// `inject-message` sends its replayed copy.
     Replay(Box<Replay<P>>),
+    /// `concurrent-pair` launches its two requests.
+    Launch,
 }
 
 /// A replayed copy waiting to be sent.
 #[derive(Clone, Debug)]
 struct Replay<P> {
     fault: usize,
+    /// `file-replay` rather than `inject-message`.
+    file: bool,
     original: MsgId,
     edge: EdgeId,
     payload: SendPayload,
@@ -208,6 +224,10 @@ enum Item<P> {
         data: P,
     },
     Tick(Tick<P>),
+    /// A step of a concurrent pair, handed to the model.
+    Step(Step),
+    /// A `late-return` coming due.
+    Return(Box<PendingReturn<P>>),
 }
 
 /// A message a `reorder` fault holds back until a later one on its edge arrives.
@@ -242,6 +262,9 @@ pub struct Engine<P> {
     /// Queued window and restart ticks. They change state but start nothing, so a queue
     /// holding only these is a finished run.
     background: usize,
+    seed: u64,
+    shape: Option<PairShape>,
+    pair: Option<Pair>,
 }
 
 /// The `state` names a fault window moves its actor between.
@@ -267,10 +290,11 @@ impl<P: Clone> Engine<P> {
         if config.max_steps > MAX_STEPS {
             return Err(Error::LimitTooHigh);
         }
+        let seed = config.seed;
         let header = Header {
             model: config.model,
             scenario: config.scenario,
-            seed: config.seed,
+            seed,
         };
         Ok(Self {
             clock: Clock::new(),
@@ -289,6 +313,9 @@ impl<P: Clone> Engine<P> {
             crashed: BTreeSet::new(),
             epochs: BTreeMap::new(),
             background: 0,
+            seed,
+            shape: None,
+            pair: None,
         })
     }
 
@@ -338,6 +365,20 @@ impl<P: Clone> Engine<P> {
     /// [`Error::UnknownTarget`], [`Error::DuplicateId`] or [`Error::TooMany`].
     pub fn declare_fault(&mut self, fault: FaultEcho) -> Result<(), Error> {
         self.recorder.declare_fault(fault)
+    }
+
+    /// Declares the two requests a `concurrent-pair` fault launches. Call it before
+    /// [`Engine::install_faults`]; the run loop does so for a model that declares a pair
+    /// ([`crate::Model::concurrent_pair`]).
+    ///
+    /// # Errors
+    /// [`Error::FaultPlanTooLate`] once the plan is installed.
+    pub fn declare_pair(&mut self, shape: PairShape) -> Result<(), Error> {
+        if self.installed {
+            return Err(Error::FaultPlanTooLate);
+        }
+        self.shape = Some(shape);
+        Ok(())
     }
 
     /// Validates `plan` against the declared actors and edges and the kinds the model
@@ -390,15 +431,129 @@ impl<P: Clone> Engine<P> {
             if let Some(at) = forge_at {
                 self.queue.push(at, Item::Tick(Tick::Forge(i)))?;
             }
+            self.arm_pair(i)?;
         }
         Ok(())
+    }
+
+    /// Arms fault `i` if it is a `concurrent-pair`: fixes its schedule and queues the launch.
+    fn arm_pair(&mut self, i: usize) -> Result<(), Error> {
+        let Some(fault) = self.faults.get(i) else {
+            return Ok(());
+        };
+        let (Spec::ConcurrentPair { at, schedule }, Some(actor)) = (&fault.spec, fault.actor())
+        else {
+            return Ok(());
+        };
+        let index = u8::try_from(i).unwrap_or(u8::MAX);
+        let fail = |problem| Error::Fault(FaultError { index, problem });
+        let shape = self.shape.clone().ok_or(fail(FaultProblem::NoPair))?;
+        let schedule = match schedule {
+            Some(s) if s.fits(&shape) => s.clone(),
+            Some(_) => return Err(fail(FaultProblem::OutOfRange(Param::Schedule))),
+            None => Schedule::from_seed(&shape, self.seed)?,
+        };
+        let at = *at;
+        self.pair = Some(Pair {
+            fault: i,
+            id: fault.id.clone(),
+            actor: actor.clone(),
+            shape,
+            schedule,
+        });
+        self.queue.push(at, Item::Tick(Tick::Launch))?;
+        Ok(())
+    }
+
+    /// Launches the pair: records one `state` per request in the fault's `concurrent` group,
+    /// then queues every step, now, in schedule order.
+    fn launch(&mut self) -> Result<(), Error> {
+        let Some(pair) = self.pair.clone() else {
+            return Ok(());
+        };
+        for lane in [Lane::A, Lane::B] {
+            let payload = StatePayload {
+                from: Slug::new("queued")?,
+                to: Slug::new("processing")?,
+                caused_by_fault: true,
+                reference: Some(pair.shape.lane(lane).reference.clone()),
+                key: None,
+            };
+            self.recorder.record(
+                self.now(),
+                Some(pair.actor.clone()),
+                None,
+                Annotations::concurrent(pair.id.clone()),
+                Payload::State(payload),
+            )?;
+        }
+        self.faults.credit(pair.fault)?;
+        let now = self.now();
+        for step in pair.steps() {
+            self.queue.push(now, Item::Step(step))?;
+        }
+        Ok(())
+    }
+
+    /// A `late-return` comes due: if the item reached the rail and the rail is up, records
+    /// `settled` to `returned` for its reference and hands the rail the return.
+    fn late_return(&mut self, r: PendingReturn<P>) -> Result<Option<Next<P>>, Error> {
+        if !self.recorder.was_received(r.original()) || self.crashed.contains(&r.to) {
+            return Ok(None);
+        }
+        let Some(Spec::LateReturn {
+            amount: partial, ..
+        }) = self.faults.get(r.fault).map(|f| &f.spec)
+        else {
+            return Ok(None);
+        };
+        let partial = *partial;
+        let id = self
+            .faults
+            .get(r.fault)
+            .map(|f| f.id.clone())
+            .ok_or(Error::UnknownTarget)?;
+        let (reference, item) = item_of(&r.payload)?;
+        let amount = returned_amount(r.fault, item, partial)?;
+        let payload = StatePayload {
+            from: Slug::new("settled")?,
+            to: Slug::new("returned")?,
+            caused_by_fault: true,
+            reference: Some(reference.clone()),
+            key: None,
+        };
+        self.recorder.record(
+            self.now(),
+            Some(r.to.clone()),
+            None,
+            Annotations::NONE,
+            Payload::State(payload),
+        )?;
+        self.faults.credit(r.fault)?;
+        Ok(Some(Next::Rail(RailEvent::Return(RailReturn {
+            fault: id,
+            actor: r.to,
+            edge: r.edge,
+            original: r.payload.msg,
+            reference,
+            amount,
+            data: r.data,
+        }))))
+    }
+
+    /// The interleaving the run's `concurrent-pair` fault uses, once the plan is installed.
+    #[must_use]
+    pub fn schedule(&self) -> Option<&Schedule> {
+        self.pair.as_ref().map(|p| &p.schedule)
     }
 
     /// How often each fault of the installed plan took effect so far. A fault with no
     /// effect matched nothing; the caller reports it rather than ignoring it.
     #[must_use]
     pub fn fault_report(&self) -> FaultReport {
-        self.faults.report()
+        let mut report = self.faults.report();
+        report.schedule = self.schedule().cloned();
+        report
     }
 
     /// Sends a message: records `send` now and queues its delivery after `latency`, as the
@@ -531,7 +686,7 @@ impl<P: Clone> Engine<P> {
         }
         // The first delivery is queued before its copies, so at equal times it arrives
         // first and its narration lands on it, and a replay's `send` follows it.
-        let copies = !fate.duplicates.is_empty() || !fate.replays.is_empty();
+        let copies = fate.needs_copy();
         let (first_cargo, spare) = if copies {
             (cargo.clone(), Some(cargo))
         } else {
@@ -569,6 +724,7 @@ impl<P: Clone> Engine<P> {
             for &(i, after) in &fate.replays {
                 let tick = Tick::Replay(Box::new(Replay {
                     fault: i,
+                    file: false,
                     original: msg.clone(),
                     edge: edge.clone(),
                     payload: original.clone(),
@@ -576,6 +732,28 @@ impl<P: Clone> Engine<P> {
                     data: data.clone(),
                 }));
                 self.queue.push(due.checked_add(after)?, Item::Tick(tick))?;
+            }
+            for &(i, after) in &fate.file_replays {
+                let tick = Tick::Replay(Box::new(Replay {
+                    fault: i,
+                    file: true,
+                    original: msg.clone(),
+                    edge: edge.clone(),
+                    payload: original.clone(),
+                    latency: due.since(now)?,
+                    data: data.clone(),
+                }));
+                self.queue.push(due.checked_add(after)?, Item::Tick(tick))?;
+            }
+            for &(i, after) in &fate.late_returns {
+                let item = Item::Return(Box::new(PendingReturn {
+                    fault: i,
+                    to: decl.to.clone(),
+                    edge: edge.clone(),
+                    payload: original.clone(),
+                    data: data.clone(),
+                }));
+                self.queue.push(due.checked_add(after)?, item)?;
             }
         }
         Ok(msg)
@@ -598,7 +776,7 @@ impl<P: Clone> Engine<P> {
             matches!(
                 self.queue.get(*k),
                 Some(Item::Deliver(Arrival {
-                    cargo: Cargo::Model(_),
+                    cargo: Cargo::Model(_) | Cargo::FileCopy(_),
                     ..
                 }))
             )
@@ -626,7 +804,7 @@ impl<P: Clone> Engine<P> {
         let mut data = None;
         for key in keys {
             if let Some(Item::Deliver(Arrival {
-                cargo: Cargo::Model(d),
+                cargo: Cargo::Model(d) | Cargo::FileCopy(d),
                 ..
             })) = self.queue.remove(key)
             {
@@ -917,6 +1095,7 @@ impl<P: Clone> Engine<P> {
             Tick::Replay(replay) => {
                 let Replay {
                     fault,
+                    file,
                     original,
                     edge,
                     mut payload,
@@ -929,9 +1108,17 @@ impl<P: Clone> Engine<P> {
                     .ok_or(Error::UnknownEdge)?
                     .from
                     .clone();
+                if file {
+                    check_file(&payload)?;
+                }
                 payload.msg = self.faults.next_injected_id()?;
                 payload.injected = true;
                 payload.duplicate_of = Some(original);
+                let cargo = if file {
+                    Cargo::FileCopy(data)
+                } else {
+                    Cargo::Model(data)
+                };
                 self.transmit(
                     actor,
                     edge,
@@ -939,11 +1126,12 @@ impl<P: Clone> Engine<P> {
                     latency,
                     Annotations::NONE,
                     Annotations::NONE,
-                    Cargo::Model(data),
+                    cargo,
                     false,
                 )?;
                 self.faults.credit(fault)
             }
+            Tick::Launch => self.launch(),
         }
     }
 
@@ -1026,6 +1214,12 @@ impl<P: Clone> Engine<P> {
                 msg: a.msg,
                 data,
             }),
+            Cargo::FileCopy(data) => Next::Rail(RailEvent::Replay(Delivery {
+                to: a.to,
+                edge: a.edge,
+                msg: a.msg,
+                data,
+            })),
             Cargo::Forged(payload) => Next::Forged(Forged {
                 to: a.to,
                 edge: a.edge,
@@ -1060,7 +1254,7 @@ impl<P: Clone> Engine<P> {
             if self
                 .queue
                 .peek()
-                .is_some_and(|i| !matches!(i, Item::Timer { .. }))
+                .is_some_and(|i| !matches!(i, Item::Timer { .. } | Item::Step(_)))
                 && self.recorder.is_full()
             {
                 return Err(Error::EventLimit);
@@ -1088,6 +1282,16 @@ impl<P: Clone> Engine<P> {
                     }
                 }
                 Item::Tick(t) => self.tick(t)?,
+                Item::Step(step) => {
+                    if !self.crashed.contains(&step.actor) {
+                        return Ok(Some(Next::Step(step)));
+                    }
+                }
+                Item::Return(r) => {
+                    if let Some(next) = self.late_return(*r)? {
+                        return Ok(Some(next));
+                    }
+                }
             }
         }
     }

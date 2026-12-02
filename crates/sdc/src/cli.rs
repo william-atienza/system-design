@@ -21,7 +21,18 @@ pub enum Command {
         /// Where the compiled files go; `<root>/target/sdc` when not given.
         out: Option<PathBuf>,
     },
-    /// A subcommand whose task has not landed yet (`graph`, `parity`).
+    /// `sdc graph [--check] [--root <dir>] [--out <dir>] [--today <date>]`.
+    Graph {
+        /// The repository root; `kb/` is read under it.
+        root: PathBuf,
+        /// Where `graph.json` and `fit-matrix.json` go; `<root>/target/sdc` when not given.
+        out: Option<PathBuf>,
+        /// Check only: write nothing.
+        check_only: bool,
+        /// The date for the staleness warning, `YYYY-MM-DD`; the system date when not given.
+        today: Option<String>,
+    },
+    /// A subcommand whose task has not landed yet (`parity`).
     Stub(String),
     /// `sdc --help`.
     Help,
@@ -32,13 +43,30 @@ pub const USAGE: &str = "usage: sdc <command> [options]
 
 commands:
   check [--root <dir>] [--format human|json]   validate every lesson, guide and note
-  build [--root <dir>] [--out <dir>]           check, then compile guides to JSON (P0-70);
-                                               lessons and traces arrive with P0-20
-  graph [--check]                              build the knowledge graph (P0-36, not yet)
+  build [--root <dir>] [--out <dir>]           check, then run every scenario and compile
+                                               lessons, traces and guides to JSON
+  graph [--check] [--root <dir>] [--out <dir>] [--today <date>]
+                                               build graph.json and fit-matrix.json from kb/
   parity <lab>                                 compare a lab with the simulation (not yet)
 
 exit status: 0 no problems, 1 problems found, 2 usage error
 ";
+
+/// Whether `s` is `YYYY-MM-DD` with a month of 1 to 12 and a day of 1 to 31.
+fn is_date(s: &str) -> bool {
+    let parts: Vec<&str> = s.split('-').collect();
+    let [y, m, d] = parts.as_slice() else {
+        return false;
+    };
+    let num = |p: &str, len: usize| {
+        (p.len() == len && p.bytes().all(|b| b.is_ascii_digit()))
+            .then(|| p.parse::<u32>().ok())
+            .flatten()
+    };
+    num(y, 4).is_some()
+        && num(m, 2).is_some_and(|m| (1..=12).contains(&m))
+        && num(d, 2).is_some_and(|d| (1..=31).contains(&d))
+}
 
 /// Reads the arguments after the program name.
 ///
@@ -84,7 +112,35 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
             }
             Ok(Command::Build { root, out })
         }
-        "graph" | "parity" => Ok(Command::Stub(cmd.clone())),
+        "graph" => {
+            let (mut root, mut out, mut check_only, mut today) =
+                (PathBuf::from("."), None, false, None);
+            let mut it = rest.iter();
+            while let Some(flag) = it.next() {
+                match flag.as_str() {
+                    "--check" => check_only = true,
+                    "--root" => root = it.next().ok_or("--root needs a directory")?.into(),
+                    "--out" => out = Some(it.next().ok_or("--out needs a directory")?.into()),
+                    "--today" => {
+                        let date = it.next().ok_or("--today needs a date")?;
+                        if !is_date(date) {
+                            return Err(format!(
+                                "--today takes a date such as 2026-12-01, not `{date}`"
+                            ));
+                        }
+                        today = Some(date.clone());
+                    }
+                    other => return Err(format!("unknown option for graph: {other}")),
+                }
+            }
+            Ok(Command::Graph {
+                root,
+                out,
+                check_only,
+                today,
+            })
+        }
+        "parity" => Ok(Command::Stub(cmd.clone())),
         "-h" | "--help" | "help" => Ok(Command::Help),
         other => Err(format!("unknown command: {other}")),
     }
@@ -135,8 +191,29 @@ mod tests {
         assert!(parse(&args("build --out")).is_err());
         assert!(parse(&args("build --format json")).is_err());
         assert_eq!(
-            parse(&args("graph --check")),
-            Ok(Command::Stub("graph".into()))
+            parse(&args("graph --check --root r")),
+            Ok(Command::Graph {
+                root: "r".into(),
+                out: None,
+                check_only: true,
+                today: None
+            })
         );
+        assert!(parse(&args("graph --today")).is_err());
+        for bad in [
+            "garbage",
+            "2026-13-01",
+            "2026-1-01",
+            "2026-12-32",
+            "20261201",
+            "",
+        ] {
+            assert!(
+                parse(&["graph".into(), "--today".into(), bad.into()]).is_err(),
+                "{bad}"
+            );
+        }
+        assert!(parse(&args("graph --today 2026-12-01")).is_ok());
+        assert_eq!(parse(&args("parity x")), Ok(Command::Stub("parity".into())));
     }
 }

@@ -113,6 +113,13 @@ pub enum Error {
     UnknownRow,
     /// A store table already shows its four rows.
     TableFull,
+    /// A concurrent pair has a request with no step or more than six, or both requests
+    /// share a reference.
+    InvalidPair,
+    /// A schedule is not one to twelve `a` and `b` letters, or does not fit its pair.
+    InvalidSchedule,
+    /// A rail fault matched a message without a reference and an amount.
+    NotRailItem,
 }
 
 impl Error {
@@ -170,6 +177,9 @@ impl Error {
             Self::DuplicateRow => "row key already in the table",
             Self::UnknownRow => "no row with this key in the table",
             Self::TableFull => "a store table shows at most four rows",
+            Self::InvalidPair => "a concurrent pair has one to six steps per request",
+            Self::InvalidSchedule => "a schedule is a and b letters that fit the pair",
+            Self::NotRailItem => "a rail fault needs a message with a reference and an amount",
         }
     }
 }
