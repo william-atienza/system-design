@@ -113,7 +113,16 @@ export function checkOutput(
   const record = doc as Record<string, unknown>;
   if (Object.hasOwn(record, 'error')) throw refusal(record);
   const trace = doc as Trace;
-  checkTrace(trace);
+  try {
+    checkTrace(trace);
+  } catch (error) {
+    // The module's result is not a trace the player can read: a fallback case, never a throw. The
+    // scheduler's own message and path are kept, but the error is the loader's.
+    if (error instanceof PlayerError) {
+      throw new PlayerError('wasm-bad-output', error.message, error.path);
+    }
+    throw bad('the result is not a trace');
+  }
   if (trace.model !== expect.model || trace.seed !== expect.seed) {
     throw bad('the result is not the run that was asked for');
   }

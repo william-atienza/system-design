@@ -6,6 +6,11 @@ import { Engine, REQUEST_MAX_BYTES, checkOutput, encodeRequest } from '../../src
 import type { WasmApi } from '../../src/wasm/index.ts';
 import { goldens } from './helpers.ts';
 
+/** A function whose `length` is `n`, as a WebAssembly export's is. */
+function arity<T extends (...args: never[]) => unknown>(n: number, fn: T): T {
+  return Object.defineProperty(fn, 'length', { value: n });
+}
+
 const V1 = 65536;
 const V2 = 131072;
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
@@ -52,7 +57,7 @@ void test('a __proto__ key, a float, deep nesting and hidden characters are refu
 void test('a major version the player does not read is a typed error', () => {
   assert.throws(
     () => checkOutput(enc(happy.expected.replace('"1.0"', '"2.0"')), expect),
-    (e) => isPlayerError(e, 'unsupported-version'),
+    (e) => isPlayerError(e, 'wasm-bad-output') && /major version 2/.test(e.message),
   );
 });
 
@@ -81,7 +86,8 @@ function fakeApi(
     instantiate: () => Promise.resolve({ exports: exportsOf() }),
     Module: {
       imports: () => [],
-      exports: () => names.map((name) => ({ name, kind: 'function' })),
+      exports: () =>
+        names.map((name) => ({ name, kind: name === 'memory' ? 'memory' : 'function' })),
     },
   };
 }
@@ -91,10 +97,10 @@ void test('the wrapper frees the result even when it is out of bounds, and refus
   const freed: [number, number][] = [];
   const api = fakeApi(() => ({
     memory,
-    alloc: () => 16,
-    dealloc: (ptr: number, len: number) => freed.push([ptr, len]),
-    run: () => (900n << 32n) | 500n,
-    version: () => V1,
+    alloc: arity(1, () => 16),
+    dealloc: arity(2, (ptr: number, len: number) => freed.push([ptr, len])),
+    run: arity(2, () => (900n << 32n) | 500n),
+    version: arity(0, () => V1),
   }));
   const engine = await Engine.open(api, {});
   assert.throws(
@@ -107,10 +113,10 @@ void test('the wrapper frees the result even when it is out of bounds, and refus
 void test('the wrapper refuses a module with a wrong version or extra exports', async () => {
   const exportsOf = () => ({
     memory: { buffer: new ArrayBuffer(8) },
-    alloc() {},
-    dealloc() {},
-    run() {},
-    version: () => V2,
+    alloc: arity(1, () => 0),
+    dealloc: arity(2, () => undefined),
+    run: arity(2, () => 0n),
+    version: arity(0, () => V2),
   });
   await assert.rejects(Engine.open(fakeApi(exportsOf), {}), (e) =>
     isPlayerError(e, 'wasm-bad-module'),
@@ -128,13 +134,13 @@ void test('alloc returning 0 and an oversized request are refused without a call
   let ran = false;
   const api = fakeApi(() => ({
     memory: { buffer: new ArrayBuffer(8) },
-    alloc: () => 0,
-    dealloc() {},
-    run: () => {
+    alloc: arity(1, () => 0),
+    dealloc: arity(2, () => undefined),
+    run: arity(2, () => {
       ran = true;
       return 0n;
-    },
-    version: () => V1,
+    }),
+    version: arity(0, () => V1),
   }));
   const engine = await Engine.open(api, {});
   assert.throws(

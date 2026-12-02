@@ -175,6 +175,16 @@ export class WasmLoader {
     }
   }
 
+  /** After a trap or an ABI break: never reuse that instance. The failure is remembered. */
+  #retire(module: string): void {
+    const failure = Promise.reject(
+      unavailable('bad-module', 'the simulation module failed and was stopped'),
+    );
+    failure.catch(() => undefined);
+    this.#engines.set(module, failure);
+    this.#states.set(module, { status: 'unavailable', reason: 'bad-module' });
+  }
+
   /** The engine for `module`, loading it once. A failure is remembered. */
   ensure(module: string): Promise<Engine> {
     let engine = this.#engines.get(module);
@@ -207,6 +217,10 @@ export class WasmLoader {
     const bytes = encodeRequest(request);
     const engine = await this.ensure(module);
     const seed = typeof request.seed === 'bigint' ? request.seed.toString() : request.seed;
-    return checkOutput(engine.call(bytes), { model: request.model, seed });
+    try {
+      return checkOutput(engine.call(bytes), { model: request.model, seed });
+    } finally {
+      if (engine.dead) this.#retire(module);
+    }
   }
 }
