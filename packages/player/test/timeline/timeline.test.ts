@@ -9,7 +9,13 @@ import { serialize } from '../../src/render/svg/serialize.ts';
 import { countElements } from '../../src/render/svg/vtree.ts';
 import { buildTimeline } from '../../src/scheduler/timeline.ts';
 import {
+  AXIS_HEIGHT,
+  BRACKETS_MAX,
+  GUTTER,
+  HIT_MIN,
   MARKS_MAX,
+  NODES_MAX,
+  TICKS_MAX,
   TIMELINE_ELEMENTS_MAX,
   computeTimeline,
   formatMs,
@@ -28,7 +34,7 @@ const byName = (name: string) => {
   return c.timeline;
 };
 
-function setup(trace: Trace, lessonName: string | null) {
+function setup(trace: Trace, lessonName: string | null, onTranscript?: () => void) {
   const doc = new UiDocument();
   const host = doc.createElement('sd-player');
   const player = new Player();
@@ -40,6 +46,7 @@ function setup(trace: Trace, lessonName: string | null) {
     player,
     focusNode: (id) => focused.push(id),
     onSelect: (d) => selected.push(d),
+    ...(onTranscript ? { onTranscript } : {}),
   });
   player.load({ trace, ...(lessonName ? { lesson: lesson(lessonName) } : {}) });
   return { doc, host, player, tl, el: ui(tl.element), focused, selected };
@@ -168,6 +175,7 @@ void test('the track is bounded: a long trace compresses the axis, not the eleme
   const model = computeTimeline(buildTimeline({ trace, lesson: lesson('toy-lesson.json') }));
   assert.equal(model.marks.length, MARKS_MAX);
   assert.equal(model.truncated, 300 - MARKS_MAX);
+  assert.equal(MARKS_MAX, 24);
   assert.ok(countElements(trackTree(model, 'ls-')) <= TIMELINE_ELEMENTS_MAX);
   for (const name of ['toy', 'b1', 'faulted', 'duplicate-without-key']) {
     const tree = trackTree(computeTimeline(byName(name)), 'ls-');
@@ -189,7 +197,7 @@ void test('no mark overlaps another on a lane, and every mark is a control with 
     assert.ok(model.marks.every((m) => m.name.length > 0));
   }
   const tree = serialize(trackTree(computeTimeline(byName('b1')), 'ls-'));
-  assert.match(tree, /role="button" tabindex="0" aria-label="PAY, Mobile app to Payments API/);
+  assert.match(tree, /role="button" tabindex="-1" aria-label="PAY, Mobile app to Payments API/);
   assert.doesNotMatch(tree, /style=/);
 });
 
@@ -342,4 +350,248 @@ void test('UiElement helpers', () => {
   const doc = new UiDocument();
   const a: UiElement = doc.createElement('a');
   assert.equal(a.localName, 'a');
+});
+
+function pings(count: number): Trace {
+  const base = clone(example('toy-request-response.json'));
+  const events: Record<string, unknown>[] = [];
+  let seq = 0;
+  events.push({ seq: seq++, t: 0, kind: 'marker', actor: 'client', marker: 'start', payload: {} });
+  for (let i = 0; i < count; i++) {
+    events.push({
+      seq: seq++,
+      t: i * 3,
+      kind: 'send',
+      actor: 'client',
+      edge: 'client-to-service',
+      payload: { msg: `m${String(i)}`, op: 'ping' },
+    });
+    events.push({
+      seq: seq++,
+      t: i * 3 + 1,
+      kind: 'receive',
+      actor: 'service',
+      edge: 'client-to-service',
+      payload: { msg: `m${String(i)}` },
+    });
+  }
+  return { ...base, events } as unknown as Trace;
+}
+
+void test('the limits are pinned: marks, brackets, ticks and the element bound', () => {
+  assert.equal(MARKS_MAX, 24);
+  assert.equal(BRACKETS_MAX, 4);
+  assert.equal(TICKS_MAX, 5);
+  assert.equal(TIMELINE_ELEMENTS_MAX, 180);
+  assert.equal(NODES_MAX, 9);
+  // The worst case by the parts: NODES_MAX lanes of 3, MARKS_MAX flags of 5 (the dearest mark),
+  // TICKS_MAX ticks of 2, BRACKETS_MAX brackets of 2, band, playhead (3), the svg and its groups.
+  const worst = NODES_MAX * 3 + MARKS_MAX * 5 + TICKS_MAX * 2 + BRACKETS_MAX * 2 + 1 + 3 + 6;
+  assert.ok(worst <= TIMELINE_ELEMENTS_MAX, String(worst));
+});
+
+void test('a long trace keeps a mark in every step it can, and says what it left out', () => {
+  const timeline = buildTimeline({ trace: pings(300), lesson: lesson('toy-lesson.json') });
+  const model = computeTimeline(timeline);
+  assert.ok(model.truncated > 0);
+  const stepsWithMarks = new Set(model.marks.map((m) => m.step));
+  const stepsAvailable = new Set(
+    timeline.checked.trace.events
+      .filter((e) => e.kind === 'send')
+      .map((e) => timeline.stepOfSeq[e.seq] ?? 0),
+  );
+  assert.equal(stepsWithMarks.size, Math.min(MARKS_MAX, stepsAvailable.size));
+  // Without a handler the note is plain text; with one it is a button that opens the transcript.
+  const plain = setup(pings(300), 'toy-lesson.json');
+  const note = plain.el.find((e) => e.getAttribute('class') === 'ls-tl-more-note');
+  assert.ok(note);
+  assert.match(note.textContent, /^\d+ more events not drawn$/);
+  assert.equal(
+    plain.el.find((e) => e.getAttribute('class')?.includes('ls-tl-more-button') === true),
+    null,
+  );
+  let opened = 0;
+  const wired = setup(pings(300), 'toy-lesson.json', () => (opened += 1));
+  const button = wired.el.find(
+    (e) => e.getAttribute('class')?.includes('ls-tl-more-button') === true,
+  );
+  assert.ok(button);
+  assert.match(button.textContent, /^\d+ more events in the transcript$/);
+  button.fire('click');
+  assert.equal(opened, 1);
+  const none = setup(example('toy-request-response.json'), 'toy-lesson.json');
+  assert.equal(none.el.find((e) => e.getAttribute('class') === 'ls-tl-more')?.children.length, 0);
+});
+
+void test('violation flags are kept first and bars never crowd them out', () => {
+  const src = byName('duplicate-without-key');
+  const events = src.checked.trace.events;
+  const violated = events.filter((e) => e.kind === 'invariant' && e.payload.status === 'violated');
+  assert.ok(violated.length >= 1);
+  const flags = computeTimeline(src).marks.filter((m) => m.kind === 'flag');
+  assert.equal(flags.length, violated.length, 'every violation is drawn');
+  // The same violation at the end of a trace of 300 bars still gets its flag.
+  const crowded = clone(pings(300)) as unknown as { events: Record<string, unknown>[] };
+  const last = crowded.events.at(-1);
+  assert.ok(last);
+  const first = violated[0];
+  assert.ok(first);
+  crowded.events.push({
+    ...(clone(first) as unknown as Record<string, unknown>),
+    seq: crowded.events.length,
+    t: (last['t'] as number) + 1,
+  });
+  const timeline = buildTimeline({
+    trace: crowded as unknown as Trace,
+    lesson: lesson('toy-lesson.json'),
+  });
+  const model = computeTimeline(timeline);
+  const kept = model.marks.filter((m) => m.kind === 'flag');
+  assert.equal(kept.length, 1);
+  assert.equal(model.marks.length, MARKS_MAX);
+});
+
+void test('the track is laid out at the width it is given, with ticks and labels inside it', () => {
+  for (const name of ['toy', 'b1', 'faulted']) {
+    for (const width of [480, 720, 1200, 1600]) {
+      const model = computeTimeline(byName(name), width);
+      assert.equal(model.width, width);
+      const tree = serialize(trackTree(model, 'ls-'));
+      assert.match(
+        tree,
+        new RegExp(
+          `width="${String(width)}" height="${String(model.height)}" viewBox="0 0 ${String(width)} ${String(model.height)}"`,
+        ),
+      );
+      for (const tick of model.ticks) assert.ok(tick.x <= width, `${name} ${String(width)}`);
+      assert.equal(model.ticks.at(-1)?.anchor, 'end', 'the last label ends at its tick');
+      for (const b of model.brackets) {
+        assert.ok(b.labelX >= GUTTER && b.labelX + 76 <= width, `${name}: label inside`);
+      }
+      for (const m of model.marks) assert.ok(m.x <= width, `${name}: ${m.id} inside`);
+    }
+  }
+});
+
+void test('every mark has a pointer target of 24 px or more that overlaps no other and no handle', () => {
+  for (const name of ['toy', 'b1', 'faulted', 'duplicate-delivery']) {
+    for (const width of [480, 1200]) {
+      const model = computeTimeline(byName(name), width);
+      const rects = model.marks.map((m) => ({ id: m.id, lane: m.lane, ...m.hit }));
+      for (const r of rects) {
+        assert.ok(r.width >= HIT_MIN, `${name}: ${r.id} is ${String(r.width)} wide`);
+        assert.ok(r.y >= AXIS_HEIGHT, 'below the axis band, where the handle is');
+      }
+      for (const a of rects) {
+        for (const b of rects) {
+          if (a.id >= b.id || a.lane !== b.lane) continue;
+          const apart = a.x + a.width <= b.x + 0.05 || b.x + b.width <= a.x + 0.05;
+          assert.ok(apart, `${name}@${String(width)}: ${a.id} overlaps ${b.id}`);
+        }
+      }
+    }
+  }
+  const tree = serialize(trackTree(computeTimeline(byName('b1')), 'ls-'));
+  assert.match(tree, /class="ls-tl-handle" x="-22" y="0" width="44" height="32"/);
+});
+
+void test('the strip lists a bar in the step it ends in, and says when a step has no marks', () => {
+  const s = setup(example('toy-request-response.json'), 'toy-lesson.json');
+  const model = s.tl.model;
+  assert.ok(model);
+  const strip = s.el.find((e) => e.getAttribute('class') === 'ls-tl-strip');
+  assert.ok(strip);
+  const bar = model.marks.find(
+    (m) => m.kind === 'bar' && m.endStep !== null && m.endStep !== m.step,
+  );
+  if (bar?.endStep != null) {
+    s.player.seek(bar.endStep + 1);
+    assert.ok(
+      strip.find((e) => e.getAttribute('data-mark') === bar.id),
+      'listed at its end',
+    );
+  }
+  const tl = setup(pings(60), 'toy-lesson.json');
+  const list = tl.el.find((e) => e.getAttribute('class') === 'ls-tl-strip');
+  assert.ok(list);
+  const empty = tl.tl.model?.steps.findIndex(
+    (_, i) =>
+      !tl.tl.model?.marks.some((m) => m.step === i || (m.kind === 'bar' && m.endStep === i)),
+  );
+  if (empty !== undefined && empty >= 0) {
+    tl.player.seek(empty + 1);
+    assert.equal(list.children[0]?.textContent, 'No marks in this step');
+  }
+});
+
+void test('the marks are one tab stop: arrows, Home and End rove, and the transport hears nothing', () => {
+  const s = setup(example('idempotent-retry.json'), 'b1-lesson.json');
+  const marks = s.el.find((e) => e.getAttribute('data-id') === 'timeline');
+  assert.ok(marks);
+  assert.equal(marks.getAttribute('role'), 'toolbar');
+  const all = (): UiElement[] => {
+    const out: UiElement[] = [];
+    marks.find((e) => {
+      if (e.getAttribute('data-seq') !== null) out.push(e);
+      return false;
+    });
+    return out;
+  };
+  const stops = () => all().filter((e) => e.getAttribute('tabindex') === '0');
+  assert.equal(stops().length, 1, 'exactly one tab stop');
+  assert.equal(all().filter((e) => e.getAttribute('tabindex') === '-1').length, all().length - 1);
+  let leaked = 0;
+  s.host.addEventListener('keydown', () => (leaked += 1));
+  const first = all()[0];
+  assert.ok(first);
+  const ev = first.fire('keydown', { key: 'ArrowRight' });
+  assert.equal(ev.defaultPrevented, true);
+  assert.equal(s.doc.activeElement, all()[1]);
+  assert.equal(all()[1]?.getAttribute('tabindex'), '0');
+  assert.equal(stops().length, 1);
+  all()[1]?.fire('keydown', { key: 'End' });
+  assert.equal(s.doc.activeElement, all().at(-1));
+  all().at(-1)?.fire('keydown', { key: 'ArrowRight' });
+  assert.equal(s.doc.activeElement, all().at(-1), 'it stops at the end');
+  all().at(-1)?.fire('keydown', { key: 'Home' });
+  assert.equal(s.doc.activeElement, all()[0]);
+  all()[0]?.fire('keydown', { key: 'Enter' });
+  all()[0]?.fire('keydown', { key: ' ' });
+  assert.equal(leaked, 0, 'the keys are the track, not the transport');
+});
+
+void test('a mark that is not reached is dim by colour, not by opacity; outcomes use the dash tokens', () => {
+  const css = readFileSync(new URL('../../src/styles/timeline.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /opacity/);
+  assert.match(css, /var\(--ls-color-dim\)/);
+  assert.match(css, /bar-failed \.ls-tl-shape \{[^}]*var\(--ls-dash-broken\)/);
+  assert.match(css, /bar-waiting \.ls-tl-shape \{[^}]*var\(--ls-dash-dotted\)/);
+  assert.match(css, /bar-ghost \.ls-tl-shape \{[^}]*var\(--ls-dash-ghost\)/);
+  assert.doesNotMatch(css, /stroke-width: [0-9.]+;/, 'stroke widths are tokens');
+});
+
+void test('a track resized by its container is laid out again at the new width', () => {
+  const g = globalThis as { ResizeObserver?: unknown };
+  let fire: () => void = () => undefined;
+  g.ResizeObserver = class {
+    constructor(cb: () => void) {
+      fire = cb;
+    }
+    observe(): void {}
+    disconnect(): void {}
+  };
+  try {
+    const s = setup(example('toy-request-response.json'), 'toy-lesson.json');
+    assert.equal(s.tl.model?.width, 1200);
+    const track = s.el.find((e) => e.getAttribute('class') === 'ls-tl-track');
+    assert.ok(track);
+    track.rect = { left: 0, top: 0, width: 700, height: 100 };
+    s.player.seek(2);
+    s.tl.select('bar:m1');
+    fire();
+    assert.equal(s.tl.model.width, 700);
+    assert.equal(s.player.position, 1, 'the position is kept');
+  } finally {
+    delete g.ResizeObserver;
+  }
 });

@@ -9,6 +9,7 @@ import { build, type PatchDocument } from '../render/svg/patch.ts';
 import {
   GUTTER,
   TRACK_WIDTH,
+  TRACK_MIN_WIDTH,
   computeTimeline,
   formatMs,
   type Mark,
@@ -25,6 +26,9 @@ export interface TimelineOptions {
   /** Move focus to a scene node (the element looks it up in the scene). */
   readonly focusNode?: (id: string) => void;
   readonly onSelect?: (detail: { readonly seq: number; readonly id: string }) => void;
+  /** Open the transcript. With it, the note on events left out of the track is a button; without
+   * it, the note is plain text (nothing there to open). */
+  readonly onTranscript?: () => void;
 }
 
 export interface Timeline {
@@ -97,6 +101,11 @@ export function mountTimeline(options: TimelineOptions): Timeline {
   strip.setAttribute('aria-label', 'Marks of the current step');
   root.appendChild(strip);
 
+  // Events left out of the track are said in words, never dropped silently.
+  const more = doc.createElement('div');
+  more.setAttribute('class', 'ls-tl-more');
+  root.appendChild(more);
+
   host.appendChild(root);
 
   let model: TimelineModel | null = null;
@@ -105,13 +114,19 @@ export function mountTimeline(options: TimelineOptions): Timeline {
   let shown = -1;
   let position = -1;
   let selected: string | null = null;
+  /** The mark that is the track's one tab stop (roving tabindex). */
+  let rove: string | null = null;
+  let drawnWidth = 0;
 
   const marksOf = (): readonly Mark[] => model?.marks ?? [];
 
   const drawStrip = (): void => {
     strip.textContent = '';
+    let count = 0;
     for (const m of marksOf()) {
-      if (m.step !== shown) continue;
+      // A bar belongs to the step it starts in and the step it ends in.
+      if (m.step !== shown && !(m.kind === 'bar' && m.endStep === shown)) continue;
+      count += 1;
       const li = doc.createElement('li');
       const b = doc.createElement('button');
       b.setAttribute('type', 'button');
@@ -121,6 +136,40 @@ export function mountTimeline(options: TimelineOptions): Timeline {
       li.appendChild(b);
       strip.appendChild(li);
     }
+    if (count === 0 && model) {
+      const li = doc.createElement('li');
+      li.setAttribute('class', 'ls-tl-strip-empty');
+      li.textContent = 'No marks in this step';
+      strip.appendChild(li);
+    }
+  };
+
+  const drawMore = (): void => {
+    more.textContent = '';
+    const n = model?.truncated ?? 0;
+    if (n === 0) return;
+    const text = `${String(n)} more ${n === 1 ? 'event' : 'events'}`;
+    const open = options.onTranscript;
+    if (open) {
+      const b = doc.createElement('button');
+      b.setAttribute('type', 'button');
+      b.setAttribute('class', 'ls-button ls-tl-more-button');
+      b.textContent = `${text} in the transcript`;
+      b.addEventListener('click', open);
+      more.appendChild(b);
+    } else {
+      const p = doc.createElement('p');
+      p.setAttribute('class', 'ls-tl-more-note');
+      p.textContent = `${text} not drawn`;
+      more.appendChild(p);
+    }
+  };
+
+  const activeMark = (): string | null => {
+    const all = marksOf();
+    if (rove !== null && all.some((m) => m.id === rove)) return rove;
+    if (selected !== null) return selected;
+    return (all.find((m) => m.step === shown) ?? all[0])?.id ?? null;
   };
 
   const phaseOf = (m: Mark, p: number): string => {
@@ -158,9 +207,12 @@ export function mountTimeline(options: TimelineOptions): Timeline {
       const at = p > 0 ? (model.steps[p - 1]?.x1 ?? span.x1) : span.x0;
       head?.setAttribute('transform', `translate(${String(at)} 0)`);
     }
+    const active = activeMark();
     for (const m of model.marks) {
       const el = ids.get(m.id);
       if (!el) continue;
+      const stop = m.id === active ? '0' : '-1';
+      if (el.getAttribute('tabindex') !== stop) el.setAttribute('tabindex', stop);
       const phase = phaseOf(m, p);
       if (el.getAttribute('data-phase') !== phase) el.setAttribute('data-phase', phase);
       const current = m.step === shown;
@@ -175,27 +227,47 @@ export function mountTimeline(options: TimelineOptions): Timeline {
     position = p;
   };
 
-  const rebuild = (): void => {
+  const measure = (): number => {
+    const w = track.getBoundingClientRect().width;
+    return w > 0 ? Math.max(TRACK_MIN_WIDTH, Math.floor(w)) : TRACK_WIDTH;
+  };
+
+  /** Lay the track out at its measured width: one user unit is one pixel. `fresh` starts over. */
+  const rebuild = (fresh = true): void => {
     svg?.remove();
     svg = null;
     model = null;
     const timeline = player.timeline;
     if (!timeline) {
       root.setAttribute('hidden', '');
+      drawMore();
       return;
     }
-    model = computeTimeline(timeline);
+    drawnWidth = measure();
+    model = computeTimeline(timeline, drawnWidth);
     const built = build(doc, trackTree(model, prefix));
     svg = built.root;
     ids = built.ids;
     track.appendChild(svg);
     root.removeAttribute('hidden');
-    selected = null;
+    if (fresh) {
+      selected = null;
+      rove = null;
+      shown = Math.max(0, player.position - 1);
+    }
     position = -1;
-    shown = Math.max(0, player.position - 1);
     drawStrip();
+    drawMore();
     update();
   };
+
+  const resize = (): void => {
+    if (!player.timeline || Math.abs(measure() - drawnWidth) < 1) return;
+    rebuild(false);
+  };
+  const host_: { ResizeObserver?: typeof ResizeObserver } = globalThis;
+  const observer = host_.ResizeObserver ? new host_.ResizeObserver(resize) : null;
+  observer?.observe(track);
 
   const show = (index: number): void => {
     if (index !== shown) {
@@ -209,6 +281,7 @@ export function mountTimeline(options: TimelineOptions): Timeline {
     const m = marksOf().find((x) => x.id === id);
     if (!m) return;
     selected = id;
+    rove = id;
     const count = player.stepCount;
     try {
       player.seek(Math.min(count, m.step + 1));
@@ -247,7 +320,7 @@ export function mountTimeline(options: TimelineOptions): Timeline {
     if (!model || !svg || !isInside(event.target as Element | null, svg)) return;
     const rect = svg.getBoundingClientRect();
     if (rect.width <= 0) return;
-    const x = (((event as MouseEvent).clientX - rect.left) / rect.width) * TRACK_WIDTH;
+    const x = (((event as MouseEvent).clientX - rect.left) / rect.width) * model.width;
     try {
       player.seek(positionAtX(model, x));
     } catch {
@@ -255,15 +328,52 @@ export function mountTimeline(options: TimelineOptions): Timeline {
     }
   };
 
+  const MOVES = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
+
+  /** Roving focus along the marks in trace order; the keys are the track's, not the transport's. */
+  const moveFocus = (e: KeyboardEvent, id: string): void => {
+    const all = marksOf();
+    const at = all.findIndex((m) => m.id === id);
+    if (at < 0) return;
+    const last = all.length - 1;
+    const to =
+      e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? last
+          : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+            ? Math.max(0, at - 1)
+            : Math.min(last, at + 1);
+    const next = all[to];
+    if (!next) return;
+    e.preventDefault();
+    e.stopPropagation();
+    rove = next.id;
+    update();
+    (ids.get(next.id) as HTMLElement | undefined)?.focus();
+  };
+
   const onKey = (event: Event): void => {
     const e = event as KeyboardEvent;
-    if (e.key !== 'Enter' && e.key !== ' ') return;
     const id = markIdOf(e.target);
     if (id === null) return;
+    const inTrack = svg !== null && isInside(e.target as Element | null, svg);
+    if (inTrack && MOVES.includes(e.key)) {
+      moveFocus(e, id);
+      return;
+    }
+    if (e.key !== 'Enter' && e.key !== ' ') return;
     // A native <button> in the strip clicks itself on Enter and Space: act once, from the click.
     if ((e.target as Element).tagName.toLowerCase() === 'button') return;
     e.preventDefault();
+    // The key is the mark's: it must not also toggle or step the transport.
+    e.stopPropagation();
     select(id);
+  };
+
+  const onFocusIn = (event: Event): void => {
+    const id = markIdOf(event.target);
+    if (id !== null && svg !== null && isInside(event.target as Element | null, svg)) rove = id;
   };
 
   const onToggle = (): void => {
@@ -275,10 +385,13 @@ export function mountTimeline(options: TimelineOptions): Timeline {
 
   root.addEventListener('click', onClick);
   root.addEventListener('keydown', onKey);
+  root.addEventListener('focusin', onFocusIn);
   toggle.addEventListener('click', onToggle);
 
   const unsubscribe = [
-    player.on('load', rebuild),
+    player.on('load', () => {
+      rebuild();
+    }),
     player.on('seek', () => {
       show(Math.max(0, player.position - 1));
     }),
@@ -301,6 +414,8 @@ export function mountTimeline(options: TimelineOptions): Timeline {
     destroy() {
       root.removeEventListener('click', onClick);
       root.removeEventListener('keydown', onKey);
+      root.removeEventListener('focusin', onFocusIn);
+      observer?.disconnect();
       for (const u of unsubscribe) u();
       root.remove();
     },
