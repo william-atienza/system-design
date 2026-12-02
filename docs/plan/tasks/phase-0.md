@@ -1292,7 +1292,7 @@ Goal: a framework-free, accessible SVG player that plays a precomputed trace wit
 
 #### P0-27 · Timeline track
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 3.2
 - **Depends on:** P0-24
 - **Goal:** Draw the timeline below the scene: one lane per actor, call bars, money diamonds and violation flags, kept in step with the scrubber.

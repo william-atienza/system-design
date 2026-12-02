@@ -37,6 +37,8 @@ export {
   type Outcome,
   type StepProse,
 } from './card/types.ts';
+export { mountTimeline, positionAtX, type Timeline as TimelineTrack } from './timeline/track.ts';
+export { computeTimeline, type TimelineModel } from './timeline/layout.ts';
 
 import { defineSdPlayer } from './element.ts';
 

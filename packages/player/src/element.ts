@@ -12,6 +12,7 @@ import { PlayerSettings, SINGLE_KEY_ATTRIBUTE, singleKeyFromAttribute } from './
 import { mountTransport, type Transport } from './transport/transport.ts';
 import { mountCardPanel, type CardPanel } from './card/panel.ts';
 import type { CardContent } from './card/types.ts';
+import { mountTimeline, type Timeline } from './timeline/track.ts';
 import type { Lesson, Trace } from './types/index.ts';
 
 export const ELEMENT_NAME = 'sd-player';
@@ -98,6 +99,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     #resize: ResizeObserver | null = null;
     #transport: Transport | null = null;
     #card: CardPanel | null = null;
+    #timeline: Timeline | null = null;
     #content: CardContent | undefined;
 
     connectedCallback(): void {
@@ -117,6 +119,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       // The element draws with the SVG renderer unless the host attached its own. Children may
       // only be added once connected, never in the constructor.
       this.#mountCard();
+      this.#mountTimeline();
       if (this.#customRenderer) return;
       // A move in the DOM disconnects and reconnects the element: keep the renderer, observe again.
       if (this.#ownRenderer) {
@@ -150,6 +153,29 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         onOutcome: (detail) => {
           this.dispatchEvent(
             new CustomEvent('sd-outcome', { detail, bubbles: true, composed: true }),
+          );
+        },
+      });
+    }
+
+    /** The timeline track below the scene; `timeline="off"` leaves it out. */
+    #mountTimeline(): void {
+      if (this.#timeline || this.getAttribute('timeline') === 'off') return;
+      this.#timeline = mountTimeline({
+        document: this.ownerDocument,
+        host: this,
+        player: this.player,
+        focusNode: (id) => {
+          // The related node (TL-11). Nodes become real tab stops in P0-28; until then focus is
+          // still moved to it, which a scene group can take with tabindex -1.
+          const node = this.querySelector<SVGElement>(`[data-id="node:${id}"]`);
+          if (!node) return;
+          if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1');
+          node.focus();
+        },
+        onSelect: (detail) => {
+          this.dispatchEvent(
+            new CustomEvent('sd-select', { detail, bubbles: true, composed: true }),
           );
         },
       });

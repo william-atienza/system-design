@@ -5,6 +5,7 @@
 export interface FakeEvent {
   type: string;
   key?: string;
+  clientX?: number;
   target: UiElement | null;
   /** focusout and blur: where focus goes; null when the window itself loses focus. */
   relatedTarget?: UiElement | null;
@@ -68,11 +69,29 @@ export class UiElement {
     this.attrs.delete(name);
   }
   appendChild(child: UiElement): UiElement {
+    return this.insertBefore(child, null);
+  }
+  insertBefore(child: UiElement, ref: UiElement | null): UiElement {
     child.remove();
     this.#text = '';
-    this.children.push(child);
+    const at = ref === null ? this.children.length : this.children.indexOf(ref);
+    this.children.splice(at < 0 ? this.children.length : at, 0, child);
     child.parentElement = this;
     return child;
+  }
+  get localName(): string {
+    return this.tagName.toLowerCase();
+  }
+  getAttributeNames(): string[] {
+    return [...this.attrs.keys()];
+  }
+  hasAttribute(name: string): boolean {
+    return this.attrs.has(name);
+  }
+  /** Tests set this to give the element a size on screen. */
+  rect = { left: 0, top: 0, width: 0, height: 0 };
+  getBoundingClientRect(): { left: number; top: number; width: number; height: number } {
+    return this.rect;
   }
   remove(): void {
     const p = this.parentElement;

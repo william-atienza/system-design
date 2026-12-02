@@ -62,7 +62,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-24 | SVG scene renderer | M0 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 2.9 | Under testing |
 | P0-25 | Transport controls and keyboard map | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 2.9 | Under testing |
 | P0-26 | Step card, state diff list and learning checklist | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 3.1 | Under testing |
-| P0-27 | Timeline track | M0 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 3.2 | Pending |
+| P0-27 | Timeline track | M0 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 3.2 | Under testing |
 | P0-28 | Accessibility layer | M0 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 3.4 | Pending |
 | P0-29 | WASM loader with fallback to default traces | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 4.1 | Under testing |
 | P0-30 | Astro site shell | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 1.9 | Under testing |

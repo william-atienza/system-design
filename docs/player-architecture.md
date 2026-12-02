@@ -4,16 +4,17 @@ Owner: P0-23 (Senior Front-End Developer). Package: [`packages/player`](../packa
 
 The player turns a precomputed trace into an animated scene. Each part depends only on the parts above it:
 
-| Part        | Folder                              | Job                                                                                    | DOM?               |
-| ----------- | ----------------------------------- | -------------------------------------------------------------------------------------- | ------------------ |
-| Wire types  | `src/types/`                        | Re-exports the generated trace (P0-10) and lesson (P0-18) types. Nothing is hand-typed | No                 |
-| Scene graph | `src/scene/`                        | The static scene (zones, nodes, edges) and a pure reducer per trace event              | No                 |
-| Scheduler   | `src/scheduler/`                    | Trace to timeline: steps, marker index, animation intents with times, step frames      | No                 |
-| Driver      | `src/anim/`                         | Plays one step's animations: the Web Animations API driver, or the null driver         | Only when it plays |
-| Renderer    | `src/render/`                       | The renderer interface, and the SVG renderer in `src/render/svg/` (P0-24)              | Only when it draws |
-| Player core | `src/player/`                       | Load, seek, play, pause, speed, events out                                             | No                 |
-| Transport   | `src/transport/`, `src/settings.ts` | The transport bar, key map and key list (P0-25); styled by `src/styles/transport.css`  | Yes                |
-| Element     | `src/element.ts`                    | `<sd-player>`: a thin custom element around the core                                   | Yes                |
+| Part        | Folder                                     | Job                                                                                    | DOM?               |
+| ----------- | ------------------------------------------ | -------------------------------------------------------------------------------------- | ------------------ |
+| Wire types  | `src/types/`                               | Re-exports the generated trace (P0-10) and lesson (P0-18) types. Nothing is hand-typed | No                 |
+| Scene graph | `src/scene/`                               | The static scene (zones, nodes, edges) and a pure reducer per trace event              | No                 |
+| Scheduler   | `src/scheduler/`                           | Trace to timeline: steps, marker index, animation intents with times, step frames      | No                 |
+| Driver      | `src/anim/`                                | Plays one step's animations: the Web Animations API driver, or the null driver         | Only when it plays |
+| Renderer    | `src/render/`                              | The renderer interface, and the SVG renderer in `src/render/svg/` (P0-24)              | Only when it draws |
+| Player core | `src/player/`                              | Load, seek, play, pause, speed, events out                                             | No                 |
+| Transport   | `src/transport/`, `src/settings.ts`        | The transport bar, key map and key list (P0-25); styled by `src/styles/transport.css`  | Yes                |
+| Timeline    | `src/timeline/`, `src/styles/timeline.css` | The timeline track: lanes, marks, band, playhead, counters, strip (P0-27)              | Yes                |
+| Element     | `src/element.ts`                           | `<sd-player>`: a thin custom element around the core                                   | Yes                |
 
 ## Data flow
 
@@ -222,6 +223,20 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 - **Checklist.** An item is ticked when its step index is below the player's position, so playing, seeking and restarting give the same ticks. A change dispatches `sd-outcome` with `{ id, step, done }` on the element; the shell persists progress.
 - **Layout.** The scene sits in its own `ls-scene-scroll` wrapper, which scrolls sideways; `sd-player` itself is not a scroll container, so the bottom sheet sticks to the viewport. From 1200 px the card sits right of the scene, in a column of `clamp(288, 288 + (w - 1200) / 2, 400)` px; from 768 to 1199 px it sits below; under 768 px it is a bottom sheet whose collapsed toggle names the card type and title. No height is fixed and nothing clips, so longer text grows the card. Because the page is the scroller, card.css gives `html` a `scroll-padding-block-end` of 96 px under 768 px, so a focused control is never left under the sheet (2.4.11). The open sheet (up to 70vh) closes when focus leaves the panel for another control (not when the window loses focus), and Escape anywhere in the player closes it; focus inside the sheet goes to its toggle, focus elsewhere stays put, and an open dialog keeps its own Escape. The wrapper is a named group (`Scene area`). An unticked checklist item shows its box with the tick hidden (CARD-7).
 
+## Timeline track
+
+`<sd-player>` adds a timeline track below the scene (P0-27) unless `timeline="off"` is set. `computeTimeline` lays the whole track out once per trace load, from the same `Timeline` the scene uses; afterwards the track changes only attributes: the current-step band and the playhead by `transform`, a mark's `data-phase`, and the counters by text replacement, once per step.
+
+- **Lanes and axis.** One lane per scene node, in the scene's order, 24 units high, on one linear axis of simulated milliseconds. The track is laid out at the width of its container (`computeTimeline(timeline, width)`, at least 480; a `ResizeObserver` lays it out again on a change), so one unit is one pixel and nothing is scaled below its size. A narrower container scrolls the track sideways. The last tick label ends at its tick and the `concurrent` labels sit in the axis band, so no label leaves the track.
+- **Marks.** A bar per message (`send` to its `receive`, `drop` or `timeout`; a redelivery adds a ghost bar from the original send), a diamond per money event on the lane of the store that changed, a flag per invariant violation, and a bracket per `concurrent` group on two lanes or more. Each mark is a `role="button"` group with an accessible name such as `PAY, Mobile app to Payments API, 30 ms, committed`. Outcome is the bar's outline style and 12 px glyph as well as colour.
+- **Element budget.** At most 24 marks, 4 brackets and 5 ticks are drawn. Violation flags are kept first; the other marks are chosen round-robin across the steps (bars before diamonds within a step), so every step keeps a mark before any keeps a second. The rest are counted in `truncated`; the track says so ("n more marks not on the track, listed in the transcript" as a button when the element passes `onTranscript`, "n more marks not on the track" as plain text otherwise). The worst case is 180 elements and relies on a scene having at most 9 nodes (NEP-31): 9 lanes of 3 elements, 24 flags of 5, 5 ticks of 2, 4 brackets of 2 and a few fixed ones. `test/timeline/timeline.test.ts` pins every limit and the sum.
+- **Targets.** Each mark has a pointer target a lane high and at least 24 wide (WCAG 2.5.8), shifted along its lane so that none overlaps another; a long bar's target gives way to the next mark's. The playhead handle (44 by 44, TL-9) sits in the axis band, over no lane. The outcome glyph of a bar or flag is hidden until its phase is `done` (TL-4), and a tick label that would meet its neighbour or the end label is dropped (RSP-10). After a resize rebuild, focus that was on a mark returns to the same mark. A mark not yet reached is drawn in `--ls-color-dim`, never faded.
+- **Keys.** The marks are one tab stop (roving tabindex on a `role="toolbar"`): Left and Up, Right and Down, Home and End move focus along them in trace order, and Enter and Space select; these keys do not reach the transport.
+- **Phase.** A bar is outline-only (`active`) between its send step and its end step, then shows its outcome (`done`); before its send it is `future`. Positions are step boundaries, so "the playhead is inside a bar" means the send step is complete and the end step is not.
+- **Selection.** Click, Enter or Space on a mark (or its button in the strip) seeks to the end of the step that holds the event and moves focus to the related node (the sender of a bar, the store of a diamond). A flag names an invariant, not a node, so it seeks only. A click on the track seeks to the step under it. The element dispatches `sd-select` with `{ seq, id }`.
+- **Counters.** Elapsed time, attempts (sends that carry an `attempt`), messages and money moved: the sum of `Dr` legs per currency, by `addMinorUnits` (BigInt over minor-unit strings), one total per currency, never mixed.
+- **Widths.** From 1200 px the track is open; from 768 to 1199 px a button collapses it (the state lives in memory); below 768 px it becomes a strip of buttons for the current step's marks, the bars that end in the step included, or the line "No marks in this step". Crossing 768 px with focus in the track, its collapse toggle or the strip moves it to the same mark on the other side (the strip button of the roved mark, or that mark in the track, made the roving stop); without one it goes to the first strip button, the toggle of a collapsed track, or the timeline region, so focus never drops to `<body>` (2.4.3, 2.4.7). A redraw of the strip (a step change, or a resize rebuild after the breakpoint) puts focus back on the new button of the same mark, else the first button, else the region. The playhead line takes no pointer events.
+
 ## Simulation loader
 
 Owner: P0-29. Code: `packages/player/src/wasm/` (`abi.ts`, `request.ts`, `output.ts`, `loader.ts`, `fallback.ts`), exported from `@sda/player/core`. The module's side of the contract is [`docs/wasm-abi.md`](wasm-abi.md).
@@ -244,28 +259,29 @@ The default playback never waits for WebAssembly: the compiled default trace pla
 
 ## Checks
 
-| Check                                                      | Where                                                                         |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Same trace gives an identical timeline                     | `test/scheduler.test.ts`                                                      |
-| seek(N) equals play-to-N                                   | `test/scene.test.ts`                                                          |
-| Unknown event kind is a typed error                        | `test/scheduler.test.ts`                                                      |
-| Idle: no timer, frame callback or animation                | `test/idle.test.ts`                                                           |
-| Imports in Node with no DOM                                | `test/node-import.test.ts`                                                    |
-| No timer, `innerHTML`, inline style, storage               | `test/source-rules.test.ts`, ESLint                                           |
-| Motion constants equal the tokens                          | `test/motion-tokens.test.ts` (tokens.md and `packages/tokens/src/motion.css`) |
-| Currency table equals the engine's ISO 4217                | `test/iso4217.test.ts`                                                        |
-| Budgets, 100k-event load, malformed shapes                 | `test/budgets.test.ts`                                                        |
-| `/core` type-checks without the DOM library                | `tsconfig.core.json`                                                          |
-| Player JavaScript within 60 KB gzipped                     | `test/size.test.ts` (upper bound until P0-41)                                 |
-| Keys, setting, listeners, idle after pause, scrub, restart | `test/transport/transport.test.ts`                                            |
-| Key list equals the design language and this page          | `test/transport/transport.test.ts`                                            |
-| Card types, diff, checklist, prose as nodes                | `test/card/card.test.ts`                                                      |
-| Golden frames: toy, B1 and a faulted run                   | `test/render/golden.test.ts`                                                  |
-| Each design review item                                    | `test/render/design.test.ts`                                                  |
-| Theme blocks and constants match their source              | `test/render/theme.test.ts`                                                   |
-| Node string equals the patched DOM, any pair               | `test/render/dom.test.ts`                                                     |
-| Markup escaped, unsafe code points replaced                | `test/render/dom.test.ts`                                                     |
-| No `style=` or `<style` in any output                      | `test/render/rules.test.ts`                                                   |
-| 10 nodes or 13 edges is `scale-limit`                      | `test/render/rules.test.ts`                                                   |
+| Check                                                            | Where                                                                         |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Same trace gives an identical timeline                           | `test/scheduler.test.ts`                                                      |
+| seek(N) equals play-to-N                                         | `test/scene.test.ts`                                                          |
+| Unknown event kind is a typed error                              | `test/scheduler.test.ts`                                                      |
+| Idle: no timer, frame callback or animation                      | `test/idle.test.ts`                                                           |
+| Imports in Node with no DOM                                      | `test/node-import.test.ts`                                                    |
+| No timer, `innerHTML`, inline style, storage                     | `test/source-rules.test.ts`, ESLint                                           |
+| Motion constants equal the tokens                                | `test/motion-tokens.test.ts` (tokens.md and `packages/tokens/src/motion.css`) |
+| Currency table equals the engine's ISO 4217                      | `test/iso4217.test.ts`                                                        |
+| Budgets, 100k-event load, malformed shapes                       | `test/budgets.test.ts`                                                        |
+| `/core` type-checks without the DOM library                      | `tsconfig.core.json`                                                          |
+| Player JavaScript within 60 KB gzipped                           | `test/size.test.ts` (upper bound until P0-41)                                 |
+| Keys, setting, listeners, idle after pause, scrub, restart       | `test/transport/transport.test.ts`                                            |
+| Key list equals the design language and this page                | `test/transport/transport.test.ts`                                            |
+| Card types, diff, checklist, prose as nodes                      | `test/card/card.test.ts`                                                      |
+| Timeline lanes, bars, flags, counters, selection, element budget | `test/timeline/timeline.test.ts`                                              |
+| Golden frames: toy, B1 and a faulted run                         | `test/render/golden.test.ts`                                                  |
+| Each design review item                                          | `test/render/design.test.ts`                                                  |
+| Theme blocks and constants match their source                    | `test/render/theme.test.ts`                                                   |
+| Node string equals the patched DOM, any pair                     | `test/render/dom.test.ts`                                                     |
+| Markup escaped, unsafe code points replaced                      | `test/render/dom.test.ts`                                                     |
+| No `style=` or `<style` in any output                            | `test/render/rules.test.ts`                                                   |
+| 10 nodes or 13 edges is `scale-limit`                            | `test/render/rules.test.ts`                                                   |
 
 All of them run under `pnpm --filter player test`, which `make web` and CI run.
