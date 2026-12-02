@@ -60,8 +60,9 @@
 //!   120.00 EUR). The app matches the answer by key and accepts it for the new payment: it
 //!   shows success and no money moves (MF-07).
 //! - `key-ttl` shorter than the retry horizon: the key expires before a late resend, which
-//!   is then charged again (MF-08). The default `key-ttl` equals the largest `app-timeout`,
-//!   so a resend at that bound charges again even with the defaults: MF-08 by design.
+//!   is then charged again (MF-08). The default `key-ttl` equals the largest allowed
+//!   `app-timeout`, so a resend at that bound charges again even with the defaults: MF-08 by
+//!   design.
 //!
 //! The app can make a second payment, `second-payment`, at `second-at` from the start:
 //! `repeat` is a genuine second purchase of the same amount (transfer `tr-2`, a new key);
@@ -677,7 +678,8 @@ fn count(params: &Params, name: &str) -> Result<u16, Error> {
 }
 
 /// A short, stable fingerprint of a request: FNV-1a over its transfer, amount and currency,
-/// folded to four hex digits. The table stores this, never the request.
+/// folded to four hex digits. The trace table shows this; the row keeps the request for the
+/// exact check.
 fn fingerprint(req: &Request) -> Result<Text, Error> {
     let wire = req.amount.to_wire();
     let body = format!(
@@ -1296,6 +1298,8 @@ impl Model for Idempotency {
         };
         let amount = params.money(AMOUNT)?;
         let second_amount = params.money(SECOND_AMOUNT)?;
+        // Defence in depth: parameter validation already refuses a currency other than the
+        // amount's (`WrongUnit`), so this is not reachable through a run request.
         if second == Second::ReuseKey && second_amount.currency() != amount.currency() {
             return Err(Error::CurrencyMismatch);
         }
