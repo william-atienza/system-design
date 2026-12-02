@@ -7,6 +7,8 @@ export interface FakeEvent {
   key?: string;
   clientX?: number;
   target: UiElement | null;
+  /** focusout and blur: where focus goes; null when the window itself loses focus. */
+  relatedTarget?: UiElement | null;
   ctrlKey?: boolean;
   altKey?: boolean;
   metaKey?: boolean;
