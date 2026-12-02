@@ -25,3 +25,6 @@ serde_json = "1.0.154"
 # The native run of every scenario (P0-20). Workspace crates, not new packages.
 sim-core = { path = "../sim-core", version = "=0.0.0" }
 sim-models = { path = "../sim-models", version = "=0.0.0" }
+
+[dev-dependencies]
+insta = { version = "=1.49.0", default-features = false }
