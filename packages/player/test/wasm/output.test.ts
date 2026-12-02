@@ -164,7 +164,7 @@ void test('encodeRequest refuses what the contract refuses', () => {
   bad({ params: { amount: { minor: '12.5', currency: 'EUR' } } });
   bad({ params: { amount: { minor: '1', currency: 'XXX' } } });
   bad({ params: { amount: { minor: Number('1'), currency: 'EUR' } } });
-  bad({ params: { text: 'a‮b' } });
+  bad({ params: { text: `a${String.fromCharCode(0x202e)}b` } });
   bad({ params: { rate: { rate: '0.1234567890123456789' } } });
   bad({ params: { q: { qty: '1.5', unit: 'messages' } } });
   bad({

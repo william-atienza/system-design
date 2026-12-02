@@ -1359,7 +1359,7 @@ Goal: a framework-free, accessible SVG player that plays a precomputed trace wit
 
 #### P0-29 · WASM loader with fallback to default traces
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.1
 - **Depends on:** P0-16, P0-23
 - **Goal:** Load the lesson's module WASM on demand and call `run` when faults or seed change. Without WASM, the player still plays the compiled default traces.
