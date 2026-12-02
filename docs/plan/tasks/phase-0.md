@@ -1260,7 +1260,7 @@ Goal: a framework-free, accessible SVG player that plays a precomputed trace wit
 
 #### P0-26 · Step card, state diff list and learning checklist
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 3.1
 - **Depends on:** P0-24
 - **Goal:** Show one typed step card per step, a state diff of what the step changed, and a "you will be able to" checklist that ticks as steps complete.

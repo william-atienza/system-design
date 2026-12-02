@@ -118,12 +118,17 @@ void test('<sd-player> sets the scene scale from its own width with a ResizeObse
       disconnectedCallback(): void;
     };
     el.setAttribute('controls', 'off');
+    el.setAttribute('card', 'off');
     el.connectedCallback();
     el.load({ trace: example('toy-request-response.json'), lesson: lesson('toy-lesson.json') });
     const [observer] = observers;
     assert.ok(observer);
     assert.deepEqual(observer.observed, [el], 'only the element itself is observed');
-    const svg = () => el.children[0]?.html ?? '';
+    const wrapper = el.children[0];
+    assert.equal(wrapper?.getAttribute('class'), 'ls-scene-scroll');
+    assert.equal(wrapper.getAttribute('role'), 'group', 'the scene wrapper is a group');
+    assert.equal(wrapper.getAttribute('aria-label'), 'Scene area', 'named "Scene area"');
+    const svg = () => wrapper.children[0]?.html ?? '';
     assert.doesNotMatch(svg(), / scale\(/, 'scale 1 draws sprites unscaled');
     observer.callback([{ contentRect: { width: 900 } }]);
     // 900 / 1200 = 0.75: sprites are drawn at 1 / 0.75.

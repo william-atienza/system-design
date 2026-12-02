@@ -6,6 +6,8 @@ export interface FakeEvent {
   type: string;
   key?: string;
   target: UiElement | null;
+  /** focusout and blur: where focus goes; null when the window itself loses focus. */
+  relatedTarget?: UiElement | null;
   ctrlKey?: boolean;
   altKey?: boolean;
   metaKey?: boolean;
@@ -22,6 +24,14 @@ export class UiDocument {
   readonly bound: { readonly target: string; readonly type: string }[] = [];
   createElement(tag: string): UiElement {
     return new UiElement(this, tag);
+  }
+  createElementNS(_ns: string, tag: string): UiElement {
+    return new UiElement(this, tag);
+  }
+  createTextNode(text: string): UiElement {
+    const node = new UiElement(this, '#text');
+    node.textContent = text;
+    return node;
   }
 }
 

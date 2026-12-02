@@ -212,6 +212,16 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 | Page Up, Page Down | Move the playhead by one step                                    | Scrubber focused            |
 | Up, Down arrow     | Move between options                                             | A selector, tabs or a group |
 
+## Step card, state diff and checklist
+
+`<sd-player>` adds a step panel (P0-26) unless `card="off"` is set. It holds the card of the step the scene shows, the state diff of that step and the "You will be able to" checklist. It reads the player's events and timeline and stores nothing.
+
+- **Content.** The lesson JSON carries each step's card type, but not its title, its prose or its checklist items: those are in `steps.<lang>.md`, which the compiler (P0-19, P0-20) turns into the typed `Block` structure of the guide schema. The element takes them through `loadContent({ steps, outcomes })`: `steps` maps a lesson step id to `{ title, body }`, and each `outcomes` item names the step that teaches it. With no content the card shows "Step n" and the checklist is hidden. Prose is built from DOM nodes with `textContent`; a link keeps its destination only for `http`, `https`, `mailto`, `#` and relative addresses (the P0-26 duty of issue 51).
+- **Which step.** While a step plays, the card of that step shows; at rest after `p` steps it is step `p - 1`, and step 0 before anything has played. A paused step keeps its card.
+- **State diff.** One sentence and one glyph per change in the step, from the step's trace events (the same events the reducer applies, so the card and the scene cannot disagree): messages sent, dropped or timed out, rows added, values changed, entries posted, state changes and invariant results. Values go through `cellValue` and `formatAmount`; no amount is a JavaScript number. At most six lines show; the rest are counted, and the count opens the transcript when the accessibility layer supplies one. The diff reads trace events, as the transcript (P0-28) does.
+- **Checklist.** An item is ticked when its step index is below the player's position, so playing, seeking and restarting give the same ticks. A change dispatches `sd-outcome` with `{ id, step, done }` on the element; the shell persists progress.
+- **Layout.** The scene sits in its own `ls-scene-scroll` wrapper, which scrolls sideways; `sd-player` itself is not a scroll container, so the bottom sheet sticks to the viewport. From 1200 px the card sits right of the scene, in a column of `clamp(288, 288 + (w - 1200) / 2, 400)` px; from 768 to 1199 px it sits below; under 768 px it is a bottom sheet whose collapsed toggle names the card type and title. No height is fixed and nothing clips, so longer text grows the card. Because the page is the scroller, card.css gives `html` a `scroll-padding-block-end` of 96 px under 768 px, so a focused control is never left under the sheet (2.4.11). The open sheet (up to 70vh) closes when focus leaves the panel for another control (not when the window loses focus), and Escape anywhere in the player closes it; focus inside the sheet goes to its toggle, focus elsewhere stays put, and an open dialog keeps its own Escape. The wrapper is a named group (`Scene area`). An unticked checklist item shows its box with the tick hidden (CARD-7).
+
 ## Simulation loader
 
 Owner: P0-29. Code: `packages/player/src/wasm/` (`abi.ts`, `request.ts`, `output.ts`, `loader.ts`, `fallback.ts`), exported from `@sda/player/core`. The module's side of the contract is [`docs/wasm-abi.md`](wasm-abi.md).
@@ -249,6 +259,7 @@ The default playback never waits for WebAssembly: the compiled default trace pla
 | Player JavaScript within 60 KB gzipped                     | `test/size.test.ts` (upper bound until P0-41)                                 |
 | Keys, setting, listeners, idle after pause, scrub, restart | `test/transport/transport.test.ts`                                            |
 | Key list equals the design language and this page          | `test/transport/transport.test.ts`                                            |
+| Card types, diff, checklist, prose as nodes                | `test/card/card.test.ts`                                                      |
 | Golden frames: toy, B1 and a faulted run                   | `test/render/golden.test.ts`                                                  |
 | Each design review item                                    | `test/render/design.test.ts`                                                  |
 | Theme blocks and constants match their source              | `test/render/theme.test.ts`                                                   |

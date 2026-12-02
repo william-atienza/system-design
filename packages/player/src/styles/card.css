@@ -1,0 +1,298 @@
+/*
+ * The step card, state diff and checklist (P0-26), and the layout of the player at the three
+ * widths of RSP-1: card right at 1200 px and wider, below at 768 to 1199 px, a bottom sheet
+ * below 768 px. Token variables only. No fixed heights and no clipped overflow, so the layout
+ * survives 30% longer text.
+ */
+
+sd-player {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'scene'
+    'transport'
+    'card'
+    'timeline';
+  gap: var(--ls-space-16);
+}
+
+sd-player > .ls-scene-scroll {
+  grid-area: scene;
+  min-inline-size: 0;
+}
+
+sd-player > .ls-transport {
+  grid-area: transport;
+}
+
+sd-player > .ls-card-panel {
+  grid-area: card;
+}
+
+sd-player > .ls-timeline {
+  grid-area: timeline;
+}
+
+@media (min-width: 1200px) {
+  /* RSP-2: card = clamp(288, 288 + (w - 1200) / 2, 400). */
+  sd-player {
+    grid-template-columns: minmax(0, 1fr) clamp(288px, calc(288px + (100vw - 1200px) / 2), 400px);
+    grid-template-areas:
+      'scene card'
+      'transport card'
+      'timeline timeline';
+    align-items: start;
+  }
+}
+
+.ls-card-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ls-space-16);
+  color: var(--ls-color-ink);
+  font-family: var(--ls-font-sans);
+  font-size: var(--ls-text-14);
+}
+
+.ls-sheet-toggle {
+  display: none;
+}
+
+.ls-card {
+  padding: var(--ls-space-16);
+  background: var(--ls-color-card);
+  border: 1px solid var(--ls-color-rule);
+  border-radius: var(--ls-radius-card);
+  border-block-start-width: var(--ls-stroke-line);
+  border-block-start-color: var(--ls-color-ink);
+}
+
+/* CARD-3: the accent rule across the top; the label always says the type in words. */
+.ls-card[data-rule='solid-muted'] {
+  border-block-start-style: solid;
+  border-block-start-color: var(--ls-color-muted);
+}
+
+.ls-card[data-rule='solid-ink'] {
+  border-block-start-style: solid;
+}
+
+.ls-card[data-rule='broken-failed'] {
+  position: relative;
+  border-block-start-color: transparent;
+}
+
+/* PAL-15: a broken rule, 12 px dashes and 4 px gaps (--ls-dash-broken), drawn as a gradient. */
+.ls-card[data-rule='broken-failed']::before {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(-1 * var(--ls-stroke-line));
+  inset-inline: 0;
+  block-size: var(--ls-stroke-line);
+  background: repeating-linear-gradient(
+    to right,
+    var(--ls-color-failed) 0 12px,
+    transparent 12px 16px
+  );
+}
+
+.ls-card[data-rule='double-ink'] {
+  border-block-start-style: double;
+  border-block-start-width: 4px;
+}
+
+.ls-card[data-rule='dotted-ink'] {
+  border-block-start-style: dotted;
+}
+
+.ls-card[hidden] {
+  display: none;
+}
+
+.ls-card-label {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-8);
+  margin: 0 0 var(--ls-space-8);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  letter-spacing: var(--ls-tracking-caps);
+  text-transform: uppercase;
+}
+
+.ls-card-title {
+  margin: 0 0 var(--ls-space-8);
+  font-size: var(--ls-text-20);
+  font-weight: var(--ls-weight-strong);
+  line-height: 1.4;
+}
+
+.ls-card-body {
+  max-inline-size: var(--ls-measure-prose);
+  font-size: var(--ls-text-16);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ls-card-body > :first-child {
+  margin-block-start: 0;
+}
+
+.ls-card-body > :last-child {
+  margin-block-end: 0;
+}
+
+/* CARD-5: a crossfade of --ls-motion-quick; the box never moves or resizes. */
+.ls-card[data-phase='a'] {
+  animation: ls-card-fade-a var(--ls-motion-quick) var(--ls-ease-fade);
+}
+
+.ls-card[data-phase='b'] {
+  animation: ls-card-fade-b var(--ls-motion-quick) var(--ls-ease-fade);
+}
+
+@keyframes ls-card-fade-a {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ls-card-fade-b {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.ls-glyph {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: currentcolor;
+}
+
+.ls-diff h4,
+.ls-checklist h4 {
+  margin: 0 0 var(--ls-space-8);
+  font-size: var(--ls-text-14);
+  font-weight: var(--ls-weight-strong);
+}
+
+.ls-diff ul,
+.ls-checklist ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ls-diff li {
+  display: flex;
+  gap: var(--ls-space-8);
+  padding-block: var(--ls-space-4);
+  overflow-wrap: anywhere;
+}
+
+.ls-diff li[data-kind='invariant'] .ls-glyph-cross {
+  color: var(--ls-color-failed);
+}
+
+.ls-diff-empty {
+  color: var(--ls-color-muted);
+}
+
+.ls-diff-more {
+  margin: var(--ls-space-4) 0 0;
+  color: var(--ls-color-muted);
+}
+
+.ls-link {
+  min-block-size: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--ls-color-ink);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ls-link:focus-visible,
+.ls-card a:focus-visible {
+  outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* CARD-7: the box is always drawn; the tick appears, over --ls-motion-instant, when ticked. */
+.ls-checklist [role='checkbox'] {
+  display: flex;
+  gap: var(--ls-space-8);
+  align-items: flex-start;
+  padding-block: var(--ls-space-4);
+  overflow-wrap: anywhere;
+}
+
+.ls-checklist [role='checkbox'] .ls-glyph {
+  border: 1px solid var(--ls-color-dim);
+  border-radius: var(--ls-radius-chip);
+  color: var(--ls-color-canvas);
+}
+
+/* An unticked item shows its box only: the tick is hidden, not dimmed, and does not fade. */
+.ls-checklist [role='checkbox'][aria-checked='false'] .ls-glyph use {
+  visibility: hidden;
+}
+
+.ls-checklist [role='checkbox'][aria-checked='true'] .ls-glyph {
+  border-color: var(--ls-color-ink);
+  background: var(--ls-color-ink);
+  color: var(--ls-color-canvas);
+}
+
+@media (max-width: 767px) {
+  /* 2.4.11: the page scrolls, not the player, so a focused control is kept clear of the sheet. */
+  html {
+    scroll-padding-block-end: 96px;
+  }
+
+  /* RSP-9: a bottom sheet. Collapsed it shows the toggle, which names the type and title. */
+  .ls-card-panel {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 1;
+    gap: 0;
+    background: var(--ls-color-card);
+    border-block-start: 1px solid var(--ls-color-ink);
+  }
+
+  .ls-sheet-toggle {
+    display: block;
+    inline-size: 100%;
+    min-block-size: 44px;
+    text-align: start;
+    border-width: 0;
+    border-radius: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ls-card-panel[data-sheet='collapsed'] .ls-card-sheet {
+    display: none;
+  }
+
+  /* RSP-9: collapsed, the sheet covers 96 px of the scene at most. */
+  .ls-card-panel[data-sheet='collapsed'] {
+    max-block-size: 96px;
+    overflow: hidden;
+  }
+
+  .ls-card-panel[data-sheet='open'] .ls-card-sheet {
+    max-block-size: 70vh;
+    overflow-y: auto;
+    padding: var(--ls-space-8);
+  }
+}
