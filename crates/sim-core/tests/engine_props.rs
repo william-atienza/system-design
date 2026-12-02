@@ -83,6 +83,9 @@ const SPECS: &[ParamSpec] = &[
     },
 ];
 
+/// The message faults the fan-out model supports. `concurrent-pair`, `late-return` and
+/// `file-replay` (P0-57, P0-60) are left out on purpose: they need models with two requests,
+/// a reply path or a file feed, and are covered in `concurrent_pair.rs` and the fault tests.
 const KINDS: &[&str] = &["drop", "delay", "duplicate", "reorder"];
 
 impl Model for FanOut {

@@ -22,6 +22,8 @@ use sim_models::toy::request_response::{RequestResponse, VARIANT};
 
 const SEEDS: u64 = 1_000;
 const EDGES: [&str; 2] = ["client-to-service", "service-to-client"];
+/// The toy model supports exactly these faults. The newer kinds (`concurrent-pair`,
+/// `late-return`, `file-replay`) are not in its list, so a plan with one would be refused.
 const KINDS: [&str; 3] = ["drop", "delay", "duplicate"];
 
 fn slug(s: &str) -> Slug {
