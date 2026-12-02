@@ -58,6 +58,7 @@
   "lesson.player.heading": "Animated walkthrough",
   "lesson.player.label": "Animated scene for {title}",
   "lesson.player.fallback": "The steps below tell this lesson’s story as text.",
+  "lesson.player.failed": "The animated walkthrough could not load. The steps below tell this lesson’s story as text.",
   "lesson.steps": "Steps",
   "part.stakes": "What is at stake",
   "part.naive": "The naive design",

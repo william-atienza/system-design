@@ -7,6 +7,8 @@ import { renderBlocks } from '../card/prose.ts';
 import { CARD_STYLES, type CardContent } from '../card/types.ts';
 import type { Player } from '../player/player.ts';
 import { formatMs } from '../timeline/layout.ts';
+import { designName } from '../scheduler/scenarios.ts';
+import type { Timeline } from '../scheduler/timeline.ts';
 import { sentenceFor } from './sentences.ts';
 
 export interface Transcript {
@@ -25,8 +27,11 @@ export interface TranscriptOptions {
   readonly content: () => CardContent | undefined;
   /** The step the scene shows, to mark it. */
   readonly shown: () => number;
-  /** A row's "Show in scene" action: seek there and focus the related node (TL-11). */
-  readonly onSelect?: (seq: number) => void;
+  /**
+   * A row's "Show in scene" action: seek there and focus the related node (TL-11). `index` is the
+   * row's step: its events are those of the step's own scenario (#146).
+   */
+  readonly onSelect?: (seq: number, index: number) => void;
   /** The id prefix of the player (the renderer's default is `ls-`). */
   readonly prefix?: string;
   /**
@@ -84,11 +89,20 @@ export function createTranscript(options: TranscriptOptions): Transcript {
       dialog.appendChild(none);
       return;
     }
-    const events = timeline.checked.trace.events;
-    // Step markers only open steps and have no row: say so, and count what is listed.
-    const markers = events.filter((e) => e.kind === 'marker').length;
+    // Each step lists the events of its own scenario's timeline (#146). Step markers only open
+    // steps and have no row: say so, and count what is listed.
+    const stepTimeline = (i: number): Timeline => player.timelineAt(i) ?? timeline;
+    let listed = 0;
+    let markers = 0;
+    for (const step of timeline.steps) {
+      const events = stepTimeline(step.index).checked.trace.events;
+      for (let seq = step.first; seq < step.end; seq++) {
+        if (events[seq]?.kind === 'marker') markers += 1;
+        else listed += 1;
+      }
+    }
     const note = doc.createElement('p');
-    note.textContent = `${String(timeline.steps.length)} ${timeline.steps.length === 1 ? 'step' : 'steps'}. ${String(events.length - markers)} events are listed, with their full values${
+    note.textContent = `${String(timeline.steps.length)} ${timeline.steps.length === 1 ? 'step' : 'steps'}. ${String(listed)} events are listed, with their full values${
       markers === 0
         ? '.'
         : `; ${String(markers)} step ${markers === 1 ? 'marker is' : 'markers are'} not listed, as ${markers === 1 ? 'it only opens' : 'they only open'} a step.`
@@ -99,7 +113,11 @@ export function createTranscript(options: TranscriptOptions): Transcript {
     const shown = options.shown();
     const list = doc.createElement('ol');
     list.setAttribute('class', 'ls-transcript-steps');
-    for (const step of timeline.steps) {
+    let design: string | null = null;
+    for (const at of timeline.steps) {
+      const own = stepTimeline(at.index);
+      const step = own.steps[at.index] ?? at;
+      const events = own.checked.trace.events;
       const li = doc.createElement('li');
       li.setAttribute('data-step', String(step.index));
       if (step.index === shown) li.setAttribute('aria-current', 'step');
@@ -111,6 +129,14 @@ export function createTranscript(options: TranscriptOptions): Transcript {
         prose ? ` ${prose.title}` : '',
       ].join('');
       li.appendChild(heading);
+      // The design a step plays on is said where it changes, as the live region says it.
+      const scenario = own.checked.trace.scenario;
+      if (design !== null && scenario !== design) {
+        const change = doc.createElement('p');
+        change.textContent = `Now showing ${designName(player.lesson, scenario)}.`;
+        li.appendChild(change);
+      }
+      design = scenario;
       if (prose && prose.body.length > 0) {
         const body = doc.createElement('div');
         body.setAttribute('class', 'ls-transcript-card');
@@ -121,7 +147,7 @@ export function createTranscript(options: TranscriptOptions): Transcript {
       for (let seq = step.first; seq < step.end; seq++) {
         const e = events[seq];
         if (!e) continue;
-        const s = sentenceFor(timeline, e);
+        const s = sentenceFor(own, e);
         if (s === null) continue;
         const tr = doc.createElement('tr');
         tr.setAttribute('data-seq', String(seq));
@@ -157,7 +183,7 @@ export function createTranscript(options: TranscriptOptions): Transcript {
         show.textContent = 'Show';
         show.addEventListener('click', () => {
           close();
-          options.onSelect?.(seq);
+          options.onSelect?.(seq, step.index);
         });
         act.appendChild(show);
         tr.appendChild(act);

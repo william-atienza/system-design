@@ -491,6 +491,10 @@ export function mountTimeline(options: TimelineOptions): Timeline {
     player.on('load', () => {
       rebuild();
     }),
+    // Another scenario's trace has other marks (#146). rebuild() keeps focus in the track.
+    player.on('design', () => {
+      rebuild();
+    }),
     player.on('seek', () => {
       show(Math.max(0, player.position - 1));
     }),

@@ -1,8 +1,9 @@
 ---
 // A lesson page (P0-30): `/<lang>/lessons/<id>-<slug>/`. The prose is static HTML with zero
 // JavaScript, so the steps, the disclaimer and (after P0-21) the first frame read with script off.
-// LessonPlayer mounts <sd-player> on the lesson's default scenario: it plays the trace `sdc build`
-// compiled, and until the player has loaded (or without script) its fallback text shows.
+// LessonPlayer mounts <sd-player> on the lesson's traces as `sdc build` compiled them: each part
+// plays its own scenario (#146), and until the player has loaded (or without script) its fallback
+// text shows.
 import Base from '../../../layouts/Base.astro';
 import Glyph from '../../../components/Glyph.astro';
 import LessonPlayer from '../../../components/LessonPlayer.astro';
@@ -94,6 +95,7 @@ const count = String(lesson.steps.length);
             lang={lang}
             lesson={lesson}
             scenario={lesson.scenario}
+            parts
             label={s('lesson.player.label', { title: lesson.title })}
           />
         </section>

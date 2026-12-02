@@ -8,6 +8,13 @@
 //
 // No timer and no animation frame: steps are sequenced by the driver's `finished` promises.
 // Pausing pauses the running animations; a paused or finished player has nothing running.
+//
+// Part scenarios (#146): with `scenarios`, each lesson step plays the trace of its part's scenario
+// (stepScenarios). Every trace has its own timeline, built at load, all with the lesson's steps,
+// so a position means the same step on each; on a timeline, only the steps that play its trace
+// hold events (TimelineInput.plays). The current timeline is the one of the step the scene shows:
+// step p - 1 at position p, step 0 at position 0. A seek or a step that crosses to another
+// scenario cuts to that timeline's frame and emits `design` first.
 import { PlayerError } from '../errors.ts';
 import { nullDriver } from '../anim/null-driver.ts';
 import type { AnimationBatch, AnimationDriver, BatchOutcome } from '../anim/driver.ts';
@@ -17,6 +24,7 @@ import type { SceneState } from '../scene/types.ts';
 import { REDUCED_STEP_HOLD_MIN, SPEEDS, type MotionMode, type Speed } from '../scheduler/motion.ts';
 import { applyStep, buildTimeline, type Timeline } from '../scheduler/timeline.ts';
 import type { Lesson, Trace } from '../types/index.ts';
+import { stepScenarios } from '../scheduler/scenarios.ts';
 import { Emitter, type PlayerEventType, type PlayerListener } from './events.ts';
 
 export type PlayerStatus = 'empty' | 'paused' | 'playing' | 'finished';
@@ -62,6 +70,11 @@ export class Player {
   #speed: Speed;
   #lesson: Lesson | undefined;
   #trace: Trace | null = null;
+  /** Extra traces, one per scenario, that steps may play (#146). */
+  #scenarios: readonly Trace[] = [];
+  /** The trace each step plays; a missing entry plays `#trace`. */
+  #stepTraces: Trace[] = [];
+  #timelines = new Map<Trace, Timeline>();
   #timeline: Timeline | null = null;
   #scene: SceneState | null = null;
   #position = 0;
@@ -101,6 +114,17 @@ export class Player {
   get timeline(): Timeline | null {
     return this.#timeline;
   }
+  /** The timeline step `index` plays on: its part's scenario, else the default trace. */
+  timelineAt(index: number): Timeline | null {
+    return this.#timelines.get(this.#traceAt(index)) ?? this.#timeline;
+  }
+  /** The scenario of the current timeline, from its trace. */
+  get scenario(): string | null {
+    return this.#timeline?.checked.trace.scenario ?? null;
+  }
+  get lesson(): Lesson | undefined {
+    return this.#lesson;
+  }
   /** The scene the renderer shows at the current position (between steps). */
   get scene(): SceneState | null {
     return this.#scene;
@@ -112,26 +136,38 @@ export class Player {
 
   // ---- loading ----
 
-  /** Load a lesson and its trace together. Throws a PlayerError and keeps the old state on failure. */
-  load(input: { readonly lesson?: Lesson | undefined; readonly trace: Trace }): void {
-    const timeline = buildTimeline({
-      trace: input.trace,
-      lesson: input.lesson,
-      motion: this.#motion,
-    });
+  /**
+   * Load a lesson and its trace together. `scenarios` are more traces, named by their `scenario`:
+   * a step whose part names one of them plays it (#146). Throws a PlayerError and keeps the old
+   * state on failure.
+   */
+  load(input: {
+    readonly lesson?: Lesson | undefined;
+    readonly trace: Trace;
+    readonly scenarios?: readonly Trace[] | undefined;
+  }): void {
+    const scenarios = input.scenarios ?? [];
+    // The default trace wins over an extra trace of the same scenario.
+    const byId = new Map([...scenarios, input.trace].map((t) => [t.scenario, t] as const));
+    const stepTraces = stepScenarios(input.lesson).map(
+      (id) => (id === null ? undefined : byId.get(id)) ?? input.trace,
+    );
+    const timelines = this.#build(input.lesson, input.trace, stepTraces, this.#motion);
     this.#lesson = input.lesson;
     this.#trace = input.trace;
-    this.#install(timeline, 0);
-    this.#emitter.emit('load', { steps: timeline.steps.length });
+    this.#scenarios = scenarios;
+    this.#stepTraces = stepTraces;
+    this.#install(timelines, 0);
+    this.#emitter.emit('load', { steps: this.stepCount });
   }
 
-  /** Set the lesson. If a trace is loaded, the timeline is rebuilt for it. */
+  /** Set the lesson. If a trace is loaded, the timelines are rebuilt for it. */
   loadLesson(lesson: Lesson): void {
-    if (this.#trace) this.load({ lesson, trace: this.#trace });
+    if (this.#trace) this.load({ lesson, trace: this.#trace, scenarios: this.#scenarios });
     else this.#lesson = lesson;
   }
 
-  /** Load a trace for the current lesson, if any (a re-run after a fault or seed change). */
+  /** Load one trace for the current lesson, if any (a re-run after a fault or seed change). */
   loadTrace(trace: Trace): void {
     this.load({ lesson: this.#lesson, trace });
   }
@@ -150,8 +186,8 @@ export class Player {
     if (motion === this.#motion && !driver) return;
     this.#motion = motion;
     if (!this.#trace) return;
-    const timeline = buildTimeline({ trace: this.#trace, lesson: this.#lesson, motion });
-    this.#install(timeline, Math.min(this.#position, timeline.steps.length));
+    const timelines = this.#build(this.#lesson, this.#trace, this.#stepTraces, motion);
+    this.#install(timelines, this.#position);
   }
 
   // ---- transport ----
@@ -166,7 +202,7 @@ export class Player {
       );
     }
     this.#stopActive();
-    this.#show(position);
+    this.#switch(position > 0 ? position - 1 : 0, position);
     this.#status = position >= timeline.steps.length ? 'finished' : 'paused';
     this.#emitter.emit('seek', { position });
   }
@@ -248,11 +284,46 @@ export class Player {
     this.#bump();
   }
 
-  #install(timeline: Timeline, position: number): void {
+  /** One timeline per trace a step plays, and the default; a failure throws before any change. */
+  #build(
+    lesson: Lesson | undefined,
+    trace: Trace,
+    stepTraces: readonly Trace[],
+    motion: MotionMode,
+  ): Map<Trace, Timeline> {
+    const timelines = new Map<Trace, Timeline>();
+    for (const t of [trace, ...stepTraces]) {
+      if (timelines.has(t)) continue;
+      const plays = stepTraces.length > 0 ? stepTraces.map((x) => x === t) : undefined;
+      timelines.set(t, buildTimeline({ trace: t, lesson, motion, plays }));
+    }
+    return timelines;
+  }
+
+  #traceAt(index: number): Trace {
+    return this.#stepTraces[index] ?? (this.#trace as Trace);
+  }
+
+  #install(timelines: Map<Trace, Timeline>, position: number): void {
     this.#stopActive();
-    this.#timeline = timeline;
+    this.#timelines = timelines;
+    const p = Math.min(position, timelines.get(this.#trace as Trace)?.steps.length ?? 0);
+    this.#timeline = timelines.get(this.#traceAt(p > 0 ? p - 1 : 0)) ?? null;
+    const timeline = this.#require();
+    this.#show(p);
+    this.#status = p >= timeline.steps.length ? 'finished' : 'paused';
+  }
+
+  /**
+   * Show `position` on the timeline of step `index`. When that is another scenario's timeline,
+   * the scene cuts to its frame and `design` goes out before the caller's own event.
+   */
+  #switch(index: number, position: number): void {
+    const next = this.#timelines.get(this.#traceAt(index)) ?? this.#require();
+    const changed = next !== this.#timeline;
+    this.#timeline = next;
     this.#show(position);
-    this.#status = position >= timeline.steps.length ? 'finished' : 'paused';
+    if (changed) this.#emitter.emit('design', { scenario: next.checked.trace.scenario, position });
   }
 
   #frame(position: number): SceneState {
@@ -289,6 +360,8 @@ export class Player {
   }
 
   #beginStep(index: number): Active | null {
+    // A step of another scenario starts from that scenario's frame (#146).
+    if (this.#timelines.get(this.#traceAt(index)) !== this.#timeline) this.#switch(index, index);
     const timeline = this.#require();
     const step = timeline.steps[index];
     const scene = this.#scene;
@@ -318,11 +391,10 @@ export class Player {
   }
 
   async #loop(generation: number): Promise<void> {
-    const timeline = this.#require();
     while (generation === this.#generation) {
       let active = this.#active;
       if (!active) {
-        if (this.#position >= timeline.steps.length) {
+        if (this.#position >= this.stepCount) {
           this.#status = 'finished';
           this.#emitter.emit('finish', { position: this.#position });
           return;
@@ -340,6 +412,7 @@ export class Player {
       if (generation !== this.#generation || outcome !== 'finished') return;
       this.#active = null;
       if (active.kind === 'hold') continue;
+      const timeline = this.#require();
       const scene = this.#scene;
       if (!scene) return;
       // Continuous play applies the step event by event; seek reads the precomputed frame.

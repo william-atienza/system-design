@@ -1,13 +1,15 @@
 ---
-// Mounts <sd-player> on a page (P0-30 follow-up): one lesson, one scenario. The scene plays the
-// scenario's trace as `sdc build` compiled it, with the lesson's card titles, bodies and
-// checklist (cardContent, P0-82). Reusable: the lesson page and the home hero (P1-140) use it.
+// Mounts <sd-player> on a page (P0-30 follow-up): one lesson, played on its scenarios' traces as
+// `sdc build` compiled them, with the lesson's card titles, bodies and checklist (cardContent,
+// P0-82). Reusable: the lesson page and the home hero (P1-140) use it.
 //
-//   <LessonPlayer lang={lang} lesson={lesson} scenario="fixed-reply-lost" label="..." />
+//   <LessonPlayer lang={lang} lesson={lesson} scenario="fixed-reply-lost" label="..." parts />
 //
 // Props:
 //   lesson    a SiteLesson from buildLessons()
-//   scenario  a key of lesson.traces; the build fails if the lesson has no such trace
+//   scenario  a key of lesson.traces, the default trace; the build fails if there is no such trace
+//   parts     each step plays its part's scenario (#146; the lesson page). Without it, every step
+//             plays `scenario` (the home hero)
 //   label     the accessible name of the scene
 //   card, timeline, controls, a11y   "off" passes through to <sd-player> to leave that part out
 //   motion    "reduce" or "full" overrides prefers-reduced-motion (the learner's setting)
@@ -17,7 +19,8 @@
 //
 // Nothing is inline: the lesson and the trace are data attributes (player/data.ts), read by the
 // external module ../player/mount.ts. The wrapper gets data-state="ready" and dispatches
-// `sda-player-ready` ({ detail: { player } }) once the first frame shows, or data-state="failed".
+// `sda-player-ready` ({ detail: { player } }) once the first frame shows, or data-state="failed":
+// then the player is hidden and the "could not load" line shows (#143).
 import { strings, type Locale } from '../i18n/index.ts';
 import type { SiteLesson } from '../lib/lessons.ts';
 import { lessonsDir, mountData } from '../player/data.ts';
@@ -31,6 +34,7 @@ interface Props {
   lang: Locale;
   lesson: SiteLesson;
   scenario: string;
+  parts?: boolean;
   label: string;
   card?: 'off';
   timeline?: 'off';
@@ -40,9 +44,14 @@ interface Props {
   class?: string;
 }
 
-const { lang, lesson, scenario, label, card, timeline, controls, a11y, motion } = Astro.props;
+const { lang, lesson, scenario, parts, label, card, timeline, controls, a11y, motion } = Astro.props;
 const s = strings(lang);
-const data = mountData(lesson, scenario, lessonsDir());
+// The P0-07 icon sprite as data (#153), built by astro.config.mjs: the scene's actor icons and the
+// card's state glyphs are `<use href="#ls-...">` references into it, and mount.ts draws it once
+// per page with DOM calls, so the page carries no inline SVG beyond what check-dist allows.
+const sprite = process.env.SDA_ICON_SPRITE;
+if (sprite === undefined || sprite === '') throw new Error('SDA_ICON_SPRITE is not set');
+const data = mountData(lesson, scenario, lessonsDir(), parts === true);
 ---
 
 <div
@@ -52,6 +61,8 @@ const data = mountData(lesson, scenario, lessonsDir());
   data-scenario={scenario}
   data-lesson={data.lesson}
   data-trace={data.trace}
+  data-scenarios={data.scenarios}
+  data-sprite={sprite}
 >
   <sd-player
     class="player"
@@ -66,6 +77,7 @@ const data = mountData(lesson, scenario, lessonsDir());
       <slot name="fallback"><p>{s('lesson.player.fallback')}</p></slot>
     </div>
   </sd-player>
+  <p class="player-error" data-player-error hidden>{s('lesson.player.failed')}</p>
 </div>
 
 <script>

@@ -26,6 +26,7 @@ export const ELEMENT_EVENTS: readonly PlayerEventType[] = [
   'step-start',
   'step-complete',
   'seek',
+  'design',
   'play',
   'pause',
   'finish',
@@ -36,7 +37,12 @@ export const ELEMENT_EVENTS: readonly PlayerEventType[] = [
 /** The public surface of <sd-player>, beside HTMLElement's own. */
 export interface SdPlayerElement extends HTMLElement {
   readonly player: Player;
-  load(input: { readonly lesson?: Lesson; readonly trace: Trace }): void;
+  /** `scenarios`: more traces that the lesson's parts name (#146, Player.load). */
+  load(input: {
+    readonly lesson?: Lesson;
+    readonly trace: Trace;
+    readonly scenarios?: readonly Trace[];
+  }): void;
   loadLesson(lesson: Lesson): void;
   loadTrace(trace: Trace): void;
   seek(position: number): void;
@@ -229,8 +235,8 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         prefix: 'ls-',
         fallback: () =>
           this.querySelector<HTMLElement>('[data-control="transcript"]') ?? this.#firstNode(),
-        onSelect: (seq) => {
-          this.#showEvent(seq);
+        onSelect: (seq, index) => {
+          this.#showEvent(seq, index);
         },
       });
     }
@@ -250,9 +256,11 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
 
     /**
      * A transcript row's Show: the same as selecting its mark on the timeline, or a seek when the
-     * timeline is off, then focus on the node of the event, else on the first node (2.4.3).
+     * timeline is off, then focus on the node of the event, else on the first node (2.4.3). A row
+     * of step `index` names an event of that step's scenario: go to that scenario first (#146).
      */
-    #showEvent(seq: number): void {
+    #showEvent(seq: number, index: number): void {
+      if (this.player.timelineAt(index) !== this.player.timeline) this.player.seek(index + 1);
       if (this.#timeline) this.#timeline.selectEvent(seq);
       else {
         const step = this.player.timeline?.stepOfSeq[seq];
@@ -342,7 +350,11 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       this.#title = lesson?.title;
       this.#ownRenderer?.setLabel(this.#sceneLabel());
     }
-    load(input: { readonly lesson?: Lesson; readonly trace: Trace }): void {
+    load(input: {
+      readonly lesson?: Lesson;
+      readonly trace: Trace;
+      readonly scenarios?: readonly Trace[];
+    }): void {
       this.#setTitle(input.lesson);
       this.player.load(input);
     }

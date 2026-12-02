@@ -24,6 +24,7 @@ export {
   type CheckedTrace,
   type MessageIndex,
 } from './scheduler/trace-check.ts';
+export { designName, stepScenarios } from './scheduler/scenarios.ts';
 export {
   applyStep,
   buildTimeline,

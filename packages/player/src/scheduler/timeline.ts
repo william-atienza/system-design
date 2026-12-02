@@ -121,6 +121,11 @@ export interface TimelineInput {
   readonly trace: Trace;
   readonly lesson?: Lesson | undefined;
   readonly motion?: MotionMode | undefined;
+  /**
+   * Which lesson steps play this trace (#146, part scenarios); the others hold no events here.
+   * The first step that plays it opens at seq 0. Default: every step.
+   */
+  readonly plays?: readonly boolean[] | undefined;
 }
 
 interface StepBounds {
@@ -136,6 +141,7 @@ interface StepBounds {
 function partition(
   trace: Trace,
   lesson: Lesson | undefined,
+  plays?: readonly boolean[],
 ): { bounds: StepBounds[]; unbound: string[] } {
   const events = trace.events;
   const markerSeq = new Map<string, number>();
@@ -153,13 +159,18 @@ function partition(
   if (lesson && lesson.steps.length > 0) {
     const claimed = new Set<string>();
     let last = -1;
+    let first = true;
     for (const [i, s] of lesson.steps.entries()) {
+      const mine = plays?.[i] ?? true;
       const at = markerSeq.get(s.marker);
-      // The first step always opens at seq 0, so events before its marker are not lost.
-      const start = i === 0 ? 0 : at;
-      const usable = start !== undefined && start > last && !claimed.has(s.marker);
-      if (at === undefined) unbound.push(s.id);
-      claimed.add(s.marker);
+      // The first step (that plays this trace) opens at seq 0, so no event before it is lost.
+      const start = first && mine ? 0 : at;
+      const usable = mine && start !== undefined && start > last && !claimed.has(s.marker);
+      if (mine) {
+        if (at === undefined) unbound.push(s.id);
+        claimed.add(s.marker);
+        first = false;
+      }
       if (usable) last = start;
       bounds.push({
         id: s.id,
@@ -494,7 +505,7 @@ function build(input: TimelineInput, progress: { seq: number }): Timeline {
   const lastSeq = new Map([...checked.messages].map(([msg, m]) => [msg, m.lastSeq]));
   const idx = sceneIndex(spec, lastSeq, checked.rowFirst);
   const d = durations(motion);
-  const { bounds, unbound } = partition(input.trace, input.lesson);
+  const { bounds, unbound } = partition(input.trace, input.lesson, input.plays);
   const frames: SceneState[] = [initialScene(spec)];
   const steps: TimelineStep[] = [];
   const stepOfSeq: number[] = [];

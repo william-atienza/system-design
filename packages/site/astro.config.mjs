@@ -8,10 +8,15 @@
 // - SDA_LESSONS_DIR names the compiled lesson data (P0-20 writes target/sdc/lessons). Until
 //   P0-20 lands, the build reads the toy lesson fixture in fixtures/lessons.
 // - SDA_REPO_ROOT lets pages read repository files such as docs/disclaimer.md.
+// - SDA_ICON_SPRITE is the P0-07 icon sprite as JSON data (#153): LessonPlayer.astro writes it
+//   into a data attribute and src/player/mount.ts draws it with DOM calls. It is built here, in
+//   plain Node, because the sprite builder reads its sources next to itself, which a bundled page
+//   module cannot. Each shape string is one the builder already checked (SHAPES, ROOT_ATTRS).
 /* global process, URL */
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
+import { ROOT_ATTRS, buildSprite } from '@sda/tokens/icons/build.mjs';
 import serviceWorker from './src/sw/integration.ts';
 import csp from './src/security/integration.ts';
 
@@ -20,6 +25,23 @@ const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 process.env.SDA_REPO_ROOT ??= here('../../');
 const compiled = here('../../target/sdc/lessons/');
 process.env.SDA_LESSONS_DIR ??= existsSync(compiled) ? compiled : here('./fixtures/lessons/');
+
+/** The sprite as `{ root, symbols: [[id, title, [[tag, { name: value }]]]] }`. */
+function spriteData() {
+  const symbols = [
+    ...buildSprite().matchAll(/<symbol id="([^"]+)"[^>]*><title>([^<]*)<\/title>(.*?)<\/symbol>/g),
+  ].map(([, id, title, body]) => [
+    id,
+    title,
+    [...body.matchAll(/<(\w+) ([^>]*?)\/>/g)].map(([, tag, attrs]) => [
+      tag,
+      Object.fromEntries([...attrs.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, k, v]) => [k, v])),
+    ]),
+  ]);
+  const root = Object.fromEntries(Object.entries(ROOT_ATTRS).filter(([k]) => k !== 'xmlns'));
+  return JSON.stringify({ root, symbols });
+}
+process.env.SDA_ICON_SPRITE = spriteData();
 
 const base = process.env.BASE_PATH ?? '/';
 

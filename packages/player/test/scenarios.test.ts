@@ -1,0 +1,207 @@
+// Part scenarios (#146, P0-30 follow-up): each lesson step plays the trace of its part's scenario.
+// The fixtures are the compiled toy lesson and its three traces from the site build
+// (packages/site/fixtures, kept equal to `sdc build` by the site's sdc-build test).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { mountLive } from '../src/a11y/live.ts';
+import { createWaapiDriver } from '../src/anim/waapi-driver.ts';
+import { Player } from '../src/player/player.ts';
+import { designName, stepScenarios } from '../src/scheduler/scenarios.ts';
+import type { Lesson, Trace } from '../src/types/index.ts';
+import { FakeTimeline, RecordingRenderer, clone, flush } from './helpers.ts';
+import { UiDocument, html, htmlDoc, ui } from './ui-fake.ts';
+
+const site = new URL('../../site/fixtures/', import.meta.url);
+const read = (path: string): unknown => JSON.parse(readFileSync(new URL(path, site), 'utf8'));
+const toy = (): Lesson => read('lessons/toy/lesson.json') as Lesson;
+const trace = (id: string): Trace => read(`traces/toy/${id}.json`) as Trace;
+const NAIVE = 'naive-reply-lost';
+const FIXED = 'fixed-reply-lost';
+
+/** The toy lesson on its fix trace, with the naive trace for the parts that name it. */
+function setup(motion: 'full' | 'reduce' = 'full') {
+  const clock = new FakeTimeline();
+  const player = new Player({
+    renderer: new RecordingRenderer(clock),
+    driver: createWaapiDriver({ clock: clock.clock }),
+    motion,
+  });
+  const fixed = trace(FIXED);
+  player.load({ lesson: toy(), trace: fixed, scenarios: [trace(NAIVE), fixed] });
+  const log: string[] = [];
+  player.on('design', (d) => log.push(`design ${d.scenario} ${String(d.position)}`));
+  player.on('seek', (d) => log.push(`seek ${String(d.position)}`));
+  player.on('step-start', (d) => log.push(`step-start ${String(d.index)}`));
+  return { clock, player, log };
+}
+
+/** Journal legs in the scene's ledger: each charge posts two. */
+function charges(player: Player): number {
+  const legs = [...(player.scene?.journal.values() ?? [])].reduce((n, l) => n + l.length, 0);
+  return legs / 2;
+}
+
+const invariant = (player: Player): string | undefined =>
+  player.scene?.invariants.get('charged-once')?.status;
+
+void test('each step plays its part scenario; parts without one keep the one in force', () => {
+  const lesson = toy();
+  assert.deepEqual(
+    lesson.steps.map((s) => s.part),
+    [
+      'stakes',
+      'naive',
+      'break',
+      'fix',
+      'alternatives',
+      'trade-offs',
+      'when-not',
+      'compliance',
+      'decide',
+    ],
+  );
+  assert.deepEqual(stepScenarios(lesson), [
+    NAIVE,
+    NAIVE,
+    NAIVE,
+    FIXED,
+    FIXED,
+    FIXED,
+    FIXED,
+    FIXED,
+    FIXED,
+  ]);
+  assert.deepEqual(stepScenarios(undefined), []);
+  const none = clone(lesson) as { parts: Record<string, unknown> } & Lesson;
+  none.parts = {};
+  assert.ok(stepScenarios(none).every((id) => id === null));
+  assert.equal(designName(lesson, NAIVE), 'the naive design');
+  assert.equal(designName(lesson, FIXED), 'the fixed design');
+  assert.equal(designName(lesson, 'happy-path'), 'scenario happy path');
+});
+
+void test('the break step shows the second charge; the fix step shows one charge', () => {
+  const { player } = setup();
+  assert.equal(player.scenario, NAIVE);
+  player.seek(3); // after the break step (reply-lost)
+  assert.equal(player.scenario, NAIVE);
+  assert.equal(charges(player), 2);
+  assert.equal(invariant(player), 'violated');
+  player.seek(4); // after the fix step (key-found)
+  assert.equal(player.scenario, FIXED);
+  assert.equal(charges(player), 1);
+  assert.equal(invariant(player), 'holds');
+  assert.equal(player.timelineAt(2)?.checked.trace.scenario, NAIVE);
+  assert.equal(player.timelineAt(3)?.checked.trace.scenario, FIXED);
+  // On each timeline only the steps of its own parts hold events: the break step holds the naive
+  // run from the first charge to its end, the fix step the whole fixed run.
+  const naive = player.timelineAt(2);
+  const fixed = player.timelineAt(3);
+  assert.ok(naive && fixed);
+  assert.deepEqual(
+    naive.steps.map((st) => st.end - st.first),
+    [4, 0, 14, 0, 0, 0, 0, 0, 0],
+  );
+  assert.deepEqual(
+    fixed.steps.map((st) => st.end - st.first),
+    [0, 0, 0, 17, 0, 0, 0, 0, 0],
+  );
+});
+
+void test('crossing a part boundary sends design once, before the seek or the step', async () => {
+  const { clock, player, log } = setup();
+  player.seek(2);
+  player.seek(3);
+  assert.deepEqual(log, ['seek 2', 'seek 3']);
+  log.length = 0;
+  // Next from the break step: the fix step starts on the fixed design's frame.
+  void player.step();
+  assert.deepEqual(log, [`design ${FIXED} 3`, 'step-start 3']);
+  assert.equal(player.scene, player.timeline?.frames[3]);
+  clock.advance(60_000);
+  await flush();
+  assert.equal(player.position, 4);
+  assert.equal(charges(player), 1);
+  log.length = 0;
+  // Back: one design change, then the seek.
+  player.seek(3);
+  assert.deepEqual(log, [`design ${NAIVE} 3`, 'seek 3']);
+  log.length = 0;
+  // A scrub across both boundaries: one design per change, none when nothing changes.
+  player.seek(9);
+  player.seek(5);
+  player.seek(1);
+  assert.deepEqual(log, [`design ${FIXED} 9`, 'seek 9', 'seek 5', `design ${NAIVE} 1`, 'seek 1']);
+});
+
+void test('continuous play crosses the boundary once and ends on the fixed design', async () => {
+  const { clock, player, log } = setup();
+  const done = player.play();
+  for (let i = 0; i < 20; i++) {
+    clock.advance(60_000);
+    await flush();
+  }
+  await done;
+  assert.equal(player.status, 'finished');
+  assert.equal(player.position, player.stepCount);
+  assert.deepEqual(
+    log.filter((l) => l.startsWith('design')),
+    [`design ${FIXED} 3`],
+  );
+  assert.equal(charges(player), 1);
+});
+
+void test('reduced motion keeps the position and its scenario', () => {
+  const { player } = setup();
+  player.seek(3);
+  player.setMotion('reduce');
+  assert.equal(player.position, 3);
+  assert.equal(player.scenario, NAIVE);
+  assert.equal(charges(player), 2);
+});
+
+void test('without the naive trace every step plays the default trace (the home hero)', () => {
+  const player = new Player();
+  const log: string[] = [];
+  player.on('design', () => log.push('design'));
+  player.load({ lesson: toy(), trace: trace(FIXED) });
+  for (let p = 0; p <= player.stepCount; p++) player.seek(p);
+  assert.deepEqual(log, []);
+  assert.equal(player.scenario, FIXED);
+});
+
+void test('a bad scenario trace fails the load and keeps the old state', () => {
+  const { player } = setup();
+  player.seek(3);
+  const bad = { ...clone(trace(NAIVE)), events: [{ seq: 0 }] } as unknown as Trace;
+  assert.throws(() => {
+    player.load({ lesson: toy(), trace: trace(FIXED), scenarios: [bad] });
+  });
+  assert.equal(player.position, 3);
+  assert.equal(player.scenario, NAIVE);
+});
+
+void test('the live region says the change of design once, with the step', () => {
+  const doc = new UiDocument();
+  const host = doc.createElement('sd-player');
+  const player = new Player();
+  const live = mountLive({
+    document: htmlDoc(doc),
+    host: html(host),
+    player,
+    content: () => undefined,
+  });
+  const fixed = trace(FIXED);
+  player.load({ lesson: toy(), trace: fixed, scenarios: [trace(NAIVE)] });
+  const polite = ui(live.polite);
+  const said = (): string => polite.textContent.replaceAll(String.fromCharCode(0xa0), '');
+  player.seek(3);
+  assert.equal(said(), 'Step 3 of 9. Failure.');
+  player.seek(4);
+  assert.equal(said(), 'Now showing the fixed design. Step 4 of 9. Mechanism.');
+  player.seek(5);
+  assert.equal(said(), 'Step 5 of 9. Decision.');
+  player.seek(1);
+  assert.equal(said(), 'Now showing the naive design. Step 1 of 9. Situation.');
+});
