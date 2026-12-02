@@ -9,9 +9,13 @@ noncharacters. U+200C and U+200D (which scripts such as Persian and Hindi need) 
 lesson, knowledge-base and guide content (lessons/, kb/, guides/) and nowhere else.
 
 Usage: check-chars.py [FILE...]   (no arguments: every file `git ls-files` lists)
-A file is binary, and skipped, only by an explicit rule: a NUL byte in its first 8 KB (as git
-decides), a known binary extension, or the `binary` attribute in .gitattributes. Every other file
-that is not valid UTF-8 is a failure, so one stray byte cannot hide a hidden character.
+Every file whose bytes are valid UTF-8 is scanned, whatever its name or attributes say: a NUL
+byte is a control character and is refused, so a file cannot hide text by looking binary. Only a
+file that does NOT decode is checked against the binary rules, a known binary extension or the
+`binary` attribute in `.gitattributes`, read from the base commit and not from the pull request's
+own checkout (so a pull request cannot exempt its own files); any other file that does not decode
+is a failure ("not valid UTF-8"). The base is `$CHECK_CHARS_BASE`, default `origin/main`; if it
+cannot be read, only the extension rule applies.
 Explicit file arguments are normalised like the paths `git ls-files` prints (relative to the
 repository root), so `./lessons/x.md` and an absolute path get the same content exemption.
 Exits 1 and prints file:line for each hit.
@@ -41,14 +45,16 @@ BINARY_EXTENSIONS = {
 
 
 def binary_patterns(root: str) -> list[str]:
-    """Patterns of .gitattributes lines that carry the `binary` attribute."""
+    """Patterns of .gitattributes lines with the `binary` attribute, from the base commit."""
+    base = os.environ.get("CHECK_CHARS_BASE", "origin/main")
     try:
-        with open(os.path.join(root, ".gitattributes"), encoding="utf-8") as f:
-            lines = f.read().splitlines()
-    except OSError:
+        text = subprocess.check_output(
+            ["git", "show", f"{base}:.gitattributes"], cwd=root, stderr=subprocess.DEVNULL
+        ).decode("utf-8")
+    except (subprocess.CalledProcessError, FileNotFoundError, UnicodeDecodeError):
         return []
     out = []
-    for line in lines:
+    for line in text.splitlines():
         parts = line.split()
         if len(parts) > 1 and not parts[0].startswith("#") and "binary" in parts[1:]:
             out.append(parts[0])
@@ -62,9 +68,8 @@ def normalise(path: str, root: str) -> str:
     return os.path.normpath(rel).replace(os.sep, "/")
 
 
-def is_binary(path: str, head: bytes, patterns: list[str]) -> bool:
-    if b"\0" in head[:8192]:
-        return True
+def is_binary(path: str, patterns: list[str]) -> bool:
+    """Whether a file that does not decode is binary by an explicit rule (never by its content)."""
     if os.path.splitext(path)[1].lower() in BINARY_EXTENSIONS:
         return True
     return any(
@@ -81,12 +86,12 @@ def scan(path: str, root: str = "", patterns: list[str] | None = None) -> list[s
             data = f.read()
     except (IsADirectoryError, FileNotFoundError):
         return []
-    if is_binary(path, data, patterns or []):
-        return []
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError as e:
-        return [f"{path}: not valid UTF-8 (byte offset {e.start}); fix the encoding or mark it binary"]
+        if is_binary(path, patterns or []):
+            return []
+        return [f"{path}: not valid UTF-8 (byte offset {e.start}); fix the encoding or add it to the binary rules"]
     content = path.startswith(CONTENT)
     hits = []
     for number, line in enumerate(text.split("\n"), 1):
