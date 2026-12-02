@@ -18,7 +18,7 @@ Goal: nine deterministic models in `sim-models` that prove each R1 failure and e
 
 #### P1-01 · Payment request path model (A1, A2)
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M1  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.1
 - **Depends on:** P0-15
 - **Goal:** A model of one payment crossing every hop, with per-hop latency, timeouts and a retry policy. It must reproduce the unknown outcome that causes a double charge.
@@ -51,7 +51,7 @@ Goal: nine deterministic models in `sim-models` that prove each R1 failure and e
 
 #### P1-02 · Idempotency store model (B1)
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M1  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 4.6
 - **Depends on:** P1-01
 - **Goal:** A model of an idempotency store that makes a retried payment charge exactly once. Its naive variants reproduce every B1 catalogue failure.
@@ -347,7 +347,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 
 #### P1-11 · B1 template lesson script
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M1  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 5.0
 - **Depends on:** P0-22, P0-34
 - **Goal:** The complete script for B1 Idempotency keys, in all nine anatomy parts. Every later lesson copies its structure and tone.
@@ -382,7 +382,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 
 #### P1-12 · B1 template scene and motion specification
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M1  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 5.7
 - **Depends on:** P1-11, P0-08
 - **Goal:** The scene and motion specification for B1, including its compare layout. It is the template that the nine other R1 scenes derive from.
@@ -564,7 +564,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 
 #### P1-18 · Wire each R1 lesson
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M2  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 37.5 agent-hours in total (10 sub-issues of 3.8 h; about 15 h elapsed with three agents in parallel); planned finish day 6.9
 - **Depends on:** P1-17, P1-01 to P1-09, P1-22, P1-23, P1-25, P0-42
 - **Goal:** Ten playable R1 lessons. Each has a complete `lesson.toml`, bound steps, scenarios, faults and committed golden traces.
@@ -690,7 +690,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-22 · Invariant bar
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M1  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 3.4
 - **Depends on:** P0-27, P0-14
 - **Goal:** The invariant bar above the scene. It shows each invariant's status and measured value, and states any violation as money.

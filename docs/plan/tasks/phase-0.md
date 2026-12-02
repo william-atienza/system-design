@@ -944,7 +944,7 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
 - **Implementation notes:**
   - `build` runs `check` first and stops on any error.
   - Every scenario runs through `sim-models` natively with its declared faults and seed. Output is byte-identical to the WASM path.
-  - Binding rule: every step's marker must exist in every authored scenario's trace. A missing marker fails the build with lesson, scenario and step named.
+  - Binding rule (amended 2026-12-02, #154): a step's marker must exist in the trace of the scenario its part plays. That is the part's own scenario (naive unless it links, break, fix), else the fix scenario, else the break scenario, else the scenario with the lowest id. The player uses the same order (#146). A missing marker fails the build with lesson, scenario and step named.
   - Emit one default trace per scenario, so the player works without WASM.
   - Enforce 20 KB gzipped or less of lesson data per lesson, excluding traces. Report sizes.
   - Output is deterministic: stable key order, no timestamps, no absolute paths. Two builds give identical bytes.
@@ -997,7 +997,7 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
 
 #### P0-22 · Lesson authoring guide
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Technical Writer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.1
 - **Depends on:** P0-20
 - **Goal:** A content author can write, validate and build a lesson from the guide alone, following one fully worked example.
@@ -1439,7 +1439,7 @@ Goal: a static Astro site with themes, routes, local progress, search and offlin
 
 - **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 1.9
-- **Depends on:** P0-06
+- **Depends on:** P0-06, P0-82
 - **Goal:** Create the Astro app with a base layout, theme switch, lesson route, catalogue route and i18n routing with English as the only locale.
 - **Context:** "Technology stack and architecture" (Recommendation, Smaller choices, Components item 7); "Identity and themes"; "Responsive behaviour"; "Content status" (badges); owner decisions 6 (no analytics), 7 (i18n) and 8 (disclaimer on every page); "S8" meta-CSP rules.
 - **Scope:**

@@ -49,7 +49,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-19 | `sdc check` | M0 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 2.5 | Under testing |
 | P0-20 | `sdc build` | M0 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 3.9 | Under testing |
 | P0-21 | Prerendered first frame | M0 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 4.3 | Pending |
-| P0-22 | Lesson authoring guide | M0 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 4.1 | Pending |
+| P0-22 | Lesson authoring guide | M0 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 4.1 | Under testing |
 | P0-58 | Catalogue entry type and binding checks | M2 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 2.7 | Pending |
 | P0-70 | `guide` content type | M3a | Solution Architect | Opus 5.5 | high | 8.6 h | 2.8 | Under testing |
 | P0-71 | Extension note types | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 3.2 | Pending |
@@ -117,8 +117,8 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 
 | ID | Task | Milestone | Owner | Model | Effort | Estimate | Finish by (day) | Status |
 |---|---|---|---|---|---|---|---|---|
-| P1-01 | Payment request path model (A1, A2) | M1 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 4.1 | Pending |
-| P1-02 | Idempotency store model (B1) | M1 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 4.6 | Pending |
+| P1-01 | Payment request path model (A1, A2) | M1 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 4.1 | Under testing |
+| P1-02 | Idempotency store model (B1) | M1 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 4.6 | Under testing |
 | P1-03 | Double-entry ledger model (B2) | M2 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.6 | Pending |
 | P1-04 | Isolation behaviours model (B3) | M2 | Principal Software Engineer | Opus 5.5 | max | 34.5 h | 5.3 | Pending |
 | P1-05 | Dual write versus outbox model (D1) | M2 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 4.2 | Pending |
@@ -127,18 +127,18 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-08 | Rate limiter model (E2) | M2 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 4.7 | Pending |
 | P1-09 | Reconciliation model (G1) | M2 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 4.7 | Pending |
 | P1-10 | Property tests for the nine R1 models | M2 | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 5.7 | Pending |
-| P1-11 | B1 template lesson script | M1 | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 5.0 | Pending |
-| P1-12 | B1 template scene and motion specification | M1 | Motion and Visual Designer | Fable 5.2 | xhigh | 18.8 h | 5.7 | Pending |
+| P1-11 | B1 template lesson script | M1 | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 5.0 | In progress |
+| P1-12 | B1 template scene and motion specification | M1 | Motion and Visual Designer | Fable 5.2 | xhigh | 18.8 h | 5.7 | In progress |
 | P1-13 | Scripts for A1 and A2 | M1 | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 5.4 | Pending |
 | P1-14 | Scripts for B2 and B3 | M2 | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 5.8 | Pending |
 | P1-15 | Scripts for D1 and D3 | M2 | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 5.9 | Pending |
 | P1-16 | Scripts for E1, E2 and G1 | M2 | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 5.5 | Pending |
 | P1-17 | Scenes for the nine remaining R1 lessons | M2 | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 6.3 | Pending |
-| P1-18 | Wire each R1 lesson | M2 | Product Engineer | Sonnet 5.5 | medium | 37.5 h | 6.9 | Pending |
+| P1-18 | Wire each R1 lesson | M2 | Product Engineer | Sonnet 5.5 | medium | 37.5 h | 6.9 | In progress |
 | P1-19 | Knowledge notes for R1 | M2 | Knowledge Curator | Sonnet 5.5 | medium | 3.8 h | 6.1 | Pending |
 | P1-20 | Style edit of all R1 prose | M2 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 6.2 | Pending |
 | P1-21 | Decide-section questions for R1 | M2 | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 6.2 | Pending |
-| P1-22 | Invariant bar | M1 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 3.4 | Pending |
+| P1-22 | Invariant bar | M1 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 3.4 | Under testing |
 | P1-23 | Fault deck, seed control and URL state | M1 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 4.6 | Pending |
 | P1-24 | Compare mode | M1 | Senior Front-End Developer | Opus 5.5 | xhigh | 17.2 h | 4.1 | Pending |
 | P1-25 | Money glyph renderers | M1 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 3.2 | Pending |
