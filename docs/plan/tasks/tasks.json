@@ -919,7 +919,7 @@
   "Effort": "high",
   "Depends on": "P0-34, P0-19",
   "Milestone": "M0",
-  "Status": "Pending",
+  "Status": "Under testing",
   "phase": "Phase 0: foundation",
   "subphase": "Sub-phase 0e Knowledge pipeline",
   "epic": "E0.7 Knowledge base pipeline.** Accountable: Knowledge Curator. Label: `epic:E0.7`.",

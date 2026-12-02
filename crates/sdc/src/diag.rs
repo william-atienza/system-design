@@ -120,6 +120,16 @@ pub enum Code {
     LessonBudget,
     /// Markdown in a lesson that the compiled prose has no node for.
     LessonMarkdown,
+    /// `sdc graph`: a link in note frontmatter names no note.
+    GraphUnresolved,
+    /// `sdc graph`: a link points at a note type the relation does not allow.
+    GraphTargetType,
+    /// `sdc graph`: a symmetric relation is written on one side only.
+    GraphOneWay,
+    /// `sdc graph`: a published note has no typed edge in or out.
+    GraphOrphan,
+    /// `sdc graph`: a fit note has no evidence.
+    GraphFitEvidence,
 }
 
 impl Code {
@@ -184,6 +194,11 @@ impl Code {
             Self::FaultNoEffect => "SDC074",
             Self::LessonBudget => "SDC075",
             Self::LessonMarkdown => "SDC076",
+            Self::GraphUnresolved => "SDC080",
+            Self::GraphTargetType => "SDC081",
+            Self::GraphOneWay => "SDC082",
+            Self::GraphOrphan => "SDC083",
+            Self::GraphFitEvidence => "SDC084",
         }
     }
 
@@ -324,6 +339,15 @@ impl Code {
             Self::LessonBudget => {
                 "shorten the lesson: its data is capped at 20 KB gzipped, traces excluded"
             }
+            Self::GraphUnresolved => {
+                "fix the link to name a note by its filename without .md, or add the note"
+            }
+            Self::GraphTargetType => {
+                "point the relation at a note type it allows; docs/knowledge-model.md lists them"
+            }
+            Self::GraphOneWay => "write the same relation on the other note too",
+            Self::GraphOrphan => "link the note with a relation or a fit note, or leave it a draft",
+            Self::GraphFitEvidence => "add at least one source to `evidence`",
             _ => "see docs/sdc-errors.md",
         }
     }
