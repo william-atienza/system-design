@@ -20,7 +20,7 @@ pub(crate) fn options() -> Options {
 
 /// One `## <step-id>` section of a `steps.<lang>.md` file.
 pub(crate) struct Section {
-    /// The heading text: the step id.
+    /// The step id: the heading text before any `:` and card title (schema 1.1).
     pub id: String,
     /// The heading's line, from 1.
     pub line: usize,
@@ -80,6 +80,8 @@ pub(crate) fn sections(src: &str) -> Vec<Section> {
                 if in_section {
                     flush(&mut out, &mut body);
                 }
+                // Text outside any step (a title, the outcome texts) counts for none.
+                body.clear();
                 in_section = false;
                 heading = Some((level, range.start, String::new()));
             }
@@ -87,9 +89,14 @@ pub(crate) fn sections(src: &str) -> Vec<Section> {
                 if let Some((level, start, text)) = heading.take()
                     && level == HeadingLevel::H2
                 {
+                    // The section of outcome texts belongs to no step (schema 1.1).
+                    let (id, _) = crate::tree::split_heading(&text);
+                    if id == crate::tree::OUTCOMES_HEADING {
+                        continue;
+                    }
                     in_section = true;
                     out.push(Section {
-                        id: text.trim().to_owned(),
+                        id: id.to_owned(),
                         line: line_col(src, start).0,
                         words: 0,
                     });
@@ -160,6 +167,28 @@ fn refused(dest: &str) -> Option<String> {
             (slash(lead.next()) && slash(lead.next())).then(|| {
                 "is protocol-relative (`//host`); write the full https:// address".to_owned()
             })
+        }
+    }
+}
+
+/// Reports every control, bidirectional or other invisible format character in `src` (the
+/// list of #113, shared with the plain text of `lesson.toml`): one diagnostic per line.
+pub(crate) fn check_hidden(file: &str, src: &str, out: &mut Vec<Diag>) {
+    let mut last_line = 0;
+    for (offset, c) in src.char_indices() {
+        // Line feeds end lines; tabs are ordinary Markdown whitespace.
+        if c == '\n' || c == '\t' || !lesson_schema::is_forbidden_text_char(c) {
+            continue;
+        }
+        let (line, col) = line_col(src, offset);
+        if line != last_line {
+            last_line = line;
+            out.push(Diag::at(
+                file,
+                (line, col),
+                Code::HiddenCharacter,
+                format!("hidden character U+{:04X}", u32::from(c)),
+            ));
         }
     }
 }
@@ -320,6 +349,15 @@ mod tests {
         assert_eq!(scheme("a/b:c"), None);
         assert_eq!(scheme("1x:y"), None);
         assert_eq!(scheme("note.md"), None);
+    }
+
+    #[test]
+    fn titles_and_outcomes_count_for_no_step() {
+        let s = sections(
+            "# T\n\n## a: A short title\n\none two\n\n## Outcomes\n\n- x: three four five\n\n## b\n\nsix\n",
+        );
+        let got: Vec<(&str, usize)> = s.iter().map(|x| (x.id.as_str(), x.words)).collect();
+        assert_eq!(got, [("a", 2), ("b", 1)]);
     }
 
     #[test]

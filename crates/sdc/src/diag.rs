@@ -50,6 +50,22 @@ pub enum Code {
     StepOrder,
     /// A lesson rule this version of `sdc` has no dedicated code for.
     OtherRule,
+    /// A schema 1.1 addition (outcomes, a card title, outcome texts) in a 1.0 lesson.
+    SchemaVersion,
+    /// An outcome names a step the lesson does not declare.
+    OutcomeStep,
+    /// Two outcomes share an id.
+    DuplicateOutcome,
+    /// An outcome has no text in a steps file.
+    OutcomeWithoutText,
+    /// A steps file has text for an outcome the lesson does not declare.
+    TextWithoutOutcome,
+    /// A card title that is too long, empty, or not plain text.
+    StepTitle,
+    /// An outcome text that is too long, empty or not plain text, or a malformed Outcomes section.
+    OutcomeText,
+    /// A control, bidirectional or other invisible character in lesson prose (#113).
+    HiddenCharacter,
     /// A step in `lesson.toml` has no section in a `steps.<lang>.md` file.
     StepWithoutProse,
     /// A section in a `steps.<lang>.md` file matches no step.
@@ -194,6 +210,14 @@ impl Code {
             Self::FaultNoEffect => "SDC074",
             Self::LessonBudget => "SDC075",
             Self::LessonMarkdown => "SDC076",
+            Self::SchemaVersion => "SDC077",
+            Self::OutcomeStep => "SDC078",
+            Self::DuplicateOutcome => "SDC079",
+            Self::OutcomeWithoutText => "SDC085",
+            Self::TextWithoutOutcome => "SDC086",
+            Self::StepTitle => "SDC087",
+            Self::OutcomeText => "SDC088",
+            Self::HiddenCharacter => "SDC089",
             Self::GraphUnresolved => "SDC080",
             Self::GraphTargetType => "SDC081",
             Self::GraphOneWay => "SDC082",
@@ -250,6 +274,26 @@ impl Code {
                 "list [[steps]] in anatomy order: stakes, naive, break, fix, alternatives, ..."
             }
             Self::OtherRule => "see the message; docs/lesson-format.md lists the rules",
+            Self::SchemaVersion => {
+                "set schema_version = \"1.1\" in lesson.toml, or remove the 1.1 addition"
+            }
+            Self::OutcomeStep => "name a step id from [[steps]] in the outcome's step",
+            Self::DuplicateOutcome => "give each outcome its own id",
+            Self::OutcomeWithoutText => {
+                "add \"- <outcome-id>: <text>\" to the \"## Outcomes\" section of the steps file"
+            }
+            Self::TextWithoutOutcome => {
+                "add the outcome to [[outcomes]] in lesson.toml, or remove the item"
+            }
+            Self::StepTitle => {
+                "write the title as plain text of 1 to 80 characters after `## <step-id>:`"
+            }
+            Self::OutcomeText => {
+                "write one bulleted list of \"<outcome-id>: <text>\" items, plain text of 1 to 160 characters each"
+            }
+            Self::HiddenCharacter => {
+                "delete the character: control, bidirectional and invisible format characters are not allowed"
+            }
             Self::StepWithoutProse => "add a \"## <step-id>\" section with the step's card text",
             Self::ProseWithoutStep => {
                 "rename the section to a step id from lesson.toml, or add that step"

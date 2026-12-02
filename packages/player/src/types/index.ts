@@ -32,6 +32,8 @@ export type {
   Icon,
   Invariant as LessonInvariant,
   Lesson,
+  LessonJson as CompiledLesson,
+  Outcome as LessonOutcome,
   Step as LessonStep,
   Zone,
 } from '../generated/lesson-v1.ts';

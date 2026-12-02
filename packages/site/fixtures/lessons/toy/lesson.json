@@ -1,298 +1,368 @@
 {
-  "schema_version": "1.0",
-  "id": "toy",
-  "slug": "request-response",
-  "title": "Request and response",
-  "kind": "concept",
-  "status": "unreviewed",
-  "duration_minutes": 5,
   "difficulty": "introductory",
-  "scene": {
-    "actors": [
-      {
-        "id": "client",
-        "name": "Mobile app",
-        "icon": "mobile-app",
-        "zone": "customer",
-        "x": 600,
-        "y": 96
-      },
-      {
-        "id": "api",
-        "name": "Payments API",
-        "icon": "payments-service",
-        "zone": "services",
-        "x": 600,
-        "y": 336
-      },
-      {
-        "id": "ledger",
-        "name": "Ledger",
-        "icon": "ledger",
-        "zone": "data",
-        "x": 600,
-        "y": 576
+  "duration_minutes": 5,
+  "id": "toy",
+  "invariants": [
+    {
+      "id": "charged-once",
+      "label": "Customer charged exactly once"
+    }
+  ],
+  "kind": "design",
+  "mitigates": [],
+  "notes": [],
+  "outcome_texts": {
+    "en": {
+      "choose-scope": "Choose a key scope and an expiry for your own payment API.",
+      "name-the-risk": "Explain how a retry after a lost reply can charge a customer twice.",
+      "use-a-key": "Show how an idempotency key replays the stored reply instead of charging again."
+    }
+  },
+  "outcomes": [
+    {
+      "id": "name-the-risk",
+      "step": "reply-lost"
+    },
+    {
+      "id": "use-a-key",
+      "step": "key-found"
+    },
+    {
+      "id": "choose-scope",
+      "step": "decide"
+    }
+  ],
+  "parts": {
+    "alternatives": {
+      "designs": [
+        {
+          "id": "naive",
+          "scenario": "naive-reply-lost"
+        },
+        {
+          "id": "keyed",
+          "scenario": "fixed-reply-lost"
+        }
+      ]
+    },
+    "break": {
+      "scenario": "naive-reply-lost"
+    },
+    "compliance": {
+      "controls": ["audit-trail"]
+    },
+    "decide": {
+      "questions": [
+        {
+          "answer": "key",
+          "id": "retry-safe",
+          "options": ["key", "none"]
+        },
+        {
+          "answer": "per-merchant",
+          "id": "key-scope",
+          "options": ["per-merchant", "global"]
+        },
+        {
+          "answer": "days",
+          "id": "key-expiry",
+          "options": ["hours", "days", "never"]
+        }
+      ]
+    },
+    "fix": {
+      "scenario": "fixed-reply-lost"
+    },
+    "naive": {
+      "scenario": "naive-reply-lost"
+    },
+    "stakes": {
+      "amount": {
+        "currency": "EUR",
+        "minor": "12000"
       }
-    ],
-    "edges": [
-      {
-        "id": "client-to-api",
-        "from": "client",
-        "to": "api",
-        "style": "sync"
-      },
-      {
-        "id": "api-to-client",
-        "from": "api",
-        "to": "client",
-        "style": "sync"
-      },
-      {
-        "id": "api-to-ledger",
-        "from": "api",
-        "to": "ledger",
-        "style": "sync"
-      }
-    ]
+    },
+    "trade-offs": {},
+    "when-not": {}
+  },
+  "prerequisites": [],
+  "prose": {
+    "en": {
+      "audit": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "The key table shows each payment once, with its stored reply."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "compare": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "The naive service charges again on every retry. The keyed service does not."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "costs": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "Keys cost a write per request and a table to keep them."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "decide": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "Pick a key scope and an expiry for your own API."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "first-attempt": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "The app sends the payment and waits for the reply."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "key-found": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "The app retries. The service finds the key and replays its reply without a second charge."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "reply-lost": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "The service charges the customer. Then its reply is lost."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "stakes": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "A retry can charge a customer twice: 120.00 EUR becomes 240.00 EUR."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "when-not": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "Skip keys when the operation is naturally idempotent."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ]
+    }
   },
   "scenarios": [
     {
-      "id": "happy",
+      "faults": [],
+      "id": "happy-path",
       "model": "request-response",
-      "seed": "1",
       "params": {
         "amount": {
-          "minor": "12000",
-          "currency": "EUR"
-        }
-      }
+          "currency": "EUR",
+          "minor": "12000"
+        },
+        "variant": "fixed"
+      },
+      "seed": "42"
     },
     {
-      "id": "reply-lost",
-      "model": "request-response",
-      "seed": "1",
-      "params": {
-        "amount": {
-          "minor": "12000",
-          "currency": "EUR"
-        }
-      },
       "faults": [
         {
           "id": "lose-reply",
           "kind": "drop",
-          "target": "api-to-client"
+          "params": {},
+          "target": "service-to-client"
         }
-      ]
-    }
-  ],
-  "invariants": [
-    {
-      "id": "posted-once",
-      "label": "Each payment is posted once"
-    }
-  ],
-  "parts": {
-    "stakes": {
-      "amount": {
-        "minor": "12000",
-        "currency": "EUR"
-      }
+      ],
+      "id": "naive-reply-lost",
+      "model": "request-response",
+      "params": {
+        "amount": {
+          "currency": "EUR",
+          "minor": "12000"
+        },
+        "variant": "naive"
+      },
+      "seed": "42"
     },
-    "trade-offs": {},
-    "when-not": {},
-    "decide": {
-      "questions": [
+    {
+      "faults": [
         {
-          "id": "retry",
-          "options": ["retry-blindly", "retry-with-key"],
-          "answer": "retry-with-key"
+          "id": "lose-reply",
+          "kind": "drop",
+          "params": {},
+          "target": "service-to-client"
         }
-      ]
+      ],
+      "id": "fixed-reply-lost",
+      "model": "request-response",
+      "params": {
+        "amount": {
+          "currency": "EUR",
+          "minor": "12000"
+        },
+        "variant": "fixed"
+      },
+      "seed": "42"
     }
+  ],
+  "scene": {
+    "actors": [
+      {
+        "icon": "mobile-app",
+        "id": "client",
+        "name": "Mobile app",
+        "x": 96,
+        "y": 96,
+        "zone": "customer"
+      },
+      {
+        "icon": "payments-service",
+        "id": "service",
+        "name": "Payments API",
+        "x": 600,
+        "y": 336,
+        "zone": "services"
+      },
+      {
+        "icon": "database",
+        "id": "store",
+        "name": "Key store",
+        "x": 1104,
+        "y": 576,
+        "zone": "data"
+      }
+    ],
+    "edges": [
+      {
+        "from": "client",
+        "id": "client-to-service",
+        "style": "sync",
+        "to": "service"
+      },
+      {
+        "from": "service",
+        "id": "service-to-client",
+        "style": "sync",
+        "to": "client"
+      }
+    ]
   },
+  "schema_version": "1.1",
+  "slug": "request-response",
+  "status": "unreviewed",
   "steps": [
     {
-      "id": "one-request",
-      "part": "stakes",
       "card": "situation",
-      "marker": "request-sent"
+      "id": "stakes",
+      "marker": "start",
+      "part": "stakes"
     },
     {
-      "id": "reply-confirms",
-      "part": "trade-offs",
-      "card": "mechanism",
-      "marker": "reply-received"
+      "card": "situation",
+      "id": "first-attempt",
+      "marker": "start",
+      "part": "naive"
     },
     {
-      "id": "reply-lost",
-      "part": "when-not",
       "card": "failure",
-      "marker": "reply-dropped"
+      "id": "reply-lost",
+      "marker": "charged",
+      "part": "break"
     },
     {
-      "id": "take-away",
-      "part": "decide",
+      "card": "mechanism",
+      "id": "key-found",
+      "marker": "done",
+      "part": "fix"
+    },
+    {
       "card": "decision",
-      "marker": "end"
+      "id": "compare",
+      "marker": "done",
+      "part": "alternatives"
+    },
+    {
+      "card": "trade-off",
+      "id": "costs",
+      "marker": "done",
+      "part": "trade-offs"
+    },
+    {
+      "card": "decision",
+      "id": "when-not",
+      "marker": "done",
+      "part": "when-not"
+    },
+    {
+      "card": "evidence",
+      "id": "audit",
+      "marker": "done",
+      "part": "compliance"
+    },
+    {
+      "card": "decision",
+      "id": "decide",
+      "marker": "done",
+      "part": "decide"
     }
   ],
-  "prose": {
-    "summary": "A payment request crosses three trust zones and a reply comes back. Then the reply is lost.",
-    "steps": {
-      "one-request": {
-        "title": "One request, one reply",
-        "body": [
-          {
-            "kind": "paragraph",
-            "children": [
-              {
-                "kind": "text",
-                "text": "The mobile app asks the payments API to pay "
-              },
-              {
-                "kind": "strong",
-                "children": [
-                  {
-                    "kind": "text",
-                    "text": "120.00 EUR"
-                  }
-                ]
-              },
-              {
-                "kind": "text",
-                "text": "."
-              }
-            ]
-          },
-          {
-            "kind": "paragraph",
-            "children": [
-              {
-                "kind": "text",
-                "text": "The API writes the payment to the ledger. Then it replies to the app."
-              }
-            ]
-          }
-        ]
-      },
-      "reply-confirms": {
-        "title": "The reply confirms the write",
-        "body": [
-          {
-            "kind": "paragraph",
-            "children": [
-              {
-                "kind": "text",
-                "text": "The app learns the result only from the reply. A reply that arrives says the ledger holds the payment."
-              }
-            ]
-          },
-          {
-            "kind": "list",
-            "ordered": true,
-            "items": [
-              [
-                {
-                  "kind": "paragraph",
-                  "children": [
-                    {
-                      "kind": "text",
-                      "text": "The app sends the request."
-                    }
-                  ]
-                }
-              ],
-              [
-                {
-                  "kind": "paragraph",
-                  "children": [
-                    {
-                      "kind": "text",
-                      "text": "The ledger posts the payment."
-                    }
-                  ]
-                }
-              ],
-              [
-                {
-                  "kind": "paragraph",
-                  "children": [
-                    {
-                      "kind": "text",
-                      "text": "The API replies with the result."
-                    }
-                  ]
-                }
-              ]
-            ]
-          }
-        ]
-      },
-      "reply-lost": {
-        "title": "When the reply is lost",
-        "body": [
-          {
-            "kind": "paragraph",
-            "children": [
-              {
-                "kind": "text",
-                "text": "Drop the reply on the way back. The ledger has posted the payment, but the app never hears so."
-              }
-            ]
-          },
-          {
-            "kind": "paragraph",
-            "children": [
-              {
-                "kind": "text",
-                "text": "The app cannot tell a lost request from a lost reply. A blind retry can post the payment twice."
-              }
-            ]
-          }
-        ]
-      },
-      "take-away": {
-        "title": "What to take away",
-        "body": [
-          {
-            "kind": "paragraph",
-            "children": [
-              {
-                "kind": "text",
-                "text": "A timeout tells you nothing about the money. Retry only with a key that lets the server spot a repeat, such as an "
-              },
-              {
-                "kind": "code",
-                "text": "Idempotency-Key"
-              },
-              {
-                "kind": "text",
-                "text": " header."
-              }
-            ]
-          },
-          {
-            "kind": "heading",
-            "level": 3,
-            "children": [
-              {
-                "kind": "text",
-                "text": "Next"
-              }
-            ]
-          },
-          {
-            "kind": "paragraph",
-            "children": [
-              {
-                "kind": "text",
-                "text": "Lesson B1 builds idempotency keys on this scene."
-              }
-            ]
-          }
-        ]
-      }
+  "supported_faults": ["drop", "delay", "duplicate"],
+  "title": "Toy: a payment request and its reply",
+  "titles": {
+    "en": {
+      "audit": "What an auditor can check",
+      "compare": "Naive and keyed, side by side",
+      "costs": "What a key costs",
+      "decide": "Your decision",
+      "first-attempt": "The app sends one payment",
+      "key-found": "The key stops a second charge",
+      "reply-lost": "The reply is lost",
+      "stakes": "A retry can charge twice",
+      "when-not": "When you do not need a key"
     }
+  },
+  "traces": {
+    "fixed-reply-lost": "traces/toy/fixed-reply-lost.json",
+    "happy-path": "traces/toy/happy-path.json",
+    "naive-reply-lost": "traces/toy/naive-reply-lost.json"
   }
 }

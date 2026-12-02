@@ -9,24 +9,24 @@ use serde::{Deserialize, Deserializer, Serialize};
 use crate::ident::{Date, LessonId, List, Slug, Text};
 use crate::invariant::Invariant;
 use crate::limits::{
-    MAX_ALTERNATIVES, MAX_DURATION_MINUTES, MAX_INVARIANTS, MAX_LINKS, MAX_OPTIONS, MAX_QUESTIONS,
-    MAX_SCENARIOS, MAX_STEPS, MAX_TITLE_LEN, MIN_ALTERNATIVES, MIN_DURATION_MINUTES,
+    MAX_ALTERNATIVES, MAX_DURATION_MINUTES, MAX_INVARIANTS, MAX_LINKS, MAX_OPTIONS, MAX_OUTCOMES,
+    MAX_QUESTIONS, MAX_SCENARIOS, MAX_STEPS, MAX_TITLE_LEN, MIN_ALTERNATIVES, MIN_DURATION_MINUTES,
     MIN_INVARIANTS, MIN_OPTIONS, MIN_QUESTIONS,
 };
 use crate::money::Money;
 use crate::scenario::{FaultKind, Scenario};
 use crate::scene::Scene;
 use crate::status::{ReviewState, SchemaVersion};
-use crate::step::{PartName, Step};
+use crate::step::{Outcome, PartName, Step};
 
 /// One lesson, as written in `lessons/<lesson-id>-<slug>/lesson.toml`.
 ///
 /// Fields appear in this order in the file; tables (`scene`, `scenarios`, `invariants`,
-/// `parts`, `steps`) follow the plain keys, as TOML requires.
+/// `parts`, `steps`, `outcomes`) follow the plain keys, as TOML requires.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lesson {
-    /// The lesson schema version, `"1.0"`.
+    /// The lesson schema version, `"1.0"` or `"1.1"`.
     pub schema_version: SchemaVersion,
     /// The lesson id, such as `b1`.
     pub id: LessonId,
@@ -67,6 +67,9 @@ pub struct Lesson {
     pub parts: Parts,
     /// The steps, in anatomy order.
     pub steps: List<Step, 1, MAX_STEPS>,
+    /// The "you will be able to" items of the learning checklist: optional, schema 1.1 only.
+    #[serde(default, skip_serializing_if = "List::is_empty")]
+    pub outcomes: List<Outcome, 0, MAX_OUTCOMES>,
 }
 
 impl Lesson {
