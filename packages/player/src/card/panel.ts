@@ -240,18 +240,43 @@ export function mountCardPanel(options: CardPanelOptions): CardPanel {
     drawToggle();
   };
   toggle.addEventListener('click', onToggle);
-  // Escape closes the open sheet, as the key list says; focus goes to the toggle if it was inside.
+  const within = (node: unknown, root: Element): boolean => {
+    for (let n = node as Element | null; n; n = n.parentElement) if (n === root) return true;
+    return false;
+  };
+  /** An open dialog (the key list, the transcript) owns Escape while the event is inside it. */
+  const inOpenDialog = (node: unknown): boolean => {
+    for (let n = node as (Element & { open?: boolean }) | null; n; n = n.parentElement) {
+      if (n.tagName === 'DIALOG' && (n.open === true || n.getAttribute('open') !== null)) {
+        return true;
+      }
+    }
+    return false;
+  };
+  const isOpen = (): boolean => panel.getAttribute('data-sheet') === 'open';
+  // Escape closes the open sheet from anywhere in the player, as the key list says, so a learner
+  // on a transport button can clear the sheet off the page (2.4.11). Focus goes to the toggle
+  // only if it was inside the sheet; anywhere else it stays where it is. It is heard on the
+  // player element only; a dialog that is open keeps its own Escape (it stops the event first).
   const onEscape = (event: Event): void => {
     if ((event as KeyboardEvent).key !== 'Escape') return;
-    if (panel.getAttribute('data-sheet') !== 'open') return;
+    if (!isOpen() || event.defaultPrevented || inOpenDialog(event.target)) return;
     const active = doc.activeElement;
     onToggle();
-    let inside = false;
-    for (let n: Element | null = active; n; n = n.parentElement) if (n === body) inside = true;
-    if (inside) toggle.focus();
+    if (within(active, body)) toggle.focus();
+    event.preventDefault();
     event.stopPropagation();
   };
-  panel.addEventListener('keydown', onEscape);
+  host.addEventListener('keydown', onEscape);
+  // Focus that leaves the panel for another control closes the open sheet, so the sheet (up to
+  // 70vh) never covers the control that now has focus (2.4.11). A null relatedTarget is the
+  // window losing focus, not a move inside the page: the sheet stays as it was.
+  const onFocusOut = (event: Event): void => {
+    const to = (event as FocusEvent).relatedTarget;
+    if (!isOpen() || to === null || within(to, panel)) return;
+    onToggle();
+  };
+  panel.addEventListener('focusout', onFocusOut);
 
   const unsubscribe = [
     player.on('load', reset),
@@ -277,7 +302,8 @@ export function mountCardPanel(options: CardPanelOptions): CardPanel {
     sync: settle,
     destroy() {
       for (const u of unsubscribe) u();
-      panel.removeEventListener('keydown', onEscape);
+      host.removeEventListener('keydown', onEscape);
+      panel.removeEventListener('focusout', onFocusOut);
       panel.remove();
     },
   };

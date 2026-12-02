@@ -23,7 +23,7 @@ import {
   formatMs,
   type StepSpan,
 } from '../../src/timeline/layout.ts';
-import { mountTimeline, positionAtX } from '../../src/timeline/track.ts';
+import { mountTimeline, positionAtX, type NarrowQuery } from '../../src/timeline/track.ts';
 import { trackTree } from '../../src/timeline/view.ts';
 import type { Trace } from '../../src/types/index.ts';
 import { cases } from '../render/cases.ts';
@@ -36,7 +36,12 @@ const byName = (name: string) => {
   return c.timeline;
 };
 
-function setup(trace: Trace, lessonName: string | null, onTranscript?: () => void) {
+function setup(
+  trace: Trace,
+  lessonName: string | null,
+  onTranscript?: () => void,
+  narrow?: NarrowQuery | null,
+) {
   const doc = new UiDocument();
   const host = doc.createElement('sd-player');
   const player = new Player();
@@ -49,6 +54,7 @@ function setup(trace: Trace, lessonName: string | null, onTranscript?: () => voi
     focusNode: (id) => focused.push(id),
     onSelect: (d) => selected.push(d),
     ...(onTranscript ? { onTranscript } : {}),
+    narrow: narrow ?? null,
   });
   player.load({ trace, ...(lessonName ? { lesson: lesson(lessonName) } : {}) });
   return { doc, host, player, tl, el: ui(tl.element), focused, selected };
@@ -660,21 +666,28 @@ void test('a rebuild by a resize keeps focus on the roved mark (2.4.3, 2.4.7)', 
     assert.ok(mark);
     mark.fire('focusin');
     mark.focus();
-    assert.equal(s.doc.activeElement, mark);
+    assert.equal(s.doc.activeElement?.getAttribute('data-id'), 'bar:m3');
     const track = s.el.find((e) => e.getAttribute('class') === 'ls-tl-track');
     assert.ok(track);
     track.rect = { left: 0, top: 0, width: 700, height: 100 };
     fire();
     const again = find('bar:m3');
     assert.ok(again && again !== mark, 'the track was rebuilt');
-    assert.equal(s.doc.activeElement, again, 'focus is on the same mark in the new track');
+    // Compare ids, not nodes: a failing deepEqual on two DOM trees runs out of memory.
+    assert.ok(s.doc.activeElement === again, 'focus is on the new node, not the removed one');
+    assert.equal(
+      s.doc.activeElement.getAttribute('data-id'),
+      'bar:m3',
+      'focus is on the same mark in the new track',
+    );
     // Focus that was elsewhere stays there.
     const other = s.doc.createElement('button');
+    other.setAttribute('data-id', 'other');
     s.host.appendChild(other);
     other.focus();
     track.rect = { left: 0, top: 0, width: 640, height: 100 };
     fire();
-    assert.equal(s.doc.activeElement, other);
+    assert.equal(s.doc.activeElement.getAttribute('data-id'), 'other');
   } finally {
     delete g.ResizeObserver;
   }
@@ -767,4 +780,153 @@ void test('more violations than marks are capped at MARKS_MAX flags', () => {
   assert.equal(model.marks.length, MARKS_MAX);
   assert.ok(model.marks.every((m) => m.kind === 'flag'));
   assert.ok(model.truncated > 0);
+});
+
+/** A media query the test flips: `cross(true)` is the window going under 768 px. */
+function fakeNarrow(matches: boolean) {
+  const listeners = new Set<() => void>();
+  const query = {
+    matches,
+    addEventListener(_type: 'change', l: () => void) {
+      listeners.add(l);
+    },
+    removeEventListener(_type: 'change', l: () => void) {
+      listeners.delete(l);
+    },
+  };
+  const cross = (to: boolean): void => {
+    query.matches = to;
+    for (const l of [...listeners]) l();
+  };
+  return { query, cross, listeners };
+}
+
+const markOf = (e: UiElement | null): string | null =>
+  e === null ? null : (e.getAttribute('data-mark') ?? e.getAttribute('data-id'));
+
+void test('crossing under 768 px moves focus from the track to the strip (2.4.3, 2.4.7)', () => {
+  const mq = fakeNarrow(false);
+  const s = setup(example('idempotent-retry.json'), 'b1-lesson.json', undefined, mq.query);
+  s.player.seek(2);
+  const strip = s.el.find((e) => e.getAttribute('class') === 'ls-tl-strip');
+  assert.ok(strip);
+  const stripIds = (): string[] => {
+    const out: string[] = [];
+    for (const li of strip.children) {
+      const id = li.children[0]?.getAttribute('data-mark');
+      if (id) out.push(id);
+    }
+    return out;
+  };
+  const inStrip = stripIds();
+  assert.ok(inStrip.length > 0, 'the step has marks in the strip');
+  const id = inStrip[inStrip.length - 1] ?? '';
+  // The roved mark is in the strip: focus goes to its button.
+  const mark = s.el.find((e) => e.getAttribute('data-id') === id);
+  assert.ok(mark);
+  mark.fire('focusin');
+  mark.focus();
+  mq.cross(true);
+  assert.equal(s.doc.activeElement?.getAttribute('class'), 'ls-button ls-tl-strip-mark');
+  assert.equal(markOf(s.doc.activeElement), id, 'the same mark, in the strip');
+  // The roved mark is not in the strip: focus goes to the first strip button.
+  mq.cross(false);
+  const away = s.el.find(
+    (e) =>
+      e.getAttribute('data-seq') !== null && !inStrip.includes(e.getAttribute('data-id') ?? ''),
+  );
+  assert.ok(away);
+  away.fire('focusin');
+  away.focus();
+  mq.cross(true);
+  assert.equal(markOf(s.doc.activeElement), inStrip[0], 'the first strip button');
+  // Focus dropped to <body> before the change: the last place in the track still counts.
+  mq.cross(false);
+  mark.fire('focusin');
+  s.doc.activeElement = null;
+  mq.cross(true);
+  assert.equal(markOf(s.doc.activeElement), id);
+});
+
+void test('crossing back over 768 px moves focus from the strip to the track (2.4.3, 2.4.7)', () => {
+  const mq = fakeNarrow(true);
+  const s = setup(example('idempotent-retry.json'), 'b1-lesson.json', undefined, mq.query);
+  s.player.seek(2);
+  const strip = s.el.find((e) => e.getAttribute('class') === 'ls-tl-strip');
+  const button = strip?.children.at(-1)?.children[0];
+  assert.ok(button);
+  const id = button.getAttribute('data-mark');
+  button.fire('focusin');
+  button.focus();
+  mq.cross(false);
+  assert.equal(s.doc.activeElement?.getAttribute('data-id'), id, 'the same mark, in the track');
+  assert.equal(s.doc.activeElement.getAttribute('tabindex'), '0', 'and it is the roved stop');
+  // A collapsed track (768 to 1199 px): its toggle takes focus.
+  mq.cross(true);
+  const toggle = s.el.find((e) => e.getAttribute('class')?.includes('ls-tl-toggle') === true);
+  assert.ok(toggle);
+  toggle.fire('click');
+  button.fire('focusin');
+  const again = strip.children.at(-1)?.children[0];
+  assert.ok(again);
+  again.fire('focusin');
+  again.focus();
+  mq.cross(false);
+  assert.ok(s.doc.activeElement === toggle, 'the toggle of the collapsed track');
+  // Focus on another control is left where it is.
+  toggle.fire('click');
+  const other = s.doc.createElement('button');
+  other.setAttribute('data-id', 'other');
+  s.host.appendChild(other);
+  mq.cross(true);
+  other.focus();
+  mq.cross(false);
+  assert.equal(s.doc.activeElement.getAttribute('data-id'), 'other');
+  // Focus that left the timeline for another control is no longer the timeline's.
+  mq.cross(true);
+  const first = strip.children[0]?.children[0];
+  assert.ok(first);
+  first.fire('focusin');
+  first.fire('focusout', { relatedTarget: other });
+  s.doc.activeElement = null;
+  mq.cross(false);
+  assert.equal(s.doc.activeElement, null, 'nothing is moved');
+  s.tl.destroy();
+  assert.equal(mq.listeners.size, 0, 'destroy removes the media query listener');
+});
+
+void test('a step with no marks in the strip sends focus to the timeline region', () => {
+  const mq = fakeNarrow(false);
+  const s = setup(pings(60), 'toy-lesson.json', undefined, mq.query);
+  const model = s.tl.model;
+  assert.ok(model);
+  const empty = model.steps.findIndex(
+    (_, i) => !model.marks.some((m) => m.step === i || (m.kind === 'bar' && m.endStep === i)),
+  );
+  assert.ok(empty >= 0, 'pings(60) leaves a step without a mark on the track');
+  s.player.seek(empty + 1);
+  const mark = s.el.find((e) => e.getAttribute('data-seq') !== null);
+  assert.ok(mark);
+  mark.fire('focusin');
+  mark.focus();
+  mq.cross(true);
+  assert.ok(s.doc.activeElement === s.el, 'the timeline region');
+  assert.equal(s.el.getAttribute('tabindex'), '-1');
+});
+
+void test('one mark left out is said in the singular', () => {
+  const plain = setup(pings(MARKS_MAX + 1), 'toy-lesson.json');
+  assert.equal(plain.tl.model?.truncated, 1);
+  const note = plain.el.find((e) => e.getAttribute('class') === 'ls-tl-more-note');
+  assert.equal(note?.textContent, '1 more mark not on the track');
+  const wired = setup(pings(MARKS_MAX + 1), 'toy-lesson.json', () => undefined);
+  const button = wired.el.find(
+    (e) => e.getAttribute('class')?.includes('ls-tl-more-button') === true,
+  );
+  assert.equal(button?.textContent, '1 more mark not on the track, listed in the transcript');
+});
+
+void test('the playhead line lets pointer events through to the marks', () => {
+  const css = readFileSync(new URL('../../src/styles/timeline.css', import.meta.url), 'utf8');
+  assert.match(css, /\.ls-tl-playhead line \{[^}]*pointer-events: none/);
 });

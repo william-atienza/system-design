@@ -12,6 +12,8 @@ import { renderStepCard } from '../../src/card/step-card.ts';
 import { tickedOutcomes } from '../../src/card/checklist.ts';
 import { CARD_STYLES, type CardContent, type CardType } from '../../src/card/types.ts';
 import { Player } from '../../src/player/player.ts';
+import { PlayerSettings } from '../../src/settings.ts';
+import { mountTransport } from '../../src/transport/transport.ts';
 import { FakeTimeline, RecordingRenderer, example, flush, lesson } from '../helpers.ts';
 import { UiDocument, UiElement, html, htmlDoc, ui } from '../ui-fake.ts';
 
@@ -251,6 +253,78 @@ void test('Escape closes the open sheet and returns focus to its toggle', () => 
   button.fire('click');
   s.el.fire('keydown', { key: 'a' });
   assert.equal(s.el.getAttribute('data-sheet'), 'open', 'other keys leave it');
+});
+
+void test('Escape anywhere in the player closes the open sheet; focus outside it stays put', () => {
+  const s = setup();
+  const transport = mountTransport({
+    document: htmlDoc(s.doc),
+    host: html(s.host),
+    player: s.player,
+    settings: new PlayerSettings(),
+  });
+  const toggle = s.el.find((e) => e.getAttribute('class')?.includes('ls-sheet-toggle') === true);
+  assert.ok(toggle);
+  toggle.fire('click');
+  assert.equal(s.el.getAttribute('data-sheet'), 'open');
+  // A transport button comes after the sheet in tab order: Escape from it clears the sheet.
+  const play = ui(transport.element).control('play');
+  s.doc.activeElement = play;
+  const e = play.fire('keydown', { key: 'Escape' });
+  assert.equal(s.el.getAttribute('data-sheet'), 'collapsed');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(s.doc.activeElement, play, 'focus outside the sheet stays where it was');
+  assert.equal(e.defaultPrevented, true);
+  // An open dialog owns Escape: the sheet stays open behind it.
+  toggle.fire('click');
+  transport.keyDialog.open(html(play));
+  const dialog = ui(transport.keyDialog.element);
+  const close = dialog.find((n) => n.tagName === 'BUTTON');
+  assert.ok(close);
+  close.fire('keydown', { key: 'Escape' });
+  assert.equal(transport.keyDialog.isOpen, false, 'the dialog closed');
+  assert.equal(s.el.getAttribute('data-sheet'), 'open', 'the sheet did not');
+  // An event inside an open <dialog> that did not stop it is not the sheet's either.
+  const other = s.doc.createElement('dialog');
+  other.open = true;
+  const inner = s.doc.createElement('button');
+  other.appendChild(inner);
+  s.host.appendChild(other);
+  inner.fire('keydown', { key: 'Escape' });
+  assert.equal(s.el.getAttribute('data-sheet'), 'open');
+  // Unmounting removes the host listener.
+  assert.equal(s.host.listenerCount('keydown'), 2, 'the transport and the sheet');
+  s.panel.destroy();
+  assert.equal(s.host.listenerCount('keydown'), 1, 'only the transport is left');
+  transport.destroy();
+  assert.equal(s.host.listenerCount('keydown'), 0);
+});
+
+void test('focus leaving the panel for another control closes the open sheet (2.4.11)', () => {
+  const s = setup();
+  const toggle = s.el.find((e) => e.getAttribute('class')?.includes('ls-sheet-toggle') === true);
+  assert.ok(toggle);
+  const outside = s.doc.createElement('button');
+  s.host.appendChild(outside);
+  const inside = s.el.find((e) => e.getAttribute('class') === 'ls-card-sheet')?.children[0];
+  assert.ok(inside);
+  toggle.fire('click');
+  // A move inside the panel keeps it open.
+  toggle.fire('focusout', { relatedTarget: inside });
+  assert.equal(s.el.getAttribute('data-sheet'), 'open');
+  // The window losing focus (relatedTarget null) keeps it open.
+  inside.fire('focusout', { relatedTarget: null });
+  assert.equal(s.el.getAttribute('data-sheet'), 'open');
+  // Focus moving to a control outside the panel closes it.
+  inside.fire('focusout', { relatedTarget: outside });
+  assert.equal(s.el.getAttribute('data-sheet'), 'collapsed');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  assert.match(toggle.textContent, /^Show step details/);
+  // A collapsed sheet stays collapsed.
+  toggle.fire('focusout', { relatedTarget: outside });
+  assert.equal(s.el.getAttribute('data-sheet'), 'collapsed');
+  s.panel.destroy();
+  assert.equal(s.el.listenerCount('focusout'), 0, 'destroy removes the focusout listener');
 });
 
 void test('an unticked item hides its tick and keeps its box; the tick does not fade (CARD-7)', () => {
