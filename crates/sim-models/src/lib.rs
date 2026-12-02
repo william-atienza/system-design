@@ -15,6 +15,8 @@ extern crate alloc;
 
 use sim_core::AnyModel;
 
+#[cfg(feature = "module-a")]
+pub mod payment_path;
 #[cfg(feature = "toy")]
 pub mod toy;
 
