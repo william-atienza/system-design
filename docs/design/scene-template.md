@@ -59,53 +59,53 @@ These numbers come from the design language and `packages/player/src/render/svg/
   - On a side-port route the tags stack below the packet, left-aligned with it. Let r be how far the stack reaches right of the route's midpoint. The gap between the two boxes must be at least 2 × (r + 8) scene px. For a 3-letter packet with an amount tag `120.00 EUR` and a key tag, that is a gap of 208 scene px.
   - On a top and bottom route the tags form a row to the right of the packet. Keep the row clear of boxes. With an amount tag and a key tag, it reaches about 280 scene px right of the line at 0.72.
   - Longer amounts need more. Measure with the largest amount the lesson plays.
-- **ST-18a** At scale 0.72 a stack of two tags reaches about 66 scene px below a side-port route. Keep it clear of the next zone rule in every run.
-- **ST-19** No edge passes through a node, a chip or a zone label (NEP-19). Check every route with the renderer, not by eye.
+- **ST-19** At scale 0.72 a stack of two tags reaches about 66 scene px below a side-port route. Keep it clear of the next zone rule in every run.
+- **ST-20** No edge passes through a node, a chip or a zone label (NEP-19). Check every route with the renderer, not by eye.
 
 ## Packets, glyphs and tags
 
-- **ST-20** List every packet label the lesson's `op` values give (NEP-24) and check that no two differ (NEP-25). B1 found `debit` and `debited` both give `DEB`. A clash goes to the model task as a request; the scene cannot fix it.
-- **ST-21** A key tag in a table needs the row key to equal the `key` the messages carry, so both show one pattern (MON-5). The key column shows the tag only when it fits; check it at 0.72.
-- **ST-22** Name the table fields you need shown, in order. A table shows the key, then `status`, then the first money field (K-7). A field you want instead of the amount needs a row with no money field. The renderer also limits tables. An amount is never cut, so a long amount takes width from KEY and STATUS. A status over about 9 characters is cut at 0.72 (`in-progr…`). A T-account amount over 15 code points switches the table to journal form (MON-7).
-- **ST-23** A duplicate request is a ghost packet only when its `send` has `duplicate_of` (K payload table, NEP-28). Request that from the model if the story needs it.
-- **ST-24** State words and `op` words select a palette role by exact match (K-10). Check each against the state vocabulary of [`kind-to-visual.md`](../design-language/kind-to-visual.md#state-vocabulary). `in-progress` selects In-flight; `IN_PROGRESS` selects nothing. `unknown`, the state that P1-01's `unknown-aware` policy teaches in A1 and A2, is in no list yet. A word in no list draws an ink chip with no glyph. If the step teaches that state, request the word through K-13 before the scene is written. Never rename the state to a nearby listed word.
-- **ST-25** Use only existing tokens, icons and glyphs. A missing one is a new issue to the design owner, not an invention in the scene.
+- **ST-21** List every packet label the lesson's `op` values give (NEP-24) and check that no two differ (NEP-25). B1 found `debit` and `debited` both give `DEB`. A clash goes to the model task as a request; the scene cannot fix it.
+- **ST-22** A key tag in a table needs the row key to equal the `key` the messages carry, so both show one pattern (MON-5). The key column shows the tag only when it fits; check it at 0.72.
+- **ST-23** Name the table fields you need shown, in order. A table shows the key, then `status`, then the first money field (K-7). A field you want instead of the amount needs a row with no money field. The renderer also limits tables. An amount is never cut, so a long amount takes width from KEY and STATUS. A status over about 9 characters is cut at 0.72 (`in-progr…`). A T-account amount over 15 code points switches the table to journal form (MON-7).
+- **ST-24** A duplicate request is a ghost packet only when its `send` has `duplicate_of` (K payload table, NEP-28). Request that from the model if the story needs it.
+- **ST-25** State words and `op` words select a palette role by exact match (K-10). Check each against the state vocabulary of [`kind-to-visual.md`](../design-language/kind-to-visual.md#state-vocabulary). `in-progress` selects In-flight; `IN_PROGRESS` selects nothing. `unknown`, the state that P1-01's `unknown-aware` policy teaches in A1 and A2, is in no list yet. A word in no list draws an ink chip with no glyph. If the step teaches that state, request the word through K-13 before the scene is written. Never rename the state to a nearby listed word.
+- **ST-26** Use only existing tokens, icons and glyphs. A missing one is a new issue to the design owner, not an invention in the scene.
 
 ## Steps
 
-- **ST-26** Each part plays the scenario it names, or the fix scenario when it names none (#146). A lesson with no fix part falls back to its break scenario, then to its first scenario by id, as `sdc build` binds markers (#154). List every part the lesson has, with its scenario; a lesson need not have every part. On a scenario's timeline, the first step of that run opens at its first event. A step holds the events from its marker up to the next step's marker in the same run (K-18). A step bound to a marker that is already claimed, or earlier than the last one, holds no events. A spec that relies on a part's first step opening at its run's first event says which steps depend on it.
-- **ST-27** Bind each step to the marker where its card's first sentence happens. Then read the slice: if the card's change falls into the step before, move the marker. The per-step table lists every rebinding with its reason.
-- **ST-28** Some parts play the same run as an earlier part and show nothing new. Such a part holds a still of that run's last frame. Bind its steps to a marker the earlier part has already claimed. A later, unclaimed marker would take the end of the run away from the earlier part's last step. A part with its own scenario follows ST-26 and ST-27 instead.
-- **ST-29** The per-step table has one row per script step. Its columns are step, part and scenario, marker, what the step shows, focal element, motion token, state colours, state diff items and invariant bar. The invariant bar column gives each of the lesson's one to four invariants at the end of the step. Its state is holds, violated or not yet measured. When it is violated, the cell quotes the INV-5 sentence.
-- **ST-30** The focal element is the change the card names. A step may play several events, one after another. Only one packet travels at a time (MOT-4). The focal element is where the card points the learner. A step may have more than six diff lines. Then check on the renderer that the focal change is among the lines shown. If it is not, ask the script for a marker that splits the step.
-- **ST-31** Count the state colours at the most crowded moment of each step, in full motion: at most three (PAL-8). Reduced motion lights the routes of the step In-flight (A11Y-4), so count again for it. Ghost is not a state colour, and the invariant bar is not counted.
-- **ST-32** Give travel times from MOT-2 and the model's latencies, so a reviewer can check the pace of each hop.
+- **ST-27** Each part plays the scenario it names, or the fix scenario when it names none (#146). A lesson with no fix part falls back to its break scenario, then to its first scenario by id, as `sdc build` binds markers (#154). List every part the lesson has, with its scenario; a lesson need not have every part. On a scenario's timeline, the first step of that run opens at its first event. A step holds the events from its marker up to the next step's marker in the same run (K-18). A step bound to a marker that is already claimed, or earlier than the last one, holds no events. A spec that relies on a part's first step opening at its run's first event says which steps depend on it.
+- **ST-28** Bind each step to the marker where its card's first sentence happens. Then read the slice: if the card's change falls into the step before, move the marker. The per-step table lists every rebinding with its reason.
+- **ST-29** Some parts play the same run as an earlier part and show nothing new. Such a part holds a still of that run's last frame. Bind its steps to a marker the earlier part has already claimed. A later, unclaimed marker would take the end of the run away from the earlier part's last step. A part with its own scenario follows ST-27 and ST-28 instead.
+- **ST-30** The per-step table has one row per script step. Its columns are step, part and scenario, marker, what the step shows, focal element, motion token, state colours, state diff items and invariant bar. The invariant bar column gives each of the lesson's one to four invariants at the end of the step. Its state is unknown, holds or violated. When it is violated, the cell quotes the INV-5 sentence.
+- **ST-31** The focal element is the change the card names. A step may play several events, one after another. Only one packet travels at a time (MOT-4). The focal element is where the card points the learner. A step may have more than six diff lines. Then check on the renderer that the focal change is among the lines shown. If it is not, ask the script for a marker that splits the step.
+- **ST-32** Count the state colours at the most crowded moment of each step, in full motion: at most three (PAL-8). Reduced motion lights the routes of the step In-flight (A11Y-4), so count again for it. Ghost is not a state colour, and the invariant bar is not counted.
+- **ST-33** Give travel times from MOT-2 and the model's latencies, so a reviewer can check the pace of each hop.
 
 ## Reduced motion and small screens
 
-- **ST-33** For each step, list the order badges (A11Y-3) and what the still frame shows. Include each packet at rest at its `to` end with its amount and key tags (A11Y-1). The still frame must show every state, amount and order that full motion shows (A11Y-5). If the renderer cannot show one, that is a defect, not a design choice: list it under "Known gaps" with its issue number. The transcript is the stopgap until the fix, never the specified behaviour. If a step has more than four messages, say which packets stay at rest (NEP-32).
-- **ST-33a** List the scene's nodes in reading order (A11Y-11): by zone, then left to right. Give the accessible name of each node in each state the lesson teaches (A11Y-12). An example is "Mobile app, Customer zone, state: timed out".
-- **ST-34** Describe the phone as it is today and as it will be. Today the renderer never goes below scale 0.72, and a narrower host scrolls the scene sideways. When the crop lands (RSP-5 to RSP-8), the window is 520 by 293 scene px at 375 px. Give each step's end window and its pans.
-- **ST-35** Check every label at scale 0.72 in both themes. Text sizes are fixed in px, so boxes and gaps that fit at scale 1 can overlap at 0.72.
+- **ST-34** For each step, list the order badges (A11Y-3) and what the still frame shows. Include each packet at rest at its `to` end with its amount and key tags (A11Y-1). The still frame must show every state, amount and order that full motion shows (A11Y-5). If the renderer cannot show one, that is a defect, not a design choice: list it under "Known gaps" with its issue number. The transcript is the stopgap until the fix, never the specified behaviour. If a step has more than four messages, say which packets stay at rest (NEP-32).
+- **ST-35** List the scene's nodes in reading order (A11Y-11): by zone, then left to right. Give the accessible name of each node in each state the lesson teaches (A11Y-12). An example is "Mobile app, Customer zone, state: timed out".
+- **ST-36** Describe the phone as it is today and as it will be. Today the renderer never goes below scale 0.72, and a narrower host scrolls the scene sideways. When the crop lands (RSP-5 to RSP-8), the window is 520 by 293 scene px at 375 px. Give each step's end window and its pans.
+- **ST-37** Check every label at scale 0.72 in both themes. Text sizes are fixed in px, so boxes and gaps that fit at scale 1 can overlap at 0.72.
 
 ## Counts
 
-- **ST-36** State each budget with its limit and the measured value:
+- **ST-38** State each budget with its limit and the measured value:
   - nodes (9) and edges (12);
   - SVG elements in a still frame and during a step (400);
   - elements animating at once (12);
   - packets visible and travelling (4 and 2);
   - state colours lit (3) and distinct keys (4).
-- **ST-37** Measure the element counts on the renderer, not by estimate. The renderer refuses a frame over 400 elements, so its count is the one that matters.
+- **ST-39** Measure the element counts on the renderer, not by estimate. The renderer refuses a frame over 400 elements, so its count is the one that matters.
 
 ## Verification
 
-- **ST-38** Before the pull request, draw the scene on the renderer from traces shaped like the model's. Capture it in Chromium with the token and player stylesheets and the icon sprite:
+- **ST-40** Before the pull request, draw the scene on the renderer from traces shaped like the model's. Capture it in Chromium with the token and player stylesheets and the icon sprite:
   - every step's end frame at 1200 px in Sheet;
   - the break and fix steps in Vault;
   - reduced motion for the failure steps;
   - scale 0.72 at 864 px in both themes;
   - each packet at rest at its route midpoint, to check its tags;
   - the phone windows at 375 px.
-- **ST-39** Validate the `[scene]` block with `sdc check` on a copy of the lesson, so the wiring task pastes a block that is known to pass.
-- **ST-40** Synthetic traces are not goldens. Say which facts they assume, and send each to the model task as a request.
+- **ST-41** Validate the `[scene]` block with `sdc check` on a copy of the lesson, so the wiring task pastes a block that is known to pass.
+- **ST-42** Synthetic traces are not goldens. Say which facts they assume, and send each to the model task as a request.
