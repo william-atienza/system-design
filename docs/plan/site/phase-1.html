@@ -125,8 +125,8 @@ id="toc-e112-curriculum-completion">E1.12 Curriculum completion</a></li>
 </ul></nav><main><h1
 id="phase-1-general-system-design-part-1-of-3">Phase 1: general system
 design (part 1 of 3)</h1>
-<p>Covers sub-phases 1a and 1b: 46 tasks (P1-01 to P1-35, P1-53, P1-56
-to P1-61, P1-69, P1-118, P1-119, P1-139). Source of truth:
+<p>Covers sub-phases 1a and 1b: 47 tasks (P1-01 to P1-35, P1-53, P1-56
+to P1-61, P1-69, P1-118, P1-119, P1-139, P1-140). Source of truth:
 <code>full-plan.md</code>. Task IDs, owners, models, effort,
 dependencies and milestones are copied from the plan and must not
 change.</p>
@@ -3324,87 +3324,122 @@ P1-23 and P1-28; sign-off recorded.</label></li>
 design-level gap in the embed contract goes to
 <code>needs:arch</code>.</li>
 </ul>
-<h4
-id="p1-139--home-page-polish-animated-hero-lessons-grid-and-one-clear-call-to-action">P1-139
-· Home page polish: animated hero, lessons grid and one clear call to
-action</h4>
+<h4 id="p1-140--home-page-on-the-walking-skeleton">P1-140 · Home page on
+the walking skeleton</h4>
 <ul>
 <li><strong>Status:</strong> Pending</li>
-<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
+<li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> Senior
 Front-End Developer, with design sign-off by the Motion and Visual
 Designer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
-same); planned finish day 7.4</li>
-<li><strong>Depends on:</strong> P0-30, P1-18, P1-34</li>
-<li><strong>Goal:</strong> The home page is the most visually compelling
-system-design teaching home page for Banking and Fintech architecture
-teams. A visitor sees one real payment flow, one clear next step and the
-lessons that exist.</li>
-<li><strong>Context:</strong> "Summary", "First release slice and its
-order", "Design language" (Ledger Sheet), "Performance budgets",
-"Accessibility". Home page copy from P1-34; lessons from P1-18; site
-shell from P0-30. Owner direction of 2026-12-01: the home page is the
-window of the project, so it must attract an audience by itself.</li>
-<li><strong>Scope:</strong> In: a larger animated hero that plays a real
-mini-flow from the engine (one payment of 120.00 EUR through a retry), a
-real lessons grid built from lesson metadata once lessons exist, less
-text density, one clear primary call to action, a calm secondary path.
-Out: new lesson content, new copy claims (P1-34 owns copy), marketing
-claims, new dependencies, a repository screenshot (separate follow-up
-once this lands).</li>
+same); planned finish day 4.4</li>
+<li><strong>Depends on:</strong> P0-30, P0-29, P0-20, P0-42</li>
+<li><strong>Goal:</strong> The home page shows one real payment flow,
+played by the engine, and one clear next step, as soon as the walking
+skeleton works. It does not wait for the ten R1 lessons.</li>
+<li><strong>Context:</strong> "Summary", "Design language" (Ledger
+Sheet), "Performance budgets", "Accessibility", "Content status". Site
+shell and strings from P0-30; WASM loader and fallback from P0-29;
+<code>sdc build</code> output from P0-20; golden traces from P0-42.
+Owner direction of 2026-12-01 (home page polish), split by the Product
+and Team Lead ruling of 2026-12-02: the home page is the window of the
+project, so it ships on the toy lesson now and P1-139 finishes it for
+Release 1.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: the hero as <code>&lt;sd-player&gt;</code> playing the toy
+scenario <code>fixed-reply-lost</code> (120.00 EUR, the reply is lost,
+one retry, charged once), labelled as the sample flow; one primary call
+to action ("Open the sample lesson") and a quiet "Browse lessons" link;
+a reduced-motion variant with a parity test; a lessons grid built from
+compiled lesson metadata, with the ten R1 lessons that are not built
+shown as "Planned" rows from one data file; shorter text in the
+four-step band and the legend; the strings this needs, cut from or
+reused from the P0-30 set plus one badge string ("Planned").</li>
+<li>Out: new copy claims (P1-34 owns copy), new lesson content, the B1
+golden trace (P1-139), new dependencies, analytics, marketing claims, a
+repository screenshot.</li>
+</ul></li>
 <li><strong>Deliverables:</strong>
 <ul>
-<li>Redesigned home page in <code>packages/site</code>, using the
-existing player for the hero mini-flow.</li>
-<li>Lessons grid generated from lesson metadata: title, one-line
-summary, status badge, no hand-kept list.</li>
-<li>Reduced-motion variant of the hero that shows the same flow as a
-static, labelled sequence.</li>
-<li>Design review notes with before and after captures, attached to the
-pull request.</li>
+<li>Redesigned home page in <code>packages/site</code>, using the player
+mounted by P0-30 for the hero; the trace comes from
+<code>sdc build</code> of <code>lessons/toy-request-response/</code>,
+which P0-42 pins as a golden.</li>
+<li>Hero controls: play, pause and restart, with a visible pause
+control. No autoplay under <code>prefers-reduced-motion</code>.</li>
+<li>Reduced-motion variant: the same flow as a static, labelled sequence
+of steps, and a test that every fact the animation shows (amount, the
+lost reply, the one retry, the single charge) is also in the static
+sequence.</li>
+<li>Lessons grid generated from compiled lesson metadata (title,
+one-line summary, status badge). A built lesson links to its page. A
+planned lesson shows a "Planned" badge and no link.</li>
+<li>One data file for the planned rows
+(<code>packages/site/src/data/planned-lessons.json</code>) and a test
+that its ids equal the ten R1 lesson ids named in the R1 task titles in
+<code>docs/plan/tasks/tasks.json</code> (B1, A1, A2, B2, B3, D1, D3, E1,
+E2, G1). A row switches to the real lesson as soon as that lesson
+builds.</li>
+<li>Before and after captures at 1200, 768 and 375 px, in both themes
+and both motion modes, attached to the pull request, with the Motion and
+Visual Designer's notes.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
 <li>One primary call to action, labelled in plain words, with one visual
 weight above everything else. Other links are quiet.</li>
-<li>The hero plays a real mini-flow from a golden trace, not a
-decorative loop. Amounts are never cut on screen.</li>
-<li>Cut text density: keep headings and one-line summaries; move
-explanation to the guide page from P1-34.</li>
-<li>The lessons grid shows only lessons that exist; a planned lesson
-shows the honest "unreviewed" or "planned" badge from the content status
-rules.</li>
+<li>"Planned" is a site badge, not a new review state. The content
+status rules and the lesson schema do not change.</li>
+<li>The hero is a real engine trace of the exact story the page tells,
+labelled as the sample flow. It is not a decorative loop. Amounts are
+never cut on screen at any width.</li>
+<li>Cut text density: the four-step band and the legend keep a heading
+and one line each; the rest moves to the guide page.</li>
+<li>Reuse the existing P0-30 strings. The only new string is the
+"Planned" badge. P1-34 keeps copy ownership; a Technical Writer style
+review covers the string diff.</li>
 <li>Respect the Ledger Sheet tokens and the motion rules in
 <code>docs/design-language.md</code>. Animation uses transform and
 opacity only.</li>
-<li>No script from a third party, no analytics, no web fonts beyond the
-approved set. Progress stays in the browser.</li>
+<li>No script from a third party, no analytics, no new web fonts, no new
+CSP source. Progress stays in the browser. The player falls back to the
+default trace when WASM is unavailable (P0-29).</li>
 <li>Sentences under 25 words. No superlatives in page copy, no vendor
 comparisons.</li>
+<li>Shares <code>en.json</code> and <code>site.css</code> with the P0-30
+player mount; rebase on it and keep the string diff small.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
 <li><code>pnpm --filter site build &amp;&amp; pnpm csp:check</code>
 pass.</li>
-<li>The Lighthouse CI budgets hold on the home page: LCP and CLS within
-the budgets set by P0-30 and P1-32, with the hero animation
-running.</li>
-<li><code>pnpm e2e</code> passes for the home page with no axe
-violation, in both normal and reduced-motion modes.</li>
+<li>The hero has a pause control and never autoplays under reduced
+motion; a test covers both.</li>
 <li>Reduced-motion parity: every fact the animation shows is also
-available without motion; verified by test.</li>
+available in the static sequence; verified by test.</li>
+<li>The planned-rows test passes against the R1 ids in
+<code>tasks.json</code>; a planned row has no link, a built lesson has
+one.</li>
+<li>No axe violation in both motion modes, both themes, at 1200, 768 and
+375 px.</li>
+<li>Amounts are never cut at 375 px; verified in real Chromium, with the
+captures attached.</li>
+<li>The Lighthouse CI budgets hold on the home page with the hero
+running (P0-41 sets them; until then the P0-30 size budgets hold).</li>
 <li><code>vale . &amp;&amp; lychee --offline .</code> pass.</li>
 <li>Manual: design gate sign-off recorded by the Motion and Visual
 Designer.</li>
 </ul></li>
 <li><strong>Definition of done:</strong>
 <ul class="task-list">
-<li><label><input type="checkbox" />Home page, lessons grid and
+<li><label><input type="checkbox" />Home page, hero, planned rows and
 reduced-motion variant are merged.</label></li>
-<li><label><input type="checkbox" />Every lesson in the grid exists in
-the build.</label></li>
+<li><label><input type="checkbox" />Every linked lesson in the grid
+exists in the build; every other row is badged "Planned".</label></li>
 <li><label><input type="checkbox" />Design gate passed by the Motion and
-Visual Designer; accessibility gate passed.</label></li>
+Visual Designer; accessibility gate passed; Technical Writer reviewed
+the string diff.</label></li>
 <li><label><input type="checkbox" />Merged through the
 queue.</label></li>
 </ul></li>
@@ -3412,6 +3447,81 @@ queue.</label></li>
 golden trace provides: <code>needs:arch</code>. A budget cannot be met
 with the hero animation: <code>needs:lead</code>. A change to page
 claims or audience goes to <code>needs:lead</code>.</li>
+</ul>
+<h4
+id="p1-139--home-page-polish-b1-hero-final-copy-and-release-1-grid">P1-139
+· Home page polish: B1 hero, final copy and Release 1 grid</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
+Front-End Developer, with design sign-off by the Motion and Visual
+Designer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
+same); planned finish day 7.3</li>
+<li><strong>Depends on:</strong> P1-140, P1-18, P1-34</li>
+<li><strong>Goal:</strong> The home page that P1-140 shipped on the toy
+lesson is finished for Release 1: the hero plays the B1 idempotency-keys
+story, the copy is the reviewed copy, and the grid has no placeholder
+rows.</li>
+<li><strong>Context:</strong> "Summary", "First release slice and its
+order", "Design language" (Ledger Sheet), "Performance budgets",
+"Accessibility". The home page from P1-140; lessons from P1-18; copy
+from P1-34. Owner direction of 2026-12-01, split by the Product and Team
+Lead ruling of 2026-12-02.</li>
+<li><strong>Scope:</strong> In: re-point the hero to the B1 golden
+trace; apply the P1-34 copy to the home page strings; drop the "Planned"
+rows and their data file, because all ten R1 lessons now build; hold the
+Lighthouse budgets with the hero running. Out: a new hero design
+(P1-140), new lesson content, new copy claims, new dependencies, a
+repository screenshot.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The hero plays the B1 golden trace
+(<code>lessons/b1-idempotency-keys/golden/</code>), with the same
+controls, pause and reduced-motion variant as P1-140.</li>
+<li>Home page strings replaced by the P1-34 copy; the string diff is
+reviewed by the Technical Writer.</li>
+<li>The "Planned" badge, the planned-rows data file and its test
+removed; the grid lists the ten R1 lessons from compiled metadata.</li>
+<li>Updated before and after captures and design review notes on the
+pull request.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The reduced-motion parity test from P1-140 runs against the B1
+trace; every fact the animation shows is in the static sequence.</li>
+<li>Amounts are never cut on screen. Animation uses transform and
+opacity only.</li>
+<li>No script from a third party, no analytics, no new web fonts.
+Sentences under 25 words; no superlatives, no vendor comparisons.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm --filter site build &amp;&amp; pnpm csp:check</code>
+pass.</li>
+<li>The Lighthouse CI budgets hold on the home page: LCP and CLS within
+the budgets set by P0-30, P0-41 and P1-32, with the hero animation
+running.</li>
+<li><code>pnpm e2e</code> passes for the home page with no axe
+violation, in both normal and reduced-motion modes.</li>
+<li>No row on the home page carries a "Planned" badge, and every row
+links to a built lesson.</li>
+<li><code>vale . &amp;&amp; lychee --offline .</code> pass.</li>
+<li>Manual: design gate sign-off recorded by the Motion and Visual
+Designer.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Hero on the B1 trace, P1-34 copy and
+the Release 1 grid are merged.</label></li>
+<li><label><input type="checkbox" />Design gate passed by the Motion and
+Visual Designer; accessibility gate passed.</label></li>
+<li><label><input type="checkbox" />Merged through the
+queue.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a budget cannot be met with the hero
+animation: <code>needs:lead</code>. A change to page claims or audience
+goes to <code>needs:lead</code>.</li>
 </ul>
 <h4 id="p1-35--release-1-go-or-no-go-review">P1-35 · Release 1 go or
 no-go review</h4>
