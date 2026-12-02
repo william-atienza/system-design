@@ -139,6 +139,8 @@ for (const theme of THEMES) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await showBreak(page);
       await expect(page.locator('.ls-inv[data-status="violated"]')).toContainText(SENTENCE);
+      // The step card fades in on a step change; axe must read its settled colours, not a frame.
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
       const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
       expect(
         results.violations.map((v) => ({ rule: v.id, nodes: v.nodes.map((n) => n.target) })),
