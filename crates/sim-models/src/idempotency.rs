@@ -27,13 +27,16 @@
 //!     answer (`paid` or `failed`), the service stores it on the row (status `completed`,
 //!     `reply`) and only then sends it. A `pending` answer (outcome unknown) is sent but not
 //!     stored: the row stays `in-progress`, so a resend is told the payment still runs.
-//!   - A `completed` row: it replays the stored reply. Core banking is not called.
+//!   - A `completed` row: it replays the stored reply, under the first request's reference
+//!     and amount. Core banking is not called.
 //!   - An `in-progress` row: it answers `in-progress`, a definite "still running". The app
 //!     keeps waiting and resends after its timeout.
-//!   - A row whose fingerprint differs from the request's: it answers `mismatch` and moves
-//!     no money.
-//!   - A row older than `key-ttl`: the row is marked `expired`, and the request is treated
-//!     as new (the row is reused for it).
+//!   - A row written for another request (another reference or amount, compared exactly;
+//!     the short `request-hash` is for display only): it answers `mismatch` and moves no
+//!     money.
+//!   - A row whose `key-ttl` has run out (the request arrives at or after insert time plus
+//!     `key-ttl`): the row is marked `expired`, and the request is treated as new (the row
+//!     is reused for it).
 //! - **`unique-reference`** (alternative): the app's own payment reference (`tr-1`) is unique
 //!   in the payments store. A second `pay` with the same reference is refused with
 //!   `duplicate`: no money moves, but the app gets an error, not `paid`, and must ask for
@@ -52,16 +55,22 @@
 //!   `concurrent-pair` fault two requests with one key interleave: both find no key, both
 //!   insert, both charge (MF-13). `insert-first` inserts in one atomic step, so the second
 //!   request finds the first's row and gets `in-progress`.
-//! - `fingerprint = unchecked`: no fingerprint is stored or compared. A client bug that
-//!   reuses a key for a new amount gets the first payment's stored `paid` back: the app
+//! - `fingerprint = unchecked`: the request is not compared. A client bug that reuses a key
+//!   for a new amount gets the first payment's stored result back (`paid`, `tr-1`,
+//!   120.00 EUR). The app matches the answer by key and accepts it for the new payment: it
 //!   shows success and no money moves (MF-07).
 //! - `key-ttl` shorter than the retry horizon: the key expires before a late resend, which
-//!   is then charged again (MF-08).
+//!   is then charged again (MF-08). The default `key-ttl` equals the largest `app-timeout`,
+//!   so a resend at that bound charges again even with the defaults: MF-08 by design.
 //!
 //! The app can make a second payment, `second-payment`, at `second-at` from the start:
 //! `repeat` is a genuine second purchase of the same amount (transfer `tr-2`, a new key);
 //! `reuse-key` is the MF-07 client bug (transfer `tr-2` for `second-amount`, with the first
 //! payment's key). The default is `none`.
+//!
+//! MF-02 (double tap) needs no model change either: `second-payment = repeat` gives the
+//! second tap a new key, and a `duplicate` fault on `app-to-gateway` sends the same key
+//! twice.
 //!
 //! # Actors and edges
 //!
@@ -82,8 +91,11 @@
 //!
 //! Every `pay` and every answer the gateway passes on carries the key in the trace's `key`
 //! field, and the key row's table key is the same text, so the player tags the row and the
-//! packets with the same key. The row holds no money field and the trace orders fields by
-//! name, so the scene's three columns are key, `status` and `reply` (K-7).
+//! packets with the same key. The row holds `status`, `reply`, `request-hash` and `scope`,
+//! and no money field.
+//!
+//! The app's resend is a new message, not a fault copy, so it never carries `duplicate_of`.
+//! A player tells it by `attempt: 2` with the same `key` and `ref` as the first `pay`.
 //!
 //! Core banking's answer to `debit` is `ok` here, not the payment path's `debited`, so that
 //! the two packet labels differ (NEP-25).
@@ -167,7 +179,7 @@
 //! | `key-completed` | the first key row updated to `completed`, with the stored reply |
 //! | `replayed` | the first stored reply sent again, without calling core banking |
 //! | `in-progress` | the first `in-progress` answer |
-//! | `key-mismatch` | the first `mismatch` answer (fingerprint differs) |
+//! | `key-mismatch` | the first `mismatch` answer (the request differs from the row's) |
 //! | `key-expired` | the first key row updated to `expired` |
 //! | `duplicate-refused` | the first `duplicate` answer of `unique-reference` |
 //! | `deduped` | the first `duplicate` answer of `dedupe-window` |
@@ -422,7 +434,10 @@ impl KeyStatus {
 pub struct KeyRow {
     client: Text,
     key: Text,
-    fingerprint: Text,
+    /// The request the key was written for, kept whole: the mismatch check compares it
+    /// exactly, never through the short `request-hash` the table shows.
+    transfer: Text,
+    amount: Money,
     status: KeyStatus,
     /// The payment the row stands for, once the payment path has one.
     payment: Option<Text>,
@@ -777,17 +792,29 @@ impl Idempotency {
     }
 
     /// The app receives an answer.
+    ///
+    /// An answer with a key goes to the first unsettled payment that sent that key, whatever
+    /// its reference: the app trusts the key. That is the client side of MF-07, where a reused
+    /// key's replayed `paid` for `tr-1` settles `tr-2`. An answer without a key goes to its
+    /// reference.
     fn app_answer(
         state: &mut State,
         ctx: &mut Ctx<Msg>,
         transfer: &Text,
+        key: Option<&Text>,
         answer: Answer,
     ) -> Result<(), Error> {
-        let Some(p) = state
-            .app_payments
-            .iter_mut()
-            .find(|p| p.transfer == *transfer)
-        else {
+        let found = match key {
+            Some(key) => state
+                .app_payments
+                .iter_mut()
+                .find(|p| p.outcome.is_none() && p.key.as_ref() == Some(key)),
+            None => state
+                .app_payments
+                .iter_mut()
+                .find(|p| p.transfer == *transfer),
+        };
+        let Some(p) = found else {
             return Ok(());
         };
         if p.outcome.is_some() || answer == Answer::InProgress {
@@ -953,15 +980,15 @@ impl Idempotency {
                 ctx.record(Some(id(KEYS)?), marker, Payload::Marker)?;
             }
             if let Some(row) = state.key_rows.get_mut(index) {
-                row.fingerprint = fp;
+                row.transfer = req.transfer.clone();
+                row.amount = req.amount;
                 row.status = KeyStatus::InProgress;
                 row.payment = None;
                 row.expires = expires;
             }
             return Ok(());
         }
-        // Field order in the trace is by name, so the scene's columns are key, status and
-        // reply (K-7): no money field, and the hash and scope sort after `reply`.
+        // No money field: the row holds the key's state and its stored reply, not the payment.
         let mut fields = Fields::new();
         fields.insert(slug("status")?, word(KeyStatus::InProgress.word())?)?;
         fields.insert(slug("reply")?, Value::Null)?;
@@ -974,7 +1001,8 @@ impl Idempotency {
         state.key_rows.push(KeyRow {
             client: text(CLIENT)?,
             key: key.clone(),
-            fingerprint: fp,
+            transfer: req.transfer.clone(),
+            amount: req.amount,
             status: KeyStatus::InProgress,
             payment: None,
             expires,
@@ -1063,19 +1091,21 @@ impl Idempotency {
             if let Some(row) = state.key_rows.get(index).cloned()
                 && row.status != KeyStatus::Expired
             {
-                let (answer, marker) = if state.fingerprint && row.fingerprint != fingerprint(req)?
-                {
-                    (Answer::Mismatch, "key-mismatch")
+                let same = row.transfer == req.transfer && row.amount == req.amount;
+                // A replay returns the first request's stored result, under its reference and
+                // amount, whatever the new request asked for.
+                let (answer, marker, transfer) = if state.fingerprint && !same {
+                    (Answer::Mismatch, "key-mismatch", req.transfer.clone())
                 } else {
                     match row.status {
-                        KeyStatus::Completed(stored) => (stored, "replayed"),
+                        KeyStatus::Completed(stored) => (stored, "replayed", row.transfer),
                         KeyStatus::InProgress | KeyStatus::Expired => {
-                            (Answer::InProgress, "in-progress")
+                            (Answer::InProgress, "in-progress", req.transfer.clone())
                         }
                     }
                 };
                 let marker = ctx.marker(marker)?;
-                Self::reply(state, ctx, req.transfer.clone(), answer, Some(key), marker)?;
+                Self::reply(state, ctx, transfer, answer, Some(key), marker)?;
                 return Ok(None);
             }
         }
@@ -1328,9 +1358,11 @@ impl Model for Idempotency {
                 (
                     APP,
                     Msg::Reply {
-                        transfer, answer, ..
+                        transfer,
+                        answer,
+                        key,
                     },
-                ) => Self::app_answer(state, ctx, &transfer, answer)?,
+                ) => Self::app_answer(state, ctx, &transfer, key.as_ref(), answer)?,
                 (
                     PAYMENTS,
                     Msg::Pay {

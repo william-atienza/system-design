@@ -342,16 +342,63 @@ fn the_naive_design_and_the_dedupe_window_race_too() {
 }
 
 fn reused_key(fingerprint: &str) -> Finished<State> {
+    reused_key_for(fingerprint, 9_500)
+}
+
+fn reused_key_for(fingerprint: &str, minor: i128) -> Finished<State> {
     run_with(
         "keyed",
         &[],
         &[
             (FINGERPRINT, word(fingerprint)),
             (SECOND_PAYMENT, word("reuse-key")),
-            (SECOND_AMOUNT, Value::Money(eur(9_500))),
+            (SECOND_AMOUNT, Value::Money(eur(minor))),
             (SECOND_AT, ms(5_000)),
         ],
     )
+}
+
+/// The `send` events that carry `marker`.
+fn sends_with<'a>(t: &'a Trace, marker: &str) -> Vec<&'a sim_core::trace::SendPayload> {
+    t.events()
+        .iter()
+        .filter(|e| {
+            e.annotations
+                .marker
+                .as_ref()
+                .is_some_and(|m| m.as_str() == marker)
+        })
+        .filter_map(|e| match &e.payload {
+            Payload::Send(s) => Some(s),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn the_replay_is_the_first_result_under_its_own_reference() {
+    // MF-07 is the client accepting the first result, not the service confirming the second.
+    let f = reused_key("unchecked");
+    let replay = sends_with(&f.run.trace, "replayed");
+    assert_eq!(replay.len(), 1);
+    assert_eq!(replay[0].op.as_str(), "paid");
+    assert_eq!(replay[0].reference.as_ref().map(Text::as_str), Some("tr-1"));
+    assert_eq!(replay[0].amount, Some(eur(12_000)));
+}
+
+#[test]
+fn a_reused_key_whose_short_hash_collides_is_still_refused() {
+    // `tr-2` for 516.40, 908.93 or 1112.63 EUR folds to the same `request-hash` as `tr-1`
+    // for 120.00 EUR. The check compares the stored request itself, so each is refused.
+    for minor in [51_640, 90_893, 111_263] {
+        let f = reused_key_for("checked", minor);
+        assert_charged_once(&f);
+        assert_eq!(
+            app_outcome(&f, 1),
+            Some(AppOutcome::Answered(Answer::Mismatch)),
+            "{minor}"
+        );
+    }
 }
 
 #[test]
