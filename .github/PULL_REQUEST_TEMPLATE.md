@@ -18,6 +18,10 @@ Closes #<issue>
 
 <!-- Size, performance, word limits, tokens used against the ceiling. -->
 
+### Golden changes
+
+<!-- Only when this pull request changes a file under lessons/*/golden/. Say what changed in behaviour and why the new trace is right (docs/golden-traces.md). CI fails a golden change with no text here. Otherwise delete this section. -->
+
 ### Gates
 
 - [ ] Peer review by a different persona and bot account

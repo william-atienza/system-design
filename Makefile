@@ -33,9 +33,9 @@ DOCS := $(call flag,docs)
 PLAN := $(call flag,plan)
 LINT := $(call flag,lint)
 
-.PHONY: verify rust content web docs-lint ci-lint plan-site plan-check
+.PHONY: verify rust golden content web docs-lint ci-lint plan-site plan-check
 
-verify: $(if $(RUST),rust content) $(if $(WEB),web) $(if $(PLAN),plan-check) $(if $(DOCS),docs-lint) $(if $(LINT),ci-lint)
+verify: $(if $(RUST),rust golden content) $(if $(WEB),web) $(if $(PLAN),plan-check) $(if $(DOCS),docs-lint) $(if $(LINT),ci-lint)
 	@echo "verify: done (rust=$(or $(RUST),0) web=$(or $(WEB),0) plan=$(or $(PLAN),0) docs=$(or $(DOCS),0) lint=$(or $(LINT),0))"
 
 rust:
@@ -47,6 +47,15 @@ rust:
 	tools/ci/check-unsafe.test.sh
 	tools/ci/check-wasm-exports.sh
 	tools/ci/check-suppressions.sh
+
+# Golden traces (P0-42): the snapshot check never accepts a change, and the golden bytes are the
+# same before and after (docs/golden-traces.md). Needs cargo-insta (the dev container has it).
+golden:
+	$(call need,cargo-insta)
+	mkdir -p target
+	tools/ci/golden-digest.sh --save target/golden.digest
+	cargo insta test --workspace --check
+	tools/ci/golden-digest.sh --check target/golden.digest
 
 content:
 	cargo run --quiet --locked -p sdc -- check
@@ -87,6 +96,7 @@ ci-lint:
 	python3 tools/ci/check-chars.py
 	tools/ci/apply-settings.test.sh >/dev/null
 	tools/ci/check-dependency-issue.test.sh >/dev/null
+	tools/ci/check-golden-reason.test.sh >/dev/null
 	tools/ci/check-settings.sh
 
 plan-site:
