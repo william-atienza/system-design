@@ -53,7 +53,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-58 | Catalogue entry type and binding checks | M2 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 2.7 | Pending |
 | P0-70 | `guide` content type | M3a | Solution Architect | Opus 5.5 | high | 8.6 h | 2.8 | Under testing |
 | P0-71 | Extension note types | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 3.2 | Pending |
-| P0-82 | Lesson schema 1.1: step card text and checklist outcomes | M0 | Solution Architect | Opus 5.5 | high | 8.6 h | 4.3 | Pending |
+| P0-82 | Lesson schema 1.1: step card text and checklist outcomes | M0 | Solution Architect | Opus 5.5 | high | 8.6 h | 4.3 | Under testing |
 
 ### Sub-phase 0d Player and shell
 
@@ -89,10 +89,10 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | ID | Task | Milestone | Owner | Model | Effort | Estimate | Finish by (day) | Status |
 |---|---|---|---|---|---|---|---|---|
 | P0-39 | CI pipeline | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.3 | Under testing |
-| P0-40 | GitHub Pages deploy with per-pull-request preview artefacts | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 2.0 | Pending |
+| P0-40 | GitHub Pages deploy with per-pull-request preview artefacts | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 2.0 | Under testing |
 | P0-41 | Budget checks in CI | M0 | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 4.4 | Pending |
-| P0-42 | Golden-trace snapshot harness and change policy | M0 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 4.1 | Pending |
-| P0-43 | Visual regression and automated accessibility checks | M0 | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 3.8 | Pending |
+| P0-42 | Golden-trace snapshot harness and change policy | M0 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 4.1 | Under testing |
+| P0-43 | Visual regression and automated accessibility checks | M0 | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 3.8 | In progress |
 | P0-44 | Prebuilt WASM artefact for front-end contributors | M0 | Platform Engineer | Haiku 5.5 | low | 0.9 h | 4.2 | Pending |
 | P0-81 | Local container install (Docker and Podman) | M0 | Platform Engineer | Sonnet 5.5 | high | 7.5 h | 4.6 | Pending |
 | P0-78 | Rollback runbook and service-worker kill switch | M2 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 2.6 | Pending |
@@ -166,7 +166,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-33 | Cross-browser and mobile test matrix | M2 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 7.2 | Pending |
 | P1-34 | Landing page, catalogue copy and release notes | M2 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 6.4 | Pending |
 | P1-53 | Security review of the embeddable player and URL scenario state | M2 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 5.1 | Pending |
-| P1-140 | Home page on the walking skeleton | M0 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 4.4 | Pending |
+| P1-140 | Home page on the walking skeleton | M0 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 4.4 | Under testing |
 | P1-139 | Home page polish: B1 hero, final copy and Release 1 grid | M2 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 7.3 | Pending |
 | P1-35 | Release 1 go or no-go review | M2 | Product and Team Lead | Fable 5.2 | medium | 4.7 h | 7.8 | Pending |
 

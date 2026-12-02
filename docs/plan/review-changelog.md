@@ -1,5 +1,10 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-02: Batch 7 close (P0-82 spec aligned with the architecture ruling)
+
+- P0-82 spec, the full-plan row and `tasks.json` now match the Solution Architect's [ruling on #103](https://github.com/william-atienza/system-design/issues/103#issuecomment-7330239730), which #137 implemented: no `steps[].body` (the body stays in `prose.<lang>.<step-id>`); card titles come from `steps.<lang>.md` as `titles.<lang>.<step-id>`; `[[outcomes]]` holds only `id` and `step`, with the text in `steps.<lang>.md` as `outcome_texts.<lang>.<outcome-id>`; at most 8 outcomes, text at most 160 characters. The earlier "25 words or fewer" outcome rule is kept as authoring guidance, not a check. No estimate, owner or dependency changes.
+- Statuses set for the merged batch 7 work: P0-40, P0-42, P0-82 and P1-140 move to Under testing; P0-43 moves to In progress (slice 1, the axe suite, merged in #134; the player journeys follow).
+
 ## 2026-12-02: Home page now, lesson schema 1.1 (Product and Team Lead rulings under delegation)
 
 Batch 7 found that the site does not load the player yet, the home hero is a still drawing, and the site loader cannot read what `sdc build` writes (#117). Rulings made under delegation:

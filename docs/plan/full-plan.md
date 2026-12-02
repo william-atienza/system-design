@@ -1266,7 +1266,7 @@ Effort: 3 max, 36 xhigh, 187 high, 92 medium, 6 low. Models: 60 Fable 5.2, 90 Op
 | P0-58 | Catalogue entry type in `lesson-schema`; `sdc check` requires a lesson, scenario, fault and seed binding when `status: reproducible`, and a target lesson ID when `status: planned`. | Product Engineer | Sonnet 5.5 | medium | P0-18, P0-34 | M2 | 3.8 h | Pending |
 | P0-70 | Add a `guide` content type to `lesson-schema`: stakes, worked example, template, checklist. `sdc` validates it; no simulation is required. | Solution Architect | Opus 5.5 | high | P0-18 | M3a | 8.6 h | Pending |
 | P0-71 | Add note types `context`, `aggregate`, `quality-scenario`, `fitness-function`, `runtime-profile` and `migration-pattern`, with relations, to the vault and schema. | Fintech Domain SME and Content Author | Fable 5.2 | high | P0-34 | M3a | 9.4 h | Pending |
-| P0-82 | Lesson schema 1.1: step card title and body and checklist outcomes in `lesson.json`; align the site loader with the emitted shape and test the pair in CI. Closes #103 and #117. | Solution Architect | Opus 5.5 | high | P0-18, P0-20 | M0 | 8.6 h | Pending |
+| P0-82 | Lesson schema 1.1: step card titles and checklist outcomes in `lesson.json` (the body stays in `prose`); align the site loader with the emitted shape and test the pair in CI. Closes #103 and #117. | Solution Architect | Opus 5.5 | high | P0-18, P0-20 | M0 | 8.6 h | Pending |
 
 #### Sub-phase 0d Player and shell
 

@@ -1445,7 +1445,7 @@ Goal: Release 1 passes every gate and is judged against the M2 exit gate. Accoun
 
 #### P1-140 · Home page on the walking skeleton
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Senior Front-End Developer, with design sign-off by the Motion and Visual Designer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.4
 - **Depends on:** P0-30, P0-29, P0-20, P0-42
 - **Goal:** The home page shows one real payment flow, played by the engine, and one clear next step, as soon as the walking skeleton works. It does not wait for the ten R1 lessons.
