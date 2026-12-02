@@ -215,7 +215,7 @@ In reduced motion nothing changes position and no animation lasts longer than 12
 What the still frames do not show, and where it is instead:
 
 - A resent `pay` is a ghost packet, and the renderer does not light a ghost's route. In reduced motion the resend shows as badges 1 and 2 on idle routes, once its packet has faded. The words "a duplicate" and "attempt 2" are in the state diff and the transcript (A11Y-5), and the card names the retry.
-- The `app-to-gateway` and `gateway-to-app` pair is short: 56 scene px, with lines 16 px apart. There the badge-placement rule can put a badge beside the other line's port. The number still matches the transcript. This is noted for the Senior Front-End Developer, not changed here.
+- The `app-to-gateway` and `gateway-to-app` pair is short: 56 scene px, with lines 16 px apart. There the badge-placement rule can put a badge beside the other line's port. The number still matches the transcript. This is noted for the Senior Front-End Developer in #157, not changed here.
 
 Continuous play holds each step for at least 2 seconds (A11Y-6).
 
@@ -225,7 +225,7 @@ Continuous play holds each step for at least 2 seconds (A11Y-6).
 
 The renderer on `main` never draws a scene below scale 0.72: a host narrower than 864 px scrolls the scene sideways (`.ls-scene`, `min-inline-size`). The crop of ID-7 and RSP-5 to RSP-8 is not built yet. At 375 px the learner first sees x 0 to 520 of the scene: Mobile app, API gateway and the left half of Payment records. B1 needs no change to work this way: the card and the state diff name every change, and the scene scrolls.
 
-Two findings for the Senior Front-End Developer, both about the key table at small scales:
+Two findings for the Senior Front-End Developer, both about the key table at small scales (#157):
 
 - Below scene scale 0.84, the key table drops the key tag and shows the key as plain text, `k-7f3a`. The swatch that matches the packet is lost. The key column comes out at 91.2 px less a rounding error, and the tag needs exactly 91.2 px (`tableColumns` and the `>=` check in `storeRow`). A tolerance in the check would keep the tag. This affects every table without an amount column. Scale 0.84 is a scene about 1010 px wide, which on the lesson page needs a window of about 1450 px (RSP-2). So most laptops see the plain key.
 - At scene scale 0.72, the key table's status `in-progress` is cut to `in-progr…` in its 73 px column. The full value stays in the row's accessible name and the transcript (NEP-13).
