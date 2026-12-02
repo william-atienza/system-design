@@ -136,7 +136,8 @@ export class Engine {
    *
    * A hostile or broken module never throws anything but a `PlayerError` from here: a trap
    * (`RuntimeError`), a `RangeError` or a `TypeError` from a mistyped export becomes
-   * `wasm-bad-module`, and the engine is marked dead so no later call reuses its heap.
+   * `wasm-bad-module`, and the engine is marked dead so no later call reuses its heap. A result
+   * pointer or length outside the memory (or no result) retires the engine too.
    */
   call(request: Uint8Array): Uint8Array {
     if (this.#dead) throw badModule('the simulation module stopped after an earlier failure');
@@ -147,7 +148,7 @@ export class Engine {
       return this.#cross(request);
     } catch (error) {
       if (error instanceof PlayerError) {
-        if (error.code === 'wasm-bad-module') this.#dead = true;
+        if (error.code === 'wasm-bad-module' || error.code === 'wasm-bad-output') this.#dead = true;
         throw error;
       }
       this.#dead = true;

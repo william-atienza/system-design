@@ -45,6 +45,17 @@ void test('run returns a pointer outside the memory', async () => {
   await fallsBack({ run: { packed: (900_000n << 32n) | 10n } }, 'bad-output');
 });
 
+void test('an out-of-range result retires the engine: no second run on the same instance', async () => {
+  const { l, fetchFn, run } = await fallsBack(
+    { run: { packed: (900_000n << 32n) | 10n } },
+    'bad-output',
+  );
+  assert.deepEqual(l.state('toy'), { status: 'unavailable', reason: 'bad-module' });
+  const again = await rerunOrDefault(run, request, fallbackTrace);
+  assert.ok(again.source === 'default');
+  assert.equal(fetchFn.calls.length, 1);
+});
+
 void test('memory exported as a function', async () => {
   await fallsBack({ memory: 'function', run: { trap: true } }, 'bad-module');
 });
