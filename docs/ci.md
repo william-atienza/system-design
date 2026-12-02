@@ -26,6 +26,7 @@ Changes to `Makefile`, `.github/workflows/`, `.github/actions/`, `tools/ci/`, `.
 | `web`     | `web`            | `make web` (Prettier, typecheck, ESLint, `node:test`, site build, WASM build, size)   | 20 min | P0-43 adds e2e, visual and accessibility |
 | `docs`    | `docs` or `plan` | `make plan-check` (when `plan`), `make docs-lint` (when `docs`: Vale, lychee offline) | 15 min | P0-32 adds Pagefind once the site builds |
 | `ci-lint` | `lint`           | `make ci-lint` (actionlint, shellcheck, classifier tests)                             | 10 min | P0-50 adds the unsafe-code policy check  |
+| `preview` | pull requests    | `tools/preview/build-site.sh preview`                                                 | 20 min | P0-43 runs e2e against the artefact      |
 | `ci-ok`   | always           | none                                                                                  | 5 min  | the single required status check         |
 
 **Hidden characters (ASP-58).** The `changes` job also runs `python3 tools/ci/check-chars.py` on every change, whatever paths it touches. It fails on control, bidirectional, zero-width, tag and other format characters in any tracked text file (U+200C and U+200D are allowed only under `lessons/`, `kb/` and `guides/`), and on any file that is not valid UTF-8 unless it is binary by an explicit rule. Every file whose bytes decode is scanned, whatever its name or attributes say, and a NUL byte counts as a control character, so a file cannot hide text by looking binary. Only a file that does not decode is checked against the binary rules: a known binary extension (the two PNGs under `docs/assets/`) or the `binary` attribute in `.gitattributes`, read from the base commit (`origin/main`), so a pull request cannot exempt its own files. `.gitattributes` is a code-owner path. `tools/ci/check-chars.test.sh` runs in `make ci-lint`.
@@ -79,6 +80,34 @@ Caches never hold our own build outputs, so a stale cache cannot hide a failure.
 - `actions/checkout` runs with `persist-credentials: false`.
 - No `pull_request_target`. No secrets in pull-request jobs.
 - Every job sets `timeout-minutes`.
+
+## Deploy and preview (P0-40)
+
+Two workflows build the site with one script, `tools/preview/build-site.sh`, so a preview and a deployment share every input.
+
+| Flow    | Workflow and trigger                       | Base path                                                                                 | Output                                            |
+| ------- | ------------------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Preview | `ci.yml` job `preview`, every pull request | `/` (so it serves from any local port)                                                    | workflow artefact `site-preview`, kept for 7 days |
+| Deploy  | `deploy.yml`, push to `main`               | `BASE_PATH` and `SITE_URL` repository variables, else `https://<owner>.github.io/<repo>/` | the `github-pages` environment, through OIDC      |
+
+**Preview.** Open the pull request's `ci` run, download `site-preview`, then serve it:
+
+```sh
+gh run download <run-id> -n site-preview -D /tmp/site-preview
+tools/preview/serve.sh /tmp/site-preview        # or the downloaded zip; http://127.0.0.1:4321/
+```
+
+The preview job has the read-only token of every other pull-request job, no environment and no secret. A pull request from a fork gets the artefact and nothing else: it cannot start a deploy, because `deploy.yml` triggers only on pushes to `main`, and the job that holds `pages: write` and `id-token: write` is in that workflow only. The artefact holds the built `packages/site/dist` and nothing else: pages, hashed assets, `sw.js`, `version.json`, `_headers`, `csp-manifest.json` and `build.json`.
+
+**Deploy.** `deploy.yml` has two jobs. `build` (read-only token) checks out the pushed commit, runs `tools/preview/build-site.sh deploy` and uploads the Pages artefact. `deploy` (the only job with `pages: write` and `id-token: write`, in the `github-pages` environment) publishes it with `actions/deploy-pages`. It checks out no code and runs no repository script. No long-lived token exists. The workflow does not run in the merge queue: it rebuilds the pushed commit from the same script, with the same lockfiles, rather than reusing a merge-queue artefact, because the commit that lands on `main` can differ from the merge-queue commit.
+
+**Rollback.** Re-run the `deploy` workflow of an older commit (Actions, that run, "Re-run all jobs"). The re-run rebuilds that commit, so `build.json` shows its SHA.
+
+**Deploy record.** `build.json` is generated before the build into `packages/site/public/` (git-ignored), so the CSP manifest lists it: `{"schema":1,"commit":"<40-digit SHA>","build":"<run id>","attempt":"<n>","mode":"preview|deploy","base":"<base path>"}`. It holds no secret and no timestamp. `check-dist` fails the build if it is malformed. After a deploy, `curl <site>/build.json` shows what is live.
+
+**Headers.** GitHub Pages cannot set response headers. The portable `_headers` file (P0-51) is generated by the build and ships in the artefact for hosts that can use it.
+
+**One-time owner setup.** In the repository settings, Pages "Build and deployment" source must be "GitHub Actions". The `github-pages` environment should allow deployments from `main` only. Neither is changed by a workflow.
 
 ## Reproduce locally
 

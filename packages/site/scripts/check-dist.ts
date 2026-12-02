@@ -65,10 +65,22 @@ for (const svg of svgs) {
 }
 // Every file in dist/ is a kind this script checks, or a script bundle Astro emitted.
 const known =
-  /\.(html|css|svg)$|^_astro\/[\w.-]+\.(js|woff2)$|^\.well-known\/security\.txt$|^_headers$|^csp-manifest\.json$|^sw\.js$|^version\.json$/;
+  /\.(html|css|svg)$|^_astro\/[\w.-]+\.(js|woff2)$|^\.well-known\/security\.txt$|^_headers$|^csp-manifest\.json$|^sw\.js$|^version\.json$|^build\.json$/;
 for (const file of files(dist, '')) {
   const path = relative(dist, file).split(sep).join('/');
   if (!known.test(path)) problems.push(`${path}: a file kind check-dist does not check`);
+}
+// build.json (P0-40) is the deploy record: a schema number, the commit and the build id, nothing else.
+const record = join(dist, 'build.json');
+if (existsSync(record) && !undecodable.has(record)) {
+  try {
+    const data = JSON.parse(readFileSync(record, 'utf8')) as Record<string, unknown>;
+    if (data.schema !== 1 || !/^[0-9a-f]{40}$/.test(String(data.commit))) {
+      problems.push('build.json: expected schema 1 and a 40-digit commit SHA');
+    }
+  } catch {
+    problems.push('build.json: not valid JSON');
+  }
 }
 for (const sheet of sheets) {
   if (undecodable.has(sheet)) continue;
