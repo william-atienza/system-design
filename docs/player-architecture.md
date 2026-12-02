@@ -266,6 +266,15 @@ The default playback never waits for WebAssembly: the compiled default trace pla
 - **When it falls back.** `rerunOrDefault(run, request, defaultTrace)` returns either `{ source: 'wasm', trace, text }` or `{ source: 'default', trace, reason, notice, detail }`. The reasons are `unsupported` (no `WebAssembly`), `fetch-failed` (network, 404, redirect, wrong size), `instantiate-failed`, `blocked` (the page's Content Security Policy refuses compilation, which needs `'wasm-unsafe-eval'`), `bad-module`, `cross-origin`, `bad-output` and `refused` (the engine rejected the request, for example an unsupported fault). Each has a short notice in `NOTICES`; the shell shows it without blocking and keeps the default run on screen. A request the loader will not send (a numeric amount, a bad slug) is the caller's bug and is thrown, not hidden by a fallback.
 - **Checks.** `test/wasm/` runs the real toy bundle (built by `tools/wasm/build.sh` when it is missing) against the committed golden traces in `crates/sim-wasm/tests/fixtures/`: the bytes match the engine's native output. It also covers each fallback path with the WebAssembly API or `fetch` replaced, and hostile results. The 50 ms re-run budget is measured in Node here; the browser benchmark arrives with the end-to-end suite (P0-43).
 
+## Site mount
+
+Owner: P0-30 (follow-up). Code: `packages/site/src/components/LessonPlayer.astro`, `src/player/data.ts` and `src/player/mount.ts`. The site depends on `@sda/player` as a workspace package and loads its five style sheets through the `@sda/player/styles/*` export.
+
+- **Data.** At build time the component reads the compiled `lesson.json` and the trace that `lesson.traces.<scenario id>` names, and writes both as compact JSON into data attributes of the mount. The browser script parses them, calls `load({ lesson, trace })` and `loadContent(cardContent(lesson))`, and removes the fallback. It makes no request, so the first frame never waits on the network and `pnpm csp:check` finds no load with a variable target.
+- **Scenario.** The lesson page plays the scenario of the `fix` part, else of the `break` part, else the first trace.
+- **Re-run.** Not mounted yet: the WASM loader's `fetch()` and `new URL()` take variable targets, which `pnpm csp:check` refuses in every built script but the service worker's. The page keeps the default trace until the check admits the loader.
+- **Without data.** When `target/sdc` does not exist, the site reads `packages/site/fixtures/`, which `test/sdc-build.test.ts` keeps equal to the build.
+
 ## Compatibility
 
 - The public API above is version 0 of `@sda/player`, which is private to this repository until the first release. Until then a change may break callers, and must update every caller in the same pull request.

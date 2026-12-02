@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { loadLessons, lessonSegment } from '../src/lib/lessons.ts';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
-const fixture = fileURLToPath(new URL('../fixtures/lessons/toy/lesson.json', import.meta.url));
+const fixtures = fileURLToPath(new URL('../fixtures/', import.meta.url));
+const fixture = join(fixtures, 'lessons/toy/lesson.json');
 
 void test('sdc build output loads through the site loader', () => {
   const out = mkdtempSync(join(tmpdir(), 'sdc-site-'));
@@ -37,7 +38,14 @@ void test('sdc build output loads through the site loader', () => {
         o.id,
       );
     for (const file of Object.values(toy.traces)) {
-      assert.ok(readFileSync(join(out, file), 'utf8').startsWith('{"schema_version"'), file);
+      const built = readFileSync(join(out, file), 'utf8');
+      assert.ok(built.startsWith('{"schema_version"'), file);
+      // The player mount plays these traces when target/sdc is absent (src/player/data.ts).
+      assert.deepEqual(
+        JSON.parse(built),
+        JSON.parse(readFileSync(join(fixtures, file), 'utf8')),
+        `packages/site/fixtures/${file} differs from sdc build: refresh it (fixtures/lessons/README.md)`,
+      );
     }
     // Compared as data: the formatter may wrap the committed copy differently.
     assert.deepEqual(

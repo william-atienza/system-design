@@ -1,0 +1,73 @@
+---
+// Mounts <sd-player> on a page (P0-30 follow-up): one lesson, one scenario. The scene plays the
+// scenario's trace as `sdc build` compiled it, with the lesson's card titles, bodies and
+// checklist (cardContent, P0-82). Reusable: the lesson page and the home hero (P1-140) use it.
+//
+//   <LessonPlayer lang={lang} lesson={lesson} scenario="fixed-reply-lost" label="..." />
+//
+// Props:
+//   lesson    a SiteLesson from buildLessons()
+//   scenario  a key of lesson.traces; the build fails if the lesson has no such trace
+//   label     the accessible name of the scene
+//   card, timeline, controls, a11y   "off" passes through to <sd-player> to leave that part out
+//   motion    "reduce" or "full" overrides prefers-reduced-motion (the learner's setting)
+//   class     extra classes on the wrapper
+// Slot "fallback": what shows until the player has loaded, and without script. By default, one
+// line saying the steps tell the story as text.
+//
+// Nothing is inline: the lesson and the trace are data attributes (player/data.ts), read by the
+// external module ../player/mount.ts. The wrapper gets data-state="ready" and dispatches
+// `sda-player-ready` ({ detail: { player } }) once the first frame shows, or data-state="failed".
+import { strings, type Locale } from '../i18n/index.ts';
+import type { SiteLesson } from '../lib/lessons.ts';
+import { lessonsDir, mountData } from '../player/data.ts';
+import '@sda/player/styles/player.css';
+import '@sda/player/styles/card.css';
+import '@sda/player/styles/transport.css';
+import '@sda/player/styles/timeline.css';
+import '@sda/player/styles/a11y.css';
+
+interface Props {
+  lang: Locale;
+  lesson: SiteLesson;
+  scenario: string;
+  label: string;
+  card?: 'off';
+  timeline?: 'off';
+  controls?: 'off';
+  a11y?: 'off';
+  motion?: 'reduce' | 'full';
+  class?: string;
+}
+
+const { lang, lesson, scenario, label, card, timeline, controls, a11y, motion } = Astro.props;
+const s = strings(lang);
+const data = mountData(lesson, scenario, lessonsDir());
+---
+
+<div
+  class:list={['player-mount', Astro.props.class]}
+  data-player-mount
+  data-lang={lang}
+  data-scenario={scenario}
+  data-lesson={data.lesson}
+  data-trace={data.trace}
+>
+  <sd-player
+    class="player"
+    aria-label={label}
+    card={card}
+    timeline={timeline}
+    controls={controls}
+    a11y={a11y}
+    motion={motion}
+  >
+    <div class="player-fallback">
+      <slot name="fallback"><p>{s('lesson.player.fallback')}</p></slot>
+    </div>
+  </sd-player>
+</div>
+
+<script>
+  import '../player/mount.ts';
+</script>

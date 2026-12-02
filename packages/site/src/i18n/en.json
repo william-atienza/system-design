@@ -64,6 +64,7 @@
   "lesson.difficulty.intermediate": "Intermediate",
   "lesson.difficulty.advanced": "Advanced",
   "lesson.back": "All lessons",
+  "lesson.player.heading": "Animated walkthrough",
   "lesson.player.label": "Animated scene for {title}",
   "lesson.player.fallback": "The steps below tell this lesson’s story as text.",
   "lesson.steps": "Steps",
