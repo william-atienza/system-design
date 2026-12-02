@@ -48,7 +48,7 @@ With no client key, the service refuses a payment that matches a recent one: sam
 
 ## costs: What the key table costs
 
-Indicative figures, compared with the naive design. Verify with SME before you size a system.
+Indicative, against the naive design. Verify with SME before you size a system.
 
 | Dimension   | Key table                                    |
 | ----------- | -------------------------------------------- |
