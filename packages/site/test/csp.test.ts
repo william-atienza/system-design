@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { headerPolicy, headersFile, metaPolicy, pageTypeOf } from '../src/security/csp.ts';
-import { trustedTypesDirective } from '../src/security/trusted-types.ts';
+import { swScriptUrlGuard, trustedTypesDirective } from '../src/security/trusted-types.ts';
 import { secure } from '../src/security/integration.ts';
 import { buildManifest, distPathOf, MANIFEST_NAME, sri } from '../src/security/manifest.ts';
 import {
@@ -51,13 +51,14 @@ void test('the baseline policy has no unsafe keyword, no origin and no header-on
       assert.ok(policy.includes(d), d);
     }
     assert.ok(policy.includes("require-trusted-types-for 'script'"));
-    assert.ok(policy.includes("trusted-types 'none'"));
+    assert.ok(policy.includes('trusted-types sda-sw'));
   }
   assert.ok(headerPolicy('static').endsWith("frame-ancestors 'none'"));
 });
 
-void test('Trusted Types: no policy by default, named policies only, never a wildcard', () => {
-  assert.equal(trustedTypesDirective(), "trusted-types 'none'");
+void test('Trusted Types: one named policy (sda-sw), never a wildcard', () => {
+  assert.equal(trustedTypesDirective(), 'trusted-types sda-sw');
+  assert.equal(trustedTypesDirective([]), "trusted-types 'none'");
   assert.equal(trustedTypesDirective(['sda-excerpt']), 'trusted-types sda-excerpt');
   assert.throws(() => trustedTypesDirective(['*']));
   assert.throws(() => trustedTypesDirective(["a'b"]));
@@ -188,7 +189,8 @@ void test('csp:check pins the baseline independently of the builder', () => {
     widen(base, "script-src 'self'", "script-src 'self' 'unsafe-inline'"),
     widen(base, "style-src 'self'", "style-src 'self' 'unsafe-inline'"),
     widen(base, "connect-src 'self'", "connect-src 'self' https://example.com"),
-    widen(base, "trusted-types 'none'", 'trusted-types x'),
+    widen(base, 'trusted-types sda-sw', 'trusted-types sda-sw x'),
+    widen(base, 'trusted-types sda-sw', "trusted-types 'none'"),
     `${base}; frame-src *`,
     `${base}; script-src 'self'`,
     widen(base, "script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'"),
@@ -207,4 +209,42 @@ void test('csp:check pins the baseline independently of the builder', () => {
 void test('a wrong policy on a built page fails checkHtml even when it is the only change', () => {
   const widened = secured.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'");
   assert.ok(checkHtml(widened, 'en/index.html', manifest, '/').length > 0);
+});
+
+void test('the sda-sw guard accepts the exact worker URL and throws on anything else', () => {
+  const guard = swScriptUrlGuard('/sda/sw.js', 'https://site.test/sda/en/');
+  assert.equal(guard('/sda/sw.js'), '/sda/sw.js');
+  assert.equal(guard('https://site.test/sda/sw.js'), 'https://site.test/sda/sw.js');
+  for (const bad of [
+    '/sw.js',
+    '/sda/sw.js?x=1',
+    '/sda/other.js',
+    'https://evil.example/sda/sw.js',
+    'data:text/javascript,1',
+    '/sda/sw.js#a',
+  ]) {
+    assert.throws(() => guard(bad), TypeError, bad);
+  }
+});
+
+void test('_headers has a narrow block for the worker script', () => {
+  const text = headersFile([{ url: '/en/', type: 'static' }], '/sda/sw.js');
+  assert.match(text, /^\/sda\/sw\.js\n {2}Content-Security-Policy: default-src 'self'\n/m);
+});
+
+void test('fetch() and new URL() with variables pass only in the worker and the registering script', () => {
+  const variable = 'fetch(request);new URL(request.url);';
+  assert.deepEqual(checkScript(variable, 'sw.js', manifest, '/'), []);
+  assert.deepEqual(checkScript(variable, '_astro/UpdatePrompt.astro_x.AbC.js', manifest, '/'), []);
+  assert.ok(checkScript('fetch(url)', '_astro/other.js', manifest, '/').length > 0);
+  assert.ok(checkScript('new URL(u)', 'x.js', manifest, '/').length > 0);
+  // A literal off the site still fails in the lenient files.
+  assert.ok(checkScript('fetch("https://example.com/a")', 'sw.js', manifest, '/').length > 0);
+});
+
+void test('serviceWorker.register(variable) passes only when sw.js is in the manifest', () => {
+  const code = 'navigator.serviceWorker.register(url,{scope:s})';
+  const withWorker = { ...manifest, files: { ...manifest.files, 'sw.js': sri(JS) } };
+  assert.deepEqual(checkScript(code, '_astro/m.js', withWorker, '/'), []);
+  assert.ok(checkScript(code, '_astro/m.js', manifest, '/').length > 0);
 });

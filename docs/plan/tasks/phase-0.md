@@ -1506,7 +1506,7 @@ Goal: a static Astro site with themes, routes, local progress, search and offlin
 
 #### P0-33 · Service worker: precache, offline indicator, update flow
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 2.1
 - **Depends on:** P0-30
 - **Goal:** Make the shell and every visited lesson work offline. Show an offline indicator and a safe, tested update flow.

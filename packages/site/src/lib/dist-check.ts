@@ -92,7 +92,7 @@ export interface PageRequirements {
 const ELEMENTS = new Set([
   'html', 'head', 'body', 'meta', 'title', 'link', 'script',
   'header', 'nav', 'main', 'footer', 'section', 'article', 'aside', 'div', 'span', 'p',
-  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'a', 'ul', 'ol', 'li', 'figure', 'figcaption',
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'a', 'button', 'ul', 'ol', 'li', 'figure', 'figcaption',
   'strong', 'em', 'code', 'pre', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
   'form', 'fieldset', 'legend', 'label', 'input',
   'svg', 'path', 'rect',
