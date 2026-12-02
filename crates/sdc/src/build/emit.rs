@@ -4,8 +4,10 @@
 //! The trace writer follows the key order of `docs/contracts/trace-v1.schema.json` and writes
 //! compact JSON, so one trace has one spelling. Integers are plain, and 64-bit and money
 //! amounts are strings, as the contract says. The lesson file holds the parsed `lesson.toml`
-//! (sorted keys) and the step prose as typed nodes, never Markdown or HTML text.
+//! (sorted keys), the step prose as typed nodes, never Markdown or HTML text, and for a 1.1
+//! lesson the card titles and outcome texts as plain strings (P0-82).
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use serde_json::{Map, Value as Json};
@@ -15,8 +17,8 @@ use sim_core::trace::{
     WireMoney,
 };
 
-use crate::check::LoadedLesson;
-use crate::tree::{self, blocks_json};
+use crate::check::{LoadedLesson, card};
+use crate::tree::{self, OUTCOMES_HEADING, blocks_json};
 
 /// Most gzipped bytes of one lesson's data, traces excluded ("Performance budget").
 pub const LESSON_BUDGET_BYTES: usize = 20 * 1024;
@@ -339,9 +341,12 @@ pub fn trace_json(t: &Trace) -> String {
     out
 }
 
-/// The compiled lesson: the `lesson.toml` fields, and under `prose` the steps of each language
-/// as typed nodes, by step id. `traces` maps each scenario id to its default trace file,
-/// relative to the output folder, so the player needs no naming rule of its own.
+/// The compiled lesson (`$defs/lessonJson` of the lesson schema): the `lesson.toml` fields
+/// (with `outcomes` when a 1.1 lesson declares them); under `prose`, the steps of each language
+/// as typed nodes, by step id; for a 1.1 lesson, `titles.<lang>.<step-id>` and
+/// `outcome_texts.<lang>.<outcome-id>` as plain strings (ruling on #103); and `traces`, which
+/// maps each scenario id to its default trace file, relative to the output folder, so the
+/// player needs no naming rule of its own. A 1.0 lesson compiles to the same bytes as before.
 #[must_use]
 pub fn lesson_json(loaded: &LoadedLesson, trace_files: &[(String, String)]) -> String {
     // A `Lesson` is plain data; serialising it cannot fail. An empty object would fail the
@@ -350,16 +355,36 @@ pub fn lesson_json(loaded: &LoadedLesson, trace_files: &[(String, String)]) -> S
         Ok(Json::Object(o)) => o,
         _ => Map::new(),
     };
+    let strings = |m: BTreeMap<String, String>| -> Json {
+        Json::Object(m.into_iter().map(|(k, v)| (k, Json::String(v))).collect())
+    };
     let mut prose = Map::new();
-    for (lang, _, text) in &loaded.prose {
-        let steps: Map<String, Json> = tree::parse(text)
+    let mut titles = Map::new();
+    let mut outcome_texts = Map::new();
+    for (lang, file, text) in &loaded.prose {
+        let tree = tree::parse(text);
+        let steps: Map<String, Json> = tree
             .sections
             .iter()
-            .map(|s| (s.id.clone(), blocks_json(&s.blocks)))
+            .filter(|s| tree::split_heading(&s.id).0 != OUTCOMES_HEADING)
+            .map(|s| {
+                (
+                    tree::split_heading(&s.id).0.to_owned(),
+                    blocks_json(&s.blocks),
+                )
+            })
             .collect();
         prose.insert(lang.clone(), Json::Object(steps));
+        // `sdc check` has reported every problem already; the build stops before this on any.
+        let card = card::read(file, &tree, &loaded.lesson, &mut Vec::new());
+        titles.insert(lang.clone(), strings(card.titles));
+        outcome_texts.insert(lang.clone(), strings(card.outcomes));
     }
     doc.insert("prose".into(), Json::Object(prose));
+    if loaded.lesson.schema_version.has_step_text() {
+        doc.insert("titles".into(), Json::Object(titles));
+        doc.insert("outcome_texts".into(), Json::Object(outcome_texts));
+    }
     let traces: Map<String, Json> = trace_files
         .iter()
         .map(|(id, file)| (id.clone(), Json::String(file.clone())))

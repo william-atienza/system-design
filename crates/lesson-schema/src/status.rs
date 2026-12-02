@@ -47,7 +47,9 @@ impl fmt::Display for ReviewState {
     }
 }
 
-/// `major.minor` of the lesson schema, as a string. This reader accepts exactly `"1.0"`.
+/// `major.minor` of the lesson schema, as a string. This reader accepts the versions in
+/// [`crate::LESSON_SCHEMA_VERSIONS`]: `"1.0"` and `"1.1"` (P0-82: step card text and
+/// checklist outcomes).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct SchemaVersion(String);
@@ -58,15 +60,22 @@ impl SchemaVersion {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    /// Whether the lesson may carry the 1.1 additions: `[[outcomes]]`, step titles and
+    /// outcome texts (schema 1.1 and later).
+    #[must_use]
+    pub fn has_step_text(&self) -> bool {
+        self.0 != "1.0"
+    }
 }
 
 fn check_version(s: &str) -> Result<(), String> {
-    if s == crate::SCHEMA_VERSION {
+    if crate::LESSON_SCHEMA_VERSIONS.contains(&s) {
         Ok(())
     } else {
         Err(format!(
-            "`{s}` is not a supported schema version; this reader supports exactly \"{}\"",
-            crate::SCHEMA_VERSION
+            "`{s}` is not a supported schema version; this reader supports \"{}\"",
+            crate::LESSON_SCHEMA_VERSIONS.join("\" and \"")
         ))
     }
 }
@@ -84,8 +93,9 @@ mod tests {
     #[test]
     fn versions() {
         assert!(check_version("1.0").is_ok());
+        assert!(check_version("1.1").is_ok());
         for bad in [
-            "1", "1.", "1.01", "1.1", "1.7", "2.0", "1.0.0", "1.10000", "v1.0",
+            "1", "1.", "1.01", "1.10", "1.2", "1.7", "2.0", "1.0.0", "1.10000", "v1.0",
         ] {
             assert!(check_version(bad).is_err(), "{bad}");
         }

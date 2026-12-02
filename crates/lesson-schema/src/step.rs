@@ -1,4 +1,6 @@
-//! Steps: one card type, one anatomy part, one trace marker ("Step card typology").
+//! Steps: one card type, one anatomy part, one trace marker ("Step card typology"); and the
+//! "you will be able to" outcomes the learning checklist ticks as steps complete (schema 1.1).
+//! A step's card title and body, and an outcome's text, are prose in `steps.<lang>.md`.
 
 use core::fmt;
 
@@ -21,6 +23,20 @@ pub struct Step {
     pub card: CardType,
     /// The trace marker the step binds to; `sdc build` checks it exists in every scenario.
     pub marker: Slug,
+}
+
+/// One "you will be able to" item of the learning checklist (schema 1.1). The checklist ticks
+/// it when the step that teaches it completes. Its text is localised prose: the `## Outcomes`
+/// section of each `steps.<lang>.md`, keyed by this id (ruling on #103). The id is stable:
+/// the player, stored progress and `sd-outcome` events key on it, so renaming one is a
+/// breaking change for stored progress.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Outcome {
+    /// Stable id, unique among the outcomes.
+    pub id: Slug,
+    /// The id of the step that teaches it.
+    pub step: Slug,
 }
 
 /// The six step card types. The type sets the card's label and accent.

@@ -53,7 +53,9 @@ lint='^\.github/(workflows|actions)/|\.sh$'
 # The lesson schema crate emits the JSON Schema the generated TypeScript types come from (P0-18),
 # so a Rust-only change there still runs the web job (typecheck and the schema parity check).
 # Cargo.lock too: a dependency bump can change what emit-schema prints.
-web_always='^(tools/|crates/lesson-schema/|Cargo\.lock$)'
+# `sdc` and the lessons too: the site loader reads what `sdc build` writes, and the web job's
+# lesson:check and site test build the toy lesson and load it (P0-82, #117).
+web_always='^(tools/|crates/lesson-schema/|crates/sdc/|lessons/|Cargo\.lock$)'
 
 web_any() { # true when some changed path is not on the web skip list, or always matches
   if [[ "$(match "$always|$web_always")" == true ]]; then echo true; return; fi

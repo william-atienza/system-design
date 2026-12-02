@@ -131,7 +131,8 @@ impl<'de> Deserialize<'de> for LessonId {
 /// U+200D, the separators U+2028 and U+2029, and noncharacters. This is the same list as
 /// `sim_core::ids::is_forbidden_text_char` and `tools/contracts/validate.mjs`; this crate does
 /// not depend on `sim-core`, so each keeps its own copy, and each has a test for it.
-fn is_forbidden_text_char(c: char) -> bool {
+#[must_use]
+pub fn is_forbidden_text_char(c: char) -> bool {
     let u = u32::from(c);
     matches!(
         u,

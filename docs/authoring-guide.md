@@ -1,6 +1,27 @@
 # Authoring guide
 
-Owner: P0-22 (Fintech Domain SME and Content Author) for lessons and notes; this first version holds only the Guides section, added by P0-70 (Solution Architect). Formats: [ADR-003](adr/ADR-003-content-formats.md). Lesson fields: [`docs/lesson-format.md`](lesson-format.md). Note vocabulary: [`docs/knowledge-model.md`](knowledge-model.md). Error codes: [`docs/sdc-errors.md`](sdc-errors.md).
+Owner: P0-22 (Fintech Domain SME and Content Author) for lessons and notes; this first version holds the Guides section, added by P0-70 (Solution Architect), and the lesson card titles and outcomes, added by P0-82 (Solution Architect). Formats: [ADR-003](adr/ADR-003-content-formats.md). Lesson fields: [`docs/lesson-format.md`](lesson-format.md). Note vocabulary: [`docs/knowledge-model.md`](knowledge-model.md). Error codes: [`docs/sdc-errors.md`](sdc-errors.md).
+
+## Lessons: card titles and outcomes
+
+Lesson schema 1.1 (P0-82) lets a lesson name each step card and list what the learner will be able to do. Both are optional, and both need `schema_version = "1.1"`. The format is in [`docs/lesson-format.md`](lesson-format.md#the-steps-file); the toy lesson ([`lessons/toy-request-response/`](../lessons/toy-request-response/)) uses both.
+
+### Card titles
+
+Write the title after the step id in the section heading: `## reply-lost: The reply is lost`.
+
+- Say what happens at this step, in a few plain words. The body below it says how and why.
+- Plain text only, at most 80 characters. The title does not count toward the 60-word body.
+- A step without a title shows "Step n". Give every step a title or none.
+
+### Outcomes
+
+The checklist under the card reads "You will be able to", then one item per outcome. An item ticks when the step that teaches it completes.
+
+1. In `lesson.toml`, add one `[[outcomes]]` table per item, with a stable `id` and the `step` that teaches it. At most eight.
+2. In each `steps.<lang>.md`, add one `## Outcomes` section, best at the end, with a bulleted list: `- <outcome-id>: <text>`.
+
+Write each text as something a reader can do at work, starting with a verb: "Explain how a retry after a lost reply can charge a customer twice." Keep it under 160 characters and under 25 words. Plain text only. Do not rename an outcome id once the lesson is published: stored progress keys on it.
 
 ## Guides
 

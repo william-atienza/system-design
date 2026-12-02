@@ -30,6 +30,7 @@ export {
   type OutcomeDetail,
 } from './card/panel.ts';
 export { stateDiff, type DiffLine } from './card/state-diff.ts';
+export { DEFAULT_CARD_LANGUAGE, cardContent } from './card/content.ts';
 export {
   CARD_STYLES,
   DIFF_LINES_MAX,

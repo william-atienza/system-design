@@ -1,0 +1,141 @@
+# rule: duplicate-outcome
+# path: outcomes[1].id
+schema_version = "1.1"
+id = "a1"
+slug = "anatomy-of-a-payment"
+title = "Anatomy of a payment request"
+kind = "concept"
+status = "verified"
+verified_on = "2027-01-31"
+duration_minutes = 12
+difficulty = "intermediate"
+mitigates = ["duplicate-charge"]
+notes = ["idempotency-key", "payments-api"]
+supported_faults = ["drop", "duplicate", "delay"]
+
+[scene]
+actors = [
+  { id = "client", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 96, y = 96 },
+  { id = "api", name = "Payments API", icon = "payments-service", zone = "services", x = 600, y = 336 },
+  { id = "keys", name = "Key store", icon = "database", zone = "data", x = 1104, y = 576 },
+]
+edges = [
+  { id = "client-to-api", from = "client", to = "api", style = "sync" },
+  { id = "api-to-client", from = "api", to = "client", style = "sync" },
+  { id = "api-to-keys", from = "api", to = "keys", style = "sync" },
+]
+
+[[scenarios]]
+id = "naive-happy"
+model = "idempotency"
+seed = "42"
+params = { design = "naive", amount = { minor = "12000", currency = "EUR" }, timeout = { qty = "1000", unit = "milliseconds" } }
+
+[[scenarios]]
+id = "naive-response-lost"
+model = "idempotency"
+seed = "42"
+params = { design = "naive", amount = { minor = "12000", currency = "EUR" } }
+faults = [{ id = "lose-reply", kind = "drop", target = "api-to-client" }]
+
+[[scenarios]]
+id = "keyed-response-lost"
+model = "idempotency"
+seed = "42"
+params = { design = "keyed", amount = { minor = "12000", currency = "EUR" } }
+faults = [{ id = "lose-reply", kind = "drop", target = "api-to-client" }]
+
+[[scenarios]]
+id = "unique-constraint"
+model = "idempotency"
+seed = "42"
+params = { design = "unique-constraint", fee-rate = { rate = "0.0025" }, strict = true }
+faults = [
+  { id = "lose-reply", kind = "drop", target = "api-to-client" },
+  { id = "slow-store", kind = "delay", target = "api-to-keys", params = { by = { qty = "200", unit = "milliseconds" } } },
+]
+
+[[scenarios]]
+id = "dedupe-window"
+model = "idempotency"
+seed = "0"
+params = { design = "dedupe-window" }
+faults = [{ id = "twice", kind = "duplicate", target = "client-to-api" }]
+
+[[invariants]]
+id = "charged-once"
+label = "Customer charged exactly once"
+
+[[invariants]]
+id = "balanced"
+label = "Sum of debits equals sum of credits"
+
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+
+[parts.alternatives]
+designs = [
+  { id = "unique-constraint", scenario = "unique-constraint" },
+  { id = "dedupe-window", scenario = "dedupe-window" },
+]
+
+[parts.trade-offs]
+
+[parts.when-not]
+
+[parts.compliance]
+controls = ["audit-trail"]
+
+[parts.decide]
+questions = [
+  { id = "retry-safe", options = ["key", "none"], answer = "key" },
+  { id = "key-scope", options = ["per-merchant", "global"], answer = "per-merchant" },
+  { id = "key-expiry", options = ["hours", "days", "never"], answer = "days" },
+]
+
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "start"
+
+
+
+
+[[steps]]
+id = "compare"
+part = "alternatives"
+card = "decision"
+marker = "key-found"
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "key-found"
+
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "key-found"
+
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "key-found"
+
+[[steps]]
+id = "decide"
+part = "decide"
+card = "decision"
+marker = "key-found"
+
+[[outcomes]]
+id = "name-the-risk"
+step = "stakes"
+
+[[outcomes]]
+id = "name-the-risk"
+step = "compare"
