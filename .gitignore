@@ -7,3 +7,4 @@ __pycache__/
 .DS_Store
 graphify-graph.json
 packages/player/src/generated/
+packages/site/public/build.json
