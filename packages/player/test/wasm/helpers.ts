@@ -30,7 +30,7 @@ export interface Golden {
  * Fixtures are named after their module (`toy-*`, `module-a-*`); the toy bundle runs only its own.
  */
 export function goldens(): Golden[] {
-  return readdirSync(fixtureDir)
+  const all = readdirSync(fixtureDir)
     .filter((f) => f.startsWith('toy-') && f.endsWith('.request.json'))
     .sort()
     .map((f) => ({
@@ -38,6 +38,9 @@ export function goldens(): Golden[] {
       request: readFileSync(new URL(f, fixtureDir), 'utf8'),
       expected: readFileSync(new URL(f.replace('.request.', '.expected.'), fixtureDir), 'utf8'),
     }));
+  // A filter that matches nothing would let every loop over the goldens pass vacuously.
+  if (all.length === 0) throw new Error(`no toy-*.request.json fixture in ${fixtureDir.pathname}`);
+  return all;
 }
 
 export const ORIGIN = 'https://sda.example';
