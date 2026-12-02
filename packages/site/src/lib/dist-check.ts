@@ -39,6 +39,33 @@ export function checkBytes(bytes: Uint8Array): string[] {
   return problems;
 }
 
+const TEXT_EXTENSIONS = new Set([
+  'html', 'css', 'svg', 'js', 'mjs', 'json', 'txt', 'webmanifest',
+]); // prettier-ignore
+const TEXT_NAMES = new Set(['_headers']);
+/** Binary kinds dist/ may hold, each with the magic bytes its file must start with. */
+const BINARY_MAGIC: Readonly<Record<string, readonly number[]>> = {
+  woff2: [0x77, 0x4f, 0x46, 0x32],
+  wasm: [0x00, 0x61, 0x73, 0x6d],
+  png: [0x89, 0x50, 0x4e, 0x47],
+  ico: [0x00, 0x00, 0x01, 0x00],
+};
+
+/**
+ * Problems with one file of dist/ judged by its bytes and name: text kinds must be plain UTF-8
+ * (checkBytes), binary kinds must start with their magic bytes, and any other kind fails, so a
+ * new file type is a reviewed decision. `path` is the path in dist/.
+ */
+export function checkFile(path: string, bytes: Uint8Array): string[] {
+  const name = path.split('/').pop() ?? path;
+  const extension = name.includes('.') ? (name.split('.').pop() ?? '').toLowerCase() : '';
+  if (TEXT_EXTENSIONS.has(extension) || TEXT_NAMES.has(name)) return checkBytes(bytes);
+  const magic = BINARY_MAGIC[extension];
+  if (magic === undefined)
+    return [`has the file kind "${extension}", which check-dist does not allow`];
+  return magic.every((b, i) => bytes[i] === b) ? [] : [`is not a valid .${extension} file`];
+}
+
 /** The path of a URL path inside the base path, or null when it lies outside it (#87). */
 export function stripBase(path: string, base: string): string | null {
   const prefix = base.replace(/\/+$/, '');

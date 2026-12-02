@@ -30,14 +30,14 @@ The code uses no HTML sink, so the default policy list is empty (`trusted-types 
 
 `pnpm csp:check` (`tools/csp-check/check.mjs`) scans `packages/site/dist` and fails on:
 
-- a missing, duplicate, misplaced or wrong CSP meta tag, or `'wasm-unsafe-eval'` on the wrong page type;
+- a missing, duplicate, misplaced or wrong CSP meta tag (the baseline directives are pinned in `check.ts`, independent of `csp.ts`, so widening the builder alone fails), or `'wasm-unsafe-eval'` on the wrong page type;
 - an inline script, an inline `<style>`, a `style=` attribute or an inline event handler in a page or an SVG;
 - a URL off this site in a script, stylesheet, image, icon or similar tag;
 - a missing or wrong SRI value, or an asset that is not in the manifest;
 - a file whose hash differs from the manifest (a change after the build), or a file not listed;
 - a built script that loads a worker, a dynamic import, a WASM file or another fetch with a target that is not a string literal, or not in the manifest.
 
-`pnpm --filter site build` runs it after `check-dist`. `check-dist` also refuses any file in `dist/` that starts with a UTF-16 or UTF-32 byte-order mark, holds a NUL byte or is not valid UTF-8, and pins the `xmlns` of a standalone SVG (issue #88).
+`pnpm --filter site build` runs it after `check-dist`. `check-dist` also checks the bytes of every file by kind. Text files (html, css, svg, js, mjs, json, txt, webmanifest and `_headers`) must be plain UTF-8: no UTF-16 or UTF-32 byte-order mark, no NUL byte and no invalid sequence. Binary files (woff2, wasm, png, ico) must start with their magic bytes. Any other file kind fails until a reviewer adds it. It also pins the `xmlns` of a standalone SVG (issue #88).
 
 The browser test `packages/site/e2e/security/csp.spec.ts` fails on any `securitypolicyviolation` event. It runs under `pnpm e2e` once P0-43 adds the Playwright runner.
 

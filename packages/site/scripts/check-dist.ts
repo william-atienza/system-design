@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  checkBytes,
+  checkFile,
   checkPage,
   checkStylesheet,
   checkSvg,
@@ -35,12 +35,12 @@ const all = files(dist, '.html');
 const sheets = files(dist, '.css');
 const scanned = new Set(sheets.map((sheet) => `/${relative(dist, sheet).split(sep).join('/')}`));
 const base = process.env.BASE_PATH?.replace(/\/?$/, '') ?? '';
-// Every file must decode as plain UTF-8 before any content check reads it (#88). A file that does
-// not is reported once, and left out of the content checks that follow.
+// Every text file must decode as plain UTF-8, and every binary file must be an allowed kind, before
+// any content check reads it (#88). A file that fails is reported once, and left out of the content checks that follow.
 const undecodable = new Set<string>();
 for (const file of files(dist, '')) {
   const path = relative(dist, file).split(sep).join('/');
-  const bad = checkBytes(readFileSync(file));
+  const bad = checkFile(path, readFileSync(file));
   for (const p of bad) problems.push(`${path}: ${p}`);
   if (bad.length > 0) undecodable.add(file);
 }
