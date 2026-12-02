@@ -16,11 +16,11 @@ Core banking debits 120.00 EUR and answers. The service marks the payment captur
 
 ## reply-lost: The money moved, but the reply is lost
 
-Core banking debits 120.00 EUR, and the service replies "paid". The reply is lost between the gateway and the app, as on a weak mobile signal. The app times out. It cannot tell a lost reply from a payment that never happened.
+Core banking debits 120.00 EUR, and the service replies "paid". The reply is lost between the gateway and the app, as on a weak mobile signal. No reply comes before the app's timeout. It cannot tell a lost reply from a payment that never happened.
 
 ## charged-twice: The retry charges 120.00 EUR again
 
-The app sends the payment again. To the service it is a new payment, so it records a second one and debits again. The customer paid 240.00 EUR for one 120.00 EUR purchase. "Customer charged exactly once" is broken.
+The app resends the payment, as its rule says: attempt 2, with the same reference. This design has no key, so to the service the resend is a new payment. It records a second one and debits again. The customer paid 240.00 EUR for one 120.00 EUR purchase. "Customer charged exactly once" is broken.
 
 ## key-sent: The app sends a key with the payment
 
@@ -28,11 +28,11 @@ When the payment screen opens, the app creates one random key for this payment, 
 
 ## key-inserted: The key is written first, as in progress
 
-Before any money moves, the service inserts the key into the idempotency key table, scoped to this customer. The row says IN_PROGRESS and holds a fingerprint of the request. A unique rule on customer and key lets only one insert win (MF-13).
+Before any money moves, the service inserts the key into the idempotency key table, scoped to this customer. The row says in-progress and holds a fingerprint of the request. A unique rule on customer and key lets only one insert win (MF-13).
 
 ## reply-stored: The reply is stored with the key
 
-Core banking debits 120.00 EUR once. The service saves the reply "paid" on the key row and marks it COMPLETED. Then the reply is lost on the way to the app, exactly as before.
+Core banking debits 120.00 EUR once. The service saves the reply "paid" on the key row and marks it completed. Then the reply is lost on the way to the app, exactly as before.
 
 ## replayed: The retry gets the stored reply
 
@@ -40,11 +40,11 @@ The app retries with the same key. The service finds the completed row, checks t
 
 ## alt-unique-reference: Alternative: a unique payment reference
 
-The app sends its own payment reference, and the payments ledger refuses a second row with it. Like the key table, the retry moves no money. Unlike it, the app gets a "duplicate" error, not "paid", and must ask for the result.
+The app sends its own payment reference, and the payment records table refuses a second row with it. Like the key table, the resend moves no money. Unlike it, the app gets a "duplicate" answer, not "paid", so its run ends rejected, and it must ask for the result.
 
 ## alt-dedupe-window: Alternative: a duplicate window on the server
 
-With no client key, the service refuses a payment that matches a recent one: same customer, payee and amount within a few minutes. It stops this retry. It also blocks a genuine second purchase of 120.00 EUR, and misses a retry that arrives after the window.
+With no client key, the service refuses a payment that matches a recent one: same customer, payee and amount within a few minutes. It stops this resend, and the run ends rejected, as with a unique reference. It also blocks a genuine second purchase of 120.00 EUR, and misses a retry that arrives after the window.
 
 ## costs: What the key table costs
 

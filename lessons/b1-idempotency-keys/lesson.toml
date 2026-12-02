@@ -1,11 +1,10 @@
 # B1 Idempotency keys (P1-11 slice 1): the template lesson of M1. Every later lesson copies its
 # structure and tone (docs/authoring-guide.md, "Template notes from B1").
 #
-# Status `draft`: `sdc check` and `sdc build` check it, and the site does not publish it.
-# PROVISIONAL until P1-18.B1 wires it:
-# - the scene: lane E (P1-12, docs/design/scenes/b1-idempotency-keys.md) sets the positions;
-# - the model, parameter and marker names: they follow the P1-02 spec and the P1-01 marker
-#   list, and are rebound to the idempotency model's published list when it exists.
+# Status `draft`: `sdc check` and `sdc build` check it, and the site does not publish it. It is
+# published after the renderer gaps (#157 items 3 to 6), #161 and P0-41 (P1-18.B1, batch 9).
+# The scene is the ready-to-paste block of docs/design/scenes/b1-idempotency-keys.md; the model,
+# parameter and marker names are those of the idempotency model (P1-02, #158).
 # Schema 1.1: the card titles and the outcome texts are in steps.en.md.
 schema_version = "1.1"
 id = "b1"
@@ -20,18 +19,18 @@ mitigates = ["mf-01", "mf-02", "mf-07", "mf-08", "mf-13"]
 notes = ["idempotency-keys"]
 supported_faults = ["drop", "delay", "duplicate", "concurrent-pair"]
 
-# Actor and edge ids follow the payment path model (P1-01), which the idempotency model composes.
-# The key table and the ledger are both written in place by the payments service, so they have
-# no edges. They are named apart on purpose, so that nobody reads the key table as the ledger
-# (#143). Positions are provisional, on the 8 px grid: lane E replaces them.
+# Scene: docs/design/scenes/b1-idempotency-keys.md (P1-12 slice 1). Centres on the 8 px grid of the
+# 1200 by 675 scene. The API gateway sits in the Services zone: five zones do not fit the break
+# run's tables. Payment records and Idempotency keys are written in place by the payments service,
+# so they have no edges. Only the node that shows Dr and Cr is named a ledger (#143).
 [scene]
 actors = [
-  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 96 },
-  { id = "gateway", name = "API gateway", icon = "api-gateway", zone = "edge", x = 600, y = 96 },
-  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 600, y = 336 },
-  { id = "core-banking", name = "Core banking", icon = "core-banking", zone = "external", x = 1032, y = 336 },
-  { id = "keys", name = "Idempotency keys", icon = "database", zone = "data", x = 360, y = 576 },
-  { id = "ledger", name = "Payments ledger", icon = "ledger", zone = "data", x = 840, y = 576 },
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
+  { id = "gateway", name = "API gateway", icon = "api-gateway", zone = "services", x = 168, y = 184 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 648, y = 184 },
+  { id = "ledger", name = "Payment records", icon = "database", zone = "data", x = 200, y = 336 },
+  { id = "keys", name = "Idempotency keys", icon = "database", zone = "data", x = 1000, y = 336 },
+  { id = "core-banking", name = "Core banking ledger", icon = "core-banking", zone = "external", x = 648, y = 552 },
 ]
 edges = [
   { id = "app-to-gateway", from = "app", to = "gateway", style = "sync" },
@@ -118,8 +117,8 @@ questions = [
 ]
 
 # Steps, in part order. Each binds to the marker where its change first appears in the scenario
-# its part plays (the fix scenario for parts 6 to 9). Markers marked (P) are provisional names
-# implied by the P1-02 spec; the others are in the P1-01 marker list.
+# its part plays (own part, then fix, then break, then the lowest scenario id). The stakes part
+# names no scenario (#161), so it plays the fix scenario.
 
 # 1. Stakes
 [[steps]]
@@ -133,13 +132,13 @@ marker = "start"
 id = "one-tap"
 part = "naive"
 card = "situation"
-marker = "start"
+marker = "forwarded"
 
 [[steps]]
 id = "good-day"
 part = "naive"
 card = "situation"
-marker = "done"
+marker = "charged"
 
 # 3. Break it (naive-reply-lost)
 [[steps]]
@@ -152,7 +151,7 @@ marker = "app-timeout"
 id = "charged-twice"
 part = "break"
 card = "failure"
-marker = "charged-again"
+marker = "app-retry"
 
 # 4. The fix (keyed-reply-lost)
 [[steps]]
@@ -165,19 +164,19 @@ marker = "start"
 id = "key-inserted"
 part = "fix"
 card = "mechanism"
-marker = "key-inserted" # (P)
+marker = "key-inserted"
 
 [[steps]]
 id = "reply-stored"
 part = "fix"
 card = "mechanism"
-marker = "key-completed" # (P)
+marker = "debit-sent"
 
 [[steps]]
 id = "replayed"
 part = "fix"
 card = "mechanism"
-marker = "replayed" # (P)
+marker = "app-retry"
 
 # 5. Alternatives: bound to the app's resend, which the fix and both alternatives share, so the
 # two sides of compare mode meet at the same moment.
@@ -198,52 +197,52 @@ marker = "app-retry"
 id = "costs"
 part = "trade-offs"
 card = "trade-off"
-marker = "key-inserted" # (P)
+marker = "app-retry"
 
 # 7. When not to use
 [[steps]]
 id = "when-not"
 part = "when-not"
 card = "decision"
-marker = "done"
+marker = "app-retry"
 
 # 8. Compliance notes
 [[steps]]
 id = "audit"
 part = "compliance"
 card = "evidence"
-marker = "done"
+marker = "app-retry"
 
 [[steps]]
 id = "data-scope"
 part = "compliance"
 card = "evidence"
-marker = "key-completed" # (P)
+marker = "app-retry"
 
 # 9. Decide
 [[steps]]
 id = "decide-scope"
 part = "decide"
 card = "decision"
-marker = "done"
+marker = "app-retry"
 
 [[steps]]
 id = "decide-retention"
 part = "decide"
 card = "decision"
-marker = "done"
+marker = "app-retry"
 
 [[steps]]
 id = "decide-mismatch"
 part = "decide"
 card = "decision"
-marker = "done"
+marker = "app-retry"
 
 [[steps]]
 id = "decide-race"
 part = "decide"
 card = "decision"
-marker = "done"
+marker = "app-retry"
 
 # The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
 [[outcomes]]
