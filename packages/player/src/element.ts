@@ -130,6 +130,8 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       // container and the bottom sheet (position: sticky) sticks to the viewport (RSP-9).
       const scroll = this.ownerDocument.createElement('div');
       scroll.setAttribute('class', 'ls-scene-scroll');
+      scroll.setAttribute('role', 'group');
+      scroll.setAttribute('aria-label', 'Scene area');
       this.prepend(scroll);
       this.#ownRenderer = createSvgRenderer({
         document: this.ownerDocument,

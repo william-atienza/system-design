@@ -240,6 +240,18 @@ export function mountCardPanel(options: CardPanelOptions): CardPanel {
     drawToggle();
   };
   toggle.addEventListener('click', onToggle);
+  // Escape closes the open sheet, as the key list says; focus goes to the toggle if it was inside.
+  const onEscape = (event: Event): void => {
+    if ((event as KeyboardEvent).key !== 'Escape') return;
+    if (panel.getAttribute('data-sheet') !== 'open') return;
+    const active = doc.activeElement;
+    onToggle();
+    let inside = false;
+    for (let n: Element | null = active; n; n = n.parentElement) if (n === body) inside = true;
+    if (inside) toggle.focus();
+    event.stopPropagation();
+  };
+  panel.addEventListener('keydown', onEscape);
 
   const unsubscribe = [
     player.on('load', reset),
@@ -265,6 +277,7 @@ export function mountCardPanel(options: CardPanelOptions): CardPanel {
     sync: settle,
     destroy() {
       for (const u of unsubscribe) u();
+      panel.removeEventListener('keydown', onEscape);
       panel.remove();
     },
   };

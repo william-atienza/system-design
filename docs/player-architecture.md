@@ -237,6 +237,8 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 - **Counters.** Elapsed time, attempts (sends that carry an `attempt`), messages and money moved: the sum of `Dr` legs per currency, by `addMinorUnits` (BigInt over minor-unit strings), one total per currency, never mixed.
 - **Widths.** From 1200 px the track is open; from 768 to 1199 px a button collapses it (the state lives in memory); below 768 px it becomes a strip of buttons for the current step's marks, the bars that end in the step included, or the line "No marks in this step".
 
+- **Layout.** The scene sits in its own `ls-scene-scroll` wrapper, which scrolls sideways; `sd-player` itself is not a scroll container, so the bottom sheet sticks to the viewport. From 1200 px the card sits right of the scene, in a column of `clamp(288, 288 + (w - 1200) / 2, 400)` px; from 768 to 1199 px it sits below; under 768 px it is a bottom sheet whose collapsed toggle names the card type and title. No height is fixed and nothing clips, so longer text grows the card. Because the page is the scroller, card.css gives `html` a `scroll-padding-block-end` of 96 px under 768 px, so a focused control is never left under the sheet (2.4.11). Escape closes an open sheet and returns focus to its toggle. The wrapper is a named group (`Scene area`). An unticked checklist item shows its box with the tick hidden (CARD-7).
+
 ## Simulation loader
 
 Owner: P0-29. Code: `packages/player/src/wasm/` (`abi.ts`, `request.ts`, `output.ts`, `loader.ts`, `fallback.ts`), exported from `@sda/player/core`. The module's side of the contract is [`docs/wasm-abi.md`](wasm-abi.md).
