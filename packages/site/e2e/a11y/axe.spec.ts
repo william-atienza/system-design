@@ -17,17 +17,19 @@ const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const pages = builtPages(resolve(REPO, DIST));
 
 /**
- * Opens `url` with any `<meta http-equiv="refresh">` removed from the document, so a redirect page
- * (the root page forwards to /en/) is audited as its own markup and does not land on its target.
- * `mutate` rewrites the HTML further; the negative controls use it to plant a violation.
+ * Rewrites the document at `url` on the local origin: any `<meta http-equiv="refresh">` is removed,
+ * so a redirect page (the root forwards to /en/) is audited as its own markup, and `mutate` can
+ * rewrite the HTML further (the negative controls plant a violation). Only the same origin is
+ * matched; any other document falls back to the context route that aborts and records it.
  */
-async function openWithoutRefresh(
+async function rewriteDocument(
   page: Page,
+  origin: string,
   url: string,
   mutate: (html: string) => string = (html) => html,
 ): Promise<void> {
   await page.route(
-    (u) => u.pathname === url,
+    (u) => u.origin === origin && u.pathname === url,
     async (route) => {
       if (route.request().resourceType() !== 'document') {
         await route.fallback();
@@ -41,10 +43,24 @@ async function openWithoutRefresh(
       await route.fulfill({ response, body: mutate(html) });
     },
   );
+}
+
+/** Opens `url` with the refresh suppressed and checks the page stayed where it was sent. */
+async function openWithoutRefresh(
+  page: Page,
+  baseURL: string | undefined,
+  url: string,
+  mutate?: (html: string) => string,
+): Promise<void> {
+  const origin = new URL(baseURL ?? '').origin;
+  await rewriteDocument(page, origin, url, mutate);
   await page.goto(url);
   await page.waitForLoadState('networkidle');
-  expect(new URL(page.url()).pathname, 'the page must not navigate away').toBe(url);
+  expect(page.url(), 'the page must not navigate away').toBe(origin + url);
 }
+
+/** The one axe configuration of this suite: WCAG 2.2 AA tags, no rule disabled, nothing excluded. */
+const axeFor = (page: Page): AxeBuilder => new AxeBuilder({ page }).withTags(TAGS);
 
 // Negative control: the same axe configuration must flag a known violation, so a green run means
 // axe really ran and not that it silently checked nothing.
@@ -53,16 +69,31 @@ test('axe flags an image with no alt text (negative control)', async ({ page }) 
     '<!doctype html><html lang="en"><head><title>control</title></head>' +
       '<body><main><h1>control</h1><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></main></body></html>',
   );
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const results = await axeFor(page).analyze();
   expect(results.violations.map((v) => v.id)).toContain('image-alt');
 });
 
-test('axe flags a missing alt on the root page itself (negative control)', async ({ page }) => {
-  await openWithoutRefresh(page, '/', (html) =>
+test('axe flags a missing alt on the root page itself (negative control)', async ({
+  page,
+  baseURL,
+}) => {
+  await openWithoutRefresh(page, baseURL, '/', (html) =>
     html.replace('<main', '<img src="/favicon.svg"><main'),
   );
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const results = await axeFor(page).analyze();
   expect(results.violations.map((v) => v.id)).toContain('image-alt');
+});
+
+// The rewrite route must not widen what the page may reach: a document on another origin with the
+// same path is still aborted and recorded by the fixture, never fetched.
+test('an off-origin navigation to the same path is aborted and recorded', async ({
+  page,
+  baseURL,
+  external,
+}) => {
+  await rewriteDocument(page, new URL(baseURL ?? '').origin, '/');
+  await page.goto('https://example.invalid/').catch(() => undefined);
+  expect(external).toEqual(['https://example.invalid/']);
 });
 
 test('the build has pages to check', () => {
@@ -73,7 +104,7 @@ test('the build has pages to check', () => {
 for (const url of pages) {
   for (const theme of THEMES) {
     for (const motion of MOTION) {
-      test(`axe WCAG 2.2 AA: ${url} ${theme} ${motion}`, async ({ page, external }) => {
+      test(`axe WCAG 2.2 AA: ${url} ${theme} ${motion}`, async ({ page, baseURL, external }) => {
         await page.addInitScript((t) => {
           window.localStorage.setItem('sda-theme', t);
         }, theme);
@@ -81,14 +112,14 @@ for (const url of pages) {
           colorScheme: theme === 'vault' ? 'dark' : 'light',
           reducedMotion: motion,
         });
-        await openWithoutRefresh(page, url);
+        await openWithoutRefresh(page, baseURL, url);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         expect(
           await page.evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches),
           'reduced motion emulation',
         ).toBe(motion === 'reduce');
 
-        const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+        const results = await axeFor(page).analyze();
         if (results.incomplete.length > 0) {
           test.info().annotations.push({
             type: 'axe needs review',
