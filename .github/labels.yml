@@ -303,3 +303,6 @@
 - name: 'kb:audit'
   color: '006b75'
   description: 'Graphify audit finding (advisory)'
+- name: 'golden-change'
+  color: 'fbca04'
+  description: 'Changes a golden trace: needs the Golden changes section and the QA gate (docs/golden-traces.md)'

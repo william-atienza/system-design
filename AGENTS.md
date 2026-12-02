@@ -166,5 +166,5 @@ IDs are stable; never renumber or reuse one. Never guess from a bare letter and 
 
 - Engineering standards, toolchain pins and money rules: [`docs/standards.md`](docs/standards.md).
 - Security: [`docs/security/agent-security-policy.md`](docs/security/agent-security-policy.md), [`unsafe-policy.md`](docs/security/unsafe-policy.md), [`supply-chain.md`](docs/security/supply-chain.md).
-- Decisions: [`docs/adr/`](docs/adr/). Task specs: [`docs/plan/tasks/`](docs/plan/tasks/). CI: [`docs/ci.md`](docs/ci.md).
+- Decisions: [`docs/adr/`](docs/adr/). Task specs: [`docs/plan/tasks/`](docs/plan/tasks/). CI: [`docs/ci.md`](docs/ci.md). Golden traces and how to change one: [`docs/golden-traces.md`](docs/golden-traces.md).
 - Contribution, DCO and licences: [`CONTRIBUTING.md`](CONTRIBUTING.md), [`NOTICE`](NOTICE).
