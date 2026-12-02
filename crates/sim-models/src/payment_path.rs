@@ -530,6 +530,10 @@ pub struct State {
     /// queued in `held` instead of sent (false in this model).
     pub(crate) hold_answers: bool,
     pub(crate) held: Vec<Held>,
+    /// The `op` of core banking's answer to `debit`: `debited` here. A composing model may
+    /// rename it, so that a lesson's packet labels stay distinct (NEP-25: `debit` and
+    /// `debited` both give `DEB`).
+    pub(crate) debited_op: &'static str,
     // Core banking.
     journal: Journal,
     debited: Vec<Text>,
@@ -1226,7 +1230,7 @@ impl PaymentPath {
         };
         if state.debited.contains(&core_ref) {
             let already = ctx.marker("already-debited")?;
-            return Self::core_answer(state, ctx, "debited", data, core_ref, already);
+            return Self::core_answer(state, ctx, state.debited_op, data, core_ref, already);
         }
         let legs = [
             Leg::debit("customer", amount)?,
@@ -1240,7 +1244,14 @@ impl PaymentPath {
         state.journal.post(ctx, core_ref.as_str(), &legs, first)?;
         state.debited.push(core_ref.clone());
         state.charged.push(Payment { transfer, amount });
-        Self::core_answer(state, ctx, "debited", data, core_ref, Annotations::NONE)
+        Self::core_answer(
+            state,
+            ctx,
+            state.debited_op,
+            data,
+            core_ref,
+            Annotations::NONE,
+        )
     }
 
     /// Core banking receives `inquire`.
@@ -1436,6 +1447,7 @@ impl PaymentPath {
             payments: Vec::new(),
             rows: Table::new(id(LEDGER)?, PAYMENTS_TABLE)?,
             hold_answers: false,
+            debited_op: "debited",
             held: Vec::new(),
             journal: Journal::new(id(CORE)?),
             debited: Vec::new(),

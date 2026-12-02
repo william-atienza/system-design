@@ -22,8 +22,8 @@
 //!   table `idempotency-keys`), scoped to the client (`c-1`) plus the key; a key is never
 //!   global.
 //!   - No row: it inserts the row first, under a unique rule on client and key, with status
-//!     `in-progress`, the amount, the client, a fingerprint of the request and the payment it
-//!     is about to run (`p-1`). Then it runs the payment path. When the payment path has its
+//!     `in-progress`, an empty `reply`, a fingerprint of the request (`request-hash`) and the
+//!     client (`scope`). Then it runs the payment path. When the payment path has its
 //!     answer (`paid` or `failed`), the service stores it on the row (status `completed`,
 //!     `reply`) and only then sends it. A `pending` answer (outcome unknown) is sent but not
 //!     stored: the row stays `in-progress`, so a resend is told the payment still runs.
@@ -81,7 +81,12 @@
 //! the ledger: it holds keys and stored replies, never money postings.
 //!
 //! Every `pay` and every answer the gateway passes on carries the key in the trace's `key`
-//! field, so the player tags the key row and the packets with the same key.
+//! field, and the key row's table key is the same text, so the player tags the row and the
+//! packets with the same key. The row holds no money field and the trace orders fields by
+//! name, so the scene's three columns are key, `status` and `reply` (K-7).
+//!
+//! Core banking's answer to `debit` is `ok` here, not the payment path's `debited`, so that
+//! the two packet labels differ (NEP-25).
 //!
 //! # State words
 //!
@@ -184,7 +189,7 @@ use sim_core::engine::TimerId;
 use sim_core::fault::{LaneSpec, PairShape};
 use sim_core::invariant::{ChargedExactlyOnce, Payment, Payments};
 use sim_core::model::{Ctx, Message, Model, ParamKind, ParamSpec, Params, Status, Table, actor};
-use sim_core::trace::{Actor, Annotations, Edge, Fields, Value};
+use sim_core::trace::{Actor, Annotations, Edge, Fields, Payload, Value};
 use sim_core::{
     ActorId, Duration, EdgeId, Error, FaultKind, Invariant, Lane, Money, MsgId, Next, Outcome,
     Slug, Step, Text, Time,
@@ -265,6 +270,8 @@ const KEY_TABLE: &str = "idempotency-keys";
 const APP_TO_GATEWAY: &str = "app-to-gateway";
 const PAYMENTS_TO_GATEWAY: &str = "payments-to-gateway";
 const CLIENT: &str = "c-1";
+/// The key row's field for the request fingerprint.
+const REQUEST_HASH: &str = "request-hash";
 const PAIR_A: &str = "req-a";
 const PAIR_B: &str = "req-b";
 const PAIR_STEPS: u8 = 2;
@@ -920,16 +927,6 @@ impl Idempotency {
         } else {
             Value::Null
         };
-        // The payment the row will stand for: the payment path names its payments `p-1`,
-        // `p-2` and so on, and this request runs the next one. Writing it now makes a second
-        // writer visible (`payment` from `p-1` to `p-2`) before any money moves.
-        let n = state
-            .path
-            .payments
-            .len()
-            .checked_add(1)
-            .ok_or(Error::CounterOverflow)?;
-        let payment = text(&format!("p-{n}"))?;
         if let Some(index) = Self::row_index(state, key) {
             let live = state
                 .key_rows
@@ -940,18 +937,21 @@ impl Idempotency {
             } else {
                 ctx.marker("key-inserted")?
             };
-            state.keys.update(
+            let changed = state.keys.update(
                 ctx,
                 key.as_str(),
                 &[
                     ("status", word(KeyStatus::InProgress.word())?),
-                    ("amount", Value::Money(req.amount.to_wire())),
-                    ("fingerprint", stored_fp),
-                    ("payment", Value::Text(payment)),
                     ("reply", Value::Null),
+                    (REQUEST_HASH, stored_fp),
                 ],
-                marker,
+                marker.clone(),
             )?;
+            if !changed && marker.marker.is_some() {
+                // A second writer with the same request changes no field; the marker still
+                // shows the moment it wrote over the first.
+                ctx.record(Some(id(KEYS)?), marker, Payload::Marker)?;
+            }
             if let Some(row) = state.key_rows.get_mut(index) {
                 row.fingerprint = fp;
                 row.status = KeyStatus::InProgress;
@@ -960,14 +960,15 @@ impl Idempotency {
             }
             return Ok(());
         }
+        // Field order in the trace is by name, so the scene's columns are key, status and
+        // reply (K-7): no money field, and the hash and scope sort after `reply`.
         let mut fields = Fields::new();
         fields.insert(slug("status")?, word(KeyStatus::InProgress.word())?)?;
-        fields.insert(slug("amount")?, Value::Money(req.amount.to_wire()))?;
-        fields.insert(slug("client")?, word(CLIENT)?)?;
+        fields.insert(slug("reply")?, Value::Null)?;
         if state.fingerprint {
-            fields.insert(slug("fingerprint")?, Value::Text(fp.clone()))?;
+            fields.insert(slug(REQUEST_HASH)?, Value::Text(fp.clone()))?;
         }
-        fields.insert(slug("payment")?, Value::Text(payment))?;
+        fields.insert(slug("scope")?, word(CLIENT)?)?;
         let marker = ctx.marker("key-inserted")?;
         state.keys.insert(ctx, key.as_str(), fields, marker)?;
         state.key_rows.push(KeyRow {
@@ -1266,6 +1267,8 @@ impl Model for Idempotency {
         // each payment as the customer makes it.
         path.requested.clear();
         path.hold_answers = true;
+        // `debit` and `debited` would share the packet label `DEB` (NEP-25).
+        path.debited_op = "ok";
         let mut state = State {
             path,
             design,

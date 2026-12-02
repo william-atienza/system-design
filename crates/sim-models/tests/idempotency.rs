@@ -674,3 +674,73 @@ fn snapshot_unique_reference_reply_lost() {
 fn snapshot_dedupe_window_reply_lost() {
     insta::assert_snapshot!(render(&run("dedupe-window", &[reply_lost()]).run.trace));
 }
+
+// ---- What the B1 scene needs (P1-12, #159) -------------------------------------------------
+
+/// The five scenarios of the B1 lesson.
+fn b1_scenarios() -> Vec<Finished<State>> {
+    vec![
+        run("naive", &[]),
+        run("naive", &[reply_lost()]),
+        run("keyed", &[reply_lost()]),
+        run("unique-reference", &[reply_lost()]),
+        run("dedupe-window", &[reply_lost()]),
+    ]
+}
+
+#[test]
+fn the_b1_scenarios_fit_the_scene() {
+    for f in b1_scenarios() {
+        let actors: Vec<(&str, &str)> = f
+            .run
+            .trace
+            .actors()
+            .iter()
+            .map(|a| (a.id.as_str(), a.kind.as_str()))
+            .collect();
+        assert!(actors.contains(&("keys", "store")));
+        assert!(f.state.keys().len() <= 2);
+        assert!(f.state.path().rows().len() <= 2);
+        assert!(f.state.charged().len() <= 2);
+        // `debit` and its answer give different packet labels (NEP-25).
+        let ops: BTreeSet<&str> = f
+            .run
+            .trace
+            .events()
+            .iter()
+            .filter_map(|e| match &e.payload {
+                Payload::Send(s) => Some(s.op.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert!(ops.contains("debit"));
+        assert!(!ops.contains("debited"));
+    }
+}
+
+#[test]
+fn the_key_row_shows_key_status_and_reply() {
+    let f = run("keyed", &[reply_lost()]);
+    let key = f.state.app_payments()[0].key().unwrap().to_owned();
+    let insert = f
+        .run
+        .trace
+        .events()
+        .iter()
+        .find_map(|e| match &e.payload {
+            Payload::RowInsert(p) if p.table.as_str() == "idempotency-keys" => Some(p),
+            _ => None,
+        })
+        .unwrap();
+    // The row key is the key the app sends.
+    assert_eq!(insert.key.as_str(), key);
+    // No money field, and `status` then `reply` lead the fields in trace order (K-7).
+    let names: Vec<&str> = insert.row.iter().map(|(k, _)| k.as_str()).collect();
+    assert_eq!(names, ["reply", "request-hash", "scope", "status"]);
+    assert!(
+        insert
+            .row
+            .iter()
+            .all(|(_, v)| !matches!(v, Value::Money(_)))
+    );
+}
