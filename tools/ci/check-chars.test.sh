@@ -30,11 +30,19 @@ w src/bad-utf8-rlo.ts 'const x = 1; // \377 a\342\200\256b\n'
 w src/bad-utf8-rlo.sh '#!/bin/sh\n# \377 \342\200\256\n'
 w src/cesu.ts 'a \355\240\200 b \342\200\256 c\n'   # encoded surrogate, then RLO
 w src/bad-utf8-only.txt 'plain \377 text\n'
-w src/nul.dat 'abc\000\377\342\200\256'
+w src/nul.dat 'abc\000def\n'
+w src/nul-rlo.ts 'a\000b \342\200\256 c\n'
+w src/valid.ts 'x \342\200\256 y\n'
 w src/pic.png '\211PNG\377\000'
 w lessons/content.md 'x\n'
-printf 'src/marked.dat binary\n' >"$dir/.gitattributes"
 w src/marked.dat 'a\377b\n'
+# The binary rules come from the base commit, never from the checkout under test: build a
+# throwaway repository whose base has one rule, and whose working tree adds another.
+( cd "$dir" && git init -q . && git config user.email t@example.org && git config user.name t \
+  && printf 'src/marked.dat binary\n' >.gitattributes && git add .gitattributes \
+  && git commit -q -m base && git branch -q base ) >/dev/null
+printf 'src/marked.dat binary\nsrc/valid.ts binary\nsrc/nul-rlo.ts binary\n' >"$dir/.gitattributes"
+export CHECK_CHARS_BASE=base
 expect 0 "clean text passes" "src/clean.txt"
 expect 1 "RLO is refused" "src/rlo.txt"
 expect 1 "LRI is refused" "src/lri.txt"
@@ -47,14 +55,16 @@ expect 1 "line separator is refused" "src/ls.txt"
 expect 1 "ZWJ outside content is refused" "src/zwj.txt"
 expect 0 "ZWJ and ZWNJ in lesson content pass" "lessons/zwj.md"
 expect 1 "RLO in lesson content is refused" "lessons/rlo.md"
-expect 0 "binary files are skipped" "src/binary.bin"
+expect 1 "an undecodable file with no binary rule fails" "src/binary.bin"
 expect 1 "invalid UTF-8 plus RLO in a .ts file fails" "src/bad-utf8-rlo.ts"
 expect 1 "invalid UTF-8 plus RLO in a .sh file fails" "src/bad-utf8-rlo.sh"
 expect 1 "an encoded surrogate plus RLO fails" "src/cesu.ts"
 expect 1 "invalid UTF-8 alone fails (not valid UTF-8)" "src/bad-utf8-only.txt"
-expect 0 "a NUL byte in the first 8 KB makes a file binary" "src/nul.dat"
+expect 1 "a NUL byte is a control character: no longer a way to look binary" "src/nul.dat"
+expect 1 "NUL plus RLO in a .ts file fails" "src/nul-rlo.ts"
+expect 1 "a binary line added by the change does not exempt a valid UTF-8 .ts file" "src/valid.ts"
 expect 0 "a binary extension is skipped" "src/pic.png"
-expect 0 "the binary attribute in .gitattributes is respected" "src/marked.dat"
+expect 0 "the binary attribute from the base commit is respected for a file that does not decode" "src/marked.dat"
 expect 0 "./ and absolute paths get the content exemption too" "./lessons/zwj.md"
 expect 0 "an absolute path to content passes" "$dir/lessons/zwj.md"
 expect 1 "RLO in content fails by absolute path" "$dir/lessons/rlo.md"
