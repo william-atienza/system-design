@@ -13,6 +13,7 @@ import { mountTransport, type Transport } from './transport/transport.ts';
 import { mountCardPanel, type CardPanel } from './card/panel.ts';
 import type { CardContent } from './card/types.ts';
 import { mountTimeline, type Timeline } from './timeline/track.ts';
+import { mountInvariantBar, type InvariantBar } from './invariant-bar/bar.ts';
 import { mountA11y, type A11yLayer } from './a11y/layer.ts';
 import { createReducedDriver } from './a11y/reduced-driver.ts';
 import type { AnimationDriver } from './anim/driver.ts';
@@ -111,6 +112,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     #timeline: Timeline | null = null;
     #content: CardContent | undefined;
     #a11y: A11yLayer | null = null;
+    #bar: InvariantBar | null = null;
     #query: MediaQueryList | null = null;
     #title: string | undefined;
     readonly #onQuery = (): void => {
@@ -136,6 +138,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       // only be added once connected, never in the constructor. The focus order is the DOM order
       // (A11Y-11): the scene (which the renderer puts first), the card, the transport, the
       // timeline, then the dialogs. Keys are heard on this element only.
+      this.#mountBar();
       this.#mountCard();
       if (!this.#transport && this.getAttribute('controls') !== 'off') {
         this.#transport = mountTransport({
@@ -168,6 +171,8 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       scroll.setAttribute('role', 'group');
       scroll.setAttribute('aria-label', 'Scene area');
       this.prepend(scroll);
+      // The bar sits above the scene and is read first: prepending again moves it to the front.
+      if (this.#bar) this.prepend(this.#bar.element);
       this.#ownRenderer = createSvgRenderer({
         document: this.ownerDocument,
         host: scroll,
@@ -264,6 +269,18 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       this.#firstNode()?.focus();
     }
 
+    /** The invariant bar above the scene (P1-22); `invariants="off"` leaves it out. */
+    #mountBar(): void {
+      if (this.#bar || this.getAttribute('invariants') === 'off') return;
+      this.#bar = mountInvariantBar({
+        document: this.ownerDocument,
+        host: this,
+        player: this.player,
+        // The flag of the violation, never a seek: the violation is already on the bar.
+        focusFlag: (seq) => this.#timeline?.focusMark(`flag:${String(seq)}`) ?? false,
+      });
+    }
+
     /** The step card, state diff and checklist; `card="off"` leaves them out. */
     #mountCard(): void {
       if (this.#card || this.getAttribute('card') === 'off') return;
@@ -294,6 +311,8 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         },
         ...(this.#hasTranscript() ? { onTranscript: this.#openTranscript } : {}),
         onSelect: (detail) => {
+          // A flag names an invariant: the way back from the timeline to the bar.
+          if (detail.id.startsWith('flag:')) this.#bar?.focusViolation(detail.seq);
           this.dispatchEvent(
             new CustomEvent('sd-select', { detail, bubbles: true, composed: true }),
           );

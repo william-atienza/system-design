@@ -1,0 +1,245 @@
+// The invariant bar (P1-22): state from the trace at a position, text and glyph for each status,
+// violations as money from minor units, the keyboard path to the timeline flag and back, no
+// live region of its own, and two bars on one host for compare mode.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Player } from '../player/player.ts';
+import { mountLive } from '../a11y/live.ts';
+import { mountTimeline } from '../timeline/track.ts';
+import { example, lesson } from '../../test/helpers.ts';
+import { UiDocument, UiElement, html, htmlDoc, ui } from '../../test/ui-fake.ts';
+import { mountInvariantBar } from './bar.ts';
+import { BAR_MAX, barState, violationText } from './state.ts';
+import { parseMoney } from '../money.ts';
+
+function setup(traceName = 'duplicate-without-key.json') {
+  const doc = new UiDocument();
+  const host = doc.createElement('sd-player');
+  const player = new Player();
+  const timelineFocus: string[] = [];
+  let timeline: ReturnType<typeof mountTimeline> | null = null;
+  const bar = mountInvariantBar({
+    document: htmlDoc(doc),
+    host: html(host),
+    player,
+    focusFlag: (seq) => {
+      timelineFocus.push(`flag:${String(seq)}`);
+      return timeline?.focusMark(`flag:${String(seq)}`) ?? false;
+    },
+  });
+  timeline = mountTimeline({
+    document: htmlDoc(doc),
+    host: html(host),
+    player,
+    narrow: null,
+    onSelect: (d) => {
+      if (d.id.startsWith('flag:')) bar.focusViolation(d.seq);
+    },
+  });
+  player.load({ trace: example(traceName), lesson: lesson('b1-lesson.json') });
+  const active = (): UiElement | null => doc.activeElement;
+  return { doc, host, player, bar, tl: timeline, el: ui(bar.element), timelineFocus, active };
+}
+
+const rows = (el: UiElement): UiElement[] => el.children[0]?.children ?? [];
+const status = (row: UiElement): string | null => row.getAttribute('data-status');
+
+void test('violation text is money from minor units, in the plan form', () => {
+  assert.equal(
+    violationText('Customer charged twice', parseMoney('24000', 'EUR'), parseMoney('12000', 'EUR')),
+    'Customer charged twice: 240.00 EUR, expected 120.00 EUR',
+  );
+  // An exponent of 0 and of 3, and an amount above 2^53, all exact.
+  assert.equal(
+    violationText('x', parseMoney('9007199254740993', 'JPY'), parseMoney('1', 'KWD')),
+    'x: 9\u202f007\u202f199\u202f254\u202f740\u202f993 JPY, expected 0.001 KWD',
+  );
+});
+
+void test('before the first event each invariant is not checked yet', () => {
+  const s = setup();
+  s.player.seek(0);
+  const r = rows(s.el);
+  assert.equal(r.length, 2);
+  assert.ok(r.every((x) => status(x) === 'unknown'));
+  assert.ok(r[0]?.textContent.includes('Not checked yet'));
+  assert.equal(s.el.getAttribute('hidden'), null);
+});
+
+void test('the bar derives from the position: violated at the break, clear when scrubbed back', () => {
+  const s = setup();
+  const timeline = s.player.timeline;
+  assert.ok(timeline);
+  const at = timeline.stepOfSeq[7];
+  assert.ok(at !== undefined);
+  s.player.seek(at + 1);
+  const r = rows(s.el);
+  assert.equal(status(r[0] as UiElement), 'violated');
+  assert.match(
+    r[0]?.textContent ?? '',
+    /Customer charged exactly once: 240\.00 EUR, expected 120\.00 EUR/,
+  );
+  assert.match(r[0]?.textContent ?? '', /Violated/);
+  assert.equal(s.el.getAttribute('data-state'), 'violated');
+  s.player.seek(at);
+  assert.notEqual(status(rows(s.el)[0] as UiElement), 'violated');
+  assert.notEqual(s.el.getAttribute('data-state'), 'violated');
+  // Same position, same bar: no hidden state.
+  s.player.seek(at + 1);
+  assert.equal(status(rows(s.el)[0] as UiElement), 'violated');
+});
+
+void test('a holding invariant shows a tick glyph, the word and the measured value', () => {
+  const s = setup('idempotent-retry.json');
+  s.player.seek(s.player.stepCount);
+  const first = rows(s.el)[0];
+  assert.ok(first);
+  assert.equal(status(first), 'holds');
+  assert.ok(first.find((e) => e.getAttribute('class')?.includes('ls-glyph-tick') === true));
+  assert.ok(first.textContent.includes('Holds'));
+  assert.match(first.textContent, /\d+\.\d\d EUR/);
+});
+
+void test('the glyph is never the only signal: every row has a word', () => {
+  const s = setup();
+  const timeline = s.player.timeline;
+  assert.ok(timeline);
+  for (let p = 0; p <= s.player.stepCount; p++) {
+    s.player.seek(p);
+    for (const row of rows(s.el)) {
+      assert.match(row.textContent, /Not checked yet|Holds|Violated/);
+    }
+  }
+});
+
+void test('at most four invariants show, and the rest are counted in words', () => {
+  const s = setup();
+  const timeline = s.player.timeline;
+  assert.ok(timeline);
+  const many = {
+    ...timeline,
+    spec: {
+      ...timeline.spec,
+      invariants: ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, label: id })),
+    },
+  };
+  const state = barState(many, 0);
+  assert.equal(state.items.length, BAR_MAX);
+  assert.equal(state.more, 2);
+});
+
+void test('the bar has no live region and sets no style or HTML', () => {
+  const s = setup();
+  s.player.seek(s.player.stepCount);
+  assert.equal(
+    s.el.find((e) => e.getAttribute('aria-live') !== null),
+    null,
+  );
+  assert.equal(
+    s.el.find((e) => e.getAttribute('role') === 'alert' || e.getAttribute('style') !== null),
+    null,
+  );
+});
+
+void test('Show on timeline focuses the flag; selecting the flag focuses the button again', () => {
+  const s = setup();
+  const timeline = s.player.timeline;
+  assert.ok(timeline);
+  s.player.seek((timeline.stepOfSeq[7] ?? 0) + 1);
+  const button = s.el.find((e) => e.tagName === 'BUTTON');
+  assert.ok(button);
+  button.fire('click');
+  assert.deepEqual(s.timelineFocus, ['flag:7']);
+  assert.equal(s.active()?.getAttribute('data-id'), 'flag:7');
+  // Back: selecting the flag from the keyboard puts focus on the bar's button.
+  s.doc.activeElement = null;
+  s.tl.select('flag:7');
+  assert.equal(s.active()?.tagName, 'BUTTON');
+  assert.equal(s.active()?.getAttribute('data-seq'), '7');
+});
+
+void test('a flag selected from the end of the run seeks back to the violation and still finds the button', () => {
+  const s = setup();
+  s.player.seek(s.player.stepCount);
+  s.tl.select('flag:7');
+  assert.equal(s.active()?.getAttribute('data-seq'), '7');
+});
+
+void test('focus stays on the button when a step completes with nothing changed', () => {
+  const s = setup();
+  const timeline = s.player.timeline;
+  assert.ok(timeline);
+  s.player.seek((timeline.stepOfSeq[7] ?? 0) + 1);
+  s.bar.focusViolation(7);
+  const focused = s.doc.activeElement;
+  s.bar.sync();
+  assert.equal(s.doc.activeElement, focused);
+});
+
+void test('exactly one assertive announcement per violation, however often the learner scrubs', () => {
+  const doc = new UiDocument();
+  const host = doc.createElement('sd-player');
+  const player = new Player();
+  mountInvariantBar({ document: htmlDoc(doc), host: html(host), player });
+  const live = mountLive({
+    document: htmlDoc(doc),
+    host: html(host),
+    player,
+    content: () => undefined,
+  });
+  player.load({ trace: example('duplicate-without-key.json'), lesson: lesson('b1-lesson.json') });
+  const timeline = player.timeline;
+  assert.ok(timeline);
+  const at = (timeline.stepOfSeq[7] ?? 0) + 1;
+  const writes: string[] = [];
+  const region = ui(live.assertive);
+  const seen = (): void => {
+    // The raw text: the region alternates a trailing no-break space, so each write differs.
+    const t = region.textContent;
+    if (t !== '' && writes.at(-1) !== t) writes.push(t);
+  };
+  player.seek(at);
+  seen();
+  player.seek(at); // same place again
+  player.seek(Math.min(player.stepCount, at + 1));
+  player.seek(at);
+  seen();
+  assert.equal(writes.length, 1, 'said once while the learner stays at or after the violation');
+  assert.match(writes[0] ?? '', /Customer charged exactly once/);
+  // Going back before it re-arms it, and arriving again says it again, once.
+  player.seek(0);
+  player.seek(at);
+  seen();
+  assert.equal(writes.length, 2, 'going back re-arms it: said once more, not before');
+});
+
+void test('two bars can share a page for compare mode, each with its own name and ids', () => {
+  const doc = new UiDocument();
+  const host = doc.createElement('sd-player');
+  const a = new Player();
+  const b = new Player();
+  const barA = mountInvariantBar({
+    document: htmlDoc(doc),
+    host: html(host),
+    player: a,
+    label: 'Naive design invariants',
+  });
+  const barB = mountInvariantBar({
+    document: htmlDoc(doc),
+    host: html(host),
+    player: b,
+    label: 'Keyed design invariants',
+  });
+  a.load({ trace: example('duplicate-without-key.json'), lesson: lesson('b1-lesson.json') });
+  b.load({ trace: example('idempotent-retry.json'), lesson: lesson('b1-lesson.json') });
+  a.seek(a.stepCount);
+  b.seek(b.stepCount);
+  assert.equal(ui(barA.element).getAttribute('data-state'), 'violated');
+  assert.equal(ui(barB.element).getAttribute('data-state'), 'holds');
+  assert.notEqual(
+    ui(barA.element).getAttribute('aria-label'),
+    ui(barB.element).getAttribute('aria-label'),
+  );
+  barA.destroy();
+  assert.equal(host.children.includes(ui(barA.element)), false);
+});

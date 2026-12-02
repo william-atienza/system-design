@@ -121,6 +121,7 @@ void test('<sd-player> sets the scene scale from its own width with a ResizeObse
     el.setAttribute('card', 'off');
     el.setAttribute('timeline', 'off');
     el.setAttribute('a11y', 'off');
+    el.setAttribute('invariants', 'off');
     el.connectedCallback();
     el.load({ trace: example('toy-request-response.json'), lesson: lesson('toy-lesson.json') });
     const [observer] = observers;

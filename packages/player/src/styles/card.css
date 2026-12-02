@@ -9,11 +9,16 @@ sd-player {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
+    'bar'
     'scene'
     'transport'
     'card'
     'timeline';
   gap: var(--ls-space-16);
+}
+
+sd-player > .ls-inv-bar {
+  grid-area: bar;
 }
 
 sd-player > .ls-scene-scroll {
@@ -38,6 +43,7 @@ sd-player > .ls-timeline {
   sd-player {
     grid-template-columns: minmax(0, 1fr) clamp(288px, calc(288px + (100vw - 1200px) / 2), 400px);
     grid-template-areas:
+      'bar card'
       'scene card'
       'transport card'
       'timeline timeline';
