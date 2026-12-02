@@ -15,7 +15,11 @@ extern crate alloc;
 
 use sim_core::AnyModel;
 
-#[cfg(feature = "module-a")]
+#[cfg(feature = "module-b")]
+pub mod idempotency;
+// Module B's idempotency model composes the payment path, so module B builds it too; only
+// module A registers it as a model of its own.
+#[cfg(any(feature = "module-a", feature = "module-b"))]
 pub mod payment_path;
 #[cfg(feature = "toy")]
 pub mod toy;
@@ -26,6 +30,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &toy::request_response::RequestResponse,
     #[cfg(feature = "module-a")]
     &payment_path::PaymentPath,
+    #[cfg(feature = "module-b")]
+    &idempotency::Idempotency,
 ];
 
 /// Every model built in with the enabled features, in a fixed order.

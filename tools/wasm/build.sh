@@ -2,13 +2,13 @@
 # Build one WebAssembly bundle per curriculum module (P0-16, `pnpm wasm:build`).
 #
 # Each module is a Cargo feature of `sim-wasm-abi` (forwarded to `sim-models`), so a bundle
-# carries only its own module's models: `toy` (the M0 walking skeleton) and `module-a` (the
-# payment path, P1-01). Output: target/wasm/<module>.wasm.
+# carries only its own module's models: `toy` (the M0 walking skeleton), `module-a` (the
+# payment path, P1-01) and `module-b` (the idempotency model, P1-02). Output: target/wasm/<module>.wasm.
 # `wasm-opt -Oz` runs when it is installed; the build is valid without it. Then the parity check
 # runs the bundle on the committed fixtures and compares the bytes with the native output.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-modules=(toy module-a)
+modules=(toy module-a module-b)
 out=target/wasm
 mkdir -p "$out"
 # Remove a leftover temp file if a step fails; after a successful `mv` there is nothing to remove.
