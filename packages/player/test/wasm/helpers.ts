@@ -25,10 +25,13 @@ export interface Golden {
   readonly expected: string;
 }
 
-/** The request and expected trace of each committed fixture (the engine's native output). */
+/**
+ * The request and expected trace of each committed toy fixture (the engine's native output).
+ * Fixtures are named after their module (`toy-*`, `module-a-*`); the toy bundle runs only its own.
+ */
 export function goldens(): Golden[] {
   return readdirSync(fixtureDir)
-    .filter((f) => f.endsWith('.request.json'))
+    .filter((f) => f.startsWith('toy-') && f.endsWith('.request.json'))
     .sort()
     .map((f) => ({
       name: f.replace('.request.json', ''),
