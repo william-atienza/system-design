@@ -88,5 +88,8 @@
   "card.decision": "Decision",
   "card.evidence": "Evidence",
   "lesson.step": "Step {number} of {count}",
-  "disclaimer.label": "Disclaimer"
+  "disclaimer.label": "Disclaimer",
+  "offline.label": "You are offline. Pages you have visited still work.",
+  "update.text": "A new version of this site is ready.",
+  "update.button": "Reload to update"
 }
