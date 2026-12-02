@@ -29,7 +29,20 @@ export interface TimelineOptions {
   /** Open the transcript. With it, the note on events left out of the track is a button; without
    * it, the note is plain text (nothing there to open). */
   readonly onTranscript?: () => void;
+  /** The narrow layout's media query (TL-14, under 768 px the strip replaces the track). The
+   * default is `matchMedia(NARROW_QUERY)` where the host has it; tests pass their own. */
+  readonly narrow?: NarrowQuery | null;
 }
+
+/** The part of a MediaQueryList the timeline uses. */
+export interface NarrowQuery {
+  readonly matches: boolean;
+  addEventListener(type: 'change', listener: () => void): void;
+  removeEventListener(type: 'change', listener: () => void): void;
+}
+
+/** The width below which the track is hidden and the strip shows (timeline.css). */
+export const NARROW_QUERY = '(max-width: 767px)';
 
 export interface Timeline {
   readonly element: HTMLElement;
@@ -120,8 +133,11 @@ export function mountTimeline(options: TimelineOptions): Timeline {
 
   const marksOf = (): readonly Mark[] => model?.marks ?? [];
 
+  /** The strip's mark buttons, in order. */
+  let stripButtons: HTMLElement[] = [];
   const drawStrip = (): void => {
     strip.textContent = '';
+    stripButtons = [];
     let count = 0;
     for (const m of marksOf()) {
       // A bar belongs to the step it starts in and the step it ends in.
@@ -135,6 +151,7 @@ export function mountTimeline(options: TimelineOptions): Timeline {
       b.textContent = m.name;
       li.appendChild(b);
       strip.appendChild(li);
+      stripButtons.push(b);
     }
     if (count === 0 && model) {
       const li = doc.createElement('li');
@@ -382,6 +399,66 @@ export function mountTimeline(options: TimelineOptions): Timeline {
     if (id !== null && svg !== null && isInside(event.target as Element | null, svg)) rove = id;
   };
 
+  // 2.4.3 and 2.4.7: crossing the 768 px breakpoint hides the track or the strip that holds
+  // focus, which would drop it to <body>. Focus goes to the same mark on the other side: the
+  // strip's button for the roved mark, or the roved mark in the track. Without one it goes to the
+  // first strip button, the toggle of a collapsed track, or the timeline region itself.
+  /** Where focus was in the timeline: kept because the browser may move it before `change`. */
+  let lastFocus: { readonly where: 'track' | 'strip'; readonly id: string | null } | null = null;
+  const focusPlace = (target: Element | null): typeof lastFocus => {
+    if (svg !== null && isInside(target, svg)) return { where: 'track', id: markIdOf(target) };
+    if (isInside(target, strip)) return { where: 'strip', id: markIdOf(target) };
+    return null;
+  };
+  const focusRegion = (): void => {
+    root.setAttribute('tabindex', '-1');
+    root.focus();
+  };
+  const onBreakpoint = (): void => {
+    const active = doc.activeElement;
+    // Focus already on <body> (or nowhere) may have been dropped by the hidden side: use the
+    // last place it had in the timeline. Focus on another control is left alone.
+    const dropped = active === null || active === doc.body;
+    const was = dropped ? lastFocus : focusPlace(active);
+    if (!was || !model) return;
+    const narrowNow = narrow?.matches === true;
+    if (narrowNow === (was.where === 'strip')) return;
+    if (narrowNow) {
+      const id = was.id ?? activeMark();
+      const target =
+        stripButtons.find((b) => b.getAttribute('data-mark') === id) ?? stripButtons[0];
+      if (target) target.focus();
+      else focusRegion();
+    } else {
+      if (root.getAttribute('data-open') === 'false') {
+        toggle.focus();
+        return;
+      }
+      if (was.id !== null && ids.has(was.id)) rove = was.id;
+      update();
+      const id = activeMark();
+      const target = id === null ? undefined : ids.get(id);
+      if (target) (target as HTMLElement).focus();
+      else focusRegion();
+    }
+  };
+  const onFocusTrack = (event: Event): void => {
+    lastFocus = focusPlace(event.target as Element | null);
+  };
+  const onFocusOut = (event: Event): void => {
+    // Focus that leaves the timeline (for a control, the page or another window) is no longer
+    // the timeline's. A side hidden by CSS drops focus without a focusout, so that is kept.
+    const to = (event as FocusEvent).relatedTarget as Element | null;
+    if (!isInside(to, root)) lastFocus = null;
+  };
+  const narrow =
+    options.narrow !== undefined
+      ? options.narrow
+      : typeof matchMedia === 'function'
+        ? matchMedia(NARROW_QUERY)
+        : null;
+  narrow?.addEventListener('change', onBreakpoint);
+
   const onToggle = (): void => {
     const open = root.getAttribute('data-open') !== 'true';
     root.setAttribute('data-open', open ? 'true' : 'false');
@@ -392,6 +469,8 @@ export function mountTimeline(options: TimelineOptions): Timeline {
   root.addEventListener('click', onClick);
   root.addEventListener('keydown', onKey);
   root.addEventListener('focusin', onFocusIn);
+  root.addEventListener('focusin', onFocusTrack);
+  root.addEventListener('focusout', onFocusOut);
   toggle.addEventListener('click', onToggle);
 
   const unsubscribe = [
@@ -421,6 +500,9 @@ export function mountTimeline(options: TimelineOptions): Timeline {
       root.removeEventListener('click', onClick);
       root.removeEventListener('keydown', onKey);
       root.removeEventListener('focusin', onFocusIn);
+      root.removeEventListener('focusin', onFocusTrack);
+      root.removeEventListener('focusout', onFocusOut);
+      narrow?.removeEventListener('change', onBreakpoint);
       observer?.disconnect();
       for (const u of unsubscribe) u();
       root.remove();

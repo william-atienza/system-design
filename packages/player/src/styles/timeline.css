@@ -97,6 +97,8 @@
 .ls-tl-playhead line {
   stroke: var(--ls-color-ink);
   stroke-width: var(--ls-stroke-ring);
+  /* The line crosses the lanes: a click on it reaches the mark or the track below. */
+  pointer-events: none;
 }
 
 .ls-tl-handle,
