@@ -473,17 +473,20 @@ pre {
   display: grid;
   gap: var(--ls-space-12);
   min-width: 0;
-  /* Compact: the scene scales with its width, so 960 px keeps it near 540 px tall. */
-  max-inline-size: 960px;
 }
 
-/* Compact presentation: no card and no timeline, so the player is the scene and its transport
-   bar in one column. card.css reserves the card column at 1200 px and wider; this releases it. */
+/* The scene fills the content width, so it draws at scale 1 at 1280 px: its 14 px labels stay
+   14 px. The hero is as high as the scene is (about 680 px at 1200 px). */
 .hero-player sd-player {
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
     'scene'
     'transport';
+}
+
+.hero-player .ls-transport {
+  gap: var(--ls-space-4);
+  padding-inline: var(--ls-space-8);
 }
 
 .sample-label {
@@ -495,8 +498,9 @@ pre {
   color: var(--ls-color-muted);
 }
 
-.hero-player:not([data-state='ready']) .player {
-  aspect-ratio: auto;
+.sample-caption {
+  max-width: var(--ls-measure-prose);
+  color: var(--ls-color-muted);
 }
 
 .flow-static {
@@ -506,22 +510,42 @@ pre {
   list-style: none;
 }
 
+/* The static steps take over from the scene under reduced motion (the player stays, paused, for
+   a visitor who presses Play), below 1024 px, where the scene would scroll sideways, cut its
+   ledger and wrap the transport bar, with script off, and when the player failed. In the
+   last three cases the scene is hidden, so the label is followed directly by the steps. */
 @media (prefers-reduced-motion: reduce) {
   .flow-static {
     display: grid;
   }
 }
 
-.hero-demo:has([data-player-mount]:not([data-state='ready'])) .flow-static {
-  display: grid;
-}
+@media (max-width: 1023px) {
+  .hero-player {
+    display: none;
+  }
 
-/* Below BREAKPOINT_MEDIUM (768 px) the scene scrolls sideways and shows only part of the flow,
-   so the sequence shows there as well. */
-@media (max-width: 767px) {
   .flow-static {
     display: grid;
   }
+}
+
+@media (scripting: none) {
+  .hero-player {
+    display: none;
+  }
+
+  .flow-static {
+    display: grid;
+  }
+}
+
+.hero-player[data-state='failed'] {
+  display: none;
+}
+
+.hero-demo:has([data-state='failed']) .flow-static {
+  display: grid;
 }
 
 @media (min-width: 768px) {

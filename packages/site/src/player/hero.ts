@@ -11,6 +11,9 @@ export const READY_EVENT = 'sda-player-ready';
 /** The media query that asks for reduced motion. */
 export const REDUCE_QUERY = '(prefers-reduced-motion: reduce)';
 
+/** The widths at which the page hides the scene (site.css, 1024 px). */
+export const NARROW_QUERY = '(max-width: 1023px)';
+
 /** Whether this visitor asks for reduced motion, by the system setting or by the element. */
 export function wantsReducedMotion(
   query: Pick<MediaQueryList, 'matches'>,
@@ -37,6 +40,8 @@ export function startHero(root: HTMLElement, query: Pick<MediaQueryList, 'matche
   const player = mount?.querySelector<SdPlayerElement>('sd-player');
   if (!mount || !player) return;
   const run = (): void => {
+    // Below 1024 px the scene is hidden and the static steps tell the flow: nothing to play.
+    if (matchMedia(NARROW_QUERY).matches) return;
     autoplay(player, query);
   };
   if (mount.dataset['state'] === 'ready') run();

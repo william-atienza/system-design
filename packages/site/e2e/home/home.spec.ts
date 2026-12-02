@@ -44,6 +44,11 @@ test.describe('reduced motion', () => {
   });
 });
 
+test('the caption shows in every mode', async ({ page }) => {
+  await page.goto(HOME);
+  await expect(page.locator('.sample-caption')).toContainText('charged once');
+});
+
 test('one primary action, and planned lessons have no link', async ({ page }) => {
   await page.goto(HOME);
   await expect(page.locator('.button-primary')).toHaveCount(1);

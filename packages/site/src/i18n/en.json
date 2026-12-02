@@ -23,6 +23,7 @@
   "home.cta.sample": "Open the sample lesson",
   "home.cta.lessons": "Browse lessons",
   "home.sample.heading": "Sample flow",
+  "home.sample.caption": "A reply is lost and the app retries. The idempotency key stops a second charge, so 120.00 EUR is charged once.",
   "steps.heading": "How a lesson works",
   "steps.watch.title": "Watch it run",
   "steps.watch.body": "A scene shows each actor, the trust zone it sits in and every message between them.",
