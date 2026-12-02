@@ -74,23 +74,27 @@ void test('a step plays its part scenario, else fix, else break, else the first 
     FIXED,
   ]);
   assert.deepEqual(stepScenarios(undefined), []);
-  type Mutable = Lesson & { parts: Record<string, unknown>; scenarios: { id: string }[] };
+  interface Mutable {
+    parts: Record<string, unknown>;
+    scenarios: { id: string }[];
+  }
+  const asLesson = (m: Mutable): Lesson => m as unknown as Lesson;
   // An application lesson: the naive part links to another lesson and names no scenario.
-  const linked = clone(lesson) as Mutable;
+  const linked = clone(lesson) as unknown as Mutable;
   linked.parts['naive'] = { link: 'other-lesson' };
-  assert.deepEqual(stepScenarios(linked).slice(0, 3), [FIXED, FIXED, NAIVE]);
+  assert.deepEqual(stepScenarios(asLesson(linked)).slice(0, 3), [FIXED, FIXED, NAIVE]);
   // No fix part: the break scenario.
-  const noFix = clone(lesson) as Mutable;
+  const noFix = clone(lesson) as unknown as Mutable;
   delete noFix.parts['fix'];
-  assert.deepEqual(stepScenarios(noFix)[0], NAIVE);
-  assert.deepEqual(stepScenarios(noFix)[3], NAIVE);
+  assert.deepEqual(stepScenarios(asLesson(noFix))[0], NAIVE);
+  assert.deepEqual(stepScenarios(asLesson(noFix))[3], NAIVE);
   // No part scenario: the first scenario by id, not by authored order.
-  const none = clone(lesson) as Mutable;
+  const none = clone(lesson) as unknown as Mutable;
   none.parts = {};
   none.scenarios = [{ id: 'naive-reply-lost' }, { id: 'happy-path' }, { id: 'fixed-reply-lost' }];
-  assert.ok(stepScenarios(none).every((id) => id === FIXED));
+  assert.ok(stepScenarios(asLesson(none)).every((id) => id === FIXED));
   none.scenarios = [];
-  assert.ok(stepScenarios(none).every((id) => id === null));
+  assert.ok(stepScenarios(asLesson(none)).every((id) => id === null));
   assert.equal(designName(lesson, NAIVE), 'the naive design');
   assert.equal(designName(lesson, FIXED), 'the fixed design');
   assert.equal(designName(undefined, FIXED), 'the naive design');

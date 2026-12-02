@@ -72,9 +72,8 @@ export class Player {
   #trace: Trace | null = null;
   /** Extra traces, one per scenario, that steps may play (#146). */
   #scenarios: readonly Trace[] = [];
-  /** The trace each step plays; a missing entry plays `#trace`. */
-  #stepTraces: Trace[] = [];
-  #timelines = new Map<Trace, Timeline>();
+  /** The timeline each step plays on; with no lesson, none: the one timeline plays. */
+  #lines: Timeline[] = [];
   #timeline: Timeline | null = null;
   #scene: SceneState | null = null;
   #position = 0;
@@ -116,7 +115,7 @@ export class Player {
   }
   /** The timeline step `index` plays on: its part's scenario, else the default trace. */
   timelineAt(index: number): Timeline | null {
-    return this.#timelines.get(this.#traceAt(index)) ?? this.#timeline;
+    return this.#lines[index] ?? this.#timeline;
   }
   /** The scenario of the current timeline, from its trace. */
   get scenario(): string | null {
@@ -146,18 +145,7 @@ export class Player {
     readonly trace: Trace;
     readonly scenarios?: readonly Trace[] | undefined;
   }): void {
-    const scenarios = input.scenarios ?? [];
-    // The default trace wins over an extra trace of the same scenario.
-    const byId = new Map([...scenarios, input.trace].map((t) => [t.scenario, t] as const));
-    const stepTraces = stepScenarios(input.lesson).map(
-      (id) => (id === null ? undefined : byId.get(id)) ?? input.trace,
-    );
-    const timelines = this.#build(input.lesson, input.trace, stepTraces, this.#motion);
-    this.#lesson = input.lesson;
-    this.#trace = input.trace;
-    this.#scenarios = scenarios;
-    this.#stepTraces = stepTraces;
-    this.#install(timelines, 0);
+    this.#setup(input.lesson, input.trace, input.scenarios ?? [], this.#motion, 0);
     this.#emitter.emit('load', { steps: this.stepCount });
   }
 
@@ -186,8 +174,7 @@ export class Player {
     if (motion === this.#motion && !driver) return;
     this.#motion = motion;
     if (!this.#trace) return;
-    const timelines = this.#build(this.#lesson, this.#trace, this.#stepTraces, motion);
-    this.#install(timelines, this.#position);
+    this.#setup(this.#lesson, this.#trace, this.#scenarios, motion, this.#position);
   }
 
   // ---- transport ----
@@ -284,33 +271,36 @@ export class Player {
     this.#bump();
   }
 
-  /** One timeline per trace a step plays, and the default; a failure throws before any change. */
-  #build(
+  /**
+   * Build one timeline per trace a step plays, and the default's, then show `position`. A
+   * failure throws before anything changes. The default trace wins over an extra trace of the
+   * same scenario.
+   */
+  #setup(
     lesson: Lesson | undefined,
     trace: Trace,
-    stepTraces: readonly Trace[],
+    scenarios: readonly Trace[],
     motion: MotionMode,
-  ): Map<Trace, Timeline> {
-    const timelines = new Map<Trace, Timeline>();
-    for (const t of [trace, ...stepTraces]) {
-      if (timelines.has(t)) continue;
-      // With no lesson there are no step traces: `plays` is empty and every step binds.
-      timelines.set(
-        t,
-        buildTimeline({ trace: t, lesson, motion, plays: stepTraces.map((x) => x === t) }),
-      );
-    }
-    return timelines;
-  }
-
-  #traceAt(index: number): Trace {
-    return this.#stepTraces[index] ?? (this.#trace as Trace);
-  }
-
-  #install(timelines: Map<Trace, Timeline>, position: number): void {
+    position: number,
+  ): void {
+    const byId = new Map([...scenarios, trace].map((t) => [t.scenario, t] as const));
+    const traces = stepScenarios(lesson).map(
+      (id) => (id === null ? undefined : byId.get(id)) ?? trace,
+    );
+    const built = new Map<Trace, Timeline>();
+    for (const t of [trace, ...traces])
+      if (!built.has(t))
+        built.set(
+          t,
+          buildTimeline({ trace: t, lesson, motion, plays: traces.map((x) => x === t) }),
+        );
     this.#stopActive();
-    this.#timelines = timelines;
-    const p = Math.min(position, timelines.get(this.#trace as Trace)?.steps.length ?? 0);
+    this.#lesson = lesson;
+    this.#trace = trace;
+    this.#scenarios = scenarios;
+    this.#lines = traces.map((t) => built.get(t) as Timeline);
+    this.#timeline = built.get(trace) as Timeline;
+    const p = Math.min(position, this.stepCount);
     this.#timeline = this.timelineAt(p > 0 ? p - 1 : 0);
     this.#show(p);
     this.#status = p >= this.stepCount ? 'finished' : 'paused';
