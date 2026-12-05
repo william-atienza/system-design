@@ -246,6 +246,8 @@ test('profile: a frame split into kinds of work and by region', () => {
   assert.deepEqual(f.counts.displayItems, { page: 1, bar: 2 });
   assert.deepEqual(f.reasons, { 'scene: class ls-dim': 1 });
   assert.match(formatProfileFrame(f), /12\.00 ms = script 3\.00, style 5\.00/);
+  assert.match(formatProfileFrame(f, 'regions'), /style: {2}scene 80%, card 20%/);
+  assert.match(formatProfileFrame(f, 'regions'), /paint: {2}bar 67%, page 33%/);
 });
 
 test('limits are the plan figures', () => {

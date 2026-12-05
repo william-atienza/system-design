@@ -54,6 +54,7 @@ export function judge(results: Results, budgets: Budgets): Row[];
 export function formatRow(row: Row): string;
 export const PROFILE_FRAMES: number;
 export const PROFILE_CATEGORIES: string[];
+export const PROFILE_REGION_CATEGORIES: string[];
 export const REGIONS: [string, string][];
 export function kindOf(name: string): 'script' | 'style' | 'layout' | 'paint' | 'other';
 export function regionOfClient(text: string): string | undefined;
@@ -87,4 +88,4 @@ export function frameProfile(
   regionOf: (nodeId: number | undefined) => string | undefined,
   limit: number,
 ): { worst: ProfiledFrame; over: number; frames: ProfiledFrame[] };
-export function formatProfileFrame(frame: ProfiledFrame): string;
+export function formatProfileFrame(frame: ProfiledFrame, mode?: 'kinds' | 'regions'): string;

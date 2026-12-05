@@ -51,8 +51,9 @@ interface PagePlayer {
 
 /** Open a lesson (the toy lesson by default) and wait until the player shows its first frame. */
 export async function open(page: Page, path: string = LESSON): Promise<void> {
-  await page.goto(path);
-  await page.waitForSelector('[data-player-mount][data-state="ready"]');
+  const response = await page.goto(path);
+  expect(response?.ok(), `${path} is not in the built site (run sdc build first)`).toBe(true);
+  await page.waitForSelector('[data-player-mount][data-state="ready"]', { timeout: 30_000 });
   // Let the load settle: the first render, the sprite and layout are not playback.
   await page.waitForTimeout(500);
 }

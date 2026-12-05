@@ -5,13 +5,15 @@
 // discarded, the worst of the rest is the figure, and the median of three runs is gated. Each run
 // uses a fresh browser context.
 //
-// Then one profile run per lesson and rate, reported and never gated (issue #188): a trace with
-// the timeline and invalidation categories splits each frame over the limit into script, style,
-// layout and paint, and those by player region (perf-lib.mjs, frameProfile). Its extra
-// categories cost time of their own, so its totals are a little above the gated runs'.
+// Then profile runs, reported and never gated (issue #188; perf-lib.mjs, frameProfile): per lesson,
+// one run at each rate traced with the timeline categories splits each frame over the limit into
+// script, style, layout and paint, and one run at 1x with invalidation tracking splits style,
+// layout and paint by player region. Tracing costs time of its own, so the profile totals run
+// above the gated figures.
 import { test, type Browser, type CDPSession } from '@playwright/test';
 import {
   PROFILE_CATEGORIES,
+  PROFILE_REGION_CATEGORIES,
   REGIONS,
   frameProfile,
   frameWork,
@@ -73,7 +75,7 @@ async function regionsOf(cdp: CDPSession, events: TraceEvent[]): Promise<Map<num
 }
 
 test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
-  // Twelve gated runs and four profile runs play in real time: B1 alone plays for about 35 s.
+  // Twelve gated runs and six profile runs play in real time: B1 alone plays for about 35 s.
   test.setTimeout(15 * 60_000);
   type Rows = Record<string, { worst: number[]; p95: number[] }>;
   const results: { frameWork1x: Rows; frameWork4x: Rows } = { frameWork1x: {}, frameWork4x: {} };
@@ -90,17 +92,21 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
     }
   }
   for (const [lesson, path] of Object.entries(FRAME_LESSONS)) {
+    const mine: Record<string, ReturnType<typeof frameProfile>> = (profiles[lesson] = {});
     for (const rate of RATES) {
-      let regions = new Map<number, string>();
-      const events = await traced(browser, path, rate, PROFILE_CATEGORIES, async (cdp, ev) => {
-        regions = await regionsOf(cdp, ev);
-      });
-      (profiles[lesson] ??= {})[`${String(rate)}x`] = frameProfile(
-        events,
-        (id) => (id === undefined ? undefined : regions.get(id)),
-        LIMIT[rate],
-      );
+      const events = await traced(browser, path, rate, PROFILE_CATEGORIES);
+      mine[`${String(rate)}x`] = frameProfile(events, () => undefined, LIMIT[rate]);
     }
+    // Regions at 1x only: the same work, and a 4x run adds nothing to where it comes from.
+    let regions = new Map<number, string>();
+    const events = await traced(browser, path, 1, PROFILE_REGION_CATEGORIES, async (cdp, ev) => {
+      regions = await regionsOf(cdp, ev);
+    });
+    mine['regions'] = frameProfile(
+      events,
+      (id) => (id === undefined ? undefined : regions.get(id)),
+      LIMIT[1],
+    );
   }
   record('frame-profile', profiles);
   check('frame-work', results);

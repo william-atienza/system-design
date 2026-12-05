@@ -185,12 +185,21 @@ export function formatRow(r) {
 /** The most frames one profile lists (the heaviest). */
 export const PROFILE_FRAMES = 6;
 
-/** Trace categories of a profile run. */
+/**
+ * Trace categories of a profile run that splits frames into kinds of work. Light enough that the
+ * split is fair: invalidation tracking records a stack at every DOM write and about doubles the
+ * script time, so it has its own run (PROFILE_REGION_CATEGORIES).
+ */
 export const PROFILE_CATEGORIES = [
   'toplevel',
   'v8.execute',
   'devtools.timeline',
   'disabled-by-default-devtools.timeline',
+];
+
+/** Trace categories of a profile run that splits style, layout and paint by region. */
+export const PROFILE_REGION_CATEGORIES = [
+  ...PROFILE_CATEGORIES,
   'disabled-by-default-devtools.timeline.invalidationTracking',
   'disabled-by-default-blink.invalidation',
 ];
@@ -246,12 +255,15 @@ export function regionOfClient(text) {
 
 /**
  * Runs in the page, on a node (`this`), by CDP `Runtime.callFunctionOn` with `regions` = REGIONS:
- * the node's region, `host` for the player element itself, `page` outside the player. A node no
+ * the node's region, `host` for the player element itself, `page` outside the player. A node in a
+ * shadow tree (a <use> copy of a sprite symbol) counts as the element that hosts it. A node no
  * longer in the document gives `detached:` and the class names of it and its ancestors, which
  * `regionOfDetached` reads.
  */
 export function regionInPage(regions) {
-  const el = this.nodeType === 1 ? this : this.parentElement;
+  let el = this.nodeType === 1 ? this : this.parentElement;
+  // An element in a shadow tree (the copy a <use> makes of a sprite symbol) counts as its host's.
+  while (el && el.getRootNode() instanceof ShadowRoot) el = el.getRootNode().host;
   if (!el) return 'detached:';
   if (!el.isConnected) {
     const names = [];
@@ -486,21 +498,33 @@ export function frameProfile(events, regionOf, limit) {
   return { worst: tidy(worst), over: over.length, frames: shown.map(tidy) };
 }
 
-/** A short text of one profiled frame, as the report prints it. */
-export function formatProfileFrame(f) {
-  const kinds = ['script', 'style', 'layout', 'paint', 'other']
-    .map((k) => `${k} ${f[k].toFixed(2)}`)
-    .join(', ');
-  const by = (o) =>
-    Object.entries(o)
-      .filter(([, v]) => v >= 0.05)
-      .map(([r, v]) => `${r} ${v.toFixed(2)}`)
-      .join(', ') || '-';
+/**
+ * A short text of one profiled frame, as the report prints it. `mode` 'kinds' prints the split
+ * into kinds of work, in ms; 'regions' prints how style, layout and paint split by region, in
+ * percent, since the invalidation tracking of that run inflates its times.
+ */
+export function formatProfileFrame(f, mode = 'kinds') {
+  const head = `frame ${String(f.index)} (+${f.startMs.toFixed(0)} ms): ${f.total.toFixed(2)} ms`;
+  if (mode === 'kinds') {
+    const kinds = ['script', 'style', 'layout', 'paint', 'other']
+      .map((k) => `${k} ${f[k].toFixed(2)}`)
+      .join(', ');
+    return `${head} = ${kinds}; forced style ${f.forced.style.toFixed(2)}, forced layout ${f.forced.layout.toFixed(2)}`;
+  }
+  const by = (o) => {
+    const sum = Object.values(o).reduce((a, b) => a + b, 0);
+    return (
+      Object.entries(o)
+        .filter(([, v]) => sum > 0 && v / sum >= 0.02)
+        .map(([r, v]) => `${r} ${String(Math.round((100 * v) / sum))}%`)
+        .join(', ') || '-'
+    );
+  };
   const lines = [
-    `frame ${String(f.index)} (+${f.startMs.toFixed(0)} ms): ${f.total.toFixed(2)} ms = ${kinds}; forced style ${f.forced.style.toFixed(2)}, forced layout ${f.forced.layout.toFixed(2)}`,
-    `  style by region:  ${by(f.regions.style)}`,
-    `  layout by region: ${by(f.regions.layout)}`,
-    `  paint by region:  ${by(f.regions.paint)}`,
+    `${head} (traced with invalidation tracking)`,
+    `  style:  ${by(f.regions.style)}`,
+    `  layout: ${by(f.regions.layout)}`,
+    `  paint:  ${by(f.regions.paint)}`,
   ];
   const reasons = Object.entries(f.reasons).map(([k, n]) => `${k} x${String(n)}`);
   if (reasons.length > 0) lines.push(`  invalidations: ${reasons.join('; ')}`);

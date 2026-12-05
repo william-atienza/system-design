@@ -86,17 +86,21 @@ for (const r of rows.filter((x) => x.frame)) {
     `     ${r.name}: worst ${r.value.toFixed(2)} ms, ${r.detail} (limit ${String(r.limit)} ms)`,
   );
 }
-// The frame profile (issue #188): reported, never gated. One traced run per lesson and rate with
-// the timeline and invalidation categories, so its totals run a little above the gated figures.
+// The frame profile (issue #188): reported, never gated. Traced runs, so its totals run above the
+// gated figures (frame-work.spec.ts).
 const profileFile = join(out, 'frame-profile.json');
 const profile = existsSync(profileFile) ? JSON.parse(readFileSync(profileFile, 'utf8')) : {};
 const profileText = [];
-for (const [lesson, rates] of Object.entries(profile)) {
-  for (const [rate, p] of Object.entries(rates)) {
+for (const [lesson, runs] of Object.entries(profile)) {
+  for (const [run, p] of Object.entries(runs)) {
+    const regions = run === 'regions';
     profileText.push(
-      `profile ${lesson} at ${rate}: ${String(p.over)} frame(s) over the limit or worst, the heaviest ${String(p.frames.length)} shown (one traced run; ms of self time; regions split in proportion to elements restyled, layout invalidations and display items invalidated)`,
+      regions
+        ? `profile ${lesson}, regions at 1x: style, layout and paint of the heaviest frames by player region, in proportion to elements restyled, layout invalidations and display items invalidated (an estimate)`
+        : `profile ${lesson} at ${run}: ${String(p.over)} frame(s) over the limit (or the worst), the heaviest ${String(p.frames.length)} split into self time by kind, in ms`,
     );
-    for (const f of p.frames) profileText.push(formatProfileFrame(f));
+    for (const f of p.frames)
+      profileText.push(formatProfileFrame(f, regions ? 'regions' : 'kinds'));
   }
 }
 if (profileText.length > 0) console.log(`\n${profileText.join('\n')}`);
