@@ -4,15 +4,16 @@
 // artefact. The suite blocks every request that leaves the local origin (e2e/support/fixtures.ts).
 //
 // Slice 1 covers axe on every built page. The visual baselines, colour-vision runs and the
-// CSS-text tests join in slice 2; the older specs under e2e/security and e2e/sw need a CSP-aware
-// two-build server and are not part of this run yet.
+// CSS-text tests join in slice 2. e2e/security (the CSP and the verified WASM load, #145) runs on
+// the same server. The spec under e2e/sw needs a two-build server and is not part of this run yet.
 import { defineConfig } from '@playwright/test';
 
 const PORT = process.env['E2E_PORT'] ?? '4321';
 const DIST = process.env['E2E_DIST'] ?? 'packages/site/dist';
 
 export default defineConfig({
-  testDir: 'e2e/a11y',
+  testDir: 'e2e',
+  testMatch: ['a11y/**/*.spec.ts', 'security/**/*.spec.ts'],
   fullyParallel: true,
   forbidOnly: Boolean(process.env['CI']),
   retries: 0,

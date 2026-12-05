@@ -856,6 +856,18 @@ sd-player {
   color: var(--ls-color-muted);
 }
 
+/* The re-run notice (#145): a polite live region that stays in the page, empty and without
+   height until a re-run falls back, so a screen reader hears each new notice once. */
+.player-notice {
+  margin: 0;
+  color: var(--ls-color-muted);
+  font-size: var(--ls-text-14);
+}
+
+.player-notice:not(:empty) {
+  padding-block: var(--ls-space-8);
+}
+
 .player-fallback {
   display: grid;
   place-items: center;
