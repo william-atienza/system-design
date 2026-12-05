@@ -1,0 +1,15 @@
+<svg class="ls-glyph ls-glyph--balance-meter" role="img" aria-label="Available balance of merchant payable: 120.00 EUR" width="240" height="44" viewBox="0 0 240 44" data-theme="sheet">
+<text class="ls-meter__label ls-table__head" x="0" y="12" textLength="122.4" lengthAdjust="spacingAndGlyphs">Available balance</text>
+<rect class="ls-meter__track" x="0" y="36" width="240" height="2">
+</rect>
+<g class="ls-meter__layer ls-meter__layer--old" aria-hidden="true">
+<text class="ls-meter__amount ls-amount" x="0" y="30" textLength="57.6" lengthAdjust="spacingAndGlyphs">0.00 EUR</text>
+<rect class="ls-meter__fill" x="0" y="36" width="0" height="2">
+</rect>
+</g>
+<g class="ls-meter__layer ls-meter__layer--new">
+<text class="ls-meter__amount ls-amount" x="0" y="30" textLength="72" lengthAdjust="spacingAndGlyphs">120.00 EUR</text>
+<rect class="ls-meter__fill" x="0" y="36" width="240" height="2">
+</rect>
+</g>
+</svg>

@@ -281,6 +281,19 @@ a {
 .sg-amount {
   font-variant-numeric: tabular-nums;
 }
+.sg-head {
+  fill: var(--ls-color-muted);
+}
+.sg-t-rule {
+  stroke: var(--ls-color-ink);
+  stroke-width: var(--ls-stroke-hair);
+}
+.sg-meter-track {
+  fill: var(--ls-color-rule);
+}
+.sg-meter-fill {
+  fill: var(--ls-color-ink);
+}
 
 /* Node (NEP-1 to NEP-6) */
 .sg-node__box {
