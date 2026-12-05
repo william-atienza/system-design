@@ -1,8 +1,11 @@
 // Word lists that select a palette role, and the packet label rule. Source:
 // docs/design-language/kind-to-visual.md ("State vocabulary", K-10 to K-13) and NEP-24.
 
-/** The five state roles (palette roles that are state colours). */
-export type Role = 'in-flight' | 'committed' | 'failed' | 'compensating' | 'waiting';
+/**
+ * The state roles: the five state colours, and Unknown, which takes `--ls-color-muted` and so
+ * is not a sixth state colour (K-13, PAL-8).
+ */
+export type Role = 'in-flight' | 'committed' | 'failed' | 'compensating' | 'waiting' | 'unknown';
 
 const ROLE_WORDS: Readonly<Record<Role, readonly string[]>> = {
   'in-flight': [
@@ -52,6 +55,7 @@ const ROLE_WORDS: Readonly<Record<Role, readonly string[]>> = {
     'authorised',
     'authorized',
   ],
+  unknown: ['unknown'],
 };
 
 const WORD_ROLE: ReadonlyMap<string, Role> = new Map(

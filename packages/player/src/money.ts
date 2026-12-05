@@ -269,6 +269,26 @@ export function formatAmount(money: Money): string {
   return `${negative ? MINUS : ''}${number} ${money.currency}`;
 }
 
+/** An invariant amount as the trace carries it: money, or (trace 1.1, #156) a quantity. */
+export type WireAmount =
+  | { readonly minor: string; readonly currency: string }
+  | { readonly qty: string; readonly unit: string };
+
+/**
+ * An invariant amount as text: money as formatAmount writes it, a quantity as its count grouped
+ * the same way, then its unit in words: "1 500 milliseconds" (trace 1.1, #156). Text only: the
+ * invariant bar draws a quantity in #156 slice 2.
+ */
+export function formatWireAmount(amount: WireAmount): string {
+  if ('minor' in amount) return formatAmount(parseMoney(amount.minor, amount.currency));
+  const negative = amount.qty.startsWith('-');
+  const grouped = (negative ? amount.qty.slice(1) : amount.qty).replace(
+    /\B(?=(\d{3})+(?!\d))/g,
+    GROUP,
+  );
+  return `${negative ? MINUS : ''}${grouped} ${amount.unit.replaceAll('-', ' ')}`;
+}
+
 /** formatAmount with an explicit sign, "+" for a positive amount (INV-5 discrepancies). */
 export function formatSignedAmount(money: Money): string {
   const text = formatAmount(money);

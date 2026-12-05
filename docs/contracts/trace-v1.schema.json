@@ -76,7 +76,7 @@
     },
     "quantity": {
       "type": "object",
-      "description": "A counted quantity with a unit slug (for example messages, attempts, shares).",
+      "description": "A counted quantity with a unit slug (for example messages, attempts, shares, milliseconds).",
       "properties": {
         "qty": {
           "$ref": "#/$defs/intString"
@@ -87,6 +87,23 @@
       },
       "required": ["qty", "unit"],
       "additionalProperties": false
+    },
+    "amount": {
+      "description": "An invariant amount: money, or (since 1.1) a quantity with a unit. An object with `minor` is read as money and any other object as a quantity, so a validator reports errors against that shape only. The three amounts of one invariant event are of one kind, in one currency or one unit.",
+      "type": "object",
+      "if": {
+        "type": "object",
+        "properties": {
+          "minor": true
+        },
+        "required": ["minor"]
+      },
+      "then": {
+        "$ref": "#/$defs/money"
+      },
+      "else": {
+        "$ref": "#/$defs/quantity"
+      }
     },
     "value": {
       "description": "A field value: text, boolean, null, money, rate or quantity. An object is read as money if it has `minor`, a rate if it has `rate`, and a quantity otherwise, so a validator reports errors against that shape only.",
@@ -676,13 +693,13 @@
               "enum": ["holds", "violated"]
             },
             "measured": {
-              "$ref": "#/$defs/money"
+              "$ref": "#/$defs/amount"
             },
             "expected": {
-              "$ref": "#/$defs/money"
+              "$ref": "#/$defs/amount"
             },
             "discrepancy": {
-              "$ref": "#/$defs/money"
+              "$ref": "#/$defs/amount"
             }
           },
           "required": ["id", "status", "measured", "expected", "discrepancy"],

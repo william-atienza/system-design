@@ -75,6 +75,8 @@ pub enum Error {
     UsePrimitive(Kind),
     /// Invariant amounts are in different currencies.
     CurrencyMismatch,
+    /// Invariant amounts mix money and quantities, or quantities in different units.
+    UnitMismatch,
     /// Invariant `discrepancy` is not `measured` minus `expected`, or `status` disagrees with it.
     InvariantArithmetic,
     /// A random range was empty.
@@ -159,6 +161,7 @@ impl Error {
             Self::Shape(_) => "event fields do not fit its kind",
             Self::UsePrimitive(_) => "use the engine's message primitives for this kind",
             Self::CurrencyMismatch => "currencies differ",
+            Self::UnitMismatch => "invariant amounts differ in kind or unit",
             Self::InvariantArithmetic => "invariant arithmetic does not add up",
             Self::EmptyRange => "empty random range",
             Self::UnknownTimer => "unknown timer",

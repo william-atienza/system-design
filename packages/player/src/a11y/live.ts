@@ -5,7 +5,7 @@
 // the scrubber is being moved, announcements wait until it rests (A11Y-19). When the step that is
 // announced plays on another design than the last one announced (#146, part scenarios), the
 // sentence starts with "Now showing the fixed design.": once per change, however it was crossed.
-import { parseMoney, type Money } from '../money.ts';
+import { formatWireAmount, parseMoney } from '../money.ts';
 import { violationText } from '../invariant-bar/state.ts';
 import { proseOf } from '../card/missing.ts';
 import { CARD_STYLES, type CardContent } from '../card/types.ts';
@@ -55,14 +55,19 @@ export function violationsIn(timeline: Timeline, index: number): { seq: number; 
     const e = timeline.checked.trace.events[seq];
     if (e?.kind !== 'invariant' || e.payload.status !== 'violated') continue;
     if (timeline.checked.unknown[seq] === true) continue;
-    const m = (v: { minor: string; currency: string }): Money => parseMoney(v.minor, v.currency);
+    const label = labels.get(e.payload.id) ?? words(e.payload.id);
+    const { measured, expected, discrepancy } = e.payload;
     out.push({
       seq,
-      text: violationText(
-        labels.get(e.payload.id) ?? words(e.payload.id),
-        m(e.payload.measured),
-        m(e.payload.expected),
-      ),
+      text:
+        'minor' in measured && 'minor' in expected
+          ? violationText(
+              label,
+              parseMoney(measured.minor, measured.currency),
+              parseMoney(expected.minor, expected.currency),
+            )
+          : // A quantity (trace 1.1, #156): the same sentence, in its unit, "+" on a positive gap.
+            `${label}: violated. ${formatWireAmount(measured)}, expected ${formatWireAmount(expected)} (${'qty' in discrepancy && /^[1-9]/.test(discrepancy.qty) ? '+' : ''}${formatWireAmount(discrepancy)}).`,
     });
   }
   return out;
