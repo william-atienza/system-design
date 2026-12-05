@@ -49,8 +49,29 @@ export interface Row {
   spread: number;
   stable: boolean;
   detail: string;
+  /** The verdict that gates: the ratchet's on a ratchet row, else ok and stable. */
+  pass: boolean;
+  ratchet?: Ratchet;
 }
-export function judge(results: Results, budgets: Budgets): Row[];
+export interface Ratchet {
+  baseline: number;
+  ceiling: number;
+  change: number;
+  ok: boolean;
+  owner: string;
+}
+/** tools/budget/frame-baseline.json. */
+export interface FrameBaseline {
+  tolerance: number;
+  rows: Record<string, Record<string, { baseline: number; owner: string }>>;
+}
+export function judge(results: Results, budgets: Budgets, baseline?: FrameBaseline): Row[];
+export function ratchet(
+  value: number,
+  baseline: number,
+  tolerance: number,
+  owner?: string,
+): Ratchet;
 export function formatRow(row: Row): string;
 export const PROFILE_FRAMES: number;
 export const PROFILE_CATEGORIES: string[];

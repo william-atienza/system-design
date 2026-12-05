@@ -86,10 +86,12 @@ export function idleProblems(seen) {
  * rows map each lesson to `{ worst: number[], p95: number[] }`, heap is `{ runs: number[] }`,
  * the simulation run maps each scenario to its runs, and idle maps each state to one list of
  * problems per run.
- * `budgets` is budgets.json. Each row: `name`, `value` (the median), `limit`, `unit`, `ok`,
- * `spread`, `stable`, `detail`.
+ * `budgets` is budgets.json and `baseline` frame-baseline.json (optional). Each row: `name`,
+ * `value` (the median), `limit`, `unit`, `ok` (the absolute verdict: the median is within the
+ * limit), `spread`, `stable`, `detail`, `pass` (the verdict that gates) and, on a ratchet row,
+ * `ratchet` (see ratchet()).
  */
-export function judge(results, budgets) {
+export function judge(results, budgets, baseline = undefined) {
   const { perf, method } = budgets;
   const rows = [];
   // Ruling 2 (batch 10): the 20% relative rule (spread over the median) judges the frame rows,
@@ -113,7 +115,9 @@ export function judge(results, budgets) {
       detail,
     });
   };
-  // Frame rows, one per lesson measured (issue #188: the toy lesson and B1).
+  // Frame rows, one per lesson measured (issue #188: the toy lesson and B1). A row listed in the
+  // baseline is a ratchet (ruling 1, batch 10): it passes on the baseline and still reports its
+  // absolute verdict. Any other frame row is absolute.
   const frame = (key, limit, label) => {
     for (const [lesson, r] of Object.entries(results[key] ?? {})) {
       add(
@@ -123,6 +127,12 @@ export function judge(results, budgets) {
         'ms',
         `p95 ${median(r.p95).toFixed(2)} ms`,
       );
+      const base = baseline?.rows?.[key]?.[lesson];
+      const row = rows[rows.length - 1];
+      if (base !== undefined) {
+        row.ratchet = ratchet(row.value, base.baseline, baseline.tolerance, base.owner);
+        row.pass = row.ratchet.ok;
+      }
     }
   };
   frame('frameWork1x', perf.frameWork1x.limit, 'frame work at 1x CPU');
@@ -148,22 +158,50 @@ export function judge(results, budgets) {
       });
     }
   }
+  for (const row of rows) row.pass ??= row.ok && row.stable;
   return rows;
+}
+
+/**
+ * The ratchet verdict of one frame row (ruling 1, batch 10): `value`, the median of this run's
+ * runs, passes when it is at most `tolerance` (0.2) worse than `baseline`, the stored figure of
+ * frame-baseline.json. Returns `{ baseline, ceiling, change, ok, owner }`: `ceiling` is the
+ * largest median that passes, `change` the median over the baseline minus 1. The spread of the
+ * runs is printed but does not gate a ratchet row: the baseline already holds the runner's
+ * run-to-run variance, which is why the ruling chose it (docs/budgets.md, Variance).
+ */
+export function ratchet(value, baseline, tolerance, owner = '') {
+  if (!(baseline > 0)) throw new Error(`a ratchet needs a positive baseline, not ${baseline}`);
+  if (!(tolerance >= 0))
+    throw new Error(`a ratchet needs a tolerance of 0 or more, not ${tolerance}`);
+  const ceiling = baseline * (1 + tolerance);
+  return { baseline, ceiling, change: value / baseline - 1, ok: value <= ceiling, owner };
 }
 
 /** One line per row, as the report prints it. */
 export function formatRow(r) {
   const num = (v) => (r.unit === 'B' ? String(Math.round(v)) : v.toFixed(r.unit === 'ms' ? 2 : 0));
   const state = r.ok ? 'ok  ' : 'OVER';
-  const flaky = r.stable
-    ? r.spread > 0
-      ? `  (spread ${(r.spread * 100).toFixed(0)}%)`
-      : ''
-    : r.rule === 'limit'
-      ? `  UNSTABLE (runs apart by more than 20% of the limit; spread ${(r.spread * 100).toFixed(0)}%)`
-      : `  UNSTABLE (spread ${(r.spread * 100).toFixed(0)}%)`;
+  const flaky = r.ratchet
+    ? `  (spread ${(r.spread * 100).toFixed(0)}%${r.stable ? '' : ', over 20%: reported, the ratchet gates'})`
+    : r.stable
+      ? r.spread > 0
+        ? `  (spread ${(r.spread * 100).toFixed(0)}%)`
+        : ''
+      : r.rule === 'limit'
+        ? `  UNSTABLE (runs apart by more than 20% of the limit; spread ${(r.spread * 100).toFixed(0)}%)`
+        : `  UNSTABLE (spread ${(r.spread * 100).toFixed(0)}%)`;
   const extra = r.detail ? `  [${r.detail}]` : '';
-  return `${state} ${r.name}: ${num(r.value)} ${r.unit}  limit ${num(r.limit)} ${r.unit}${flaky}${extra}`;
+  const line = `${state} ${r.name}: ${num(r.value)} ${r.unit}  limit ${num(r.limit)} ${r.unit}${flaky}${extra}`;
+  if (r.ratchet === undefined) return line;
+  // A ratchet row: the absolute verdict above, then the verdict that gates.
+  const k = r.ratchet;
+  const pct = `${k.change >= 0 ? '+' : ''}${(k.change * 100).toFixed(0)}%`;
+  const absolute = r.ok ? 'within limit' : `over limit, owned by ${k.owner}`;
+  return (
+    `${line}\n     ratchet ${k.ok ? 'pass' : 'FAIL'}: ${num(r.value)} ${r.unit} is ${pct} on the ` +
+    `baseline ${num(k.baseline)} ${r.unit} (fails above ${num(k.ceiling)} ${r.unit}); ${absolute}`
+  );
 }
 
 // ---- Frame profile (P0-41 slice 3, issue #188) ----

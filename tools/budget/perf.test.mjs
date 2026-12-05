@@ -17,7 +17,9 @@ import {
   judge,
   kindOf,
   median,
+  formatRow,
   profileNodeIds,
+  ratchet,
   regionOfClient,
   regionOfDetached,
   spread,
@@ -25,6 +27,9 @@ import {
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const budgets = JSON.parse(readFileSync(join(root, 'tools', 'budget', 'budgets.json'), 'utf8'));
+const frameBaseline = JSON.parse(
+  readFileSync(join(root, 'tools', 'budget', 'frame-baseline.json'), 'utf8'),
+);
 
 test('median and spread', () => {
   assert.equal(median([3, 1, 2]), 2);
@@ -126,6 +131,91 @@ test('judge: only the frame rows use the relative 20% rule', () => {
   assert.ok(by['simulation run, scenario-a'].stable, '0.5 ms apart against a 50 ms limit');
   assert.ok(!by['simulation run, scenario-b'].stable, '11 ms apart is over 10 ms');
   assert.ok(by['simulation run, scenario-a'].spread > 0.2, 'the spread is still reported');
+});
+
+test('ratchet: passes up to 20% worse than the baseline, fails above', () => {
+  const at = ratchet(12, 10, 0.2, '#188');
+  assert.ok(at.ok, 'exactly 20% worse passes');
+  assert.ok(Math.abs(at.ceiling - 12) < 1e-9);
+  assert.ok(Math.abs(at.change - 0.2) < 1e-9);
+  assert.equal(at.owner, '#188');
+  assert.ok(!ratchet(12.01, 10, 0.2).ok, 'more than 20% worse fails');
+  assert.ok(ratchet(5, 10, 0.2).ok, 'better than the baseline passes');
+  assert.ok(ratchet(5, 10, 0.2).change < 0);
+  assert.throws(() => ratchet(1, 0, 0.2), /positive baseline/);
+  assert.throws(() => ratchet(1, 10, -0.1), /tolerance/);
+});
+
+test('judge: a row in the baseline gates on the ratchet and keeps its absolute verdict', () => {
+  const base = {
+    tolerance: 0.2,
+    rows: {
+      frameWork1x: { b1: { baseline: 7.5, owner: 'P0-41 slice 4' } },
+      frameWork4x: {
+        toy: { baseline: 20, owner: '#188' },
+        b1: { baseline: 30, owner: '#188' },
+      },
+    },
+  };
+  const rows = judge(
+    {
+      frameWork1x: {
+        toy: { worst: [8.5, 8.6, 8.7], p95: [1, 1, 1] },
+        b1: { worst: [8.4, 8.5, 8.6], p95: [1, 1, 1] },
+      },
+      frameWork4x: {
+        toy: { worst: [15, 24, 35], p95: [1, 1, 1] },
+        b1: { worst: [36, 37, 38], p95: [1, 1, 1] },
+      },
+    },
+    budgets,
+    base,
+  );
+  const by = Object.fromEntries(rows.map((r) => [r.name, r]));
+  const toy1 = by['frame work at 1x CPU, toy, worst frame'];
+  assert.equal(toy1.ratchet, undefined, 'the toy lesson at 1x is absolute');
+  assert.ok(!toy1.ok && !toy1.pass, '8.6 ms is over the 8 ms limit and fails');
+  const b11 = by['frame work at 1x CPU, b1, worst frame'];
+  assert.ok(!b11.ok, 'the absolute verdict stays: 8.5 ms is over 8 ms');
+  assert.ok(b11.pass, '8.5 ms is 13% worse than 7.5 ms: the ratchet passes');
+  const toy4 = by['frame work at 4x CPU throttle, toy, worst frame'];
+  assert.ok(!toy4.stable, 'a spread of 83% is still reported as over 20%');
+  assert.ok(toy4.pass, '24 ms is exactly 20% worse than 20 ms: the spread does not gate it');
+  const b14 = by['frame work at 4x CPU throttle, b1, worst frame'];
+  assert.ok(!b14.pass, '37 ms is 23% worse than 30 ms: the ratchet fails');
+  assert.match(formatRow(b14), /^OVER .* 37\.00 ms {2}limit 16\.00 ms/);
+  assert.match(formatRow(b14), /ratchet FAIL: 37\.00 ms is \+23% on the baseline 30\.00 ms/);
+  assert.match(formatRow(b14), /fails above 36\.00 ms\); over limit, owned by #188/);
+  assert.match(formatRow(b11), /ratchet pass: .*over limit, owned by P0-41 slice 4/);
+  assert.doesNotMatch(formatRow(toy1), /ratchet/);
+});
+
+test('judge: without a baseline every frame row is absolute', () => {
+  const rows = judge({ frameWork4x: { b1: { worst: [17, 17, 17], p95: [1, 1, 1] } } }, budgets);
+  assert.equal(rows[0].ratchet, undefined);
+  assert.ok(!rows[0].pass);
+});
+
+test('the stored baseline: the ruling rows, from the named runs, limits untouched', () => {
+  assert.equal(frameBaseline.tolerance, 0.2);
+  assert.equal(frameBaseline.runs.length, 6, 'six hosted runs of #198 are named');
+  for (const r of frameBaseline.runs) assert.ok(r.sha && r.run > 0 && r.job > 0);
+  const rows = Object.entries(frameBaseline.rows).flatMap(([k, ls]) =>
+    Object.keys(ls).map((l) => `${k} ${l}`),
+  );
+  assert.deepEqual(rows.sort(), [
+    'frameWork1x b1-idempotency-keys',
+    'frameWork4x b1-idempotency-keys',
+    'frameWork4x toy-request-response',
+  ]);
+  assert.equal(frameBaseline.rows.frameWork1x['toy-request-response'], undefined);
+  for (const ls of Object.values(frameBaseline.rows)) {
+    for (const row of Object.values(ls)) {
+      assert.equal(row.medians.length, frameBaseline.runs.length);
+      assert.ok(Math.abs(row.baseline - median(row.medians)) < 1e-9, 'the baseline is the median');
+      assert.ok(row.owner.length > 0);
+    }
+  }
 });
 
 test('profile: kinds of work and regions of display items', () => {

@@ -29,9 +29,9 @@ WASM is measured by bundle and not through the page, because a lesson page does 
 Two CI jobs run the performance checks, for the same changes as `budget-size`:
 
 - `budget-perf` (`make budget-perf`, `pnpm budget:perf`) runs the scene lint, idle, heap and simulation run. It is required: it is in `ci-ok` and must be green.
-- `budget-perf-frame` (`make budget-perf-frame`, `pnpm budget:perf:frame`) runs the two frame rows for the toy lesson and for B1 on every pull request. It prints the worst frame and the 95th percentile of each row, then a profile of the frames over the limit (see Profile). It is **not in `ci-ok` yet**. This is a dated exception and not a relaxed limit. Issue [#188](https://github.com/william-atienza/system-design/issues/188) (P0-41 slice 3, batch 10 lane B) took the worst frame at 1x from 9.5 to between 5.1 and 6.4 ms (toy) and from 14.5 to between 7.6 and 9.1 ms (B1), and at 4x from 55 to between 21 and 27 ms (toy) and from 72 to between 31 and 42 ms (B1), over five hosted runs. The toy lesson passes at 1x on all five. B1 passes at 1x on two of them, and both lessons stay over at 4x, so #188 returned with `needs:arch`. The rest of a step change is the scene's own staging script, which no further split can spread. `budget-perf-frame` joins `ci-ok` once five recorded hosted runs pass both rows for both lessons with a stable verdict. The limits of 8 ms and 16 ms do not move. It needs Playwright's Chromium (`pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium`), or `E2E_CHROMIUM` set to a browser you have. `pnpm budget:perf --only frame-work|idle|heap|sim-run` runs one check.
+- `budget-perf-frame` (`make budget-perf-frame`, `pnpm budget:perf:frame`) runs the two frame rows for the toy lesson and for B1. It prints the worst frame and the 95th percentile of each row, then a profile of the frames over the limit (see Profile). It is required: it is in `ci-ok`. The toy lesson at 1x is judged on its 8 ms limit. B1 at 1x and both lessons at 4x are judged on a ratchet (see Ratchet) and still print their absolute verdict. Issue [#188](https://github.com/william-atienza/system-design/issues/188) (P0-41 slice 3, batch 10 lane B) took the worst frame at 1x from 9.5 to between 5.1 and 6.4 ms (toy) and from 14.5 to between 7.6 and 9.1 ms (B1), and at 4x from 55 to between 21 and 27 ms (toy) and from 72 to between 31 and 42 ms (B1), over six hosted runs. The rest of a step change is the scene's own staging script, which no further split can spread, so the architecture work moves to P0-41 slice 4. The limits of 8 ms and 16 ms do not move. It needs Playwright's Chromium (`pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium`), or `E2E_CHROMIUM` set to a browser you have. `pnpm budget:perf --only frame-work|idle|heap|sim-run` runs one check.
 
-**Method.** The site is served from `packages/site/dist` on the loopback address, and no request leaves it. The viewport is fixed at 1200 by 800 and motion is full. The page is the toy lesson, nine steps over three scenarios. The frame rows also play B1, which has the most steps and the largest scenes. A fresh browser context makes each run. Each figure is the median of three runs. Each job fails when a median is over its limit, when a measurement is unstable (see Variance), or when a check could not run. The Playwright specs under `packages/site/e2e/perf/` measure and record into `target/perf/`, and `tools/budget/perf.mjs` reads the records and judges them with the same code (`perf-lib.mjs`), so a spec run alone gives the same verdict.
+**Method.** The site is served from `packages/site/dist` on the loopback address, and no request leaves it. The viewport is fixed at 1200 by 800 and motion is full. The page is the toy lesson, nine steps over three scenarios. The frame rows also play B1, which has the most steps and the largest scenes. A fresh browser context makes each run. Each figure is the median of three runs. Each job fails when a median is over its limit, when a measurement is unstable (see Variance), when a ratchet row is more than 20% worse than its baseline (see Ratchet), or when a check could not run. The Playwright specs under `packages/site/e2e/perf/` measure and record into `target/perf/`, and `tools/budget/perf.mjs` reads the records and judges them with the same code (`perf-lib.mjs`), so a spec run alone gives the same verdict.
 
 | Check            | Limit                                         | What is measured                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ---------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -44,7 +44,12 @@ Two CI jobs run the performance checks, for the same changes as `budget-size`:
 
 The player's own limits (`SVG_ELEMENTS_MAX` and `ANIMATING_MAX`) must equal the file's, and the scene lint fails when they differ, so the runtime guard and the lint cannot drift apart.
 
-**Frame rate** (60 fps on a 2019 mid-range laptop) is a manual release check on reference hardware and not a CI gate. **First render** is the build's own prerender.
+**Manual release checks.** Two checks run by hand before a release, on the reference machine, and are not CI gates. The reference machine is the plan's 2019 mid-range laptop. The release record names its exact model, its browser version and the figures.
+
+- **Frame rate:** 60 fps.
+- **Frame work at 4x CPU throttle:** the absolute 16 ms, for the toy lesson and B1, measured with `pnpm budget:perf:frame` on that machine. CI judges 4x on the ratchet only, because a shared hosted runner moves the 4x figure by up to 47% within one job.
+
+**First render** is the build's own prerender.
 
 ### Negative tests
 
@@ -53,11 +58,28 @@ Both are run by `node --test tools/budget/perf.test.mjs`, and both must fail.
 - A `setInterval` while paused. `PERF_NEGATIVE=interval pnpm budget:perf --only idle` starts a 50 ms interval right after the pause. The check then fails with `interval(s) still set while paused` and `timer callback(s) ran while paused`.
 - A tightened scene limit. `SCENE_LIMIT_ELEMENTS=10 node tools/budget/scene.mjs` fails. The variables `SCENE_LIMIT_ELEMENTS` and `SCENE_LIMIT_ANIMATING` can only lower a limit.
 
+### Ratchet
+
+Batch 10 ruling 1 on [#198](https://github.com/william-atienza/system-design/pull/198) judges three frame rows against a stored baseline and not against their limit. The baseline is in `tools/budget/frame-baseline.json`. It is the median of the six hosted `budget-perf-frame` medians of #198 on the same code. The file names each run (fb150c9, run 47538585304 attempts 1 to 5, and 7e28fbc, run 47543713888).
+
+| Row       | Six hosted medians, ms                   | Baseline, ms | Fails above, ms | Absolute verdict, owner                |
+| --------- | ---------------------------------------- | ------------ | --------------- | -------------------------------------- |
+| B1 at 1x  | 9.13, 7.72, 9.07, 7.77, 7.55, 7.64       | 7.745        | 9.29            | over 8 ms on two of six; P0-41 slice 4 |
+| toy at 4x | 25.85, 22.52, 27.13, 20.80, 21.71, 23.31 | 22.915       | 27.50           | over 16 ms; #188, P0-41 slice 4        |
+| B1 at 4x  | 37.66, 33.75, 41.89, 30.89, 31.10, 30.08 | 32.425       | 38.91           | over 16 ms; #188, P0-41 slice 4        |
+
+- **The rule.** A ratchet row fails when its median is more than 20% worse than its baseline. The toy lesson at 1x is not in the file and stays absolute: 8 ms, with the spread rule of Variance.
+- **The absolute verdict stays.** Each ratchet row prints `ok` or `OVER` against its limit in budgets.json, then a `ratchet` line with the change on the baseline and the owner of an over-limit row. The job summary shows both.
+- **The spread.** On a ratchet row the spread is printed and does not gate. The baseline holds the runner's run-to-run variance, which is the "baseline relative to a reference run" option of Variance.
+- **No retries and no averaging.** A ratchet row that fails is a failure, like any other. Do not re-run the job to get a pass, do not average runs or jobs, and do not raise a baseline. Lower a baseline, with the runs that show it, when the code gets faster.
+- **B1 at 1x becomes absolute** when P0-41 slice 4 brings its worst frame to 6.5 ms or less on the hosted runner. Its row then leaves the file and is judged on 8 ms. P1-18.B1 is not Done until then.
+- **4x stays on the ratchet in CI.** The absolute 16 ms at 4x is the manual release check above.
+
 ### Variance
 
 A measurement that is unstable counts as a failing one: the report says `UNSTABLE` and the command fails. Do not retry it, and do not widen the window until it passes. Escalate with `needs:arch` and these options: a self-hosted runner, a baseline relative to a reference run, or wider sampling. What "unstable" means depends on the row, and the spread is printed for every row either way.
 
-- **Frame rows (worst frame at 1x and 4x).** The three runs differ by more than 20% of their median (largest minus smallest, over the median). The rule is judged on hosted runners, on five recorded runs, before `budget-perf-frame` becomes required. A noisy run can flip a verdict that sits near its limit, which is what the rule guards against.
+- **Frame rows (worst frame at 1x and 4x).** The three runs differ by more than 20% of their median (largest minus smallest, over the median). A noisy run can flip a verdict that sits near its limit, which is what the rule guards against. It gates the absolute frame row, the toy lesson at 1x. A ratchet row prints its spread and is gated by the ratchet (see Ratchet).
 - **Every other timed row (simulation run).** The three runs are further apart than 20% of the limit (10 ms for a 50 ms simulation run). A run of 0.1 to 0.6 ms against a 50 ms limit cannot change the verdict, so timer noise on it is not instability.
 - **Heap** is not a timed row and keeps the relative rule. **Idle** is a count of problems and has no spread.
 
@@ -77,10 +99,11 @@ When a line says `OVER`:
 
 The check also fails when it cannot measure: no built site, no page with a player mount, a page that loads no script, or no WASM bundle. A check that cannot run is a failure.
 
-A performance line has the same shape, with the median and the spread of the runs:
+A performance line has the same shape, with the median and the spread of the runs. A ratchet row adds a second line with the verdict that gates:
 
 ```text
 OVER frame work at 1x CPU, b1-idempotency-keys, worst frame: 9.13 ms  limit 8.00 ms  (spread 6%)  [p95 1.28 ms]
+     ratchet pass: 9.13 ms is +18% on the baseline 7.75 ms (fails above 9.29 ms); over limit, owned by P0-41 slice 4; absolute once its worst frame is 6.5 ms or less
 ```
 
 When a performance line says `OVER`, find which frame. The p95 tells whether one step or all of them are slow. Fix the code, never the limit.

@@ -9,6 +9,7 @@ import {
   formatRow,
   judge,
   type Budgets,
+  type FrameBaseline,
   type Results,
 } from '../../../../tools/budget/perf-lib.mjs';
 
@@ -27,6 +28,10 @@ export const FRAME_LESSONS = {
 const budgets = JSON.parse(
   readFileSync(join(ROOT, 'tools', 'budget', 'budgets.json'), 'utf8'),
 ) as Budgets;
+/** The frame rows judged on a ratchet (ruling 1, batch 10; tools/budget/frame-baseline.json). */
+const baseline = JSON.parse(
+  readFileSync(join(ROOT, 'tools', 'budget', 'frame-baseline.json'), 'utf8'),
+) as FrameBaseline;
 /** Runs per metric; the median of them is the figure (budgets.json, method.runs). */
 export const RUNS = budgets.method.runs;
 /** Replays before the heap is read (budgets.json, method.replays). */
@@ -69,13 +74,14 @@ export async function playThrough(page: Page, speed: 1 | 2): Promise<void> {
 }
 
 /**
- * Record `results` for the report and fail the spec when a row is over its limit or unstable.
- * `perf.mjs` applies the same rule to the records, so a spec run alone gives the same verdict.
+ * Record `results` for the report and fail the spec when a row fails its gate: over its limit or
+ * unstable, or, on a ratchet row, more than 20% worse than its baseline. `perf.mjs` applies the
+ * same rule to the records, so a spec run alone gives the same verdict.
  */
 export function check(metric: string, results: Results): void {
   record(metric, results);
-  const bad = judge(results, budgets)
-    .filter((r) => !r.ok || !r.stable)
+  const bad = judge(results, budgets, baseline)
+    .filter((r) => !r.pass)
     .map(formatRow);
-  expect(bad, 'budget rows over their limit or unstable (docs/budgets.md)').toEqual([]);
+  expect(bad, 'budget rows that fail their gate (docs/budgets.md)').toEqual([]);
 }

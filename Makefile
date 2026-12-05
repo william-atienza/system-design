@@ -97,9 +97,10 @@ budget-perf:
 	pnpm budget:perf
 
 # The two frame rows, in their own job (budget-perf-frame in ci.yml): worst frame and p95 at 1x and
-# 4x CPU throttle, on the toy lesson and B1, and the frame profile (reported). Not in `verify` and
-# not in ci-ok until #188 makes them pass (docs/budgets.md). `sdc build` first: without it the
-# site builds the toy fixture only and has no B1 page.
+# 4x CPU throttle, on the toy lesson and B1, and the frame profile (reported). In ci-ok: the toy
+# lesson at 1x on its limit, the other rows on the ratchet of tools/budget/frame-baseline.json
+# (docs/budgets.md, Ratchet). Not in `verify`. `sdc build` first: without it the site builds the
+# toy fixture only and has no B1 page.
 budget-perf-frame:
 	pnpm install --frozen-lockfile
 	cargo run --quiet --locked -p sdc -- build
