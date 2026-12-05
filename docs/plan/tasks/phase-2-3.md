@@ -174,7 +174,7 @@ Goal: define the five fit levels and the evidence and review rules behind them. 
 #### P2-01 · Define the fit rubric
 
 - **Status:** Pending
-- **Milestone:** M3b  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 4.0
+- **Milestone:** M3b  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 4
 - **Depends on:** P0-34
 - **Goal:** A written rubric defines the five fit levels, the evidence each needs, the review rules and worked examples. Two authors applying it to one cell reach the same level.
 - **Context:** "Phase 2: design to technology fit"; "Tooling" (fit-note properties, "the shipped graph is deterministic"); "Operating model" (SME gate); "Definition of done per phase" (Phase 2); "Quality, risks and milestones" (stale ratings); "Phase 2 to 4 impact"; "Content status".
@@ -288,7 +288,7 @@ Goal: fit edges for the R1 designs against the listed technologies, the five lab
 #### P2-44 · Fit notes: R1 designs against brokers and logs
 
 - **Status:** Pending
-- **Milestone:** M4  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 10.0
+- **Milestone:** M4  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 10
 - **Depends on:** P2-01, P2-03
 - **Goal:** Every R1 design has an evidenced fit note against each listed broker and log.
 - **Context:** "Phase 2 to 4 impact" (brokers); "First release slice and its order" (D1, D3, G1); `docs/fit-rubric.md`.
@@ -343,7 +343,7 @@ Goal: fit edges for the R1 designs against the listed technologies, the five lab
 #### P2-05 · Fit notes: R1 designs against Java and Kotlin and their main frameworks
 
 - **Status:** Pending
-- **Milestone:** M4  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 8.0
+- **Milestone:** M4  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 8
 - **Depends on:** P2-01, P2-03
 - **Goal:** Every R1 design has an evidenced fit note against Java and Kotlin and their main frameworks.
 - **Context:** "Phase 2 to 4 impact" (languages); "Coding standards per language" (Java, Kotlin rows); "S6. Security by stack" (pitfalls, for caveats); "Decimal and rounding problems in ledgers"; `docs/fit-rubric.md`.
@@ -633,7 +633,7 @@ Goal: fit edges for balance-race controls, broker behaviour, recurring scheduler
 #### P2-21 · Independent review of P2-19, P2-20, P2-49 and P2-50 ratings
 
 - **Status:** Pending
-- **Milestone:** M4  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 12.0
+- **Milestone:** M4  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 12
 - **Depends on:** P2-19, P2-20, P2-49, P2-50
 - **Goal:** Every rating and matrix value in E2.4 is confirmed or returned by a reviewer who did not author it.
 - **Context:** `docs/fit-rubric.md`; "Concurrency patterns compared"; "Phase 2 to 4 impact"; "Task status workflow" (review tasks).
@@ -764,7 +764,7 @@ Goal: evidenced security fit edges per stack, independently reviewed. Accountabl
 #### P2-17 · Independent review of all security fit ratings
 
 - **Status:** Pending
-- **Milestone:** M4  ·  **Owner:** Security and Compliance Reviewer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 12.0
+- **Milestone:** M4  ·  **Owner:** Security and Compliance Reviewer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 12
 - **Depends on:** P2-15, P2-18, P2-52
 - **Goal:** Every security fit rating is confirmed or returned by the content security gate holder, with no unsupported regulatory claim left.
 - **Context:** "Operating model" (security and compliance content gate); "S5. Security in Phases 2, 3 and 4"; "S6. Security by stack"; "S12. Risks"; `docs/fit-rubric.md`.
@@ -1076,7 +1076,7 @@ Goal: a deterministic build-time layout and an accessible map page. Accountable:
 #### P2-13 · "Explore the map" page
 
 - **Status:** Pending
-- **Milestone:** M3b  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 6.0
+- **Milestone:** M3b  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 6
 - **Depends on:** P2-12, P2-11
 - **Goal:** Learners explore the knowledge graph as a static SVG with type filters, node focus, keyboard navigation and a list alternative.
 - **Context:** "Phase 2: design to technology fit" (2f); "Components and call graph" item 10; "Node, edge and packet grammar"; "Reduced motion, keyboard and screen readers"; "Performance budget"; `docs/design/fit-lenses.md`.
@@ -1221,7 +1221,7 @@ Goal: a comparator page backed by parameterised models and cited runtime profile
 #### P3-05 · Parameterise R1 models by technology behaviour
 
 - **Status:** Pending
-- **Milestone:** M4  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 8.0
+- **Milestone:** M4  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 8
 - **Depends on:** P1-10, P2-04
 - **Goal:** R1 models accept technology behaviour parameters where behaviour changes the outcome, so compare mode can show two stacks honestly. Existing lessons do not change.
 - **Context:** "Components and call graph" items 1 to 5; "Trace contract"; "Golden trace and schema policy"; "Concurrency patterns compared"; "Phase 2 to 4 impact"; "Performance budget"; "Coding standards per language" (Rust row); "S7. Threat model of the product".

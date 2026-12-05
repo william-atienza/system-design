@@ -147,8 +147,8 @@
   "Title": "Custom domain and origin migration",
   "Estimate (agent-hours)": 3.8,
   "Elapsed (hours)": 3.8,
-  "Planned start (day, 8 agents)": 2.3,
-  "Planned finish (day, 8 agents)": 2.4,
+  "Planned start (day, 8 agents)": 4.6,
+  "Planned finish (day, 8 agents)": 4.7,
   "Estimate": "3.8 agent-hours (elapsed about the same)"
  },
  {
@@ -793,8 +793,8 @@
   "Title": "Astro site shell",
   "Estimate (agent-hours)": 3.8,
   "Elapsed (hours)": 3.8,
-  "Planned start (day, 8 agents)": 1.7,
-  "Planned finish (day, 8 agents)": 1.9,
+  "Planned start (day, 8 agents)": 4.3,
+  "Planned finish (day, 8 agents)": 4.5,
   "Estimate": "3.8 agent-hours (elapsed about the same)"
  },
  {
@@ -812,8 +812,8 @@
   "Title": "Local progress with file export and validated import",
   "Estimate (agent-hours)": 3.8,
   "Elapsed (hours)": 3.8,
-  "Planned start (day, 8 agents)": 2.0,
-  "Planned finish (day, 8 agents)": 2.1,
+  "Planned start (day, 8 agents)": 4.5,
+  "Planned finish (day, 8 agents)": 4.6,
   "Estimate": "3.8 agent-hours (elapsed about the same)"
  },
  {
@@ -831,8 +831,8 @@
   "Title": "Pagefind search and command palette",
   "Estimate (agent-hours)": 3.8,
   "Elapsed (hours)": 3.8,
-  "Planned start (day, 8 agents)": 4.1,
-  "Planned finish (day, 8 agents)": 4.2,
+  "Planned start (day, 8 agents)": 4.5,
+  "Planned finish (day, 8 agents)": 4.6,
   "Estimate": "3.8 agent-hours (elapsed about the same)"
  },
  {
@@ -850,8 +850,8 @@
   "Title": "Service worker: precache, offline indicator, update flow",
   "Estimate (agent-hours)": 3.8,
   "Elapsed (hours)": 3.8,
-  "Planned start (day, 8 agents)": 2.0,
-  "Planned finish (day, 8 agents)": 2.1,
+  "Planned start (day, 8 agents)": 4.5,
+  "Planned finish (day, 8 agents)": 4.6,
   "Estimate": "3.8 agent-hours (elapsed about the same)"
  },
  {
@@ -869,8 +869,8 @@
   "Title": "Browser Markdown export library",
   "Estimate (agent-hours)": 3.8,
   "Elapsed (hours)": 3.8,
-  "Planned start (day, 8 agents)": 2.1,
-  "Planned finish (day, 8 agents)": 2.3,
+  "Planned start (day, 8 agents)": 4.5,
+  "Planned finish (day, 8 agents)": 4.7,
   "Estimate": "3.8 agent-hours (elapsed about the same)"
  },
  {
@@ -888,8 +888,8 @@
   "Title": "Guide route and page template",
   "Estimate (agent-hours)": 3.8,
   "Elapsed (hours)": 3.8,
-  "Planned start (day, 8 agents)": 2.9,
-  "Planned finish (day, 8 agents)": 3.1,
+  "Planned start (day, 8 agents)": 4.5,
+  "Planned finish (day, 8 agents)": 4.7,
   "Estimate": "3.8 agent-hours (elapsed about the same)"
  },
  {
@@ -1040,8 +1040,8 @@
   "Title": "GitHub Pages deploy with per-pull-request preview artefacts",
   "Estimate (agent-hours)": 3.8,
   "Elapsed (hours)": 3.8,
-  "Planned start (day, 8 agents)": 1.9,
-  "Planned finish (day, 8 agents)": 2.0,
+  "Planned start (day, 8 agents)": 4.5,
+  "Planned finish (day, 8 agents)": 4.6,
   "Estimate": "3.8 agent-hours (elapsed about the same)"
  },
  {
@@ -1097,8 +1097,8 @@
   "Title": "Visual regression and automated accessibility checks",
   "Estimate (agent-hours)": 7.5,
   "Elapsed (hours)": 7.5,
-  "Planned start (day, 8 agents)": 3.4,
-  "Planned finish (day, 8 agents)": 3.8,
+  "Planned start (day, 8 agents)": 4.6,
+  "Planned finish (day, 8 agents)": 5.0,
   "Estimate": "7.5 agent-hours (elapsed about the same)"
  },
  {
@@ -1135,8 +1135,8 @@
   "Title": "Local container install (Docker and Podman)",
   "Estimate (agent-hours)": 7.5,
   "Elapsed (hours)": 7.5,
-  "Planned start (day, 8 agents)": 4.3,
-  "Planned finish (day, 8 agents)": 4.6,
+  "Planned start (day, 8 agents)": 5.0,
+  "Planned finish (day, 8 agents)": 5.3,
   "Estimate": "7.5 agent-hours (elapsed about the same)"
  },
  {
@@ -1154,8 +1154,8 @@
   "Title": "Rollback runbook and service-worker kill switch",
   "Estimate (agent-hours)": 3.8,
   "Elapsed (hours)": 3.8,
-  "Planned start (day, 8 agents)": 2.4,
-  "Planned finish (day, 8 agents)": 2.6,
+  "Planned start (day, 8 agents)": 4.6,
+  "Planned finish (day, 8 agents)": 4.8,
   "Estimate": "3.8 agent-hours (elapsed about the same)"
  },
  {
@@ -1173,8 +1173,8 @@
   "Title": "Pseudo-localisation build and clipping check",
   "Estimate (agent-hours)": 3.8,
   "Elapsed (hours)": 3.8,
-  "Planned start (day, 8 agents)": 4.6,
-  "Planned finish (day, 8 agents)": 4.8,
+  "Planned start (day, 8 agents)": 5.0,
+  "Planned finish (day, 8 agents)": 5.2,
   "Estimate": "3.8 agent-hours (elapsed about the same)"
  },
  {
@@ -1192,8 +1192,8 @@
   "Title": "Walking skeleton review",
   "Estimate (agent-hours)": 4.7,
   "Elapsed (hours)": 4.7,
-  "Planned start (day, 8 agents)": 4.4,
-  "Planned finish (day, 8 agents)": 4.6,
+  "Planned start (day, 8 agents)": 5.0,
+  "Planned finish (day, 8 agents)": 5.2,
   "Estimate": "4.7 agent-hours (elapsed about the same)"
  },
  {
@@ -1306,8 +1306,8 @@
   "Title": "Meta CSP, SRI, build manifest check and Trusted Types",
   "Estimate (agent-hours)": 7.5,
   "Elapsed (hours)": 7.5,
-  "Planned start (day, 8 agents)": 2.0,
-  "Planned finish (day, 8 agents)": 2.3,
+  "Planned start (day, 8 agents)": 4.5,
+  "Planned finish (day, 8 agents)": 4.8,
   "Estimate": "7.5 agent-hours (elapsed about the same)"
  },
  {
@@ -1344,8 +1344,8 @@
   "Title": "Harden and fuzz untrusted inputs",
   "Estimate (agent-hours)": 8.6,
   "Elapsed (hours)": 8.6,
-  "Planned start (day, 8 agents)": 4.1,
-  "Planned finish (day, 8 agents)": 4.4,
+  "Planned start (day, 8 agents)": 4.6,
+  "Planned finish (day, 8 agents)": 4.9,
   "Estimate": "8.6 agent-hours (elapsed about the same)"
  },
  {
@@ -1363,8 +1363,8 @@
   "Title": "Release provenance: SBOM, attestations, SLSA level 2",
   "Estimate (agent-hours)": 7.5,
   "Elapsed (hours)": 7.5,
-  "Planned start (day, 8 agents)": 2.1,
-  "Planned finish (day, 8 agents)": 2.4,
+  "Planned start (day, 8 agents)": 5.3,
+  "Planned finish (day, 8 agents)": 5.6,
   "Estimate": "7.5 agent-hours (elapsed about the same)"
  },
  {
@@ -1734,7 +1734,7 @@
   "Owner persona": "Product Engineer",
   "Model": "Sonnet 5.5",
   "Effort": "medium",
-  "Depends on": "P1-17, P1-01 to P1-09, P1-22, P1-23, P1-25, P0-42",
+  "Depends on": "P1-17, P1-01 to P1-09, P1-22, P1-23, P1-25, P0-41, P0-42",
   "Milestone": "M2",
   "Status": "In progress",
   "phase": "Phase 1: general system design",
@@ -1895,8 +1895,8 @@
   "Title": "Trade-off table, \"when not to use\" and compliance note components",
   "Estimate (agent-hours)": 3.8,
   "Elapsed (hours)": 3.8,
-  "Planned start (day, 8 agents)": 2.0,
-  "Planned finish (day, 8 agents)": 2.2,
+  "Planned start (day, 8 agents)": 4.5,
+  "Planned finish (day, 8 agents)": 4.7,
   "Estimate": "3.8 agent-hours (elapsed about the same)"
  },
  {
@@ -1914,8 +1914,8 @@
   "Title": "Quiz component",
   "Estimate (agent-hours)": 3.8,
   "Elapsed (hours)": 3.8,
-  "Planned start (day, 8 agents)": 2.3,
-  "Planned finish (day, 8 agents)": 2.4,
+  "Planned start (day, 8 agents)": 4.6,
+  "Planned finish (day, 8 agents)": 4.7,
   "Estimate": "3.8 agent-hours (elapsed about the same)"
  },
  {
@@ -2237,8 +2237,8 @@
   "Title": "Home page on the walking skeleton",
   "Estimate (agent-hours)": 7.5,
   "Elapsed (hours)": 7.5,
-  "Planned start (day, 8 agents)": 4.1,
-  "Planned finish (day, 8 agents)": 4.4,
+  "Planned start (day, 8 agents)": 4.5,
+  "Planned finish (day, 8 agents)": 4.8,
   "Estimate": "7.5 agent-hours (elapsed about the same)"
  },
  {
@@ -3358,8 +3358,8 @@
   "Title": "Calculator UI",
   "Estimate (agent-hours)": 7.5,
   "Elapsed (hours)": 7.5,
-  "Planned start (day, 8 agents)": 3.6,
-  "Planned finish (day, 8 agents)": 3.9,
+  "Planned start (day, 8 agents)": 4.7,
+  "Planned finish (day, 8 agents)": 5.0,
   "Estimate": "7.5 agent-hours (elapsed about the same)"
  },
  {
@@ -5277,8 +5277,8 @@
   "Title": "Code viewer with build-time highlighting",
   "Estimate (agent-hours)": 3.8,
   "Elapsed (hours)": 3.8,
-  "Planned start (day, 8 agents)": 2.4,
-  "Planned finish (day, 8 agents)": 2.6,
+  "Planned start (day, 8 agents)": 4.5,
+  "Planned finish (day, 8 agents)": 4.7,
   "Estimate": "3.8 agent-hours (elapsed about the same)"
  },
  {

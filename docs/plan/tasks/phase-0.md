@@ -64,7 +64,7 @@ Goal: a governed, reproducible repository where agents can take, build, review a
 #### P0-02 · Licences, contribution policy and disclaimer
 
 - **Status:** Under testing
-- **Milestone:** M0  ·  **Owner:** Technical Writer  ·  **Model:** Haiku 5.5  ·  **Effort:** low  ·  **Estimate:** 0.9 agent-hours (elapsed about the same); planned finish day 0.0
+- **Milestone:** M0  ·  **Owner:** Technical Writer  ·  **Model:** Haiku 5.5  ·  **Effort:** low  ·  **Estimate:** 0.9 agent-hours (elapsed about the same); planned finish day 0
 - **Depends on:** Owner decisions 1 and 8
 - **Goal:** The repository states its licences, AI-authorship notice, contribution rules and the standard disclaimer, and enforces DCO sign-off.
 - **Context:** "Owner decisions" (1, 8, 15); S8 row "Repo"; "Agent identities and token scopes"; "Branching and commit conventions".
@@ -251,7 +251,7 @@ Goal: a governed, reproducible repository where agents can take, build, review a
 #### P0-76 · Custom domain and origin migration
 
 - **Status:** Pending
-- **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 2.4
+- **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.7
 - **Depends on:** P0-40, P0-33, owner decision 2
 - **Goal:** The site is served from the chosen custom domain at the root path, with a correctly scoped service worker and a note on progress stored at the old origin.
 - **Context:** S7 row "Shared-origin data exposure"; S8 (meta CSP limits); "Rollback"; "Embed contract"; "Technology stack and architecture > Recommendation" (Hosting).
@@ -364,7 +364,7 @@ Goal: one visual and motion system that every scene, page and lesson uses withou
 #### P0-07 · Actor icon set and money glyph sprite
 
 - **Status:** Under testing
-- **Milestone:** M0  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 2.0
+- **Milestone:** M0  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 2
 - **Depends on:** P0-05
 - **Goal:** A single SVG sprite holds the 21 actor icons and the money glyph marks, each with an accessible title.
 - **Context:** "Iconography for fintech actors" (the 21-row table); "Money-specific glyphs"; "Palette roles" (redundant cues); P0-05 specification.
@@ -580,7 +580,7 @@ Goal: a deterministic Rust engine that turns a model, parameters, faults and a s
 #### P0-61 · Property tests for `Money`
 
 - **Status:** Under testing
-- **Milestone:** M0  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 3.0
+- **Milestone:** M0  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 3
 - **Depends on:** P0-12
 - **Goal:** Property tests prove the money rules hold for all generated inputs, so later models can rely on them.
 - **Context:** "Decimal and rounding problems in ledgers" (MF-33, MF-34, MF-48, MF-54); Quality strategy row "Simulation engine"; lesson B7 invariants.
@@ -1438,7 +1438,7 @@ Goal: a static Astro site with themes, routes, local progress, search and offlin
 #### P0-30 · Astro site shell
 
 - **Status:** Under testing
-- **Milestone:** M0  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 1.9
+- **Milestone:** M0  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.5
 - **Depends on:** P0-06, P0-82
 - **Goal:** Create the Astro app with a base layout, theme switch, lesson route, catalogue route and i18n routing with English as the only locale.
 - **Context:** "Technology stack and architecture" (Recommendation, Smaller choices, Components item 7); "Identity and themes"; "Responsive behaviour"; "Content status" (badges); owner decisions 6 (no analytics), 7 (i18n) and 8 (disclaimer on every page); "S8" meta-CSP rules.
@@ -1477,7 +1477,7 @@ Goal: a static Astro site with themes, routes, local progress, search and offlin
 #### P0-31 · Local progress with file export and validated import
 
 - **Status:** Pending
-- **Milestone:** M0  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 2.1
+- **Milestone:** M0  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.6
 - **Depends on:** P0-30
 - **Goal:** Track lesson progress in local storage only. Learners can export it to a file and import it back through a strict schema check. No network call is ever made.
 - **Context:** owner decision 6; "S7" threats "Cross-site scripting" (progress import) and "Shared-origin data exposure"; "Embed contract" (embed mode uses no storage); TypeScript standards.
@@ -1512,7 +1512,7 @@ Goal: a static Astro site with themes, routes, local progress, search and offlin
 #### P0-32 · Pagefind search and command palette
 
 - **Status:** Pending
-- **Milestone:** M0  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.2
+- **Milestone:** M0  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.6
 - **Depends on:** P0-30, P0-20
 - **Goal:** Provide static full-text search built from the site output, and a command palette for navigation. Both load only when the learner opens them.
 - **Context:** "Tooling" (Pagefind); "Components and call graph" (item 7: `sdc` does not build the search index); "S8" (`'wasm-unsafe-eval'` on the search page; no third-party origins); "S7" XSS vector "search index"; key `/` opens search.
@@ -1546,7 +1546,7 @@ Goal: a static Astro site with themes, routes, local progress, search and offlin
 #### P0-33 · Service worker: precache, offline indicator, update flow
 
 - **Status:** Under testing
-- **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 2.1
+- **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.6
 - **Depends on:** P0-30
 - **Goal:** Make the shell and every visited lesson work offline. Show an offline indicator and a safe, tested update flow.
 - **Context:** "S7" threat "Stale or poisoned offline cache"; "Rollback" (version file and kill switch); "Merge authority" (service worker is a sensitive path); "Embed contract" (embed uses no storage); "Code-lab runner" (runner cannot use the service worker).
@@ -1583,7 +1583,7 @@ Goal: a static Astro site with themes, routes, local progress, search and offlin
 #### P0-72 · Browser Markdown export library
 
 - **Status:** Pending
-- **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 2.3
+- **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.7
 - **Depends on:** P0-30
 - **Goal:** Provide one escaping-safe Markdown renderer in the browser. ADR, design-review, estimate and Design Lab exports all use it, and nothing leaves the browser.
 - **Context:** "Extensions: practice, decisions and modernisation" (shared foundation; Decision toolkit; Napkin math and cost; Design Lab); "Definition of done per phase" (Phase 3 item 2); consumers P1-83, P3-07, P3-21, P3-24, P5-13; "S7" XSS vectors.
@@ -1618,7 +1618,7 @@ Goal: a static Astro site with themes, routes, local progress, search and offlin
 #### P0-77 · Guide route and page template
 
 - **Status:** Pending
-- **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 3.1
+- **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.7
 - **Depends on:** P0-70, P0-30
 - **Goal:** Add the route and page template that render the `guide` content type, for guide sets NM1 to NM4 and TK1 to TK6.
 - **Context:** "Lesson anatomy" (guides: stakes, worked example, template, checklist; no simulation); "Extensions" (shared foundation; Decision toolkit; Napkin math and cost); "Content status"; "Identifier scheme"; consumers P1-81, P3-20, P4-50.
@@ -1842,7 +1842,7 @@ Goal: a reviewed-frontmatter graph that ships to users, with AI-inferred structu
 #### P0-55 · Framework, regulation, methodology and control note types
 
 - **Status:** Pending
-- **Milestone:** M0  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 3.0
+- **Milestone:** M0  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 3
 - **Depends on:** P0-34
 - **Goal:** Add note types for frameworks, regulations, methodologies and controls, and the typed `commonly_mapped_to` relation that links lessons to controls without claiming compliance.
 - **Context:** "S1. Framework and regulation landscape" (rules for this content); "S2. Methodology landscape"; "S5" (Compliance mapping per lesson); "S12" risk "The matrix is read as a compliance checklist"; owner decision 9; "Branching and commit conventions" (pinned control-id lists are committed). Downstream: P1-43, P1-55.
@@ -1921,7 +1921,7 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 #### P0-40 · GitHub Pages deploy with per-pull-request preview artefacts
 
 - **Status:** Under testing
-- **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 2.0
+- **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.6
 - **Depends on:** P0-39, P0-30
 - **Goal:** Deploy `main` to GitHub Pages through OIDC, and attach a built site artefact to every pull request for preview and testing.
 - **Context:** "Recommendation" (Hosting); "S8" (Secrets, Workflows; Pages cannot set headers; portable `_headers` file); "Rollback"; "Merge authority"; risk "GitHub Pages limits".
@@ -2028,7 +2028,7 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 #### P0-43 · Visual regression and automated accessibility checks
 
 - **Status:** In progress
-- **Milestone:** M0  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 3.8
+- **Milestone:** M0  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5
 - **Depends on:** P0-40, P0-28
 - **Goal:** Add screenshot comparison and axe checks to CI across both themes, reduced motion and simulated colour-vision deficiency, so unintended visual or accessibility changes fail the build.
 - **Context:** "Quality strategy" (Visual and Accessibility rows); "Palette roles" (deuteranopia and protanopia runs); "Reduced motion, keyboard and screen readers"; "Responsive behaviour"; "Standard acceptance-check commands" (`pnpm e2e`).
@@ -2096,7 +2096,7 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 #### P0-78 · Rollback runbook and service-worker kill switch
 
 - **Status:** Pending
-- **Milestone:** M2  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 2.6
+- **Milestone:** M2  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.8
 - **Depends on:** P0-40, P0-33
 - **Goal:** Document how to revert a Pages deploy and how to recall a bad service worker, ship the kill switch, and rehearse both once before M2.
 - **Context:** "Rollback"; "S7" threat "Stale or poisoned offline cache"; risk "A bad deploy or service-worker release reaches users"; M2 exit gate ("Rollback rehearsed"); "Merge authority".
@@ -2132,7 +2132,7 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 #### P0-80 · Pseudo-localisation build and clipping check
 
 - **Status:** Pending
-- **Milestone:** M2  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.8
+- **Milestone:** M2  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 5.2
 - **Depends on:** P0-43
 - **Goal:** Build a pseudo-locale with 30% text expansion and fail CI when any label or card clips, so translations cannot break layouts later.
 - **Context:** risk "Translations break layouts"; owner decision 7; "Typography" (12 px floor, 60-word cap); "Node, edge and packet grammar" (label sizes); "Responsive behaviour". Downstream: P1-124.
@@ -2165,7 +2165,7 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 #### P0-81 · Local container install (Docker and Podman)
 
 - **Status:** Pending
-- **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.6
+- **Milestone:** M0  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5.3
 - **Depends on:** P0-30, P0-33, P0-40, P0-43, P0-51
 - **Goal:** Anyone can run the whole course locally with one `docker run` or `podman run`, including inside a closed bank network.
 - **Context:** "Running the app locally in Docker or Podman"; "Repo layout"; "Embed contract"; S6 (Containers and Kubernetes guidance); S8 (meta-tag CSP, `_headers`, supply chain); ADR-001 (no cross-origin isolation); "Performance budget".
@@ -2206,7 +2206,7 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 #### P0-45 · Walking skeleton review
 
 - **Status:** Pending
-- **Milestone:** M0  ·  **Owner:** Product and Team Lead  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 4.6
+- **Milestone:** M0  ·  **Owner:** Product and Team Lead  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 5.2
 - **Depends on:** P0-29, P0-38, P0-40 to P0-43, P0-46 to P0-51, P0-54 to P0-56, P0-61, P0-73 to P0-76
 - **Goal:** Confirm the M0 walking skeleton: one toy lesson live, every gate exercised once, all budgets passing. Record a go or no-go against the M0 exit gate.
 - **Context:** "Milestones" (M0 row); "Definition of done per phase" (Phase 0); "Review gates"; "Task status workflow" (tasks with no code); owner decisions 1, 2, 5, 8, 10, 11 and 15; "Independent verification in batches".
@@ -2423,7 +2423,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 #### P0-51 · Meta CSP, SRI, build manifest check and Trusted Types
 
 - **Status:** Under testing
-- **Milestone:** M0  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 2.3
+- **Milestone:** M0  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.8
 - **Depends on:** P0-30, P0-46
 - **Goal:** Ship a strict meta-tag CSP with hashed or external-only scripts and styles, SRI on static tags, a build manifest check and Trusted Types. A CI test fails on any violation.
 - **Context:** "S8" (the list after "GitHub Pages cannot set custom response headers"); "S7" (XSS and cache threats); "Standard acceptance-check commands" (Site build and CSP row); "Code-lab runner for Phase 4" (future runner policy); threat model from P0-46; "Merge authority" (CSP is a sensitive path).
@@ -2494,7 +2494,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 #### P0-56 · Harden and fuzz untrusted inputs
 
 - **Status:** Pending
-- **Milestone:** M0  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 4.4
+- **Milestone:** M0  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 4.9
 - **Depends on:** P0-16, P0-31, P0-33
 - **Goal:** Make the three untrusted input surfaces safe under hostile input: the WASM `run` input, the progress import file and the service-worker update flow. Prove it with fuzz and negative tests.
 - **Context:** "S7" threats "Tampered or hostile trace input", "Cross-site scripting" and "Stale or poisoned offline cache"; "Scenarios and fault injection" (URL fragment state); "Quality strategy" (Security row); the threat model from P0-46 if merged; Rust and TypeScript standards.
@@ -2531,7 +2531,7 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 #### P0-52 · Release provenance: SBOM, attestations, SLSA level 2
 
 - **Status:** Pending
-- **Milestone:** M2  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 2.4
+- **Milestone:** M2  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5.6
 - **Depends on:** P0-40, P0-49, P0-81
 - **Goal:** Produce a CycloneDX SBOM and signed build attestations for each release build, reach SLSA build level 2, document the path to level 3, and publish the signed container image.
 - **Context:** "S8" (Releases row; SAMM targets); M2 exit gate ("Signed release with SBOM"); "Merge authority" (only the release workflow publishes a release); "S12" risk on AI-authored provenance.

@@ -188,7 +188,7 @@ Goal: nine deterministic models in `sim-models` that prove each R1 failure and e
 #### P1-06 · Transfer saga model (D3)
 
 - **Status:** Pending
-- **Milestone:** M2  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 5.0
+- **Milestone:** M2  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 5
 - **Depends on:** P1-05
 - **Goal:** A cross-service transfer saga in orchestrated and choreographed forms. Compensation and stuck-saga detection prevent a partial transfer.
 - **Context:** "First release slice and its order", "Compare mode", "Failure catalogue" (MF-20, MF-22, MF-23), "Transfer flows" (shared invariants), "Palette roles" (Compensating). Lesson D3.
@@ -348,7 +348,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 #### P1-11 · B1 template lesson script
 
 - **Status:** In progress
-- **Milestone:** M1  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 5.0
+- **Milestone:** M1  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 5
 - **Depends on:** P0-22, P0-34
 - **Goal:** The complete script for B1 Idempotency keys, in all nine anatomy parts. Every later lesson copies its structure and tone.
 - **Context:** "Lesson anatomy", "First release slice and its order", "Step card typology", "Typography" (word limits), "Failure catalogue" (MF-01, MF-02, MF-07, MF-08, MF-13), "Content status", "Risks" (agent output inconsistent across lessons). Lesson B1.
@@ -566,7 +566,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 
 - **Status:** In progress
 - **Milestone:** M2  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 37.5 agent-hours in total (10 sub-issues of 3.8 h; about 15 h elapsed with three agents in parallel); planned finish day 6.9
-- **Depends on:** P1-17, P1-01 to P1-09, P1-22, P1-23, P1-25, P0-42
+- **Depends on:** P1-17, P1-01 to P1-09, P1-22, P1-23, P1-25, P0-41, P0-42
 - **Goal:** Ten playable R1 lessons. Each has a complete `lesson.toml`, bound steps, scenarios, faults and committed golden traces.
 - **Context:** "Repo layout", "Trace contract", "Scenarios and fault injection", "Golden trace and schema policy", "Performance budget", "Identifier scheme" (sub-issues). Authoring guide from P0-22.
 - **Scope:** In: one sub-issue per lesson, `P1-18.A1` to `P1-18.G1`. Out: model changes, script rewrites, extra catalogue scenarios (P1-58 to P1-60), player features.
@@ -825,7 +825,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 #### P1-26 · Trade-off table, "when not to use" and compliance note components
 
 - **Status:** Pending
-- **Milestone:** M1  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 2.2
+- **Milestone:** M1  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.7
 - **Depends on:** P0-30
 - **Goal:** Static site components for lesson parts 6, 7 and 8, with print styles.
 - **Context:** "Lesson anatomy" (parts 6 to 8), "Quality strategy" (indicative numbers), "S8. Secure development lifecycle and supply chain" (meta CSP rules), "Owner decisions" (decision 8 disclaimer). Later reuse: P1-47.
@@ -855,7 +855,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 #### P1-27 · Quiz component
 
 - **Status:** Pending
-- **Milestone:** M1  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 2.4
+- **Milestone:** M1  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.7
 - **Depends on:** P0-31
 - **Goal:** A quiz component for the decide part, with local scoring and explanations. No data leaves the browser.
 - **Context:** "Lesson anatomy" (part 9), "Owner decisions" (decision 6, no analytics), "S7. Threat model of the product", "Coding standards per language" (Svelte islands rule). Progress store from P0-31.
@@ -1446,7 +1446,7 @@ Goal: Release 1 passes every gate and is judged against the M2 exit gate. Accoun
 #### P1-140 · Home page on the walking skeleton
 
 - **Status:** Under testing
-- **Milestone:** M0  ·  **Owner:** Senior Front-End Developer, with design sign-off by the Motion and Visual Designer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.4
+- **Milestone:** M0  ·  **Owner:** Senior Front-End Developer, with design sign-off by the Motion and Visual Designer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.8
 - **Depends on:** P0-30, P0-29, P0-20, P0-42
 - **Goal:** The home page shows one real payment flow, played by the engine, and one clear next step, as soon as the walking skeleton works. It does not wait for the ten R1 lessons.
 - **Context:** "Summary", "Design language" (Ledger Sheet), "Performance budgets", "Accessibility", "Content status". Site shell and strings from P0-30; WASM loader and fallback from P0-29; `sdc build` output from P0-20; golden traces from P0-42. Owner direction of 2026-12-01 (home page polish), split by the Product and Team Lead ruling of 2026-12-02: the home page is the window of the project, so it ships on the toy lesson now and P1-139 finishes it for Release 1.
@@ -1645,7 +1645,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 #### P1-39 · Models for A3 to A5 and B5: latency arithmetic, load balancing, CAP with balances, holds
 
 - **Status:** Pending
-- **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 9.0
+- **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 9
 - **Depends on:** P1-35
 - **Goal:** Models back the remaining foundation lessons and the holds lesson, so A3 to A5 and B5 animate real simulated behaviour.
 - **Context:** "Lesson anatomy" (kinds: A3 and A5 are `concept`); "Phase 1: general system design" (modules A and B); "Money-specific glyphs" (hold marker); "Concurrency patterns compared" (reservations row). Catalogue: MF-12, MF-15, MF-24.
@@ -1677,7 +1677,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 #### P1-40 · Models for G2, G5 and G6: tracing, expand-and-contract migration, progressive delivery
 
 - **Status:** Pending
-- **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 9.0
+- **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 9
 - **Depends on:** P1-35
 - **Goal:** Models show a payment traced across services, a schema migration that keeps old and new writers correct, and a staged rollout that limits blast radius.
 - **Context:** "Phase 1: general system design" (module G); "Trace contract"; "Scenarios and fault injection"; "Quality strategy".
@@ -1842,7 +1842,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 #### P1-73 · Model and scenarios for B7: float drift, rounding and accrual drift
 
 - **Status:** Pending
-- **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5.0
+- **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5
 - **Depends on:** P0-12, P0-61, P1-03
 - **Goal:** A B7 model reproduces decimal and rounding breaks as measurable ledger discrepancies, and shows the `Money` type preventing each one.
 - **Context:** "Decimal and rounding problems in ledgers" (read fully); "Coding standards per language" (Rust); "Compare mode". Catalogue: MF-32 to MF-35, MF-46, MF-48, MF-50, MF-53, MF-54, MF-57. B7 ships first in M3a.
@@ -2005,7 +2005,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 #### P1-37 · Scripts for F1 and F3 to F6, including the scope-hatch story for F1
 
 - **Status:** Pending
-- **Milestone:** M3a  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 9.0
+- **Milestone:** M3a  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 9
 - **Depends on:** P1-35, P1-108
 - **Goal:** Five compliance-batch scripts that teach each control as an observable defence, with wording that survives the security and SME gates.
 - **Context:** "S1. Framework and regulation landscape"; "S3. Scenario to combination matrix"; "S4. Principles, patterns and new lessons" (content safety, HMAC rule); "S5" (compliance mapping per lesson); "Identity and themes" (hatched regulated scope); "Lesson anatomy". Catalogue: MF-45.
@@ -2201,7 +2201,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 #### P1-110 · Wire all M3a lessons: bindings, scenarios, faults, golden traces
 
 - **Status:** Pending
-- **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 108.8 agent-hours in total (29 sub-issues of 3.8 h; about 37.5 h elapsed with three agents in parallel); planned finish day 11.0
+- **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 108.8 agent-hours in total (29 sub-issues of 3.8 h; about 37.5 h elapsed with three agents in parallel); planned finish day 11
 - **Depends on:** P1-36, P1-38 to P1-40, P1-99 to P1-101, P1-106 to P1-109, P1-73, P1-115
 - **Goal:** All 29 M3a lessons play end to end in the site, with every step bound to a trace marker and golden traces committed.
 - **Context:** "Repo layout" (lesson folder); "Trace contract"; "Golden trace and schema policy"; "Scenarios and fault injection"; "Performance budget"; "First release slice and its order" (batch order); "Content status".
@@ -3071,7 +3071,7 @@ Goal: one shared transfer state machine and one hot-account model drive nine flo
 #### P1-66 · Scenes and motion specifications for module I and B4
 
 - **Status:** Pending
-- **Milestone:** M3b  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 7.0
+- **Milestone:** M3b  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 7
 - **Depends on:** P1-64, P1-65
 - **Goal:** Specify the scene and motion for I1 to I9 and B4, and add the clearing-account and state-machine glyphs.
 - **Context:** "Graphics and animation design language" (node, edge and packet grammar; money-specific glyphs; motion principles; compare mode; reduced motion; responsive behaviour; performance budget); B1 scene specification (P1-12).
@@ -3135,7 +3135,7 @@ Goal: one shared transfer state machine and one hot-account model drive nine flo
 #### P1-68 · Race explorer
 
 - **Status:** Pending
-- **Milestone:** M3b  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 6.0
+- **Milestone:** M3b  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 6
 - **Depends on:** P0-59, P1-22
 - **Goal:** Learners see every interleaving of two requests as a grid, play any one, and switch the concurrency pattern. All schedules compute in a Worker in 1 s or less.
 - **Context:** "New lessons and app features" (race explorer); "Concurrency patterns compared"; "Reduced motion, keyboard and screen readers"; "Performance budget"; "Design and application security" S7 for Worker and CSP rules.
@@ -3168,7 +3168,7 @@ Goal: one shared transfer state machine and one hot-account model drive nine flo
 #### P1-120 · Property tests for M3b models and entries
 
 - **Status:** Pending
-- **Milestone:** M3b  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 10.0
+- **Milestone:** M3b  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 10
 - **Depends on:** P1-62, P1-63, P1-50, P1-51, P1-56
 - **Goal:** Prove that module I, B4 and F7 to F13 models break under the naive design and hold under the fix. Cover the catalogue entries they make reproducible.
 - **Context:** "Quality strategy" (models, catalogue); "Failure catalogue"; "Transfer flows" invariants; P1-69 as the M2 pattern.
@@ -3256,7 +3256,7 @@ Goal: one shared transfer state machine and one hot-account model drive nine flo
 #### P1-71 · Accessibility pass on race explorer and M3b lessons
 
 - **Status:** Pending
-- **Milestone:** M3b  ·  **Owner:** Accessibility Reviewer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 12.0
+- **Milestone:** M3b  ·  **Owner:** Accessibility Reviewer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 12
 - **Depends on:** P1-68, P1-67, P1-117, P1-41
 - **Goal:** The race explorer and every M3b lesson meet WCAG 2.2 AA, by automated checks and a signed manual checklist.
 - **Context:** "Reduced motion, keyboard and screen readers"; "Responsive behaviour"; "Quality strategy" (accessibility); "Review gates" (accessibility).
@@ -3379,7 +3379,7 @@ Goal: a small integer-arithmetic crate powers a six-sheet calculator, four NM gu
 #### P1-82 · Calculator sheets and range bars design
 
 - **Status:** Pending
-- **Milestone:** M3c  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 2.0
+- **Milestone:** M3c  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 2
 - **Depends on:** P0-05
 - **Goal:** Specify the six calculator sheets and the range bar, in the Ledger Sheet design language.
 - **Context:** "Extensions: 3. Napkin math and cost" (design notes); "Graphics and animation design language" (palette roles, typography, responsive behaviour, reduced motion).
@@ -3409,7 +3409,7 @@ Goal: a small integer-arithmetic crate powers a six-sheet calculator, four NM gu
 #### P1-83 · Calculator UI
 
 - **Status:** Pending
-- **Milestone:** M3c  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 3.9
+- **Milestone:** M3c  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5
 - **Depends on:** P1-80, P1-82, P0-72
 - **Goal:** A six-sheet calculator shows its working, shares state by URL fragment, exports Markdown and embeds in lesson A3.
 - **Context:** "Extensions: 3. Napkin math and cost"; "Technology stack and architecture" (islands); "Embed contract"; S7 threat model; "Performance budget".
@@ -3442,7 +3442,7 @@ Goal: a small integer-arithmetic crate powers a six-sheet calculator, four NM gu
 #### P1-84 · `sdc` check that recomputes worked examples
 
 - **Status:** Pending
-- **Milestone:** M3c  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 7.0
+- **Milestone:** M3c  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 7
 - **Depends on:** P1-80, P0-19
 - **Goal:** `sdc check` recomputes every worked example and table figure through `napkin` and fails on any mismatch.
 - **Context:** "Extensions: 3. Napkin math and cost" (reuse); "Quality strategy" principles; M3c exit gate "Worked examples recomputed by `napkin`".
@@ -3476,7 +3476,7 @@ Goal: six lessons teach bank boundaries, with one new aggregate model and reused
 #### P1-85 · Module J visual grammar
 
 - **Status:** Pending
-- **Milestone:** M3c  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 2.0
+- **Milestone:** M3c  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 2
 - **Depends on:** P0-05
 - **Goal:** Design the context enclosure, event-storming chips, context-map edges and aggregate bracket.
 - **Context:** "Extensions: 4. Domain-driven design for banking" (design notes); "Node, edge and packet grammar"; "Timeline track"; "The invariant bar".
@@ -3592,7 +3592,7 @@ Goal: six lessons teach bank boundaries, with one new aggregate model and reused
 #### P1-89 · Module J renderers, scenes and wiring
 
 - **Status:** Pending
-- **Milestone:** M3c  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 10.0
+- **Milestone:** M3c  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 10
 - **Depends on:** P1-85, P1-86, P1-87, P1-88
 - **Goal:** Build renderers for the enclosure, chips and bracket, then scenes and wiring so J1 to J6 play end to end.
 - **Context:** "Extensions: 4. Domain-driven design for banking"; "Components and call graph"; "Performance budget"; "Reduced motion, keyboard and screen readers"; "Golden trace and schema policy".
@@ -3623,7 +3623,7 @@ Goal: six lessons teach bank boundaries, with one new aggregate model and reused
 #### P1-90 · Context and aggregate notes; "by context" map filter
 
 - **Status:** Pending
-- **Milestone:** M3c  ·  **Owner:** Knowledge Curator  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 7.0
+- **Milestone:** M3c  ·  **Owner:** Knowledge Curator  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 7
 - **Depends on:** P0-71, P2-13
 - **Goal:** Contexts and aggregates exist as typed graph notes, and the map view filters by context.
 - **Context:** "Extensions: 4. Domain-driven design for banking" (reuse); note types from P0-71; "Explore the map" page (P2-13).
@@ -3778,7 +3778,7 @@ Goal: six lessons teach migration off a legacy core as reversible steps guarded 
 #### P1-95 · Module K visual grammar
 
 - **Status:** Pending
-- **Milestone:** M3c  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 2.0
+- **Milestone:** M3c  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 2
 - **Depends on:** P0-05
 - **Goal:** Design the core node, facade divider, field-table translation and diff lane.
 - **Context:** "Extensions: 5. Legacy and core-banking modernisation" (design notes); "Node, edge and packet grammar"; "Timeline track"; "Money-specific glyphs".
