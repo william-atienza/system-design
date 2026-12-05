@@ -6,18 +6,24 @@
 // in target/perf, takes the median of the runs and compares it with budgets.json.
 // Usage: node tools/budget/perf.mjs [--group core|frame] [--only frame-work|idle|heap|sim-run]
 //   [--skip-scene]. `--group core` (job budget-perf, required) is the scene lint, idle, heap and
-//   simulation run. `--group frame` (job budget-perf-frame, not in ci-ok yet) is the two frame
-//   rows. With neither, everything runs.
+//   simulation run. `--group frame` (job budget-perf-frame, required) is the two frame rows, for
+//   the toy lesson and B1, and the frame profile (reported, not gated). The toy lesson at 1x is
+//   judged on its limit; the other three frame rows on the ratchet of frame-baseline.json, and
+//   they still print their absolute verdict. With neither, everything runs.
 // Environment: E2E_CHROMIUM (a browser to use), PERF_DIST, PERF_PORT, PERF_NEGATIVE=interval
 // (the negative test: perf.test.mjs sets it and requires this command to fail).
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { formatRow, judge } from './perf-lib.mjs';
+import { formatProfileFrame, formatRow, judge } from './perf-lib.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const budgets = JSON.parse(readFileSync(join(root, 'tools', 'budget', 'budgets.json'), 'utf8'));
+// The frame rows judged on a ratchet (ruling 1, batch 10; docs/budgets.md, Ratchet).
+const baseline = JSON.parse(
+  readFileSync(join(root, 'tools', 'budget', 'frame-baseline.json'), 'utf8'),
+);
 const out = process.env.PERF_OUT ?? join(root, 'target', 'perf');
 const args = process.argv.slice(2);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : undefined;
@@ -75,16 +81,37 @@ for (const name of names) {
   }
 }
 
-const rows = judge(results, budgets);
+const rows = judge(results, budgets, baseline);
 console.log(
   `\nbudget:perf, median of ${String(budgets.method.runs)} runs, limits from budgets.json`,
 );
 for (const r of rows) console.log(formatRow(r));
 for (const r of rows.filter((x) => x.frame)) {
+  const rule = r.ratchet ? `ratchet: fails above ${r.ratchet.ceiling.toFixed(2)} ms` : 'absolute';
   console.log(
-    `     ${r.name}: worst ${r.value.toFixed(2)} ms, ${r.detail} (limit ${String(r.limit)} ms)`,
+    `     ${r.name}: worst ${r.value.toFixed(2)} ms, ${r.detail} (limit ${String(r.limit)} ms, ` +
+      `${r.ok ? 'within' : 'over'} limit; ${rule})`,
   );
 }
+// The frame profile (issue #188): reported, never gated. Traced runs, so its totals run above the
+// gated figures (frame-work.spec.ts).
+const profileFile = join(out, 'frame-profile.json');
+const profile = existsSync(profileFile) ? JSON.parse(readFileSync(profileFile, 'utf8')) : {};
+const profileText = [];
+for (const [lesson, runs] of Object.entries(profile)) {
+  for (const [run, p] of Object.entries(runs)) {
+    const regions = run === 'regions';
+    profileText.push(
+      regions
+        ? `profile ${lesson}, regions at 1x: style, layout and paint of the heaviest frames by player region, in proportion to elements restyled, layout invalidations and display items invalidated (an estimate)`
+        : `profile ${lesson} at ${run}: ${String(p.over)} frame(s) over the limit (or the worst), the heaviest ${String(p.frames.length)} split into self time by kind, in ms`,
+    );
+    for (const f of p.frames)
+      profileText.push(formatProfileFrame(f, regions ? 'regions' : 'kinds'));
+  }
+}
+if (profileText.length > 0) console.log(`\n${profileText.join('\n')}`);
+
 const compile = existsSync(join(out, 'sim-compile.json'))
   ? JSON.parse(readFileSync(join(out, 'sim-compile.json'), 'utf8')).median
   : {};
@@ -94,21 +121,43 @@ for (const [name, ms] of Object.entries(compile)) {
 
 const summary = process.env.GITHUB_STEP_SUMMARY;
 if (summary) {
-  const lines = ['| metric | median | limit | spread | |', '|---|---:|---:|---:|---|'];
+  const lines = [
+    '| metric | median | limit | spread | absolute | ratchet (baseline, fails above) | gate |',
+    '|---|---:|---:|---:|---|---|---|',
+  ];
   for (const r of rows) {
     const v = r.unit === 'ms' ? r.value.toFixed(2) : String(Math.round(r.value));
+    const k = r.ratchet;
+    const ratchetCell = k
+      ? `${k.ok ? 'pass' : 'FAIL'} (${k.baseline.toFixed(2)}, ${k.ceiling.toFixed(2)} ${r.unit})`
+      : '';
+    const absolute = r.ok
+      ? r.stable || k
+        ? 'ok'
+        : 'UNSTABLE'
+      : k
+        ? `over limit (${k.owner})`
+        : 'OVER';
     lines.push(
-      `| ${r.name} | ${v} ${r.unit} | ${r.limit} ${r.unit} | ${(r.spread * 100).toFixed(0)}% | ${r.ok ? (r.stable ? 'ok' : 'UNSTABLE') : 'OVER'} |`,
+      `| ${r.name} | ${v} ${r.unit} | ${r.limit} ${r.unit} | ${(r.spread * 100).toFixed(0)}% | ${absolute} | ${ratchetCell} | ${r.pass ? 'pass' : 'FAIL'} |`,
     );
   }
+  if (profileText.length > 0) lines.push('', '```text', ...profileText, '```');
   appendFileSync(summary, `${lines.join('\n')}\n`);
 }
 
-if (rows.some((r) => !r.ok)) {
+if (rows.some((r) => !r.ok && !r.ratchet)) {
   console.error('budget:perf: over budget; fix the code, never the limit');
   failed = true;
 }
-if (rows.some((r) => !r.stable)) {
+if (rows.some((r) => r.ratchet && !r.ratchet.ok)) {
+  console.error(
+    `budget:perf: a ratchet row is more than ${String(baseline.tolerance * 100)}% worse than its ` +
+      'baseline in frame-baseline.json; fix the code, never the baseline',
+  );
+  failed = true;
+}
+if (rows.some((r) => !r.stable && !r.ratchet)) {
   console.error(
     `budget:perf: the runs differ by more than ${String(budgets.method.spread * 100)}%: an unstable ` +
       'budget counts as a failing one. Escalate with needs:arch (docs/budgets.md, "Variance").',

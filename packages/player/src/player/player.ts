@@ -18,7 +18,7 @@
 import { PlayerError } from '../errors.ts';
 import { nullDriver } from '../anim/null-driver.ts';
 import type { AnimationBatch, AnimationDriver, BatchOutcome } from '../anim/driver.ts';
-import { nullRenderer, type Renderer } from '../render/renderer.ts';
+import { nullRenderer, type Frame, type Renderer } from '../render/renderer.ts';
 import { beginStep } from '../scene/reducer.ts';
 import type { SceneState } from '../scene/types.ts';
 import { REDUCED_STEP_HOLD_MIN, SPEEDS, type MotionMode, type Speed } from '../scheduler/motion.ts';
@@ -83,6 +83,8 @@ export class Player {
   /** Bumped by pause, seek, load and destroy: a play loop of an older generation stops. */
   #generation = 0;
   #interrupt: () => void = () => undefined;
+  /** The end frame of the step that just finished, while the next step may still replace it. */
+  #endFrame: Frame | null = null;
   #interrupted: Promise<'interrupted'> = this.#nextInterrupt();
 
   constructor(options: PlayerOptions = {}) {
@@ -215,6 +217,7 @@ export class Player {
   /** Pause at once. The running animations are paused where they are; nothing keeps running. */
   pause(): void {
     if (this.#status !== 'playing') return;
+    this.#drawEndFrame();
     this.#active?.batch.pause();
     this.#bump();
     this.#status = 'paused';
@@ -235,6 +238,7 @@ export class Player {
   }
 
   destroy(): void {
+    this.#endFrame = null;
     this.#stopActive();
     this.#renderer.destroy();
     this.#renderer = nullRenderer;
@@ -325,7 +329,15 @@ export class Player {
     return scene;
   }
 
+  /** Draw the end frame that a step left undrawn, if any (#188). */
+  #drawEndFrame(): void {
+    const frame = this.#endFrame;
+    this.#endFrame = null;
+    if (frame) this.#renderer.render(frame);
+  }
+
   #show(position: number): void {
+    this.#endFrame = null;
     const timeline = this.#require();
     this.#position = position;
     this.#scene = this.#frame(position);
@@ -362,6 +374,8 @@ export class Player {
     const after = this.#frame(index + 1);
     try {
       const specs = this.#renderer.stage({ timeline, step, before, after, motion: this.#motion });
+      // The staging drew over the last step's end frame.
+      this.#endFrame = null;
       const batch = this.#driver.play(specs, step.duration, this.#speed);
       this.#emitter.emit('step-start', { index });
       return { kind: 'step', index, batch, pace: { active: 0, at: 0, rate: this.#speed } };
@@ -383,10 +397,20 @@ export class Player {
   }
 
   async #loop(generation: number): Promise<void> {
+    try {
+      await this.#steps(generation);
+    } finally {
+      // However the loop ends, the scene shows the frame of the position it stopped at.
+      if (generation === this.#generation) this.#drawEndFrame();
+    }
+  }
+
+  async #steps(generation: number): Promise<void> {
     while (generation === this.#generation) {
       let active = this.#active;
       if (!active) {
         if (this.#position >= this.stepCount) {
+          this.#drawEndFrame();
           this.#status = 'finished';
           this.#emitter.emit('finish', { position: this.#position });
           return;
@@ -412,19 +436,25 @@ export class Player {
       this.#scene = applyStep(timeline, scene, active.index);
       this.#position = active.index + 1;
       const step = timeline.steps[active.index] ?? null;
-      this.#renderer.render({
+      // In continuous play in full motion the next step's staging replaces this end frame in the
+      // same task, before anything paints: drawing it would be work nobody sees, and the elements
+      // it removes the staging adds back (#188). It is kept, and drawn on every other way out.
+      this.#endFrame = {
         spec: timeline.spec,
         state: this.#scene,
         motion: this.#motion,
         step,
-      });
+      };
+      if (!this.#continuous || this.#motion !== 'full') this.#drawEndFrame();
       this.#emitter.emit('step-complete', { index: active.index });
       if (this.#position >= timeline.steps.length) {
+        this.#drawEndFrame();
         this.#status = 'finished';
         this.#emitter.emit('finish', { position: this.#position });
         return;
       }
       if (!this.#continuous) {
+        this.#drawEndFrame();
         this.#status = 'paused';
         this.#emitter.emit('pause', { position: this.#position });
         return;
