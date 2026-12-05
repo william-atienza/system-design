@@ -129,7 +129,7 @@ const reason = wasm ? s('lesson.seed.wait') : s('lesson.seed.reason.lesson');
           autocomplete="off"
           spellcheck="false"
           maxlength="20"
-          aria-describedby={`${seedId}-note`}
+          aria-describedby={`${seedId}-note ${seedId}-status`}
           disabled
         />
         <button class="button" type="submit" disabled>
@@ -141,7 +141,7 @@ const reason = wasm ? s('lesson.seed.wait') : s('lesson.seed.reason.lesson');
         <p class="seed-note" id={`${seedId}-note`} data-seed-note>
           {reason}
         </p>
-        <p class="seed-status" data-seed-status role="status" aria-live="polite" />
+        <p class="seed-status" id={`${seedId}-status`} data-seed-status role="status" aria-live="polite" />
       </form>
     )
   }

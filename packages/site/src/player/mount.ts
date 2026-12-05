@@ -194,21 +194,31 @@ function wireSeed(
       doc.defaultView?.history.replaceState(null, '', `#${fragment}`);
     },
   );
-  const apply = (): void => {
-    const start = startupOf(doc.location.hash, lesson, scenario ?? '', canRerun);
-    if (start.kind === 'none') return;
-    if (start.kind === 'notice') {
-      if (notice && notice.textContent !== start.text) notice.textContent = start.text;
+  const show = (text: string): void => {
+    if (notice && notice.textContent !== text) notice.textContent = text;
+  };
+  // The run on screen is derived from the fragment, every time: no fragment, a step anchor or a
+  // refused fragment is the default authored run, and a refused one adds its fixed sentence.
+  const apply = (initial: boolean): void => {
+    let start = startupOf(doc.location.hash, lesson, scenario ?? '', canRerun);
+    if (start.kind === 'none') {
+      if (initial) return;
+      start = { kind: 'run', state: {} };
+    }
+    const text = start.kind === 'notice' ? start.text : '';
+    if (control === undefined) {
+      if (text) show(text);
       return;
     }
-    const { seed, ...more } = start.state;
-    void rerun?.(seed, more).then((result) => {
-      if (result.source === 'wasm') control?.shown(start.state);
+    control.apply(start.kind === 'run' ? start.state : {}, (shown) => {
+      if (text || shown) show(text);
     });
   };
-  apply();
+  apply(true);
   // A link pasted into the same tab only changes the fragment: read it the same way.
-  doc.defaultView?.addEventListener('hashchange', apply);
+  doc.defaultView?.addEventListener('hashchange', () => {
+    apply(false);
+  });
 }
 
 /** Loads one mount's lesson and traces into its <sd-player>. */

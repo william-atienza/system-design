@@ -1156,6 +1156,7 @@ sd-player {
   font-size: var(--ls-text-14);
 }
 
+/* Rendered and empty, never display:none, so the first message is announced. */
 .seed-status:empty {
-  display: none;
+  flex-basis: 0;
 }
