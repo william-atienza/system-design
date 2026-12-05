@@ -1,10 +1,10 @@
 # Budgets
 
-The limits of the plan's [performance budget](plan/full-plan.md#performance-budget), and how CI checks them. P0-41 delivers this in two slices. This page holds the size part (slice 1). The performance checks (frame work, idle, heap, simulation run, scene complexity) arrive with slice 2.
+The limits of the plan's [performance budget](plan/full-plan.md#performance-budget), and how CI checks them. P0-41 delivers this in two slices. Slice 1 is the size check. Slice 2 is the performance checks: frame work, idle, heap, simulation run and scene complexity. Both read their limits from one file.
 
 ## One source of limits
 
-`tools/budget/budgets.json` is the only place a limit is written. The size check, this page's tables and every report read it or cite it. A limit changes only by a reviewed edit to that file that cites the plan. A check that fails is fixed in the code, never by raising the limit.
+`tools/budget/budgets.json` is the only place a limit is written. The size check, the performance checks, this page's tables and every report read it or cite it. A limit changes only by a reviewed edit to that file that cites the plan. A check that fails is fixed in the code, never by raising the limit.
 
 ## Size check
 
@@ -24,6 +24,36 @@ The check finds the player from the built page. It looks for the element with `d
 
 WASM is measured by bundle and not through the page, because a lesson page does not name a module yet ([#145](https://github.com/william-atienza/system-design/issues/145)).
 
+## Performance checks
+
+Run `pnpm --filter site build && pnpm wasm:build && pnpm budget:perf`, or `make budget-perf`, which also runs the checks' own tests. CI runs the same in the required job `budget-perf`, for the same changes as `budget-size`. It needs Playwright's Chromium (`pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium`), or `E2E_CHROMIUM` set to a browser you have. `pnpm budget:perf --only frame-work|idle|heap|sim-run` runs one check.
+
+**Method.** The site is served from `packages/site/dist` on the loopback address, and no request leaves it. The viewport is fixed at 1200 by 800 and motion is full. The page is the toy lesson, nine steps over three scenarios. A fresh browser context makes each run. Each figure is the median of three runs. `pnpm budget:perf` fails when a median is over its limit, when the three runs of a measurement differ by more than 20% (the spread, largest minus smallest over the median), or when a check could not run. The Playwright specs under `packages/site/e2e/perf/` measure and record into `target/perf/`, and `tools/budget/perf.mjs` reads the records and judges them with the same code (`perf-lib.mjs`), so a spec run alone gives the same verdict.
+
+| Check            | Limit                                         | What is measured                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frame work, 1x   | 8 ms                                          | The toy lesson plays through once at 1x speed under a Chromium trace of the `toplevel` category. A frame is a 1/60 s window. Its work is the sum of the renderer main thread's task durations that start in it. The first frame is discarded. The worst frame of the rest is the figure, and the 95th percentile is reported                                                                                                                                          |
+| Frame work, 4x   | 16 ms                                         | The same, with `Emulation.setCPUThrottlingRate` at 4                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Idle             | no timer, frame callback or running animation | `setTimeout`, `setInterval` and `requestAnimationFrame` are wrapped before the page's scripts run. In three resting states (loaded and never played, paused in the middle of a step with the transport's Pause button, finished) the page is watched for 1.5 s. Any request for a timer or an animation frame, any callback that runs, any interval still set and any running entry of `document.getAnimations()` fails. Any problem in the run fails, with no median |
+| Heap             | 50 MB (50,000,000 bytes)                      | The toy lesson plays through ten times at 2x speed, each from the first frame. The collector then runs twice and `Runtime.getHeapUsage` gives the bytes in use. The three runs play side by side in separate browser contexts                                                                                                                                                                                                                                         |
+| Simulation run   | 50 ms                                         | Every request fixture of `crates/sim-wasm/tests/fixtures` runs on its bundle from `target/wasm`, in Chromium, across the real ABI (write the request, `run`, copy the result out, free both). A run is the mean of 200 calls, each on a fresh instance. The result must be a trace. Compile time is reported apart                                                                                                                                                    |
+| Scene complexity | 400 SVG elements, 12 animating at once        | `tools/budget/scene.mjs`, in Node with no browser: for each lesson page it builds the player's own timelines from the page's data, renders every frame and every step's staging with the player's renderer, in full and in reduced motion, and takes the largest scene and the most elements animating at once                                                                                                                                                        |
+
+The player's own limits (`SVG_ELEMENTS_MAX` and `ANIMATING_MAX`) must equal the file's, and the scene lint fails when they differ, so the runtime guard and the lint cannot drift apart.
+
+**Frame rate** (60 fps on a 2019 mid-range laptop) is a manual release check on reference hardware and not a CI gate. **First render** is the build's own prerender.
+
+### Negative tests
+
+Both are run by `node --test tools/budget/perf.test.mjs`, and both must fail.
+
+- A `setInterval` while paused. `PERF_NEGATIVE=interval pnpm budget:perf --only idle` starts a 50 ms interval right after the pause. The check then fails with `interval(s) still set while paused` and `timer callback(s) ran while paused`.
+- A tightened scene limit. `SCENE_LIMIT_ELEMENTS=10 node tools/budget/scene.mjs` fails. The variables `SCENE_LIMIT_ELEMENTS` and `SCENE_LIMIT_ANIMATING` can only lower a limit.
+
+### Variance
+
+A measurement whose three runs differ by more than 20% is unstable, and an unstable budget counts as a failing one: the report says `UNSTABLE` and the command fails. Do not retry it, and do not widen the window until it passes. Escalate with `needs:arch` and these options: a self-hosted runner, a baseline relative to a reference run, or wider sampling.
+
 ## Reading a report
 
 Each line shows the artefact, its size, its limit and the headroom, then `ok` or `OVER`. Below the table the check lists every file with its size, so the part that grew is easy to find. In CI the same table goes to the job summary.
@@ -39,6 +69,14 @@ When a line says `OVER`:
 3. Remove or split the code. Never raise the limit. If the budget cannot be met, escalate with `needs:arch`.
 
 The check also fails when it cannot measure: no built site, no page with a player mount, a page that loads no script, or no WASM bundle. A check that cannot run is a failure.
+
+A performance line has the same shape, with the median and the spread of the runs:
+
+```text
+OVER frame work at 1x CPU, worst frame: 9.38 ms  limit 8.00 ms  [p95 1.18 ms]
+```
+
+When a performance line says `OVER`, find which frame. The p95 tells whether one step or all of them are slow. A trace of one run (`browser.startTracing` in `frame-work.spec.ts` with more categories) shows the task. Fix the code, never the limit.
 
 ## History
 
