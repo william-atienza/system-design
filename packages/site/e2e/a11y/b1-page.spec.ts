@@ -117,6 +117,8 @@ test('no key tag shows before the key-sent card; the card owns its key', async (
   }
   await seek(page, at('key-sent'));
   await expect(keyTags.first()).toHaveText('k:1578');
+  // The run value of the key (#173): at the default seed the card says what the run carries.
+  await expect(page.locator('sd-player .ls-card')).toContainText('such as k-1578.');
   await expect(page.locator('sd-player [aria-live="polite"]')).toContainText(
     'Now showing the fixed design. Step 6 of 19.',
   );

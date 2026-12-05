@@ -279,3 +279,14 @@ step = "data-scope"
 [[outcomes]]
 id = "choose-scope-and-retention"
 step = "decide-race"
+
+# Run values (#173): the cards quote the key at the default seed, and the key follows the run's
+# seed (`k-{n:04x}` in the idempotency model). `sdc check` proves the literal is what the golden
+# of keyed-reply-lost carries in its first send, and that no card spells it another way. On a
+# re-run the player shows the run's key where the cards say `k-1578`.
+[[run_values]]
+name = "idempotency-key"
+literal = "k-1578"
+scenario = "keyed-reply-lost"
+marker = "start"
+field = "key"

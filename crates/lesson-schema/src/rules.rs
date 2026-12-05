@@ -138,6 +138,7 @@ impl Lesson {
         self.check_parts(&mut out);
         self.check_steps(&mut out);
         self.check_step_text(&mut out);
+        self.check_run_values(&mut out);
         if out.0.is_empty() { Ok(()) } else { Err(out.0) }
     }
 
@@ -476,6 +477,38 @@ impl Lesson {
                     Rule::EmptyPart,
                     format!("parts.{part}"),
                     format!("part {} `{part}` has no step: add a [[steps]] entry with part = \"{part}\"", part.number()),
+                );
+            }
+        }
+    }
+
+    /// Run values (#173): unique names and literals, and each names a declared scenario. That
+    /// the literal is what the default golden carries needs the golden: `sdc check` proves it.
+    fn check_run_values(&self, out: &mut Out) {
+        out.unique(
+            "run value",
+            self.run_values
+                .iter()
+                .enumerate()
+                .map(|(n, v)| (format!("run_values[{n}].name"), v.name.as_str())),
+        );
+        out.unique(
+            "run value literal",
+            self.run_values
+                .iter()
+                .enumerate()
+                .map(|(n, v)| (format!("run_values[{n}].literal"), v.literal.as_str())),
+        );
+        let scenarios: BTreeSet<&str> = self.scenarios.iter().map(|s| s.id.as_str()).collect();
+        for (n, v) in self.run_values.iter().enumerate() {
+            if !scenarios.contains(v.scenario.as_str()) {
+                out.push(
+                    Rule::UnknownReference,
+                    format!("run_values[{n}].scenario"),
+                    format!(
+                        "run value `{}` names scenario `{}`, which [[scenarios]] does not declare",
+                        v.name, v.scenario
+                    ),
                 );
             }
         }

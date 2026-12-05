@@ -136,6 +136,10 @@ pub enum Code {
     LessonBudget,
     /// Markdown in a lesson that the compiled prose has no node for.
     LessonMarkdown,
+    /// A run value's literal is not what the default golden carries, or the golden cannot say.
+    RunValueLiteral,
+    /// A card cites a declared run value in a spelling other than its literal.
+    RunValueSpelling,
     /// `sdc graph`: a link in note frontmatter names no note.
     GraphUnresolved,
     /// `sdc graph`: a link points at a note type the relation does not allow.
@@ -218,6 +222,8 @@ impl Code {
             Self::StepTitle => "SDC087",
             Self::OutcomeText => "SDC088",
             Self::HiddenCharacter => "SDC089",
+            Self::RunValueLiteral => "SDC100",
+            Self::RunValueSpelling => "SDC101",
             Self::GraphUnresolved => "SDC080",
             Self::GraphTargetType => "SDC081",
             Self::GraphOneWay => "SDC082",
@@ -382,6 +388,12 @@ impl Code {
             }
             Self::LessonBudget => {
                 "shorten the lesson: its data is capped at 20 KB gzipped, traces excluded"
+            }
+            Self::RunValueLiteral => {
+                "set the literal to the value the default golden carries, or fix the scenario, marker and field of the run value"
+            }
+            Self::RunValueSpelling => {
+                "write the value exactly as the run value's literal; the player swaps the literal on a re-run"
             }
             Self::GraphUnresolved => {
                 "fix the link to name a note by its filename without .md, or add the note"

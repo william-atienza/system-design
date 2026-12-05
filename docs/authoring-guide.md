@@ -298,6 +298,31 @@ scenario = "naive-happy"
 - `sdc build` resolves this once and writes the answer into `lesson.json` as `steps[].scenario`, and `default_scenario` for the run the page loads first. The site and the player read those fields, so there is no second copy of the rule to keep in step. Do not write them in `lesson.toml`.
 - It is not a schema version change. A 1.0 or 1.1 lesson may use the key.
 
+### Values the run decides
+
+Some words on a card come from the run, not from the author. The key of B1 is one: the model draws it from the seed, so a learner who changes the seed sees another key in the scene, the state diff and the transcript. A card that says `k-1578` would then contradict the screen. A lesson declares such a value once and the player keeps the cards true.
+
+Write the card as you do today, with the literal the default seed gives. Declare the value in `lesson.toml`:
+
+```toml
+[[run_values]]
+name = "idempotency-key"     # a slug, unique in the lesson
+literal = "k-1578"           # the text the cards use at the default seed
+scenario = "keyed-reply-lost"  # the scenario whose trace carries it
+marker = "start"             # the first event of that trace with this marker ...
+field = "key"                # ... and the text field of its payload that holds the value
+```
+
+- **`sdc check` proves the literal.** It reads `golden/<scenario>.snap.json`, the trace at the scenario's authored seed, and fails (SDC100) when the field of the first event with the marker is not exactly the literal. When you change the seed or the model, update the golden as `docs/golden-traces.md` says, then the literal. The check never runs the model itself.
+- **`sdc check` guards the spelling.** A word is a run of letters, digits, hyphens and underscores. If a card has a word that differs from the literal only in case, hyphens or underscores, such as `K-1578` or `k1578`, that is an error (SDC101): the player swaps the exact literal and would leave the other spelling at the default seed's value. A longer word (`k-15789`, `k-1578-x`) is a different word and is left alone.
+- **Write the literal as plain text** in the title, the body or an outcome. Code spans, table cells and lists work too. Do not write a template (`{{key}}`) or a placeholder: the prose has no syntax for values, so the page still reads right in the static steps, in search and in the build output.
+- **The literal is 4 to 40 characters** of letters, digits, hyphens and underscores, and at most 8 values per lesson. Pick a literal that is not an ordinary word.
+- **What the learner sees.** At the default seed, nothing changes. After a re-run at another seed (P1-23), the player replaces the literal with the run's value in the card, the transcript and the live announcement, as text only. The state diff, the scene and the transcript rows already read the trace, so they show the run's value on their own. If the re-run does not carry the value (no trace of that scenario, no event with the marker, no text in the field), the card keeps its literal.
+- **Only values the run decides.** Do not declare an amount or a name the author chose: write it in the prose. Declare a value only when a different seed, or a different fault, gives a different one.
+- **Not the word "key" in general.** A teaching sentence such as "the key is sent first" needs no declaration. Only the quoted example does.
+
+`sdc build` writes the table into `lesson.json` as `run_values`, with the cards unchanged. A lesson with none builds as before.
+
 ### Template notes from B1
 
 [B1 Idempotency keys](../lessons/b1-idempotency-keys/) is the template lesson. Copy its shape, then change the story. These are the patterns to reuse.

@@ -1,6 +1,6 @@
 # `sdc` error codes
 
-Owner: P0-19 (Product Engineer); note codes SDC043 to SDC051 added by P0-34; guide codes SDC060 to SDC070 added by P0-70; build codes SDC071 to SDC076 added by P0-20; graph codes SDC080 to SDC084 added by P0-36. Source: [`crates/sdc/src/diag.rs`](../crates/sdc/src/diag.rs). Lesson fields: [`docs/lesson-format.md`](lesson-format.md).
+Owner: P0-19 (Product Engineer); note codes SDC043 to SDC051 added by P0-34; guide codes SDC060 to SDC070 added by P0-70; build codes SDC071 to SDC076 added by P0-20; run value codes SDC100 and SDC101 added by P0-82; graph codes SDC080 to SDC084 added by P0-36. Source: [`crates/sdc/src/diag.rs`](../crates/sdc/src/diag.rs). Lesson fields: [`docs/lesson-format.md`](lesson-format.md).
 
 `sdc check` validates every lesson under `lessons/`, every note under `kb/` and every guide under `guides/`. Each problem is one diagnostic with a file, a line, a column, a stable code, a message and a one-line fix hint:
 
@@ -64,6 +64,17 @@ These come from `Lesson::validate`. The message starts with the rule path, such 
 | SDC031 | A section matches no step in `lesson.toml`.                                   | Rename it to a step id, or add the step. |
 | SDC032 | Two sections in one steps file have the same id.                              | Keep one.                                |
 | SDC033 | A step card body has more than 60 words.                                      | Cut it to 60 words or fewer.             |
+
+## Run values
+
+`[[run_values]]` (P0-82, #173; [`docs/lesson-format.md`](lesson-format.md#fields), [authoring guide](authoring-guide.md#values-the-run-decides)) names a value the cards quote and the run decides. `sdc check` reads the default golden and the steps files; it runs no model.
+
+| Code   | Meaning                                                                                                                                                                                                                                                                       | Fix                                                                                     |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| SDC100 | A run value's literal is not what the default golden carries: the text field `field` of the payload of the first event with `marker` in `golden/<scenario>.snap.json`. Also when the golden is missing, has no such event, or the field is not text. Reported at the literal. | Set the literal to the golden's value, or fix `scenario`, `marker` and `field`.         |
+| SDC101 | A steps file has a word that is another spelling of a declared literal: it differs only in case, hyphens or underscores (`K-1578`, `k1578`). Reported at the word.                                                                                                            | Write the literal exactly. The player swaps the exact literal on a re-run, and only it. |
+
+An unknown `scenario`, a duplicate `name` or `literal`, and a literal that is not 4 to 40 letters, digits, hyphens and underscores are reported with the other lesson rules (`unknown-reference`, `duplicate-id`, SDC014).
 
 ## Lesson schema 1.1 card text
 

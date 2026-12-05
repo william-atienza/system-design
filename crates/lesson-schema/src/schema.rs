@@ -19,9 +19,10 @@ use crate::limits::{
     GRID_HEIGHT, GRID_STEP, GRID_WIDTH, MAX_ACTOR_NAME_LEN, MAX_ALTERNATIVES, MAX_DURATION_MINUTES,
     MAX_EDGES, MAX_FAULT_PARAMS, MAX_FAULTS, MAX_INVARIANT_LABEL_LEN, MAX_INVARIANTS,
     MAX_LESSON_ID_LEN, MAX_LINKS, MAX_MINOR_DIGITS, MAX_NODES, MAX_OPTIONS, MAX_OUTCOME_LEN,
-    MAX_OUTCOMES, MAX_PARAMS, MAX_QUESTIONS, MAX_RATE_FRACTION_DIGITS, MAX_SCENARIOS, MAX_SLUG_LEN,
-    MAX_STEP_TITLE_LEN, MAX_STEPS, MAX_TEXT_LEN, MAX_TITLE_LEN, MIN_ALTERNATIVES,
-    MIN_DURATION_MINUTES, MIN_INVARIANTS, MIN_OPTIONS, MIN_QUESTIONS,
+    MAX_OUTCOMES, MAX_PARAMS, MAX_QUESTIONS, MAX_RATE_FRACTION_DIGITS, MAX_RUN_LITERAL_LEN,
+    MAX_RUN_VALUES, MAX_SCENARIOS, MAX_SLUG_LEN, MAX_STEP_TITLE_LEN, MAX_STEPS, MAX_TEXT_LEN,
+    MAX_TITLE_LEN, MIN_ALTERNATIVES, MIN_DURATION_MINUTES, MIN_INVARIANTS, MIN_OPTIONS,
+    MIN_QUESTIONS, MIN_RUN_LITERAL_LEN,
 };
 use crate::note::{
     Category, MAX_NOTE_TITLE_LEN, MAX_POINT_LEN, MAX_POINTS, MAX_SUMMARY_LEN, MAX_WHY_LEN, Need,
@@ -198,6 +199,7 @@ pub fn json_schema() -> Value {
         "parts": r("parts"),
         "steps": list(r("step"), 1, MAX_STEPS, false),
         "outcomes": list(r("outcome"), 0, MAX_OUTCOMES, false),
+        "run_values": list(r("runValue"), 0, MAX_RUN_VALUES, false),
     });
     let required = [
         "schema_version",
@@ -512,6 +514,22 @@ pub fn json_schema() -> Value {
                 json!({ "id": r("slug"), "step": r("slug") }),
                 &["id", "step"],
             ),
+            "runValue": object(
+                "A named value the cards quote and the run decides (#173): the literal the cards use at the default seed, and where the trace carries it (the text field `field` of the payload of the first event with `marker` in the trace of `scenario`). On a re-run the player shows the run's value in place of the literal.",
+                json!({
+                    "name": r("slug"),
+                    "literal": r("runLiteral"),
+                    "scenario": r("slug"),
+                    "marker": r("slug"),
+                    "field": r("slug"),
+                }),
+                &["name", "literal", "scenario", "marker", "field"],
+            ),
+            "runLiteral": {
+                "type": "string",
+                "description": "The text the cards use for a run value: letters, digits, hyphens and underscores, 4 to 40 characters.",
+                "pattern": format!("^[A-Za-z0-9_-]{{{MIN_RUN_LITERAL_LEN},{MAX_RUN_LITERAL_LEN}}}$"),
+            },
             "lessonProse": {
                 "type": "object",
                 "description": "The step prose of one language: step id to the card body as typed nodes.",
