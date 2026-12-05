@@ -497,17 +497,17 @@ Target conformance is WCAG 2.2 level AA. It is a release gate.
 
 - **A11Y-1** When `prefers-reduced-motion: reduce` is set, or the learner turns on the player's "Reduce motion" setting, every motion must use its equivalent from this table.
 
-| Motion                           | Equivalent in reduced motion                                                                    |
-| -------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Packet travel                    | No travel. The route is lit, an order badge appears, and the packet is shown at rest at its end |
-| Dropped packet                   | The packet is shown at rest at the route midpoint, in its failed form                           |
-| Chip, tick, invariant cell       | Unchanged: a crossfade of 120 ms                                                                |
-| Row insert, value change, card   | A crossfade of 120 ms                                                                           |
-| Layout change between steps      | A cut, with a crossfade of 120 ms                                                               |
-| Pan of a cropped scene           | A cut to the new crop                                                                           |
-| Entering compare mode, sub-scene | A cut, with a crossfade of 120 ms                                                               |
-| Regulated scope change           | Unchanged: it is already two states                                                             |
-| Concurrent packets               | Each route is lit with the same order number on both badges                                     |
+| Motion                           | Equivalent in reduced motion                                                                              |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Packet travel                    | No travel. The route is lit, an order badge appears, and the packet is shown at rest at its end (A11Y-33) |
+| Dropped packet                   | The packet is shown at rest at the route midpoint, in its failed form                                     |
+| Chip, tick, invariant cell       | Unchanged: a crossfade of 120 ms                                                                          |
+| Row insert, value change, card   | A crossfade of 120 ms                                                                                     |
+| Layout change between steps      | A cut, with a crossfade of 120 ms                                                                         |
+| Pan of a cropped scene           | A cut to the new crop                                                                                     |
+| Entering compare mode, sub-scene | A cut, with a crossfade of 120 ms                                                                         |
+| Regulated scope change           | Unchanged: it is already two states                                                                       |
+| Concurrent packets               | Each route is lit with the same order number on both badges                                               |
 
 - **A11Y-2** In reduced motion nothing may change position on screen. The only animated property is opacity, and no animation may last longer than 120 ms.
 - **A11Y-3** In reduced motion, each message of the current step must show an order badge at the `from` end of its route. Badges are numbered from 1 in each step, in trace order; concurrent messages share a number.
@@ -578,6 +578,8 @@ Target conformance is WCAG 2.2 level AA. It is a release gate.
 - **A11Y-30** A page must reflow to a width of 320 px with no sideways scrolling, except inside the scene and data tables. It must work in both orientations.
 - **A11Y-31** Meaning must never depend on colour, position or motion alone. Each state has a word, a glyph or a line style that carries it.
 - **A11Y-32** Text and its background must reach 4.5:1. Outlines, glyphs and controls that carry meaning must reach 3:1 against what they touch. `tokens.md` lists every measured pair.
+
+- **A11Y-33** Where a packet rests in reduced motion (A11Y-1, A11Y-5). A resting packet keeps to its own route and rests short of the receiving node, not on it. Its leading edge, the far end of its shape and of its tags along the route, lies 4 px (**TAG_GAP**) clear of the arrowhead, which is 8 px long. So a packet and its tags never cover the name or a chip of the node at the `to` end. Two or more packets at rest on one edge take places one behind the other along the route, the first at the end and each next one a further 4 px back from the extent (shape, retry stamp and tags) of the one before, so no two share a spot and none hides another. The packet, its tags and its order badge stay in the scene, and a route too short for the places keeps the packet on its own route as near the `from` end as it goes. The packet dropped at the route midpoint (**MOT-15**) keeps the midpoint, and the edge badge that would lie under it (the cross or the hourglass) takes the nearest free slot beside it, in full motion as in reduced motion, so the cross and the hourglass stay readable. The rule is geometry only: no event, no animation and no frame changes with it.
 
 ## Responsive behaviour
 
