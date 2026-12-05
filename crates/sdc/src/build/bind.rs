@@ -1,7 +1,8 @@
 //! The binding rule (trace contract, "Trace contract"; per-part since batch 8): a step's marker
 //! must exist in the trace of the scenario its part plays. That is the part's own scenario
-//! (`parts.<part>.scenario`), else the fix scenario, the same rule the lesson page uses to pick
-//! what it plays (#146). A narration step that names a marker its run never reaches would
+//! (`parts.<part>.scenario`, any part, P0-82), else the fix scenario. The build is the one
+//! source of that answer: it writes it into `lesson.json` for every step, and the lesson page
+//! and the player read it from there (#146, #161, #166). A narration step that names a marker its run never reaches would
 //! leave the player with nothing to show, so the build fails instead. A marker need not exist
 //! in the scenarios of other parts: the naive run has no replay, and the fix run no second
 //! charge.
@@ -22,28 +23,27 @@ fn markers(trace: &Trace) -> BTreeSet<&str> {
         .collect()
 }
 
-/// The scenario a part names itself: `naive` (unless it links), `break` and `fix`.
-fn own_scenario(lesson: &Lesson, part: PartName) -> Option<&str> {
-    let parts = &lesson.parts;
-    match part {
-        PartName::Naive => parts.naive.as_ref().and_then(|n| n.scenario.as_ref()),
-        PartName::Break => parts.break_it.as_ref().map(|p| &p.scenario),
-        PartName::Fix => parts.fix.as_ref().map(|p| &p.scenario),
-        _ => None,
-    }
-    .map(lesson_schema::Slug::as_str)
+/// The scenario of a part with none of its own: the fix scenario, else the break scenario,
+/// else the lesson's first scenario by id (a `concept` lesson has no fix part). `lesson.json`
+/// keys `traces` by scenario id, sorted, so this is also the first trace.
+#[must_use]
+pub fn default_scenario(lesson: &Lesson) -> Option<&str> {
+    let own = |part| lesson.parts.scenario(part).map(lesson_schema::Slug::as_str);
+    own(PartName::Fix)
+        .or_else(|| own(PartName::Break))
+        .or_else(|| lesson.scenarios.iter().map(|s| s.id.as_str()).min())
 }
 
-/// The scenario a step of `part` plays: the part's own scenario, else the fix scenario. A
-/// lesson with no fix part (a `concept` lesson) falls back to the break scenario, then to its
-/// first scenario by id. That is the site's order: `lesson.json` keys `traces` by scenario id,
-/// sorted, and the page takes the first key.
+/// The scenario a step of `part` plays: the part's own scenario (`parts.<part>.scenario`),
+/// else [`default_scenario`]. This is the one place the rule lives. `sdc build` writes the answer
+/// into `lesson.json` as `steps[].scenario`, and the site and the player read it from there.
 #[must_use]
 pub fn played_scenario(lesson: &Lesson, part: PartName) -> Option<&str> {
-    own_scenario(lesson, part)
-        .or_else(|| own_scenario(lesson, PartName::Fix))
-        .or_else(|| own_scenario(lesson, PartName::Break))
-        .or_else(|| lesson.scenarios.iter().map(|s| s.id.as_str()).min())
+    lesson
+        .parts
+        .scenario(part)
+        .map(lesson_schema::Slug::as_str)
+        .or_else(|| default_scenario(lesson))
 }
 
 /// One diagnostic for each step whose marker is missing from the trace of the scenario its
@@ -114,6 +114,35 @@ mod tests {
         ] {
             assert_eq!(played(part), Some("fixed-reply-lost"), "{part:?}");
         }
+    }
+
+    #[test]
+    fn any_part_may_name_its_own_scenario() {
+        let text = TOY
+            .replacen(
+                "[parts.stakes]\n",
+                "[parts.stakes]\nscenario = \"happy-path\"\n",
+                1,
+            )
+            .replacen(
+                "[parts.trade-offs]\n",
+                "[parts.trade-offs]\nscenario = \"happy-path\"\n",
+                1,
+            )
+            .replacen(
+                "[parts.decide]\n",
+                "[parts.decide]\nscenario = \"naive-reply-lost\"\n",
+                1,
+            );
+        let lesson = lesson_schema::parse_lesson(&text).expect("the edited toy lesson parses");
+        let played = |p| played_scenario(&lesson, p);
+        assert_eq!(played(PartName::Stakes), Some("happy-path"));
+        assert_eq!(played(PartName::Decide), Some("naive-reply-lost"));
+        assert_eq!(played(PartName::TradeOffs), Some("happy-path"));
+        // The parts that name nothing still play the fix scenario, and so does the default.
+        assert_eq!(played(PartName::WhenNot), Some("fixed-reply-lost"));
+        assert_eq!(played(PartName::Compliance), Some("fixed-reply-lost"));
+        assert_eq!(default_scenario(&lesson), Some("fixed-reply-lost"));
     }
 
     #[test]

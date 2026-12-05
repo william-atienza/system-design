@@ -278,15 +278,17 @@ pub fn json_schema() -> Value {
             }),
         );
         o.insert("prose".into(), r("lessonProseByLanguage"));
+        o.insert("steps".into(), list(r("stepJson"), 1, MAX_STEPS, false));
+        o.insert("default_scenario".into(), r("slug"));
         let titles = by_language("Step card titles", MAX_STEP_TITLE_LEN, MAX_STEPS);
         let texts = by_language("Outcome texts", MAX_OUTCOME_LEN, MAX_OUTCOMES);
         o.insert("titles".into(), titles);
         o.insert("outcome_texts".into(), texts);
     }
     let mut emitted_required = required.to_vec();
-    emitted_required.extend(["traces", "prose"]);
+    emitted_required.extend(["traces", "prose", "default_scenario"]);
     let mut lesson_json = with_rules(object(
-        "What sdc build emits for one lesson: lessons/<id>/lesson.json. The lesson.toml fields; the default trace of each scenario; the step prose of every language as typed nodes; and, for a 1.1 lesson, the step titles and outcome texts of every language.",
+        "What sdc build emits for one lesson: lessons/<id>/lesson.json. The lesson.toml fields, with the scenario each step plays added to the step (steps[].scenario: its part's own scenario, else default_scenario); default_scenario, the fix part's scenario, else the break part's, else the first scenario by id, which the lesson page loads as its default trace; the default trace of each scenario; the step prose of every language as typed nodes; and, for a 1.1 lesson, the step titles and outcome texts of every language.",
         emitted,
         &emitted_required,
     ));
@@ -494,6 +496,17 @@ pub fn json_schema() -> Value {
                 json!({ "id": r("slug"), "part": r("partName"), "card": r("cardType"), "marker": r("slug") }),
                 &["id", "part", "card", "marker"],
             ),
+            "stepJson": object(
+                "A step of the compiled lesson: the step, and the scenario its part plays, as resolved by sdc build.",
+                json!({
+                    "id": r("slug"),
+                    "part": r("partName"),
+                    "card": r("cardType"),
+                    "marker": r("slug"),
+                    "scenario": r("slug"),
+                }),
+                &["id", "part", "card", "marker", "scenario"],
+            ),
             "outcome": object(
                 "A \"you will be able to\" item of the learning checklist (schema 1.1), ticked when the step that teaches it completes. Its text is prose in the Outcomes section of steps.<lang>.md, keyed by this id.",
                 json!({ "id": r("slug"), "step": r("slug") }),
@@ -514,8 +527,8 @@ pub fn json_schema() -> Value {
                 "maxProperties": 32,
             },
             "stakes": object(
-                "Part 1: the money at stake.",
-                json!({ "amount": r("money") }),
+                "Part 1: the money at stake, and optionally the scenario the stakes step plays.",
+                json!({ "amount": r("money"), "scenario": r("slug") }),
                 &["amount"],
             ),
             "naive": object(
@@ -535,13 +548,20 @@ pub fn json_schema() -> Value {
             ),
             "alternatives": object(
                 "Part 5: two to four alternatives.",
-                json!({ "designs": list(r("alternative"), MIN_ALTERNATIVES, MAX_ALTERNATIVES, false) }),
+                json!({
+                    "designs": list(r("alternative"), MIN_ALTERNATIVES, MAX_ALTERNATIVES, false),
+                    "scenario": r("slug"),
+                }),
                 &["designs"],
             ),
-            "partMarker": object("Parts 6 and 7: all prose; an empty table marks the part present.", json!({}), &[]),
+            "partMarker": object(
+                "Parts 6 and 7: all prose; a table with no key marks the part present. It may name the scenario its steps play.",
+                json!({ "scenario": r("slug") }),
+                &[],
+            ),
             "compliance": object(
                 "Part 8: related control notes.",
-                json!({ "controls": list(r("slug"), 0, MAX_LINKS, true) }),
+                json!({ "controls": list(r("slug"), 0, MAX_LINKS, true), "scenario": r("slug") }),
                 &[],
             ),
             "question": object(
@@ -555,7 +575,10 @@ pub fn json_schema() -> Value {
             ),
             "decide": object(
                 "Part 9: three to five questions.",
-                json!({ "questions": list(r("question"), MIN_QUESTIONS, MAX_QUESTIONS, false) }),
+                json!({
+                    "questions": list(r("question"), MIN_QUESTIONS, MAX_QUESTIONS, false),
+                    "scenario": r("slug"),
+                }),
                 &["questions"],
             ),
             "parts": parts,

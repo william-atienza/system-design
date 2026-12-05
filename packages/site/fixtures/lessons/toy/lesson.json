@@ -1,4 +1,5 @@
 {
+  "default_scenario": "fixed-reply-lost",
   "difficulty": "introductory",
   "duration_minutes": 5,
   "id": "toy",
@@ -294,55 +295,64 @@
       "card": "situation",
       "id": "stakes",
       "marker": "start",
-      "part": "stakes"
+      "part": "stakes",
+      "scenario": "fixed-reply-lost"
     },
     {
       "card": "situation",
       "id": "first-attempt",
       "marker": "start",
-      "part": "naive"
+      "part": "naive",
+      "scenario": "naive-reply-lost"
     },
     {
       "card": "failure",
       "id": "reply-lost",
       "marker": "charged",
-      "part": "break"
+      "part": "break",
+      "scenario": "naive-reply-lost"
     },
     {
       "card": "mechanism",
       "id": "key-found",
       "marker": "done",
-      "part": "fix"
+      "part": "fix",
+      "scenario": "fixed-reply-lost"
     },
     {
       "card": "decision",
       "id": "compare",
       "marker": "done",
-      "part": "alternatives"
+      "part": "alternatives",
+      "scenario": "fixed-reply-lost"
     },
     {
       "card": "trade-off",
       "id": "costs",
       "marker": "done",
-      "part": "trade-offs"
+      "part": "trade-offs",
+      "scenario": "fixed-reply-lost"
     },
     {
       "card": "decision",
       "id": "when-not",
       "marker": "done",
-      "part": "when-not"
+      "part": "when-not",
+      "scenario": "fixed-reply-lost"
     },
     {
       "card": "evidence",
       "id": "audit",
       "marker": "done",
-      "part": "compliance"
+      "part": "compliance",
+      "scenario": "fixed-reply-lost"
     },
     {
       "card": "decision",
       "id": "decide",
       "marker": "done",
-      "part": "decide"
+      "part": "decide",
+      "scenario": "fixed-reply-lost"
     }
   ],
   "supported_faults": ["drop", "delay", "duplicate"],
