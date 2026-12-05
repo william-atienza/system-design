@@ -231,13 +231,13 @@ Continuous play holds each step for at least 2 seconds (A11Y-6).
 
 The scene group holds the nodes in this order (A11Y-11): Mobile app; API gateway, Payments service; Payment records, Idempotency keys; Core banking ledger. That is the order of the `[scene]` block. The accessible names of the states the lesson teaches (A11Y-12, R25). The renderer builds each from the node's name, its icon id ("core banking", not the manifest title) and its zone, and leaves the icon out where it repeats the name:
 
-| Node                | State taught                       | Accessible name                                                              |
+| Node | State taught | Accessible name |
 | ------------------- | ---------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Mobile app          | timed out (`reply-lost`)           | Mobile app, Customer zone, state: timed out                                  |
-| Mobile app          | done (`charged-twice`, `replayed`) | Mobile app, Customer zone, state: done                                       |
-|                     | Idempotency keys                   | one row (`key-inserted`, `reply-stored`)                                     | Idempotency keys, database, Data zone; its row k-1578, in-progress, then completed, reply paid |
-| Payment records     | two rows (`charged-twice`)         | Payment records, database, Data zone; rows p-1 and p-2, captured, 120.00 EUR |
-| Core banking ledger | two entries (`charged-twice`)      | Core banking ledger, core banking, External parties zone                     |
+| Mobile app | timed out (`reply-lost`) | Mobile app, Customer zone, state: timed out |
+| Mobile app | done (`charged-twice`, `replayed`) | Mobile app, Customer zone, state: done |
+| | Idempotency keys | one row (`key-inserted`, `reply-stored`) | Idempotency keys, database, Data zone; its row k-1578, in-progress, then completed, reply paid |
+| Payment records | two rows (`charged-twice`) | Payment records, database, Data zone; rows p-1 and p-2, captured, 120.00 EUR |
+| Core banking ledger | two entries (`charged-twice`) | Core banking ledger, core banking, External parties zone |
 
 ## Phone and narrow screens
 
