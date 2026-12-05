@@ -77,3 +77,4 @@ export type { PlayerEventMap, PlayerEventType, PlayerListener } from './player/e
 export type * from './types/index.ts';
 export { EVENT_KINDS, TRACE_SCHEMA_MAJOR } from './types/index.ts';
 export * from './wasm/index.ts';
+export * from './url-state/index.ts';
