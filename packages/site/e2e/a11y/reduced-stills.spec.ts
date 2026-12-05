@@ -10,6 +10,9 @@
 // - each route the step used is lit, and each order badge sits at its own route's `from` end, on
 //   its own side of the 56 px pair (app-to-gateway and gateway-to-app);
 // - no order badge or edge badge (cross, hourglass) is covered by a packet or its tags;
+// - the order badge of the dropped reply (gateway-to-app, in reply-lost and reply-stored) sits on
+//   its packet's tag row, centred on it and 4 px after its last tag, and covers no tag, edge
+//   badge, node or other badge (ruling on #180);
 // - the key table's row keeps its key tag at scale 0.72.
 // The toy page itself is checked the same way through the real transport: a played step ends
 // on the frame a seek shows.
@@ -32,6 +35,10 @@ const SCALES = [
 const VISIBLE_MAX = 4;
 /** The 56 px pair of the B1 scene (scene spec, Edges). */
 const PAIR = ['app-to-gateway', 'gateway-to-app'];
+/** The steps whose dropped reply carries its order badge on its packet's tag row (ruling on #180). */
+const ATTACHED = ['reply-lost', 'reply-stored'];
+/** One device px of gap is TAG_GAP: the sprites are drawn at 1 / scale, so client px match. */
+const TAG_GAP = 4;
 
 interface B1Step {
   readonly id: string;
@@ -198,6 +205,8 @@ interface Drawn {
     {
       at: [number, number];
       box: Rect;
+      shape: Rect;
+      tags: Rect[];
       amount: string | null;
       key: string | null;
       stamp: string | null;
@@ -205,6 +214,7 @@ interface Drawn {
   >;
   readonly orders: Record<string, { at: [number, number]; box: Rect }>;
   readonly badges: Rect[];
+  readonly nodes: Record<string, Rect>;
   readonly edges: Record<string, { from: [number, number]; to: [number, number]; lit: boolean }>;
   readonly keyTags: number;
 }
@@ -227,6 +237,8 @@ async function drawn(page: Page): Promise<Drawn> {
       packets[id] = {
         at: anchor(g),
         box: box(g),
+        shape: box(g.querySelector('.ls-packet__shape') ?? g),
+        tags: [...g.querySelectorAll(':scope > .ls-tag')].map(box),
         amount: g.querySelector('.ls-tag--amount')?.textContent ?? null,
         key: g.querySelector('.ls-tag--key')?.textContent ?? null,
         stamp: g.querySelector(':scope > .ls-stamp')?.textContent ?? null,
@@ -237,6 +249,9 @@ async function drawn(page: Page): Promise<Drawn> {
       const id = (g.getAttribute('data-id') ?? '').replace(/^order:packet:/, '');
       orders[id] = { at: anchor(g), box: box(g) };
     }
+    const nodes: Drawn['nodes'] = {};
+    for (const g of svg.querySelectorAll('.ls-node:not(.ls-node--twin)'))
+      nodes[(g.getAttribute('data-id') ?? '').replace(/^node:/, '')] = box(g);
     const edges: Drawn['edges'] = {};
     for (const g of svg.querySelectorAll('.ls-edge')) {
       const id = (g.getAttribute('data-id') ?? '').replace(/^edge:/, '');
@@ -253,6 +268,7 @@ async function drawn(page: Page): Promise<Drawn> {
       packets,
       orders,
       badges: [...svg.querySelectorAll('.ls-edge__badge')].map(box),
+      nodes,
       edges,
       keyTags: svg.querySelectorAll('[data-id="node:keys"] .ls-tag--key').length,
     };
@@ -295,6 +311,28 @@ function check(still: Still, d: Drawn, where: string): void {
     expect(o, `${where}: order badge of ${m.msg}`).toBeDefined();
     if (!o) continue;
     const edge = d.edges[m.edge];
+    // The dropped reply's badge sits on its packet's tag row, not at the from end.
+    const attached = ATTACHED.includes(still.step.id) && m.edge === 'gateway-to-app' && m.dropped;
+    if (attached) {
+      const p = d.packets[m.msg];
+      expect(p, `${where}: ${m.msg} rests`).toBeDefined();
+      if (p) {
+        const last = p.tags.at(-1) ?? p.shape;
+        const row = p.shape.y + p.shape.h / 2;
+        expect(
+          Math.abs(o.box.y + o.box.h / 2 - row),
+          `${where}: badge ${m.msg} centred on the tag row`,
+        ).toBeLessThan(0.5);
+        expect(
+          Math.abs(o.box.x - (last.x + last.w) - TAG_GAP),
+          `${where}: badge ${m.msg} ${String(TAG_GAP)} px after its last tag`,
+        ).toBeLessThan(0.5);
+        for (const t of p.tags)
+          expect(overlaps(o.box, t), `${where}: badge ${m.msg} clear of its tags`).toBe(false);
+        for (const [id, n] of Object.entries(d.nodes))
+          expect(overlaps(o.box, n), `${where}: badge ${m.msg} clear of node ${id}`).toBe(false);
+      }
+    }
     if (edge && PAIR.includes(m.edge)) {
       // Its own side of the pair: the other line is 16 px away on one side.
       const other = d.edges[PAIR.find((e) => e !== m.edge) ?? ''];
@@ -302,9 +340,11 @@ function check(still: Still, d: Drawn, where: string): void {
       expect(Math.sign(o.at[0] - edge.from[0]), `${where}: ${m.msg} badge side`).toBe(away);
       // At the `from` end: in the half of the route next to the from port.
       const mid = (edge.from[1] + edge.to[1]) / 2;
-      expect(Math.abs(o.at[1] - edge.from[1]), `${where}: ${m.msg} badge at from end`).toBeLessThan(
-        Math.abs(mid - edge.from[1]),
-      );
+      if (!attached)
+        expect(
+          Math.abs(o.at[1] - edge.from[1]),
+          `${where}: ${m.msg} badge at from end`,
+        ).toBeLessThan(Math.abs(mid - edge.from[1]));
     }
     for (const [id, p] of Object.entries(d.packets))
       expect(overlaps(o.box, p.box), `${where}: badge ${m.msg} clear of packet ${id}`).toBe(false);

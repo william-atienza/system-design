@@ -113,6 +113,27 @@ export function packetBoxes(ctx: DrawContext, packet: PacketState): Box[] {
   return out;
 }
 
+/**
+ * Where a badge attaches to a packet's tag row (#157 follow-up, Design's ruling on #180): the row
+ * of a packet on a route through top and bottom ports. `y` is the row's centre line and `right`
+ * the right edge of its last tag (the packet's own shape when it has no tag), in scene px. Null
+ * where the tags stack below the packet (MON-2), which has no row.
+ */
+export function tagRowEnd(
+  ctx: DrawContext,
+  packet: PacketState,
+): { readonly y: number; readonly right: number } | null {
+  const r = ctx.routes.get(packet.edge);
+  if (r?.axis !== 'vertical') return null;
+  const boxes = packetBoxes(ctx, packet);
+  const shape = boxes[0];
+  if (!shape) return null;
+  return {
+    y: shape.y + shape.height / 2,
+    right: Math.max(...boxes.map((b) => b.x + b.width)),
+  };
+}
+
 export function drawPacket(
   ctx: DrawContext,
   packet: PacketState,
