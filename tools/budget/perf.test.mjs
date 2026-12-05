@@ -198,24 +198,34 @@ test('judge: without a baseline every frame row is absolute', () => {
 
 test('the stored baseline: the ruling rows, from the named runs, limits untouched', () => {
   assert.equal(frameBaseline.tolerance, 0.2);
-  assert.equal(frameBaseline.runs.length, 6, 'six hosted runs of #198 are named');
-  for (const r of frameBaseline.runs) assert.ok(r.sha && r.run > 0 && r.job > 0);
   const rows = Object.entries(frameBaseline.rows).flatMap(([k, ls]) =>
     Object.keys(ls).map((l) => `${k} ${l}`),
   );
   assert.deepEqual(rows.sort(), [
     'frameWork1x b1-idempotency-keys',
+    'frameWork1x toy-request-response',
     'frameWork4x b1-idempotency-keys',
     'frameWork4x toy-request-response',
   ]);
-  assert.equal(frameBaseline.rows.frameWork1x['toy-request-response'], undefined);
   for (const ls of Object.values(frameBaseline.rows)) {
     for (const row of Object.values(ls)) {
-      assert.equal(row.medians.length, frameBaseline.runs.length);
+      // A row names its own runs (a re-record) or uses the file's.
+      const runs = row.runs ?? frameBaseline.runs;
+      assert.equal(runs.length, 6, 'six hosted runs of #198 are named');
+      for (const r of runs) assert.ok(r.sha && r.run > 0 && r.job > 0);
+      assert.equal(new Set(runs.map((r) => r.job)).size, 6, 'six different jobs');
+      assert.equal(row.medians.length, runs.length);
       assert.ok(row.baseline === Math.max(...row.medians), 'the baseline is the highest median');
       assert.ok(row.owner.length > 0);
     }
   }
+  // Ruling 1 as amended: the toy rows were re-recorded at 3116b6c, after #192.
+  const toy1 = frameBaseline.rows.frameWork1x['toy-request-response'];
+  assert.equal(toy1.baseline, 7.89);
+  assert.ok(toy1.runs.every((r) => r.sha === '3116b6c' && r.run === 47563380599));
+  assert.match(toy1.knownFailure, /8\.31 ms/);
+  assert.equal(frameBaseline.rows.frameWork4x['toy-request-response'].baseline, 36.95);
+  assert.equal(budgets.perf.frameWork1x.limit, 8, 'the 8 ms limit does not move');
 });
 
 test('profile: kinds of work and regions of display items', () => {

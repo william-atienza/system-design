@@ -7,9 +7,9 @@
 // Usage: node tools/budget/perf.mjs [--group core|frame] [--only frame-work|idle|heap|sim-run]
 //   [--skip-scene]. `--group core` (job budget-perf, required) is the scene lint, idle, heap and
 //   simulation run. `--group frame` (job budget-perf-frame, required) is the two frame rows, for
-//   the toy lesson and B1, and the frame profile (reported, not gated). The toy lesson at 1x is
-//   judged on its limit; the other three frame rows on the ratchet of frame-baseline.json, and
-//   they still print their absolute verdict. With neither, everything runs.
+//   the toy lesson and B1, and the frame profile (reported, not gated). All four frame rows
+//   are judged on the ratchet of frame-baseline.json, and they still print their absolute
+//   verdict, which is a manual release check. With neither, everything runs.
 // Environment: E2E_CHROMIUM (a browser to use), PERF_DIST, PERF_PORT, PERF_NEGATIVE=interval
 // (the negative test: perf.test.mjs sets it and requires this command to fail).
 import { spawnSync } from 'node:child_process';

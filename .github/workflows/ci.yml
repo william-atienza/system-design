@@ -200,11 +200,11 @@ jobs:
       - run: make budget-perf
 
   # The two frame rows (P0-41, docs/budgets.md): worst frame and p95 of main-thread work at 1x and
-  # 4x CPU throttle, for the toy lesson and B1. In ci-ok as a ratchet (batch 10 ruling 1, #198):
-  # the toy lesson at 1x is judged on its 8 ms limit; B1 at 1x and both 4x rows on the baseline in
-  # tools/budget/frame-baseline.json, failing when a median is more than 20% worse. Every row still
-  # prints its absolute verdict against budgets.json, whose limits do not move. The absolute 16 ms
-  # at 4x is a manual release check on the reference machine (docs/budgets.md).
+  # 4x CPU throttle, for the toy lesson and B1. In ci-ok as a ratchet (batch 10 ruling 1, #198, as
+  # amended): all four rows are judged on the baseline in tools/budget/frame-baseline.json, failing
+  # when a median is more than 20% worse. Every row still prints its absolute verdict against
+  # budgets.json, whose limits do not move. The absolute 8 ms at 1x and 16 ms at 4x are manual
+  # release checks on the reference machine (docs/budgets.md).
   budget-perf-frame:
     name: budget-perf-frame (frame work at 1x and 4x CPU throttle)
     needs: changes
