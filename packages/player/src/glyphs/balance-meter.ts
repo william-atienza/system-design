@@ -52,7 +52,9 @@ export function applyPostEntry(
   payload: PostEntryPayload,
   normal: 'Dr' | 'Cr',
 ): BalanceMeterState {
-  if (payload.side !== 'Dr' && payload.side !== 'Cr') throw new RangeError('a leg is on Dr or Cr');
+  // The contract types the side, but a payload is JSON: check it again at the boundary.
+  const side: string = payload.side;
+  if (side !== 'Dr' && side !== 'Cr') throw new RangeError('a leg is on Dr or Cr');
   const leg = parseMoney(payload.amount.minor, payload.amount.currency);
   same(state.balance, leg);
   const delta =

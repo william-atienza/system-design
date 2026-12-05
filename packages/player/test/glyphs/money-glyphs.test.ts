@@ -19,7 +19,7 @@ import {
   renderBalanceMeter,
   setBalance,
 } from '../../src/glyphs/balance-meter.ts';
-import { parseMoney } from '../../src/money.ts';
+import { parseMinorUnits, parseMoney } from '../../src/money.ts';
 import { serialize } from '../../src/render/svg/serialize.ts';
 
 const golden = new URL('./golden/', import.meta.url);
@@ -39,9 +39,10 @@ function check(file: string, actual: string): void {
 
 const leg = (side: string, minor: string, currency: string, account = 'customer-deposit') => ({
   entry: 'e1',
+  transfer: 't1',
   account,
-  side,
-  amount: { minor, currency },
+  side: side as 'Dr' | 'Cr',
+  amount: { minor: parseMinorUnits(minor), currency },
 });
 
 void test('legs post one at a time, Dr in the left column and Cr in the right', () => {
@@ -79,8 +80,45 @@ void test('names and transcripts exist, and a long amount switches to journal fo
   assert.match(tAccountName(s), /^T-account, Dr left and Cr right: 1 leg posted$/);
   assert.match(serialize(renderTAccount(s)), /role="img" aria-label="T-account/);
   const big = postEntry(EMPTY_T_ACCOUNT, leg('Dr', '9'.repeat(18), 'EUR'));
-  assert.match(serialize(renderTAccount(big)), />Amount</);
+  assert.match(serialize(renderTAccount(big)), />AMOUNT</);
   assert.deepEqual(tAccountTranscript(EMPTY_T_ACCOUNT), ['T-account: nothing posted yet.']);
+});
+
+const attr = (svg: string, label: string, name: string) =>
+  Number(new RegExp(`<text[^>]*${name}="([\\d.]+)"[^>]*>${label}</text>`).exec(svg)?.[1]);
+
+void test('from the fifth leg the hidden count +n is whole, right-aligned and clear of the headers', () => {
+  const legs = Array.from({ length: 12 }, (_, i) =>
+    leg(i % 2 === 0 ? 'Dr' : 'Cr', '12000', 'EUR', 'customer-deposit'),
+  );
+  for (const n of [5, 12]) {
+    const svg = serialize(renderTAccount(legs.slice(0, n).reduce(postEntry, EMPTY_T_ACCOUNT)));
+    const more = `+${String(n - 4)}`;
+    assert.match(svg, new RegExp(`ls-table__more"[^>]*text-anchor="end"[^>]*>\\${more}<`));
+    const x = attr(svg, `\\${more}`, 'x');
+    assert.ok(x <= 352 - 4 && x > 0, 'the count ends inside the SVG');
+    assert.ok(x - 8 * more.length >= 4 + 7 * 8, 'it starts after ACCOUNT');
+    assert.ok(x < attr(svg, 'Dr', 'x') - 14.4, 'it ends before the Dr column header');
+    assert.doesNotMatch(svg, />Cr\+</);
+  }
+  const four = serialize(renderTAccount(legs.slice(0, 4).reduce(postEntry, EMPTY_T_ACCOUNT)));
+  assert.doesNotMatch(four, /ls-table__more/);
+});
+
+void test('journal headers are the MON-7 pair ACCOUNT and AMOUNT and do not overlap', () => {
+  const big = [leg('Dr', '9'.repeat(18), 'EUR'), leg('Cr', '9'.repeat(18), 'EUR')];
+  for (const n of [2, 6]) {
+    const legs = Array.from({ length: n }, (_, i) => big[i % 2] ?? leg('Dr', '1', 'EUR'));
+    const svg = serialize(renderTAccount(legs.reduce(postEntry, EMPTY_T_ACCOUNT)));
+    assert.doesNotMatch(svg, />Side</);
+    assert.match(svg, />ACCOUNT</);
+    assert.match(svg, />AMOUNT</);
+    const accountRight = attr(svg, 'ACCOUNT', 'x') + attr(svg, 'ACCOUNT', 'textLength');
+    const headRight = attr(svg, 'AMOUNT', 'x');
+    const headLeft = headRight - attr(svg, 'AMOUNT', 'textLength');
+    assert.ok(accountRight <= headLeft, 'ACCOUNT ends before AMOUNT starts');
+    assert.ok(headRight <= 352 - 4);
+  }
 });
 
 void test('the meter crossfades by CSS only: old and new layers, no timer, bar by exact maths', () => {

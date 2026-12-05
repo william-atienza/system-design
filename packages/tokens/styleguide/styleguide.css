@@ -137,6 +137,8 @@ a {
 }
 .sg-spec {
   margin: 0;
+  min-width: 0;
+  max-width: 100%;
   padding: var(--ls-space-8);
   background: var(--ls-color-canvas);
 }

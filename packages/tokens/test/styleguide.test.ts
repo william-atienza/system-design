@@ -192,3 +192,7 @@ void test('the build writes the page three times, differing only by the theme', 
   assert.ok(existsSync(new URL('fonts/SDASans-Regular.woff2', out)));
   assert.equal(buildPage(), index);
 });
+
+void test('a specimen figure may shrink to the page, so a 352 px glyph scrolls inside it (375 px)', () => {
+  assert.match(css, /\.sg-spec\s*\{[^}]*min-width:\s*0[^}]*max-width:\s*100%/);
+});

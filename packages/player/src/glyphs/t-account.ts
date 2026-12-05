@@ -6,8 +6,9 @@
 import { formatAmount, parseMoney, type Money } from '../money.ts';
 import { STORE_ROWS_MAX } from '../scene/spec.ts';
 import { STORE_ROW_HEIGHT, STORE_WIDTH } from '../render/svg/constants.ts';
-import { charsIn, dataText, dataWidth } from '../render/svg/glyphs.ts';
-import { cut, h, t, type VNode } from '../render/svg/vtree.ts';
+import { monLayout, monLegCells, monHeads, widestAmount } from '../render/svg/mon7.ts';
+import { h, type VNode } from '../render/svg/vtree.ts';
+import type { EventPostEntry } from '../generated/trace-v1.ts';
 
 export interface Leg {
   readonly entry: string;
@@ -20,25 +21,22 @@ export interface TAccountState {
   readonly legs: readonly Leg[];
 }
 
-/** The `payload` of a `post-entry` event (trace contract). */
-export interface PostEntryPayload {
-  readonly entry: string;
-  readonly account: string;
-  readonly side: string;
-  readonly amount: { readonly minor: string; readonly currency: string };
-}
+/** The `payload` of a `post-entry` event, as the trace contract generates it. */
+export type PostEntryPayload = EventPostEntry['payload'];
 
 export const EMPTY_T_ACCOUNT: TAccountState = { legs: [] };
 
 /** Post one leg. Returns a new state; the earlier legs are never changed (a posting is immutable). */
 export function postEntry(state: TAccountState, payload: PostEntryPayload): TAccountState {
-  if (payload.side !== 'Dr' && payload.side !== 'Cr') {
+  // The contract types the side, but a payload is JSON: check it again at the boundary.
+  const side: string = payload.side;
+  if (side !== 'Dr' && side !== 'Cr') {
     throw new RangeError('a leg is posted on Dr or Cr');
   }
   const leg: Leg = {
     entry: payload.entry,
     account: payload.account,
-    side: payload.side,
+    side,
     amount: parseMoney(payload.amount.minor, payload.amount.currency),
   };
   return { legs: [...state.legs, leg] };
@@ -50,8 +48,6 @@ export interface GlyphOptions {
 }
 
 const ROW = STORE_ROW_HEIGHT;
-const SIDE_MIN = 80;
-const LABEL = dataWidth('Dr') + 8;
 
 function words(id: string): string {
   return id.replace(/-/g, ' ');
@@ -75,88 +71,34 @@ export function tAccountTranscript(state: TAccountState): string[] {
 /**
  * MON-7: columns account, Dr and Cr; a 1 px ink rule between Dr and Cr and one under the header
  * form the T. When the widest amount needs more than half the table the table switches to journal
- * form: side label, account, one right-aligned amount column.
+ * form: side label, account, one right-aligned amount column. The layout is the scene's own
+ * (`render/svg/mon7.ts`); a hidden-leg count `+n` shows in the header past four legs.
  */
 export function renderTAccount(state: TAccountState, options: GlyphOptions = {}): VNode {
   const shown = state.legs.slice(-STORE_ROWS_MAX);
   const hidden = state.legs.length - shown.length;
   const width = STORE_WIDTH;
   const head = ROW;
-  const widest = shown.reduce((w, l) => Math.max(w, dataWidth(formatAmount(l.amount)) + 8), 0);
-  const journal = widest > width / 2;
-  const side = Math.max(SIDE_MIN, widest);
-  const account = width - 2 * side;
-  const dr = account;
-  const cr = account + side;
+  const amounts = shown.map((l) => formatAmount(l.amount));
+  const tl = monLayout(width, 0, widestAmount(amounts));
   const bottom = head + Math.max(shown.length, 1) * ROW;
   const base = (row: number) => row * ROW + 16;
 
-  const heads: VNode[] = journal
-    ? [
-        dataText({ class: 'ls-table__head ls-table__head--side', x: 4, y: base(0) }, 'Side'),
-        dataText(
-          { class: 'ls-table__head ls-table__head--side', x: LABEL + 4, y: base(0) },
-          'Account',
-        ),
-        dataText(
-          {
-            class: 'ls-table__head ls-table__head--side',
-            x: width - 4,
-            y: base(0),
-            'text-anchor': 'end',
-          },
-          'Amount',
-        ),
-      ]
-    : [
-        dataText({ class: 'ls-table__head ls-table__head--side', x: 4, y: base(0) }, 'Account'),
-        dataText(
-          {
-            class: 'ls-table__head ls-table__head--side',
-            x: dr + side - 4,
-            y: base(0),
-            'text-anchor': 'end',
-          },
-          'Dr',
-        ),
-        dataText(
-          {
-            class: 'ls-table__head ls-table__head--side',
-            x: cr + side - 4,
-            y: base(0),
-            'text-anchor': 'end',
-          },
-          'Cr',
-        ),
-      ];
-
-  const rows = shown.map((l, i) => {
-    const y = base(i + 1);
-    const amount = formatAmount(l.amount);
-    const name = cut(
-      words(l.account),
-      charsIn((journal ? width - LABEL : account) - 12 - (journal ? dataWidth(amount) : 0)),
-    );
-    return h(
+  const rows = shown.map((l, i) =>
+    h(
       'g',
       {
         class: 'ls-row ls-row--leg',
         role: 'group',
         'aria-label': tAccountTranscript({ legs: [l] })[0],
       },
-      journal ? dataText({ class: 'ls-table__cell', x: 4, y }, l.side) : null,
-      dataText({ class: 'ls-table__cell', x: journal ? LABEL + 4 : 4, y }, name),
-      dataText(
-        {
-          class: 'ls-table__cell ls-amount',
-          x: journal ? width - 4 : (l.side === 'Dr' ? dr : cr) + side - 4,
-          y,
-          'text-anchor': 'end',
-        },
-        amount,
-      ),
-    );
-  });
+      ...monLegCells(tl, 0, base(i + 1), {
+        side: l.side,
+        account: l.account,
+        amount: amounts[i] ?? '',
+      }),
+    ),
+  );
 
   return h(
     'svg',
@@ -169,12 +111,11 @@ export function renderTAccount(state: TAccountState, options: GlyphOptions = {})
       viewBox: `0 0 ${String(width)} ${String(bottom)}`,
       'data-theme': options.theme,
     },
-    ...heads,
-    hidden > 0
-      ? t('text', { class: 'ls-table__head', x: width - 4, y: base(0) }, `+${String(hidden)}`)
-      : null,
+    ...monHeads(tl, 0, base(0), hidden),
     h('line', { class: 'ls-taccount__rule', x1: 0, y1: head, x2: width, y2: head }),
-    journal ? null : h('line', { class: 'ls-taccount__rule', x1: cr, y1: 4, x2: cr, y2: bottom }),
+    tl.journal
+      ? null
+      : h('line', { class: 'ls-taccount__rule', x1: tl.cr, y1: 4, x2: tl.cr, y2: bottom }),
     ...rows,
   );
 }
