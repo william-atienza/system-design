@@ -1,0 +1,234 @@
+# A1 Anatomy of a payment request (P1-13 slice 1, batch 9 lane I). It follows the B1 template
+# (docs/authoring-guide.md, "Template notes from B1"). A1 opens the R1 story: it names the
+# actors, the hops and the latency budget that every later lesson reuses.
+#
+# Kind `concept`: parts 1 and 5 to 9 are required. Part 2 is here too, as the happy-path walk
+# that makes A1 playable in M1. Parts 3 and 4 are not: the break and its fix are A2.
+#
+# Status `draft`: `sdc check` and `sdc build` check it, and the site does not publish it. It is
+# published after its scene (P1-17) and its wiring and goldens (P1-18), which wait for the
+# payment path's `ok` reply op (#165). No golden is committed here. The model, parameter and
+# marker names are those of the payment path model (P1-01, crates/sim-models/src/payment_path.rs).
+# Schema 1.1: the card titles and the outcome texts are in steps.en.md.
+schema_version = "1.1"
+id = "a1"
+slug = "anatomy-of-a-payment-request"
+title = "Anatomy of a payment request"
+kind = "concept"
+status = "draft"
+duration_minutes = 8
+difficulty = "introductory"
+supported_faults = ["drop", "delay", "dependency-slow", "dependency-down"]
+
+# Provisional scene: the B1 layout without the Idempotency keys table, so the R1 story keeps
+# every actor in one place (docs/design/scenes/b1-idempotency-keys.md). P1-17 replaces it with
+# a scene specification of its own (docs/design/scene-template.md). The payments service writes
+# Payment records in place, so the table has no edge (ST-17). Only the node that shows Dr and Cr
+# is named a ledger (ST-12, #143).
+[scene]
+actors = [
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
+  { id = "gateway", name = "API gateway", icon = "api-gateway", zone = "services", x = 168, y = 184 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 648, y = 184 },
+  { id = "ledger", name = "Payment records", icon = "database", zone = "data", x = 200, y = 336 },
+  { id = "core-banking", name = "Core banking ledger", icon = "core-banking", zone = "external", x = 648, y = 552 },
+]
+edges = [
+  { id = "app-to-gateway", from = "app", to = "gateway", style = "sync" },
+  { id = "gateway-to-app", from = "gateway", to = "app", style = "sync" },
+  { id = "gateway-to-payments", from = "gateway", to = "payments", style = "sync" },
+  { id = "payments-to-gateway", from = "payments", to = "gateway", style = "sync" },
+  { id = "payments-to-core", from = "payments", to = "core-banking", style = "sync" },
+  { id = "core-to-payments", from = "core-banking", to = "payments", style = "sync" },
+]
+
+# One story, one seed: a customer pays 120.00 EUR. The model's default latencies apply: 20 ms
+# each way between the app and the gateway, 5 ms to the payments service, 30 ms to core banking.
+# `happy-path` sorts first by id, so the parts with no scenario of their own play it (#161).
+[[scenarios]]
+id = "happy-path"
+model = "payment-path"
+seed = "42"
+params = { retry-policy = "unknown-aware", amount = { minor = "12000", currency = "EUR" } }
+
+# The two alternatives meet the same slow core banking: every answer 100 ms late, still inside
+# the payments service's 200 ms timeout. Only the app's timeout differs.
+# Nested: the app waits 2,000 ms, longer than everything below it (the model's default).
+[[scenarios]]
+id = "slow-core-nested-timeouts"
+model = "payment-path"
+seed = "42"
+params = { retry-policy = "unknown-aware", amount = { minor = "12000", currency = "EUR" } }
+faults = [{ id = "slow-core", kind = "dependency-slow", target = "core-banking", params = { by = { qty = "100", unit = "milliseconds" } } }]
+
+# Flat: the app waits 200 ms, the same as the payments service waits for core banking.
+[[scenarios]]
+id = "slow-core-flat-timeouts"
+model = "payment-path"
+seed = "42"
+params = { retry-policy = "unknown-aware", amount = { minor = "12000", currency = "EUR" }, app-timeout = { qty = "200", unit = "milliseconds" } }
+faults = [{ id = "slow-core", kind = "dependency-slow", target = "core-banking", params = { by = { qty = "100", unit = "milliseconds" } } }]
+
+[[invariants]]
+id = "charged-once"
+label = "Customer charged exactly once"
+
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+
+[parts.naive]
+scenario = "happy-path"
+
+# Each alternative is a way to set the app's timeout against the path below it (P1-24 compare
+# mode). A concept lesson has no fix, so the two are compared with each other.
+[parts.alternatives]
+designs = [
+  { id = "nested-timeouts", scenario = "slow-core-nested-timeouts" },
+  { id = "flat-timeouts", scenario = "slow-core-flat-timeouts" },
+]
+
+[parts.trade-offs]
+
+[parts.when-not]
+
+[parts.compliance]
+controls = ["ledger-reconciliation"]
+
+# Provisional questions so the lesson passes `sdc check` (a concept lesson requires the part).
+# P1-21 owns the decide questions and may replace them.
+[parts.decide]
+questions = [
+  { id = "source-of-truth", options = ["payment-records", "core-banking"], answer = "core-banking" },
+  { id = "who-waits-longest", options = ["app", "payments-service"], answer = "app" },
+  { id = "new-hop", options = ["add-it", "fit-the-budget"], answer = "fit-the-budget" },
+]
+
+# Steps, in part order. Each binds to the P1-01 marker where its change first appears in the
+# scenario its part plays. A concept lesson has no fix or break part, so every part without a
+# scenario of its own plays the lowest scenario id, `happy-path`.
+
+# 1. Stakes (happy-path)
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "start"
+
+# 2. The happy-path walk (happy-path): one hop or one change per step.
+[[steps]]
+id = "front-door"
+part = "naive"
+card = "situation"
+marker = "forwarded"
+
+[[steps]]
+id = "recorded"
+part = "naive"
+card = "situation"
+marker = "recorded"
+
+[[steps]]
+id = "debit-sent"
+part = "naive"
+card = "situation"
+marker = "debit-sent"
+
+[[steps]]
+id = "money-moves"
+part = "naive"
+card = "situation"
+marker = "charged"
+
+[[steps]]
+id = "captured"
+part = "naive"
+card = "situation"
+marker = "captured"
+
+[[steps]]
+id = "budget"
+part = "naive"
+card = "situation"
+marker = "done"
+
+# 5. Alternatives: bound to the charge, which the happy path and both alternatives share, so the
+# two sides of compare mode meet at the moment the money moves.
+[[steps]]
+id = "alt-nested-timeouts"
+part = "alternatives"
+card = "decision"
+marker = "charged"
+
+[[steps]]
+id = "alt-flat-timeouts"
+part = "alternatives"
+card = "decision"
+marker = "charged"
+
+# 6 to 9 hold the last frame of the happy path (ST-28): bound to `done`, which `budget` claims.
+# 6. Trade-offs
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "done"
+
+# 7. When not to use
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "done"
+
+# 8. Compliance notes
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "done"
+
+[[steps]]
+id = "book-of-record"
+part = "compliance"
+card = "evidence"
+marker = "done"
+
+# 9. Decide (provisional, see [parts.decide])
+[[steps]]
+id = "decide-source"
+part = "decide"
+card = "decision"
+marker = "done"
+
+[[steps]]
+id = "decide-timeouts"
+part = "decide"
+card = "decision"
+marker = "done"
+
+[[steps]]
+id = "decide-new-hop"
+part = "decide"
+card = "decision"
+marker = "done"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "name-the-actors"
+step = "debit-sent"
+
+[[outcomes]]
+id = "find-the-money"
+step = "money-moves"
+
+[[outcomes]]
+id = "add-up-the-budget"
+step = "budget"
+
+[[outcomes]]
+id = "nest-the-timeouts"
+step = "alt-flat-timeouts"
+
+[[outcomes]]
+id = "name-the-evidence"
+step = "book-of-record"

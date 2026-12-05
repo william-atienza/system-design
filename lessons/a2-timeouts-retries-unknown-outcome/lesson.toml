@@ -1,0 +1,275 @@
+# A2 Timeouts, retries and the unknown outcome (P1-13 slice 1, batch 9 lane I). It follows the
+# B1 template (docs/authoring-guide.md, "Template notes from B1").
+#
+# Status `draft`: `sdc check` and `sdc build` check it, and the site does not publish it. It is
+# published after its scene (P1-17), the `unknown` state word (#162) and its wiring and goldens
+# (P1-18), which wait for the payment path's `ok` reply op (#165). No golden is committed here.
+# The model, parameter and marker names are those of the payment path model (P1-01,
+# crates/sim-models/src/payment_path.rs).
+# Schema 1.1: the card titles and the outcome texts are in steps.en.md.
+schema_version = "1.1"
+id = "a2"
+slug = "timeouts-retries-unknown-outcome"
+title = "Timeouts, retries and the unknown outcome"
+kind = "design"
+status = "draft"
+duration_minutes = 10
+difficulty = "introductory"
+prerequisites = ["a1"]
+mitigates = ["mf-18", "mf-19"]
+supported_faults = ["drop", "delay", "dependency-slow", "dependency-down"]
+
+# Provisional scene: the B1 layout without the Idempotency keys table, so the R1 story keeps
+# every actor in one place (docs/design/scenes/b1-idempotency-keys.md). P1-17 replaces it with
+# a scene specification of its own (docs/design/scene-template.md). The payments service writes
+# Payment records in place, so the table has no edge (ST-17). Only the node that shows Dr and Cr
+# is named a ledger (ST-12, #143).
+[scene]
+actors = [
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
+  { id = "gateway", name = "API gateway", icon = "api-gateway", zone = "services", x = 168, y = 184 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 648, y = 184 },
+  { id = "ledger", name = "Payment records", icon = "database", zone = "data", x = 200, y = 336 },
+  { id = "core-banking", name = "Core banking ledger", icon = "core-banking", zone = "external", x = 648, y = 552 },
+]
+edges = [
+  { id = "app-to-gateway", from = "app", to = "gateway", style = "sync" },
+  { id = "gateway-to-app", from = "gateway", to = "app", style = "sync" },
+  { id = "gateway-to-payments", from = "gateway", to = "payments", style = "sync" },
+  { id = "payments-to-gateway", from = "payments", to = "gateway", style = "sync" },
+  { id = "payments-to-core", from = "payments", to = "core-banking", style = "sync" },
+  { id = "core-to-payments", from = "core-banking", to = "payments", style = "sync" },
+]
+
+# One story, one seed: a customer pays 120.00 EUR; core banking debits, and its answer to the
+# payments service is lost. Only the payments service's policy changes between the break and the
+# fix, so compare mode lines them up. The model's default latencies and timeouts apply: 200 ms
+# core timeout, 50 ms backoff, two further calls to core banking.
+[[scenarios]]
+id = "naive-happy"
+model = "payment-path"
+seed = "42"
+params = { retry-policy = "blind", amount = { minor = "12000", currency = "EUR" } }
+
+[[scenarios]]
+id = "blind-answer-lost"
+model = "payment-path"
+seed = "42"
+params = { retry-policy = "blind", amount = { minor = "12000", currency = "EUR" } }
+faults = [{ id = "lose-answer", kind = "drop", target = "core-to-payments" }]
+
+[[scenarios]]
+id = "unknown-aware-answer-lost"
+model = "payment-path"
+seed = "42"
+params = { retry-policy = "unknown-aware", amount = { minor = "12000", currency = "EUR" } }
+faults = [{ id = "lose-answer", kind = "drop", target = "core-to-payments" }]
+
+# Alternative 1: treat the timeout as a failure and never retry. No second debit, but the
+# customer is told "failed" for a payment that moved money (MF-19 starts here).
+[[scenarios]]
+id = "give-up-answer-lost"
+model = "payment-path"
+seed = "42"
+params = { retry-policy = "blind", amount = { minor = "12000", currency = "EUR" }, retries = { qty = "0", unit = "attempts" } }
+faults = [{ id = "lose-answer", kind = "drop", target = "core-to-payments" }]
+
+# Alternative 2: wait longer before the blind retry. A lost answer never arrives, so a longer
+# timeout only makes the double charge later and slower.
+[[scenarios]]
+id = "long-timeout-answer-lost"
+model = "payment-path"
+seed = "42"
+params = { retry-policy = "blind", amount = { minor = "12000", currency = "EUR" }, core-timeout = { qty = "1000", unit = "milliseconds" } }
+faults = [{ id = "lose-answer", kind = "drop", target = "core-to-payments" }]
+
+[[invariants]]
+id = "charged-once"
+label = "Customer charged exactly once"
+
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+
+[parts.naive]
+scenario = "naive-happy"
+
+[parts.break]
+scenario = "blind-answer-lost"
+
+[parts.fix]
+scenario = "unknown-aware-answer-lost"
+
+# Each alternative is compared with the fix, one pair at a time (P1-24 compare mode).
+[parts.alternatives]
+designs = [
+  { id = "give-up", scenario = "give-up-answer-lost" },
+  { id = "long-timeout", scenario = "long-timeout-answer-lost" },
+]
+
+[parts.trade-offs]
+
+[parts.when-not]
+
+[parts.compliance]
+controls = ["ledger-reconciliation"]
+
+# Provisional questions so the lesson passes `sdc check` (a design lesson requires the part).
+# P1-21 owns the decide questions and may replace them.
+[parts.decide]
+questions = [
+  { id = "timeout-meaning", options = ["failed", "new-reference", "unknown"], answer = "unknown" },
+  { id = "refund-on-timeout", options = ["refund-now", "wait-for-answer"], answer = "wait-for-answer" },
+  { id = "inquiries-spent", options = ["failed", "pending"], answer = "pending" },
+]
+
+# Steps, in part order. Each binds to the P1-01 marker where its change first appears in the
+# scenario its part plays (own part, then fix, then break, then the lowest scenario id). The
+# stakes part names no scenario (#161), so it plays the fix scenario.
+
+# 1. Stakes
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "start"
+
+# 2. Naive design, on a good day (naive-happy)
+[[steps]]
+id = "timer-rule"
+part = "naive"
+card = "situation"
+marker = "debit-sent"
+
+[[steps]]
+id = "good-day"
+part = "naive"
+card = "situation"
+marker = "charged"
+
+# 3. Break it (blind-answer-lost)
+[[steps]]
+id = "answer-lost"
+part = "break"
+card = "failure"
+marker = "timeout"
+
+[[steps]]
+id = "charged-twice"
+part = "break"
+card = "failure"
+marker = "retry"
+
+# 4. The fix (unknown-aware-answer-lost)
+[[steps]]
+id = "held-unknown"
+part = "fix"
+card = "mechanism"
+marker = "held-unknown"
+
+[[steps]]
+id = "inquire"
+part = "fix"
+card = "mechanism"
+marker = "inquiry"
+
+[[steps]]
+id = "found"
+part = "fix"
+card = "mechanism"
+marker = "found"
+
+[[steps]]
+id = "paid-once"
+part = "fix"
+card = "mechanism"
+marker = "done"
+
+# 5. Alternatives: bound to the service's timeout, which the fix and both alternatives share, so
+# the two sides of compare mode meet at the same moment.
+[[steps]]
+id = "alt-give-up"
+part = "alternatives"
+card = "decision"
+marker = "timeout"
+
+[[steps]]
+id = "alt-long-timeout"
+part = "alternatives"
+card = "decision"
+marker = "timeout"
+
+# 6 to 9 hold the last frame of the fix run (ST-28): bound to `done`, which `paid-once` claims.
+# 6. Trade-offs
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "done"
+
+# 7. When not to use
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "done"
+
+# 8. Compliance notes
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "done"
+
+[[steps]]
+id = "resolve-unknown"
+part = "compliance"
+card = "evidence"
+marker = "done"
+
+# 9. Decide (provisional, see [parts.decide])
+[[steps]]
+id = "decide-timeout"
+part = "decide"
+card = "decision"
+marker = "done"
+
+[[steps]]
+id = "decide-refund"
+part = "decide"
+card = "decision"
+marker = "done"
+
+[[steps]]
+id = "decide-spent"
+part = "decide"
+card = "decision"
+marker = "done"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "explain-no-reply"
+step = "answer-lost"
+
+[[outcomes]]
+id = "explain-blind-retry"
+step = "charged-twice"
+
+[[outcomes]]
+id = "hold-as-unknown"
+step = "held-unknown"
+
+[[outcomes]]
+id = "inquire-before-retry"
+step = "found"
+
+[[outcomes]]
+id = "compare-alternatives"
+step = "alt-long-timeout"
+
+[[outcomes]]
+id = "weigh-costs"
+step = "costs"
+
+[[outcomes]]
+id = "never-reverse-on-timeout"
+step = "decide-refund"
