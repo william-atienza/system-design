@@ -24,7 +24,7 @@ import { badgeGlyph, drawEdge, edgeRole } from './edge.ts';
 import { nodeBox, type Box, type Point } from './edge-router.ts';
 import { charsIn, stamp } from './glyphs.ts';
 import { drawNode } from './node.ts';
-import { drawPacket, packetBoxes } from './packet.ts';
+import { drawPacket, packetBoxes, tagRowEnd } from './packet.ts';
 import { restingPackets } from './rest.ts';
 import { drawZones } from './zones.ts';
 import { SVG_NS, countElements, h, type VNode } from './vtree.ts';
@@ -85,6 +85,12 @@ const BADGE_LANES_PER_SIDE = 12;
 /** How many rows beyond the first segment's straight part a badge search tries. */
 const BADGE_ROWS_BEYOND = 8;
 
+/**
+ * Design's ruling on #180: a free order-badge slot farther than this from its route's line, in
+ * scene px, is replaced by a spot on its own resting packet's tag row.
+ */
+const ATTACH_DISTANCE = 24;
+
 /** Boxes that only touch, to within rounding (0.01 scene px), do not overlap. */
 const TOUCH = 0.01;
 
@@ -111,6 +117,27 @@ function outward(box: Box, p: { x: number; y: number }): { x: number; y: number 
   ] as const;
   const best = d.reduce((m, c) => (c[0] < m[0] ? c : m));
   return { x: best[1], y: best[2] };
+}
+
+function centre(b: Box): Point {
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+}
+
+/** The distance from `p` to the nearest point of a route's line, in scene px. */
+function distanceToRoute(points: readonly Point[], p: Point): number {
+  let best = Infinity;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    if (!a || !b) continue;
+    const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+    const t =
+      len2 === 0
+        ? 0
+        : Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / len2));
+    best = Math.min(best, Math.hypot(p.x - (a.x + t * (b.x - a.x)), p.y - (a.y + t * (b.y - a.y))));
+  }
+  return best;
 }
 
 /** Thickness of a route line as an obstacle, in scene px: badges keep off other routes. */
@@ -227,8 +254,18 @@ export function edgeBadgeSpots(
  * and keeps TAG_GAP from every badge placed before it. A first segment of zero length takes the
  * port side's outward normal as its direction. The search is bounded; if no slot is free, the
  * badge takes the first slot, the one nearest its port.
+ *
+ * Attached to its packet (Design's ruling on #180): when the route's own resting packet (`packets`)
+ * covers the nearest slots and the free slot found is more than ATTACH_DISTANCE from
+ * the route's line, the badge sits on that packet's tag row instead: centred on the row, one
+ * TAG_GAP after the last tag. It does so only where that spot is free by the same rules; else it
+ * keeps the free slot. A route whose tags stack below its packet has no row and is unchanged.
  */
-export function orderBadges(ctx: DrawContext, obstacles: readonly Box[]): VNode[] {
+export function orderBadges(
+  ctx: DrawContext,
+  obstacles: readonly Box[],
+  packets: readonly PacketState[] = [],
+): VNode[] {
   if (ctx.motion !== 'reduce' || !ctx.step) return [];
   const out: VNode[] = [];
   const seen = new Set<string>();
@@ -311,6 +348,18 @@ export function orderBadges(ctx: DrawContext, obstacles: readonly Box[]): VNode[
         const b = slot(row, lane);
         if (free(b)) box = b;
       }
+    // The packet of this route that rests by its from end, if it covers the nearest slots.
+    const own = packets.find(
+      (p) =>
+        p.edge === edge &&
+        packetBoxes(ctx, p).some((b) => overlaps(b, slot(0, 0)) || overlaps(b, slot(0, 1))),
+    );
+    const row = own ? tagRowEnd(ctx, own) : null;
+    if (box && row && distanceToRoute(r.points, centre(box)) > ATTACH_DISTANCE) {
+      const x = row.right + TAG_GAP * ctx.sprite;
+      const attached = { x, y: row.y - size / 2, width: size, height: size };
+      if (free(attached)) box = attached;
+    }
     box ??= slot(0, 0);
     // Badges keep a TAG_GAP apart, also across ports whose slot grids differ (QA #86).
     taken.push(grow(box, TAG_GAP * ctx.sprite - 0.01));
@@ -423,7 +472,11 @@ export function sceneTree(frame: Frame, options: SceneOptions = {}, extras: Extr
     ),
     h('g', { class: 'ls-layer ls-layer--nodes' }, ...nodes, ...rows),
     h('g', { class: 'ls-layer ls-layer--packets' }, ...packets),
-    h('g', { class: 'ls-layer ls-layer--badges' }, ...orderBadges(ctx, obstacles)),
+    h(
+      'g',
+      { class: 'ls-layer ls-layer--badges' },
+      ...orderBadges(ctx, obstacles, [...frame.state.packets.values(), ...resting]),
+    ),
   );
   return checkElementCount(tree);
 }

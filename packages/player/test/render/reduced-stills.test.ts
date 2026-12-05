@@ -8,19 +8,22 @@ import { readFileSync } from 'node:fs';
 import { sceneTree } from '../../src/render/svg/scene.ts';
 import { stageTree } from '../../src/render/svg/motion.ts';
 import { restingPackets } from '../../src/render/svg/rest.ts';
+import { orderBadges, edgeBadgeSpots } from '../../src/render/svg/scene.ts';
 import { makeContext } from '../../src/render/svg/context.ts';
 import { packetBoxes } from '../../src/render/svg/packet.ts';
 import { tableColumns } from '../../src/render/svg/store-table.ts';
 import { keyTagWidth } from '../../src/render/svg/glyphs.ts';
-import { EDGE_BADGE_SIZE, STAMP_SIZE } from '../../src/render/svg/constants.ts';
+import { EDGE_BADGE_SIZE, STAMP_SIZE, TAG_GAP } from '../../src/render/svg/constants.ts';
 import { attr, walk, type VNode } from '../../src/render/svg/vtree.ts';
 import { PACKETS_VISIBLE_MAX, type MotionMode } from '../../src/scheduler/motion.ts';
 import { buildTimeline, type Timeline } from '../../src/scheduler/timeline.ts';
-import type { Box } from '../../src/render/svg/edge-router.ts';
+import { nodeBox, type Box } from '../../src/render/svg/edge-router.ts';
 import type { Lesson, Trace } from '../../src/types/index.ts';
 import { lesson } from '../helpers.ts';
 import { faulted, frameAt, transitionAt } from './cases.ts';
 
+/** Design's ruling on #180: the distance past which a free slot is replaced, in scene px. */
+const ATTACH_DISTANCE = 24;
 const SCALES = [0.72, 0.8, 0.86, 1];
 const golden = new URL('../../../../lessons/b1-idempotency-keys/golden/', import.meta.url);
 
@@ -254,11 +257,117 @@ void test('item 4: each order badge sits at its own route from end on the 56 px 
           if (edge === 'gateway-to-app') {
             // Up from the gateway (x 176, y 152): right of its line, away from x 160.
             assert.ok(at[0] - half >= 176, `${where}: ${String(at)} right of its line`);
-            assert.ok(at[1] > 124, `${where}: at the from end`);
+            // Except on the tag row of its own dropped packet at the midpoint (attached, below).
+            if (at[1] !== 124) assert.ok(at[1] > 124, `${where}: at the from end`);
           }
         }
       }
     }
+  }
+});
+
+/** The order badges of a frame as sceneTree draws them, with and without the step's packets. */
+function orders(timeline: Timeline, position: number, scale: number) {
+  const frame = frameAt(timeline, position);
+  const ctx = makeContext(frame.spec, frame.state, 'reduce', frame.step, 'ls-', scale);
+  const shown = [
+    ...frame.state.packets.values(),
+    ...restingPackets(frame.state, frame.step, 'reduce'),
+  ];
+  const boxes = shown.flatMap((p) => packetBoxes(ctx, p));
+  const travelling = new Map(shown.filter((p) => !p.ghost).map((p) => [p.edge, p.role] as const));
+  const size = EDGE_BADGE_SIZE * ctx.sprite;
+  const obstacles = [
+    ...boxes,
+    ...[...edgeBadgeSpots(ctx, boxes, travelling).values()].map((p) => ({
+      x: p.x - size / 2,
+      y: p.y - size / 2,
+      width: size,
+      height: size,
+    })),
+  ];
+  const place = (list: readonly VNode[]) =>
+    new Map(list.map((n) => [attr(n, 'data-id') ?? '', translate(n)] as const));
+  return {
+    ctx,
+    shown,
+    boxes,
+    obstacles,
+    attached: place(orderBadges(ctx, obstacles, shown)),
+    plain: place(orderBadges(ctx, obstacles)),
+  };
+}
+
+void test('item 4: a badge whose packet covers its slots sits on the packet tag row (ruling on #180)', () => {
+  for (const [run, step, msg] of [
+    ['naive-reply-lost', 'reply-lost', 'm6'],
+    ['keyed-reply-lost', 'reply-stored', 'm6'],
+  ] as const) {
+    const timeline = b1(run);
+    for (const scale of SCALES) {
+      const o = orders(timeline, after(run, step), scale);
+      const where = `${step} at ${String(scale)}`;
+      const packet = o.shown.find((p) => p.id === msg);
+      assert.ok(packet, `${where}: the dropped packet rests`);
+      const boxes = packetBoxes(o.ctx, packet);
+      const last = boxes.at(-1);
+      assert.ok(last);
+      const [x, y] = o.attached.get(`order:packet:${msg}`) ?? [NaN, NaN];
+      const half = STAMP_SIZE / scale / 2;
+      // Centred on the row, one TAG_GAP after the last tag.
+      assert.ok(Math.abs(y - (last.y + last.height / 2)) < 0.01, `${where}: centred on the row`);
+      assert.ok(
+        Math.abs(x - half - (last.x + last.width + TAG_GAP / scale)) < 0.01,
+        `${where}: ${String(x)} one gap after the last tag`,
+      );
+      // The slot it replaces was far from the route's line.
+      const [px] = o.plain.get(`order:packet:${msg}`) ?? [NaN];
+      assert.ok(Math.abs(px - 176) > ATTACH_DISTANCE, `${where}: the free slot was far`);
+      // It covers nothing: no packet or tag, no edge badge, no node, no other order badge.
+      const box = { x: x - half, y: y - half, width: 2 * half, height: 2 * half };
+      for (const b of o.obstacles)
+        assert.ok(!overlaps(box, b), `${where}: covers ${JSON.stringify(b)}`);
+      for (const n of o.ctx.nodes.values())
+        assert.ok(!overlaps(box, nodeBox(n)), `${where}: covers node ${n.id}`);
+      for (const [id, [qx, qy]] of o.attached)
+        if (id !== `order:packet:${msg}`)
+          assert.ok(
+            !overlaps(box, { x: qx - half, y: qy - half, width: 2 * half, height: 2 * half }),
+            `${where}: covers ${id}`,
+          );
+    }
+  }
+});
+
+void test('item 4: a badge keeps its free slot unless that slot is far from its route', () => {
+  let attachedCount = 0;
+  for (const [run, positions] of Object.entries(RUNS)) {
+    const timeline = b1(run);
+    for (let p = 1; p <= positions.length; p++)
+      for (const scale of SCALES) {
+        const o = orders(timeline, p, scale);
+        for (const [id, at] of o.attached) {
+          const where = `${run} step ${String(p)} ${id} at ${String(scale)}`;
+          const was = o.plain.get(id);
+          assert.ok(was);
+          if (was[0] === at[0] && was[1] === at[1]) continue;
+          attachedCount++;
+          // Moved: only the dropped reply, from a slot more than 24 px off its line (x 176).
+          assert.equal(id, 'order:packet:m6', where);
+          assert.ok(Math.abs(was[0] - 176) > ATTACH_DISTANCE, where);
+        }
+      }
+  }
+  // reply-lost and reply-stored, at four scales each.
+  assert.equal(attachedCount, 8);
+});
+
+void test('item 4: an order badge whose free slot is near its line is not attached', () => {
+  const timeline = b1('keyed-reply-lost');
+  for (const scale of SCALES) {
+    // key-sent: m1 rests at the gateway, m2 at payments; their badges sit by their from ends.
+    const o = orders(timeline, after('keyed-reply-lost', 'key-sent'), scale);
+    assert.deepEqual([...o.attached], [...o.plain]);
   }
 });
 
@@ -332,6 +441,8 @@ void test('full motion: no packet rests and every frame draws only the packets o
     for (let p = 0; p < timeline.frames.length; p++) {
       const frame = frameAt(timeline, p);
       assert.deepEqual(restingPackets(frame.state, frame.step, 'full'), []);
+      // Order badges are a reduced-motion cue: the attach rule has nothing to change here.
+      assert.equal(all(sceneTree(frame, {}), (n) => classOf(n).includes('ls-order')).length, 0);
       assert.deepEqual(
         packets(sceneTree(frame, {})).sort(),
         [...frame.state.packets.keys()].sort(),
