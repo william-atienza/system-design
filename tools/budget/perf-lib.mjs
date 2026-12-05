@@ -344,13 +344,26 @@ export function frameProfile(events, regionOf, limit) {
   const start = tasks[0].ts;
   const frameOf = (ts) => Math.floor((ts - start) / FRAME_US);
 
-  // The region of a node: its own, else its parent's (a node already removed), else 'removed'.
+  // The region of a node: its own; for a node the page no longer has, the class names the trace
+  // gives for it, else the same for its parent and so on up; else 'removed'.
   const parents = new Map();
+  const nodeNames = new Map();
   for (const e of main) {
     const d = e.args?.data;
-    if (e.name === 'StyleResolver::ResolveStyle' && d) parents.set(d.nodeId, d.parentNodeId);
+    if (!d || typeof d.nodeId !== 'number') continue;
+    if (e.name === 'StyleResolver::ResolveStyle') parents.set(d.nodeId, d.parentNodeId);
+    if (typeof d.nodeName === 'string') nodeNames.set(d.nodeId, d.nodeName);
   }
-  const region = (id) => regionOf(id) ?? regionOf(parents.get(id)) ?? 'removed';
+  const region = (id) => {
+    for (let n = id, depth = 0; n !== undefined && depth < 32; n = parents.get(n), depth += 1) {
+      const known = regionOf(n);
+      if (known !== undefined) return known;
+      const name = nodeNames.get(n);
+      const byName = name === undefined ? undefined : regionOfClient(name);
+      if (byName !== undefined && byName !== 'page') return byName;
+    }
+    return 'removed';
+  };
 
   // Self time of every complete event, by a stack of open events; invalidations in between.
   const frames = new Map();

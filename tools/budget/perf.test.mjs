@@ -250,6 +250,32 @@ test('profile: a frame split into kinds of work and by region', () => {
   assert.match(formatProfileFrame(f, 'regions'), /paint: {2}bar 67%, page 33%/);
 });
 
+test('profile: a removed node takes the region its trace class names or an ancestor give', () => {
+  const at = (ms) => 1000 + ms * 1000;
+  const ev = (name, ms, extra) => ({ pid: 1, tid: 2, ts: at(ms), name, ...extra });
+  const events = [
+    thread,
+    ev('ThreadControllerImpl::RunTask', 0, { ph: 'X', dur: 1000 }),
+    ev('ThreadControllerImpl::RunTask', 20, { ph: 'X', dur: 10000 }),
+    ev('StyleRecalcInvalidationTracking', 20.1, {
+      ph: 'I',
+      args: { data: { nodeId: 76, nodeName: "DIV class='ls-card-body'", reason: 'x' } },
+    }),
+    ev('UpdateLayoutTree', 21, { ph: 'X', dur: 2000 }),
+    // 77 and 76 are gone from the page; 76's class names say card. 88 and 87 say nothing.
+    ev('StyleResolver::ResolveStyle', 21.1, {
+      ph: 'I',
+      args: { data: { nodeId: 77, parentNodeId: 76 } },
+    }),
+    ev('StyleResolver::ResolveStyle', 21.2, {
+      ph: 'I',
+      args: { data: { nodeId: 88, parentNodeId: 87 } },
+    }),
+  ];
+  const f = frameProfile(events, () => undefined, 8).frames[0];
+  assert.deepEqual(f.regions.style, { card: 1, removed: 1 });
+});
+
 test('limits are the plan figures', () => {
   assert.equal(budgets.perf.frameWork1x.limit, 8);
   assert.equal(budgets.perf.frameWork4x.limit, 16);
