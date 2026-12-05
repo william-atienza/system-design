@@ -131,6 +131,11 @@
       "zones": []
     },
     {
+      "id": "glyph-unknown",
+      "title": "Outcome unknown",
+      "zones": []
+    },
+    {
       "id": "glyph-key",
       "title": "Idempotency key",
       "zones": []

@@ -38,7 +38,7 @@ seed-above-u64.json	is larger than a u64
 proto-key-nested.json	key "__proto__" is not allowed
 proto-key-escaped.json	key "__proto__" is not allowed
 missing-version.json	must have required property 'schema_version'
-newer-minor.json	is newer than this checker (1.0)
+newer-minor.json	is newer than this checker (1.1)
 lone-surrogate.json	string with a lone surrogate
 receive-twice.json	was already received on client-to-service without duplicate: true
 duplicate-flag-on-original.json	is a first delivery marked duplicate: true, but its send has no duplicate_of
@@ -48,3 +48,8 @@ control-in-text.json	string with a forbidden character (U+001B)
 line-separator-in-text.json	string with a forbidden character (U+2028)
 tag-character-in-text.json	string with a forbidden character (U+E0041)
 noncharacter-in-text.json	string with a forbidden character (U+FDD0)
+invariant-quantity-in-1-0.json	quantity amounts need schema_version 1.1 or later
+invariant-money-and-quantity.json	must be all money or all quantities
+invariant-mixed-units.json	must share one unit
+invariant-quantity-arithmetic-wrong.json	discrepancy must equal measured minus expected
+invariant-quantity-as-number.json	/payload/measured/qty must be string

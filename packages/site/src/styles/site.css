@@ -1156,12 +1156,15 @@ sd-player {
   font-size: var(--ls-text-14);
 }
 
+/* Rendered and empty, never display:none, so the first message is announced. */
 .seed-status:empty {
-  display: none;
+  flex-basis: 0;
 }
 
-/* The fault deck (P1-23 slice 2): a disclosure button, a reason and one native checkbox per
-   declared fault, each in a label at least 44 px high. Disabled keeps its reason as text. */
+/* The fault deck (P1-23 slice 2, FLT-2 to FLT-4, FLT-11): a disclosure button, a reason and one
+   toggle button per declared fault, each at least 44 px high. Off: a 1 px ink outline on the card.
+   On: an ink fill, the label in canvas and a tick before it. Disabled keeps its reason as text.
+   Below 768 px the panel is a bottom sheet. */
 .fault-deck {
   display: flex;
   flex-wrap: wrap;
@@ -1171,7 +1174,7 @@ sd-player {
 }
 
 .fault-deck .button:focus-visible,
-.deck-fault input:focus-visible {
+.deck-fault:focus-visible {
   outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
   outline-offset: 2px;
 }
@@ -1201,6 +1204,7 @@ sd-player {
   margin: 0;
   padding: 0;
   border: 0;
+  min-width: 0;
 }
 
 .deck-list legend {
@@ -1208,18 +1212,56 @@ sd-player {
   font-weight: var(--ls-weight-strong);
 }
 
-.deck-fault {
+[data-deck-items] {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--ls-space-8);
+}
+
+.deck-fault {
+  display: inline-flex;
   align-items: center;
-  gap: var(--ls-space-12);
+  gap: var(--ls-space-8);
   box-sizing: border-box;
   min-height: var(--ls-size-target);
   min-width: var(--ls-size-target);
+  padding-inline: var(--ls-space-12);
+  border: 1px solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-chip);
+  background: var(--ls-color-card);
+  color: var(--ls-color-ink);
+  font: inherit;
+  cursor: pointer;
 }
 
-.deck-fault input {
-  width: var(--ls-size-target);
-  height: var(--ls-size-target);
-  margin: 0;
-  flex: none;
+.deck-fault[aria-pressed='true'] {
+  background: var(--ls-color-ink);
+  color: var(--ls-color-canvas);
+}
+
+.deck-fault[aria-pressed='true']::before {
+  content: '';
+  width: 0.375em;
+  height: 0.75em;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-0.1em) rotate(45deg);
+}
+
+.deck-fault[aria-disabled='true'] {
+  cursor: progress;
+}
+
+@media (max-width: 767px) {
+  .deck-panel:not([hidden]) {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    box-sizing: border-box;
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: var(--ls-space-16);
+    border-top: 1px solid var(--ls-color-ink);
+    background: var(--ls-color-card);
+  }
 }

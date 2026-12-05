@@ -62,11 +62,14 @@ Durations and easings are the tokens of [`tokens.md`](tokens.md#motion). "Gap" i
 | Failed       | `failed`, `crashed`, `rejected`, `declined`, `down`, `aborted`, `lost`, `violated`                                               |
 | Compensating | `compensating`, `compensated`, `reversing`, `reversed`, `refunding`, `refunded`, `rolling-back`, `rolled-back`, `released`       |
 | Waiting      | `waiting`, `queued`, `retrying`, `backing-off`, `timed-out`, `held`, `pending`, `blocked`, `lagging`, `authorised`, `authorized` |
+| Unknown      | `unknown`                                                                                                                        |
 
 - **K-10** A chip, a spine and a row's gutter glyph must take the role of the state word by an exact match against this table. No other word may select a role.
 - **K-11** A message is a compensating message when the first hyphen-separated part of its `op` is one of: `reverse`, `refund`, `rollback`, `compensate`, `void`, `release`, `cancel`, `chargeback`, `return`. Its packet, edge and timeline bar must take the Compensating cues.
 - **K-12** A message that is neither a duplicate nor compensating must take the In-flight cues while it travels.
-- **K-13** A new word enters this table only by a change to this page, reviewed like any change to the specification.
+- **K-13** A new word enters this table only by a change to this page, reviewed like any change to the specification. `unknown` entered by that route (P0-05, issue 162).
+- **K-25** The word `unknown` means the outcome of an action is not known to the actor that took it: a request was sent, no answer came, and nobody has checked. It is not a failure and not a wait for a known reply. It selects the Unknown role. A chip and a node take its cues: the question-mark glyph, a long-dash-short outline (`--ls-dash-unknown`), the word, and `--ls-color-muted` as the colour (the palette's Muted token; no new colour, and so not one of the state colours that **PAL-8** counts). The chip word is `UNKNOWN`. A row takes the question-mark glyph in its gutter (**NEP-15**) and the word `unknown` in its status cell, and no dashed outline: a row has no box to outline. The outline and the glyph carry the role; the colour is the weakest cue of the three (**PAL-1**).
+- **K-26** The transcript says "unknown" for the word, as **K-23** says for every slug ("changes from pending to unknown"). The node's accessible name says "state: unknown". Neither says "uncertain", "pending" or "failed".
 
 ## Which shape a message gets
 

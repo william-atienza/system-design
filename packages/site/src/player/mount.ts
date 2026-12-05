@@ -26,6 +26,7 @@
 //   still tell the story.
 import {
   cardContent,
+  formatFragment,
   rerunLesson,
   WasmLoader,
   type CompiledLesson,
@@ -167,6 +168,19 @@ function rerunOf(
   };
 }
 
+/** The fault kind labels the page rendered, as data; anything that is not a string map is empty. */
+function parseKinds(text: string | undefined): Record<string, string> {
+  try {
+    const value: unknown = JSON.parse(text ?? '{}');
+    if (typeof value !== 'object' || value === null) return {};
+    return Object.fromEntries(
+      Object.entries(value).filter((e): e is [string, string] => typeof e[1] === 'string'),
+    );
+  } catch {
+    return {};
+  }
+}
+
 /** The seed the lesson's default scenario is authored with. */
 function authoredSeed(lesson: CompiledLesson, scenario: string | undefined): string {
   return lesson.scenarios.find((s) => s.id === scenario)?.seed ?? '0';
@@ -201,24 +215,51 @@ function wireDeck(
     lesson,
     labels: {
       fault: dataset['msgFault'] ?? '',
+      kinds: parseKinds(dataset['msgKinds']),
       none: dataset['msgNone'] ?? '',
       busy: dataset['msgBusy'] ?? '',
       failed: dataset['msgFailed'] ?? '',
+      done: dataset['msgDone'] ?? '',
+      noFaults: dataset['msgNoFaults'] ?? '',
+      check: dataset['msgCheck'] ?? '',
     },
     scenario: () => {
       const index = Math.max(0, Math.min(player.position, player.stepCount) - 1);
       return player.timelineAt(index)?.checked.trace.scenario ?? null;
     },
     state: () => control.state,
-    apply: async (scenario, faults) => {
-      const at = player.position;
-      const { seed } = control.state;
-      const result = await rerun(seed, { scenario, faults });
-      if (result.source !== 'wasm') return false;
-      control.shown({ ...(seed === undefined ? {} : { seed }), scenario, faults });
-      if (at > 0) player.seek(Math.min(at, player.stepCount));
-      return true;
+    summary: (scenario) => {
+      for (let i = 0; i < player.stepCount; i += 1) {
+        const run = player.timelineAt(i)?.checked.trace;
+        if (run?.scenario !== scenario) continue;
+        const last = run.events.findLast((e) => e.kind === 'invariant');
+        return {
+          events: run.events.length,
+          invariant:
+            last?.kind === 'invariant'
+              ? { id: last.payload.id, status: last.payload.status }
+              : null,
+        };
+      }
+      return null;
     },
+    // The page's re-run goes through the seed control, which keeps the latest request only. A
+    // new run starts at the first step, paused (FLT-7): load() does that, so nothing seeks back.
+    apply: (scenario, faults) =>
+      new Promise((resolve) => {
+        const { seed } = control.state;
+        const target: UrlState = { ...(seed === undefined ? {} : { seed }), scenario, faults };
+        control.apply(target, (shown) => {
+          if (shown) {
+            root.ownerDocument.defaultView?.history.replaceState(
+              null,
+              '',
+              `#${formatFragment(target)}`,
+            );
+          }
+          resolve(shown);
+        });
+      }),
   });
   if (!deck) return undefined;
   section.querySelector<HTMLButtonElement>('[data-deck-toggle]')?.removeAttribute('disabled');
@@ -258,24 +299,33 @@ function wireSeed(
     },
   );
   const deck = wireDeck(root, element, lesson, rerun, control, wasm);
-  const apply = (): void => {
-    const start = startupOf(doc.location.hash, lesson, scenario ?? '', canRerun);
-    if (start.kind === 'none') return;
-    if (start.kind === 'notice') {
-      if (notice && notice.textContent !== start.text) notice.textContent = start.text;
+  const show = (text: string): void => {
+    if (notice && notice.textContent !== text) notice.textContent = text;
+  };
+  // The run on screen is derived from the fragment, every time: no fragment, a step anchor or a
+  // refused fragment is the default authored run, and a refused one adds its fixed sentence.
+  const apply = (initial: boolean): void => {
+    let start = startupOf(doc.location.hash, lesson, scenario ?? '', canRerun);
+    if (start.kind === 'none') {
+      if (initial) return;
+      start = { kind: 'run', state: {} };
+    }
+    const text = start.kind === 'notice' ? start.text : '';
+    if (control === undefined) {
+      if (text) show(text);
       return;
     }
-    const { seed, ...more } = start.state;
-    void rerun?.(seed, more).then((result) => {
-      if (result.source === 'wasm') {
-        control?.shown(start.state);
-        deck?.refresh();
-      }
+    deck?.release();
+    control.apply(start.kind === 'run' ? start.state : {}, (shown) => {
+      if (text || shown) show(text);
+      deck?.refresh();
     });
   };
-  apply();
+  apply(true);
   // A link pasted into the same tab only changes the fragment: read it the same way.
-  doc.defaultView?.addEventListener('hashchange', apply);
+  doc.defaultView?.addEventListener('hashchange', () => {
+    apply(false);
+  });
 }
 
 /** Loads one mount's lesson and traces into its <sd-player>. */

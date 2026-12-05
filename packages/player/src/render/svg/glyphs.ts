@@ -17,7 +17,8 @@ import {
 import type { DrawContext } from './context.ts';
 import { codePoints, h, t, type VNode } from './vtree.ts';
 
-export type GlyphName = 'tick' | 'cross' | 'hourglass' | 'back' | 'chevron' | 'key' | 'seal';
+export type GlyphName =
+  'tick' | 'cross' | 'hourglass' | 'back' | 'chevron' | 'key' | 'seal' | 'unknown';
 
 /** PAL-15 state cues: the glyph of each role. */
 export const ROLE_GLYPH: Readonly<Record<Role, GlyphName>> = {
@@ -26,6 +27,7 @@ export const ROLE_GLYPH: Readonly<Record<Role, GlyphName>> = {
   failed: 'cross',
   compensating: 'back',
   waiting: 'hourglass',
+  unknown: 'unknown',
 };
 
 export function useGlyph(

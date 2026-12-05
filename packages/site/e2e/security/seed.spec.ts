@@ -303,3 +303,59 @@ test('with no WebAssembly the control is disabled with its reason and the author
     await el.player.step();
   });
 });
+
+const hashOf = (page: Page, hash: string) =>
+  page.evaluate((h) => {
+    location.hash = h;
+  }, hash);
+
+test('after a re-run, a refused fragment shows the default run, not the old one', async ({
+  page,
+}) => {
+  await open(page, `${LESSON}#v=1&seed=43`);
+  expect((await nthRun(page, 1)).seed).toBe('43');
+  expect((await played(page)).every((l) => l.seed === '43')).toBe(true);
+  await hashOf(page, 'v=1&seed=7&s=no-such-scenario');
+  await expect(notice(page)).toHaveText(/The default run is shown\.$/);
+  const back = await nthRun(page, 2);
+  expect(back).toMatchObject({ source: 'wasm', seed: null });
+  // The default authored run is on screen and in the field; the old seed is gone.
+  expect((await played(page)).every((l) => l.seed === '42')).toBe(true);
+  await expect(seed(page)).toHaveValue('42');
+});
+
+test('Back to a URL with no fragment shows the default run and shares that run', async ({
+  page,
+}) => {
+  await open(page, LESSON);
+  await hashOf(page, 'v=1&seed=43');
+  expect((await nthRun(page, 1)).seed).toBe('43');
+  await expect(seed(page)).toHaveValue('43');
+  await page.goBack();
+  expect(page.url()).not.toContain('#');
+  expect((await nthRun(page, 2)).seed).toBeNull();
+  expect((await played(page)).every((l) => l.seed === '42')).toBe(true);
+  await expect(seed(page)).toHaveValue('42');
+  await expect(notice(page)).toHaveText('');
+});
+
+test('a hashchange to the state already shown re-runs nothing', async ({ page }) => {
+  await open(page, `${LESSON}#v=1&seed=43`);
+  await nthRun(page, 1);
+  await page.evaluate(() => {
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+  // A real change afterwards proves the first event was handled and ignored.
+  await hashOf(page, 'v=1&seed=44');
+  expect((await nthRun(page, 2)).seed).toBe('44');
+  expect(await runs(page)).toHaveLength(2);
+});
+
+test('the status line is a rendered, empty live region the field points at', async ({ page }) => {
+  await open(page, LESSON);
+  const status = page.locator('[data-seed-status]');
+  await expect(status).toHaveText('');
+  expect(await status.evaluate((el) => getComputedStyle(el).display)).not.toBe('none');
+  const describedby = (await seed(page).getAttribute('aria-describedby')) ?? '';
+  expect(describedby.split(' ')).toContain(await status.evaluate((el) => el.id));
+});

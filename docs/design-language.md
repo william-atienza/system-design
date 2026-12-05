@@ -91,18 +91,19 @@ Colour carries state, never identity. An actor has no colour of its own: a ledge
 
 ### The eight roles
 
-| Role         | Token                     | Meaning                          | Shape or glyph cue             | Outline cue                 |
-| ------------ | ------------------------- | -------------------------------- | ------------------------------ | --------------------------- |
-| Ink          | `--ls-color-ink`          | Text, node outlines              | None                           | Solid                       |
-| Muted        | `--ls-color-muted`        | Secondary text, idle edges       | None                           | Thin solid line (1 px)      |
-| In-flight    | `--ls-color-in-flight`    | A request or message travelling  | Chevron glyph; solid packet    | Solid                       |
-| Committed    | `--ls-color-committed`    | Success, durable write           | Tick glyph; solid fill         | Solid                       |
-| Failed       | `--ls-color-failed`       | Error, invariant broken          | Cross glyph                    | Broken (`--ls-dash-broken`) |
-| Compensating | `--ls-color-compensating` | Reversal, refund, rollback step  | Double-stroke back arrow glyph | Double                      |
-| Waiting      | `--ls-color-waiting`      | Timeout, retry, backoff, queued  | Hourglass glyph                | Dotted (`--ls-dash-dotted`) |
-| Ghost        | `--ls-color-ghost`        | A duplicate or discarded message | No fill                        | Dashed (`--ls-dash-ghost`)  |
+| Role         | Token                     | Meaning                          | Shape or glyph cue             | Outline cue                                 |
+| ------------ | ------------------------- | -------------------------------- | ------------------------------ | ------------------------------------------- |
+| Ink          | `--ls-color-ink`          | Text, node outlines              | None                           | Solid                                       |
+| Muted        | `--ls-color-muted`        | Secondary text, idle edges       | None                           | Thin solid line (1 px)                      |
+| In-flight    | `--ls-color-in-flight`    | A request or message travelling  | Chevron glyph; solid packet    | Solid                                       |
+| Committed    | `--ls-color-committed`    | Success, durable write           | Tick glyph; solid fill         | Solid                                       |
+| Failed       | `--ls-color-failed`       | Error, invariant broken          | Cross glyph                    | Broken (`--ls-dash-broken`)                 |
+| Compensating | `--ls-color-compensating` | Reversal, refund, rollback step  | Double-stroke back arrow glyph | Double                                      |
+| Waiting      | `--ls-color-waiting`      | Timeout, retry, backoff, queued  | Hourglass glyph                | Dotted (`--ls-dash-dotted`)                 |
+| Ghost        | `--ls-color-ghost`        | A duplicate or discarded message | No fill                        | Dashed (`--ls-dash-ghost`)                  |
+| Unknown      | `--ls-color-muted`        | An outcome nobody has checked    | Question-mark glyph            | Long dash, short dash (`--ls-dash-unknown`) |
 
-The five roles from In-flight to Waiting are the **state colours**. Ghost is a non-text state.
+The five roles from In-flight to Waiting are the **state colours**. Ghost is a non-text state. Unknown is a cue role: it takes the Muted token, so it adds no colour and does not count toward **PAL-8**, and its glyph and outline carry it (see [K-25](design-language/kind-to-visual.md#state-vocabulary)). Its contrast is the Muted row of [`tokens.md`](design-language/tokens.md#measured-contrast): 5.25:1 on canvas and 5.68:1 on card in Sheet, 7.60:1 and 6.91:1 in Vault.
 
 - **PAL-1** Colour must never be the only signal of a state. Every element that shows a state colour must also show that role's glyph cue, its outline cue, or both, as the [state cue table](#state-cues-per-component) says.
 - **PAL-2** Colour must never show identity. Two actors, two accounts or two currencies must never differ by colour alone or by colour at all.
@@ -140,15 +141,16 @@ One focal motion needs a quiet background. The quiet is a colour, not an opacity
 
 ### State cues per component
 
-| Role         | Node                            | Chip                                 | Packet                                        | Edge                                   | Timeline bar                       |
-| ------------ | ------------------------------- | ------------------------------------ | --------------------------------------------- | -------------------------------------- | ---------------------------------- |
-| None         | Muted spine, solid ink outline  | 1 px ink outline, ink word, no glyph | n/a                                           | Muted line, 1 px                       | n/a                                |
-| In-flight    | Blue spine, solid outline       | Solid outline, chevron               | Solid fill, label in on-state                 | State colour, chevron badge            | Outline only, solid                |
-| Committed    | Teal spine, solid outline       | Solid fill, tick, word in on-state   | Solid fill, tick tag                          | State colour, tick badge               | Solid fill, tick                   |
-| Failed       | Vermilion spine, broken outline | Broken outline, cross                | No fill, broken outline, cross                | State colour, cross badge at the break | No fill, broken outline, cross     |
-| Compensating | Purple spine, double outline    | Double outline, back arrow           | Solid fill, back arrow tag                    | State colour, back-arrow badge         | Solid fill, back arrow             |
-| Waiting      | Amber spine, dotted outline     | Dotted outline, hourglass            | No fill, dotted outline, hourglass            | State colour, hourglass badge          | No fill, dotted outline, hourglass |
-| Ghost        | n/a                             | n/a                                  | No fill, dashed ghost outline, label in Muted | n/a                                    | No fill, dashed ghost outline      |
+| Role         | Node                                 | Chip                                   | Packet                                        | Edge                                   | Timeline bar                       |
+| ------------ | ------------------------------------ | -------------------------------------- | --------------------------------------------- | -------------------------------------- | ---------------------------------- |
+| None         | Muted spine, solid ink outline       | 1 px ink outline, ink word, no glyph   | n/a                                           | Muted line, 1 px                       | n/a                                |
+| In-flight    | Blue spine, solid outline            | Solid outline, chevron                 | Solid fill, label in on-state                 | State colour, chevron badge            | Outline only, solid                |
+| Committed    | Teal spine, solid outline            | Solid fill, tick, word in on-state     | Solid fill, tick tag                          | State colour, tick badge               | Solid fill, tick                   |
+| Failed       | Vermilion spine, broken outline      | Broken outline, cross                  | No fill, broken outline, cross                | State colour, cross badge at the break | No fill, broken outline, cross     |
+| Compensating | Purple spine, double outline         | Double outline, back arrow             | Solid fill, back arrow tag                    | State colour, back-arrow badge         | Solid fill, back arrow             |
+| Waiting      | Amber spine, dotted outline          | Dotted outline, hourglass              | No fill, dotted outline, hourglass            | State colour, hourglass badge          | No fill, dotted outline, hourglass |
+| Ghost        | n/a                                  | n/a                                    | No fill, dashed ghost outline, label in Muted | n/a                                    | No fill, dashed ghost outline      |
+| Unknown      | Muted spine, long-dash-short outline | Long-dash-short outline, question mark | n/a                                           | n/a                                    | n/a                                |
 
 - **PAL-15** A component must show a role exactly as its row of this table says. A "double" outline is two 1 px lines 2 px apart. "No fill" means a `--ls-color-card` fill and no state fill, so that a line behind the element never shows through its label.
 - **PAL-16** An edge's own line style shows its channel type and must never change with state. State on an edge is carried by colour and by a 16 px glyph badge at the midpoint of the route.
@@ -224,7 +226,7 @@ P0-07 draws the icons. This section fixes what the rest of the language needs fr
 | Acquirer             | `acquirer`             | External parties |
 | Issuer               | `issuer`               | External parties |
 
-The glyph idea for each actor is in the plan's table. The same sprite carries the state cue glyphs (tick, cross, hourglass, double-stroke back arrow, chevron) and the static money marks (key, seal, hold brackets, stamp ring).
+The glyph idea for each actor is in the plan's table. The same sprite carries the state cue glyphs (tick, cross, hourglass, double-stroke back arrow, chevron, question mark) and the static money marks (key, seal, hold brackets, stamp ring).
 
 - **ICO-7** A state cue glyph must be drawn at 12 px inside a chip and at 16 px elsewhere, with the same stroke rules as the actor icons. It takes its role's state colour, or `--ls-color-on-state` on a solid fill.
 
@@ -254,7 +256,7 @@ Figures: [node](design-language/figures/node-sheet.svg), [state chips](design-la
 - **NEP-12** When a store holds more rows than fit, the table must show the most recent rows and a count of the hidden ones at the right of the node's name row, as `+3`, in the data type role and `--ls-color-muted`.
 - **NEP-13** A table must show at most three columns. The header uses the zone-label type role; cells use the data type role. A cell value that doesn't fit may be shortened with an ellipsis, and its full value must be in the transcript and in the row's accessible name.
 - **NEP-14** A row must enter by fading in over `--ls-motion-quick`. A changed cell must crossfade over `--ls-motion-quick`. A voided row must be struck through with a 1 px line in its text colour and must stay visible. A T-account row must never be struck through (**MON-15**).
-- **NEP-15** A row that the current step changed must show a 12 px glyph in the 16 px gutter at its left: a tick for an insert or update, a back arrow for a reversal, a cross for a void.
+- **NEP-15** A row that the current step changed must show a 12 px glyph in the 16 px gutter at its left: a tick for an insert or update, a back arrow for a reversal, a cross for a void. One exception (**K-25**): while a row's `status` is `unknown`, the gutter shows the 12 px question mark in Muted in place of the tick, and keeps it on later steps until the status changes.
 
 ### Edge
 
@@ -341,7 +343,7 @@ A journal entry is atomic. A model evaluates "debits equal credits" only after t
 
 ### Balance meter, hold marker and stamps
 
-- **MON-9** A sequence stamp must be a number in the data type role inside a circle of 16 px with a 1 px outline. Numbers above 99 are written `99+`.
+- **MON-9** A sequence stamp must be a number in the data type role inside a pill with a 1 px outline. The pill is 16 px high with fully rounded ends. It is 16 px wide for one character and 8 px wider for each further character: 24 px for two, 32 px for three. Numbers above 99 are written `99+`.
 - **MON-10** A balance meter must be an amount with a bar 2 px high under it. The bar's filled length is the balance as a share of the greatest balance that account reaches in the run. A balance meter must never be a dial, gauge or pie.
 - **MON-11** A new balance must replace the old one by a crossfade of `--ls-motion-quick`. The digits must never count up or down, and the bar must change in one step at the midpoint of the crossfade.
 - **MON-12** A hold marker must be the amount in square brackets, in the data type role: `[120.00 EUR]`. A held amount must never be added into the available balance shown beside it: the available balance is the ledger balance minus the holds. A balance meter's label must say which of the two it shows.
@@ -363,6 +365,7 @@ Figure: [invariant bar](design-language/figures/invariant-bar-sheet.svg). The ba
 | Holds    | The latest event has `status` `holds`         | Tick; 1 px solid outline     | `--ls-color-committed` |
 | Violated | The latest event has `status` `violated`      | Cross; 1.5 px broken outline | `--ls-color-failed`    |
 
+- **INV-4a** (specified, not drawn yet) A cell may later take a fourth state, Outcome unknown, for an invariant that cannot be judged because the outcome of an action is unknown (**K-25**). It shows the question-mark glyph at 16 px, a 1 px long-dash-short outline (`--ls-dash-unknown`), the words "Outcome unknown" in place of the measured value, and `--ls-color-muted`. It is told apart from the first state, Unknown, whose word is "Not checked yet": that cell was never checked, and this one was checked and cannot be judged. It crossfades like every state (**INV-7**), is announced once through the polite live region, and never raises a flag on the timeline. The trace contract has no status for it today (`status` is `holds` exactly when the discrepancy is zero), so the bar does not draw it until the contract names a source. Recorded for batch 11 with the bar's labels (#164).
 - **INV-5** A violated cell must show the discrepancy as money, on a second line, in this form: the label, the word "violated", the measured amount, the expected amount and the signed difference. For example: "Customer charged exactly once: violated. 240.00 EUR, expected 120.00 EUR (+120.00 EUR)."
 - **INV-6** A cell that holds after an earlier violation in the same run must add, in `--ls-color-muted`, the note "Violated earlier, at step n", which links to that step.
 - **INV-7** A cell must change state by a crossfade of `--ls-motion-instant`. It must not shake, flash, pulse or grow.

@@ -55,8 +55,13 @@ export interface SeedHost {
 /** The state the page shows now, so a later re-run keeps what the fragment named besides the seed. */
 export interface SeedControl {
   state: UrlState;
-  /** Shows the seed, writes the fragment and says it, after a re-run that came from the module. */
-  shown(state: UrlState): void;
+  /**
+   * Makes `target` the run on screen: re-runs it unless it is the run already asked for, and
+   * drops every earlier request that lands later. `done(true)` is called once the run is shown
+   * (or already was), `done(false)` if the module could not run it and the authored run plays;
+   * neither is called for a request a newer one superseded.
+   */
+  apply(target: UrlState, done?: (shown: boolean) => void): void;
 }
 
 function disable(form: HTMLFormElement, reason: string): void {
@@ -92,15 +97,46 @@ export function mountSeedControl(
   const say = (text: string): void => {
     if (status.textContent !== text) status.textContent = text;
   };
+  // The latest request wins: a result that lands after a newer request is dropped whole, so it
+  // writes neither the field, the fragment nor the status.
+  let generation = 0;
+  let requested = formatFragment({});
+  const go = (
+    target: UrlState,
+    options: { write: boolean; force: boolean },
+    done?: (shown: boolean) => void,
+  ): void => {
+    const key = formatFragment(target);
+    if (!options.force && key === requested) {
+      done?.(true);
+      return;
+    }
+    requested = key;
+    generation += 1;
+    const mine = generation;
+    const { seed, ...more } = target;
+    void rerun(seed, more).then((result) => {
+      if (mine !== generation) return;
+      if (result.source === 'wasm') {
+        control.state = target;
+        // The seed of the run that plays: the one asked for, else the one the scenario is authored with.
+        const shown = target.seed ?? result.trace.seed;
+        input.value = shown;
+        input.removeAttribute('aria-invalid');
+        if (options.write) write(formatFragment(target));
+        say((dataset['msgDone'] ?? '').replace('{seed}', shown));
+        done?.(true);
+      } else {
+        requested = formatFragment(control.state);
+        say('');
+        done?.(false);
+      }
+    });
+  };
   const control: SeedControl = {
     state: {},
-    shown(state) {
-      control.state = state;
-      const seed = state.seed ?? host.authoredSeed;
-      input.value = seed;
-      input.removeAttribute('aria-invalid');
-      write(formatFragment(state));
-      say((dataset['msgDone'] ?? '').replace('{seed}', seed));
+    apply: (target, done) => {
+      go(target, { write: false, force: false }, done);
     },
   };
   for (const el of form.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input, button')) {
@@ -123,10 +159,7 @@ export function mountSeedControl(
       ...(scenario === undefined ? {} : { scenario }),
       ...(faults === undefined ? {} : { faults }),
     };
-    void rerun(text, more).then((result) => {
-      if (result.source === 'wasm') control.shown({ ...more, seed: text });
-      else say('');
-    });
+    go({ ...more, seed: text }, { write: true, force: true });
   });
   copy.addEventListener('click', () => {
     // Absent where the page is not a secure context.

@@ -82,6 +82,7 @@ export type ShapeToken =
   | '--ls-dash-broken'
   | '--ls-dash-ghost'
   | '--ls-dash-dotted'
+  | '--ls-dash-unknown'
   | '--ls-gap-double'
   | '--ls-hatch-pitch';
 
