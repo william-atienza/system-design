@@ -82,7 +82,8 @@ questions = [
 ]
 
 # Each step binds to the trace of the scenario its part plays: naive and break play
-# `naive-reply-lost`, every other part plays the fix scenario, `fixed-reply-lost`.
+# `naive-reply-lost`, every other part plays the fix scenario, `fixed-reply-lost`. The fix step binds `charged`, not
+# `done`, so it plays the retry and the key replay and not only the end of the run.
 [[steps]]
 id = "stakes"
 part = "stakes"
@@ -105,7 +106,7 @@ marker = "charged"
 id = "key-found"
 part = "fix"
 card = "mechanism"
-marker = "done"
+marker = "charged"
 
 [[steps]]
 id = "compare"
