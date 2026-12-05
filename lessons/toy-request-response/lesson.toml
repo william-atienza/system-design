@@ -16,8 +16,8 @@ supported_faults = ["drop", "delay", "duplicate"]
 # (the scene lint ranges), and the client and service share one centre line so their routes separate.
 [scene]
 actors = [
-  { id = "client", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 600, y = 96 },
-  { id = "service", name = "Payments API", icon = "payments-service", zone = "services", x = 600, y = 336 },
+  { id = "client", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 96 },
+  { id = "service", name = "Payments API", icon = "payments-service", zone = "services", x = 168, y = 336 },
   { id = "store", name = "Key store", icon = "database", zone = "data", x = 1000, y = 552 },
 ]
 edges = [

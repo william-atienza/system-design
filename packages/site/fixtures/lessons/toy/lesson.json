@@ -251,7 +251,7 @@
         "icon": "mobile-app",
         "id": "client",
         "name": "Mobile app",
-        "x": 600,
+        "x": 168,
         "y": 96,
         "zone": "customer"
       },
@@ -259,7 +259,7 @@
         "icon": "payments-service",
         "id": "service",
         "name": "Payments API",
-        "x": 600,
+        "x": 168,
         "y": 336,
         "zone": "services"
       },
