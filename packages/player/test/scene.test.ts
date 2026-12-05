@@ -232,3 +232,41 @@ void test('vocabulary: roles, compensating ops and packet labels', () => {
   assert.equal(packetLabel('balance'), 'BAL');
   assert.equal(packetLabel('a-b-c-d-e'), 'ABCD');
 });
+
+void test('the bar shows only the invariants a lesson declares; a trace-only one has no cell', () => {
+  const declared = buildTimeline({ trace: retry, lesson: b1 });
+  assert.deepEqual(
+    declared.spec.invariants.map((i) => i.id),
+    b1.invariants.map((i) => i.id),
+  );
+  // The trace carries an invariant the lesson does not declare: it is left off the bar.
+  const carried = retry.events.flatMap((e) => (e.kind === 'invariant' ? [e.payload.id] : []));
+  const [kept, dropped] = [carried[0], carried.find((id) => id !== carried[0])];
+  assert.ok(kept && dropped, 'the trace carries two invariants');
+  const narrow = { ...clone(b1), invariants: [{ id: kept, label: 'Kept' }] };
+  const t = buildTimeline({ trace: retry, lesson: narrow });
+  assert.deepEqual(
+    t.spec.invariants.map((i) => i.id),
+    [kept],
+  );
+  assert.ok(!t.spec.invariants.some((i) => i.id === 'paid-means-charged'));
+});
+
+void test('a lesson that declares no invariants shows what the trace carries', () => {
+  const bare = { ...clone(b1), invariants: [] };
+  const t = buildTimeline({ trace: retry, lesson: bare });
+  const carried = new Set(
+    retry.events.flatMap((e) => (e.kind === 'invariant' ? [e.payload.id] : [])),
+  );
+  assert.ok(carried.size > 0);
+  assert.deepEqual(new Set(t.spec.invariants.map((i) => i.id)), carried);
+  // The toy lesson fixture declares none, so its bar is the trace's.
+  const toy = buildTimeline({
+    trace: example('toy-request-response.json'),
+    lesson: lesson('toy-lesson.json'),
+  });
+  assert.deepEqual(
+    toy.spec.invariants.map((i) => i.id),
+    [],
+  );
+});

@@ -161,6 +161,12 @@ for (const theme of THEMES) {
       });
       expect(tokens.failed).not.toBe(tokens.committed);
 
+      // The lesson declares one invariant, so the bar has one row: `paid-means-charged` is in the
+      // trace but has no cell on purpose (a "Holds 0.00 EUR" row beside a 240.00 EUR charge lies).
+      await expect(page.locator('.ls-inv[data-status]')).toHaveCount(1);
+      await seek(page, at('charged-twice'));
+      await expect(page.locator('.ls-inv[data-status]')).toHaveCount(1);
+
       // Before the break: the naive design on its good day and the first lost reply hold.
       for (const id of ['good-day', 'reply-lost']) {
         await seek(page, at(id));
