@@ -402,7 +402,22 @@ void test('two quantity invariants violated at once: each button focuses its own
 });
 
 void test('without a bound a quantity is an equality, and the bar says expected and the gap', () => {
-  const trace = JSON.parse(JSON.stringify(atMost()).replaceAll('"bound":"at-most",', '')) as Trace;
+  // The same trace read as exact (1.1): no bound, and the gap is measured minus expected, which
+  // the trace check re-derives (#221), so every invariant is restated under the exact rule.
+  const trace = atMost();
+  (trace as { schema_version: string }).schema_version = '1.1';
+  for (const e of trace.events) {
+    if (e.kind !== 'invariant') continue;
+    const p = e.payload as unknown as Record<string, unknown> & {
+      measured: { qty: string };
+      expected: { qty: string };
+      discrepancy: { qty: string };
+    };
+    delete p['bound'];
+    const gap = BigInt(p.measured.qty) - BigInt(p.expected.qty);
+    p.discrepancy = { ...p.discrepancy, qty: String(gap) };
+    p['status'] = gap === 0n ? 'holds' : 'violated';
+  }
   const s = setup(trace, false);
   s.player.seek(s.player.stepCount);
   assert.match(

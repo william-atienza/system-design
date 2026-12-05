@@ -1,7 +1,7 @@
 // A quantity on the invariant bar, in the state diff and in the sentences (P1-22, #156 slice 2).
 // INV-3 and INV-5 for a quantity: the count with its unit, never as money. Every count stays a
-// decimal string, and the overrun is the trace's own `discrepancy` (the trace check re-derives it). This file is also the one place
-// that reads the contract 1.2 `bound` (lane C): the rest of the player asks `boundOf`.
+// decimal string, and the overrun is the trace's own `discrepancy` (the trace check re-derives
+// it). This file is the one place that reads the contract 1.2 `bound`: the rest asks `boundOf`.
 import { formatCount, type WireAmount } from '../money.ts';
 
 /** The payload of an `invariant` event, as far as the bar reads it. */
@@ -17,13 +17,12 @@ type Quantity = { readonly qty: string; readonly unit: string };
 const isQuantity = (a: WireAmount): a is Quantity => 'qty' in a;
 
 /**
- * The bound of an invariant: `"exact"` unless the trace says `"at-most"`. Contract 1.2 adds the
- * field; it may sit on the payload or on the expected amount, so both are read here and nowhere
- * else (the lane C PR settles which, and only this function changes).
+ * The bound of an invariant: `"exact"` unless the trace says `"at-most"`. Contract 1.2 (#221,
+ * ADR-002) puts the optional `bound` on the invariant payload, after `status`; the trace check
+ * has already refused it on money and in a trace older than 1.2.
  */
 export function boundOf(payload: InvariantAmounts): Bound {
-  const on = (o: object): unknown => (o as { bound?: unknown }).bound;
-  return on(payload) === 'at-most' || on(payload.expected) === 'at-most' ? 'at-most' : 'exact';
+  return (payload as { bound?: unknown }).bound === 'at-most' ? 'at-most' : 'exact';
 }
 
 /** A unit as the bar writes it: the usual abbreviation, otherwise the slug in words. */
