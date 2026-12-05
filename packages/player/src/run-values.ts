@@ -26,6 +26,8 @@ export const NO_RUN_VALUES: RunValueTable = new Map();
  * `k-1578` in "such as k-1578." and not in `k-15789`.
  */
 const WORD = /[A-Za-z0-9_-]+/g;
+/** A value the cards can show is one word by the same rule: no space, control or bidi character. */
+const ONE_WORD = /^[A-Za-z0-9_-]+$/;
 
 /** The most characters a run's value may have; a longer text is not a value the cards can show. */
 export const RUN_VALUE_MAX = 64;
@@ -39,7 +41,7 @@ function marked(trace: Trace, marker: string): Trace['events'][number] | undefin
  * The run's value of each declared run value, read from `traces` (any order, by `scenario`).
  * Only a value that differs from its literal is in the table, so at the default seed the table is
  * empty and nothing changes. A value the traces do not carry (no trace of the scenario, no event
- * with the marker, no text in the field) is left out: the card keeps its literal.
+ * with the marker, no text in the field, or text that is not one word) is left out: the card keeps its literal.
  */
 export function runValueTable(
   declared: readonly RunValue[] | undefined,
@@ -50,14 +52,16 @@ export function runValueTable(
   for (const v of declared) {
     const trace = traces.find((t) => t.scenario === v.scenario);
     const payload: unknown = trace === undefined ? undefined : marked(trace, v.marker)?.payload;
+    // Own fields only: `constructor` and the like are inherited, not carried by the trace.
     const value =
-      typeof payload === 'object' && payload !== null
+      typeof payload === 'object' && payload !== null && Object.hasOwn(payload, v.field)
         ? (payload as Record<string, unknown>)[v.field]
         : undefined;
     if (
       typeof value === 'string' &&
       value.length > 0 &&
       value.length <= RUN_VALUE_MAX &&
+      ONE_WORD.test(value) &&
       value !== v.literal
     ) {
       table.set(v.literal, value);

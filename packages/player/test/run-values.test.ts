@@ -75,6 +75,14 @@ void test('a value the traces do not carry leaves the literal', () => {
   assert.equal(runValueTable([{ ...v, marker: 'no-such-marker' }], [seed7]).size, 0);
   assert.equal(runValueTable([{ ...v, field: 'amount' }], [seed7]).size, 0, 'not a text field');
   assert.equal(runValueTable([{ ...v, field: 'nothing' }], [seed7]).size, 0);
+  assert.equal(runValueTable([{ ...v, field: 'constructor' }], [seed7]).size, 0, 'inherited');
+  for (const bad of ['k b358', 'k-b358\u202e', 'k-b\u0000358', 'k.b358', 'é-b358']) {
+    const odd = clone(seed7);
+    const event = odd.events.find((e) => 'marker' in e && e.marker === v.marker);
+    assert.ok(event !== undefined && 'payload' in event);
+    (event.payload as Record<string, unknown>)[v.field] = bad;
+    assert.equal(runValueTable([v], [odd]).size, 0, `${JSON.stringify(bad)} is not one word`);
+  }
   const long = clone(seed7);
   (long.events[1] as { payload: { key: string } }).payload.key = 'k'.repeat(65);
   assert.equal(table([long]).size, 0, 'a value too long to show');

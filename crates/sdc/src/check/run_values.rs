@@ -12,7 +12,10 @@
 //!   underscores (`K-1578`, `k1578`), the one that is not the literal is an error: the player
 //!   swaps the literal on a re-run and would leave the other spelling at the default seed's value.
 //!
-//! The same word rule lives in the player (`card/run-values.ts`).
+//! Markdown emphasis around the exact literal (`_k-1578_`, `__k-1578__`) is not another spelling:
+//! the player sees the compiled text, where the emphasis is a node of its own.
+//!
+//! The same word rule lives in the player (`packages/player/src/run-values.ts`).
 
 use std::path::Path;
 
@@ -36,6 +39,20 @@ fn words(text: &str) -> impl Iterator<Item = (usize, &str)> {
         }
         text.get(start..end).map(|w| (start, w))
     })
+}
+
+/// `word` without a pair of underscores that wrap it (`_w_`, `__w__`): Markdown emphasis.
+fn unemphasised(word: &str) -> &str {
+    for marks in ["__", "_"] {
+        if let Some(inner) = word
+            .strip_prefix(marks)
+            .and_then(|rest| rest.strip_suffix(marks))
+            && !inner.is_empty()
+        {
+            return inner;
+        }
+    }
+    word
 }
 
 /// What the golden carries for `v`: the text of `payload.<field>` of the first event with the
@@ -120,11 +137,15 @@ pub(super) fn check(
         }
         let want = normalized_run_value(v.literal.as_str());
         for (file, text) in prose {
-            for (offset, word) in words(text) {
+            for (offset, raw) in words(text) {
+                let word = unemphasised(raw);
                 if word != v.literal.as_str() && normalized_run_value(word) == want {
                     out.push(Diag::at(
                         file,
-                        line_col(text, offset),
+                        line_col(
+                            text,
+                            offset.saturating_add(raw.len().saturating_sub(word.len()) / 2),
+                        ),
                         Code::RunValueSpelling,
                         format!(
                             "`{word}` is another spelling of run value `{}`: write `{}`",
@@ -153,6 +174,16 @@ mod tests {
         );
         assert_eq!(all(""), Vec::<&str>::new());
         assert_eq!(all("é-12 é"), ["-12"]);
+    }
+
+    #[test]
+    fn emphasis_around_a_word_is_not_part_of_it() {
+        assert_eq!(unemphasised("_k-1578_"), "k-1578");
+        assert_eq!(unemphasised("__k-1578__"), "k-1578");
+        assert_eq!(unemphasised("k_1578"), "k_1578");
+        assert_eq!(unemphasised("_k_1578"), "_k_1578");
+        assert_eq!(unemphasised("__"), "__");
+        assert_eq!(unemphasised("_K-1578_"), "K-1578");
     }
 
     #[test]

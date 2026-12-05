@@ -169,6 +169,18 @@ fn a_longer_word_is_not_another_spelling() {
 }
 
 #[test]
+fn emphasis_around_the_literal_is_not_another_spelling() {
+    let root = root("emphasis", |t, s| {
+        (
+            t.to_owned(),
+            s.replacen("such as k-1578", "such as _k-1578_ or __k-1578__", 1),
+        )
+    });
+    let result = sdc("check", &root, &[]);
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+}
+
+#[test]
 fn the_build_writes_the_table_into_lesson_json() {
     let root = root("build", |t, s| (t.to_owned(), s.to_owned()));
     let out = root.join("out");
