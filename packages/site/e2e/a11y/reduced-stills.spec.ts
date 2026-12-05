@@ -302,8 +302,16 @@ function check(still: Still, d: Drawn, where: string): void {
     expect(edge, `${where}: route ${m.edge}`).toBeDefined();
     if (!edge) continue;
     const mid = [(edge.from[0] + edge.to[0]) / 2, (edge.from[1] + edge.to[1]) / 2];
-    // Every B1 route is straight, so its midpoint is halfway between its ports.
-    expect(near(p.at, m.dropped ? mid : edge.to), `${where}: ${m.msg} at ${String(p.at)}`).toBe(
+    // Every B1 route is straight, so its midpoint is halfway between its ports. A packet that
+    // rests at its `to` end sits on its route, between its ports (A11Y-33 puts it short of the
+    // arrowhead where there is room, and on the end where there is not).
+    const between = (v: number, a: number, b: number): boolean =>
+      v >= Math.min(a, b) - 0.5 && v <= Math.max(a, b) + 0.5;
+    const onRoute =
+      (Math.abs(p.at[0] - edge.to[0]) < 0.5 || Math.abs(p.at[1] - edge.to[1]) < 0.5) &&
+      between(p.at[0], edge.from[0], edge.to[0]) &&
+      between(p.at[1], edge.from[1], edge.to[1]);
+    expect(m.dropped ? near(p.at, mid) : onRoute, `${where}: ${m.msg} at ${String(p.at)}`).toBe(
       true,
     );
     expect(p.amount, `${where}: ${m.msg} amount tag`).toBe(m.amount);
@@ -344,13 +352,18 @@ function check(still: Still, d: Drawn, where: string): void {
       const other = d.edges[PAIR.find((e) => e !== m.edge) ?? ''];
       const away = Math.sign(edge.from[0] - (other?.from[0] ?? 0));
       expect(Math.sign(o.at[0] - edge.from[0]), `${where}: ${m.msg} badge side`).toBe(away);
-      // At the `from` end: in the half of the route next to the from port.
+      // At the `from` end: in the half of the route next to the from port. On the 56 px pair
+      // the resting packets (A11Y-33) can leave no slot there; the badge then sits on the
+      // route's span, on its own packet's row, still between the two ports (A11Y-3 and A11Y-33
+      // meet here: Design's call, see the P0-28 pull request).
       const mid = (edge.from[1] + edge.to[1]) / 2;
-      if (!attached)
-        expect(
-          Math.abs(o.at[1] - edge.from[1]),
-          `${where}: ${m.msg} badge at from end`,
-        ).toBeLessThan(Math.abs(mid - edge.from[1]));
+      const span = (y: number): boolean =>
+        y >= Math.min(edge.from[1], edge.to[1]) - 0.5 &&
+        y <= Math.max(edge.from[1], edge.to[1]) + 0.5;
+      if (!attached) {
+        const half = Math.abs(o.at[1] - edge.from[1]) < Math.abs(mid - edge.from[1]);
+        expect(half || span(o.at[1]), `${where}: ${m.msg} badge at from end`).toBe(true);
+      }
     }
     for (const [id, p] of Object.entries(d.packets))
       expect(overlaps(o.box, p.box), `${where}: badge ${m.msg} clear of packet ${id}`).toBe(false);
