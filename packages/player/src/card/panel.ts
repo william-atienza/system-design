@@ -4,6 +4,7 @@
 import type { Player } from '../player/player.ts';
 import { tickedOutcomes } from './checklist.ts';
 import { glyphNode } from './glyph.ts';
+import { proseOf } from './missing.ts';
 import { stateDiff } from './state-diff.ts';
 import { renderStepCard } from './step-card.ts';
 import { CARD_STYLES, DIFF_LINES_MAX, type CardContent, type Outcome } from './types.ts';
@@ -118,7 +119,7 @@ export function mountCardPanel(options: CardPanelOptions): CardPanel {
       return;
     }
     card.removeAttribute('hidden');
-    const prose = (step.id === null ? undefined : content?.steps[step.id]) ?? {
+    const prose = proseOf(timeline, step, content) ?? {
       title: `Step ${String(shown + 1)}`,
       body: [],
     };
@@ -197,7 +198,9 @@ export function mountCardPanel(options: CardPanelOptions): CardPanel {
   };
 
   const syncChecklist = (): void => {
-    const next = tickedOutcomes(outcomes(), player.timeline, player.position);
+    const next = tickedOutcomes(outcomes(), player.timeline, player.position, (i) =>
+      player.timelineAt(i),
+    );
     for (const o of outcomes()) {
       const was = ticked.has(o.id);
       const now = next.has(o.id);

@@ -4,6 +4,7 @@
 // state change, amount and violation the animation shows, with full values (K-24). It opens with
 // `T` or its button, marks the current step, and returns focus to its opener on close.
 import { renderBlocks } from '../card/prose.ts';
+import { proseOf } from '../card/missing.ts';
 import { CARD_STYLES, type CardContent } from '../card/types.ts';
 import type { Player } from '../player/player.ts';
 import { formatMs } from '../timeline/layout.ts';
@@ -108,7 +109,7 @@ export function createTranscript(options: TranscriptOptions): Transcript {
       const li = doc.createElement('li');
       li.setAttribute('data-step', String(step.index));
       if (step.index === shown) li.setAttribute('aria-current', 'step');
-      const prose = step.id === null ? undefined : content?.steps[step.id];
+      const prose = proseOf(own, step, content);
       // The design a step plays on is said where it changes, as the live region says it.
       const scenario = own.checked.trace.scenario;
       const heading = doc.createElement('h3');

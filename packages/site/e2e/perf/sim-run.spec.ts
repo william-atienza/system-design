@@ -7,6 +7,12 @@
 // trace (it has events), so a fast error does not pass. A run is the mean of CALLS cold calls (the
 // browser's clock is coarse, and a run is far below a millisecond); the figure is the median of
 // three runs per scenario.
+//
+// The same spec times the page's re-run (P1-23, plan: the whole trace replaced in under 50 ms):
+// the seed control's call on the toy lesson, through the verified loader. It runs every scenario
+// the steps use (two), checks and loads each trace, builds every timeline and draws the first
+// frame. The first call fetches and compiles the bundle and is left out, as for a learner's second
+// re-run. The figure is the mean of REPLAY calls, median of three runs.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from '@playwright/test';
@@ -17,6 +23,10 @@ const FIXTURES = join(ROOT, 'crates', 'sim-wasm', 'tests', 'fixtures');
 const WASM = join(ROOT, 'target', 'wasm');
 /** Cold calls averaged into one run's figure for a scenario. */
 const CALLS = 200;
+/** Page re-runs averaged into one run's figure. */
+const REPLAY = 20;
+/** The row name of the page's re-run in the report. */
+const PAGE_RERUN = 'toy/page re-run, every scenario of the lesson';
 
 interface Scenario {
   name: string;
@@ -52,8 +62,29 @@ test('simulation run in the browser', async ({ browser }) => {
   for (let run = 0; run < RUNS; run++) {
     const context = await browser.newContext();
     const page = await context.newPage();
+    await page.addInitScript(() => {
+      document.addEventListener('sda-player-ready', (e) => {
+        (window as unknown as { __rerun?: unknown }).__rerun = (
+          e as CustomEvent<{ rerun: unknown }>
+        ).detail.rerun;
+      });
+    });
     await page.goto(LESSON);
     await page.waitForSelector('[data-player-mount][data-state="ready"]');
+    // The page's own re-run, through the loader: the first call fetches and compiles the bundle.
+    const timedRerun = await page.evaluate(async (replays) => {
+      const rerun = (
+        window as unknown as { __rerun?: (seed: string) => Promise<{ source: string }> }
+      ).__rerun;
+      if (rerun === undefined) throw new Error('the mount gave no rerun');
+      if ((await rerun('1')).source !== 'wasm') throw new Error('the first re-run fell back');
+      const t1 = performance.now();
+      for (let i = 0; i < replays; i++) {
+        if ((await rerun(String(i + 2))).source !== 'wasm') throw new Error('a re-run fell back');
+      }
+      return (performance.now() - t1) / replays;
+    }, REPLAY);
+    (runs[PAGE_RERUN] ??= []).push(timedRerun);
     const timed = await page.evaluate(
       async ({ bundles, scenarios: wanted, calls }) => {
         interface Exports {
