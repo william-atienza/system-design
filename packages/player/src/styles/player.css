@@ -299,6 +299,9 @@ sd-player {
 .ls-table__glyph {
   color: var(--ls-role, var(--ls-color-ink));
 }
+.ls-table__glyph--unknown {
+  color: var(--ls-color-muted);
+}
 .ls-row--struck .ls-table__cell {
   fill: var(--ls-color-muted);
 }

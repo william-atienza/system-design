@@ -256,7 +256,7 @@ Figures: [node](design-language/figures/node-sheet.svg), [state chips](design-la
 - **NEP-12** When a store holds more rows than fit, the table must show the most recent rows and a count of the hidden ones at the right of the node's name row, as `+3`, in the data type role and `--ls-color-muted`.
 - **NEP-13** A table must show at most three columns. The header uses the zone-label type role; cells use the data type role. A cell value that doesn't fit may be shortened with an ellipsis, and its full value must be in the transcript and in the row's accessible name.
 - **NEP-14** A row must enter by fading in over `--ls-motion-quick`. A changed cell must crossfade over `--ls-motion-quick`. A voided row must be struck through with a 1 px line in its text colour and must stay visible. A T-account row must never be struck through (**MON-15**).
-- **NEP-15** A row that the current step changed must show a 12 px glyph in the 16 px gutter at its left: a tick for an insert or update, a back arrow for a reversal, a cross for a void.
+- **NEP-15** A row that the current step changed must show a 12 px glyph in the 16 px gutter at its left: a tick for an insert or update, a back arrow for a reversal, a cross for a void. One exception (**K-25**): while a row's `status` is `unknown`, the gutter shows the 12 px question mark in Muted in place of the tick, and keeps it on later steps until the status changes.
 
 ### Edge
 

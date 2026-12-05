@@ -27,6 +27,26 @@ function unknownRun() {
   return buildTimeline({ trace, lesson: f.lesson });
 }
 
+function unknownRow() {
+  const f = faulted();
+  const events = f.trace.events.map((e) =>
+    // The row enters with status unknown, so later steps (which change nothing in it) keep it.
+    e.kind === 'row-insert'
+      ? { ...e, payload: { ...e.payload, row: { ...e.payload.row, status: 'unknown' } } }
+      : e.kind === 'row-update'
+        ? {
+            ...e,
+            payload: {
+              ...e.payload,
+              changes: [{ field: 'status', from: 'unknown', to: 'cancelled' }],
+            },
+          }
+        : e,
+  );
+  const trace = { ...f.trace, events } as unknown as Trace;
+  return buildTimeline({ trace, lesson: f.lesson });
+}
+
 function find(tree: VNode, test: (n: VNode) => boolean): VNode[] {
   const out: VNode[] = [];
   walk(tree, (n) => {
@@ -88,4 +108,30 @@ void test('the outline and the colour are in the CSS: long-dash-short, Muted, ne
   const tokens = read('../../../tokens/src/tokens.css');
   const dashes = [...tokens.matchAll(/--ls-dash-([a-z]+):\s*([^;]+);/g)].map((m) => m[2]);
   assert.equal(new Set(dashes).size, dashes.length);
+});
+
+void test('a row with status unknown shows the Muted question mark in its gutter, and says unknown', () => {
+  const t = unknownRow();
+  let seen = 0;
+  for (let p = 0; p < t.frames.length; p++) {
+    for (const row of find(sceneTree(frameAt(t, p)), (n) =>
+      (attr(n, 'class') ?? '').startsWith('ls-row'),
+    )) {
+      const label = attr(row, 'aria-label') ?? '';
+      const glyphs = row.children.filter((c) =>
+        (attr(c, 'class') ?? '').includes('ls-table__glyph'),
+      );
+      if (!/status unknown/.test(label)) {
+        assert.ok(!glyphs.some((g) => /glyph-unknown$/.test(attr(g, 'href') ?? '')));
+        continue;
+      }
+      seen++;
+      assert.equal(glyphs.length, 1, 'one gutter glyph, no tick');
+      assert.match(attr(glyphs[0] as VNode, 'href') ?? '', /glyph-unknown$/);
+      assert.ok((attr(glyphs[0] as VNode, 'class') ?? '').includes('ls-table__glyph--unknown'));
+      assert.ok(!row.children.some((c) => (attr(c, 'class') ?? '').includes('dash')));
+    }
+  }
+  assert.ok(seen >= 3, 'the glyph stays on later steps until the status changes');
+  assert.match(css, /\.ls-table__glyph--unknown\s*\{[^}]*--ls-color-muted/);
 });
