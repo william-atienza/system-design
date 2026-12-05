@@ -8,7 +8,7 @@
 //! it to the payments service. The payments service records the payment in its ledger store
 //! (table `payments`, row `p-1`, status `pending`) and sends `debit` to the core banking
 //! system with a core reference. Core banking debits the customer's account (one journal
-//! entry: debit `customer`, credit `merchant`) and answers `debited`. The payments service
+//! entry: debit `customer`, credit `merchant`) and answers `ok`. The payments service
 //! marks the row `captured` and answers `paid`, which the gateway passes back to the app.
 //!
 //! The payments service waits `core-timeout` for core banking. When the wait runs out, it does
@@ -23,7 +23,7 @@
 //!   Core banking answers `found` (the debit happened: the row is captured, nothing is sent
 //!   again) or `not-found` (it has not yet: the service sends `debit` again, with the same
 //!   reference). In this model core banking refuses to charge a reference twice, so a late
-//!   first `debit` that arrives after the retry is answered `debited` without a second
+//!   first `debit` that arrives after the retry is answered `ok` without a second
 //!   charge. That is an assumption of the model, not a claim about every core: many legacy
 //!   cores do not deduplicate on the instruction reference, which is why the inquiry exists
 //!   (verify with the SME before a lesson states it).
@@ -36,7 +36,7 @@
 //! `retries`, and the backoff doubles on each. When none are left, `blind` marks the payment
 //! `failed` and answers `failed`; `unknown-aware` keeps it `unknown` and answers `pending`,
 //! because it still does not know. That includes a last `not-found`: an earlier `debit` may
-//! still be travelling and land after it, so `not-found` is not final. A late `debited` or
+//! still be travelling and land after it, so `not-found` is not final. A late `ok` or
 //! `found` still captures an `unknown-aware` payment and sends `paid`.
 //!
 //! The app waits `app-timeout` for an answer and resends `pay` up to `app-retries` times.
@@ -68,7 +68,7 @@
 //! | `gateway-to-payments` | `gateway` | `payments` | `pay` |
 //! | `payments-to-gateway` | `payments` | `gateway` | `paid`, `failed`, `pending` |
 //! | `payments-to-core` | `payments` | `core-banking` | `debit`, `inquire` |
-//! | `core-to-payments` | `core-banking` | `payments` | `debited`, `found`, `not-found` |
+//! | `core-to-payments` | `core-banking` | `payments` | `ok`, `found`, `not-found` |
 //!
 //! The payments store (actor `ledger`, the spec's "ledger store") is written in place by the
 //! payments service, so it has no edges. Core banking is the book of record for the
@@ -120,7 +120,7 @@
 //!   charged twice.
 //! - **Late debit, no retries left:** `delay` on `payments-to-core` with `retries` 1.
 //!   `unknown-aware` gets `not-found` before the late `debit` lands, answers `pending`, then
-//!   captures the payment when the late `debited` arrives. It never answers `failed` for a
+//!   captures the payment when the late `ok` arrives. It never answers `failed` for a
 //!   payment that is then debited.
 //!
 //! `drop` and `delay` on the other edges, and the windowed faults on the other actors, also
@@ -152,7 +152,7 @@
 //! | `debit-sent` | the payments service's first `debit` |
 //! | `charged` | core banking's first journal line |
 //! | `charged-again` | core banking's second journal entry: the double charge |
-//! | `already-debited` | core banking's first `debited` for a reference it had already charged, without charging |
+//! | `already-debited` | core banking's first `ok` for a reference it had already charged, without charging |
 //! | `timeout` | the payments service's first timeout waiting on core banking |
 //! | `held-unknown` | the first row update to `unknown` (`unknown-aware`) |
 //! | `inquiry` | the first `inquire` (`unknown-aware`) |
@@ -397,7 +397,7 @@ pub enum Msg {
         /// The core reference.
         core_ref: Text,
     },
-    /// Core banking has debited the reference (the answer to `debit` and to `inquire`).
+    /// Core banking has debited the reference (the answer to `debit`, op `ok`, and to `inquire`).
     Debited {
         /// The core reference.
         core_ref: Text,
@@ -530,10 +530,6 @@ pub struct State {
     /// queued in `held` instead of sent (false in this model).
     pub(crate) hold_answers: bool,
     pub(crate) held: Vec<Held>,
-    /// The `op` of core banking's answer to `debit`: `debited` here. A composing model may
-    /// rename it, so that a lesson's packet labels stay distinct (NEP-25: `debit` and
-    /// `debited` both give `DEB`).
-    pub(crate) debited_op: &'static str,
     // Core banking.
     journal: Journal,
     debited: Vec<Text>,
@@ -1230,7 +1226,7 @@ impl PaymentPath {
         };
         if state.debited.contains(&core_ref) {
             let already = ctx.marker("already-debited")?;
-            return Self::core_answer(state, ctx, state.debited_op, data, core_ref, already);
+            return Self::core_answer(state, ctx, "ok", data, core_ref, already);
         }
         let legs = [
             Leg::debit("customer", amount)?,
@@ -1244,14 +1240,7 @@ impl PaymentPath {
         state.journal.post(ctx, core_ref.as_str(), &legs, first)?;
         state.debited.push(core_ref.clone());
         state.charged.push(Payment { transfer, amount });
-        Self::core_answer(
-            state,
-            ctx,
-            state.debited_op,
-            data,
-            core_ref,
-            Annotations::NONE,
-        )
+        Self::core_answer(state, ctx, "ok", data, core_ref, Annotations::NONE)
     }
 
     /// Core banking receives `inquire`.
@@ -1447,7 +1436,6 @@ impl PaymentPath {
             payments: Vec::new(),
             rows: Table::new(id(LEDGER)?, PAYMENTS_TABLE)?,
             hold_answers: false,
-            debited_op: "debited",
             held: Vec::new(),
             journal: Journal::new(id(CORE)?),
             debited: Vec::new(),
