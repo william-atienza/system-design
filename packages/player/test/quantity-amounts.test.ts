@@ -16,7 +16,7 @@ import { clone, example, traceExamples } from './helpers.ts';
 
 const lessons = new URL('../../../lessons/', import.meta.url);
 
-/** Every committed golden trace, by path: all written at 1.0. */
+/** Every committed golden trace, by path. */
 function goldens(): [string, Trace][] {
   const out: [string, Trace][] = [];
   for (const dir of readdirSync(lessons, { withFileTypes: true })) {
@@ -50,15 +50,18 @@ function withLast(trace: Trace, change: (p: Record<string, unknown>) => void): T
   return t;
 }
 
-void test('this player reads trace 1.1', () => {
-  assert.equal(TRACE_SCHEMA_MINOR, 1);
+void test('this player reads trace 1.2', () => {
+  assert.equal(TRACE_SCHEMA_MINOR, 2);
 });
 
 void test('every trace written before 1.1 still checks and schedules', () => {
-  const old = goldens();
-  assert.ok(old.length >= 10, `found ${String(old.length)} goldens`);
-  for (const [name, trace] of old) {
-    assert.equal(trace.schema_version, '1.0', name);
+  const all = goldens();
+  assert.ok(all.length >= 10, `found ${String(all.length)} goldens`);
+  for (const [name, trace] of all) {
+    // The toy and B1 carry no quantity and still say 1.0; the payment path's reply-in-budget
+    // is an at-most bound, so A1 and A2 say 1.2 (#156 slice 2).
+    const paymentPath = name.startsWith('a1-') || name.startsWith('a2-');
+    assert.equal(trace.schema_version, paymentPath ? '1.2' : '1.0', name);
     assert.doesNotThrow(() => checkTrace(trace), name);
   }
   for (const name of traceExamples()) {

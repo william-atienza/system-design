@@ -336,7 +336,7 @@ void test('an event of an unknown kind is listed as "Unknown event skipped"', ()
     schema_version: string;
     events: { seq: number; kind: string; t: number; payload: unknown }[];
   };
-  trace.schema_version = '1.2';
+  trace.schema_version = '1.3';
   trace.events.splice(3, 0, { seq: 3, kind: 'wibble', t: 40, payload: {} });
   trace.events.forEach((e, i) => {
     e.seq = i;

@@ -38,7 +38,9 @@ export function twoViolations(): Trace {
     JSON.stringify(inv)
       .replace('"seq":7', '"seq":8')
       .replace('"charged-once"', '"debits-equal-credits"')
-      .replace('"minor":"24000"', '"minor":"36000"'),
+      .replace('"minor":"24000"', '"minor":"36000"')
+      // The trace check re-checks the arithmetic (#187): 360.00 - 120.00 = 240.00 EUR.
+      .replace('"discrepancy":{"minor":"12000"', '"discrepancy":{"minor":"24000"'),
   ) as TraceEvent;
   return { ...base, events: [...base.events.slice(0, -1), second, { ...last, seq: 9 }] };
 }

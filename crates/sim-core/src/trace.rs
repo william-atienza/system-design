@@ -1,4 +1,4 @@
-//! Trace types that mirror trace contract v1.1 (`docs/trace-contract.md`,
+//! Trace types that mirror trace contract v1.2 (`docs/trace-contract.md`,
 //! `docs/contracts/trace-v1.schema.json`), and the recorder that builds them.
 //!
 //! The recorder checks the contract's rules as each event arrives, so a model cannot produce
@@ -16,10 +16,13 @@ use crate::ids::{ActorId, EdgeId, MsgId, Slug, Text};
 /// The newest contract version this crate writes and reads (`major`, `minor`).
 ///
 /// A trace carries the lowest version whose schema it meets ([`Trace::schema_version`]): 1.0
-/// unless it uses a 1.1 addition, so every trace a 1.0 reader could read still says 1.0.
-pub const SCHEMA_VERSION: (u16, u16) = (1, 1);
+/// unless it uses a 1.1 or 1.2 addition, so every trace an older reader could read still says
+/// the older version.
+pub const SCHEMA_VERSION: (u16, u16) = (1, 2);
 /// The minor version that added quantity amounts to `invariant` events (issue #156).
 pub const QUANTITY_AMOUNTS_MINOR: u16 = 1;
+/// The minor version that added the `"at-most"` bound to `invariant` events (issue #156).
+pub const AT_MOST_BOUND_MINOR: u16 = 2;
 /// Most events in one trace.
 pub const MAX_EVENTS: u32 = 100_000;
 /// Most actors in one trace.
@@ -574,19 +577,76 @@ pub enum InvariantStatus {
     Violated,
 }
 
+/// How `measured` is compared with `expected` (contract 1.2, issue #156).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Bound {
+    /// `measured` must equal `expected`: the discrepancy is `measured - expected`. The
+    /// default, and the only rule before 1.2; the wire omits it.
+    #[default]
+    Exact,
+    /// `measured` must be at most `expected`: the discrepancy is the overrun,
+    /// `max(0, measured - expected)`. Quantities only; the wire says `"bound": "at-most"`.
+    AtMost,
+}
+
+impl Bound {
+    /// The discrepancy for `measured - expected = diff` under this bound.
+    #[must_use]
+    pub const fn discrepancy(self, diff: i128) -> i128 {
+        match self {
+            Self::Exact => diff,
+            Self::AtMost => {
+                if diff > 0 {
+                    diff
+                } else {
+                    0
+                }
+            }
+        }
+    }
+
+    /// The wire word, or `None` for the default, which the wire omits.
+    #[must_use]
+    pub const fn wire(self) -> Option<&'static str> {
+        match self {
+            Self::Exact => None,
+            Self::AtMost => Some("at-most"),
+        }
+    }
+}
+
 /// `invariant` payload.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub struct InvariantPayload {
     /// Invariant slug.
     pub id: Slug,
     /// Derived from `discrepancy`.
     pub status: InvariantStatus,
+    /// How `measured` is compared with `expected`; [`Bound::Exact`] unless the invariant is a
+    /// bound on a quantity (contract 1.2).
+    pub bound: Bound,
     /// What the system shows.
     pub measured: Amount,
     /// What it should show.
     pub expected: Amount,
-    /// `measured - expected`.
+    /// `measured - expected`, or under [`Bound::AtMost`] the overrun.
     pub discrepancy: Amount,
+}
+
+/// `Debug` leaves out an exact bound, so a payload prints as it did before 1.2 and the digests
+/// of a trace's debug text (`tests/determinism.rs`) stay pinned.
+impl core::fmt::Debug for InvariantPayload {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        let mut d = f.debug_struct("InvariantPayload");
+        d.field("id", &self.id).field("status", &self.status);
+        if self.bound != Bound::Exact {
+            d.field("bound", &self.bound);
+        }
+        d.field("measured", &self.measured)
+            .field("expected", &self.expected)
+            .field("discrepancy", &self.discrepancy)
+            .finish()
+    }
 }
 
 impl InvariantPayload {
@@ -602,6 +662,22 @@ impl InvariantPayload {
         measured: impl Into<Amount>,
         expected: impl Into<Amount>,
     ) -> Result<Self, Error> {
+        Self::check_bound(id, Bound::Exact, measured, expected)
+    }
+
+    /// Builds the payload under `bound`, computing `discrepancy` and `status`. An
+    /// [`Bound::AtMost`] bound holds while `measured <= expected`; it applies to quantities
+    /// only (contract 1.2).
+    ///
+    /// # Errors
+    /// As [`InvariantPayload::check`], and [`Error::BoundOnMoney`] for an at-most bound on
+    /// money.
+    pub fn check_bound(
+        id: Slug,
+        bound: Bound,
+        measured: impl Into<Amount>,
+        expected: impl Into<Amount>,
+    ) -> Result<Self, Error> {
         let (measured, expected) = (measured.into(), expected.into());
         if !measured.same_scale(&expected) {
             return Err(match (&measured, &expected) {
@@ -609,18 +685,23 @@ impl InvariantPayload {
                 _ => Error::UnitMismatch,
             });
         }
+        if bound != Bound::Exact && measured.as_money().is_some() {
+            return Err(Error::BoundOnMoney);
+        }
         let diff = measured
             .value()
             .checked_sub(expected.value())
             .ok_or(Error::InvariantArithmetic)?;
-        let discrepancy = measured.with_value(diff);
+        let gap = bound.discrepancy(diff);
+        let discrepancy = measured.with_value(gap);
         Ok(Self {
             id,
-            status: if diff == 0 {
+            status: if gap == 0 {
                 InvariantStatus::Holds
             } else {
                 InvariantStatus::Violated
             },
+            bound,
             measured,
             expected,
             discrepancy,
@@ -631,6 +712,13 @@ impl InvariantPayload {
     #[must_use]
     pub const fn is_quantity(&self) -> bool {
         matches!(self.measured, Amount::Quantity(_))
+    }
+
+    /// `true` when the payload carries a bound other than the default, which needs contract
+    /// 1.2.
+    #[must_use]
+    pub const fn has_bound(&self) -> bool {
+        !matches!(self.bound, Bound::Exact)
     }
 }
 
@@ -753,19 +841,24 @@ pub struct Trace {
 
 impl Trace {
     /// `(major, minor)` of the contract this trace follows: the lowest version whose schema
-    /// it meets. 1.1 when an `invariant` event carries quantity amounts, otherwise 1.0, so a
-    /// trace with no 1.1 addition is byte-identical to what a 1.0 writer made.
+    /// it meets. 1.2 when an `invariant` event carries an `"at-most"` bound, 1.1 when one
+    /// carries quantity amounts, otherwise 1.0, so a trace with no later addition is
+    /// byte-identical to what an older writer made.
     #[must_use]
     pub fn schema_version(&self) -> (u16, u16) {
-        let quantity = self
-            .events
-            .iter()
-            .any(|e| matches!(&e.payload, Payload::Invariant(p) if p.is_quantity()));
-        if quantity {
-            (SCHEMA_VERSION.0, QUANTITY_AMOUNTS_MINOR)
-        } else {
-            (SCHEMA_VERSION.0, 0)
+        let mut minor = 0;
+        for e in &self.events {
+            if let Payload::Invariant(p) = &e.payload {
+                if p.has_bound() {
+                    minor = AT_MOST_BOUND_MINOR;
+                    break;
+                }
+                if p.is_quantity() {
+                    minor = QUANTITY_AMOUNTS_MINOR;
+                }
+            }
         }
+        (SCHEMA_VERSION.0, minor)
     }
 
     /// Model, scenario and seed.
@@ -1145,9 +1238,16 @@ impl Recorder {
                         Error::UnitMismatch
                     });
                 }
-                let diff = p.measured.value().checked_sub(p.expected.value());
+                if p.has_bound() && p.measured.as_money().is_some() {
+                    return Err(Error::BoundOnMoney);
+                }
+                let gap = p
+                    .measured
+                    .value()
+                    .checked_sub(p.expected.value())
+                    .map(|diff| p.bound.discrepancy(diff));
                 let holds = p.discrepancy.is_zero();
-                if diff != Some(p.discrepancy.value())
+                if gap != Some(p.discrepancy.value())
                     || holds != (p.status == InvariantStatus::Holds)
                 {
                     return Err(Error::InvariantArithmetic);

@@ -660,7 +660,7 @@
       "additionalProperties": false
     },
     "event-invariant": {
-      "description": "An invariant is evaluated after an event. discrepancy equals measured minus expected.",
+      "description": "An invariant is evaluated after an event. discrepancy equals measured minus expected, or under the 1.2 \"at-most\" bound the overrun max(0, measured - expected); status is holds exactly when the discrepancy is zero.",
       "type": "object",
       "properties": {
         "seq": {
@@ -691,6 +691,10 @@
             },
             "status": {
               "enum": ["holds", "violated"]
+            },
+            "bound": {
+              "description": "Since 1.2: how measured is compared with expected. \"exact\" (the default, the rule when the field is absent): discrepancy = measured - expected. \"at-most\": measured may not exceed expected, and discrepancy = max(0, measured - expected). \"at-most\" applies to quantity amounts only. A writer leaves the field out for \"exact\".",
+              "enum": ["exact", "at-most"]
             },
             "measured": {
               "$ref": "#/$defs/amount"
