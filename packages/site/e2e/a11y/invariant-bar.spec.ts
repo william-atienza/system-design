@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
 
 const PAGE = '/en/lessons/toy-request-response/';
@@ -21,6 +21,28 @@ const MOTION = ['no-preference', 'reduce'] as const;
 const WIDTHS = [1280, 768, 375] as const;
 const SENTENCE =
   /Customer charged exactly once: violated\. 240\.00 EUR, expected 120\.00 EUR \(\+120\.00 EUR\)\./;
+
+/** The computed colour of an element, as the browser resolves it. */
+function colourOf(locator: Locator): Promise<string> {
+  return locator.evaluate((el) => getComputedStyle(el).color);
+}
+
+/** The muted and ink tokens as computed rgb(): the raw token value painted on a canvas pixel. */
+function tokenColours(page: Page): Promise<{ muted: string; ink: string }> {
+  return page.evaluate(() => {
+    const ctx = document.createElement('canvas').getContext('2d');
+    const resolve = (token: string): string => {
+      const raw = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+      if (!ctx || raw === '') return `unresolved ${token}`;
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = raw;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
+      return `rgb(${String(r)}, ${String(g)}, ${String(b)})`;
+    };
+    return { muted: resolve('--ls-color-muted'), ink: resolve('--ls-color-ink') };
+  });
+}
 
 async function open(page: Page, theme: (typeof THEMES)[number]): Promise<void> {
   await page.addInitScript((t) => {
@@ -53,6 +75,11 @@ test('the bar sits above the scene and shows the invariant before any step', asy
   await expect(bar).toBeVisible();
   await expect(bar).toContainText('Customer charged exactly once');
   await expect(bar).toContainText('Not checked yet');
+  // An unchecked row is muted: the glyph and the word take the muted token, not the ink.
+  const unknownRow = page.locator('.ls-inv[data-status="unknown"]');
+  const tokens = await tokenColours(page);
+  expect(await colourOf(unknownRow.locator('.ls-glyph'))).toBe(tokens.muted);
+  expect(await colourOf(unknownRow.locator('.ls-inv-word'))).toBe(tokens.muted);
   const barBox = await bar.boundingBox();
   const sceneBox = await page.locator('sd-player .ls-scene-scroll').boundingBox();
   expect(barBox).not.toBeNull();
@@ -78,6 +105,10 @@ test('the fix holds with a tick, a word and the measured value', async ({ page }
   await expect(row).toContainText('Holds');
   await expect(row).toContainText('120.00 EUR');
   await expect(row.locator('.ls-glyph-tick')).toHaveCount(1);
+  // "Holds" is not muted: it reads in the ink, as the muted style is for the unchecked row only.
+  const tokens = await tokenColours(page);
+  expect(await colourOf(row.locator('.ls-inv-word'))).toBe(tokens.ink);
+  expect(await colourOf(row.locator('.ls-inv-word'))).not.toBe(tokens.muted);
 });
 
 test('the break reads as money, with a cross, and is announced once', async ({ page }) => {
@@ -86,6 +117,19 @@ test('the break reads as money, with a cross, and is announced once', async ({ p
   const row = page.locator('.ls-inv[data-status="violated"]');
   await expect(row).toContainText(SENTENCE);
   await expect(row.locator('.ls-glyph-cross')).toHaveCount(1);
+  // The amounts sit on a second line, in the mono face, not run on after the label.
+  const head = await row.locator('.ls-inv-head').boundingBox();
+  const detail = await row.locator('.ls-inv-detail').boundingBox();
+  expect(head).not.toBeNull();
+  expect(detail).not.toBeNull();
+  expect(detail?.y ?? 0).toBeGreaterThan((head?.y ?? 0) + 1);
+  const detailFont = await row
+    .locator('.ls-inv-detail')
+    .evaluate((el) => getComputedStyle(el).fontFamily);
+  expect(detailFont).toMatch(/^"?SDA Mono/);
+  expect(
+    await row.locator('.ls-inv-head').evaluate((el) => getComputedStyle(el).fontFamily),
+  ).toMatch(/^"?SDA Sans/);
   // The assertive announcement is the same INV-5 sentence, with the signed difference.
   await expect(page.locator('sd-player [role="alert"]')).toHaveText(
     new RegExp(`^${SENTENCE.source}\\s*$`),
@@ -114,6 +158,14 @@ for (const width of WIDTHS) {
     await showBreak(page);
     const bar = page.locator('sd-player .ls-inv-bar');
     await expect(bar).toContainText(SENTENCE);
+    // Each amount is one line box: it never wraps inside "240.00 EUR".
+    const split = await page.evaluate(
+      () =>
+        [...document.querySelectorAll('.ls-inv-amount')].filter(
+          (a) => a.getClientRects().length > 1,
+        ).length,
+    );
+    expect(split).toBe(0);
     const box = await bar.boundingBox();
     expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);

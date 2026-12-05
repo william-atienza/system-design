@@ -87,6 +87,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.ls-inv-amount {
+  white-space: nowrap;
+}
+
 .ls-inv-text {
   font-weight: var(--ls-weight-strong);
 }

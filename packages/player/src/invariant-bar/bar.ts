@@ -103,7 +103,19 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
       head.textContent = `${item.label}: violated. `;
       const detail = doc.createElement('span');
       detail.setAttribute('class', 'ls-inv-detail');
-      detail.textContent = item.detail;
+      // Each amount stays whole when the line wraps; the text itself is unchanged.
+      let from = 0;
+      for (const m of item.detail.matchAll(/[^ (]+ [A-Z]{3}/g)) {
+        if (m.index > from)
+          detail.appendChild(doc.createTextNode(item.detail.slice(from, m.index)));
+        const amount = doc.createElement('span');
+        amount.setAttribute('class', 'ls-inv-amount');
+        amount.textContent = m[0];
+        detail.appendChild(amount);
+        from = m.index + m[0].length;
+      }
+      if (from < item.detail.length)
+        detail.appendChild(doc.createTextNode(item.detail.slice(from)));
       text.appendChild(head);
       text.appendChild(detail);
     }
