@@ -178,7 +178,7 @@ The site shows a short summary of each lesson. There is no summary field. The si
 
 So, in the first step (the `stakes` step):
 
-1. Start with one plain paragraph that states the stakes in money: "A retry can charge a customer twice: 120.00 EUR becomes 240.00 EUR."
+1. Start with one plain paragraph that states the stakes in money: "A resend can charge a customer twice: 120.00 EUR becomes 240.00 EUR."
 2. Put nothing before it: no heading, no list, no image.
 3. Keep it under 25 words. This is guidance: Vale warns on a longer sentence, and nothing on the site cuts the summary.
 
@@ -280,7 +280,7 @@ The checklist under the card reads "You will be able to", then one item per outc
 1. In `lesson.toml`, add one `[[outcomes]]` table per item, with a stable `id` and the `step` that teaches it. At most eight.
 2. In each `steps.<lang>.md`, add one `## Outcomes` section, best at the end, with a bulleted list: `- <outcome-id>: <text>`.
 
-Write each text as something a reader can do at work, starting with a verb: "Explain how a retry after a lost reply can charge a customer twice." Keep it under 160 characters and under 25 words. Plain text only. Do not rename an outcome id once the lesson is published: stored progress keys on it.
+Write each text as something a reader can do at work, starting with a verb: "Explain how a resend after a lost reply can charge a customer twice." Keep it under 160 characters and under 25 words. Plain text only. Do not rename an outcome id once the lesson is published: stored progress keys on it.
 
 ### Which scenario a step plays
 
@@ -304,7 +304,7 @@ scenario = "naive-happy"
 
 - **One story, one seed.** Every scenario has the same amount, seed and fault. Only the `design` parameter changes, so compare mode lines the runs up step for step.
 - **A scenario for each playing part.** `naive` plays the happy run. `break` and `fix` play the same fault. The alternatives each name their own run, and parts 6 to 9 show the fix.
-- **Bind where the change appears.** Choose the marker in the scenario the step's part plays. Bind both alternative steps to a marker the fix and every alternative share, such as the retry arriving.
+- **Bind where the change appears.** Choose the marker in the scenario the step's part plays. Bind both alternative steps to a marker the fix and every alternative share, such as the resend arriving.
 - **Two steps to break it.** The first shows the fault and what the client cannot know. The second states the money outcome and names the invariant in quotes.
 - **One mechanism per fix step.** Order the fix steps the way the scene shows them: the key is sent, written first, completed, then replayed.
 - **Alternatives one pair at a time.** One step for each alternative, each compared with the fix only: what it shares with the fix, then where it differs.
@@ -313,7 +313,7 @@ scenario = "naive-happy"
 - **Compliance in two cards.** First what an auditor can check, with "commonly mapped to", a "(verify with SME)" tag and the disclaimer sentence. Then what the data may hold.
 - **One question per decide step.** Give the situation, the options in the order of `options`, then the answer first and the reason after it.
 - **Cite the catalogue.** Name the failure catalogue entry, such as "(MF-13)", after a failure claim. Tag a number or a rule with no source "(verify with SME)".
-- **Name stores by role.** "Idempotency keys" and "Payments ledger", never two stores a reader could confuse.
+- **Name stores by role.** "Idempotency keys" and "Payment records", never two stores a reader could confuse. Only a node that shows debits and credits (a `post-entry` trace) is a ledger (ST-12): never call a table of statuses or keys a ledger, even when the model's actor id says `ledger`.
 
 ## Guides
 
