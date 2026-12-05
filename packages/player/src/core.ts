@@ -15,6 +15,24 @@ export {
   type MinorUnits,
   type Money,
 } from './money.ts';
+export {
+  EMPTY_T_ACCOUNT,
+  postEntry,
+  renderTAccount,
+  tAccountName,
+  tAccountTranscript,
+  type PostEntryPayload,
+  type TAccountState,
+} from './glyphs/t-account.ts';
+export {
+  applyPostEntry,
+  balanceMeterName,
+  balanceMeterTranscript,
+  newBalanceMeter,
+  renderBalanceMeter,
+  setBalance,
+  type BalanceMeterState,
+} from './glyphs/balance-meter.ts';
 export * from './scheduler/motion.ts';
 export * from './scheduler/budgets.ts';
 export {
@@ -85,3 +103,4 @@ export type { PlayerEventMap, PlayerEventType, PlayerListener } from './player/e
 export type * from './types/index.ts';
 export { EVENT_KINDS, TRACE_SCHEMA_MAJOR } from './types/index.ts';
 export * from './wasm/index.ts';
+export * from './url-state/index.ts';

@@ -1097,3 +1097,66 @@ sd-player {
   border-radius: var(--ls-radius-chip);
   cursor: pointer;
 }
+
+/* The seed control (P1-23): a labelled field and two buttons on the lesson page, each at least
+   44 px high and wide, all native controls so the keyboard path is Tab, Enter and Space. A
+   disabled control keeps its reason on the page as text. */
+.seed-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ls-space-8) var(--ls-space-12);
+  padding-block: var(--ls-space-12);
+}
+
+.seed-control label {
+  font-weight: var(--ls-weight-strong);
+}
+
+.seed-input {
+  box-sizing: border-box;
+  min-height: var(--ls-size-target);
+  min-width: 12ch;
+  padding-inline: var(--ls-space-12);
+  border: var(--ls-stroke-hair) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-chip);
+  background: var(--ls-color-card);
+  color: var(--ls-color-ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.seed-input[aria-invalid='true'] {
+  border-style: dashed;
+  border-width: var(--ls-stroke-ring);
+}
+
+.seed-input:focus-visible,
+.seed-control .button:focus-visible {
+  outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.seed-control .button:disabled,
+.seed-input:disabled {
+  border-style: dashed;
+  color: var(--ls-color-muted);
+  cursor: default;
+}
+
+.seed-control .button:disabled:hover {
+  text-decoration: none;
+}
+
+.seed-note,
+.seed-status {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--ls-color-muted);
+  font-size: var(--ls-text-14);
+}
+
+/* Rendered and empty, never display:none, so the first message is announced. */
+.seed-status:empty {
+  flex-basis: 0;
+}

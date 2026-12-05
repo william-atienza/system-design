@@ -166,9 +166,12 @@ export class Player {
     else this.#lesson = lesson;
   }
 
-  /** Load one trace for the current lesson, if any (a re-run after a fault or seed change). */
+  /**
+   * Load one trace for the current lesson, if any (a re-run after a fault or seed change). The
+   * extra scenario traces stay, so each part keeps its own scenario (#167, #173).
+   */
   loadTrace(trace: Trace): void {
-    this.load({ lesson: this.#lesson, trace });
+    this.load({ lesson: this.#lesson, trace, scenarios: this.#scenarios });
   }
 
   /** Swap the renderer (the element attaches the SVG renderer once it is connected). */
