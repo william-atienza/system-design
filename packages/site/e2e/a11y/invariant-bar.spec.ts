@@ -19,7 +19,8 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const THEMES = ['sheet', 'vault'] as const;
 const MOTION = ['no-preference', 'reduce'] as const;
 const WIDTHS = [1280, 768, 375] as const;
-const SENTENCE = /Customer charged exactly once: 240\.00 EUR, expected 120\.00 EUR/;
+const SENTENCE =
+  /Customer charged exactly once: violated\. 240\.00 EUR, expected 120\.00 EUR \(\+120\.00 EUR\)\./;
 
 async function open(page: Page, theme: (typeof THEMES)[number]): Promise<void> {
   await page.addInitScript((t) => {
@@ -84,10 +85,10 @@ test('the break reads as money, with a cross, and is announced once', async ({ p
   await showBreak(page);
   const row = page.locator('.ls-inv[data-status="violated"]');
   await expect(row).toContainText(SENTENCE);
-  await expect(row).toContainText('Violated');
   await expect(row.locator('.ls-glyph-cross')).toHaveCount(1);
-  await expect(page.locator('sd-player [role="alert"]')).toContainText(
-    'Customer charged exactly once',
+  // The assertive announcement is the same INV-5 sentence, with the signed difference.
+  await expect(page.locator('sd-player [role="alert"]')).toHaveText(
+    new RegExp(`^${SENTENCE.source}\\s*$`),
   );
   // One assertive region, and the bar adds none.
   await expect(page.locator('sd-player [aria-live="assertive"]')).toHaveCount(1);
@@ -128,6 +129,9 @@ for (const width of WIDTHS) {
       () => document.activeElement?.closest('.ls-timeline') !== null,
     );
     expect(inTimeline).toBe(true);
+    // And back from the keyboard: Enter on the focused mark returns to the same button.
+    await page.keyboard.press('Enter');
+    await expect(show).toBeFocused();
   });
 }
 

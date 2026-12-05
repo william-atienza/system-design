@@ -76,7 +76,13 @@
 }
 
 .ls-inv[data-status='unknown'] .ls-glyph,
-.ls-inv[data-status='unknown'] .ls-inv-word {
+.ls-inv[data-status='unknown'] .ls-inv-detail {
+  display: block;
+  font-family: var(--ls-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ls-inv-word {
   color: var(--ls-color-muted);
 }
 

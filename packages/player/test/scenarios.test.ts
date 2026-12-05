@@ -260,7 +260,7 @@ void test('going back before a violation of another design re-arms it (review re
   player.seek(3); // after the break step, on the naive design: the violation is announced
   seen();
   assert.equal(said.length, 1);
-  assert.match(said[0] ?? '', /^Invariant violated: /);
+  assert.match(said[0] ?? '', /^[^:]+: violated\. /);
   player.seek(3); // the same place again: nothing new
   seen();
   assert.equal(said.length, 1);

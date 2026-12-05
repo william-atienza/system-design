@@ -58,10 +58,9 @@ function glyph(doc: Document, status: BarStatus): Element {
   return svg;
 }
 
-const WORD: Readonly<Record<BarStatus, string>> = {
+const WORD: Readonly<Record<'unknown' | 'holds', string>> = {
   unknown: 'Not checked yet',
   holds: 'Holds',
-  violated: 'Violated',
 };
 
 let counter = 0;
@@ -93,16 +92,29 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
     li.setAttribute('data-status', item.status);
     li.setAttribute('data-id', item.id);
     li.appendChild(glyph(doc, item.status));
-    // The sentence leads: a violation is "Label: 240.00 EUR, expected 120.00 EUR". Colour and
-    // glyph repeat the word beside it, never replace it (PAL-2).
+    // The sentence leads. Colour and glyph repeat the word, never replace it (PAL-2).
     const text = doc.createElement('span');
     text.setAttribute('class', 'ls-inv-text');
-    text.textContent = item.violation ?? item.label;
+    if (item.detail === null) text.textContent = item.label;
+    else {
+      // INV-5: the label and the word "violated" lead, the money follows on a second line.
+      const head = doc.createElement('span');
+      head.setAttribute('class', 'ls-inv-head');
+      head.textContent = `${item.label}: violated. `;
+      const detail = doc.createElement('span');
+      detail.setAttribute('class', 'ls-inv-detail');
+      detail.textContent = item.detail;
+      text.appendChild(head);
+      text.appendChild(detail);
+    }
     li.appendChild(text);
-    const word = doc.createElement('span');
-    word.setAttribute('class', 'ls-inv-word');
-    word.textContent = WORD[item.status];
-    li.appendChild(word);
+    // A violation says its word in the sentence; the other states say theirs beside the label.
+    if (item.status !== 'violated') {
+      const word = doc.createElement('span');
+      word.setAttribute('class', 'ls-inv-word');
+      word.textContent = WORD[item.status];
+      li.appendChild(word);
+    }
     if (item.status === 'holds' && item.measured !== null) {
       const value = doc.createElement('span');
       value.setAttribute('class', 'ls-inv-value');

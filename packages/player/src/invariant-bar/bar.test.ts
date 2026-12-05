@@ -6,13 +6,14 @@ import assert from 'node:assert/strict';
 import { Player } from '../player/player.ts';
 import { mountLive } from '../a11y/live.ts';
 import { mountTimeline } from '../timeline/track.ts';
-import { example, lesson } from '../../test/helpers.ts';
+import { clone, example, lesson } from '../../test/helpers.ts';
 import { UiDocument, UiElement, html, htmlDoc, ui } from '../../test/ui-fake.ts';
 import { mountInvariantBar } from './bar.ts';
 import { BAR_MAX, barState, violationText } from './state.ts';
 import { parseMoney } from '../money.ts';
+import type { Trace, TraceEvent } from '../types/index.ts';
 
-function setup(traceName = 'duplicate-without-key.json') {
+function setup(trace: Trace | string = 'duplicate-without-key.json') {
   const doc = new UiDocument();
   const host = doc.createElement('sd-player');
   const player = new Player();
@@ -33,10 +34,15 @@ function setup(traceName = 'duplicate-without-key.json') {
     player,
     narrow: null,
     onSelect: (d) => {
-      if (d.id.startsWith('flag:')) bar.focusViolation('charged-once');
+      // As the element does: the flag's event names the invariant whose button gets focus.
+      const e = player.timeline?.checked.trace.events[d.seq];
+      if (d.id.startsWith('flag:') && e?.kind === 'invariant') bar.focusViolation(e.payload.id);
     },
   });
-  player.load({ trace: example(traceName), lesson: lesson('b1-lesson.json') });
+  player.load({
+    trace: typeof trace === 'string' ? example(trace) : trace,
+    lesson: lesson('b1-lesson.json'),
+  });
   const active = (): UiElement | null => doc.activeElement;
   return { doc, host, player, bar, tl: timeline, el: ui(bar.element), timelineFocus, active };
 }
@@ -47,12 +53,20 @@ const status = (row: UiElement): string | null => row.getAttribute('data-status'
 void test('violation text is money from minor units, in the plan form', () => {
   assert.equal(
     violationText('Customer charged twice', parseMoney('24000', 'EUR'), parseMoney('12000', 'EUR')),
-    'Customer charged twice: 240.00 EUR, expected 120.00 EUR',
+    'Customer charged twice: violated. 240.00 EUR, expected 120.00 EUR (+120.00 EUR).',
   );
-  // An exponent of 0 and of 3, and an amount above 2^53, all exact.
+  // Above 2^53 the difference is still exact, and a shortfall carries the minus sign (PAL-4).
   assert.equal(
-    violationText('x', parseMoney('9007199254740993', 'JPY'), parseMoney('1', 'KWD')),
-    'x: 9\u202f007\u202f199\u202f254\u202f740\u202f993 JPY, expected 0.001 KWD',
+    violationText(
+      'x',
+      parseMoney('9007199254740993', 'JPY'),
+      parseMoney('9007199254740990', 'JPY'),
+    ),
+    'x: violated. 9\u202f007\u202f199\u202f254\u202f740\u202f993 JPY, expected 9\u202f007\u202f199\u202f254\u202f740\u202f990 JPY (+3 JPY).',
+  );
+  assert.equal(
+    violationText('y', parseMoney('12000', 'EUR'), parseMoney('24000', 'EUR')),
+    'y: violated. 120.00 EUR, expected 240.00 EUR (\u2212120.00 EUR).',
   );
 });
 
@@ -77,9 +91,8 @@ void test('the bar derives from the position: violated at the break, clear when 
   assert.equal(status(r[0] as UiElement), 'violated');
   assert.match(
     r[0]?.textContent ?? '',
-    /Customer charged exactly once: 240\.00 EUR, expected 120\.00 EUR/,
+    /Customer charged exactly once: violated\. 240\.00 EUR, expected 120\.00 EUR \(\+120\.00 EUR\)\./,
   );
-  assert.match(r[0]?.textContent ?? '', /Violated/);
   assert.equal(s.el.getAttribute('data-state'), 'violated');
   s.player.seek(at);
   assert.notEqual(status(rows(s.el)[0] as UiElement), 'violated');
@@ -107,7 +120,7 @@ void test('the glyph is never the only signal: every row has a word', () => {
   for (let p = 0; p <= s.player.stepCount; p++) {
     s.player.seek(p);
     for (const row of rows(s.el)) {
-      assert.match(row.textContent, /Not checked yet|Holds|Violated/);
+      assert.match(row.textContent, /Not checked yet|Holds|: violated\./);
     }
   }
 });
@@ -242,4 +255,49 @@ void test('two bars can share a page for compare mode, each with its own name an
   );
   barA.destroy();
   assert.equal(host.children.includes(ui(barA.element)), false);
+});
+
+void test('two invariants violated at once: each button holds its own flag and focus returns to it', () => {
+  const base = clone(example('duplicate-without-key.json'));
+  const last = base.events.at(-1);
+  assert.ok(last);
+  const inv = base.events.find((e) => e.kind === 'invariant');
+  assert.ok(inv?.kind === 'invariant');
+  // The wire event as JSON, so the branded wire types need no cast one field at a time.
+  const second = JSON.parse(
+    JSON.stringify(inv)
+      .replace('"seq":7', '"seq":8')
+      .replace('"charged-once"', '"debits-equal-credits"')
+      .replace('"minor":"24000"', '"minor":"36000"'),
+  ) as TraceEvent;
+  const trace: Trace = {
+    ...base,
+    events: [...base.events.slice(0, -1), second, { ...last, seq: 9 }],
+  };
+  const s = setup(trace);
+  s.player.seek(s.player.stepCount);
+  const all = (el: UiElement): UiElement[] => [el, ...el.children.flatMap(all)];
+  const buttons = all(s.el).filter((e) => e.tagName === 'BUTTON');
+  assert.equal(buttons.length, 2);
+  const seqs = buttons.map((b) => b.getAttribute('data-seq'));
+  assert.deepEqual(seqs, ['7', '8']);
+  assert.deepEqual(
+    buttons.map((b) => b.getAttribute('data-id')),
+    ['charged-once', 'debits-equal-credits'],
+  );
+  // Computed from the minor units (360.00 less 120.00), not read from the trace's discrepancy field.
+  assert.match(rows(s.el)[1]?.textContent ?? '', /\(\+240\.00 EUR\)/);
+  // Out from either button, and back from either flag, lands on the same invariant's button.
+  for (const [seq, id] of [
+    ['8', 'debits-equal-credits'],
+    ['7', 'charged-once'],
+  ] as const) {
+    s.doc.activeElement = null;
+    s.tl.select(`flag:${seq}`);
+    assert.equal(s.active()?.tagName, 'BUTTON');
+    assert.equal(s.active()?.getAttribute('data-id'), id);
+    assert.equal(s.active()?.getAttribute('data-seq'), seq);
+  }
+  assert.equal(s.bar.focusViolation('debits-equal-credits'), true);
+  assert.equal(s.active()?.getAttribute('data-seq'), '8');
 });

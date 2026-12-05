@@ -195,8 +195,11 @@ void test('a violation is announced once, and again after scrubbing back and for
     seen();
   }
   assert.equal(said.length, 1);
-  assert.match(said[0] ?? '', /^Invariant violated: /);
-  assert.match(said[0] ?? '', /Measured [\d.\s]+ [A-Z]{3}, expected /);
+  assert.match(said[0] ?? '', /^[^:]+: violated\. /);
+  assert.match(
+    said[0] ?? '',
+    /[\d.\s]+ [A-Z]{3}, expected [\d.\s]+ [A-Z]{3} \([+\u2212]?[\d.\s]+ [A-Z]{3}\)\./,
+  );
   // Seeking to the same position again says nothing new.
   player.seek(at + 1);
   seen();
@@ -834,7 +837,7 @@ void test('no violation is announced while the real scrubber moves, only when a 
   assert.equal(player.position, at + 1);
   assert.equal(assertive.textContent, '', 'nothing while the key is held');
   scrub.fire('keyup', { key: 'ArrowRight' });
-  assert.match(assertive.textContent, /^Invariant violated/);
+  assert.match(assertive.textContent, /^[^:]+: violated\./);
   // A pointer drag: nothing until it is released.
   player.seek(0);
   const before = assertive.textContent;
@@ -890,7 +893,7 @@ void test('holding Page Up or Page Down over a violation announces nothing until
   assert.equal(assertive.textContent, '', 'no violation while the key is held');
   assert.equal(polite.textContent, before, 'no step either');
   scrub.fire('keyup', { key: 'PageUp' });
-  assert.match(assertive.textContent, /^Invariant violated/);
+  assert.match(assertive.textContent, /^[^:]+: violated\./);
   assert.match(polite.textContent, /^Step /);
   // Back over it with Page Down: armed again, said once on release only.
   assertive.textContent = '';
@@ -901,7 +904,7 @@ void test('holding Page Up or Page Down over a violation announces nothing until
   for (let i = 0; i <= at; i++) scrub.fire('keydown', { key: 'PageUp' });
   assert.equal(assertive.textContent, '');
   scrub.fire('keyup', { key: 'PageUp' });
-  assert.match(assertive.textContent, /^Invariant violated/);
+  assert.match(assertive.textContent, /^[^:]+: violated\./);
   // A plain key elsewhere does not mark scrubbing: a step played by the transport is said at once.
   const next = ui(host).control('next');
   player.seek(0);
