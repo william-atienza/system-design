@@ -14,14 +14,16 @@ export interface Shell {
   readonly precache: readonly string[];
 }
 
-/** The shell of a build: hashed files under _astro/, the favicon and the pages above lessons. */
+/** The shell of a build: hashed files under _astro/, the favicons and the pages above lessons. */
+const SHELL_ICONS = new Set(['favicon.ico', 'favicon-32x32.png']);
+
 export function shellOf(dist: string, base: string): Shell {
   const prefix = base.endsWith('/') ? base : `${base}/`;
   const hash = createHash('sha256');
   const precache: string[] = [];
   for (const path of listFiles(dist)) {
     const page = /^([a-z]{2}(-[A-Z]{2})?\/)?index\.html$/.test(path);
-    if (!path.startsWith('_astro/') && path !== 'favicon.svg' && !page) continue;
+    if (!path.startsWith('_astro/') && !SHELL_ICONS.has(path) && !page) continue;
     precache.push(page ? `${prefix}${path.replace(/index\.html$/, '')}` : `${prefix}${path}`);
     hash
       .update(`${path}\0`)

@@ -20,7 +20,8 @@ const required = {
 };
 
 const HEAD =
-  '<meta charset="utf-8"><title>T</title><link rel="icon" href="/favicon.svg" type="image/svg+xml">' +
+  '<meta charset="utf-8"><title>T</title><link rel="icon" href="/favicon.ico" sizes="48x48">' +
+  '<link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">' +
   '<script src="/_astro/theme-init.js"></script><link rel="stylesheet" href="/_astro/site.css">';
 const FOOTER =
   `<footer><aside data-disclaimer><p>${required.disclaimer}</p></aside>` +
@@ -68,6 +69,8 @@ const PAYLOADS: [string, string, string][] = [
     '',
   ],
   ['external canonical', '<link rel="canonical" href="https://evil.example/">', ''],
+  ['external manifest', '<link rel="manifest" href="https://evil.example/m.webmanifest">', ''],
+  ['external touch icon', '<link rel="apple-touch-icon" href="//evil.example/i.png">', ''],
   ['style element with solidus', '<style/>p{color:red}</style>', ''],
   ['style element', '<style>p{}</style>', ''],
   ['style attribute with solidus', '', '<p/style="color:red">x</p>'],
@@ -239,9 +242,19 @@ void test('linked stylesheets are listed by resolved path', () => {
   assert.deepEqual(linkedStylesheets(html, 'en/index.html'), ['/_astro/site.css', '/_astro/b.css']);
 });
 
-void test('the favicon passes the SVG check', () => {
-  const favicon = readFileSync(new URL('../public/favicon.svg', import.meta.url), 'utf8');
-  assert.deepEqual(checkSvg(favicon), []);
+void test('the site icons and manifest pass the file check', () => {
+  for (const name of [
+    'favicon.ico',
+    'favicon-32x32.png',
+    'apple-touch-icon.png',
+    'icon-192.png',
+    'icon-512.png',
+    'icon-maskable-512.png',
+    'site.webmanifest',
+  ]) {
+    const file = readFileSync(new URL(`../public/${name}`, import.meta.url));
+    assert.deepEqual(checkFile(name, file), [], name);
+  }
 });
 
 const SVG_PAYLOADS: [string, string][] = [
