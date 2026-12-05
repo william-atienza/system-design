@@ -5,7 +5,6 @@ import { formatAmount } from '../../money.ts';
 import { STORE_ROWS_MAX } from '../../scene/spec.ts';
 import type { CellValue, EntryLine, RowState } from '../../scene/types.ts';
 import {
-  DATA_CHAR_WIDTH,
   GLYPH_SIZE,
   KEY_HASH_LENGTH,
   NODE_HEIGHT,
@@ -17,7 +16,6 @@ import {
 import { classes, px, type DrawContext } from './context.ts';
 import {
   charsIn,
-  dataText,
   dataWidth,
   keyHash,
   keyTag,
@@ -25,6 +23,17 @@ import {
   useGlyph,
   type GlyphName,
 } from './glyphs.ts';
+import {
+  HEAD_CHAR_WIDTH,
+  SIDE_LABEL_WIDTH,
+  cell,
+  headText,
+  monHeads,
+  monLayout,
+  monLegCells,
+  widestAmount,
+  type TLayout,
+} from './mon7.ts';
 import { codePoints, cut, h, t, type VNode } from './vtree.ts';
 
 /**
@@ -131,12 +140,6 @@ export function tableColumns(
   return { fields, x, width: all, dropped };
 }
 
-/**
- * Width of one character of a table header (Sans 12 at 600, caps tracking), rounded up; the
- * header's `textLength` holds it to this, whatever the font.
- */
-const HEAD_CHAR_WIDTH = 8;
-
 /** The top of body row `i` (0 is the first row under the header). */
 function rowTop(l: Layout, i: number): number {
   return l.headerY + l.row * (i + 1);
@@ -145,23 +148,6 @@ function rowTop(l: Layout, i: number): number {
 /** The baseline of 12 px text centred in a row that starts at `top`. */
 function baseline(l: Layout, top: number): number {
   return top + l.row / 2 + 4;
-}
-
-/** NEP-13: a cell that does not fit is shortened with an ellipsis; the transcript has it whole. */
-function fit(text: string, width: number, char = DATA_CHAR_WIDTH): string {
-  const n = charsIn(width - 8, char);
-  // A column too narrow for one character and an ellipsis shows nothing rather than overflow.
-  if (n < 2 && codePoints(text).length > Math.max(n, 0)) return '';
-  return cut(text, n);
-}
-
-/** A table cell: fitted to its column, with its advance fixed by textLength (WCAG 1.4.12). */
-function cell(
-  attrs: Readonly<Record<string, string | number | undefined>>,
-  text: string,
-  width: number,
-): VNode {
-  return dataText(attrs, fit(text, width));
 }
 
 /** A row's accessible name holds at most this many code points (AppSec #86). */
@@ -206,22 +192,6 @@ export function storeColumns(rows: readonly RowState[]): string[] {
     picks.add(f);
   }
   return [...picks];
-}
-
-/** A header fitted to its column, its advance fixed by textLength (ID-8, WCAG 1.4.12). */
-function headText(x: number, y: number, label: string, width: number): VNode {
-  const shown = fit(label, width, HEAD_CHAR_WIDTH);
-  return t(
-    'text',
-    {
-      class: 'ls-table__head',
-      x,
-      y,
-      textLength: codePoints(shown).length * HEAD_CHAR_WIDTH,
-      lengthAdjust: 'spacingAndGlyphs',
-    },
-    shown,
-  );
 }
 
 function header(l: Layout, cols: TableColumns, labels: readonly string[]): VNode[] {
@@ -397,46 +367,9 @@ export function storeTable(ctx: DrawContext, node: string, rows: readonly RowSta
   ];
 }
 
-/** MON-7 columns at scale 1: account 128 px, then Dr and Cr. A side never drops below 80 px. */
-const ACCOUNT_WIDTH = 128;
-const SIDE_WIDTH_MIN = 80;
-/** The journal form's AMOUNT header: six characters at HEAD_CHAR_WIDTH and an 8 px pad. */
-const AMOUNT_HEAD_WIDTH = 6 * HEAD_CHAR_WIDTH + 8;
-
-/**
- * The T-account's columns (MON-7). In the classic T, a side is at least as wide as its widest
- * amount, which is never cut (TYP-10, ruling on #86), and the account column gives way first.
- * When the widest amount needs more than half the table, the two sides cannot both hold it: the
- * table switches to journal form, one line per leg with a narrow Dr or Cr label and one amount
- * column across the rest of the table. At 0.72 that classic limit is 15 code points an amount; the
- * journal form holds JOURNAL_CAPACITY code points (28 at 0.72, 42 at 1), and the NEP-4-style lint
- * for amount length belongs to P0-19.
- */
-type TLayout =
-  | { readonly journal: false; side: number; dr: number; cr: number; account: number }
-  | { readonly journal: true; label: number; column: number };
-
-/** The journal form's side label column: `Dr` or `Cr` and an 8 px pad. */
-const SIDE_LABEL_WIDTH = dataWidth('Dr') + 8;
-
 /** The longest amount, in code points, the journal form holds whole at this table width. */
 export function journalCapacity(tableWidth: number): number {
   return charsIn(tableWidth - STORE_GUTTER_WIDTH - SIDE_LABEL_WIDTH - 8);
-}
-
-function tLayout(l: Layout, legs: readonly EntryLine[]): TLayout {
-  const inner = l.width - STORE_GUTTER_WIDTH;
-  const widest = legs.reduce((w, leg) => Math.max(w, dataWidth(formatAmount(leg.amount)) + 8), 0);
-  if (widest > inner / 2)
-    return { journal: true, label: SIDE_LABEL_WIDTH, column: inner - SIDE_LABEL_WIDTH };
-  const side = Math.max(
-    SIDE_WIDTH_MIN,
-    widest,
-    (inner - (ACCOUNT_WIDTH * inner) / (STORE_WIDTH - STORE_GUTTER_WIDTH)) / 2,
-  );
-  const account = inner - 2 * side;
-  const dr = STORE_GUTTER_WIDTH + account;
-  return { journal: false, side, dr, cr: dr + side, account };
 }
 
 export function legId(node: string, line: EntryLine): string {
@@ -476,56 +409,12 @@ export function ledgerRow(
         })
       : null,
     gutter(ctx, l, glyph, y),
-    ...legCells(l, line, y, tl),
+    ...monLegCells(tl, STORE_GUTTER_WIDTH, baseline(l, y), {
+      side: line.side,
+      account: line.account,
+      amount: formatAmount(line.amount),
+    }),
   );
-}
-
-/** A leg's cells: account and amount in its side's column, or in journal form side, account, amount. */
-function legCells(l: Layout, line: EntryLine, y: number, tl: TLayout): VNode[] {
-  const amount = formatAmount(line.amount);
-  const account = line.account.replace(/-/g, ' ');
-  if (tl.journal) {
-    const right = STORE_GUTTER_WIDTH + tl.label + tl.column;
-    return [
-      dataText(
-        { class: 'ls-table__cell ls-table__side', x: STORE_GUTTER_WIDTH + 4, y: baseline(l, y) },
-        line.side,
-      ),
-      cell(
-        { class: 'ls-table__cell', x: STORE_GUTTER_WIDTH + tl.label + 4, y: baseline(l, y) },
-        account,
-        tl.column - dataWidth(amount) - 8,
-      ),
-      cell(
-        {
-          class: 'ls-table__cell ls-amount',
-          x: right - 4,
-          y: baseline(l, y),
-          'text-anchor': 'end',
-        },
-        amount,
-        tl.column,
-      ),
-    ];
-  }
-  const x = line.side === 'Dr' ? tl.dr : tl.cr;
-  return [
-    cell(
-      { class: 'ls-table__cell', x: STORE_GUTTER_WIDTH + 4, y: baseline(l, y) },
-      account,
-      tl.account,
-    ),
-    cell(
-      {
-        class: 'ls-table__cell ls-amount',
-        x: x + tl.side - 4,
-        y: baseline(l, y),
-        'text-anchor': 'end',
-      },
-      amount,
-      tl.side,
-    ),
-  ];
 }
 
 /**
@@ -540,7 +429,11 @@ export function tAccount(
 ): VNode[] {
   const l = layout(ctx);
   const { rows: shown } = visibleRows(legs);
-  const tl = tLayout(l, shown);
+  const tl = monLayout(
+    l.width,
+    STORE_GUTTER_WIDTH,
+    widestAmount(shown.map((leg) => formatAmount(leg.amount))),
+  );
   const top = rowTop(l, 0);
   const bottom = rowTop(l, rowsHigh);
   const head = baseline(l, l.headerY);
@@ -554,53 +447,20 @@ export function tAccount(
     x2: l.width,
     y2: top,
   });
-  if (tl.journal) {
-    const widest = Math.max(0, ...shown.map((leg) => dataWidth(formatAmount(leg.amount)) + 8));
-    return [
-      headText(
-        STORE_GUTTER_WIDTH + tl.label + 4,
-        head,
-        'ACCOUNT',
-        tl.column - Math.max(widest, AMOUNT_HEAD_WIDTH),
-      ),
-      t(
-        'text',
-        {
-          class: 'ls-table__head',
-          x: STORE_GUTTER_WIDTH + tl.label + tl.column - 4,
-          y: head,
-          'text-anchor': 'end',
-          textLength: AMOUNT_HEAD_WIDTH - 8,
-          lengthAdjust: 'spacingAndGlyphs',
-        },
-        'AMOUNT',
-      ),
-      underline,
-      ...rows,
-    ];
-  }
   return [
-    headText(STORE_GUTTER_WIDTH + 4, head, 'ACCOUNT', tl.account),
-    dataText(
-      {
-        class: 'ls-table__head ls-table__head--side',
-        x: tl.dr + tl.side - 4,
-        y: head,
-        'text-anchor': 'end',
-      },
-      'Dr',
-    ),
-    dataText(
-      {
-        class: 'ls-table__head ls-table__head--side',
-        x: tl.cr + tl.side - 4,
-        y: head,
-        'text-anchor': 'end',
-      },
-      'Cr',
-    ),
+    ...monHeads(tl, STORE_GUTTER_WIDTH, head),
     underline,
-    h('line', { class: 'ls-taccount__rule', x1: tl.cr, y1: l.headerY + 4, x2: tl.cr, y2: bottom }),
+    ...(tl.journal
+      ? []
+      : [
+          h('line', {
+            class: 'ls-taccount__rule',
+            x1: tl.cr,
+            y1: l.headerY + 4,
+            x2: tl.cr,
+            y2: bottom,
+          }),
+        ]),
     ...rows,
   ];
 }
