@@ -604,6 +604,40 @@ void test('a track resized by its container is laid out again at the new width',
   }
 });
 
+void test('a rebuild at a step uses the observed width and reads no layout (#188)', () => {
+  const g = globalThis as { ResizeObserver?: unknown };
+  let fire: (entries: unknown[]) => void = () => undefined;
+  g.ResizeObserver = class {
+    constructor(cb: (entries: unknown[]) => void) {
+      fire = cb;
+    }
+    observe(): void {}
+    disconnect(): void {}
+  };
+  try {
+    const s = setup(example('toy-request-response.json'), 'toy-lesson.json');
+    const track = s.el.find((e) => e.getAttribute('class') === 'ls-tl-track');
+    assert.ok(track);
+    fire([{ borderBoxSize: [{ inlineSize: 700.6 }], contentRect: { width: 700.6 } }]);
+    assert.equal(s.tl.model?.width, 700, 'laid out at the observed width');
+    let reads = 0;
+    const read = track.getBoundingClientRect.bind(track);
+    track.getBoundingClientRect = () => {
+      reads += 1;
+      return read();
+    };
+    // A load (or another scenario's trace, #146) rebuilds the track in the middle of a task.
+    s.player.load({
+      trace: example('toy-request-response.json'),
+      lesson: lesson('toy-lesson.json'),
+    });
+    assert.equal(s.tl.model.width, 700);
+    assert.equal(reads, 0, 'no getBoundingClientRect after the step writes');
+  } finally {
+    delete g.ResizeObserver;
+  }
+});
+
 void test('the playhead handle is a 44 by 44 target in the axis band (TL-9)', () => {
   assert.equal(AXIS_HEIGHT, 44);
   const tree = serialize(trackTree(computeTimeline(byName('b1')), 'ls-'));

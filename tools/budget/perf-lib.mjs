@@ -82,12 +82,16 @@ export function idleProblems(seen) {
 }
 
 /**
- * Rows of the report from the recorded results. `results` maps a metric to
- * `{ unit, runs: number[] }` (or `{ problems: string[][] }` for idle, one list per run).
- * `budgets` is budgets.json. Each row: `name`, `value` (the median), `limit`, `unit`, `ok`,
- * `spread`, `stable`, `detail`.
+ * Rows of the report from the recorded results. `results` maps a metric to its runs: the frame
+ * rows map each lesson to `{ worst: number[], p95: number[] }`, heap is `{ runs: number[] }`,
+ * the simulation run maps each scenario to its runs, and idle maps each state to one list of
+ * problems per run.
+ * `budgets` is budgets.json and `baseline` frame-baseline.json (optional). Each row: `name`,
+ * `value` (the median), `limit`, `unit`, `ok` (the absolute verdict: the median is within the
+ * limit), `spread`, `stable`, `detail`, `pass` (the verdict that gates) and, on a ratchet row,
+ * `ratchet` (see ratchet()).
  */
-export function judge(results, budgets) {
+export function judge(results, budgets, baseline = undefined) {
   const { perf, method } = budgets;
   const rows = [];
   // Ruling 2 (batch 10): the 20% relative rule (spread over the median) judges the frame rows,
@@ -111,10 +115,24 @@ export function judge(results, budgets) {
       detail,
     });
   };
+  // Frame rows, one per lesson measured (issue #188: the toy lesson and B1). A row listed in the
+  // baseline is a ratchet (ruling 1, batch 10): it passes on the baseline and still reports its
+  // absolute verdict. Any other frame row is absolute.
   const frame = (key, limit, label) => {
-    const r = results[key];
-    if (r) {
-      add(`${label}, worst frame`, r.worst, limit, 'ms', `p95 ${median(r.p95).toFixed(2)} ms`);
+    for (const [lesson, r] of Object.entries(results[key] ?? {})) {
+      add(
+        `${label}, ${lesson}, worst frame`,
+        r.worst,
+        limit,
+        'ms',
+        `p95 ${median(r.p95).toFixed(2)} ms`,
+      );
+      const base = baseline?.rows?.[key]?.[lesson];
+      const row = rows[rows.length - 1];
+      if (base !== undefined) {
+        row.ratchet = ratchet(row.value, base.baseline, baseline.tolerance, base.owner);
+        row.pass = row.ratchet.ok;
+      }
     }
   };
   frame('frameWork1x', perf.frameWork1x.limit, 'frame work at 1x CPU');
@@ -140,20 +158,426 @@ export function judge(results, budgets) {
       });
     }
   }
+  for (const row of rows) row.pass ??= row.ok && row.stable;
   return rows;
+}
+
+/**
+ * The ratchet verdict of one frame row (ruling 1, batch 10): `value`, the median of this run's
+ * runs, passes when it is at most `tolerance` (0.2) worse than `baseline`, the stored figure of
+ * frame-baseline.json. Returns `{ baseline, ceiling, change, ok, owner }`: `ceiling` is the
+ * largest median that passes, `change` the median over the baseline minus 1. The spread of the
+ * runs is printed but does not gate a ratchet row: the baseline already holds the runner's
+ * run-to-run variance, which is why the ruling chose it (docs/budgets.md, Variance).
+ */
+export function ratchet(value, baseline, tolerance, owner = '') {
+  if (!(baseline > 0)) throw new Error(`a ratchet needs a positive baseline, not ${baseline}`);
+  if (!(tolerance >= 0))
+    throw new Error(`a ratchet needs a tolerance of 0 or more, not ${tolerance}`);
+  const ceiling = baseline * (1 + tolerance);
+  return { baseline, ceiling, change: value / baseline - 1, ok: value <= ceiling, owner };
 }
 
 /** One line per row, as the report prints it. */
 export function formatRow(r) {
   const num = (v) => (r.unit === 'B' ? String(Math.round(v)) : v.toFixed(r.unit === 'ms' ? 2 : 0));
   const state = r.ok ? 'ok  ' : 'OVER';
-  const flaky = r.stable
-    ? r.spread > 0
-      ? `  (spread ${(r.spread * 100).toFixed(0)}%)`
-      : ''
-    : r.rule === 'limit'
-      ? `  UNSTABLE (runs apart by more than 20% of the limit; spread ${(r.spread * 100).toFixed(0)}%)`
-      : `  UNSTABLE (spread ${(r.spread * 100).toFixed(0)}%)`;
+  const flaky = r.ratchet
+    ? `  (spread ${(r.spread * 100).toFixed(0)}%${r.stable ? '' : ', over 20%: reported, the ratchet gates'})`
+    : r.stable
+      ? r.spread > 0
+        ? `  (spread ${(r.spread * 100).toFixed(0)}%)`
+        : ''
+      : r.rule === 'limit'
+        ? `  UNSTABLE (runs apart by more than 20% of the limit; spread ${(r.spread * 100).toFixed(0)}%)`
+        : `  UNSTABLE (spread ${(r.spread * 100).toFixed(0)}%)`;
   const extra = r.detail ? `  [${r.detail}]` : '';
-  return `${state} ${r.name}: ${num(r.value)} ${r.unit}  limit ${num(r.limit)} ${r.unit}${flaky}${extra}`;
+  const line = `${state} ${r.name}: ${num(r.value)} ${r.unit}  limit ${num(r.limit)} ${r.unit}${flaky}${extra}`;
+  if (r.ratchet === undefined) return line;
+  // A ratchet row: the absolute verdict above, then the verdict that gates.
+  const k = r.ratchet;
+  const pct = `${k.change >= 0 ? '+' : ''}${(k.change * 100).toFixed(0)}%`;
+  const absolute = r.ok ? 'within limit' : `over limit, owned by ${k.owner}`;
+  return (
+    `${line}\n     ratchet ${k.ok ? 'pass' : 'FAIL'}: ${num(r.value)} ${r.unit} is ${pct} on the ` +
+    `baseline ${num(k.baseline)} ${r.unit} (fails above ${num(k.ceiling)} ${r.unit}); ${absolute}`
+  );
+}
+
+// ---- Frame profile (P0-41 slice 3, issue #188) ----
+//
+// Reported, never gated. A profile run is traced with the timeline and invalidation-tracking
+// categories (PROFILE_CATEGORIES), which add their own overhead, so it is a separate run from the
+// gated ones and its totals are a little higher. For each frame over the limit (and always the
+// worst), it splits the frame's main-thread time into script, style, layout and paint by the
+// self time of the trace events, and splits style, layout and paint again by the player region
+// (scene, card, timeline, bar, transport, a11y, host, page) that caused the work:
+// - style: the elements whose style was resolved in that recalculation (StyleResolver::
+//   ResolveStyle), by region; the recalculation's time is shared in proportion;
+// - layout: the nodes whose layout was invalidated since the last layout
+//   (LayoutInvalidationTracking), by region, in proportion;
+// - paint: the display items invalidated since the last paint (InvalidateDisplayItemClient),
+//   classified by their class names, in proportion.
+// The split is an estimate (it assumes each element costs the same) and says so in the report.
+
+/** The most frames one profile lists (the heaviest). */
+export const PROFILE_FRAMES = 6;
+
+/**
+ * Trace categories of a profile run that splits frames into kinds of work. Light enough that the
+ * split is fair: invalidation tracking records a stack at every DOM write and about doubles the
+ * script time, so it has its own run (PROFILE_REGION_CATEGORIES).
+ */
+export const PROFILE_CATEGORIES = [
+  'toplevel',
+  'v8.execute',
+  'devtools.timeline',
+  'disabled-by-default-devtools.timeline',
+];
+
+/** Trace categories of a profile run that splits style, layout and paint by region. */
+export const PROFILE_REGION_CATEGORIES = [
+  ...PROFILE_CATEGORIES,
+  'disabled-by-default-devtools.timeline.invalidationTracking',
+  'disabled-by-default-blink.invalidation',
+];
+
+/** The regions of the player, outermost first, with the selector that finds each. */
+export const REGIONS = [
+  ['bar', '.ls-inv-bar'],
+  ['scene', '.ls-scene-scroll'],
+  ['card', '.ls-card-panel'],
+  ['transport', '.ls-transport'],
+  ['timeline', '.ls-timeline'],
+  ['a11y', '.ls-live, .ls-transcript'],
+];
+
+const STYLE = new Set(['UpdateLayoutTree', 'RecalculateStyles', 'ParseAuthorStyleSheet']);
+const LAYOUT = new Set(['Layout', 'UpdateLayerTree']);
+const PAINT = new Set(['PrePaint', 'Paint', 'PaintImage', 'Layerize', 'Commit', 'UpdateLayer']);
+const SCRIPT =
+  /^(FunctionCall|RunMicrotasks|EvaluateScript|TimerFire|EventDispatch|FireAnimationFrame|FireIdleCallback|BlinkScheduler_PerformMicrotaskCheckpoint|MinorGC|MajorGC|v8\.|V8\.)/;
+
+/** The kind of main-thread work an event's own time is. */
+export function kindOf(name) {
+  if (STYLE.has(name)) return 'style';
+  if (LAYOUT.has(name)) return 'layout';
+  if (PAINT.has(name)) return 'paint';
+  if (SCRIPT.test(name)) return 'script';
+  return 'other';
+}
+
+/**
+ * The region of a display-item client, from the class names in its description (for example
+ * `LayoutSVGRect rect class='ls-tl-band'`); paint invalidations carry no node id. A class outside
+ * the player's `ls-` names is the page around it. A client with no class gives undefined: the
+ * profile then gives it the region of the client before it, since the paint walk goes in tree
+ * order.
+ */
+export function regionOfClient(text) {
+  if (/LayoutView|LayoutBlockFlow HTML|LayoutFlexibleBox BODY/.test(text)) return 'page';
+  const m = /class='([^']*)'/.exec(text);
+  if (!m) return /SD-PLAYER/.test(text) ? 'host' : undefined;
+  const cls = ` ${m[1]} `;
+  if (/ ls-inv/.test(cls)) return 'bar';
+  if (/ ls-(tl|timeline)/.test(cls)) return 'timeline';
+  if (/ ls-(card|diff|checklist|sheet)/.test(cls)) return 'card';
+  if (/ ls-(transport|scrubber|speed|key-dialog)/.test(cls)) return 'transport';
+  if (/ ls-(live|transcript|sr-only)/.test(cls)) return 'a11y';
+  // A bare button or glyph is used by several regions: it takes the region of the item before.
+  if (/^ ls-(button|glyph)( ls-glyph-\S+)? $/.test(cls)) return undefined;
+  if (/ ls-/.test(cls)) return 'scene';
+  if (/ player /.test(cls)) return 'host';
+  return 'page';
+}
+
+/**
+ * Runs in the page, on a node (`this`), by CDP `Runtime.callFunctionOn` with `regions` = REGIONS:
+ * the node's region, `host` for the player element itself, `page` outside the player. A node in a
+ * shadow tree (a <use> copy of a sprite symbol) counts as the element that hosts it. A node no
+ * longer in the document gives `detached:` and the class names of it and its ancestors, which
+ * `regionOfDetached` reads.
+ */
+export function regionInPage(regions) {
+  let el = this.nodeType === 1 ? this : this.parentElement;
+  // An element in a shadow tree (the copy a <use> makes of a sprite symbol) counts as its host's.
+  while (el && el.getRootNode() instanceof ShadowRoot) el = el.getRootNode().host;
+  if (!el) return 'detached:';
+  if (!el.isConnected) {
+    const names = [];
+    for (let a = el; a; a = a.parentElement) names.push(a.getAttribute('class') ?? '');
+    return `detached:${names.join(' ')}`;
+  }
+  for (const [name, selector] of regions) if (el.closest(selector)) return name;
+  return el.closest('sd-player') ? 'host' : 'page';
+}
+
+/**
+ * The region of a node that `regionInPage` found detached, from its class names; undefined when
+ * they do not tell.
+ */
+export function regionOfDetached(value) {
+  if (!value.startsWith('detached:')) return value;
+  const r = regionOfClient(`class='${value.slice('detached:'.length)}'`);
+  return r === undefined || r === 'page' ? undefined : r;
+}
+
+/** Every node id a profile needs a region for. */
+export function profileNodeIds(events) {
+  const ids = new Set();
+  for (const e of events) {
+    const d = e.args?.data;
+    if (!d) continue;
+    if (
+      e.name === 'StyleResolver::ResolveStyle' ||
+      e.name === 'LayoutInvalidationTracking' ||
+      e.name === 'StyleRecalcInvalidationTracking' ||
+      e.name === 'StyleInvalidatorInvalidationTracking'
+    ) {
+      if (typeof d.nodeId === 'number') ids.add(d.nodeId);
+      if (typeof d.parentNodeId === 'number') ids.add(d.parentNodeId);
+    }
+  }
+  return [...ids];
+}
+
+const round = (v) => Math.round(v * 100) / 100;
+const share = (total, counts) => {
+  const n = Object.values(counts).reduce((a, b) => a + b, 0);
+  const out = {};
+  for (const [k, c] of Object.entries(counts)) out[k] = n === 0 ? 0 : round((total * c) / n);
+  return out;
+};
+const bump = (o, k, by = 1) => {
+  o[k] = (o[k] ?? 0) + by;
+};
+
+/**
+ * Profile the frames of a trace taken with PROFILE_CATEGORIES. `regionOf(nodeId)` gives the
+ * region of a node id (or undefined for a node that is gone); `limit` is the frame limit in ms.
+ * Returns `{ worst, over, frames }`: `over` counts the frames over the limit (the worst frame
+ * included), and `frames` lists the PROFILE_FRAMES heaviest of them in time order,
+ * each with `index`, `total` and the self time by kind (`script`, `style`, `layout`, `paint`,
+ * `other`), `forced` (style and layout run inside script: a read after a write), `regions` (the
+ * style, layout and paint time by region), `reasons` (the style invalidations by region and
+ * reason) and `counts` (elements restyled, layout invalidations and display items by region).
+ * The first frame is discarded, as in frameWork.
+ */
+export function frameProfile(events, regionOf, limit) {
+  const names = new Map();
+  for (const e of events) {
+    if (e.ph === 'M' && e.name === 'thread_name') names.set(`${e.pid}:${e.tid}`, e.args?.name);
+  }
+  const main = events
+    // Display-item invalidations are global events (no thread); the page has one renderer.
+    .filter(
+      (e) =>
+        typeof e.ts === 'number' &&
+        (names.get(`${e.pid}:${e.tid}`) === 'CrRendererMain' ||
+          e.name === 'InvalidateDisplayItemClient'),
+    )
+    .sort((a, b) => a.ts - b.ts || (b.dur ?? 0) - (a.dur ?? 0));
+  const tasks = main.filter((e) => e.ph === 'X' && e.name === 'ThreadControllerImpl::RunTask');
+  if (tasks.length === 0) throw new Error('the trace has no renderer main-thread task');
+  const start = tasks[0].ts;
+  const frameOf = (ts) => Math.floor((ts - start) / FRAME_US);
+
+  // The region of a node: its own; for a node the page no longer has, the class names the trace
+  // gives for it, else the same for its parent and so on up; else 'removed'.
+  const parents = new Map();
+  const nodeNames = new Map();
+  for (const e of main) {
+    const d = e.args?.data;
+    if (!d || typeof d.nodeId !== 'number') continue;
+    if (e.name === 'StyleResolver::ResolveStyle') parents.set(d.nodeId, d.parentNodeId);
+    if (typeof d.nodeName === 'string') nodeNames.set(d.nodeId, d.nodeName);
+  }
+  const region = (id) => {
+    for (let n = id, depth = 0; n !== undefined && depth < 32; n = parents.get(n), depth += 1) {
+      const known = regionOf(n);
+      if (known !== undefined) return known;
+      const name = nodeNames.get(n);
+      const byName = name === undefined ? undefined : regionOfClient(name);
+      if (byName !== undefined && byName !== 'page') return byName;
+    }
+    return 'removed';
+  };
+
+  // Self time of every complete event, by a stack of open events; invalidations in between.
+  const frames = new Map();
+  const frame = (i) => {
+    let f = frames.get(i);
+    if (!f) {
+      f = {
+        index: i,
+        total: 0,
+        script: 0,
+        style: 0,
+        layout: 0,
+        paint: 0,
+        other: 0,
+        forced: { style: 0, layout: 0 },
+        regions: { style: {}, layout: {}, paint: {} },
+        reasons: {},
+        counts: { restyled: {}, layoutInvalidated: {}, displayItems: {} },
+      };
+      frames.set(i, f);
+    }
+    return f;
+  };
+  let pendingLayout = {};
+  let pendingPaint = {};
+  let lastClient = 'unknown';
+  const stack = [];
+  let task = null;
+  const close = (upTo) => {
+    while (stack.length > 0 && stack[stack.length - 1].end <= upTo) {
+      const top = stack.pop();
+      const self = Math.max(0, top.e.dur - top.child) / 1000;
+      const f = frame(top.frame);
+      const kind = kindOf(top.e.name);
+      f[kind] += self;
+      if ((kind === 'style' || kind === 'layout') && top.underScript) f.forced[kind] += self;
+      if (kind === 'style') {
+        for (const [k, v] of Object.entries(share(self, top.restyled ?? {})))
+          bump(f.regions.style, k, v);
+        if (Object.keys(top.restyled ?? {}).length === 0) bump(f.regions.style, 'none', self);
+      } else if (kind === 'layout') {
+        for (const [k, v] of Object.entries(share(self, top.dirty ?? {})))
+          bump(f.regions.layout, k, v);
+        if (Object.keys(top.dirty ?? {}).length === 0) bump(f.regions.layout, 'none', self);
+      } else if (kind === 'paint' && top.e.name !== 'Commit') {
+        for (const [k, v] of Object.entries(share(self, top.items ?? {})))
+          bump(f.regions.paint, k, v);
+        if (Object.keys(top.items ?? {}).length === 0) bump(f.regions.paint, 'none', self);
+      }
+      if (stack.length > 0) stack[stack.length - 1].child += top.e.dur;
+      if (top.e === task) task = null;
+    }
+  };
+  for (const e of main) {
+    close(e.ts);
+    if (e.ph === 'X' && typeof e.dur === 'number') {
+      if (stack.length === 0 && e.name !== 'ThreadControllerImpl::RunTask') continue;
+      if (stack.length === 0) task = e;
+      const i = frameOf(task.ts);
+      const node = {
+        e,
+        end: e.ts + e.dur,
+        child: 0,
+        frame: i,
+        underScript: stack.some((s) => kindOf(s.e.name) === 'script'),
+      };
+      if (STYLE.has(e.name)) node.restyled = {};
+      if (LAYOUT.has(e.name)) {
+        node.dirty = pendingLayout;
+        for (const [k, c] of Object.entries(pendingLayout))
+          bump(frame(i).counts.layoutInvalidated, k, c);
+        pendingLayout = {};
+      }
+      if (e.name === 'PrePaint' || e.name === 'Paint') {
+        if (e.name === 'PrePaint') lastClient = 'unknown';
+        node.items = pendingPaint;
+        if (e.name === 'Paint') {
+          for (const [k, c] of Object.entries(pendingPaint))
+            bump(frame(i).counts.displayItems, k, c);
+          pendingPaint = {};
+        }
+      }
+      if (e.name === 'ThreadControllerImpl::RunTask' && stack.length === 0)
+        frame(i).total += e.dur / 1000;
+      stack.push(node);
+      continue;
+    }
+    if (e.ph !== 'I' && e.ph !== 'i' && e.ph !== 'n') continue;
+    const d = e.args?.data ?? {};
+    if (e.name === 'StyleResolver::ResolveStyle') {
+      const owner = [...stack].reverse().find((s) => s.restyled);
+      if (owner) {
+        const r = region(d.nodeId);
+        bump(owner.restyled, r);
+        bump(frame(owner.frame).counts.restyled, r);
+      }
+    } else if (e.name === 'LayoutInvalidationTracking') {
+      bump(pendingLayout, region(d.nodeId));
+    } else if (e.name === 'InvalidateDisplayItemClient') {
+      lastClient = regionOfClient(String(e.args?.client ?? '')) ?? lastClient;
+      bump(pendingPaint, lastClient);
+    } else if (
+      (e.name === 'StyleRecalcInvalidationTracking' ||
+        e.name === 'ScheduleStyleInvalidationTracking') &&
+      task
+    ) {
+      const why = d.changedClass
+        ? `class ${String(d.changedClass)}`
+        : d.changedAttribute
+          ? `attribute ${String(d.changedAttribute)}`
+          : `${String(d.reason ?? 'unknown')}${d.extraData ? ` ${String(d.extraData)}` : ''}`;
+      const key = `${region(d.nodeId)}: ${why}`;
+      bump(frame(frameOf(task.ts)).reasons, key);
+    }
+  }
+  close(Infinity);
+
+  const list = [...frames.values()].filter((f) => f.index > 0);
+  if (list.length === 0) throw new Error('the trace is shorter than two frames');
+  const tidy = (f) => {
+    const o = { ...f };
+    for (const k of ['total', 'script', 'style', 'layout', 'paint', 'other']) o[k] = round(f[k]);
+    o.forced = { style: round(f.forced.style), layout: round(f.forced.layout) };
+    for (const k of ['style', 'layout', 'paint']) {
+      o.regions[k] = Object.fromEntries(
+        Object.entries(f.regions[k])
+          .map(([r, v]) => [r, round(v)])
+          .sort((a, b) => b[1] - a[1]),
+      );
+    }
+    o.reasons = Object.fromEntries(
+      Object.entries(f.reasons)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8),
+    );
+    o.startMs = round((f.index * FRAME_US) / 1000);
+    return o;
+  };
+  const worst = list.reduce((a, b) => (b.total > a.total ? b : a));
+  const over = list.filter((f) => f.total > limit || f === worst);
+  const shown = [...over]
+    .sort((a, b) => b.total - a.total)
+    .slice(0, PROFILE_FRAMES)
+    .sort((a, b) => a.index - b.index);
+  return { worst: tidy(worst), over: over.length, frames: shown.map(tidy) };
+}
+
+/**
+ * A short text of one profiled frame, as the report prints it. `mode` 'kinds' prints the split
+ * into kinds of work, in ms; 'regions' prints how style, layout and paint split by region, in
+ * percent, since the invalidation tracking of that run inflates its times.
+ */
+export function formatProfileFrame(f, mode = 'kinds') {
+  const head = `frame ${String(f.index)} (+${f.startMs.toFixed(0)} ms): ${f.total.toFixed(2)} ms`;
+  if (mode === 'kinds') {
+    const kinds = ['script', 'style', 'layout', 'paint', 'other']
+      .map((k) => `${k} ${f[k].toFixed(2)}`)
+      .join(', ');
+    return `${head} = ${kinds}; forced style ${f.forced.style.toFixed(2)}, forced layout ${f.forced.layout.toFixed(2)}`;
+  }
+  const by = (o) => {
+    const sum = Object.values(o).reduce((a, b) => a + b, 0);
+    return (
+      Object.entries(o)
+        .filter(([, v]) => sum > 0 && v / sum >= 0.02)
+        .map(([r, v]) => `${r} ${String(Math.round((100 * v) / sum))}%`)
+        .join(', ') || '-'
+    );
+  };
+  const lines = [
+    `${head} (traced with invalidation tracking)`,
+    `  style:  ${by(f.regions.style)}`,
+    `  layout: ${by(f.regions.layout)}`,
+    `  paint:  ${by(f.regions.paint)}`,
+  ];
+  const reasons = Object.entries(f.reasons).map(([k, n]) => `${k} x${String(n)}`);
+  if (reasons.length > 0) lines.push(`  invalidations: ${reasons.join('; ')}`);
+  return lines.join('\n');
 }

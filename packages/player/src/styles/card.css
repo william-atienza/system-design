@@ -38,6 +38,17 @@ sd-player > .ls-timeline {
   grid-area: timeline;
 }
 
+/*
+ * #188: the bar and the timeline contain their own layout and style, so the work of a change in
+ * one stays inside it. Not paint containment: it would clip the focus ring of a control at a
+ * region's edge. Not the scene or the card: there, containment moves the rows below by a fraction
+ * of a pixel, and the frames must stay the same to the byte.
+ */
+sd-player > .ls-inv-bar,
+sd-player > .ls-timeline {
+  contain: layout style;
+}
+
 @media (min-width: 1200px) {
   /* RSP-2: card = clamp(288, 288 + (w - 1200) / 2, 400). */
   sd-player {
