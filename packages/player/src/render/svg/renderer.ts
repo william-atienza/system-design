@@ -2,8 +2,9 @@
 // string (the P0-21 prerender); in the browser it is patched into live SVG elements, and a
 // step's motion is returned as MotionSpecs on those elements for the animation driver.
 import type { Animatable, MotionAnimationOptions, MotionKeyframe } from '../../anim/driver.ts';
-import type { Frame, MotionSpec, Renderer, StepTransition } from '../renderer.ts';
-import { motionSpecs, stageTree } from './motion.ts';
+import type { Frame, MotionSpec, PreparedStage, Renderer, StepTransition } from '../renderer.ts';
+import { bindMotion, motionKeyframes, stageTree, type MotionKeyframes } from './motion.ts';
+import type { VNode } from './vtree.ts';
 import { build, patch, type PatchDocument } from './patch.ts';
 import { sceneTree, type SceneOptions } from './scene.ts';
 import { renderFrameSvg } from './frame-svg.ts';
@@ -49,6 +50,42 @@ function animatable(el: Element): Animatable {
   };
 }
 
+/**
+ * The pure half of a step's staging, in two units: the stage tree, then the keyframes by element
+ * id. It is made for one set of scene options and is used only with those.
+ */
+class SvgPrepared implements PreparedStage {
+  readonly transition: StepTransition;
+  readonly options: SceneOptions;
+  tree: VNode | null = null;
+  #segments: ReturnType<typeof stageTree>['segments'] | null = null;
+  animations: MotionKeyframes[] | null = null;
+
+  constructor(transition: StepTransition, options: SceneOptions) {
+    this.transition = transition;
+    this.options = options;
+  }
+
+  get done(): boolean {
+    return this.animations !== null;
+  }
+
+  advance(): boolean {
+    if (this.tree === null) {
+      const staged = stageTree(this.transition, this.options);
+      this.tree = staged.tree;
+      this.#segments = staged.segments;
+      return true;
+    }
+    if (this.animations === null && this.#segments !== null) {
+      this.animations = motionKeyframes(this.transition, this.options, this.#segments);
+      this.#segments = null;
+      return true;
+    }
+    return false;
+  }
+}
+
 export function createSvgRenderer(options: SvgRendererOptions): SvgRenderer {
   const { document: doc, host } = options;
   let scene: SceneOptions = {
@@ -79,11 +116,21 @@ export function createSvgRenderer(options: SvgRendererOptions): SvgRenderer {
       last = frame;
       draw(sceneTree(frame, scene));
     },
-    stage(transition: StepTransition): readonly MotionSpec[] {
-      const { tree, segments } = stageTree(transition, scene);
+    prepare(transition: StepTransition): PreparedStage {
+      return new SvgPrepared(transition, scene);
+    },
+    stage(transition: StepTransition, prepared?: PreparedStage): readonly MotionSpec[] {
+      // A preparation made elsewhere or for other options (a scale or label change) is not used.
+      const work =
+        prepared instanceof SvgPrepared &&
+        prepared.transition === transition &&
+        prepared.options === scene
+          ? prepared
+          : new SvgPrepared(transition, scene);
+      while (work.advance());
       const targets = new Map<string, Animatable>();
-      for (const [id, el] of draw(tree)) targets.set(id, animatable(el));
-      return motionSpecs(transition, scene, segments, targets);
+      for (const [id, el] of draw(work.tree as VNode)) targets.set(id, animatable(el));
+      return bindMotion(work.animations ?? [], targets);
     },
     setScale(scale: number): void {
       if (scale === scene.scale) return;
