@@ -36,6 +36,18 @@ export function moduleOf(lessonId: string): string {
   return `module-${letter}`;
 }
 
+/**
+ * The lessons whose page may re-run their default scenario in WASM. Only the toy lesson does for
+ * now: B1 ships on its build-time traces with no module reference and no re-run control (batch 9
+ * ruling 4), and a lesson joins this set only by a reviewed change.
+ */
+export const RERUN_LESSONS: ReadonlySet<string> = new Set(['toy']);
+
+/** Whether a lesson's page carries a module reference (`rerun` on LessonPlayer). */
+export function mayRerun(lessonId: string): boolean {
+  return RERUN_LESSONS.has(lessonId);
+}
+
 /** The folder of `pnpm wasm:build` output (SDA_WASM_DIR, set by astro.config.mjs). */
 export function wasmDir(): string {
   const dir = process.env.SDA_WASM_DIR;

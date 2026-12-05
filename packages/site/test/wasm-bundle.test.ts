@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { bundlePath, sri } from '../src/security/manifest.ts';
-import { copyBundles, moduleOf, moduleRef, wasmSources } from '../src/player/wasm.ts';
+import { copyBundles, mayRerun, moduleOf, moduleRef, wasmSources } from '../src/player/wasm.ts';
 import { shellOf } from '../src/sw/integration.ts';
 
 const TOY = new TextEncoder().encode('\0asm toy');
@@ -81,4 +81,9 @@ void test('copyBundles copies only what a page names, and fails on a name it can
   } finally {
     f.done();
   }
+});
+
+test('only the toy lesson page may re-run in WASM (batch 9 ruling 4)', () => {
+  assert.equal(mayRerun('toy'), true);
+  for (const id of ['b1', 'a1', 'a2']) assert.equal(mayRerun(id), false, id);
 });

@@ -214,3 +214,16 @@ test('the home hero names no bundle and offers no re-run', async ({ page }) => {
   await expect(page.locator('[data-player-notice]')).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as Seen).__rerun)).toBeUndefined();
 });
+
+test('only the toy lesson page carries a module reference (batch 9 ruling 4)', async ({ page }) => {
+  await page.goto('/en/');
+  const hrefs = await page
+    .locator('a[href*="/lessons/"]')
+    .evaluateAll((links) => [...new Set(links.map((a) => (a as HTMLAnchorElement).pathname))]);
+  expect(hrefs).toContain(LESSON);
+  for (const href of hrefs) {
+    await page.goto(href);
+    const refs = await page.locator('[data-wasm-src]').count();
+    expect(refs, href).toBe(href === LESSON ? 1 : 0);
+  }
+});
