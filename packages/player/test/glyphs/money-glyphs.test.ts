@@ -97,7 +97,7 @@ void test('the meter crossfades by CSS only: old and new layers, no timer, bar b
   assert.match(balanceMeterName(next), /^Ledger balance of customer deposit: 150\.00 EUR$/);
   assert.deepEqual(balanceMeterTranscript(next)[1], 'It was 200.00 EUR.');
   assert.throws(() => setBalance(start, parseMoney('1', 'JPY')), RangeError);
-  const css = readFileSync(new URL('../../src/styles/player.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../src/styles/glyphs.css', import.meta.url), 'utf8');
   assert.match(css, /animation-duration: var\(--ls-motion-quick\)/);
   const src = ['t-account', 'balance-meter']
     .map((f) => readFileSync(new URL(`../../src/glyphs/${f}.ts`, import.meta.url), 'utf8'))
