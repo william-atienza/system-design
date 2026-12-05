@@ -378,11 +378,11 @@ fn check_contract(n: u64, t: &Trace) {
                 }
             }
             Payload::Invariant(p) => {
-                let zero = p.discrepancy.minor == 0;
+                let zero = p.discrepancy.value() == 0;
                 assert_eq!(p.status == InvariantStatus::Holds, zero, "case {n}");
                 assert_eq!(
-                    p.discrepancy.minor,
-                    p.measured.minor - p.expected.minor,
+                    p.discrepancy.value(),
+                    p.measured.value() - p.expected.value(),
                     "case {n}"
                 );
             }

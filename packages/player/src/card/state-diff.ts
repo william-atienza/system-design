@@ -2,7 +2,7 @@
 // read from the events of the step in the timeline the scene was built from, and values go
 // through the scene's own `cellValue` and the shared amount formatter, so the card and the
 // scene cannot disagree and no amount passes through a JavaScript number.
-import { formatAmount, parseMoney } from '../money.ts';
+import { formatAmount, formatWireAmount, parseMoney } from '../money.ts';
 import { cellValue } from '../scene/reducer.ts';
 import { roleOfWord } from '../scene/vocabulary.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
@@ -128,9 +128,7 @@ export function stateDiff(timeline: Timeline, index: number): DiffLine[] {
       }
       case 'invariant': {
         const label = invariants.get(e.payload.id) ?? words(e.payload.id);
-        const measured = formatAmount(
-          parseMoney(e.payload.measured.minor, e.payload.measured.currency),
-        );
+        const measured = formatWireAmount(e.payload.measured);
         out.push(
           line(
             'invariant',

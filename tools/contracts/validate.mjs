@@ -24,7 +24,9 @@ const schemaPath = join(root, 'docs/contracts/trace-v1.schema.json');
 const schema = JSON.parse(readFileSync(schemaPath, 'utf8'));
 
 /** The minor version of the v1 schema this checker implements. */
-export const READER_MINOR = 0;
+export const READER_MINOR = 1;
+/** The minor version that added quantity amounts to invariant events (ADR-002, issue #156). */
+export const QUANTITY_AMOUNTS_MINOR = 1;
 
 export const LIMITS = Object.freeze({
   traceBytes: 16 * 1024 * 1024,
@@ -246,6 +248,7 @@ function checkFields(fields, where, problems) {
 
 function semanticTrace(trace) {
   const problems = [];
+  const minor = Number(/^1\.(\d+)$/.exec(trace.schema_version)?.[1] ?? 0);
   checkOrder(trace, ORDER.trace, 'trace', problems);
   checkSeed(trace.seed, problems);
   const actors = new Map();
@@ -355,20 +358,38 @@ function semanticTrace(trace) {
         checkMoney(p.amount, `${at}.payload.amount`, problems);
         break;
       case 'invariant': {
-        for (const k of ['measured', 'expected', 'discrepancy'])
-          checkMoney(p[k], `${at}.payload.${k}`, problems);
-        const cur = new Set([p.measured.currency, p.expected.currency, p.discrepancy.currency]);
-        if (cur.size !== 1)
-          problems.push(`${at}: measured, expected and discrepancy must share one currency`);
-        else if (
-          BigInt(p.measured.minor) - BigInt(p.expected.minor) !==
-          BigInt(p.discrepancy.minor)
-        )
+        // Since 1.1 the three amounts may be quantities (issue #156): all money in one
+        // currency, or all quantities in one unit. The arithmetic is the same on either.
+        const amounts = ['measured', 'expected', 'discrepancy'].map((k) => [k, p[k]]);
+        const isMoney = amounts.map(([, a]) => 'minor' in a);
+        for (const [k, a] of amounts) {
+          if ('minor' in a) checkMoney(a, `${at}.payload.${k}`, problems);
+          else checkOrder(a, ORDER.quantity, `${at}.payload.${k}`, problems);
+        }
+        const value = (a) => BigInt('minor' in a ? a.minor : a.qty);
+        if (isMoney.some((m) => !m) && minor < QUANTITY_AMOUNTS_MINOR)
+          problems.push(
+            `${at}: quantity amounts need schema_version 1.${QUANTITY_AMOUNTS_MINOR} or later`,
+          );
+        const scale = new Set(
+          amounts.map(([, a]) => ('minor' in a ? `money ${a.currency}` : `unit ${a.unit}`)),
+        );
+        if (isMoney.some((m) => m !== isMoney[0]))
+          problems.push(
+            `${at}: measured, expected and discrepancy must be all money or all quantities`,
+          );
+        else if (scale.size !== 1)
+          problems.push(
+            isMoney[0]
+              ? `${at}: measured, expected and discrepancy must share one currency`
+              : `${at}: measured, expected and discrepancy must share one unit`,
+          );
+        else if (value(p.measured) - value(p.expected) !== value(p.discrepancy))
           problems.push(`${at}: discrepancy must equal measured minus expected`);
-        const zero = BigInt(p.discrepancy.minor) === 0n;
+        const zero = value(p.discrepancy) === 0n;
         if (zero !== (p.status === 'holds'))
           problems.push(
-            `${at}: status ${p.status} disagrees with discrepancy ${p.discrepancy.minor}`,
+            `${at}: status ${p.status} disagrees with discrepancy ${value(p.discrepancy)}`,
           );
         break;
       }
