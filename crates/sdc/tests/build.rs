@@ -289,7 +289,7 @@ fn a_marker_need_not_be_in_other_parts_scenarios() {
     // which has no scenario of its own; neither needs the naive run or the happy path.
     let root = root("per-part", |t, s| {
         let t = t.replacen(
-            "id = \"key-found\"\npart = \"fix\"\ncard = \"mechanism\"\nmarker = \"done\"",
+            "id = \"key-found\"\npart = \"fix\"\ncard = \"mechanism\"\nmarker = \"charged\"",
             "id = \"key-found\"\npart = \"fix\"\ncard = \"mechanism\"\nmarker = \"replayed\"",
             1,
         );
@@ -347,7 +347,7 @@ fn a_naive_and_a_fix_step_each_fail_on_their_own_scenario() {
             1,
         );
         let t = t.replacen(
-            "id = \"key-found\"\npart = \"fix\"\ncard = \"mechanism\"\nmarker = \"done\"",
+            "id = \"key-found\"\npart = \"fix\"\ncard = \"mechanism\"\nmarker = \"charged\"",
             "id = \"key-found\"\npart = \"fix\"\ncard = \"mechanism\"\nmarker = \"gave-up\"",
             1,
         );
