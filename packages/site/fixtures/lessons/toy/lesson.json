@@ -259,7 +259,7 @@
         "icon": "payments-service",
         "id": "service",
         "name": "Payments API",
-        "x": 600,
+        "x": 168,
         "y": 336,
         "zone": "services"
       },
@@ -267,8 +267,8 @@
         "icon": "database",
         "id": "store",
         "name": "Key store",
-        "x": 1008,
-        "y": 576,
+        "x": 1000,
+        "y": 552,
         "zone": "data"
       }
     ],
@@ -315,7 +315,7 @@
     {
       "card": "mechanism",
       "id": "key-found",
-      "marker": "done",
+      "marker": "charged",
       "part": "fix",
       "scenario": "fixed-reply-lost"
     },

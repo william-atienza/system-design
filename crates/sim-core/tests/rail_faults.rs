@@ -285,7 +285,7 @@ fn final_discrepancy(t: &Trace) -> i128 {
         .iter()
         .rev()
         .find_map(|e| match &e.payload {
-            Payload::Invariant(p) => Some(p.discrepancy.minor),
+            Payload::Invariant(p) => Some(p.discrepancy.value()),
             _ => None,
         })
         .unwrap()
@@ -332,7 +332,7 @@ fn a_late_return_moves_a_settled_item_to_returned_after_the_delay() {
     // The books looked final, broke while the return travelled, then matched again.
     let violated = find(t, |e| {
         matches!(&e.payload, Payload::Invariant(p)
-            if p.status == InvariantStatus::Violated && p.discrepancy.minor == -25_000)
+            if p.status == InvariantStatus::Violated && p.discrepancy.value() == -25_000)
     });
     assert_eq!(violated.len(), 1);
     assert_eq!(violated[0].t.as_millis(), LATENCY + 5000);

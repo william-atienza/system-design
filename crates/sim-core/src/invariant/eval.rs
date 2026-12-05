@@ -81,7 +81,7 @@ impl<S: ?Sized> Evaluator<S> {
             .iter()
             .zip(&self.last)
             .zip(outcomes)
-            .filter(|((_, last), now)| last.as_ref() != Some(*now))
+            .filter(|((_, last), now)| last.as_ref() != Some(now))
             .map(|((inv, _), now)| now.to_payload(inv.id().clone()))
             .collect()
     }

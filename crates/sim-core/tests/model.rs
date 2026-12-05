@@ -488,7 +488,7 @@ fn an_unbalanced_entry_is_recorded_and_caught_by_the_invariant() {
             _ => None,
         })
         .unwrap();
-    assert_eq!((last.measured.minor, last.expected.minor), (200, 0));
+    assert_eq!((last.measured.value(), last.expected.value()), (200, 0));
     // A one-line entry has no concurrent group (a group needs two events).
     assert!(
         f.run
