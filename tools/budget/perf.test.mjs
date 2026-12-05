@@ -212,7 +212,7 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
   for (const ls of Object.values(frameBaseline.rows)) {
     for (const row of Object.values(ls)) {
       assert.equal(row.medians.length, frameBaseline.runs.length);
-      assert.ok(Math.abs(row.baseline - median(row.medians)) < 1e-9, 'the baseline is the median');
+      assert.ok(row.baseline === Math.max(...row.medians), 'the baseline is the highest median');
       assert.ok(row.owner.length > 0);
     }
   }

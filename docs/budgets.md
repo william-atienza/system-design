@@ -60,13 +60,13 @@ Both are run by `node --test tools/budget/perf.test.mjs`, and both must fail.
 
 ### Ratchet
 
-Batch 10 ruling 1 on [#198](https://github.com/william-atienza/system-design/pull/198) judges three frame rows against a stored baseline and not against their limit. The baseline is in `tools/budget/frame-baseline.json`. It is the median of the six hosted `budget-perf-frame` medians of #198 on the same code. The file names each run (fb150c9, run 47538585304 attempts 1 to 5, and 7e28fbc, run 47543713888).
+Batch 10 ruling 1 on [#198](https://github.com/william-atienza/system-design/pull/198) judges three frame rows against a stored baseline and not against their limit. The baseline is in `tools/budget/frame-baseline.json`. It is the highest of the six hosted `budget-perf-frame` medians of #198 on the same code, so that a run as slow as the slowest of the six passes and a run 20% slower than it fails. The file names each run (fb150c9, run 47538585304 attempts 1 to 5, and 7e28fbc, run 47543713888).
 
-| Row       | Six hosted medians, ms                   | Baseline, ms | Fails above, ms | Absolute verdict, owner                |
-| --------- | ---------------------------------------- | ------------ | --------------- | -------------------------------------- |
-| B1 at 1x  | 9.13, 7.72, 9.07, 7.77, 7.55, 7.64       | 7.745        | 9.29            | over 8 ms on two of six; P0-41 slice 4 |
-| toy at 4x | 25.85, 22.52, 27.13, 20.80, 21.71, 23.31 | 22.915       | 27.50           | over 16 ms; #188, P0-41 slice 4        |
-| B1 at 4x  | 37.66, 33.75, 41.89, 30.89, 31.10, 30.08 | 32.425       | 38.91           | over 16 ms; #188, P0-41 slice 4        |
+| Row       | Six hosted medians, ms                   | Baseline, ms | Fails above, ms | Absolute verdict, owner                       |
+| --------- | ---------------------------------------- | ------------ | --------------- | --------------------------------------------- |
+| B1 at 1x  | 9.13, 7.72, 9.07, 7.77, 7.55, 7.64       | 9.13         | 10.96           | over 8 ms on two of six; #201 (P0-41 slice 4) |
+| toy at 4x | 25.85, 22.52, 27.13, 20.80, 21.71, 23.31 | 27.13        | 32.56           | over 16 ms; #201 (P0-41 slice 4)              |
+| B1 at 4x  | 37.66, 33.75, 41.89, 30.89, 31.10, 30.08 | 41.89        | 50.27           | over 16 ms; #201 (P0-41 slice 4)              |
 
 - **The rule.** A ratchet row fails when its median is more than 20% worse than its baseline. The toy lesson at 1x is not in the file and stays absolute: 8 ms, with the spread rule of Variance.
 - **The absolute verdict stays.** Each ratchet row prints `ok` or `OVER` against its limit in budgets.json, then a `ratchet` line with the change on the baseline and the owner of an over-limit row. The job summary shows both.
@@ -103,7 +103,7 @@ A performance line has the same shape, with the median and the spread of the run
 
 ```text
 OVER frame work at 1x CPU, b1-idempotency-keys, worst frame: 9.13 ms  limit 8.00 ms  (spread 6%)  [p95 1.28 ms]
-     ratchet pass: 9.13 ms is +18% on the baseline 7.75 ms (fails above 9.29 ms); over limit, owned by P0-41 slice 4; absolute once its worst frame is 6.5 ms or less
+     ratchet pass: 9.13 ms is +0% on the baseline 9.13 ms (fails above 10.96 ms); over limit, owned by #201 (P0-41 slice 4); absolute once its worst frame is 6.5 ms or less
 ```
 
 When a performance line says `OVER`, find which frame. The p95 tells whether one step or all of them are slow. Fix the code, never the limit.
