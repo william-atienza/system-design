@@ -104,7 +104,7 @@ const ELEMENTS = new Set([
 const ATTRIBUTES = new Set([
   'lang', 'dir', 'charset', 'name', 'content', 'http-equiv', 'rel', 'href', 'src', 'type',
   'class', 'id', 'tabindex', 'hidden', 'role', 'value', 'start', 'scope', 'lesson',
-  'viewBox', 'width', 'height', 'x', 'y', 'rx', 'd', 'focusable', 'integrity',
+  'viewBox', 'width', 'height', 'x', 'y', 'rx', 'd', 'focusable', 'integrity', 'sizes',
   'card', 'timeline', 'controls', 'a11y', 'motion',
 ]); // prettier-ignore
 
@@ -116,7 +116,9 @@ const URL_ATTRIBUTES = new Set([
   'imagesrcset',
 ]); // prettier-ignore
 
-const LINK_RELS = new Set(['stylesheet', 'icon', 'canonical', 'modulepreload', 'preload']);
+const LINK_RELS = new Set([
+  'stylesheet', 'icon', 'apple-touch-icon', 'manifest', 'canonical', 'modulepreload', 'preload',
+]); // prettier-ignore
 const NAVIGATION_PROTOCOLS = new Set(['https:', 'http:', 'mailto:']);
 
 function attr(el: Element, name: string): string | undefined {
