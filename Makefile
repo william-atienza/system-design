@@ -33,9 +33,9 @@ DOCS := $(call flag,docs)
 PLAN := $(call flag,plan)
 LINT := $(call flag,lint)
 
-.PHONY: verify rust golden content web budget-size docs-lint ci-lint plan-site plan-check
+.PHONY: verify rust golden content web budget-size budget-perf budget-perf-frame docs-lint ci-lint plan-site plan-check
 
-verify: $(if $(RUST),rust golden content) $(if $(WEB),web) $(if $(or $(RUST),$(WEB)),budget-size) $(if $(PLAN),plan-check) $(if $(DOCS),docs-lint) $(if $(LINT),ci-lint)
+verify: $(if $(RUST),rust golden content) $(if $(WEB),web) $(if $(or $(RUST),$(WEB)),budget-size budget-perf) $(if $(PLAN),plan-check) $(if $(DOCS),docs-lint) $(if $(LINT),ci-lint)
 	@echo "verify: done (rust=$(or $(RUST),0) web=$(or $(WEB),0) plan=$(or $(PLAN),0) docs=$(or $(DOCS),0) lint=$(or $(LINT),0))"
 
 rust:
@@ -84,6 +84,26 @@ budget-size:
 	pnpm wasm:build
 	node --test tools/budget/size.test.mjs
 	pnpm budget:size
+
+# Performance budgets (P0-41 slice 2, docs/budgets.md): scene lint, frame work at 1x and 4x CPU
+# throttle, idle while paused, heap after ten replays, simulation run. The browser is Playwright's
+# Chromium (`pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium`, or
+# E2E_CHROMIUM). The negative tests run first: perf.mjs clears target/perf on every run.
+budget-perf:
+	pnpm install --frozen-lockfile
+	pnpm --filter site build
+	pnpm wasm:build
+	node --test tools/budget/perf.test.mjs
+	pnpm budget:perf
+
+# The two frame rows, in their own job (budget-perf-frame in ci.yml): worst frame and p95 at 1x and
+# 4x CPU throttle. Not in `verify` and not in ci-ok until #188 makes them pass (docs/budgets.md).
+budget-perf-frame:
+	pnpm install --frozen-lockfile
+	pnpm --filter site build
+	pnpm wasm:build
+	node --test tools/budget/perf.test.mjs
+	pnpm budget:perf:frame
 
 # A check that cannot run is a failure: a missing tool stops the build with a clear message.
 need = @command -v $(1) >/dev/null 2>&1 || { echo "error: $(1) is not installed; use the dev container or tools/ci/install-doc-tools.sh"; exit 1; }
