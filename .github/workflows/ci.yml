@@ -142,6 +142,32 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - run: make web
 
+  # Size budgets on built output (P0-41, docs/budgets.md): player JavaScript, page transfer, WASM,
+  # lesson data and fonts, against tools/budget/budgets.json. Runs for Rust changes too, because
+  # a model change moves the WASM bundles. A limit changes only by a reviewed edit to budgets.json.
+  budget-size:
+    name: budget-size (player, page, WASM, lesson data)
+    needs: changes
+    if: needs.changes.outputs.web == 'true' || needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install the pinned toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-targets: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: make budget-size
+
   docs:
     name: docs (plan check, links, prose)
     needs: changes
@@ -233,7 +259,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, rust, content, golden, web, docs, ci-lint, preview, e2e]
+    needs: [changes, rust, content, golden, web, budget-size, docs, ci-lint, preview, e2e]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
