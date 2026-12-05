@@ -416,7 +416,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 
 #### P1-13 · Scripts for A1 and A2
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M1  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 5.4
 - **Depends on:** P1-11
 - **Goal:** Scripts for A1 Anatomy of a payment request and A2 Timeouts, retries and the unknown outcome. They open the R1 story and set up B1.

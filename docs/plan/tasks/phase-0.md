@@ -1956,7 +1956,7 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 
 #### P0-41 · Budget checks in CI
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M0  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.4
 - **Depends on:** P0-39, P0-29
 - **Goal:** Fail the build when a budget is exceeded: bundle sizes, scene complexity, idle CPU, heap, and main-thread work per frame measured from a scripted trace.

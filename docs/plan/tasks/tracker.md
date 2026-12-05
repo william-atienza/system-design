@@ -90,7 +90,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 |---|---|---|---|---|---|---|---|---|
 | P0-39 | CI pipeline | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.3 | Under testing |
 | P0-40 | GitHub Pages deploy with per-pull-request preview artefacts | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 4.6 | Under testing |
-| P0-41 | Budget checks in CI | M0 | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 4.4 | Pending |
+| P0-41 | Budget checks in CI | M0 | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 4.4 | In progress |
 | P0-42 | Golden-trace snapshot harness and change policy | M0 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 4.1 | Under testing |
 | P0-43 | Visual regression and automated accessibility checks | M0 | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 5 | In progress |
 | P0-44 | Prebuilt WASM artefact for front-end contributors | M0 | Platform Engineer | Haiku 5.5 | low | 0.9 h | 4.2 | Pending |
@@ -129,7 +129,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-10 | Property tests for the nine R1 models | M2 | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 5.7 | Pending |
 | P1-11 | B1 template lesson script | M1 | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 5 | In progress |
 | P1-12 | B1 template scene and motion specification | M1 | Motion and Visual Designer | Fable 5.2 | xhigh | 18.8 h | 5.7 | In progress |
-| P1-13 | Scripts for A1 and A2 | M1 | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 5.4 | Pending |
+| P1-13 | Scripts for A1 and A2 | M1 | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 5.4 | In progress |
 | P1-14 | Scripts for B2 and B3 | M2 | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 5.8 | Pending |
 | P1-15 | Scripts for D1 and D3 | M2 | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 5.9 | Pending |
 | P1-16 | Scripts for E1, E2 and G1 | M2 | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 5.5 | Pending |
