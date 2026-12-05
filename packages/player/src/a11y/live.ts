@@ -6,6 +6,7 @@
 // announced plays on another design than the last one announced (#146, part scenarios), the
 // sentence starts with "Now showing the fixed design.": once per change, however it was crossed.
 import { formatWireAmount, parseMoney } from '../money.ts';
+import { quantitySentence } from '../invariant-bar/quantity.ts';
 import { violationText } from '../invariant-bar/state.ts';
 import { proseOf } from '../card/missing.ts';
 import { CARD_STYLES, type CardContent } from '../card/types.ts';
@@ -60,14 +61,15 @@ export function violationsIn(timeline: Timeline, index: number): { seq: number; 
     out.push({
       seq,
       text:
-        'minor' in measured && 'minor' in expected
+        quantitySentence(label, e.payload) ??
+        ('minor' in measured && 'minor' in expected
           ? violationText(
               label,
               parseMoney(measured.minor, measured.currency),
               parseMoney(expected.minor, expected.currency),
             )
-          : // A quantity (trace 1.1, #156): the same sentence, in its unit, "+" on a positive gap.
-            `${label}: violated. ${formatWireAmount(measured)}, expected ${formatWireAmount(expected)} (${'qty' in discrepancy && /^[1-9]/.test(discrepancy.qty) ? '+' : ''}${formatWireAmount(discrepancy)}).`,
+          : // Money amounts of mixed kinds never pass the trace check; say the amounts plainly.
+            `${label}: violated. ${formatWireAmount(measured)}, expected ${formatWireAmount(expected)} (${formatWireAmount(discrepancy)}).`),
     });
   }
   return out;

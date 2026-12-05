@@ -3,6 +3,7 @@
 // and forth cannot leave the bar in a state the trace does not hold.
 import { formatAmount, formatSignedAmount, parseMinorUnits, type Money } from '../money.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
+import { quantityReading, type InvariantAmounts } from './quantity.ts';
 
 /** The bar shows at most four invariants (the plan: "one to four"). */
 export const BAR_MAX = 4;
@@ -22,6 +23,8 @@ export interface BarItem {
   readonly detail: string | null;
   /** The seq of the event that began the current violation (its timeline flag), or null. */
   readonly seq: number | null;
+  /** The amounts of `detail` that stay whole when the line wraps, for a quantity; null for money. */
+  readonly keep: readonly string[] | null;
 }
 
 export interface BarState {
@@ -33,6 +36,7 @@ export interface BarState {
 interface Occurrence {
   readonly seq: number;
   readonly violated: boolean;
+  readonly amounts: InvariantAmounts;
 }
 
 const byTimeline = new WeakMap<Timeline, ReadonlyMap<string, readonly Occurrence[]>>();
@@ -44,7 +48,7 @@ function occurrences(timeline: Timeline): ReadonlyMap<string, readonly Occurrenc
   for (const e of timeline.checked.trace.events) {
     if (e.kind !== 'invariant' || timeline.checked.unknown[e.seq] === true) continue;
     const list = map.get(e.payload.id) ?? [];
-    list.push({ seq: e.seq, violated: e.payload.status === 'violated' });
+    list.push({ seq: e.seq, violated: e.payload.status === 'violated', amounts: e.payload });
     map.set(e.payload.id, list);
   }
   byTimeline.set(timeline, map);
@@ -94,6 +98,33 @@ function violationStart(list: readonly Occurrence[] | undefined, applied: number
   return start;
 }
 
+/** The cell of a quantity invariant at `applied` events, or null when it has none (or is money). */
+function quantityItem(
+  timeline: Timeline,
+  spec: { readonly id: string; readonly label: string },
+  applied: number,
+): BarItem | null {
+  const list = occurrences(timeline).get(spec.id);
+  let last: Occurrence | undefined;
+  for (const o of list ?? []) {
+    if (o.seq >= applied) break;
+    last = o;
+  }
+  const reading = last ? quantityReading(last.amounts) : null;
+  if (!last || !reading) return null;
+  const violated = last.violated;
+  return {
+    id: spec.id,
+    label: spec.label,
+    status: violated ? 'violated' : 'holds',
+    measured: reading.value,
+    violation: violated ? `${spec.label}: violated. ${reading.detail}` : null,
+    detail: violated ? reading.detail : null,
+    seq: violated ? violationStart(list, applied) : null,
+    keep: violated ? reading.keep : null,
+  };
+}
+
 export function barState(timeline: Timeline, position: number): BarState {
   const frame = timeline.frames[position];
   const specs = timeline.spec.invariants;
@@ -101,6 +132,12 @@ export function barState(timeline: Timeline, position: number): BarState {
   for (const spec of specs.slice(0, BAR_MAX)) {
     const cell = frame?.invariants.get(spec.id);
     if (!cell) {
+      // A quantity has no scene cell (the reducer draws money only): read its last event.
+      const q = quantityItem(timeline, spec, frame?.applied ?? 0);
+      if (q) {
+        items.push(q);
+        continue;
+      }
       items.push({
         id: spec.id,
         label: spec.label,
@@ -109,6 +146,7 @@ export function barState(timeline: Timeline, position: number): BarState {
         violation: null,
         detail: null,
         seq: null,
+        keep: null,
       });
       continue;
     }
@@ -125,6 +163,7 @@ export function barState(timeline: Timeline, position: number): BarState {
         cell.status === 'violated' ? violationText(spec.label, cell.measured, cell.expected) : null,
       detail: cell.status === 'violated' ? violationDetail(cell.measured, cell.expected) : null,
       seq,
+      keep: null,
     });
   }
   return { items, more: Math.max(0, specs.length - BAR_MAX) };

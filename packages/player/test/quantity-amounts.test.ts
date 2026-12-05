@@ -1,12 +1,13 @@
 // Trace contract 1.1 (ADR-002, issue #156 slice 1): an invariant's measured, expected and
 // discrepancy may be a quantity with a unit. The player's trace check accepts it, every trace
 // written before 1.1 still checks, and the text views name the unit. The invariant bar draws a
-// quantity in slice 2, so no bar cell is made for one yet.
+// quantity with its unit (slice 2, P1-22): the text views and the bar agree.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { checkTrace, TRACE_SCHEMA_MINOR } from '../src/scheduler/trace-check.ts';
 import { buildTimeline } from '../src/scheduler/timeline.ts';
+import { barState } from '../src/invariant-bar/state.ts';
 import { sentenceFor } from '../src/a11y/sentences.ts';
 import { violationsIn } from '../src/a11y/live.ts';
 import { formatWireAmount } from '../src/money.ts';
@@ -108,23 +109,19 @@ void test('invariant amounts are all money or all quantities in one unit', () =>
   }
 });
 
-void test('the text views name the unit; the bar gets no quantity cell yet', () => {
+void test('the text views name the unit, and the bar draws the quantity', () => {
   const t = buildTimeline({ trace: budget });
   const last = budget.events[budget.events.length - 1] as TraceEvent;
   const sentence = sentenceFor(t, last);
   assert.ok(sentence);
-  assert.equal(
-    sentence.text,
-    'answer latency: violated. 45 milliseconds, expected 0 milliseconds (45 milliseconds).',
-  );
+  assert.equal(sentence.text, 'answer latency: violated. 45 ms, expected 0 ms (+45 ms).');
   const step = t.steps.findIndex((s) => last.seq >= s.first && last.seq < s.end);
   const live = violationsIn(t, step).find((v) => v.seq === last.seq);
-  assert.equal(
-    live?.text,
-    'answer latency: violated. 45 milliseconds, expected 0 milliseconds (+45 milliseconds).',
-  );
-  const end = t.frames[t.frames.length - 1];
-  assert.equal(end?.invariants.has('answer-latency'), false);
+  assert.equal(live?.text, 'answer latency: violated. 45 ms, expected 0 ms (+45 ms).');
+  // INV-3 and INV-5 for a quantity: the bar's cell has the same sentence, in its unit.
+  const cell = barState(t, t.frames.length - 1).items[0];
+  assert.equal(cell?.status, 'violated');
+  assert.equal(cell.violation, sentence.text);
 });
 
 void test('a quantity is written with grouped digits, a true minus and its unit in words', () => {

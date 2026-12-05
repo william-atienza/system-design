@@ -1,5 +1,5 @@
 // The invariant bar (P1-22): one to four invariants above the scene, each with a glyph, a word
-// and the measured value; a violation reads as money and links to its flag on the timeline.
+// and the measured value; a violation reads as money, or as a quantity with its unit, and links to its flag on the timeline.
 // It follows the player's events and reads the timeline; it stores nothing but the nodes it
 // draws. It owns no live region: the assertive announcement is the accessibility layer's, once
 // per violation (A11Y-17 to A11Y-19). No timer, no HTML sink, no inline style. It is a factory,
@@ -63,6 +63,19 @@ const WORD: Readonly<Record<'unknown' | 'holds', string>> = {
   holds: 'Holds',
 };
 
+/** Where each kept amount sits in the line, in order; an amount that is not found is skipped. */
+function keepAt(line: string, keep: readonly string[]): { at: number; text: string }[] {
+  const out: { at: number; text: string }[] = [];
+  let from = 0;
+  for (const text of keep) {
+    const at = line.indexOf(text, from);
+    if (at < 0) continue;
+    out.push({ at, text });
+    from = at + text.length;
+  }
+  return out;
+}
+
 let counter = 0;
 
 export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
@@ -105,14 +118,20 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
       detail.setAttribute('class', 'ls-inv-detail');
       // Each amount stays whole when the line wraps; the text itself is unchanged.
       let from = 0;
-      for (const m of item.detail.matchAll(/[^ (]+ [A-Z]{3}/g)) {
-        if (m.index > from)
-          detail.appendChild(doc.createTextNode(item.detail.slice(from, m.index)));
+      const pieces =
+        item.keep === null
+          ? [...item.detail.matchAll(/[^ (]+ [A-Z]{3}/g)].map((m) => ({
+              at: m.index,
+              text: m[0],
+            }))
+          : keepAt(item.detail, item.keep);
+      for (const m of pieces) {
+        if (m.at > from) detail.appendChild(doc.createTextNode(item.detail.slice(from, m.at)));
         const amount = doc.createElement('span');
         amount.setAttribute('class', 'ls-inv-amount');
-        amount.textContent = m[0];
+        amount.textContent = m.text;
         detail.appendChild(amount);
-        from = m.index + m[0].length;
+        from = m.at + m.text.length;
       }
       if (from < item.detail.length)
         detail.appendChild(doc.createTextNode(item.detail.slice(from)));
