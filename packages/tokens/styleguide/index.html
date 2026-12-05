@@ -1923,9 +1923,59 @@
             <figcaption>Seal: the chain-link mark, 12 px, in a row gutter</figcaption>
           </figure>
         </div>
-        <!-- lane H (P1-25): add the specimens "t-account" and "balance-meter" here, as a figure with class sg-spec and a data-specimen id inside this div. The structure test lists them as optional until then. -->
         <h3>Ledger structures</h3>
-        <div class="sg-row-wrap" data-slot="ledger-structures"></div>
+        <div class="sg-row-wrap" data-slot="ledger-structures">
+          <figure class="sg-spec" data-specimen="t-account">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="352"
+                height="72"
+                viewBox="0 0 352 72"
+                role="img"
+                aria-label="T-account, Dr left and Cr right: 2 legs posted"
+              >
+                <text class="sg-data sg-head" x="4" y="16">Account</text>
+                <text class="sg-data sg-head" x="268" y="16" text-anchor="end">Dr</text>
+                <text class="sg-data sg-head" x="348" y="16" text-anchor="end">Cr</text>
+                <line class="sg-t-rule" x1="0" y1="24" x2="352" y2="24" />
+                <line class="sg-t-rule" x1="272" y1="4" x2="272" y2="72" />
+                <text class="sg-data sg-amount" x="4" y="40">customer deposit</text>
+                <text class="sg-data sg-amount" x="268" y="40" text-anchor="end">120.00 EUR</text>
+                <text class="sg-data sg-amount" x="4" y="64">merchant payable</text>
+                <text class="sg-data sg-amount" x="348" y="64" text-anchor="end">120.00 EUR</text>
+              </svg>
+            </div>
+            <figcaption>
+              T-account: Dr left, Cr right, one leg per row, posted one at a time. Transcript: Debit
+              120.00 EUR to customer deposit, entry e1. Credit 120.00 EUR to merchant payable, entry
+              e1.
+            </figcaption>
+          </figure>
+          <figure class="sg-spec" data-specimen="balance-meter">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="240"
+                height="44"
+                viewBox="0 0 240 44"
+                role="img"
+                aria-label="Ledger balance of customer deposit: 150.00 EUR"
+              >
+                <text class="sg-data sg-head" x="0" y="12">Ledger balance</text>
+                <text class="sg-data sg-amount" x="0" y="30">150.00 EUR</text>
+                <rect class="sg-meter-track" x="0" y="36" width="240" height="2" />
+                <rect class="sg-meter-fill" x="0" y="36" width="180" height="2" />
+              </svg>
+            </div>
+            <figcaption>
+              Balance meter: the amount with a 2 px bar, 75% of the account's peak of 200.00 EUR. A
+              new balance crossfades in over 240 ms; the digits never count. Transcript: Ledger
+              balance of customer deposit: 150.00 EUR, 75% of its peak 200.00 EUR. It was 200.00
+              EUR.
+            </figcaption>
+          </figure>
+        </div>
       </section>
       <section class="sg-section" id="icons" aria-labelledby="icons-h">
         <h2 id="icons-h">Icons and glyphs</h2>
@@ -2930,6 +2980,47 @@
                     aria-label="Waiting"
                   >
                     <use href="#glyph-hourglass" width="24" height="24" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="glyph-unknown">
+                <th scope="row" class="sg-iconname">
+                  Outcome unknown<br /><code>glyph-unknown</code>
+                </th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 12 12"
+                    role="img"
+                    aria-label="Outcome unknown"
+                  >
+                    <use href="#glyph-unknown" width="12" height="12" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Outcome unknown"
+                  >
+                    <use href="#glyph-unknown" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Outcome unknown"
+                  >
+                    <use href="#glyph-unknown" width="24" height="24" />
                   </svg>
                 </td>
               </tr>
