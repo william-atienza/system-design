@@ -262,10 +262,20 @@ function header(l: Layout, cols: TableColumns, labels: readonly string[]): VNode
   return heads;
 }
 
-function gutter(ctx: DrawContext, l: Layout, glyph: GlyphName | null, y: number): VNode | null {
-  return glyph
-    ? useGlyph(ctx, glyph, 2, y + (l.row - GLYPH_SIZE) / 2, GLYPH_SIZE, 'ls-table__glyph')
-    : null;
+function gutter(
+  ctx: DrawContext,
+  l: Layout,
+  glyph: GlyphName | null,
+  y: number,
+  cls = 'ls-table__glyph',
+): VNode | null {
+  return glyph ? useGlyph(ctx, glyph, 2, y + (l.row - GLYPH_SIZE) / 2, GLYPH_SIZE, cls) : null;
+}
+
+/** K-25: a row whose `status` is the word `unknown`. The word is exact, as everywhere (K-10). */
+export function isUnknownRow(row: RowState): boolean {
+  const v = row.fields.find(([f]) => f === 'status')?.[1];
+  return v?.type === 'text' && v.text === 'unknown';
 }
 
 /** MON-12: a money field named hold or held, or ending in -hold, is a hold marker. */
@@ -347,7 +357,11 @@ export function storeRow(
       'aria-label': full,
     },
     h('line', { class: 'ls-table__rule', x1: 0, y1: y, x2: l.width, y2: y }),
-    gutter(ctx, l, row.glyph, y),
+    // NEP-15, K-25: while the status is `unknown`, the question mark in Muted replaces the tick
+    // and stays on later steps; no dashed outline is drawn on a row.
+    isUnknownRow(row)
+      ? gutter(ctx, l, 'unknown', y, 'ls-table__glyph ls-table__glyph--unknown')
+      : gutter(ctx, l, row.glyph, y),
     ...cells,
     row.struck
       ? h('line', {

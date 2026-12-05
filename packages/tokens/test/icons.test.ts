@@ -59,8 +59,19 @@ void test('the sprite holds the 21 actor icons of the specification, with their 
 });
 
 void test('the sprite holds every glyph the specification and the renderer name', () => {
-  // ICO-7 and the sentence before it: five state cues and four static money marks.
-  const want = ['tick', 'cross', 'hourglass', 'back', 'chevron', 'key', 'seal', 'hold', 'stamp'];
+  // ICO-7 and the sentence before it: six state cues and four static money marks.
+  const want = [
+    'tick',
+    'cross',
+    'hourglass',
+    'back',
+    'chevron',
+    'unknown',
+    'key',
+    'seal',
+    'hold',
+    'stamp',
+  ];
   assert.deepEqual(
     ids.filter((id) => id.startsWith('glyph-')),
     want.map((name) => `glyph-${name}`),
