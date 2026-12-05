@@ -24,7 +24,7 @@ import { badgeGlyph, drawEdge, edgeRole } from './edge.ts';
 import { nodeBox, type Box, type Point } from './edge-router.ts';
 import { charsIn, stamp } from './glyphs.ts';
 import { drawNode } from './node.ts';
-import { drawPacket, packetBoxes, tagRowEnd } from './packet.ts';
+import { drawPacket, packetBoxes, stackResting, tagRowEnd } from './packet.ts';
 import { restingPackets } from './rest.ts';
 import { drawZones } from './zones.ts';
 import { SVG_NS, countElements, h, type VNode } from './vtree.ts';
@@ -90,6 +90,8 @@ const BADGE_ROWS_BEYOND = 8;
  * scene px, is replaced by a spot on its own resting packet's tag row.
  */
 const ATTACH_DISTANCE = 24;
+/** Places tried along a packet's tag row for an attached order badge. */
+const ATTACH_TRIES = 4;
 
 /** Boxes that only touch, to within rounding (0.01 scene px), do not overlap. */
 const TOUCH = 0.01;
@@ -172,7 +174,7 @@ const EDGE_BADGE_STEPS = 6;
  * unless a packet, its tags or its stamp would cover it there. It then takes the nearest free slot
  * on a grid one badge and a gap apart: along its own route first, then beside it. A slot is free
  * when it lies in the scene and covers no packet, node, other route or badge placed before it. If
- * no slot is free the badge stays at the midpoint. Full motion keeps every badge at the midpoint.
+ * no slot is free the badge stays at the midpoint. Full motion does the same (A11Y-33, #215): a dropped packet rests on the midpoint and would cover a cross or an hourglass there.
  */
 export function edgeBadgeSpots(
   ctx: DrawContext,
@@ -180,7 +182,6 @@ export function edgeBadgeSpots(
   travelling: ReadonlyMap<string, Role>,
 ): Map<string, Point> {
   const spots = new Map<string, Point>();
-  if (ctx.motion !== 'reduce') return spots;
   const size = EDGE_BADGE_SIZE * ctx.sprite;
   const pitch = (EDGE_BADGE_SIZE + TAG_GAP) * ctx.sprite;
   const nodes = [...ctx.nodes.values()].map(nodeBox);
@@ -356,9 +357,26 @@ export function orderBadges(
     );
     const row = own ? tagRowEnd(ctx, own) : null;
     if (box && row && distanceToRoute(r.points, centre(box)) > ATTACH_DISTANCE) {
-      const x = row.right + TAG_GAP * ctx.sprite;
-      const attached = { x, y: row.y - size / 2, width: size, height: size };
-      if (free(attached)) box = attached;
+      // One gap after the row, or a badge and a gap further when an edge badge took that place.
+      for (let n = 0; n < ATTACH_TRIES; n++) {
+        const x = row.right + TAG_GAP * ctx.sprite + n * (STAMP_SIZE + TAG_GAP) * ctx.sprite;
+        const attached = { x, y: row.y - size / 2, width: size, height: size };
+        if (!free(attached)) continue;
+        box = attached;
+        break;
+      }
+      // Else just before the packet's own shape: the other side of a route whose partner's line
+      // lies across the row (a pair of routes 16 px apart).
+      const shape = packetBoxes(ctx, own as PacketState)[0];
+      if (shape && distanceToRoute(r.points, centre(box)) > ATTACH_DISTANCE) {
+        const before = {
+          x: shape.x - TAG_GAP * ctx.sprite - size,
+          y: row.y - size / 2,
+          width: size,
+          height: size,
+        };
+        if (free(before)) box = before;
+      }
     }
     box ??= slot(0, 0);
     // Badges keep a TAG_GAP apart, also across ports whose slot grids differ (QA #86).
@@ -406,7 +424,9 @@ export function sceneTree(frame: Frame, options: SceneOptions = {}, extras: Extr
   );
   const ctx: DrawContext = extras.twinRows ? { ...base, twinRows: extras.twinRows } : base;
   // Reduced motion: the step's packets rest where their motion ends (#157 item 5).
-  const resting = restingPackets(frame.state, frame.step, frame.motion);
+  const resting = stackResting(ctx, restingPackets(frame.state, frame.step, frame.motion), [
+    ...frame.state.packets.values(),
+  ]);
   const all = [
     ...frame.state.packets.values(),
     ...resting,

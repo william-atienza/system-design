@@ -42,7 +42,7 @@
 </path>
 <path class="ls-edge__arrow" d="M0,0 L3,8 L-3,8 Z" transform="translate(312 128)">
 </path>
-<g class="ls-edge__badge" data-id="badge:api-to-client" transform="translate(312 216)">
+<g class="ls-edge__badge" data-id="badge:api-to-client" transform="translate(312 196)">
 <use class="ls-glyph" href="#ls-glyph-cross" x="-8" y="-8" width="16" height="16" aria-hidden="true">
 </use>
 </g>

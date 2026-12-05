@@ -50,7 +50,7 @@
 </path>
 <path class="ls-edge__chevrons" d="M-3,-19 L0,-13 L3,-19 M-3,-3 L0,3 L3,-3 M-3,13 L0,19 L3,13" transform="translate(304 430)">
 </path>
-<g class="ls-edge__badge" data-id="badge:api-to-wallets" transform="translate(304 430)">
+<g class="ls-edge__badge" data-id="badge:api-to-wallets" transform="translate(304 450)">
 <use class="ls-glyph" href="#ls-glyph-back" x="-8" y="-8" width="16" height="16" aria-hidden="true">
 </use>
 </g>
