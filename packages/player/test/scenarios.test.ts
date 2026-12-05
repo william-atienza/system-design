@@ -18,6 +18,7 @@ const toy = (): Lesson => read('lessons/toy/lesson.json') as Lesson;
 const trace = (id: string): Trace => read(`traces/toy/${id}.json`) as Trace;
 const NAIVE = 'naive-reply-lost';
 const FIXED = 'fixed-reply-lost';
+const HAPPY = 'happy-path';
 
 /** The toy lesson on its fix trace, with the naive trace for the parts that name it. */
 function setup(motion: 'full' | 'reduce' = 'full') {
@@ -45,7 +46,7 @@ function charges(player: Player): number {
 const invariant = (player: Player): string | undefined =>
   player.scene?.invariants.get('charged-once')?.status;
 
-void test('a step plays its part scenario, else fix, else break, else the first by id (#146, #154)', () => {
+void test('a step plays the scenario the build resolved for it (#146, #154, #161, #166)', () => {
   const lesson = toy();
   assert.deepEqual(
     lesson.steps.map((s) => s.part),
@@ -61,7 +62,8 @@ void test('a step plays its part scenario, else fix, else break, else the first 
       'decide',
     ],
   );
-  // The stakes step has no scenario of its own: it plays the fix scenario, as sdc binds it.
+  // The build wrote each step's scenario: naive and break play the naive run, the stakes step and
+  // every other part the fix scenario. The player applies no fallback of its own.
   assert.deepEqual(stepScenarios(lesson), [
     FIXED,
     NAIVE,
@@ -74,30 +76,47 @@ void test('a step plays its part scenario, else fix, else break, else the first 
     FIXED,
   ]);
   assert.deepEqual(stepScenarios(undefined), []);
-  interface Mutable {
-    parts: Record<string, unknown>;
-    scenarios: { id: string }[];
-  }
-  const asLesson = (m: Mutable): Lesson => m as unknown as Lesson;
-  // An application lesson: the naive part links to another lesson and names no scenario.
-  const linked = clone(lesson) as unknown as Mutable;
-  linked.parts['naive'] = { link: 'other-lesson' };
-  assert.deepEqual(stepScenarios(asLesson(linked)).slice(0, 3), [FIXED, FIXED, NAIVE]);
-  // No fix part: the break scenario.
-  const noFix = clone(lesson) as unknown as Mutable;
-  delete noFix.parts['fix'];
-  assert.deepEqual(stepScenarios(asLesson(noFix))[0], NAIVE);
-  assert.deepEqual(stepScenarios(asLesson(noFix))[3], NAIVE);
-  // No part scenario: the first scenario by id, not by authored order.
-  const none = clone(lesson) as unknown as Mutable;
-  none.parts = {};
-  none.scenarios = [{ id: 'naive-reply-lost' }, { id: 'happy-path' }, { id: 'fixed-reply-lost' }];
-  assert.ok(stepScenarios(asLesson(none)).every((id) => id === FIXED));
-  none.scenarios = [];
-  assert.ok(stepScenarios(asLesson(none)).every((id) => id === null));
+  // A part that names a scenario of its own (stakes on the happy path): the field says so.
+  const named = clone(lesson) as unknown as { steps: { scenario: string }[] };
+  assert.ok(named.steps[0]);
+  named.steps[0].scenario = HAPPY;
+  assert.deepEqual(stepScenarios(named as unknown as Lesson).slice(0, 3), [HAPPY, NAIVE, NAIVE]);
+  // The player never guesses: a step with no scenario (a hand-made lesson, or one built before
+  // the field) gives null, and the host's default trace plays.
+  const bare = clone(lesson) as unknown as { steps: Record<string, unknown>[] };
+  for (const step of bare.steps) delete step['scenario'];
+  assert.ok(stepScenarios(bare as unknown as Lesson).every((id) => id === null));
   assert.equal(designName(lesson, NAIVE), 'the naive design');
   assert.equal(designName(lesson, FIXED), 'the fixed design');
+  assert.equal(designName(lesson, HAPPY), 'the naive design');
   assert.equal(designName(undefined, FIXED), 'the naive design');
+});
+
+void test('a stakes step that names its own scenario plays that trace, then the fix and the break', () => {
+  const lesson = clone(toy()) as unknown as { steps: { scenario: string }[] };
+  assert.ok(lesson.steps[0]);
+  lesson.steps[0].scenario = HAPPY;
+  const clock = new FakeTimeline();
+  const player = new Player({
+    renderer: new RecordingRenderer(clock),
+    driver: createWaapiDriver({ clock: clock.clock }),
+    motion: 'full',
+  });
+  const fixed = trace(FIXED);
+  player.load({
+    lesson: lesson as unknown as Lesson,
+    trace: fixed,
+    scenarios: [trace(HAPPY), trace(NAIVE), fixed],
+  });
+  assert.equal(player.scenario, HAPPY); // the stakes step
+  assert.equal(player.timelineAt(0)?.checked.trace.scenario, HAPPY);
+  player.seek(2);
+  assert.equal(player.scenario, NAIVE);
+  player.seek(4);
+  assert.equal(player.scenario, FIXED);
+  // The happy run has one charge and no replay: the stakes step shows no second charge.
+  player.seek(0);
+  assert.equal(charges(player), 0);
 });
 
 void test('the break step shows the second charge; the fix step shows one charge', () => {
