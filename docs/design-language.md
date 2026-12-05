@@ -341,7 +341,7 @@ A journal entry is atomic. A model evaluates "debits equal credits" only after t
 
 ### Balance meter, hold marker and stamps
 
-- **MON-9** A sequence stamp must be a number in the data type role inside a circle of 16 px with a 1 px outline. Numbers above 99 are written `99+`.
+- **MON-9** A sequence stamp must be a number in the data type role inside a pill with a 1 px outline. The pill is 16 px high with fully rounded ends. It is 16 px wide for one character and 8 px wider for each further character: 24 px for two, 32 px for three. Numbers above 99 are written `99+`.
 - **MON-10** A balance meter must be an amount with a bar 2 px high under it. The bar's filled length is the balance as a share of the greatest balance that account reaches in the run. A balance meter must never be a dial, gauge or pie.
 - **MON-11** A new balance must replace the old one by a crossfade of `--ls-motion-quick`. The digits must never count up or down, and the bar must change in one step at the midpoint of the crossfade.
 - **MON-12** A hold marker must be the amount in square brackets, in the data type role: `[120.00 EUR]`. A held amount must never be added into the available balance shown beside it: the available balance is the ledger balance minus the holds. A balance meter's label must say which of the two it shows.
