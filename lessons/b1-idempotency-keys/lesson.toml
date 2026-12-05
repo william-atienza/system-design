@@ -98,8 +98,12 @@ scenario = "naive-reply-lost"
 scenario = "keyed-reply-lost"
 
 # Each alternative is compared with the fix, one pair at a time (P1-24 compare mode). The names
-# are the `design` values P1-02 is asked to provide.
+# are the `design` values P1-02 is asked to provide. Until compare mode lands, the part's narration
+# steps play the unique-reference run, so the scene shows what both cards describe: the resend is
+# refused, Payments service shows REJECTED, and the app's run ends rejected. Both alternatives
+# refuse this resend the same way, so one run serves both cards.
 [parts.alternatives]
+scenario = "unique-reference-reply-lost"
 designs = [
   { id = "unique-reference", scenario = "unique-reference-reply-lost" },
   { id = "dedupe-window", scenario = "dedupe-window-reply-lost" },
