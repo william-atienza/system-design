@@ -663,7 +663,8 @@ fn every_marker_is_reachable() {
     );
     let blind = (RETRY_POLICY, word("blind"));
     let aware = (RETRY_POLICY, word("unknown-aware"));
-    let runs = [
+    // On the heap: sixteen finished runs are larger than clippy's stack-array limit.
+    let runs = vec![
         run("naive", &[reply_lost()]),
         run("keyed", &[reply_lost()]),
         run(
