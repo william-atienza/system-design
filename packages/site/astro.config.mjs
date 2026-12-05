@@ -12,11 +12,14 @@
 //   into a data attribute and src/player/mount.ts draws it with DOM calls. It is built here, in
 //   plain Node, because the sprite builder reads its sources next to itself, which a bundled page
 //   module cannot. Each shape string is one the builder already checked (SHAPES, ROOT_ATTRS).
+// - SDA_WASM_DIR names the module bundles of `pnpm wasm:build` (the site's prebuild runs it). A
+//   lesson page names its bundle, and src/player/wasm.ts copies it into dist/ (#145).
 /* global process, URL */
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import { ROOT_ATTRS, buildSprite } from '@sda/tokens/icons/build.mjs';
+import wasmBundles from './src/player/wasm.ts';
 import serviceWorker from './src/sw/integration.ts';
 import csp from './src/security/integration.ts';
 
@@ -25,6 +28,7 @@ const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 process.env.SDA_REPO_ROOT ??= here('../../');
 const compiled = here('../../target/sdc/lessons/');
 process.env.SDA_LESSONS_DIR ??= existsSync(compiled) ? compiled : here('./fixtures/lessons/');
+process.env.SDA_WASM_DIR ??= here('../../target/wasm/');
 
 /** The sprite as `{ root, symbols: [[id, title, [[tag, { name: value }]]]] }`. */
 function spriteData() {
@@ -50,8 +54,9 @@ export default defineConfig({
   base: base.endsWith('/') ? base : `${base}/`,
   trailingSlash: 'always',
   output: 'static',
-  // The service worker step runs first: the CSP step hashes sw.js and version.json.
-  integrations: [serviceWorker(), csp()],
+  // The bundles are copied first, so the worker precaches them; the CSP step hashes everything,
+  // sw.js and version.json included, so it runs last.
+  integrations: [wasmBundles(), serviceWorker(), csp()],
   build: {
     format: 'directory',
     inlineStylesheets: 'never',

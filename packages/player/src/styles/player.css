@@ -108,6 +108,13 @@ sd-player {
 .ls-scene .ls-role--none {
   --ls-role: var(--ls-color-muted);
 }
+/*
+ * Issue 157, item 3: in reduced motion, a route lit only by ghost copies shows the ghost colour
+ * and its static chevrons. Its line keeps the channel's own style (PAL-16).
+ */
+.ls-scene .ls-edge--ghost {
+  --ls-role: var(--ls-color-ghost);
+}
 
 /*
  * PAL-12 to PAL-14: a dimmed element replaces ink, muted and every state colour with dim, for its

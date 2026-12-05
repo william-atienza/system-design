@@ -80,6 +80,17 @@
   color: var(--ls-color-muted);
 }
 
+/* The violated row's amounts sit on a second line (INV-5). */
+.ls-inv-detail {
+  display: block;
+  font-family: var(--ls-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ls-inv-amount {
+  white-space: nowrap;
+}
+
 .ls-inv-text {
   font-weight: var(--ls-weight-strong);
 }

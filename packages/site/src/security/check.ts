@@ -6,7 +6,9 @@
 //  - SRI on every script, stylesheet and modulepreload tag, equal to the manifest digest;
 //  - the manifest: every file in dist/ listed with a matching hash, nothing listed that is missing;
 //  - WASM fetches, dynamic imports and workers in built scripts, each with a literal target that
-//    is in the manifest;
+//    is in the manifest, except the pinned variable calls of the simulation loader's chunk (#145);
+//  - every module reference (data-wasm-src): same-site, a .wasm file in the manifest, with the
+//    manifest's digest, on a page type that may compile WASM (#145);
 //  - the generated `_headers` file.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -151,6 +153,59 @@ export function checkHtml(html: string, page: string, manifest: Manifest, base: 
       out.push(`<${el.tagName}> ${value} has no SRI, or one that differs from the manifest`);
     }
   }
+  out.push(...checkModuleRefs(all, page, manifest, base, type));
+  return out;
+}
+
+// A WASM module reference (#145). The build writes it on the player mount as data-wasm-src, with
+// the bundle's SRI digest in data-wasm-integrity, and the loader compiles only bytes with that
+// digest. Any other attribute whose value names a .wasm file is a reference that carries no
+// digest, so it fails.
+const WASM_REF = /^\S*\.wasm(?:[?#]\S*)?$/i;
+
+/** Problems with the module references of one page. */
+function checkModuleRefs(
+  all: readonly Element[],
+  page: string,
+  manifest: Manifest,
+  base: string,
+  type: PageType,
+): string[] {
+  const out: string[] = [];
+  for (const el of all) {
+    for (const a of el.attrs) {
+      const name = a.prefix ? `${a.prefix}:${a.name}` : a.name;
+      if (name !== 'data-wasm-src') {
+        if (WASM_REF.test(a.value.trim())) {
+          out.push(`<${el.tagName}> ${name} names a WASM file outside data-wasm-src`);
+        }
+        continue;
+      }
+      const ref = `module reference ${JSON.stringify(a.value)}`;
+      if (!allowsWasm(type)) out.push(`${ref} is on a ${type} page, which may not compile WASM`);
+      let url: URL | undefined;
+      try {
+        url = new URL(a.value, `${ORIGIN}/${page}`);
+      } catch {
+        // Fails below.
+      }
+      const target =
+        url !== undefined && url.origin === ORIGIN ? distPathOf(url.pathname, base) : null;
+      if (url === undefined || target === null) {
+        out.push(`${ref} is not on this site`);
+        continue;
+      }
+      if (!target.endsWith('.wasm') || url.search !== '' || url.hash !== '') {
+        out.push(`${ref} is not a .wasm file`);
+        continue;
+      }
+      const listed = manifest.files[target];
+      if (listed === undefined) out.push(`${ref} is not in the manifest`);
+      else if (attrOf(el, 'data-wasm-integrity') !== listed) {
+        out.push(`${ref} has no digest, or one that differs from the manifest`);
+      }
+    }
+  }
   return out;
 }
 
@@ -173,18 +228,62 @@ const LENIENT = new Set(['fetch', 'new URL']);
 const LENIENT_FILES = /^sw\.js$|^_astro\/(UpdatePrompt\.[\w.-]*|ui\.[\w-]+)\.js$/;
 const SAME_SITE = /^(?![a-z][a-z0-9+.-]*:|\/\/)/i;
 
+// The simulation loader (packages/player/src/wasm/loader.ts, #145) takes the bundle's address
+// from the page, so its fetch() and new URL() have variable targets. The checker recognises the
+// chunk that holds it by content, never by file name: every string of LOADER_SIGNATURE must be
+// in it, and only one chunk of the build may carry them. In that chunk, and only there, at most
+// LOADER_CALLS variable targets of each kind pass; one more fails. The counts are those of the
+// built loader: two new URL() (the address, resolved on the page's origin, and the origin
+// itself) and no fetch(): the loader's own fetch is held in a variable, which the scan cannot
+// see, so the runtime digest check and connect-src 'self' are its controls (docs/security/
+// csp.md, known gaps). Literal targets keep the strict rule, and import(), workers and
+// instantiateStreaming stay strict everywhere.
+const LOADER_SIGNATURE: readonly string[] = [
+  'the simulation module is not on this site',
+  'the simulation module has no digest',
+  'the simulation module does not match its digest',
+];
+const LOADER_CALLS: Readonly<Record<string, number>> = { 'new URL': 2, fetch: 0 };
+
+/** Whether a built script is the simulation loader's chunk, by its content. */
+export function isLoaderChunk(js: string): boolean {
+  return LOADER_SIGNATURE.every((s) => js.includes(s));
+}
+
+// In a script, a module reference is a load (fetch, new URL, import, worker, streaming compile)
+// whose literal target names a .wasm file. It can carry no digest, so it fails: the address and
+// the digest of a bundle come from the page. A .wasm name that nothing loads, such as an entry of
+// the worker's precache list, is not a reference.
+const WASM_FILE = /\.wasm(?:[?#].*)?$/i;
+
 /** Problems with what a built script loads. `file` is its dist/ path. */
 export function checkScript(js: string, file: string, manifest: Manifest, base: string): string[] {
   const out: string[] = [];
   const lenient = LENIENT_FILES.test(file);
+  const loader = isLoaderChunk(js);
+  const used = new Map<string, number>();
   for (const m of js.matchAll(LOADERS)) {
     const kind = (m[1] ?? '').replace(/\s+/g, ' ');
     const arg = (m[2] ?? '').trim();
     const literal = /^(["'`])([^"'`$]*)\1$/.exec(arg)?.[2];
     if (literal === undefined) {
       if (lenient && LENIENT.has(kind)) continue;
+      const pinned = loader ? LOADER_CALLS[kind] : undefined;
+      if (pinned !== undefined) {
+        const count = (used.get(kind) ?? 0) + 1;
+        used.set(kind, count);
+        if (count <= pinned) continue;
+        out.push(
+          `${kind}(${arg}) is variable target ${String(count)} in the loader, over ${String(pinned)}`,
+        );
+        continue;
+      }
       if (kind === 'serviceWorker.register' && manifest.files['sw.js'] !== undefined) continue;
       out.push(`${kind}(${arg}) has a target that is not a string literal`);
+      continue;
+    }
+    if (WASM_FILE.test(literal)) {
+      out.push(`${kind}(${literal}) names a WASM file; only the page may name a bundle`);
       continue;
     }
     if (lenient && LENIENT.has(kind) && SAME_SITE.test(literal) && !/\.[a-z0-9]+$/i.test(literal))
@@ -217,6 +316,12 @@ export function checkDist(dist: string, base = '/'): string[] {
   }
   for (const path of Object.keys(manifest.files)) {
     if (!files.includes(path)) out.push(`${path}: in the manifest but missing from dist/`);
+  }
+  const loaders = files.filter(
+    (p) => p.endsWith('.js') && isLoaderChunk(readFileSync(join(dist, p), 'utf8')),
+  );
+  if (loaders.length > 1) {
+    out.push(`${loaders.join(', ')}: more than one chunk carries the loader's signature`);
   }
   for (const path of files) {
     const text = (): string => readFileSync(join(dist, path), 'utf8');

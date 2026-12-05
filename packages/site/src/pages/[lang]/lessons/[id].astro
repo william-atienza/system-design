@@ -12,6 +12,7 @@ import StatusBadge from '../../../components/StatusBadge.astro';
 import { LOCALES, strings, type Locale, type StringKey } from '../../../i18n/index.ts';
 import { buildLessons, lessonSegment, type SiteLesson } from '../../../lib/lessons.ts';
 import { cataloguePath } from '../../../lib/paths.ts';
+import { mayRerun } from '../../../player/wasm.ts';
 
 export function getStaticPaths() {
   const lessons = buildLessons();
@@ -85,22 +86,19 @@ const count = String(lesson.steps.length);
       </p>
     </header>
 
-    {
-      lesson.scenario !== undefined && (
-        <section class="lesson-player" aria-labelledby="player-heading">
-          <h2 id="player-heading" class="visually-hidden">
-            {s('lesson.player.heading')}
-          </h2>
-          <LessonPlayer
-            lang={lang}
-            lesson={lesson}
-            scenario={lesson.scenario}
-            parts
-            label={s('lesson.player.label', { title: lesson.title })}
-          />
-        </section>
-      )
-    }
+    <section class="lesson-player" aria-labelledby="player-heading">
+      <h2 id="player-heading" class="visually-hidden">
+        {s('lesson.player.heading')}
+      </h2>
+      <LessonPlayer
+        lang={lang}
+        lesson={lesson}
+        scenario={lesson.scenario}
+        parts
+        rerun={mayRerun(lesson.id)}
+        label={s('lesson.player.label', { title: lesson.title })}
+      />
+    </section>
 
     <section class="lesson-steps" aria-labelledby="steps-heading">
       <h2 id="steps-heading" class="visually-hidden">{s('lesson.steps')}</h2>

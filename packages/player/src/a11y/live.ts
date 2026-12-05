@@ -5,7 +5,8 @@
 // the scrubber is being moved, announcements wait until it rests (A11Y-19). When the step that is
 // announced plays on another design than the last one announced (#146, part scenarios), the
 // sentence starts with "Now showing the fixed design.": once per change, however it was crossed.
-import { formatAmount, parseMoney } from '../money.ts';
+import { parseMoney, type Money } from '../money.ts';
+import { violationText } from '../invariant-bar/state.ts';
 import { CARD_STYLES, type CardContent } from '../card/types.ts';
 import type { Player } from '../player/player.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
@@ -53,11 +54,14 @@ export function violationsIn(timeline: Timeline, index: number): { seq: number; 
     const e = timeline.checked.trace.events[seq];
     if (e?.kind !== 'invariant' || e.payload.status !== 'violated') continue;
     if (timeline.checked.unknown[seq] === true) continue;
-    const m = (v: { minor: string; currency: string }): string =>
-      formatAmount(parseMoney(v.minor, v.currency));
+    const m = (v: { minor: string; currency: string }): Money => parseMoney(v.minor, v.currency);
     out.push({
       seq,
-      text: `Invariant violated: ${labels.get(e.payload.id) ?? words(e.payload.id)}. Measured ${m(e.payload.measured)}, expected ${m(e.payload.expected)}.`,
+      text: violationText(
+        labels.get(e.payload.id) ?? words(e.payload.id),
+        m(e.payload.measured),
+        m(e.payload.expected),
+      ),
     });
   }
   return out;

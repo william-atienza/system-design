@@ -13,6 +13,7 @@ import { clampScale, makeContext, type DrawContext } from './context.ts';
 import { badgeId } from './edge.ts';
 import { along, ease, placeDistance } from './edge-router.ts';
 import { NAME_X, chipId, chipRoom, chipY } from './node.ts';
+import { packetFromMessage, restingPackets } from './rest.ts';
 import { rowId, storeRow, tableColumns, visibleRows } from './store-table.ts';
 import { sceneTree, type Extras, type SceneOptions } from './scene.ts';
 import type { VNode } from './vtree.ts';
@@ -42,42 +43,6 @@ interface Move {
 }
 
 type Segment = Fade | Move;
-
-function packetFromMessage(state: SceneState, target: string): PacketState | null {
-  const id = target.slice('packet:'.length);
-  const [msg = '', copy] = id.split('#');
-  const info = state.messages.get(msg);
-  if (!info) return null;
-  return {
-    id,
-    msg,
-    edge: info.edge,
-    op: info.op,
-    label:
-      info.op.length <= 4 && !info.op.includes('-')
-        ? info.op.toUpperCase()
-        : (state.packets.get(msg)?.label ?? labelOf(info.op)),
-    shape: info.shape,
-    role: info.role,
-    ghost: info.ghost || copy !== undefined,
-    place: 'from',
-    form: 'flight',
-    amount: info.amount,
-    key: info.key,
-    attempt: info.attempt,
-    injected: info.injected,
-  };
-}
-
-function labelOf(op: string): string {
-  const initials = op
-    .split('-')
-    .filter((p) => p.length > 0)
-    .map((p) => p.charAt(0))
-    .slice(0, 4)
-    .join('');
-  return (initials.length > 1 ? initials : op.replace(/-/g, '').slice(0, 3)).toUpperCase();
-}
 
 /** The last place a packet reaches in this step, for reduced motion (A11Y-1: shown at rest at its end). */
 function finalPlace(
@@ -125,6 +90,10 @@ export function stageTree(
     const target = `packet:${p.id}`;
     packets.set(p.id, reduce ? { ...p, place: finalPlace(step.intents, target, p.place) } : p);
   }
+  // Reduced motion (#157 item 5): the packets the still keeps at rest stay visible to the end of
+  // the stage; a packet the still does not keep (NEP-32) is not drawn at all.
+  const resting = new Set(restingPackets(after, step, tr.motion).map((p) => p.id));
+  const kept = (id: string) => resting.has(id) || after.packets.has(id);
   const extraPackets: { packet: PacketState; id: string }[] = [];
   const chips = new Map<string, VNode>();
   const rows: { node: string; row: VNode }[] = [];
@@ -161,6 +130,7 @@ export function stageTree(
       case 'fail': {
         const id = i.target.slice('packet:'.length);
         if (!packets.has(id)) {
+          if (reduce && !kept(id)) return;
           const p = packetFromMessage(after, i.target);
           if (!p) return;
           packets.set(id, reduce ? { ...p, place: finalPlace(step.intents, i.target, 'from') } : p);
@@ -168,8 +138,9 @@ export function stageTree(
         const packet = packets.get(id);
         if (!packet) return;
         if (i.kind === 'appear') fade(i.target, n, i, 0, 1);
-        else if (i.kind === 'absorb') fade(i.target, n, i, 1, 0);
-        else if (i.kind === 'travel' && !reduce && i.from && i.to) {
+        else if (i.kind === 'absorb') {
+          if (!(reduce && resting.has(id))) fade(i.target, n, i, 1, 0);
+        } else if (i.kind === 'travel' && !reduce && i.from && i.to) {
           add(i.target, {
             kind: 'transform',
             intent: n,

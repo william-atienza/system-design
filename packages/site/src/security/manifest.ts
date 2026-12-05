@@ -46,3 +46,15 @@ export function distPathOf(urlPath: string, base: string): string | null {
   if (prefix !== '' && urlPath !== prefix && !urlPath.startsWith(`${prefix}/`)) return null;
   return urlPath.slice(prefix.length).replace(/^\/+/, '');
 }
+
+/**
+ * Where the site build puts a module's WASM bundle (#145): under _astro/ with the other hashed
+ * files, named by the module and the hash of its bytes, so a changed bundle gets a new name and
+ * the service worker precaches it with the shell. The page carries this path and `sri(bytes)`;
+ * the manifest lists the file like any other.
+ */
+export function bundlePath(module: string, bytes: Uint8Array): string {
+  if (!/^[a-z][a-z0-9-]*$/.test(module)) throw new Error(`not a module name: ${module}`);
+  const hash = createHash('sha384').update(bytes).digest('base64url').slice(0, 16);
+  return `_astro/${module}.${hash}.wasm`;
+}

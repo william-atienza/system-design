@@ -63,9 +63,10 @@ for (const svg of svgs) {
   const path = relative(dist, svg).split(sep).join('/');
   for (const p of checkSvg(readFileSync(svg, 'utf8'))) problems.push(`${path}: ${p}`);
 }
-// Every file in dist/ is a kind this script checks, or a script bundle Astro emitted.
+// Every file in dist/ is a kind this script checks, a script bundle Astro emitted, or a module
+// bundle the WASM step copied (#145; checkFile checks its magic bytes, csp:check its references).
 const known =
-  /\.(html|css|svg)$|^_astro\/[\w.-]+\.(js|woff2)$|^\.well-known\/security\.txt$|^_headers$|^csp-manifest\.json$|^sw\.js$|^version\.json$|^build\.json$/;
+  /\.(html|css|svg)$|^_astro\/[\w.-]+\.(js|woff2|wasm)$|^\.well-known\/security\.txt$|^_headers$|^csp-manifest\.json$|^sw\.js$|^version\.json$|^build\.json$/;
 for (const file of files(dist, '')) {
   const path = relative(dist, file).split(sep).join('/');
   if (!known.test(path)) problems.push(`${path}: a file kind check-dist does not check`);

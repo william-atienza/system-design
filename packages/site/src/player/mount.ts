@@ -8,11 +8,26 @@
 //   script has no fetch() or other load with a variable target (`pnpm csp:check`).
 // - No HTML sink: JSON.parse only, and the player sets every string with textContent, so Trusted
 //   Types (P0-51) need no new policy.
+// - Re-run (#145): a lesson page's mount names its module bundle and the bundle's SHA-384 digest
+//   (`data-wasm-src`, `data-wasm-integrity`, written by the build). `rerun` runs the default
+//   scenario through the WASM loader, which fetches the bundle on first use and compiles it only
+//   if the digest matches. On any failure the default trace plays again, with every part's
+//   scenario (#167), and the notice shows in the mount's polite live region. No control calls it
+//   yet: the fault deck (P1-23) will. It is the `rerun` of the ready event's detail.
 // - Ready only when everything loaded (#143): the card text is built and the player loaded before
 //   the mount says `ready`. On any failure the mount says `failed`, the player and its controls
 //   are hidden (site.css) and the "could not load" line shows; the static steps below the player
 //   still tell the story.
-import { cardContent, type CompiledLesson, type SdPlayerElement, type Trace } from '@sda/player';
+import {
+  cardContent,
+  rerunOrDefault,
+  WasmLoader,
+  type CompiledLesson,
+  type Rerun,
+  type RunRequest,
+  type SdPlayerElement,
+  type Trace,
+} from '@sda/player';
 
 /** The event a mount dispatches on its wrapper once the player shows the first frame. */
 export const READY_EVENT = 'sda-player-ready';
@@ -88,6 +103,57 @@ export function drawSprite(doc: Document, text: string | undefined): void {
   doc.body.prepend(svg);
 }
 
+/** A re-run of the default scenario, at its own seed or at `seed` (a decimal string). */
+export type RerunFn = (seed?: string) => Promise<Rerun>;
+
+/** The run request of the lesson's `scenario`. A fault with no parameters sends none. */
+export function requestOf(lesson: CompiledLesson, scenario: string, seed?: string): RunRequest {
+  const s = lesson.scenarios.find((x) => x.id === scenario);
+  if (s === undefined) throw new Error(`no scenario ${scenario}`);
+  const faults = (s.faults ?? []).map(({ params, ...fault }) =>
+    params === undefined || Object.keys(params).length === 0 ? fault : { ...fault, params },
+  );
+  return {
+    model: s.model,
+    scenario: s.id,
+    seed: seed ?? s.seed,
+    ...(s.params === undefined ? {} : { params: s.params }),
+    ...(faults.length === 0 ? {} : { faults }),
+  };
+}
+
+/**
+ * The mount's re-run, or undefined when the page names no module bundle (the home hero). The
+ * default trace and `scenarios` are what the page loaded: a fallback plays them again, so each
+ * part keeps its own scenario (#167).
+ */
+function rerunOf(
+  root: HTMLElement,
+  player: SdPlayerElement,
+  lesson: CompiledLesson,
+  trace: Trace,
+  scenarios: readonly Trace[],
+): RerunFn | undefined {
+  const { wasmSrc: src, wasmIntegrity: integrity, scenario } = root.dataset;
+  if (src === undefined || integrity === undefined || scenario === undefined) return undefined;
+  const loader = new WasmLoader({
+    url: () => src,
+    digest: () => integrity,
+    origin: root.ownerDocument.location.origin,
+  });
+  const notice = root.querySelector('[data-player-notice]');
+  return async (seed) => {
+    const request = requestOf(lesson, scenario, seed);
+    const result = await rerunOrDefault((r) => loader.run(src, r), request, trace);
+    const shown = result.source === 'wasm' ? result.trace : trace;
+    player.load({ lesson, trace: shown, scenarios });
+    const text = result.source === 'wasm' ? '' : result.notice;
+    // The same notice again is not announced again (#121).
+    if (notice && notice.textContent !== text) notice.textContent = text;
+    return result;
+  };
+}
+
 /** Loads one mount's lesson and traces into its <sd-player>. */
 export function mountPlayer(root: HTMLElement): SdPlayerElement {
   const player = root.querySelector<SdPlayerElement>('sd-player');
@@ -105,7 +171,8 @@ export function mountPlayer(root: HTMLElement): SdPlayerElement {
   player.loadContent(content);
   root.querySelector('.player-fallback')?.remove();
   root.dataset.state = 'ready';
-  root.dispatchEvent(new CustomEvent(READY_EVENT, { bubbles: true, detail: { player } }));
+  const rerun = rerunOf(root, player, lesson, trace, scenarios);
+  root.dispatchEvent(new CustomEvent(READY_EVENT, { bubbles: true, detail: { player, rerun } }));
   return player;
 }
 
