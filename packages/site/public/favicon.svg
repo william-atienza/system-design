@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <title>System-Design Animator</title>
-  <rect x="1" y="1" width="30" height="30" rx="8" fill="#F4F6F8" stroke="#14202E" stroke-width="2"/>
-  <path d="M16 7v18M8 12h16" fill="none" stroke="#14202E" stroke-width="2" stroke-linecap="round"/>
-  <path d="M8 18h5M8 22h5M19 18h5M19 22h5" fill="none" stroke="#5B6877" stroke-width="2" stroke-linecap="round"/>
-</svg>

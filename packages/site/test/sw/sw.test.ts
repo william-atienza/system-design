@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { basic, load, opaque, req } from './harness.ts';
 
-const SHELL = ['/en/', '/_astro/site.abcdefgh.css', '/_astro/app.abcdefgh.js', '/favicon.svg'];
+const SHELL = ['/en/', '/_astro/site.abcdefgh.css', '/_astro/app.abcdefgh.js', '/favicon.ico'];
 const config = { build: 'B1', precache: SHELL };
 
 void test('install precaches the shell by reloading it, and never calls skipWaiting', async () => {
