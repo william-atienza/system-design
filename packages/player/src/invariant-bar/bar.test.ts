@@ -6,12 +6,12 @@ import assert from 'node:assert/strict';
 import { Player } from '../player/player.ts';
 import { mountLive } from '../a11y/live.ts';
 import { mountTimeline } from '../timeline/track.ts';
-import { clone, example, lesson } from '../../test/helpers.ts';
+import { example, lesson, twoViolations } from '../../test/helpers.ts';
 import { UiDocument, UiElement, html, htmlDoc, ui } from '../../test/ui-fake.ts';
 import { mountInvariantBar } from './bar.ts';
-import { BAR_MAX, barState, violationText } from './state.ts';
+import { BAR_MAX, barState, discrepancyOf, violationText } from './state.ts';
 import { parseMoney } from '../money.ts';
-import type { Trace, TraceEvent } from '../types/index.ts';
+import type { Trace } from '../types/index.ts';
 
 function setup(trace: Trace | string = 'duplicate-without-key.json') {
   const doc = new UiDocument();
@@ -68,6 +68,40 @@ void test('violation text is money from minor units, in the plan form', () => {
     violationText('y', parseMoney('12000', 'EUR'), parseMoney('24000', 'EUR')),
     'y: violated. 120.00 EUR, expected 240.00 EUR (\u2212120.00 EUR).',
   );
+});
+
+void test('amounts use their currency exponent, three decimals for KWD and BHD', () => {
+  assert.equal(
+    violationText('k', parseMoney('1500', 'KWD'), parseMoney('500', 'KWD')),
+    'k: violated. 1.500 KWD, expected 0.500 KWD (+1.000 KWD).',
+  );
+  assert.equal(
+    violationText('b', parseMoney('1', 'BHD'), parseMoney('2001', 'BHD')),
+    'b: violated. 0.001 BHD, expected 2.001 BHD (\u22122.000 BHD).',
+  );
+});
+
+void test('amounts in two currencies show no difference, only the two amounts', () => {
+  assert.equal(
+    violationText('x', parseMoney('9007199254740993', 'JPY'), parseMoney('1', 'KWD')),
+    'x: violated. 9\u202f007\u202f199\u202f254\u202f740\u202f993 JPY, expected 0.001 KWD.',
+  );
+  assert.equal(discrepancyOf(parseMoney('100', 'EUR'), parseMoney('100', 'USD')), null);
+});
+
+void test('a difference longer than 40 digits does not throw', () => {
+  const big = '9'.repeat(40);
+  const m = parseMoney(big, 'JPY');
+  const n = parseMoney(big.slice(1), 'JPY');
+  // 40 digits less 39 digits: still 40 digits, exact.
+  assert.equal(discrepancyOf(m, n)?.minor, (BigInt(big) - BigInt(big.slice(1))).toString());
+  // Two schema-valid 40-digit amounts of opposite sign differ by 41 digits: no difference is shown.
+  const far = parseMoney(`-${big.slice(1)}`, 'JPY');
+  assert.equal(discrepancyOf(m, far), null);
+  const text = violationText('w', m, far);
+  assert.ok(text.startsWith('w: violated. '));
+  assert.ok(text.endsWith(' JPY.'));
+  assert.ok(!text.includes('(+'));
 });
 
 void test('before the first event each invariant is not checked yet', () => {
@@ -258,23 +292,7 @@ void test('two bars can share a page for compare mode, each with its own name an
 });
 
 void test('two invariants violated at once: each button holds its own flag and focus returns to it', () => {
-  const base = clone(example('duplicate-without-key.json'));
-  const last = base.events.at(-1);
-  assert.ok(last);
-  const inv = base.events.find((e) => e.kind === 'invariant');
-  assert.ok(inv?.kind === 'invariant');
-  // The wire event as JSON, so the branded wire types need no cast one field at a time.
-  const second = JSON.parse(
-    JSON.stringify(inv)
-      .replace('"seq":7', '"seq":8')
-      .replace('"charged-once"', '"debits-equal-credits"')
-      .replace('"minor":"24000"', '"minor":"36000"'),
-  ) as TraceEvent;
-  const trace: Trace = {
-    ...base,
-    events: [...base.events.slice(0, -1), second, { ...last, seq: 9 }],
-  };
-  const s = setup(trace);
+  const s = setup(twoViolations());
   s.player.seek(s.player.stepCount);
   const all = (el: UiElement): UiElement[] => [el, ...el.children.flatMap(all)];
   const buttons = all(s.el).filter((e) => e.tagName === 'BUTTON');

@@ -51,16 +51,30 @@ function occurrences(timeline: Timeline): ReadonlyMap<string, readonly Occurrenc
   return map;
 }
 
-/** The measured amount less the expected one, exact: BigInt on the minor-unit strings. */
-export function discrepancyOf(measured: Money, expected: Money): Money {
-  const diff = BigInt(measured.minor) - BigInt(expected.minor);
-  return { minor: parseMinorUnits(diff.toString()), currency: measured.currency };
+/**
+ * The measured amount less the expected one, exact: BigInt on the minor-unit strings. Null when
+ * the two are in different currencies (their difference means nothing) or when the result is
+ * longer than a minor-unit string may be (two 40-digit amounts of opposite sign).
+ */
+export function discrepancyOf(measured: Money, expected: Money): Money | null {
+  if (measured.currency !== expected.currency) return null;
+  const diff = (BigInt(measured.minor) - BigInt(expected.minor)).toString();
+  try {
+    return { minor: parseMinorUnits(diff), currency: measured.currency };
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
 }
 
-/** The second line of INV-5: `240.00 EUR, expected 120.00 EUR (+120.00 EUR).` */
+/**
+ * The second line of INV-5: `240.00 EUR, expected 120.00 EUR (+120.00 EUR).` Without a
+ * meaningful difference the two amounts stay and the parenthesis is left out.
+ */
 export function violationDetail(measured: Money, expected: Money): string {
-  const signed = formatSignedAmount(discrepancyOf(measured, expected));
-  return `${formatAmount(measured)}, expected ${formatAmount(expected)} (${signed}).`;
+  const diff = discrepancyOf(measured, expected);
+  const amounts = `${formatAmount(measured)}, expected ${formatAmount(expected)}`;
+  return diff === null ? `${amounts}.` : `${amounts} (${formatSignedAmount(diff)}).`;
 }
 
 /** The INV-5 sentence: `Customer charged exactly once: violated. 240.00 EUR, expected ...`. */
