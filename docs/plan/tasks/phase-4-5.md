@@ -514,7 +514,7 @@ Goal: reproduce the double debit and the deadlock deterministically in all five 
 #### P4-29 · Race labs in Rust and TypeScript
 
 - **Status:** Pending
-- **Milestone:** M5  ·  **Owner:** Lab Engineer (Rust, TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.0
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Rust, TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14
 - **Depends on:** P4-27, P4-03
 - **Goal:** Ship the same race lab content in Rust and TypeScript.
 - **Context:** As P4-28.
@@ -553,7 +553,7 @@ Goal: an accessible code viewer, step linking, a sandboxed runner and the annota
 #### P4-10 · Code viewer with build-time highlighting
 
 - **Status:** Pending
-- **Milestone:** M5  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 2.6
+- **Milestone:** M5  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.7
 - **Depends on:** P0-30
 - **Goal:** Show lab source in the site with highlighting, annotations and language tabs, readable by keyboard and screen reader.
 - **Context:** "Code-lab runner for Phase 4"; "S8" (meta CSP rules); "Reduced motion, keyboard and screen readers"; "Performance budget".
@@ -1445,7 +1445,7 @@ Goal: keep decisions true with tests, show safe modernisation in code, and publi
 #### P4-54 · Anti-corruption layer and parallel-run labs
 
 - **Status:** Pending
-- **Milestone:** M5  ·  **Owner:** Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 15.0
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 15
 - **Depends on:** P4-08, P1-93
 - **Goal:** Show two modernisation tools in code: a translator that guards the core boundary, and a comparator that finds parallel-run breaks.
 - **Context:** "5. Legacy and core-banking modernisation"; lessons K3, K4, K6; MF-48; the translator model from P1-93; owner decision 3.
@@ -1510,7 +1510,7 @@ Goal: keep decisions true with tests, show safe modernisation in code, and publi
 #### P4-52 · Benchmark harness for the reference transfer service
 
 - **Status:** Pending
-- **Milestone:** M5  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 15.0
+- **Milestone:** M5  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 15
 - **Depends on:** P4-08
 - **Goal:** Measure CPU per request, memory at rest and cold start for the transfer service on each runtime, with a method anyone can repeat.
 - **Context:** "3. Napkin math and cost" (runtime comparison rules); "Extensions" risks; `runtime-profile` note type; first labs.
@@ -1903,7 +1903,7 @@ Goal: a learner can build, edit, share and run a topology by pointer or by keybo
 #### P5-10 · Scenario schema, URL codec, file export and migration
 
 - **Status:** Pending
-- **Milestone:** M6  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 13.0
+- **Milestone:** M6  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 13
 - **Depends on:** P5-03
 - **Goal:** Make a lab scenario shareable: one schema, a compact URL fragment form, file export and import, and migration between versions.
 - **Context:** "1. Design Lab" (shareable scenarios, budgets, design notes); "S7. Threat model of the product" (tampered input, XSS rows); "Embed contract"; `lesson-schema`.
