@@ -53,6 +53,8 @@ export interface SdPlayerElement extends HTMLElement {
   speed: number;
   /** The single-key shortcuts setting (A11Y-21). The shell persists it; the player does not. */
   singleKeyShortcuts: boolean;
+  /** What the key `F` does, set by the page (P1-23): true when it opened or closed the deck. */
+  onFaultsKey: (() => boolean) | null;
   /** The compiled prose of the lesson: card titles and bodies, and the checklist items. */
   loadContent(content: CardContent | undefined): void;
   setRenderer(renderer: Renderer): void;
@@ -96,6 +98,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     static readonly observedAttributes = ['motion', SINGLE_KEY_ATTRIBUTE];
     readonly player: Player;
     readonly settings = new PlayerSettings();
+    onFaultsKey: (() => boolean) | null = null;
 
     constructor() {
       super();
@@ -152,6 +155,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
           host: this,
           player: this.player,
           settings: this.settings,
+          onFaults: () => this.onFaultsKey?.() ?? false,
           ...(this.#hasTranscript() ? { onTranscript: this.#openTranscript } : {}),
           ...(typeof this.requestFullscreen === 'function'
             ? {

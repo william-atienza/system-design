@@ -29,11 +29,13 @@ import {
   rerunLesson,
   WasmLoader,
   type CompiledLesson,
+  mountFaultDeck,
+  type FaultDeck,
   type SdPlayerElement,
   type Trace,
   type UrlState,
 } from '@sda/player';
-import { mountSeedControl, startupOf, type RerunFn } from './seed.ts';
+import { mountSeedControl, startupOf, type RerunFn, type SeedControl } from './seed.ts';
 
 /** The event a mount dispatches on its wrapper once the player shows the first frame. */
 export const READY_EVENT = 'sda-player-ready';
@@ -171,11 +173,72 @@ function authoredSeed(lesson: CompiledLesson, scenario: string | undefined): str
 }
 
 /**
+ * The fault deck of a lesson page (P1-23 slice 2). It lists the faults the lesson declares for the
+ * scenario of the step in view; a toggle re-runs that scenario at the page's seed, keeps the step
+ * in view, and writes the fragment through the seed control. Without a re-run (no module, no
+ * WebAssembly) it stays disabled, with its reason on the page. Key `F` is heard by the player
+ * element only, so it opens the deck only while the player has focus.
+ */
+function wireDeck(
+  root: HTMLElement,
+  element: SdPlayerElement,
+  lesson: CompiledLesson,
+  rerun: RerunFn | undefined,
+  control: SeedControl | undefined,
+  wasm: boolean,
+): FaultDeck | undefined {
+  const section = root.querySelector<HTMLElement>('[data-fault-deck]');
+  if (!section) return undefined;
+  const { dataset } = section;
+  const note = section.querySelector('[data-deck-note]');
+  if (rerun === undefined || control === undefined || dataset['hasModule'] !== 'true' || !wasm) {
+    if (note && dataset['hasModule'] === 'true') note.textContent = dataset['msgBrowser'] ?? '';
+    return undefined;
+  }
+  const { player } = element;
+  const deck = mountFaultDeck({
+    root: section,
+    lesson,
+    labels: {
+      fault: dataset['msgFault'] ?? '',
+      none: dataset['msgNone'] ?? '',
+      busy: dataset['msgBusy'] ?? '',
+      failed: dataset['msgFailed'] ?? '',
+    },
+    scenario: () => {
+      const index = Math.max(0, Math.min(player.position, player.stepCount) - 1);
+      return player.timelineAt(index)?.checked.trace.scenario ?? null;
+    },
+    state: () => control.state,
+    apply: async (scenario, faults) => {
+      const at = player.position;
+      const { seed } = control.state;
+      const result = await rerun(seed, { scenario, faults });
+      if (result.source !== 'wasm') return false;
+      control.shown({ ...(seed === undefined ? {} : { seed }), scenario, faults });
+      if (at > 0) player.seek(Math.min(at, player.stepCount));
+      return true;
+    },
+  });
+  if (!deck) return undefined;
+  section.querySelector<HTMLButtonElement>('[data-deck-toggle]')?.removeAttribute('disabled');
+  if (note) note.textContent = dataset['msgHelp'] ?? '';
+  for (const type of ['sd-load', 'sd-seek', 'sd-step-complete']) {
+    element.addEventListener(type, () => {
+      deck.refresh();
+    });
+  }
+  element.onFaultsKey = () => deck.toggleOpen();
+  return deck;
+}
+
+/**
  * The seed control and the fragment of a lesson page. The first frame never waits on this: it
  * runs after the mount is ready, and a failure leaves the authored traces playing.
  */
 function wireSeed(
   root: HTMLElement,
+  element: SdPlayerElement,
   lesson: CompiledLesson,
   rerun: RerunFn | undefined,
   scenario: string | undefined,
@@ -194,6 +257,7 @@ function wireSeed(
       doc.defaultView?.history.replaceState(null, '', `#${fragment}`);
     },
   );
+  const deck = wireDeck(root, element, lesson, rerun, control, wasm);
   const apply = (): void => {
     const start = startupOf(doc.location.hash, lesson, scenario ?? '', canRerun);
     if (start.kind === 'none') return;
@@ -203,7 +267,10 @@ function wireSeed(
     }
     const { seed, ...more } = start.state;
     void rerun?.(seed, more).then((result) => {
-      if (result.source === 'wasm') control?.shown(start.state);
+      if (result.source === 'wasm') {
+        control?.shown(start.state);
+        deck?.refresh();
+      }
     });
   };
   apply();
@@ -230,7 +297,7 @@ export function mountPlayer(root: HTMLElement): SdPlayerElement {
   root.dataset.state = 'ready';
   const rerun = rerunOf(root, player, lesson, trace, scenarios);
   root.dispatchEvent(new CustomEvent(READY_EVENT, { bubbles: true, detail: { player, rerun } }));
-  wireSeed(root, lesson, rerun, root.dataset.scenario);
+  wireSeed(root, player, lesson, rerun, root.dataset.scenario);
   return player;
 }
 

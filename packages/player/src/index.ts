@@ -45,3 +45,5 @@ export { computeTimeline, type TimelineModel } from './timeline/layout.ts';
 import { defineSdPlayer } from './element.ts';
 
 defineSdPlayer();
+export { mountFaultDeck } from './fault-deck/deck.ts';
+export type { DeckLabels, DeckOptions, FaultDeck } from './fault-deck/deck.ts';
