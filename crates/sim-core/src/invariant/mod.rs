@@ -5,7 +5,9 @@
 //! returns an [`Outcome`]: what the system shows (`measured`), what it should show
 //! (`expected`), and the `discrepancy` between them, all as [`Money`] or, since contract 1.1,
 //! all as a quantity in one unit ([`Outcome::quantity`]). It holds exactly when
-//! the discrepancy is zero, which is the contract's rule for the `invariant` event.
+//! the discrepancy is zero, which is the contract's rule for the `invariant` event. Since
+//! contract 1.2 a quantity may be a bound instead of an equality ([`Outcome::at_most`]): the
+//! discrepancy is then the overrun, `max(0, measured - expected)`.
 //!
 //! An [`Evaluator`] holds a model's one to four invariants. The run loop
 //! ([`crate::model::run`]) calls [`Evaluator::evaluate_into`] once after setup and again
@@ -35,7 +37,7 @@ pub use eval::{Evaluator, MAX_INVARIANTS};
 use crate::error::Error;
 use crate::ids::Slug;
 use crate::money::Money;
-use crate::trace::{Amount, InvariantPayload, InvariantStatus, Quantity};
+use crate::trace::{Amount, Bound, InvariantPayload, InvariantStatus, Quantity};
 
 /// A rule over a model's state `S`, with a stable id.
 ///
@@ -61,6 +63,7 @@ pub trait Invariant<S: ?Sized> {
 /// ([`Outcome::quantity`]), such as a latency in milliseconds (issue #156).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Outcome {
+    bound: Bound,
     measured: Amount,
     expected: Amount,
     discrepancy: Amount,
@@ -76,6 +79,7 @@ impl Outcome {
     pub fn new(measured: Money, expected: Money) -> Result<Self, Error> {
         let discrepancy = measured.checked_sub(expected)?;
         Ok(Self {
+            bound: Bound::Exact,
             measured: Amount::Money(measured.to_wire()),
             expected: Amount::Money(expected.to_wire()),
             discrepancy: Amount::Money(discrepancy.to_wire()),
@@ -88,14 +92,35 @@ impl Outcome {
     /// # Errors
     /// [`Error::AmountOverflow`] if the subtraction overflows.
     pub fn quantity(measured: i128, expected: i128, unit: Slug) -> Result<Self, Error> {
-        let discrepancy = measured
+        Self::bounded(Bound::Exact, measured, expected, unit)
+    }
+
+    /// A bound in counts of `unit` (contract 1.2): what the system shows must be at most
+    /// `expected`, such as a wait against a latency budget. The discrepancy is the overrun,
+    /// `max(0, measured - expected)`, so 110 against 500 holds and 530 against 500 is 30 over.
+    ///
+    /// # Errors
+    /// [`Error::AmountOverflow`] if the subtraction overflows.
+    pub fn at_most(measured: i128, expected: i128, unit: Slug) -> Result<Self, Error> {
+        Self::bounded(Bound::AtMost, measured, expected, unit)
+    }
+
+    fn bounded(bound: Bound, measured: i128, expected: i128, unit: Slug) -> Result<Self, Error> {
+        let diff = measured
             .checked_sub(expected)
             .ok_or(Error::AmountOverflow)?;
         Ok(Self {
+            bound,
             measured: Amount::Quantity(Quantity::new(measured, unit.clone())),
             expected: Amount::Quantity(Quantity::new(expected, unit.clone())),
-            discrepancy: Amount::Quantity(Quantity::new(discrepancy, unit)),
+            discrepancy: Amount::Quantity(Quantity::new(bound.discrepancy(diff), unit)),
         })
+    }
+
+    /// How `measured` is compared with `expected`.
+    #[must_use]
+    pub const fn bound(&self) -> Bound {
+        self.bound
     }
 
     /// What the system shows.
@@ -110,7 +135,7 @@ impl Outcome {
         &self.expected
     }
 
-    /// `measured - expected`.
+    /// `measured - expected`, or under an at-most bound the overrun.
     #[must_use]
     pub const fn discrepancy(&self) -> &Amount {
         &self.discrepancy
@@ -138,6 +163,7 @@ impl Outcome {
         InvariantPayload {
             id,
             status: self.status(),
+            bound: self.bound,
             measured: self.measured.clone(),
             expected: self.expected.clone(),
             discrepancy: self.discrepancy.clone(),

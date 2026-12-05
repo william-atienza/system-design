@@ -24,9 +24,11 @@ const schemaPath = join(root, 'docs/contracts/trace-v1.schema.json');
 const schema = JSON.parse(readFileSync(schemaPath, 'utf8'));
 
 /** The minor version of the v1 schema this checker implements. */
-export const READER_MINOR = 1;
+export const READER_MINOR = 2;
 /** The minor version that added quantity amounts to invariant events (ADR-002, issue #156). */
 export const QUANTITY_AMOUNTS_MINOR = 1;
+/** The minor version that added the "at-most" bound to invariant events (ADR-002, issue #156). */
+export const AT_MOST_BOUND_MINOR = 2;
 
 export const LIMITS = Object.freeze({
   traceBytes: 16 * 1024 * 1024,
@@ -359,7 +361,8 @@ function semanticTrace(trace) {
         break;
       case 'invariant': {
         // Since 1.1 the three amounts may be quantities (issue #156): all money in one
-        // currency, or all quantities in one unit. The arithmetic is the same on either.
+        // currency, or all quantities in one unit. The arithmetic is the same on either. Since
+        // 1.2 a quantity may carry bound "at-most": the discrepancy is then the overrun.
         const amounts = ['measured', 'expected', 'discrepancy'].map((k) => [k, p[k]]);
         const isMoney = amounts.map(([, a]) => 'minor' in a);
         for (const [k, a] of amounts) {
@@ -371,6 +374,11 @@ function semanticTrace(trace) {
           problems.push(
             `${at}: quantity amounts need schema_version 1.${QUANTITY_AMOUNTS_MINOR} or later`,
           );
+        const atMost = p.bound === 'at-most';
+        if (p.bound !== undefined && minor < AT_MOST_BOUND_MINOR)
+          problems.push(`${at}: bound needs schema_version 1.${AT_MOST_BOUND_MINOR} or later`);
+        if (atMost && isMoney.some((m) => m))
+          problems.push(`${at}: bound at-most applies to quantity amounts only`);
         const scale = new Set(
           amounts.map(([, a]) => ('minor' in a ? `money ${a.currency}` : `unit ${a.unit}`)),
         );
@@ -384,7 +392,11 @@ function semanticTrace(trace) {
               ? `${at}: measured, expected and discrepancy must share one currency`
               : `${at}: measured, expected and discrepancy must share one unit`,
           );
-        else if (value(p.measured) - value(p.expected) !== value(p.discrepancy))
+        else if (atMost) {
+          const over = value(p.measured) - value(p.expected);
+          if ((over > 0n ? over : 0n) !== value(p.discrepancy))
+            problems.push(`${at}: under bound at-most, discrepancy must be the overrun`);
+        } else if (value(p.measured) - value(p.expected) !== value(p.discrepancy))
           problems.push(`${at}: discrepancy must equal measured minus expected`);
         const zero = value(p.discrepancy) === 0n;
         if (zero !== (p.status === 'holds'))

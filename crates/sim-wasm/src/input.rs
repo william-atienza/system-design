@@ -456,7 +456,7 @@ fn version(v: &Json) -> Res<()> {
     } else {
         Err(Failure::at(
             Code::UnsupportedVersion,
-            "this engine runs trace version 1.1",
+            "this engine runs trace version 1.2",
             PATH,
         ))
     }
