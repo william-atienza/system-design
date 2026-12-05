@@ -251,7 +251,7 @@
         "icon": "mobile-app",
         "id": "client",
         "name": "Mobile app",
-        "x": 168,
+        "x": 600,
         "y": 96,
         "zone": "customer"
       },
@@ -267,8 +267,8 @@
         "icon": "database",
         "id": "store",
         "name": "Key store",
-        "x": 1008,
-        "y": 576,
+        "x": 1000,
+        "y": 552,
         "zone": "data"
       }
     ],
