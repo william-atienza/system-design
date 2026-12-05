@@ -59,10 +59,11 @@ test('one primary action, and planned lessons have no link', async ({ page }) =>
   await expect(page.locator('.button-primary')).toHaveCount(1);
   await expect(page.locator('.button-primary')).toHaveText(/Open the sample lesson/);
   const planned = page.locator('[data-planned]');
-  // B1 is built (P1-18.B1), so nine of the ten R1 rows are still planned.
-  await expect(planned).toHaveCount(9);
+  // B1 and A2 are built (P1-18.B1, P1-18.A2), so eight of the ten R1 rows are still planned.
+  await expect(planned).toHaveCount(8);
   await expect(planned.locator('a')).toHaveCount(0);
   await expect(page.locator('[data-lesson="b1"][data-planned]')).toHaveCount(0);
+  await expect(page.locator('[data-lesson="a2"][data-planned]')).toHaveCount(0);
 });
 
 test('the B1 row links to the lesson and carries its unreviewed badge', async ({ page }) => {
@@ -73,6 +74,17 @@ test('the B1 row links to the lesson and carries its unreviewed badge', async ({
     'href',
     '/en/lessons/b1-idempotency-keys/',
   );
+  await expect(card.locator('.badge[data-status="unreviewed"]')).toContainText('Unreviewed');
+  await expect(card).not.toContainText('Planned');
+});
+
+test('the A2 row links to the lesson and carries its unreviewed badge', async ({ page }) => {
+  await page.goto(HOME);
+  const card = page.locator('.lesson-grid [data-lesson="a2"]');
+  await expect(card).toHaveCount(1);
+  await expect(
+    card.getByRole('link', { name: 'Timeouts, retries and the unknown outcome' }),
+  ).toHaveAttribute('href', '/en/lessons/a2-timeouts-retries-unknown-outcome/');
   await expect(card.locator('.badge[data-status="unreviewed"]')).toContainText('Unreviewed');
   await expect(card).not.toContainText('Planned');
 });

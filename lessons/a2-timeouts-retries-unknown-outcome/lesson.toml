@@ -1,29 +1,31 @@
-# A2 Timeouts, retries and the unknown outcome (P1-13 slice 1, batch 9 lane I). It follows the
-# B1 template (docs/authoring-guide.md, "Template notes from B1").
+# A2 Timeouts, retries and the unknown outcome (P1-13 slice 1, batch 9 lane I; wired by
+# P1-18.A2, batch 11 lane G). It follows the B1 template (docs/authoring-guide.md, "Template notes
+# from B1").
 #
-# Status `draft`: `sdc check` and `sdc build` check it, and the site does not publish it. It is
-# published after its scene (P1-17), the `unknown` state word (#162) and its wiring and goldens
-# (P1-18), which wait for the payment path's `ok` reply op (#165). No golden is committed here.
+# Status `unreviewed`: published with its badge once its scene (P1-17), the `unknown` state word
+# (#162), the `ok` reply op (#165) and the trace contract 1.2 (#156 slice 2, #221) were in. It
+# becomes `sme-reviewed` only after the SME gate (docs/plan, "Content status").
 # The model, parameter and marker names are those of the payment path model (P1-01,
-# crates/sim-models/src/payment_path.rs).
+# crates/sim-models/src/payment_path.rs). The goldens say trace version 1.2: the model measures
+# `reply-in-budget` in milliseconds with the at-most bound, though this lesson declares only
+# `charged-once`, so the bar shows one row.
 # Schema 1.1: the card titles and the outcome texts are in steps.en.md.
 schema_version = "1.1"
 id = "a2"
 slug = "timeouts-retries-unknown-outcome"
 title = "Timeouts, retries and the unknown outcome"
 kind = "design"
-status = "draft"
+status = "unreviewed"
 duration_minutes = 10
 difficulty = "introductory"
 prerequisites = ["a1"]
 mitigates = ["mf-18", "mf-19"]
 supported_faults = ["drop", "delay", "dependency-slow", "dependency-down"]
 
-# Provisional scene: the B1 layout without the Idempotency keys table, so the R1 story keeps
-# every actor in one place (docs/design/scenes/b1-idempotency-keys.md). P1-17 replaces it with
-# a scene specification of its own (docs/design/scene-template.md). The payments service writes
-# Payment records in place, so the table has no edge (ST-17). Only the node that shows Dr and Cr
-# is named a ledger (ST-12, #143).
+# Scene: docs/design/scenes/a2-timeouts-retries-unknown-outcome.md (P1-17 slice 1). Positions are
+# those of docs/design/r1-actor-positions.md. The payments service writes Payment records in
+# place, so the table has no edge (ST-17). Only the node that shows Dr and Cr is named a ledger
+# (ST-12, #143).
 [scene]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
@@ -87,8 +89,11 @@ faults = [{ id = "lose-answer", kind = "drop", target = "core-to-payments" }]
 id = "charged-once"
 label = "Customer charged exactly once"
 
+# The stakes card plays the happy path of the naive design (#161), so the `held-unknown` card of
+# the fix owns the first events of its own run.
 [parts.stakes]
 amount = { minor = "12000", currency = "EUR" }
+scenario = "naive-happy"
 
 [parts.naive]
 scenario = "naive-happy"
@@ -138,7 +143,7 @@ marker = "start"
 id = "timer-rule"
 part = "naive"
 card = "situation"
-marker = "debit-sent"
+marker = "forwarded"
 
 [[steps]]
 id = "good-day"
