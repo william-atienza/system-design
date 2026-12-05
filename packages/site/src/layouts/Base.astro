@@ -34,7 +34,10 @@ const pageTitle = title === s('site.name') ? title : `${title} · ${s('site.name
     <meta name="referrer" content="no-referrer" />
     <title>{pageTitle}</title>
     <meta name="description" content={description ?? s('site.description')} />
-    <link rel="icon" href={withBase(base, 'favicon.svg')} type="image/svg+xml" />
+    <link rel="icon" href={withBase(base, 'favicon.ico')} sizes="48x48" />
+    <link rel="icon" href={withBase(base, 'favicon-32x32.png')} sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href={withBase(base, 'apple-touch-icon.png')} />
+    <link rel="manifest" href={withBase(base, 'site.webmanifest')} />
     <script is:inline src={themeInit}></script>
     <slot name="head" />
   </head>

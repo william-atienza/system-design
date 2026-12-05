@@ -63,13 +63,32 @@ for (const svg of svgs) {
   const path = relative(dist, svg).split(sep).join('/');
   for (const p of checkSvg(readFileSync(svg, 'utf8'))) problems.push(`${path}: ${p}`);
 }
-// Every file in dist/ is a kind this script checks, a script bundle Astro emitted, or a module
-// bundle the WASM step copied (#145; checkFile checks its magic bytes, csp:check its references).
+// The site icons and their web manifest: fixed names at the root, checked by kind above.
+const ICONS =
+  /^(favicon\.ico|favicon-32x32\.png|apple-touch-icon\.png|icon-(192|512|maskable-512)\.png|site\.webmanifest)$/;
+// The web manifest may only name icons from that set, by a path relative to itself.
+const webManifest = join(dist, 'site.webmanifest');
+if (existsSync(webManifest) && !undecodable.has(webManifest)) {
+  try {
+    const data = JSON.parse(readFileSync(webManifest, 'utf8')) as { icons?: { src?: unknown }[] };
+    for (const icon of data.icons ?? []) {
+      const src = String(icon.src);
+      if (!ICONS.test(src) || !existsSync(join(dist, src))) {
+        problems.push(`site.webmanifest: icon ${JSON.stringify(src)} is not a site icon in dist/`);
+      }
+    }
+  } catch {
+    problems.push('site.webmanifest: not valid JSON');
+  }
+}
+// Every file in dist/ is a kind this script checks, a site icon, a script bundle Astro emitted, or
+// a module bundle the WASM step copied (#145; checkFile checks its magic bytes, csp:check its references).
 const known =
   /\.(html|css|svg)$|^_astro\/[\w.-]+\.(js|woff2|wasm)$|^\.well-known\/security\.txt$|^_headers$|^csp-manifest\.json$|^sw\.js$|^version\.json$|^build\.json$/;
 for (const file of files(dist, '')) {
   const path = relative(dist, file).split(sep).join('/');
-  if (!known.test(path)) problems.push(`${path}: a file kind check-dist does not check`);
+  if (!known.test(path) && !ICONS.test(path))
+    problems.push(`${path}: a file kind check-dist does not check`);
 }
 // build.json (P0-40) is the deploy record: a schema number, the commit and the build id, nothing else.
 const record = join(dist, 'build.json');
