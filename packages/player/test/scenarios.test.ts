@@ -90,6 +90,16 @@ void test('a step plays the scenario the build resolved for it (#146, #154, #161
   assert.equal(designName(lesson, FIXED), 'the fixed design');
   assert.equal(designName(lesson, HAPPY), 'the naive design');
   assert.equal(designName(undefined, FIXED), 'the naive design');
+  // A part that plays an alternative's run names that alternative, never the naive design.
+  const alt = clone(lesson) as unknown as {
+    parts: { alternatives?: { designs: { id: string; scenario: string }[] } };
+  };
+  alt.parts.alternatives = { designs: [{ id: 'unique-reference', scenario: 'unique-ref-run' }] };
+  assert.equal(
+    designName(alt as unknown as Lesson, 'unique-ref-run'),
+    'the unique reference design',
+  );
+  assert.equal(designName(alt as unknown as Lesson, NAIVE), 'the naive design');
 });
 
 void test('a stakes step that names its own scenario plays that trace, then the fix and the break', () => {
@@ -134,7 +144,7 @@ void test('the break step shows the second charge; the fix step shows one charge
   assert.equal(player.timelineAt(3)?.checked.trace.scenario, FIXED);
   // On each timeline only the steps of its own parts hold events. The naive run opens at the naive
   // step and the break step holds it from the first charge to its end. The fixed run opens at the
-  // stakes step, which holds it up to the fix step's marker `done`.
+  // stakes step, which holds it up to the fix step's marker `charged`. The fix step then holds the retry and the key replay up to the `done` of the compare step.
   const naive = player.timelineAt(2);
   const fixed = player.timelineAt(3);
   assert.ok(naive && fixed);
@@ -144,7 +154,7 @@ void test('the break step shows the second charge; the fix step shows one charge
   );
   assert.deepEqual(
     fixed.steps.map((st) => st.end - st.first),
-    [16, 0, 0, 1, 0, 0, 0, 0, 0],
+    [5, 0, 0, 11, 1, 0, 0, 0, 0],
   );
 });
 

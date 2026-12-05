@@ -5,14 +5,14 @@
 // step is drawn at scene scale 1 and 0.72, in Sheet and in Vault, under reduced motion, and the
 // still is checked from the drawn page:
 // - each message of the step rests at its route's `to` end (a dropped one at the midpoint) with
-//   its amount tag, key tag and retry stamp; at most four packets show, the last four messages
-//   keep theirs and a resend keeps its stamp 2 first;
+//   its amount tag, key tag and retry stamp; at most four packets show: a dropped one first,
+//   then a resend with its stamp 2, then the last messages;
 // - each route the step used is lit, and each order badge sits at its own route's `from` end, on
 //   its own side of the 56 px pair (app-to-gateway and gateway-to-app);
 // - no order badge or edge badge (cross, hourglass) is covered by a packet or its tags;
-// - the order badge of the dropped reply (gateway-to-app, in reply-lost and reply-stored) sits on
-//   its packet's tag row, centred on it and 4 px after its last tag, and covers no tag, edge
-//   badge, node or other badge (ruling on #180);
+// - the order badge of the dropped reply (gateway-to-app, in reply-lost, reply-stored and
+//   alt-unique-reference) sits on its packet's tag row, centred on it and 4 px after its last
+//   tag, and covers no tag, edge badge, node or other badge (ruling on #180);
 // - the key table's row keeps its key tag at scale 0.72.
 // The toy page itself is checked the same way through the real transport: a played step ends
 // on the frame a seek shows.
@@ -36,7 +36,7 @@ const VISIBLE_MAX = 4;
 /** The 56 px pair of the B1 scene (scene spec, Edges). */
 const PAIR = ['app-to-gateway', 'gateway-to-app'];
 /** The steps whose dropped reply carries its order badge on its packet's tag row (ruling on #180). */
-const ATTACHED = ['reply-lost', 'reply-stored'];
+const ATTACHED = ['reply-lost', 'reply-stored', 'alt-unique-reference'];
 /** One device px of gap is TAG_GAP: the sprites are drawn at 1 / scale, so client px match. */
 const TAG_GAP = 4;
 
@@ -89,8 +89,8 @@ interface Still {
 
 /**
  * The events each step of one run holds (K-18): the first step opens at the run's first event, a
- * step holds the events from its marker to the next step's, and a step bound to the marker of the
- * step before it holds none. The spec does not import the player's scheduler, whose module needs
+ * step holds the events from its marker to the next step's, and a step bound to a marker an
+ * earlier step holds holds none. The spec does not import the player's scheduler, whose module needs
  * generated types that the e2e job does not build.
  */
 function bounds(own: readonly B1Step[], t: Trace): [number, number][] {
@@ -105,7 +105,11 @@ function bounds(own: readonly B1Step[], t: Trace): [number, number][] {
   return markers.map((m, k) => {
     const start = k === 0 ? 0 : m;
     if (k > 0 && m === markers[k - 1]) return [m, m];
-    const next = markers.slice(k + 1).find((n) => n > start) ?? t.events.length;
+    // A later step bound to a marker an earlier step already holds is empty, so it ends nothing:
+    // the first step of a run whose next step shares its marker runs on past it.
+    const next =
+      markers.slice(k + 1).find((n, j) => n > start && !markers.slice(0, k + 1 + j).includes(n)) ??
+      t.events.length;
     return [start, next];
   });
 }
@@ -144,6 +148,8 @@ function stills(): Still[] {
 /** The packets the still keeps (NEP-32): a resend or ghost first, then the latest messages. */
 function kept(messages: readonly Message[]): Message[] {
   const chosen = new Set<Message>();
+  // A dropped packet stays at its midpoint whatever else rests, so it takes its place first.
+  for (const m of messages) if (chosen.size < VISIBLE_MAX && m.dropped) chosen.add(m);
   for (const m of messages) if (chosen.size < VISIBLE_MAX && m.attempt > 1) chosen.add(m);
   for (let n = messages.length - 1; n >= 0 && chosen.size < VISIBLE_MAX; n--) {
     const m = messages[n];

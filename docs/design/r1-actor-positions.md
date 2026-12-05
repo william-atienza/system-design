@@ -1,0 +1,118 @@
+# R1 actor positions
+
+Owner: P1-17 (Motion and Visual Designer). Status: slice 1. It covers A1, A2 and B1. Each later R1 scene adds its own actors to this page in the pull request that adds its scene.
+
+The ten R1 lessons tell one story about one payment path. A learner who has found the payments service in A1 must find it in the same place in every later lesson (P1-17, implementation notes). This page fixes where each shared actor sits. A scene specification copies its positions from here and never moves a listed actor.
+
+The rules here add to the [scene template](scene-template.md) and never change it. They are numbered **RP-1** and on, so a review can cite them.
+
+Sources: the B1 scene ([`scenes/b1-idempotency-keys.md`](scenes/b1-idempotency-keys.md)), which fixed these positions first, and the payment path model (P1-01), which names the actors and the edges.
+
+## The shared scene
+
+```text
+x:   0     168   200                 648              1000      1200
+     CUSTOMER
+y 64   [ Mobile app ]
+         |  ^                                                        rule y = 120
+     SERVICES
+y184   [ API gateway ] -------> [ Payments service ]
+                       <-------      |  ^                            rule: see Rules and rows
+     DATA                            |  |
+y336 [ Payment records ]             |  |         [ Idempotency keys ]
+                                     v  |                            rule: see Rules and rows
+     EXTERNAL PARTIES
+y552                     [ Core banking ledger ]
+```
+
+## Actors
+
+Centres are in scene px on the 1200 by 675 grid. A node is 272 by 64. A table is 352 wide and 96 + 24 n high for n rows, centred on its point (ST-5).
+
+| Actor id       | Name on the node    | Icon               | Zone     | Kind             | Centre x, y | Box at its tallest so far           | Used by    |
+| -------------- | ------------------- | ------------------ | -------- | ---------------- | ----------- | ----------------------------------- | ---------- |
+| `app`          | Mobile app          | `mobile-app`       | customer | node             | 168, 64     | x 32 to 304, y 32 to 96             | A1, A2, B1 |
+| `gateway`      | API gateway         | `api-gateway`      | services | node             | 168, 184    | x 32 to 304, y 152 to 216           | A1, A2, B1 |
+| `payments`     | Payments service    | `payments-service` | services | node             | 648, 184    | x 512 to 784, y 152 to 216          | A1, A2, B1 |
+| `ledger`       | Payment records     | `database`         | data     | store            | 200, 336    | x 24 to 376, y 264 to 408 (2 rows)  | A1, A2, B1 |
+| `keys`         | Idempotency keys    | `database`         | data     | store            | 1000, 336   | x 824 to 1176, y 276 to 396 (1 row) | B1         |
+| `core-banking` | Core banking ledger | `core-banking`     | external | ledger (T-shape) | 648, 552    | x 472 to 824, y 456 to 648 (4 legs) | A1, A2, B1 |
+
+- **RP-1** A scene that uses a listed actor gives it the id, name, icon, zone and centre of this table. It changes none of them.
+- **RP-2** A scene that does not use a listed actor leaves that actor's box empty. A1 and A2 draw nothing at 1000, 336, where B1 draws Idempotency keys. A new actor never takes a listed actor's place.
+- **RP-3** The names follow ST-12 and ST-13 in every lesson. "Core banking ledger" is the only node named a ledger, because it is the only one that shows `Dr` and `Cr`. The model's `ledger` actor is "Payment records" everywhere.
+
+## Zones
+
+Four zones are drawn: Customer, Services, Data and External parties. The Edge zone is not drawn, and the API gateway sits in Services. B1 made that choice because five zones do not fit beside a ledger and a second table (ST-10). Every R1 scene keeps it.
+
+- **RP-4** No R1 scene draws the Edge zone or moves the API gateway out of Services. A lesson that must teach the edge boundary asks for a change to this page first, with the label `needs:lead`.
+- **RP-5** Core banking stays in External parties, and Payment records stays in Data. A payment design review asks about those two zones first (ST-10).
+
+## Edges
+
+Each pair joins two nodes whose centres line up, so every route is straight (ST-15). The first edge of a pair is the one shifted up or left (ST-16), so the order below is part of the layout.
+
+| Order | Edge id               | From, to                                | Ports                      | Route (scene px)              | Latency in P1-01 | Travel time (MOT-2) |
+| ----- | --------------------- | --------------------------------------- | -------------------------- | ----------------------------- | ---------------- | ------------------- |
+| 1     | `app-to-gateway`      | Mobile app to API gateway               | bottom, top; shifted left  | x 160, y 96 to 152            | 20 ms            | 360 ms              |
+| 2     | `gateway-to-app`      | API gateway to Mobile app               | top, bottom; shifted right | x 176, y 152 to 96            | 20 ms            | 360 ms              |
+| 3     | `gateway-to-payments` | API gateway to Payments service         | right, left; shifted up    | y 176, x 304 to 512           | 5 ms             | 330 ms              |
+| 4     | `payments-to-gateway` | Payments service to API gateway         | left, right; shifted down  | y 192, x 512 to 304           | 5 ms             | 330 ms              |
+| 5     | `payments-to-core`    | Payments service to Core banking ledger | bottom, top; shifted left  | x 640, y 216 to the ledger    | 30 ms            | 380 ms              |
+| 6     | `core-to-payments`    | Core banking ledger to Payments service | top, bottom; shifted right | x 656, from the ledger to 216 | 30 ms            | 380 ms              |
+
+- **RP-6** A scene declares these six edges first, in this order, with these ids and style `sync`. Its own edges follow.
+- **RP-7** Both tables are written in place by the payments service, so neither has an edge (ST-17). The corridor between them, x 376 to 824 from y 216 to the ledger, holds the path to core banking and its tag rows. No scene puts a box in it.
+
+## Rules and rows
+
+A table's height follows the rows of the run being played, and each zone rule sits 32 scene px above the zone's highest box (ST-5). So the two lower rules move between runs, and the centres never do.
+
+| Run shape                                       | Data rule at y | External rule at y | Where                                              |
+| ----------------------------------------------- | -------------- | ------------------ | -------------------------------------------------- |
+| Payment records 1 row, ledger 2 legs            | 244            | 448                | A1, every run. A2 and B1, the runs with one charge |
+| Payment records 1 row, ledger 4 legs            | 244            | 424                | A2, the two runs that charge twice                 |
+| Payment records 2 rows, ledger 4 legs (tallest) | 232            | 424                | B1, the break run                                  |
+
+- **RP-8** Row budget for a shared table: at most 2 rows in Payment records and in Idempotency keys, and at most 4 legs (two charges) in Core banking ledger. That is the tallest shape of the table above, and it spends the vertical budget: the zones are exactly 48 scene px apart twice (ST-8, ID-10). A scenario that needs a third row or a third charge needs a change to this page.
+- **RP-9** The Services rule is at y 120 in every run of every R1 lesson.
+
+## Free regions
+
+These regions hold no box, route or tag in any run of A1, A2 or B1. A later scene places its new actors here.
+
+| Region                     | x range     | y range    | Fits                                   |
+| -------------------------- | ----------- | ---------- | -------------------------------------- |
+| Customer, right of the app | 328 to 1176 | 32 to 96   | Nodes                                  |
+| Services, right            | 808 to 1176 | 152 to 216 | One node                               |
+| External, left             | 24 to 448   | 456 to 648 | One node, or one table of up to 4 rows |
+| External, right            | 848 to 1176 | 456 to 648 | One node, or one table of up to 4 rows |
+
+- **RP-10** A free region is not a checked position. The scene that first uses one measures its tag room at scale 0.72 (ST-18), records the new actor in the Actors table, and shrinks the region.
+- **RP-11** The gap between Payments service and a node in "Services, right" is at most 120 scene px. A side-port pair there cannot carry a packet with an amount tag (ST-18). Use that region for an actor whose messages carry no tags, or connect it by top and bottom ports.
+- **RP-12** A scene that cannot follow this page states the difference in its own Layout section, with the reason, and asks for a change here in the same pull request.
+
+## Phone windows
+
+When the crop lands (RSP-5 to RSP-8), a 375 px screen shows a window of 520 by 293 scene px. The shared actors give these windows. A scene names the window each step ends on.
+
+| Window | Top-left (scene px) | Shows                                                     | First used by |
+| ------ | ------------------- | --------------------------------------------------------- | ------------- |
+| A      | 0, 0                | Mobile app, API gateway, the top of Payment records       | B1            |
+| B      | 384, 40             | Payments service, the top of both paths to it             | B1            |
+| C      | 384, 382            | Core banking ledger and the end of the path to it         | B1            |
+| D      | 680, 190            | Idempotency keys                                          | B1            |
+| E      | 0, 190              | Payment records, whole                                    | A1            |
+| F      | 384, 136            | Payments service and the midpoint of the path to the bank | A2            |
+
+## Does B1 satisfy this table?
+
+Yes. B1 is the source of every position, name, zone and edge above, and its `[scene]` block in `lessons/b1-idempotency-keys/lesson.toml` matches the Actors and Edges tables line for line. There is no difference to state.
+
+Two things differ between the lessons, and neither is a position:
+
+- B1 declares a sixth actor, `keys`. A1 and A2 declare five and leave its place empty (RP-2).
+- B1's break run is the only run so far with 2 rows in Payment records, so only B1 shows the Data rule at y 232.
+
+A1 and A2 take their five actors and six edges from this page unchanged: see [`scenes/a1-anatomy-of-a-payment-request.md`](scenes/a1-anatomy-of-a-payment-request.md) and [`scenes/a2-timeouts-retries-unknown-outcome.md`](scenes/a2-timeouts-retries-unknown-outcome.md).

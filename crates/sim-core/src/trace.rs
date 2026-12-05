@@ -1,4 +1,4 @@
-//! Trace types that mirror trace contract v1.0 (`docs/trace-contract.md`,
+//! Trace types that mirror trace contract v1.1 (`docs/trace-contract.md`,
 //! `docs/contracts/trace-v1.schema.json`), and the recorder that builds them.
 //!
 //! The recorder checks the contract's rules as each event arrives, so a model cannot produce
@@ -13,8 +13,13 @@ use crate::clock::{Duration, Time};
 use crate::error::Error;
 use crate::ids::{ActorId, EdgeId, MsgId, Slug, Text};
 
-/// The contract version this crate writes.
-pub const SCHEMA_VERSION: (u16, u16) = (1, 0);
+/// The newest contract version this crate writes and reads (`major`, `minor`).
+///
+/// A trace carries the lowest version whose schema it meets ([`Trace::schema_version`]): 1.0
+/// unless it uses a 1.1 addition, so every trace a 1.0 reader could read still says 1.0.
+pub const SCHEMA_VERSION: (u16, u16) = (1, 1);
+/// The minor version that added quantity amounts to `invariant` events (issue #156).
+pub const QUANTITY_AMOUNTS_MINOR: u16 = 1;
 /// Most events in one trace.
 pub const MAX_EVENTS: u32 = 100_000;
 /// Most actors in one trace.
@@ -143,6 +148,111 @@ pub struct Quantity {
     pub qty: i128,
     /// The unit slug.
     pub unit: Slug,
+}
+
+impl Quantity {
+    /// A count in `unit`.
+    #[must_use]
+    pub const fn new(qty: i128, unit: Slug) -> Self {
+        Self { qty, unit }
+    }
+}
+
+/// An `invariant` amount (`measured`, `expected` or `discrepancy`): money, or, since contract
+/// 1.1, a quantity with a unit (`{"qty": "110", "unit": "milliseconds"}`).
+///
+/// The three amounts of one event are all money in one currency or all quantities in one unit.
+///
+/// `Debug` shows the inner value only, so a money amount prints as it did before 1.1 and
+/// digests of a trace's debug text (`tests/determinism.rs`) stay pinned.
+#[derive(Clone, PartialEq, Eq, Hash)]
+pub enum Amount {
+    /// Money in minor units.
+    Money(WireMoney),
+    /// A count with a unit (contract 1.1).
+    Quantity(Quantity),
+}
+
+impl Amount {
+    /// The integer the amount carries: minor units of money, or the count of a quantity.
+    #[must_use]
+    pub const fn value(&self) -> i128 {
+        match self {
+            Self::Money(m) => m.minor,
+            Self::Quantity(q) => q.qty,
+        }
+    }
+
+    /// `true` when [`Amount::value`] is zero.
+    #[must_use]
+    pub const fn is_zero(&self) -> bool {
+        self.value() == 0
+    }
+
+    /// The money, if this is money.
+    #[must_use]
+    pub const fn as_money(&self) -> Option<&WireMoney> {
+        match self {
+            Self::Money(m) => Some(m),
+            Self::Quantity(_) => None,
+        }
+    }
+
+    /// The quantity, if this is a quantity.
+    #[must_use]
+    pub const fn as_quantity(&self) -> Option<&Quantity> {
+        match self {
+            Self::Money(_) => None,
+            Self::Quantity(q) => Some(q),
+        }
+    }
+
+    /// `true` when `self` and `other` are the same kind in the same currency or unit, so one
+    /// can be subtracted from the other.
+    #[must_use]
+    pub fn same_scale(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Money(a), Self::Money(b)) => a.currency == b.currency,
+            (Self::Quantity(a), Self::Quantity(b)) => a.unit == b.unit,
+            _ => false,
+        }
+    }
+
+    /// The same kind, currency or unit as `self`, carrying `value`.
+    #[must_use]
+    pub fn with_value(&self, value: i128) -> Self {
+        match self {
+            Self::Money(m) => Self::Money(WireMoney::new(value, m.currency)),
+            Self::Quantity(q) => Self::Quantity(Quantity::new(value, q.unit.clone())),
+        }
+    }
+}
+
+impl core::fmt::Debug for Amount {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Money(m) => m.fmt(f),
+            Self::Quantity(q) => q.fmt(f),
+        }
+    }
+}
+
+impl From<WireMoney> for Amount {
+    fn from(m: WireMoney) -> Self {
+        Self::Money(m)
+    }
+}
+
+impl From<Quantity> for Amount {
+    fn from(q: Quantity) -> Self {
+        Self::Quantity(q)
+    }
+}
+
+impl PartialEq<WireMoney> for Amount {
+    fn eq(&self, other: &WireMoney) -> bool {
+        self.as_money() == Some(other)
+    }
 }
 
 /// A value in a store row, a parameter map or a row change.
@@ -472,27 +582,38 @@ pub struct InvariantPayload {
     /// Derived from `discrepancy`.
     pub status: InvariantStatus,
     /// What the system shows.
-    pub measured: WireMoney,
+    pub measured: Amount,
     /// What it should show.
-    pub expected: WireMoney,
+    pub expected: Amount,
     /// `measured - expected`.
-    pub discrepancy: WireMoney,
+    pub discrepancy: Amount,
 }
 
 impl InvariantPayload {
-    /// Builds the payload, computing `discrepancy` and `status`.
+    /// Builds the payload, computing `discrepancy` and `status`. The amounts are both money
+    /// or both quantities (contract 1.1).
     ///
     /// # Errors
-    /// [`Error::CurrencyMismatch`] if the currencies differ, or
+    /// [`Error::CurrencyMismatch`] if two money amounts are in different currencies,
+    /// [`Error::UnitMismatch`] if a quantity meets money or a quantity in another unit, or
     /// [`Error::InvariantArithmetic`] if the subtraction overflows.
-    pub fn check(id: Slug, measured: WireMoney, expected: WireMoney) -> Result<Self, Error> {
-        if measured.currency != expected.currency {
-            return Err(Error::CurrencyMismatch);
+    pub fn check(
+        id: Slug,
+        measured: impl Into<Amount>,
+        expected: impl Into<Amount>,
+    ) -> Result<Self, Error> {
+        let (measured, expected) = (measured.into(), expected.into());
+        if !measured.same_scale(&expected) {
+            return Err(match (&measured, &expected) {
+                (Amount::Money(_), Amount::Money(_)) => Error::CurrencyMismatch,
+                _ => Error::UnitMismatch,
+            });
         }
         let diff = measured
-            .minor
-            .checked_sub(expected.minor)
+            .value()
+            .checked_sub(expected.value())
             .ok_or(Error::InvariantArithmetic)?;
+        let discrepancy = measured.with_value(diff);
         Ok(Self {
             id,
             status: if diff == 0 {
@@ -502,8 +623,14 @@ impl InvariantPayload {
             },
             measured,
             expected,
-            discrepancy: WireMoney::new(diff, measured.currency),
+            discrepancy,
         })
+    }
+
+    /// `true` when the amounts are quantities, which needs contract 1.1.
+    #[must_use]
+    pub const fn is_quantity(&self) -> bool {
+        matches!(self.measured, Amount::Quantity(_))
     }
 }
 
@@ -625,10 +752,20 @@ pub struct Trace {
 }
 
 impl Trace {
-    /// `(major, minor)` of the contract this trace follows.
+    /// `(major, minor)` of the contract this trace follows: the lowest version whose schema
+    /// it meets. 1.1 when an `invariant` event carries quantity amounts, otherwise 1.0, so a
+    /// trace with no 1.1 addition is byte-identical to what a 1.0 writer made.
     #[must_use]
-    pub const fn schema_version(&self) -> (u16, u16) {
-        SCHEMA_VERSION
+    pub fn schema_version(&self) -> (u16, u16) {
+        let quantity = self
+            .events
+            .iter()
+            .any(|e| matches!(&e.payload, Payload::Invariant(p) if p.is_quantity()));
+        if quantity {
+            (SCHEMA_VERSION.0, QUANTITY_AMOUNTS_MINOR)
+        } else {
+            (SCHEMA_VERSION.0, 0)
+        }
     }
 
     /// Model, scenario and seed.
@@ -998,13 +1135,19 @@ impl Recorder {
                 }
             }
             Payload::Invariant(p) => {
-                let currency = p.measured.currency;
-                if p.expected.currency != currency || p.discrepancy.currency != currency {
-                    return Err(Error::CurrencyMismatch);
+                if !p.measured.same_scale(&p.expected) || !p.measured.same_scale(&p.discrepancy) {
+                    let money = p.measured.as_money().is_some()
+                        && p.expected.as_money().is_some()
+                        && p.discrepancy.as_money().is_some();
+                    return Err(if money {
+                        Error::CurrencyMismatch
+                    } else {
+                        Error::UnitMismatch
+                    });
                 }
-                let diff = p.measured.minor.checked_sub(p.expected.minor);
-                let holds = p.discrepancy.minor == 0;
-                if diff != Some(p.discrepancy.minor)
+                let diff = p.measured.value().checked_sub(p.expected.value());
+                let holds = p.discrepancy.is_zero();
+                if diff != Some(p.discrepancy.value())
                     || holds != (p.status == InvariantStatus::Holds)
                 {
                     return Err(Error::InvariantArithmetic);

@@ -26,10 +26,14 @@ export function stepScenarios(
 }
 
 /**
- * How the learner hears a design. Only the naive, break and fix parts name the design a scenario
- * runs, and the naive and break parts both run the naive design, so a scenario is the fixed design
- * when the fix part names it, else the naive design.
+ * How the learner hears a design. The fix part's scenario is the fixed design. An alternative of
+ * part 5 is named by its id, hyphens as spaces ("the unique reference design"), so a part that
+ * plays an alternative's run never announces the naive design (A11Y, PR #200). Any other scenario
+ * is a naive run: the naive and break parts both run the naive design.
  */
 export function designName(lesson: Lesson | undefined, scenario: string): string {
-  return lesson?.parts.fix?.scenario === scenario ? 'the fixed design' : 'the naive design';
+  if (lesson?.parts.fix?.scenario === scenario) return 'the fixed design';
+  const alternative = lesson?.parts.alternatives?.designs.find((d) => d.scenario === scenario);
+  if (alternative) return `the ${alternative.id.replaceAll('-', ' ')} design`;
+  return 'the naive design';
 }

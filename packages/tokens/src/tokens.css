@@ -74,6 +74,7 @@
   --ls-dash-broken: 12 4;
   --ls-dash-ghost: 4 4;
   --ls-dash-dotted: 0 4;
+  --ls-dash-unknown: 8 3 2 3;
   --ls-gap-double: 3px;
   --ls-hatch-pitch: 8px;
 }

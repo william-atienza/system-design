@@ -394,6 +394,9 @@ export function applyEvent(
     }
     case 'invariant': {
       const p = event.payload;
+      // A quantity amount (trace 1.1, #156) gets no bar cell: the invariant bar draws only money
+      // until #156 slice 2, and no lesson wires a quantity invariant before then.
+      if (!('minor' in p.measured)) return;
       const prev = w.invariants.get(p.id);
       const violatedAtStep = prev?.violatedAtStep ?? (p.status === 'violated' ? w.step : null);
       w.invariants.set(p.id, {
@@ -426,7 +429,7 @@ export function reduceEvent(
 export function invariantUnchanged(state: SceneState, event: TraceEvent): boolean {
   if (event.kind !== 'invariant') return false;
   const prev = state.invariants.get(event.payload.id);
-  if (!prev) return false;
+  if (!prev || !('minor' in event.payload.measured)) return false;
   const measured = wireMoney(
     event.payload.measured,
     `/events/${String(event.seq)}/payload/measured`,

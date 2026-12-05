@@ -89,7 +89,7 @@ test('axe flags a missing alt on the root page itself (negative control)', async
   baseURL,
 }) => {
   await openWithoutRefresh(page, baseURL, '/', (html) =>
-    html.replace('<main', '<img src="/favicon.svg"><main'),
+    html.replace('<main', '<img src="/favicon-32x32.png"><main'),
   );
   const results = await axeFor(page).analyze();
   expect(results.violations.map((v) => v.id)).toContain('image-alt');
