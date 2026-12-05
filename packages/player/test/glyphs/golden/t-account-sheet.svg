@@ -1,0 +1,17 @@
+<svg class="ls-glyph ls-glyph--t-account" role="img" aria-label="T-account, Dr left and Cr right: 2 legs posted" width="352" height="72" viewBox="0 0 352 72" data-theme="sheet">
+<text class="ls-table__head" x="4" y="16" textLength="56" lengthAdjust="spacingAndGlyphs">ACCOUNT</text>
+<text class="ls-table__head ls-table__head--side" x="236" y="16" text-anchor="end" textLength="14.4" lengthAdjust="spacingAndGlyphs">Dr</text>
+<text class="ls-table__head ls-table__head--side" x="348" y="16" text-anchor="end" textLength="14.4" lengthAdjust="spacingAndGlyphs">Cr</text>
+<line class="ls-taccount__rule" x1="0" y1="24" x2="352" y2="24">
+</line>
+<line class="ls-taccount__rule" x1="240" y1="4" x2="240" y2="72">
+</line>
+<g class="ls-row ls-row--leg" role="group" aria-label="Debit 120.00 EUR to customer deposit, entry e1.">
+<text class="ls-table__cell" x="4" y="40" textLength="115.2" lengthAdjust="spacingAndGlyphs">customer deposit</text>
+<text class="ls-table__cell ls-amount" x="236" y="40" text-anchor="end" textLength="72" lengthAdjust="spacingAndGlyphs">120.00 EUR</text>
+</g>
+<g class="ls-row ls-row--leg" role="group" aria-label="Credit 120.00 EUR to merchant payable, entry e1.">
+<text class="ls-table__cell" x="4" y="64" textLength="115.2" lengthAdjust="spacingAndGlyphs">merchant payable</text>
+<text class="ls-table__cell ls-amount" x="348" y="64" text-anchor="end" textLength="72" lengthAdjust="spacingAndGlyphs">120.00 EUR</text>
+</g>
+</svg>
