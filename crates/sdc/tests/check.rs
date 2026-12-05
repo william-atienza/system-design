@@ -41,6 +41,7 @@ fn line_of(case: &str, file: &str, needle: &str) -> usize {
 
 const LESSON: &str = "lessons/b1-idempotency-keys/lesson.toml";
 const STEPS: &str = "lessons/b1-idempotency-keys/steps.en.md";
+const TOY: &str = "lessons/toy-request-response/lesson.toml";
 const BYPASS: &str = "kb/patterns/bypass.md";
 
 /// Each case: the fixture and every diagnostic it must produce, as (code, file, needle on the
@@ -49,6 +50,26 @@ type Expected = (&'static str, &'static str, &'static str);
 
 const CASES: &[(&str, &[Expected])] = &[
     ("ok", &[]),
+    // The scene lint (P0-19, #166 item 2): one failing fixture per rule. `scene-ok` is the
+    // toy lesson with a layout that keeps every rule; each other fixture breaks one.
+    ("scene-ok", &[]),
+    ("scene-margin", &[("SDC090", TOY, "x = 1008")]),
+    ("scene-zone-gap", &[("SDC091", TOY, "x = 1000, y = 504")]),
+    (
+        "scene-edge-pair",
+        &[("SDC092", TOY, "id = \"service-to-client\"")],
+    ),
+    (
+        "scene-name",
+        &[("SDC093", TOY, "Payments API gateway service")],
+    ),
+    (
+        "scene-through-node",
+        &[
+            ("SDC094", TOY, "id = \"client-to-service\""),
+            ("SDC094", TOY, "id = \"service-to-client\""),
+        ],
+    ),
     ("float-money", &[("SDC011", LESSON, "minor = 120.0")]),
     ("toml-syntax", &[("SDC010", LESSON, "title = ")]),
     ("unknown-field", &[("SDC012", LESSON, "colour = ")]),
@@ -541,4 +562,38 @@ fn the_repository_vault_passes() {
         got.iter().all(|(_, file)| !file.starts_with("kb/")),
         "{out}"
     );
+}
+
+/// #150: an outcome text that is refused (too long, empty or not plain) is reported as SDC088
+/// only. It is not also reported as an outcome with no text (SDC085).
+#[test]
+fn a_refused_outcome_text_reports_sdc088_only() {
+    let long = "x".repeat(161);
+    for (name, from, to) in [
+        (
+            "long",
+            "Choose a key scope and an expiry for your own payment API.",
+            long.as_str(),
+        ),
+        ("markup", "Choose a key scope", "Choose a `key` scope"),
+        (
+            "empty",
+            " Choose a key scope and an expiry for your own payment API.",
+            "",
+        ),
+    ] {
+        let root = scratch(&format!("outcome-{name}"));
+        copy_tree(&fixture("scene-ok"), &root);
+        let steps = root.join("lessons/toy-request-response/steps.en.md");
+        let text = std::fs::read_to_string(&steps).unwrap();
+        assert!(text.contains(from), "{name}");
+        std::fs::write(&steps, text.replacen(from, to, 1)).unwrap();
+        let (code, got, out) = check_root(&root);
+        assert_eq!(code, 1, "{name}: {out}");
+        assert_eq!(
+            got,
+            pairs(&[("SDC088", "lessons/toy-request-response/steps.en.md")]),
+            "{name}: {out}"
+        );
+    }
 }

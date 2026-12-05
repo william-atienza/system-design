@@ -9,7 +9,7 @@ use lesson_schema::{Lesson, Rule, Violation};
 use toml::Spanned;
 use toml::de::{DeTable, DeValue};
 
-use super::{list_dir, prose, read};
+use super::{list_dir, prose, read, run_values};
 use crate::diag::{Code, Diag, line_col};
 
 /// Most raw bytes of `lesson.toml` and its steps files together. `sdc build` (P0-20) enforces
@@ -147,29 +147,26 @@ fn check_lesson(
             return None;
         }
     };
-    let lesson: Lesson = match toml::from_str(&src) {
-        Ok(l) => l,
-        Err(e) => {
-            let pos = e.span().map_or((1, 1), |s| line_col(&src, s.start));
-            // Name the field, so a limit or type error says which list or value it is about.
-            let message = match e.span().and_then(|s| path_at(&table, s.start)) {
-                Some(path) => format!("{path}: {}", e.message()),
-                None => e.message().to_owned(),
-            };
-            out.push(Diag::at(&toml_rel, pos, shape_code(e.message()), message));
-            return None;
-        }
-    };
+    let lesson = read_lesson(&toml_rel, &src, &table, out)?;
     if let Err(violations) = lesson.validate() {
         for v in violations {
             out.push(rule_diag(&toml_rel, &src, &table, &v));
         }
     }
     check_folder_matches(name, &lesson, &toml_rel, &src, &table, out);
+    super::scene::check(&toml_rel, &src, &table, &lesson, out);
     for (file, text) in &prose_files {
         check_steps_prose(file, text, &lesson, &toml_rel, &src, &table, out);
         check_card_text(file, text, &lesson, &toml_rel, &src, &table, out);
     }
+    run_values::check(
+        root,
+        dir,
+        &lesson,
+        (&toml_rel, &src, &table),
+        &prose_files,
+        out,
+    );
     let prose = prose_files
         .into_iter()
         .map(|(file, text)| (steps_lang(file).to_owned(), file.to_owned(), text))
@@ -179,6 +176,28 @@ fn check_lesson(
         lesson,
         prose,
     })
+}
+
+/// Reads `lesson.toml` into the types, naming the field a shape error is about.
+fn read_lesson(
+    toml_rel: &str,
+    src: &str,
+    table: &Spanned<DeTable<'_>>,
+    out: &mut Vec<Diag>,
+) -> Option<Lesson> {
+    match toml::from_str(src) {
+        Ok(l) => Some(l),
+        Err(e) => {
+            let pos = e.span().map_or((1, 1), |s| line_col(src, s.start));
+            // Name the field, so a limit or type error says which list or value it is about.
+            let message = match e.span().and_then(|s| path_at(table, s.start)) {
+                Some(path) => format!("{path}: {}", e.message()),
+                None => e.message().to_owned(),
+            };
+            out.push(Diag::at(toml_rel, pos, shape_code(e.message()), message));
+            None
+        }
+    }
 }
 
 /// Reports a lesson folder whose name differs from the lesson's id and slug.
@@ -218,7 +237,7 @@ fn check_card_text(
     let card = super::card::read(file, &crate::tree::parse(text), lesson, out);
     let lang = file.rsplit('/').next().unwrap_or(file);
     for (n, o) in lesson.outcomes.iter().enumerate() {
-        if !card.outcomes.contains_key(o.id.as_str()) {
+        if !card.outcomes.contains_key(o.id.as_str()) && !card.refused.contains(o.id.as_str()) {
             let at = locate(table, &format!("outcomes[{n}].id"))
                 .map_or((1, 1), |s| line_col(src, s.start));
             out.push(Diag::at(

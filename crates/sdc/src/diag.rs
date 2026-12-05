@@ -136,6 +136,10 @@ pub enum Code {
     LessonBudget,
     /// Markdown in a lesson that the compiled prose has no node for.
     LessonMarkdown,
+    /// A run value's literal is not what the default golden carries, or the golden cannot say.
+    RunValueLiteral,
+    /// A card cites a declared run value in a spelling other than its literal.
+    RunValueSpelling,
     /// `sdc graph`: a link in note frontmatter names no note.
     GraphUnresolved,
     /// `sdc graph`: a link points at a note type the relation does not allow.
@@ -146,6 +150,18 @@ pub enum Code {
     GraphOrphan,
     /// `sdc graph`: a fit note has no evidence.
     GraphFitEvidence,
+    /// A box outside the scene margins: a centre out of range (ID-2, ST-4, ST-9).
+    SceneMargin,
+    /// Boxes of two zones less than 48 scene px apart in one run (ID-10).
+    ZoneGap,
+    /// A pair of edges between two nodes whose centres do not line up (ST-15).
+    SceneEdgePair,
+    /// An actor name of more than 20 characters (NEP-4).
+    SceneName,
+    /// An edge route that passes through a node box (NEP-19).
+    EdgeThroughNode,
+    /// Two different `op` values that give one packet label (NEP-25).
+    PacketLabelClash,
 }
 
 impl Code {
@@ -218,11 +234,19 @@ impl Code {
             Self::StepTitle => "SDC087",
             Self::OutcomeText => "SDC088",
             Self::HiddenCharacter => "SDC089",
+            Self::RunValueLiteral => "SDC100",
+            Self::RunValueSpelling => "SDC101",
             Self::GraphUnresolved => "SDC080",
             Self::GraphTargetType => "SDC081",
             Self::GraphOneWay => "SDC082",
             Self::GraphOrphan => "SDC083",
             Self::GraphFitEvidence => "SDC084",
+            Self::SceneMargin => "SDC090",
+            Self::ZoneGap => "SDC091",
+            Self::SceneEdgePair => "SDC092",
+            Self::SceneName => "SDC093",
+            Self::EdgeThroughNode => "SDC094",
+            Self::PacketLabelClash => "SDC095",
         }
     }
 
@@ -383,6 +407,12 @@ impl Code {
             Self::LessonBudget => {
                 "shorten the lesson: its data is capped at 20 KB gzipped, traces excluded"
             }
+            Self::RunValueLiteral => {
+                "set the literal to the value the default golden carries, or fix the scenario, marker and field of the run value"
+            }
+            Self::RunValueSpelling => {
+                "write the value exactly as the run value's literal; the player swaps the literal on a re-run"
+            }
             Self::GraphUnresolved => {
                 "fix the link to name a note by its filename without .md, or add the note"
             }
@@ -392,6 +422,18 @@ impl Code {
             Self::GraphOneWay => "write the same relation on the other note too",
             Self::GraphOrphan => "link the note with a relation or a fit note, or leave it a draft",
             Self::GraphFitEvidence => "add at least one source to `evidence`",
+            Self::SceneMargin => {
+                "move the node inside the centre range in the message: 24 px from the sides and the bottom, 32 px from the top"
+            }
+            Self::ZoneGap => {
+                "move the boxes of the later zone down, or move an actor to a neighbouring zone: zones need 48 px between their boxes"
+            }
+            Self::SceneEdgePair => {
+                "give the two nodes the same x (top and bottom ports) or the same y (side ports)"
+            }
+            Self::SceneName => "shorten the name to 20 characters or fewer",
+            Self::EdgeThroughNode => "move the nodes so that the route clears every box",
+            Self::PacketLabelClash => "rename one op so that the two packet labels differ",
             _ => "see docs/sdc-errors.md",
         }
     }
