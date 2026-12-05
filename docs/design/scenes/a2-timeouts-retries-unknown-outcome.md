@@ -4,7 +4,7 @@ Owner: P1-17 (Motion and Visual Designer). Status: slice 1, single view. The com
 
 This page fixes where every actor of the A2 lesson sits and what each step lights and moves. It also says how the scene reads in reduced motion and on a phone. It follows the [scene template](../scene-template.md) and the worked example, [`b1-idempotency-keys.md`](b1-idempotency-keys.md). Its positions are those of the [R1 actor-position table](../r1-actor-positions.md), so A2 looks like A1 with one more thing happening on the path to core banking.
 
-**This page depends on issue #162.** A2 teaches the state word `unknown`. That word enters the design language through K-13 in pull request #195 (P0-05, batch 10 lane F), which was open when this page was written. This page uses the word exactly as #162 defines it and adds no cue of its own. [The `unknown` state](#the-unknown-state-162) quotes the definition as #195 had it at commit `4f00a5f`. If the review of #195 changes a cue, #162 wins and this page is corrected. A2 must not merge before #162, and P1-18.A2 must not wire the lesson before both.
+**This page depends on issue #162.** A2 teaches the state word `unknown`. That word enters the design language through K-13 in pull request #195 (P0-05, batch 10 lane F), which was open when this page was written. This page uses the word exactly as #162 defines it and adds no cue of its own. [The `unknown` state](#the-unknown-state-162) quotes the definition as #195 had it at commit `4f00a5f`. The amended K-25 and NEP-15 of #195 (head `6b24425`) settle the row: see [The `unknown` state](#the-unknown-state-162). If the review of #195 changes a cue, #162 wins and this page is corrected. A2 must not merge before #162, and P1-18.A2 must not wire the lesson before both.
 
 Sources:
 
@@ -106,7 +106,7 @@ Only existing tokens, icons and glyphs are used, with the one glyph that #162 ad
 | Amount tag        | `120.00 EUR` on `pay`, `debit`, `paid` and `failed`. None on `ok`, `inquire` or `found`: an inquiry carries no money, which the scene shows by the missing tag     | MON-1 to MON-3 |
 | Sequence stamp    | `2` beside the second `DEB` of the blind retry (attempt 2). Also `2` beside `INQ` today, which is request 3                                                        | MON-9          |
 | T-account         | Core banking ledger: ACCOUNT, `Dr`, `Cr`. One entry of two legs, and a second entry under a 1 px rule in the break run                                             | MON-7, K-9     |
-| Row gutter glyphs | Tick on the inserted and the updated row. For the status `unknown`, the cue of #162: see the next section                                                          | NEP-15, K-25   |
+| Row gutter glyphs | Tick on the inserted and the updated row. For the status `unknown`, the question mark in Muted, never a tick: see the next section                                 | NEP-15, K-25   |
 | Chips             | Mobile app: `WAITING`, `DONE`. Payments service: `TIMEOUT`. In the alternatives: Mobile app `FAILED`                                                               | NEP-7, NEP-8   |
 | Edge badges       | Cross at the midpoint of `core-to-payments` when the answer drops. Hourglass on `payments-to-core` when the service's timer fires                                  | PAL-16, K-3    |
 | Failed packet     | The lost `OK`: no fill, broken outline, cross                                                                                                                      | PAL-15         |
@@ -137,7 +137,7 @@ How A2 uses it:
 - **The bar.** A2 declares one invariant, `charged-once`. The model measures it from the journal, so it reads "Holds, 120.00 EUR" while the row reads `unknown`. The bar is right and the service does not know it yet. A2 does not use the "Outcome unknown" cell state of INV-4a, and does not ask for it.
 - **Two uses of one word.** The Unknown state of an INV-4 cell, a dash before its first event, is not the Unknown role. The bar cell of A2 is in that state only on the first frame.
 
-One point of #162 is open for A2, and it is request 1: at `4f00a5f` the renderer draws the Unknown cues on a chip and on a node, and the row gutter still shows the tick of NEP-15.
+Row `p-1` follows the amended K-25 and NEP-15 of #195 (head `6b24425`; batch 10 ruling 4). While its status is `unknown`, the gutter shows the 12 px question mark in Muted in place of the tick, and keeps it on later steps until the status changes. The STATUS cell reads the word `unknown`. The row has no dashed outline, because a row has no box to outline. At `4f00a5f` the renderer drew a tick there. Pull request #195 draws the question mark, so nothing is open for A2 on this point.
 
 ## Designs and runs
 
@@ -252,7 +252,7 @@ In reduced motion nothing changes position and no animation lasts longer than 12
 The still frame must show every state, amount and order that full motion shows (A11Y-5). These gaps were found on the renderer of `main`. Each is a defect to fix, not a design choice. The transcript and the state diff are the stopgap.
 
 1. **A packet at rest covers the receiving node's chip.** In `answer-lost` and `held-unknown`, the `PAY` at rest at the Payments service end sits on the left port, with its amount tag below it. The packet covers the node's icon, and the tag covers the hourglass of the `TIMEOUT` chip. The chip's word stays readable. It shows at scale 1 and at 0.72. B1 never met it, because its Payments service has no chip. A smaller case: at 0.72 a `PAID` at rest at the Mobile app end touches the app's chip. Intended: a resting packet and its tags keep clear of the chip of the node they rest on. No issue exists yet; the lead is asked to open one beside #157.
-2. **The Unknown cue in the row gutter.** See request 1. Until it is drawn, the row reads `unknown` beside a tick while the step is lit. A tick reads as "done", which is the opposite of the step.
+2. **The Unknown cue in the row gutter.** See request 1. Ruling 4 settles it: the gutter shows the question mark in Muted, never a tick, so the row never reads `unknown` beside a tick. A2 depends on #195 for the drawing.
 3. **Two stamps marked `2`.** In `charged-twice` the order badge of the second message and the attempt stamp of the resent `DEB` are both a ring with `2`, a few px apart at the ledger end. B1 lists the same case as "One sequence stamp" ([B1, Known gaps](b1-idempotency-keys.md#known-gaps-157-fixed)).
 
 ### Reading order and accessible names
@@ -340,7 +340,7 @@ The scene depends on facts that only the trace or the renderer can carry (K-1). 
 
 To #162 (P0-05), or its follow-up:
 
-1. **The row gutter for `unknown`.** K-25 of #162 says a row's gutter takes the Unknown cues. NEP-15 says a row the step changed shows a tick. In A2 the row that becomes `unknown` is the row the step changed, so the two rules meet in one gutter, and at `4f00a5f` the renderer draws the tick. A2 needs the question mark there for as long as the status is `unknown`, lit or dimmed. The design owner decides which rule yields. This is the one place where A2 shows `unknown`, so the lesson waits for it.
+1. **The row gutter for `unknown`. Resolved.** Ruling 4 of batch 10 (wave 1) lets NEP-15 yield to K-25: while the status is `unknown`, row `p-1` shows the 12 px question mark in Muted in its gutter, never a tick, with the word `unknown` in its STATUS cell and no dashed outline. #195 (head `6b24425`) amends K-25 and NEP-15 and draws it. A2 asks for nothing more here.
 
 To P1-01 (payment path model):
 
