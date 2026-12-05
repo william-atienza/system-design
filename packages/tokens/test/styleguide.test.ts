@@ -67,7 +67,7 @@ void test('every specimen of the checklist exists, once', () => {
 
 void test('the 21 actor icons and the glyphs each have a specimen row', () => {
   for (const { id } of readManifest()) {
-    const slug = id.replace(/^actor-/, 'icon-').replace(/^glyph-/, 'glyph-');
+    const slug = id.replace(/^actor-/, 'icon-');
     assert.ok(specimens.includes(slug), `no specimen for ${id}`);
   }
 });
@@ -96,7 +96,11 @@ void test('the page has no inline style, script, handler or external reference',
         /^(#|\.\.\/src\/[a-z]+\.css$|styleguide\.css$|[a-z]+\.html$)/,
         `url ${url}`,
       );
-    assert.doesNotMatch(text, /https?:\/\/(?!www\.w3\.org\/2000\/svg)/, `${name}: external origin`);
+    assert.doesNotMatch(
+      text.replaceAll('http://www.w3.org/2000/svg', ''),
+      /https?:\/\//,
+      `${name}: external origin`,
+    );
   }
 });
 
