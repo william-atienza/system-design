@@ -541,6 +541,64 @@ fn a_dedupe_window_misses_a_resend_after_the_window() {
     assert_charged_once(&run_with("keyed", &[reply_lost()], &late));
 }
 
+/// The service's state changes, as `from -> to`.
+fn service_states(t: &Trace) -> Vec<String> {
+    t.events()
+        .iter()
+        .filter(|e| e.actor.as_ref().map(sim_core::ActorId::as_str) == Some("payments"))
+        .filter_map(|e| match &e.payload {
+            Payload::State(p) => Some(format!("{} -> {}", p.from.as_str(), p.to.as_str())),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn the_service_shows_rejected_only_when_it_refuses() {
+    // Both alternatives refuse the resend: one change, just before the `duplicate` answer.
+    for design in ["unique-reference", "dedupe-window"] {
+        let f = run(design, &[reply_lost()]);
+        assert_eq!(
+            service_states(&f.run.trace),
+            ["idle -> rejected"],
+            "{design}"
+        );
+        assert_eq!(f.state.service_state(), "rejected");
+    }
+    // A fingerprint mismatch is a refusal too.
+    let f = reused_key("checked");
+    assert_eq!(service_states(&f.run.trace), ["idle -> rejected"]);
+    // A replay (with or without a fingerprint) and a good day record no service state (#158).
+    for f in [
+        run("keyed", &[reply_lost()]),
+        reused_key("unchecked"),
+        run("naive", &[]),
+        run("keyed", &[]),
+    ] {
+        assert_eq!(service_states(&f.run.trace), Vec::<String>::new());
+        assert_eq!(f.state.service_state(), "idle");
+    }
+}
+
+#[test]
+fn a_request_taken_after_a_refusal_clears_the_chip() {
+    // The window refuses the resend, then takes a second purchase of another amount.
+    let f = run_with(
+        "dedupe-window",
+        &[reply_lost()],
+        &[
+            (SECOND_PAYMENT, word("reuse-key")),
+            (SECOND_AMOUNT, Value::Money(eur(9_500))),
+            (SECOND_AT, ms(5_000)),
+        ],
+    );
+    assert_eq!(
+        service_states(&f.run.trace),
+        ["idle -> rejected", "rejected -> idle"]
+    );
+    assert_eq!(f.state.service_state(), "idle");
+}
+
 // ---- Shape, markers, determinism ---------------------------------------------------------
 
 #[test]

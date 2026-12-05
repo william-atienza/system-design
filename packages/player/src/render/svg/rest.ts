@@ -2,9 +2,10 @@
 // travels, so a packet that the full motion carries to its `to` end and absorbs would leave the
 // still with no trace of its tags. Instead each message of the step rests where its motion ends:
 // at its `to` end with its amount and key tags and its retry stamp, or where the state keeps it
-// (a dropped packet at the midpoint). At most four packets are visible at once (NEP-32): the last
-// four messages of the step keep their rest, except that a resend (attempt 2 or more) or a ghost
-// copy keeps its rest first, because only its packet carries that stamp or outline.
+// (a dropped packet at the midpoint). At most four packets are visible at once (NEP-32): packets
+// the state still shows count first, then the last messages of the step keep their rest, except
+// that a resend (attempt 2 or more) or a ghost copy keeps its rest first, because only its packet
+// carries that stamp or outline.
 import { PACKETS_VISIBLE_MAX } from '../../scheduler/motion.ts';
 import type { TimelineStep } from '../../scheduler/timeline.ts';
 import type { PacketState, SceneState } from '../../scene/types.ts';
@@ -68,15 +69,14 @@ export function restingPackets(
     if (i.seq >= 0 && packet && !targets.includes(i.target)) targets.push(i.target);
   }
   const shown = new Set(state.packets.keys());
-  const ownShown = targets.filter((t) => shown.has(t.slice('packet:'.length))).length;
-  // Packets of earlier steps still on screen take their places first.
-  const room = Math.max(0, PACKETS_VISIBLE_MAX - (shown.size - ownShown));
-  const all = targets.map((t) => {
-    const id = t.slice('packet:'.length);
-    const kept = state.packets.get(id);
-    return kept ?? packetFromMessage(state, t);
-  });
-  const candidates = all.filter((p): p is PacketState => p !== null);
+  // Packets the state still shows (a dropped one at its midpoint, from this step or an earlier
+  // one) are drawn whatever this rule picks, so they take their places first: a still never
+  // draws more than four packets, even when a dropped packet is not among the step's latest.
+  const room = Math.max(0, PACKETS_VISIBLE_MAX - shown.size);
+  const candidates = targets
+    .filter((t) => !shown.has(t.slice('packet:'.length)))
+    .map((t) => packetFromMessage(state, t))
+    .filter((p): p is PacketState => p !== null);
   // Cue carriers first, then the latest messages, up to the room left.
   const chosen = new Set<PacketState>();
   for (const p of candidates) if (chosen.size < room && carriesCue(p)) chosen.add(p);
@@ -84,7 +84,5 @@ export function restingPackets(
     const p = candidates[n];
     if (p) chosen.add(p);
   }
-  return candidates
-    .filter((p) => chosen.has(p) && !shown.has(p.id))
-    .map((p) => ({ ...p, place: 'to' }));
+  return candidates.filter((p) => chosen.has(p)).map((p) => ({ ...p, place: 'to' }));
 }

@@ -90,6 +90,16 @@ void test('a step plays the scenario the build resolved for it (#146, #154, #161
   assert.equal(designName(lesson, FIXED), 'the fixed design');
   assert.equal(designName(lesson, HAPPY), 'the naive design');
   assert.equal(designName(undefined, FIXED), 'the naive design');
+  // A part that plays an alternative's run names that alternative, never the naive design.
+  const alt = clone(lesson) as unknown as {
+    parts: { alternatives?: { designs: { id: string; scenario: string }[] } };
+  };
+  alt.parts.alternatives = { designs: [{ id: 'unique-reference', scenario: 'unique-ref-run' }] };
+  assert.equal(
+    designName(alt as unknown as Lesson, 'unique-ref-run'),
+    'the unique reference design',
+  );
+  assert.equal(designName(alt as unknown as Lesson, NAIVE), 'the naive design');
 });
 
 void test('a stakes step that names its own scenario plays that trace, then the fix and the break', () => {

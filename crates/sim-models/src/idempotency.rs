@@ -105,6 +105,9 @@
 //!
 //! - `app`: `idle`, `waiting`, then `done`, `failed`, `pending`, `rejected` (`duplicate` or
 //!   `mismatch`) or `timed-out`. An `in-progress` answer leaves it `waiting`.
+//! - `payments`: `idle`, then `rejected` just before it answers `duplicate` or `mismatch`,
+//!   so the refusal shows on the service that made it; back to `idle` when it takes a later
+//!   request. A replayed `paid` or an `in-progress` answer records no state (#158).
 //! - `idempotency-keys` row `status`: `in-progress`, then `completed`; `expired` once older
 //!   than `key-ttl` (struck through by the player), then `in-progress` again if reused.
 //! - `payments` row `status`: as in the payment path.
@@ -543,6 +546,8 @@ pub struct State {
     app_payments: Vec<AppPayment>,
     timers: u16,
     // Payments service front door.
+    /// The service's state word: `idle`, or `rejected` once it refuses a request.
+    front: Status,
     keys: Table,
     key_rows: Vec<KeyRow>,
     /// The key each payment of the payment path was started under.
@@ -580,6 +585,12 @@ impl State {
     #[must_use]
     pub fn app_payments(&self) -> &[AppPayment] {
         &self.app_payments
+    }
+
+    /// The payments service's state word: `idle`, or `rejected` after it refused a request.
+    #[must_use]
+    pub fn service_state(&self) -> &str {
+        self.front.get()
     }
 
     /// The key table.
@@ -892,13 +903,17 @@ impl Idempotency {
     /// The payments service answers a request itself (a replay, `in-progress`, `duplicate`
     /// or `mismatch`), or sends an answer the payment path decided.
     fn reply(
-        state: &State,
+        state: &mut State,
         ctx: &mut Ctx<Msg>,
         transfer: Text,
         answer: Answer,
         key: Option<Text>,
         annotations: Annotations,
     ) -> Result<(), Error> {
+        // A refusal shows on the service itself, so the frame says who rejected the request.
+        if matches!(answer, Answer::Duplicate | Answer::Mismatch) {
+            state.front.set(ctx, "rejected", Annotations::NONE)?;
+        }
         let latency = PaymentPath::latency(&state.path, ctx, state.service_latency)?;
         let amount = state.path.amount_of(&transfer);
         let mut message = Message::new(
@@ -1133,6 +1148,8 @@ impl Idempotency {
 
     /// The front door's second step: finish what `claim` left, then run the payment path.
     fn act(state: &mut State, ctx: &mut Ctx<Msg>, req: Request, go: Go) -> Result<(), Error> {
+        // A request the service takes clears an earlier refusal from its chip.
+        state.front.set(ctx, "idle", Annotations::NONE)?;
         if go.insert_key
             && let Some(key) = &req.key
         {
@@ -1328,6 +1345,7 @@ impl Model for Idempotency {
             app: Status::new(id(APP)?, "idle")?,
             app_payments: Vec::new(),
             timers: 0,
+            front: Status::new(id(PAYMENTS)?, "idle")?,
             keys: Table::new(id(KEYS)?, KEY_TABLE)?,
             key_rows: Vec::new(),
             payment_keys: Vec::new(),
