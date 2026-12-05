@@ -18,6 +18,11 @@ export const OUT = process.env['PERF_OUT'] ?? join(ROOT, 'target', 'perf');
 
 /** The lesson the playback metrics run on: the toy lesson, nine steps, three scenarios. */
 export const LESSON = '/en/lessons/toy-request-response/';
+/** The lessons the frame rows measure (issue #188): the toy lesson and B1, the heaviest scene. */
+export const FRAME_LESSONS = {
+  'toy-request-response': LESSON,
+  'b1-idempotency-keys': '/en/lessons/b1-idempotency-keys/',
+} as const;
 
 const budgets = JSON.parse(
   readFileSync(join(ROOT, 'tools', 'budget', 'budgets.json'), 'utf8'),
@@ -44,9 +49,9 @@ interface PagePlayer {
   pause(): void;
 }
 
-/** Open the toy lesson and wait until the player shows its first frame. */
-export async function open(page: Page): Promise<void> {
-  await page.goto(LESSON);
+/** Open a lesson (the toy lesson by default) and wait until the player shows its first frame. */
+export async function open(page: Page, path: string = LESSON): Promise<void> {
+  await page.goto(path);
   await page.waitForSelector('[data-player-mount][data-state="ready"]');
   // Let the load settle: the first render, the sprite and layout are not playback.
   await page.waitForTimeout(500);

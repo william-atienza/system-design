@@ -7,14 +7,15 @@
 // Usage: node tools/budget/perf.mjs [--group core|frame] [--only frame-work|idle|heap|sim-run]
 //   [--skip-scene]. `--group core` (job budget-perf, required) is the scene lint, idle, heap and
 //   simulation run. `--group frame` (job budget-perf-frame, not in ci-ok yet) is the two frame
-//   rows. With neither, everything runs.
+//   rows, for the toy lesson and B1, and the frame profile (reported, not gated). With neither,
+//   everything runs.
 // Environment: E2E_CHROMIUM (a browser to use), PERF_DIST, PERF_PORT, PERF_NEGATIVE=interval
 // (the negative test: perf.test.mjs sets it and requires this command to fail).
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { formatRow, judge } from './perf-lib.mjs';
+import { formatProfileFrame, formatRow, judge } from './perf-lib.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const budgets = JSON.parse(readFileSync(join(root, 'tools', 'budget', 'budgets.json'), 'utf8'));
@@ -85,6 +86,21 @@ for (const r of rows.filter((x) => x.frame)) {
     `     ${r.name}: worst ${r.value.toFixed(2)} ms, ${r.detail} (limit ${String(r.limit)} ms)`,
   );
 }
+// The frame profile (issue #188): reported, never gated. One traced run per lesson and rate with
+// the timeline and invalidation categories, so its totals run a little above the gated figures.
+const profileFile = join(out, 'frame-profile.json');
+const profile = existsSync(profileFile) ? JSON.parse(readFileSync(profileFile, 'utf8')) : {};
+const profileText = [];
+for (const [lesson, rates] of Object.entries(profile)) {
+  for (const [rate, p] of Object.entries(rates)) {
+    profileText.push(
+      `profile ${lesson} at ${rate}: ${String(p.over)} frame(s) over the limit or worst, the heaviest ${String(p.frames.length)} shown (one traced run; ms of self time; regions split in proportion to elements restyled, layout invalidations and display items invalidated)`,
+    );
+    for (const f of p.frames) profileText.push(formatProfileFrame(f));
+  }
+}
+if (profileText.length > 0) console.log(`\n${profileText.join('\n')}`);
+
 const compile = existsSync(join(out, 'sim-compile.json'))
   ? JSON.parse(readFileSync(join(out, 'sim-compile.json'), 'utf8')).median
   : {};
@@ -101,6 +117,7 @@ if (summary) {
       `| ${r.name} | ${v} ${r.unit} | ${r.limit} ${r.unit} | ${(r.spread * 100).toFixed(0)}% | ${r.ok ? (r.stable ? 'ok' : 'UNSTABLE') : 'OVER'} |`,
     );
   }
+  if (profileText.length > 0) lines.push('', '```text', ...profileText, '```');
   appendFileSync(summary, `${lines.join('\n')}\n`);
 }
 

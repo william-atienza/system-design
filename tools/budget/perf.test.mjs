@@ -8,7 +8,20 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FRAME_US, frameWork, idleProblems, judge, median, spread } from './perf-lib.mjs';
+import {
+  FRAME_US,
+  formatProfileFrame,
+  frameProfile,
+  frameWork,
+  idleProblems,
+  judge,
+  kindOf,
+  median,
+  profileNodeIds,
+  regionOfClient,
+  regionOfDetached,
+  spread,
+} from './perf-lib.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const budgets = JSON.parse(readFileSync(join(root, 'tools', 'budget', 'budgets.json'), 'utf8'));
@@ -78,36 +91,161 @@ test('the idle verdict names every kind of work', () => {
 test('judge takes the median and flags a limit or a spread over', () => {
   const rows = judge(
     {
-      frameWork1x: { worst: [7, 7.5, 7.2], p95: [1, 1, 1] },
-      frameWork4x: { worst: [10, 20, 30], p95: [1, 1, 1] },
+      frameWork1x: { toy: { worst: [7, 7.5, 7.2], p95: [1, 1, 1] } },
+      frameWork4x: {
+        toy: { worst: [10, 20, 30], p95: [1, 1, 1] },
+        b1: { worst: [15, 15.5, 16], p95: [2, 2, 2] },
+      },
       heap: { runs: [4e6, 4e6, 4e6] },
     },
     budgets,
   );
   const by = Object.fromEntries(rows.map((r) => [r.name, r]));
-  const one = by['frame work at 1x CPU, worst frame'];
+  const one = by['frame work at 1x CPU, toy, worst frame'];
   assert.equal(one.value, 7.2);
   assert.ok(one.ok && one.stable);
-  const four = by['frame work at 4x CPU throttle, worst frame'];
+  const four = by['frame work at 4x CPU throttle, toy, worst frame'];
   assert.equal(four.value, 20);
   assert.ok(!four.ok, '20 ms is over the 16 ms limit');
   assert.ok(!four.stable, 'a spread of 100% is unstable');
+  const b1 = by['frame work at 4x CPU throttle, b1, worst frame'];
+  assert.ok(b1.ok && b1.stable, 'each lesson has its own row');
   assert.ok(by['JS heap after ten replays'].ok);
 });
 
 test('judge: only the frame rows use the relative 20% rule', () => {
   const rows = judge(
     {
-      frameWork1x: { worst: [7, 7.5, 7.2], p95: [1, 1, 1] },
+      frameWork1x: { toy: { worst: [7, 7.5, 7.2], p95: [1, 1, 1] } },
       simRun: { runs: { 'scenario-a': [0.1, 0.6, 0.3], 'scenario-b': [20, 31, 25] } },
     },
     budgets,
   );
   const by = Object.fromEntries(rows.map((r) => [r.name, r]));
-  assert.ok(by['frame work at 1x CPU, worst frame'].frame);
+  assert.ok(by['frame work at 1x CPU, toy, worst frame'].frame);
   assert.ok(by['simulation run, scenario-a'].stable, '0.5 ms apart against a 50 ms limit');
   assert.ok(!by['simulation run, scenario-b'].stable, '11 ms apart is over 10 ms');
   assert.ok(by['simulation run, scenario-a'].spread > 0.2, 'the spread is still reported');
+});
+
+test('profile: kinds of work and regions of display items', () => {
+  assert.equal(kindOf('UpdateLayoutTree'), 'style');
+  assert.equal(kindOf('Layout'), 'layout');
+  assert.equal(kindOf('Paint'), 'paint');
+  assert.equal(kindOf('FunctionCall'), 'script');
+  assert.equal(kindOf('V8.GC_SCAVENGER'), 'script');
+  assert.equal(kindOf('ThreadControllerImpl::RunTask'), 'other');
+  assert.equal(regionOfClient("LayoutSVGRect rect class='ls-tl-band'"), 'timeline');
+  assert.equal(regionOfClient("LayoutBlockFlow LI class='ls-inv'"), 'bar');
+  assert.equal(regionOfClient("LayoutBlockFlow ARTICLE class='ls-card'"), 'card');
+  assert.equal(regionOfClient("LayoutSVGContainer g class='ls-node ls-role--none'"), 'scene');
+  assert.equal(regionOfClient("LayoutGrid OL class='step-list'"), 'page');
+  assert.equal(regionOfClient('Scrolling background of LayoutView #document'), 'page');
+  assert.equal(regionOfClient('LayoutText #text'), undefined);
+  assert.equal(regionOfClient("LayoutBlockFlow BUTTON class='ls-button'"), undefined);
+  assert.equal(regionOfDetached('card'), 'card');
+  assert.equal(regionOfDetached('detached:ls-card-body ls-card ls-card-sheet'), 'card');
+  assert.equal(regionOfDetached('detached: '), undefined);
+});
+
+test('profile: a frame split into kinds of work and by region', () => {
+  const at = (ms) => 1000 + ms * 1000;
+  const x = (name, ms, dur, args) => ({
+    ph: 'X',
+    name,
+    pid: 1,
+    tid: 2,
+    ts: at(ms),
+    dur: dur * 1000,
+    args,
+  });
+  const i = (name, ms, data, extra = {}) => ({
+    ph: 'I',
+    name,
+    pid: 1,
+    tid: 2,
+    ts: at(ms),
+    args: { data, ...extra },
+  });
+  const events = [
+    thread,
+    x('ThreadControllerImpl::RunTask', 0, 1), // frame 0, discarded
+    // Frame 1: a 12 ms task. Script 4 ms, of which a forced style of 1 ms (a read after a
+    // write); then a style recalculation of 4 ms over three scene elements and one card element,
+    // a layout of 2 ms after two timeline invalidations, and a paint of 2 ms over display items
+    // of the page and the bar (a text item takes the region of the item before it).
+    x('ThreadControllerImpl::RunTask', 20, 12),
+    x('FunctionCall', 20, 4),
+    i('ScheduleStyleInvalidationTracking', 20.5, { nodeId: 10, changedClass: 'ls-dim' }),
+    i('LayoutInvalidationTracking', 20.6, { nodeId: 30 }),
+    i('LayoutInvalidationTracking', 20.7, { nodeId: 31 }),
+    x('UpdateLayoutTree', 21, 1),
+    i('StyleResolver::ResolveStyle', 21.5, { nodeId: 10, parentNodeId: 1 }),
+    x('UpdateLayoutTree', 24, 4),
+    i('StyleResolver::ResolveStyle', 24.1, { nodeId: 10, parentNodeId: 1 }),
+    i('StyleResolver::ResolveStyle', 24.2, { nodeId: 11, parentNodeId: 1 }),
+    i('StyleResolver::ResolveStyle', 24.3, { nodeId: 99, parentNodeId: 12 }),
+    i('StyleResolver::ResolveStyle', 24.4, { nodeId: 20, parentNodeId: 2 }),
+    x('Layout', 28, 2),
+    x('PrePaint', 30, 1),
+    {
+      ph: 'I',
+      name: 'InvalidateDisplayItemClient',
+      pid: 0,
+      tid: 0,
+      ts: at(30.2),
+      args: { client: "LayoutGrid OL class='step-list'" },
+    },
+    {
+      ph: 'I',
+      name: 'InvalidateDisplayItemClient',
+      pid: 0,
+      tid: 0,
+      ts: at(30.3),
+      args: { client: "LayoutBlockFlow LI class='ls-inv'" },
+    },
+    {
+      ph: 'I',
+      name: 'InvalidateDisplayItemClient',
+      pid: 0,
+      tid: 0,
+      ts: at(30.4),
+      args: { client: 'LayoutText #text' },
+    },
+    x('Paint', 31, 1),
+    // Frame 2: 1 ms, under the limit and not the worst.
+    x('ThreadControllerImpl::RunTask', 40, 1),
+  ];
+  assert.deepEqual(
+    profileNodeIds(events).sort((a, b) => a - b),
+    [1, 2, 10, 11, 12, 20, 30, 31, 99],
+  );
+  const region = new Map([
+    [10, 'scene'],
+    [11, 'scene'],
+    [12, 'scene'],
+    [20, 'card'],
+    [30, 'timeline'],
+    [31, 'timeline'],
+  ]);
+  const p = frameProfile(events, (id) => region.get(id), 8);
+  assert.equal(p.over, 1);
+  assert.equal(p.frames.length, 1);
+  const f = p.frames[0];
+  assert.equal(f.index, 1);
+  assert.equal(f.total, 12);
+  assert.equal(f.script, 3);
+  assert.equal(f.style, 5);
+  assert.deepEqual(f.forced, { style: 1, layout: 0 });
+  assert.equal(f.layout, 2);
+  assert.equal(f.paint, 2);
+  assert.equal(f.other, 0);
+  // Node 99 is gone: it takes its parent's region (12, scene).
+  assert.deepEqual(f.regions.style, { scene: 4, card: 1 });
+  assert.deepEqual(f.regions.layout, { timeline: 2 });
+  assert.deepEqual(f.counts.displayItems, { page: 1, bar: 2 });
+  assert.deepEqual(f.reasons, { 'scene: class ls-dim': 1 });
+  assert.match(formatProfileFrame(f), /12\.00 ms = script 3\.00, style 5\.00/);
 });
 
 test('limits are the plan figures', () => {
