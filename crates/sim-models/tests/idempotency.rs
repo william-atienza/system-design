@@ -820,3 +820,20 @@ fn the_key_row_shows_key_status_and_reply() {
             .all(|(_, v)| !matches!(v, Value::Money(_)))
     );
 }
+
+#[test]
+fn a_second_amount_in_another_currency_is_refused() {
+    // Parameter validation checks each currency alone; the cross-parameter check refuses a
+    // `reuse-key` payment whose amount is in another currency than the first's.
+    let jpy = Value::Money(WireMoney::new(12_000, CurrencyCode::new("JPY").unwrap()));
+    let r = request(
+        "keyed",
+        SEED,
+        &[],
+        &[(SECOND_PAYMENT, word("reuse-key")), ("amount", jpy)],
+    );
+    assert_eq!(
+        model::run(&Idempotency, &r).err(),
+        Some(sim_core::Error::CurrencyMismatch)
+    );
+}
