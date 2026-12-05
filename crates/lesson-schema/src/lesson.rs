@@ -220,6 +220,25 @@ impl Parts {
             PartName::Decide => self.decide.is_some(),
         }
     }
+
+    /// The scenario `part` names itself, if its table is present and carries one: `naive`
+    /// (unless it links to another lesson), `break` and `fix` always do; every other part may.
+    /// What a step of a part with none plays is the build's rule, not the reader's: `sdc build`
+    /// resolves it and writes it into `lesson.json` (`steps[].scenario`).
+    #[must_use]
+    pub fn scenario(&self, part: PartName) -> Option<&Slug> {
+        match part {
+            PartName::Stakes => self.stakes.as_ref().and_then(|p| p.scenario.as_ref()),
+            PartName::Naive => self.naive.as_ref().and_then(|p| p.scenario.as_ref()),
+            PartName::Break => self.break_it.as_ref().map(|p| &p.scenario),
+            PartName::Fix => self.fix.as_ref().map(|p| &p.scenario),
+            PartName::Alternatives => self.alternatives.as_ref().and_then(|p| p.scenario.as_ref()),
+            PartName::TradeOffs => self.trade_offs.as_ref().and_then(|p| p.scenario.as_ref()),
+            PartName::WhenNot => self.when_not.as_ref().and_then(|p| p.scenario.as_ref()),
+            PartName::Compliance => self.compliance.as_ref().and_then(|p| p.scenario.as_ref()),
+            PartName::Decide => self.decide.as_ref().and_then(|p| p.scenario.as_ref()),
+        }
+    }
 }
 
 /// Part 1: the money at stake. The sentence itself is prose in `steps.<lang>.md`.
@@ -228,6 +247,11 @@ impl Parts {
 pub struct Stakes {
     /// The amount the failure loses or creates.
     pub amount: Money,
+    /// The scenario the stakes step plays, for a lesson that opens on a run of its own (the
+    /// naive happy path, before anything goes wrong). Without it the step plays what a part
+    /// with no scenario plays.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scenario: Option<Slug>,
 }
 
 /// Part 2. A `design` or `concept` lesson names the scenario that runs the naive design; an
@@ -257,6 +281,10 @@ pub struct ScenarioPart {
 pub struct Alternatives {
     /// Two to four alternative designs.
     pub designs: List<Alternative, MIN_ALTERNATIVES, MAX_ALTERNATIVES>,
+    /// The scenario the steps of this part play. Each alternative names its own for compare
+    /// mode; this one is for the part's narration steps.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scenario: Option<Slug>,
 }
 
 /// One alternative design in compare mode.
@@ -269,10 +297,14 @@ pub struct Alternative {
     pub scenario: Slug,
 }
 
-/// A part whose content is all prose (parts 6 and 7): an empty table marks it present.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// A part whose content is all prose (parts 6 and 7): a table with no key marks it present.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct PartMarker {}
+pub struct PartMarker {
+    /// The scenario the steps of this part play, when not the one a part with no scenario plays.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scenario: Option<Slug>,
+}
 
 /// Part 8: compliance notes. The notes are prose; this lists the related controls.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -281,6 +313,9 @@ pub struct Compliance {
     /// `kb/` control note ids for the relevant control families.
     #[serde(default)]
     pub controls: List<Slug, 0, MAX_LINKS>,
+    /// The scenario the steps of this part play, when not the one a part with no scenario plays.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scenario: Option<Slug>,
 }
 
 /// Part 9: "what would you pick" questions.
@@ -289,6 +324,9 @@ pub struct Compliance {
 pub struct Decide {
     /// Three to five questions.
     pub questions: List<Question, MIN_QUESTIONS, MAX_QUESTIONS>,
+    /// The scenario the steps of this part play, when not the one a part with no scenario plays.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scenario: Option<Slug>,
 }
 
 /// One question. Its text, the option texts and the justification are prose.

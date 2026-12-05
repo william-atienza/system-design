@@ -348,6 +348,18 @@ impl Lesson {
         if let Some(s) = p.naive.as_ref().and_then(|n| n.scenario.as_ref()) {
             refs.push(("parts.naive.scenario".into(), s.as_str()));
         }
+        for (part, name) in [
+            (PartName::Stakes, "stakes"),
+            (PartName::Alternatives, "alternatives"),
+            (PartName::TradeOffs, "trade-offs"),
+            (PartName::WhenNot, "when-not"),
+            (PartName::Compliance, "compliance"),
+            (PartName::Decide, "decide"),
+        ] {
+            if let Some(s) = p.scenario(part) {
+                refs.push((format!("parts.{name}.scenario"), s.as_str()));
+            }
+        }
         if let Some(b) = &p.break_it {
             refs.push(("parts.break.scenario".into(), b.scenario.as_str()));
         }
