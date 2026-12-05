@@ -1,0 +1,595 @@
+//! The scene lint (P0-19, #166 item 2): the layout rules of the design language that a
+//! lesson's `[scene]` can break, checked against the same runs the lesson plays.
+//!
+//! | Code   | Rule              | What is checked                                                         |
+//! | ------ | ----------------- | ----------------------------------------------------------------------- |
+//! | SDC090 | ID-2, ST-4, ST-9  | every box keeps 24 px from the sides and the bottom and 32 px from the top |
+//! | SDC091 | ID-10             | boxes of a later zone are 48 px or more below those of an earlier one    |
+//! | SDC092 | ST-15, NEP-18     | a pair of edges, one each way, joins nodes whose centres line up         |
+//! | SDC093 | NEP-4             | an actor name has 20 characters or fewer                                |
+//! | SDC094 | NEP-19            | no edge route passes through a node box                                 |
+//! | SDC095 | NEP-24, NEP-25    | two different `op` values never give the same packet label              |
+//!
+//! A store's height follows the run being played (NEP-11): 96 plus 24 for each row the store
+//! holds at most, from 1 to 4. So SDC090, SDC091 and SDC094 are judged once for each scenario
+//! the lesson runs, with the heights of that run. A scenario that cannot run is reported by
+//! `sdc build` (SDC072 to SDC074); here it is skipped. Chips and zone labels have no place in
+//! the scene data, so NEP-19 covers node boxes only: the renderer checks the rest.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use lesson_schema::{Actor, Lesson, Zone};
+use serde_json::Value as Json;
+use toml::Spanned;
+use toml::de::DeTable;
+
+use super::lesson::locate;
+use crate::build::{emit, run};
+use crate::diag::{Code, Diag, line_col};
+
+/// Scene width and height, in scene px (ID-2).
+const WIDTH: i32 = 1200;
+const HEIGHT: i32 = 675;
+/// Space between a box and the left, right and bottom edge (ST-4).
+const SIDE_MARGIN: i32 = 24;
+/// Space above the first zone's highest box (ST-9, #160).
+const TOP_MARGIN: i32 = 32;
+/// The least space between the boxes of two zones (ID-10).
+const ZONE_GAP: i32 = 48;
+/// A node box (NEP-1) and a store box (NEP-10).
+const NODE: (i32, i32) = (272, 64);
+const STORE_WIDTH: i32 = 352;
+/// Longest actor name that fits a node (NEP-4).
+const NAME_MAX: usize = 20;
+/// Distance between two edges of one pair (NEP-18 rule 2), counted from the shared port.
+const PAIR_SHIFT: i32 = 8;
+/// Where the bends of a top-to-bottom route sit above the lower port (NEP-18 rule 3).
+const BEND_ABOVE: i32 = 16;
+
+/// What one scenario's run says about the scene.
+struct Run {
+    scenario: String,
+    /// Rows each actor holds at most, by actor id (NEP-11).
+    rows: BTreeMap<String, usize>,
+    /// Every `op` the run sends.
+    ops: BTreeSet<String>,
+}
+
+/// An axis-aligned box: left, top, right, bottom.
+#[derive(Clone, Copy)]
+struct Rect {
+    l: i32,
+    t: i32,
+    r: i32,
+    b: i32,
+}
+
+fn rows_run(scenario: &str, trace: &Json) -> Run {
+    let mut keys: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut legs: BTreeMap<String, usize> = BTreeMap::new();
+    let mut ops = BTreeSet::new();
+    let events = trace.get("events").and_then(Json::as_array);
+    for e in events.into_iter().flatten() {
+        let kind = e.get("kind").and_then(Json::as_str).unwrap_or_default();
+        let actor = e.get("actor").and_then(Json::as_str).unwrap_or_default();
+        let payload = e.get("payload");
+        let text = |k: &str| {
+            payload
+                .and_then(|p| p.get(k))
+                .and_then(Json::as_str)
+                .unwrap_or_default()
+        };
+        match kind {
+            "row-insert" => {
+                keys.entry(actor.to_owned()).or_default().insert(format!(
+                    "{}/{}",
+                    text("table"),
+                    text("key")
+                ));
+            }
+            "post-entry" => {
+                let n = legs.entry(actor.to_owned()).or_default();
+                *n = n.saturating_add(1);
+            }
+            "send" => {
+                if let Some(op) = payload.and_then(|p| p.get("op")).and_then(Json::as_str) {
+                    ops.insert(op.to_owned());
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut rows: BTreeMap<String, usize> = keys.into_iter().map(|(a, k)| (a, k.len())).collect();
+    for (actor, n) in legs {
+        let slot = rows.entry(actor).or_default();
+        *slot = slot.saturating_add(n);
+    }
+    Run {
+        scenario: scenario.to_owned(),
+        rows,
+        ops,
+    }
+}
+
+/// The packet label of an `op` (NEP-24).
+pub(super) fn packet_label(op: &str) -> String {
+    let short = op.chars().count() <= 4 && !op.contains('-');
+    if short {
+        return op.to_uppercase();
+    }
+    let label: String = op
+        .split('-')
+        .filter_map(|p| p.chars().next())
+        .take(4)
+        .collect();
+    if label.chars().count() < 2 {
+        op.chars().take(3).collect::<String>().to_uppercase()
+    } else {
+        label.to_uppercase()
+    }
+}
+
+fn zone_rank(z: Zone) -> u8 {
+    match z {
+        Zone::Customer => 0,
+        Zone::Edge => 1,
+        Zone::Services => 2,
+        Zone::Data => 3,
+        Zone::External => 4,
+    }
+}
+
+fn int(v: u16) -> i32 {
+    i32::from(v)
+}
+
+fn half(v: i32) -> i32 {
+    v.saturating_div(2)
+}
+
+/// The box of `actor` in `run`: a node, or a store of 96 + 24 n px (NEP-10, NEP-11).
+fn size(actor: &Actor, run: Option<&Run>) -> (i32, i32) {
+    let rows = run.and_then(|r| r.rows.get(actor.id.as_str())).copied();
+    match rows {
+        Some(n) => {
+            let n = i32::try_from(n.clamp(1, 4)).unwrap_or(4);
+            (STORE_WIDTH, 96_i32.saturating_add(24_i32.saturating_mul(n)))
+        }
+        None => NODE,
+    }
+}
+
+fn rect(actor: &Actor, run: Option<&Run>) -> Rect {
+    let (w, h) = size(actor, run);
+    let (x, y) = (int(actor.x.get()), int(actor.y.get()));
+    Rect {
+        l: x.saturating_sub(half(w)),
+        t: y.saturating_sub(half(h)),
+        r: x.saturating_add(half(w)),
+        b: y.saturating_add(half(h)),
+    }
+}
+
+/// Diagnostics collected over every run, with the scenarios that share one message.
+#[derive(Default)]
+struct Findings(BTreeMap<(Code, String, String), Vec<String>>);
+
+impl Findings {
+    fn add(&mut self, code: Code, path: &str, message: String, scenario: &str) {
+        let list = self.0.entry((code, path.to_owned(), message)).or_default();
+        if !list.iter().any(|s| s == scenario) {
+            list.push(scenario.to_owned());
+        }
+    }
+}
+
+/// Checks the scene of `lesson`, reporting at the positions in `lesson.toml`.
+pub(super) fn check(
+    toml_rel: &str,
+    src: &str,
+    table: &Spanned<DeTable<'_>>,
+    lesson: &Lesson,
+    out: &mut Vec<Diag>,
+) {
+    let at = |path: &str| locate(table, path).map_or((1, 1), |s| line_col(src, s.start));
+    let actors = lesson.scene.actors.as_slice();
+    let edges = lesson.scene.edges.as_slice();
+
+    let mut runs = Vec::new();
+    for s in &lesson.scenarios {
+        if let Ok(r) = run::scenario(s) {
+            let trace: Json =
+                serde_json::from_str(&emit::trace_json(&r.trace)).unwrap_or(Json::Null);
+            runs.push(rows_run(s.id.as_str(), &trace));
+        }
+    }
+
+    names(toml_rel, &at, actors, out);
+    pairs(toml_rel, &at, actors, edges, out);
+
+    // Boxes, zones and routes, once for each run (or once with node boxes when none ran).
+    let mut found = Findings::default();
+    let statics = [None];
+    let views: Vec<Option<&Run>> = if runs.is_empty() {
+        statics.to_vec()
+    } else {
+        runs.iter().map(Some).collect()
+    };
+    for view in views {
+        let name = view.map_or("(no run)", |r| r.scenario.as_str());
+        let boxes: Vec<Rect> = actors.iter().map(|a| rect(a, view)).collect();
+        margins(actors, &boxes, view, name, &mut found);
+        zone_gaps(actors, &boxes, name, &mut found);
+        routes(actors, edges, &boxes, name, &mut found);
+    }
+    for ((code, path, message), scenarios) in found.0 {
+        let who = match scenarios.as_slice() {
+            [one] => format!("scenario `{one}`"),
+            [first, rest @ ..] => format!("scenario `{first}` and {} more", rest.len()),
+            [] => String::new(),
+        };
+        out.push(Diag::at(
+            toml_rel,
+            at(&path),
+            code,
+            format!("{path}: {message} ({who})"),
+        ));
+    }
+
+    // Packet labels (NEP-25).
+    for (label, ops, first) in label_clashes(&runs) {
+        let n = lesson
+            .scenarios
+            .iter()
+            .position(|s| s.id.as_str() == first)
+            .unwrap_or_default();
+        let names: Vec<String> = ops.iter().map(|o| format!("`{o}`")).collect();
+        out.push(Diag::at(
+            toml_rel,
+            at(&format!("scenarios[{n}].id")),
+            Code::PacketLabelClash,
+            format!(
+                "the ops {} all give the packet label `{label}`: rename one so that no two differ only in the label [NEP-25]",
+                names.join(", ")
+            ),
+        ));
+    }
+}
+
+/// The labels that two or more different `op` values give over all runs: the label, the ops, and
+/// the first scenario (by id) that sends one of them.
+fn label_clashes(runs: &[Run]) -> Vec<(String, Vec<String>, String)> {
+    let mut labels: BTreeMap<String, BTreeMap<&str, &str>> = BTreeMap::new();
+    for r in runs {
+        for op in &r.ops {
+            labels
+                .entry(packet_label(op))
+                .or_default()
+                .entry(op.as_str())
+                .or_insert(r.scenario.as_str());
+        }
+    }
+    labels
+        .into_iter()
+        .filter(|(_, o)| o.len() > 1)
+        .map(|(label, ops)| {
+            let first = ops.values().min().copied().unwrap_or_default().to_owned();
+            (label, ops.keys().map(|o| (*o).to_owned()).collect(), first)
+        })
+        .collect()
+}
+
+/// NEP-4: a name fits one line in the node.
+fn names(
+    toml_rel: &str,
+    at: &dyn Fn(&str) -> (usize, usize),
+    actors: &[Actor],
+    out: &mut Vec<Diag>,
+) {
+    for (n, a) in actors.iter().enumerate() {
+        let len = a.name.as_str().chars().count();
+        if len > NAME_MAX {
+            out.push(Diag::at(
+                toml_rel,
+                at(&format!("scene.actors[{n}].name")),
+                Code::SceneName,
+                format!(
+                    "scene.actors[{n}].name: `{}` has {len} characters; a name must fit one line in the node, {NAME_MAX} or fewer [NEP-4]",
+                    a.name.as_str()
+                ),
+            ));
+        }
+    }
+}
+
+/// ST-15: a pair of edges, one each way, joins nodes whose centres line up.
+fn pairs(
+    toml_rel: &str,
+    at: &dyn Fn(&str) -> (usize, usize),
+    actors: &[Actor],
+    edges: &[lesson_schema::Edge],
+    out: &mut Vec<Diag>,
+) {
+    for (j, e) in edges.iter().enumerate() {
+        let earlier = edges
+            .iter()
+            .take(j)
+            .any(|o| o.from == e.to && o.to == e.from);
+        if !earlier {
+            continue;
+        }
+        let find = |id: &lesson_schema::Slug| actors.iter().find(|a| a.id == *id);
+        let (Some(a), Some(b)) = (find(&e.from), find(&e.to)) else {
+            continue;
+        };
+        let (dx, dy) = (
+            int(b.x.get()).saturating_sub(int(a.x.get())),
+            int(b.y.get()).saturating_sub(int(a.y.get())),
+        );
+        let (vertical, off) = if dy.saturating_abs() >= ZONE_GAP {
+            (true, dx)
+        } else {
+            (false, dy)
+        };
+        if off != 0 {
+            let (axis, kind) = if vertical {
+                ("x", "top and bottom")
+            } else {
+                ("y", "side")
+            };
+            out.push(Diag::at(
+                toml_rel,
+                at(&format!("scene.edges[{j}].id")),
+                Code::SceneEdgePair,
+                format!(
+                    "scene.edges[{j}]: `{}` and `{}` join `{}` and `{}` both ways with {kind} ports, but the centres are {} px apart in {axis}: give both nodes the same {axis}, or both routes bend at one height and lie on each other [ST-15]",
+                    e.id,
+                    edges.iter().take(j).find(|o| o.from == e.to && o.to == e.from).map_or("", |o| o.id.as_str()),
+                    a.id,
+                    b.id,
+                    off.saturating_abs()
+                ),
+            ));
+        }
+    }
+}
+
+/// ID-2, ST-4, ST-9: the box stays inside the margins; stated as the centre range.
+fn margins(actors: &[Actor], boxes: &[Rect], view: Option<&Run>, name: &str, found: &mut Findings) {
+    for (n, (a, b)) in actors.iter().zip(boxes).enumerate() {
+        let (wide, high) = size(a, view);
+        let (cx, cy) = (int(a.x.get()), int(a.y.get()));
+        let kind = if wide == STORE_WIDTH {
+            "a store"
+        } else {
+            "a node"
+        };
+        let xr = (
+            SIDE_MARGIN.saturating_add(half(wide)),
+            WIDTH.saturating_sub(SIDE_MARGIN).saturating_sub(half(wide)),
+        );
+        let yr = (
+            TOP_MARGIN.saturating_add(half(high)),
+            HEIGHT
+                .saturating_sub(SIDE_MARGIN)
+                .saturating_sub(half(high)),
+        );
+        for (axis, value, (lo, hi), ok) in [
+            (
+                "x",
+                cx,
+                xr,
+                b.l >= SIDE_MARGIN && b.r <= WIDTH.saturating_sub(SIDE_MARGIN),
+            ),
+            (
+                "y",
+                cy,
+                yr,
+                b.t >= TOP_MARGIN && b.b <= HEIGHT.saturating_sub(SIDE_MARGIN),
+            ),
+        ] {
+            if !ok {
+                let shape = if axis == "x" {
+                    format!("{wide} px wide")
+                } else {
+                    format!("{wide} by {high} px")
+                };
+                found.add(
+                    Code::SceneMargin,
+                    &format!("scene.actors[{n}].{axis}"),
+                    format!(
+                        "`{}` is {kind} {shape}, so its centre {axis} runs from {lo} to {hi}, not {value}: the box keeps {SIDE_MARGIN} px from the sides and the bottom and {TOP_MARGIN} px from the top [ID-2, ST-4, ST-9]",
+                        a.id
+                    ),
+                    name,
+                );
+            }
+        }
+    }
+}
+
+/// ID-10: every box of a later zone is 48 px or more below every box of an earlier zone.
+fn zone_gaps(actors: &[Actor], boxes: &[Rect], name: &str, f: &mut Findings) {
+    for (n, (a, bb)) in actors.iter().zip(boxes).enumerate() {
+        let worst = actors
+            .iter()
+            .zip(boxes)
+            .filter(|(o, _)| zone_rank(o.zone) < zone_rank(a.zone))
+            .map(|(o, ob)| (bb.t.saturating_sub(ob.b), o, ob))
+            .min_by_key(|(gap, _, _)| *gap);
+        if let Some((gap, o, ob)) = worst
+            && gap < ZONE_GAP
+        {
+            f.add(
+                Code::ZoneGap,
+                &format!("scene.actors[{n}].y"),
+                format!(
+                    "`{}` (box {} to {}) is {gap} px below `{}` (box {} to {}) of an earlier zone; zones need {ZONE_GAP} px or more between their boxes, with the store heights of this run [ID-10]",
+                    a.id, bb.t, bb.b, o.id, ob.t, ob.b
+                ),
+                name,
+            );
+        }
+    }
+}
+
+/// One straight piece of a route.
+type Segment = ((i32, i32), (i32, i32));
+
+/// The route of `edge` (NEP-18), as its segments. `shift` is the pair offset of this edge.
+fn route(from: &Rect, to: &Rect, fc: (i32, i32), tc: (i32, i32), shift: i32) -> Vec<Segment> {
+    let vertical = tc.1.saturating_sub(fc.1).saturating_abs() >= ZONE_GAP;
+    if vertical {
+        let down = tc.1 > fc.1;
+        let p = (
+            fc.0.saturating_add(shift),
+            if down { from.b } else { from.t },
+        );
+        let q = (tc.0.saturating_add(shift), if down { to.t } else { to.b });
+        if p.0 == q.0 {
+            return vec![(p, q)];
+        }
+        let bend = p.1.max(q.1).saturating_sub(BEND_ABOVE);
+        vec![
+            (p, (p.0, bend)),
+            ((p.0, bend), (q.0, bend)),
+            ((q.0, bend), q),
+        ]
+    } else {
+        let right = tc.0 > fc.0;
+        let p = (
+            if right { from.r } else { from.l },
+            fc.1.saturating_add(shift),
+        );
+        let q = (if right { to.l } else { to.r }, tc.1.saturating_add(shift));
+        if p.1 == q.1 {
+            return vec![(p, q)];
+        }
+        let mid = half(p.0.saturating_add(q.0));
+        let bend = mid.saturating_sub(mid.rem_euclid(8));
+        vec![
+            (p, (bend, p.1)),
+            ((bend, p.1), (bend, q.1)),
+            ((bend, q.1), q),
+        ]
+    }
+}
+
+/// Whether `seg` enters the inside of `b`; touching its border does not count.
+fn crosses(seg: &Segment, b: &Rect) -> bool {
+    let ((x1, y1), (x2, y2)) = *seg;
+    let (xl, xh) = (x1.min(x2), x1.max(x2));
+    let (yl, yh) = (y1.min(y2), y1.max(y2));
+    xh > b.l && xl < b.r && yh > b.t && yl < b.b
+}
+
+/// NEP-19: no route passes through a node or store box.
+fn routes(
+    actors: &[Actor],
+    edges: &[lesson_schema::Edge],
+    boxes: &[Rect],
+    name: &str,
+    f: &mut Findings,
+) {
+    let index = |id: &lesson_schema::Slug| actors.iter().position(|a| a.id == *id);
+    for (j, e) in edges.iter().enumerate() {
+        let (Some(fi), Some(ti)) = (index(&e.from), index(&e.to)) else {
+            continue;
+        };
+        if fi == ti {
+            continue;
+        }
+        let (Some(fb), Some(tb), Some(fa), Some(ta)) =
+            (boxes.get(fi), boxes.get(ti), actors.get(fi), actors.get(ti))
+        else {
+            continue;
+        };
+        let pair: Vec<usize> = edges
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| {
+                (o.from == e.from && o.to == e.to) || (o.from == e.to && o.to == e.from)
+            })
+            .map(|(k, _)| k)
+            .collect();
+        let shift = if pair.len() > 1 {
+            if pair.first() == Some(&j) {
+                -PAIR_SHIFT
+            } else {
+                PAIR_SHIFT
+            }
+        } else {
+            0
+        };
+        let fc = (int(fa.x.get()), int(fa.y.get()));
+        let tc = (int(ta.x.get()), int(ta.y.get()));
+        let segs = route(fb, tb, fc, tc, shift);
+        for (k, (o, ob)) in actors.iter().zip(boxes).enumerate() {
+            if segs.iter().any(|s| crosses(s, ob)) {
+                f.add(
+                    Code::EdgeThroughNode,
+                    &format!("scene.edges[{j}].id"),
+                    format!(
+                        "the route of edge `{}` from `{}` to `{}` passes through `{}` (box {} to {} across, {} to {} down; scene.actors[{k}]): move the nodes, the renderer does not route around them [NEP-19]",
+                        e.id, e.from, e.to, o.id, ob.l, ob.r, ob.t, ob.b
+                    ),
+                    name,
+                );
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn labels_follow_nep_24() {
+        for (op, label) in [
+            ("pay", "PAY"),
+            ("paid", "PAID"),
+            ("debit", "DEB"),
+            ("debited", "DEB"),
+            ("get-balance", "GB"),
+            ("balance", "BAL"),
+            ("ok", "OK"),
+            ("a-b-c-d-e", "ABCD"),
+        ] {
+            assert_eq!(packet_label(op), label, "{op}");
+        }
+    }
+
+    #[test]
+    fn two_ops_with_one_label_clash() {
+        let run = |scenario: &str, ops: &[&str]| Run {
+            scenario: scenario.to_owned(),
+            rows: BTreeMap::new(),
+            ops: ops.iter().map(|o| (*o).to_owned()).collect(),
+        };
+        // B1's finding: `debit` and `debited` both give DEB; the second run adds `ok`.
+        let runs = [run("b", &["debit", "ok"]), run("a", &["debited", "pay"])];
+        assert_eq!(
+            label_clashes(&runs),
+            vec![(
+                "DEB".to_owned(),
+                vec!["debit".to_owned(), "debited".to_owned()],
+                "a".to_owned()
+            )]
+        );
+        assert_eq!(label_clashes(&[run("a", &["pay", "paid", "ok"])]), vec![]);
+    }
+
+    #[test]
+    fn segments_cross_only_the_inside() {
+        let b = Rect {
+            l: 0,
+            t: 0,
+            r: 10,
+            b: 10,
+        };
+        assert!(crosses(&((5, -5), (5, 15)), &b));
+        assert!(!crosses(&((0, -5), (0, 15)), &b));
+        assert!(!crosses(&((5, 10), (5, 20)), &b));
+    }
+}
