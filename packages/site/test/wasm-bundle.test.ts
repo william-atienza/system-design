@@ -83,7 +83,7 @@ void test('copyBundles copies only what a page names, and fails on a name it can
   }
 });
 
-test('only the toy lesson page may re-run in WASM (batch 9 ruling 4)', () => {
+void test('only the toy lesson page may re-run in WASM (batch 9 ruling 4)', () => {
   assert.equal(mayRerun('toy'), true);
   for (const id of ['b1', 'a1', 'a2']) assert.equal(mayRerun(id), false, id);
 });
