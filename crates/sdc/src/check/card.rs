@@ -8,7 +8,7 @@
 //! be plain text: emphasis, code, links or raw HTML in them is an error, and the compiled
 //! output carries them as plain strings that consumers set with `textContent`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use lesson_schema::Lesson;
 use lesson_schema::limits::{MAX_OUTCOME_LEN, MAX_STEP_TITLE_LEN};
@@ -25,6 +25,9 @@ pub struct CardText {
     pub outcomes: BTreeMap<String, String>,
     /// The line of the `## Outcomes` heading, when the file has one.
     pub outcomes_line: Option<usize>,
+    /// Outcome ids that have an item whose text was refused (too long, not plain). Their own
+    /// diagnostic says what is wrong, so the outcome is not also reported as having no text.
+    pub refused: BTreeSet<String>,
 }
 
 fn is_slug(s: &str) -> bool {
@@ -146,7 +149,13 @@ fn outcome_items(
         let n = text.chars().count();
         if !is_slug(id) {
             bad(out, format!("`{id}` is not an outcome id"));
-        } else if !tree::is_plain(inlines) {
+            continue;
+        }
+        // From here the item names an outcome: if its text is refused, that is the one report.
+        if n > MAX_OUTCOME_LEN || n == 0 || !tree::is_plain(inlines) {
+            card.refused.insert(id.to_owned());
+        }
+        if !tree::is_plain(inlines) {
             bad(
                 out,
                 format!(

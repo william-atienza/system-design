@@ -12,6 +12,7 @@ mod guide;
 mod lesson;
 mod notes;
 mod prose;
+mod scene;
 
 pub use guide::Loaded as LoadedGuide;
 pub use lesson::Loaded as LoadedLesson;

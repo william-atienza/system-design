@@ -166,6 +166,7 @@ fn check_lesson(
         }
     }
     check_folder_matches(name, &lesson, &toml_rel, &src, &table, out);
+    super::scene::check(&toml_rel, &src, &table, &lesson, out);
     for (file, text) in &prose_files {
         check_steps_prose(file, text, &lesson, &toml_rel, &src, &table, out);
         check_card_text(file, text, &lesson, &toml_rel, &src, &table, out);
@@ -218,7 +219,7 @@ fn check_card_text(
     let card = super::card::read(file, &crate::tree::parse(text), lesson, out);
     let lang = file.rsplit('/').next().unwrap_or(file);
     for (n, o) in lesson.outcomes.iter().enumerate() {
-        if !card.outcomes.contains_key(o.id.as_str()) {
+        if !card.outcomes.contains_key(o.id.as_str()) && !card.refused.contains(o.id.as_str()) {
             let at = locate(table, &format!("outcomes[{n}].id"))
                 .map_or((1, 1), |s| line_col(src, s.start));
             out.push(Diag::at(
