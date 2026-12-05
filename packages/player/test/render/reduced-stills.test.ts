@@ -86,6 +86,7 @@ const RUNS: Record<string, [string, string, string][]> = {
     ['reply-stored', 'fix', 'debit-sent'],
     ['replayed', 'fix', 'app-retry'],
   ],
+  'unique-reference-reply-lost': [['alt-unique-reference', 'alternatives', 'app-retry']],
 };
 
 function b1(scenario: string, motion: MotionMode = 'reduce'): Timeline {
@@ -279,8 +280,13 @@ void test('item 4: each order badge sits at its own route from end on the 56 px 
           if (edge === 'gateway-to-app') {
             // Up from the gateway (x 176, y 152): right of its line, away from x 160.
             assert.ok(at[0] - half >= 176, `${where}: ${String(at)} right of its line`);
-            // Except on the tag row of its own dropped packet at the midpoint (attached, below).
-            if (at[1] !== 124)
+            // Except on the tag row of its own packet (attached, below): its dropped packet at the
+            // midpoint, or its resting packet when the request's row crowds the slots (A11Y-33).
+            const o = orders(timeline, p, scale);
+            const own = o.shown.find((q) => q.id === msg);
+            const row = own ? packetBoxes(o.ctx, own)[0] : undefined;
+            const onRow = row !== undefined && Math.abs(at[1] - (row.y + row.height / 2)) < 0.01;
+            if (!onRow)
               assert.ok(at[1] >= 110, `${where}: ${String(at)} at the from end, past the midpoint`);
           }
         }
@@ -361,6 +367,62 @@ void test('item 4: a badge whose packet covers its slots sits on the packet tag 
             `${where}: covers ${id}`,
           );
     }
+  }
+});
+
+void test('A11Y-3, A11Y-33: a reply badge the request row crowds out stays on the reply side (B1 steps 5 and 9)', () => {
+  // B1 steps 5 and 9: the request rests at the app and the reply at the gateway end of the 56 px
+  // pair, the request's tags across every slot beside the reply's line.
+  for (const [run, step, reply] of [
+    ['naive-reply-lost', 'charged-twice', 'm12'],
+    ['keyed-reply-lost', 'replayed', 'm10'],
+  ] as const) {
+    const timeline = b1(run);
+    for (const scale of SCALES) {
+      const o = orders(timeline, after(run, step), scale);
+      const where = `${run} ${step} at ${String(scale)}`;
+      const own = o.shown.find((p) => p.id === reply);
+      const request = o.shown.find((p) => p.edge === 'app-to-gateway');
+      assert.ok(own && request, `${where}: both packets rest`);
+      const [x, y] = o.attached.get(`order:packet:${reply}`) ?? [NaN, NaN];
+      const ownRow = packetBoxes(o.ctx, own)[0];
+      const requestRow = packetBoxes(o.ctx, request)[0];
+      assert.ok(ownRow && requestRow);
+      const centreY = (b: Box) => b.y + b.height / 2;
+      // Within 20 px of its own line (x 176) or on its own packet's row, never on the request's.
+      const nearLine = Math.abs(x - 176) <= 20;
+      const onOwnRow = Math.abs(y - centreY(ownRow)) < 0.01;
+      assert.ok(nearLine || onOwnRow, `${where}: ${String([x, y])} is by its own line or row`);
+      assert.ok(
+        Math.abs(y - centreY(ownRow)) < Math.abs(y - centreY(requestRow)),
+        `${where}: ${String([x, y])} is nearer its own row than the request's`,
+      );
+    }
+  }
+});
+
+void test('A11Y-33: the retry reply badge is on its own row, not the dropped reply row (alt-unique-reference m10)', () => {
+  // m6 is the dropped reply at the route midpoint; m10 the retry's reply, at rest by the app. The
+  // badge of m10 once sat on m6's tag row (dx +142 at scale 1, +197 at 0.72): a defect, not the
+  // pair exception.
+  const run = 'unique-reference-reply-lost';
+  const timeline = b1(run);
+  for (const scale of SCALES) {
+    const o = orders(timeline, after(run, 'alt-unique-reference'), scale);
+    const where = `${run} at ${String(scale)}`;
+    const own = o.shown.find((p) => p.id === 'm10');
+    const dropped = o.shown.find((p) => p.id === 'm6');
+    assert.ok(own && dropped && dropped.place === 'mid', `${where}: m10 and the dropped m6 rest`);
+    const [x, y] = o.attached.get('order:packet:m10') ?? [NaN, NaN];
+    const ownRow = packetBoxes(o.ctx, own)[0];
+    const droppedRow = packetBoxes(o.ctx, dropped)[0];
+    assert.ok(ownRow && droppedRow);
+    const centreY = (b: Box) => b.y + b.height / 2;
+    assert.ok(Math.abs(y - centreY(ownRow)) < 0.01, `${where}: ${String([x, y])} on its own row`);
+    assert.ok(
+      Math.abs(y - centreY(droppedRow)) > droppedRow.height / 2,
+      `${where}: ${String([x, y])} off the dropped packet's row`,
+    );
   }
 });
 

@@ -174,7 +174,8 @@ const EDGE_BADGE_STEPS = 6;
  * unless a packet, its tags or its stamp would cover it there. It then takes the nearest free slot
  * on a grid one badge and a gap apart: along its own route first, then beside it. A slot is free
  * when it lies in the scene and covers no packet, node, other route or badge placed before it. If
- * no slot is free the badge stays at the midpoint. Full motion does the same (A11Y-33, #215): a dropped packet rests on the midpoint and would cover a cross or an hourglass there.
+ * no slot is free the badge stays at the midpoint. Full motion does the same (A11Y-33, #215): a
+ * dropped packet rests on the midpoint and would cover a cross or an hourglass there.
  */
 export function edgeBadgeSpots(
   ctx: DrawContext,
@@ -349,12 +350,19 @@ export function orderBadges(
         const b = slot(row, lane);
         if (free(b)) box = b;
       }
-    // The packet of this route that rests by its from end, if it covers the nearest slots.
-    const own = packets.find(
-      (p) =>
-        p.edge === edge &&
-        packetBoxes(ctx, p).some((b) => overlaps(b, slot(0, 0)) || overlaps(b, slot(0, 1))),
-    );
+    // The badge's own packet (never another packet of the route, such as a dropped reply at the
+    // midpoint) if it covers the nearest slots. Else, when the free slot drifted far from the route's line (the partner's tags cover the
+    // slots beside it, on a pair of routes 16 px apart), the route's own packet wherever it rests:
+    // its row is the nearest place that is still its own (A11Y-3 and A11Y-33).
+    const own =
+      packets.find(
+        (p) =>
+          p.id === msg &&
+          packetBoxes(ctx, p).some((b) => overlaps(b, slot(0, 0)) || overlaps(b, slot(0, 1))),
+      ) ??
+      (box && distanceToRoute(r.points, centre(box)) > ATTACH_DISTANCE
+        ? packets.find((p) => p.id === msg && p.place === 'to')
+        : undefined);
     const row = own ? tagRowEnd(ctx, own) : null;
     if (box && row && distanceToRoute(r.points, centre(box)) > ATTACH_DISTANCE) {
       // One gap after the row, or a badge and a gap further when an edge badge took that place.
@@ -365,12 +373,14 @@ export function orderBadges(
         box = attached;
         break;
       }
-      // Else just before the packet's own shape: the other side of a route whose partner's line
-      // lies across the row (a pair of routes 16 px apart).
-      const shape = packetBoxes(ctx, own as PacketState)[0];
-      if (shape && distanceToRoute(r.points, centre(box)) > ATTACH_DISTANCE) {
+      // Else just before the packet's row (its stamp, if it has one, comes before the shape): the
+      // other side of a route whose partner's line lies across the row (a pair of routes 16 px
+      // apart).
+      const boxes = packetBoxes(ctx, own as PacketState);
+      const left = Math.min(...boxes.map((b) => b.x));
+      if (distanceToRoute(r.points, centre(box)) > ATTACH_DISTANCE) {
         const before = {
-          x: shape.x - TAG_GAP * ctx.sprite - size,
+          x: left - TAG_GAP * ctx.sprite - size,
           y: row.y - size / 2,
           width: size,
           height: size,
