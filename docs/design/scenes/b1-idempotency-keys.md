@@ -119,7 +119,7 @@ Only existing tokens, icons and glyphs are used. Nothing on this page needs a ne
 | Sequence stamp    | `2` beside the resent `pay` (attempt 2) and a "resend" cue (SA ruling 1a)                                                                                | MON-9, K payload |
 | T-account         | Core banking ledger: ACCOUNT, `Dr EUR`, `Cr EUR`; legs drawn one at a time, 80 ms apart                                                                  | MON-7, MON-15    |
 | Row gutter glyphs | Tick on an inserted or updated row                                                                                                                       | NEP-15           |
-| Chips             | Mobile app: `WAITING`, `TIMED OUT`, `DONE`. Payments service: none (the model emits no replaying state, #158)                                            | NEP-7, NEP-8     |
+| Chips             | Mobile app: `WAITING`, `TIMED OUT`, `DONE`, `REJECTED`. Payments service: `REJECTED` when it refuses the resend (alternatives); none on a replay (#158)  | NEP-7, NEP-8     |
 | Edge badges       | Cross at the midpoint of `gateway-to-app` when the reply drops; hourglass on `app-to-gateway` when the app times out                                     | PAL-16, K-3      |
 
 One key appears in the scene, so the scene defines two key patterns: the ink pattern and its dim twin (PERF-4).
