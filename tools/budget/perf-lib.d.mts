@@ -10,7 +10,7 @@ export interface TraceEvent {
   tid?: number;
   ts?: number;
   dur?: number;
-  args?: { name?: string };
+  args?: { name?: string; client?: string; data?: Record<string, unknown> };
 }
 export function frameWork(events: readonly TraceEvent[]): {
   frames: number[];
@@ -33,8 +33,9 @@ export interface Budgets {
   method: { runs: number; replays: number; spread: number };
 }
 export interface Results {
-  frameWork1x?: { worst: number[]; p95: number[] };
-  frameWork4x?: { worst: number[]; p95: number[] };
+  /** Per lesson id. */
+  frameWork1x?: Record<string, { worst: number[]; p95: number[] }>;
+  frameWork4x?: Record<string, { worst: number[]; p95: number[] }>;
   heap?: { runs: number[] };
   simRun?: { runs: Record<string, number[]> };
   idle?: { runs: Record<string, string[][]> };
@@ -48,6 +49,64 @@ export interface Row {
   spread: number;
   stable: boolean;
   detail: string;
+  /** The verdict that gates: the ratchet's on a ratchet row, else ok and stable. */
+  pass: boolean;
+  ratchet?: Ratchet;
 }
-export function judge(results: Results, budgets: Budgets): Row[];
+export interface Ratchet {
+  baseline: number;
+  ceiling: number;
+  change: number;
+  ok: boolean;
+  owner: string;
+}
+/** tools/budget/frame-baseline.json. */
+export interface FrameBaseline {
+  tolerance: number;
+  rows: Record<string, Record<string, { baseline: number; owner: string }>>;
+}
+export function judge(results: Results, budgets: Budgets, baseline?: FrameBaseline): Row[];
+export function ratchet(
+  value: number,
+  baseline: number,
+  tolerance: number,
+  owner?: string,
+): Ratchet;
 export function formatRow(row: Row): string;
+export const PROFILE_FRAMES: number;
+export const PROFILE_CATEGORIES: string[];
+export const PROFILE_REGION_CATEGORIES: string[];
+export const REGIONS: [string, string][];
+export function kindOf(name: string): 'script' | 'style' | 'layout' | 'paint' | 'other';
+export function regionOfClient(text: string): string | undefined;
+export function regionInPage(this: Node, regions: [string, string][]): string;
+export function regionOfDetached(value: string): string | undefined;
+export function profileNodeIds(events: readonly TraceEvent[]): number[];
+export interface ProfiledFrame {
+  index: number;
+  startMs: number;
+  total: number;
+  script: number;
+  style: number;
+  layout: number;
+  paint: number;
+  other: number;
+  forced: { style: number; layout: number };
+  regions: {
+    style: Record<string, number>;
+    layout: Record<string, number>;
+    paint: Record<string, number>;
+  };
+  reasons: Record<string, number>;
+  counts: {
+    restyled: Record<string, number>;
+    layoutInvalidated: Record<string, number>;
+    displayItems: Record<string, number>;
+  };
+}
+export function frameProfile(
+  events: readonly TraceEvent[],
+  regionOf: (nodeId: number | undefined) => string | undefined,
+  limit: number,
+): { worst: ProfiledFrame; over: number; frames: ProfiledFrame[] };
+export function formatProfileFrame(frame: ProfiledFrame, mode?: 'kinds' | 'regions'): string;
