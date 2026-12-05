@@ -119,7 +119,8 @@ export function mountSeedControl(
       if (mine !== generation) return;
       if (result.source === 'wasm') {
         control.state = target;
-        const shown = target.seed ?? host.authoredSeed;
+        // The seed of the run that plays: the one asked for, else the one the scenario is authored with.
+        const shown = target.seed ?? result.trace.seed;
         input.value = shown;
         input.removeAttribute('aria-invalid');
         if (options.write) write(formatFragment(target));

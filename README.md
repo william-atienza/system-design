@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/assets/logo.png" width="240" height="240" alt="AI-Native BSFI Architecture Studio emblem: a friendly robot architect at a glowing system diagram in front of a bank and city skyline, with backend and frontend language panels."></p>
+<p align="center"><img src="docs/assets/logo.png" width="240" height="240" alt="AI-Native BFSI Architecture Studio emblem: a friendly robot architect holding a glowing bank above a system diagram, in front of a city skyline, with backend and frontend language panels."></p>
 
 # System-Design
 

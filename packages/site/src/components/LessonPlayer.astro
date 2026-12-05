@@ -73,11 +73,28 @@ const s = strings(lang);
 const sprite = process.env.SDA_ICON_SPRITE;
 if (sprite === undefined || sprite === '') throw new Error('SDA_ICON_SPRITE is not set');
 const data = mountData(lesson, scenario, lessonsDir(), parts === true);
+// The fault kind labels of the deck (FLT-4); the presets are a separate group, not in this slice.
+const kinds = {
+  'drop': s('lesson.deck.kind.drop'),
+  'delay': s('lesson.deck.kind.delay'),
+  'duplicate': s('lesson.deck.kind.duplicate'),
+  'reorder': s('lesson.deck.kind.reorder'),
+  'crash-before-commit': s('lesson.deck.kind.crash-before-commit'),
+  'crash-after-commit': s('lesson.deck.kind.crash-after-commit'),
+  'dependency-slow': s('lesson.deck.kind.dependency-slow'),
+  'dependency-down': s('lesson.deck.kind.dependency-down'),
+  'partition': s('lesson.deck.kind.partition'),
+  'clock-skew': s('lesson.deck.kind.clock-skew'),
+  'inject-message': s('lesson.deck.kind.inject-message'),
+  'replica-lag': s('lesson.deck.kind.replica-lag'),
+  'policy-bypass': s('lesson.deck.kind.policy-bypass'),
+};
 const wasm = rerun === true ? moduleRef(lesson.id, import.meta.env.BASE_URL) : undefined;
 // The seed control (P1-23). It starts disabled with its reason; mount.ts enables it once the
 // player has loaded and the browser can run WebAssembly. A lesson with no module reference keeps
 // it disabled for good, with the reason on the page.
 const seedId = `seed-${lesson.id}`;
+const deckId = `deck-${lesson.id}`;
 const reason = wasm ? s('lesson.seed.wait') : s('lesson.seed.reason.lesson');
 ---
 
@@ -143,6 +160,46 @@ const reason = wasm ? s('lesson.seed.wait') : s('lesson.seed.reason.lesson');
         </p>
         <p class="seed-status" id={`${seedId}-status`} data-seed-status role="status" aria-live="polite" />
       </form>
+    )
+  }
+  {
+    seed === true && (
+      <section
+        class="fault-deck"
+        data-fault-deck
+        data-has-module={wasm ? 'true' : 'false'}
+        data-msg-help={s('lesson.deck.help')}
+        data-msg-browser={s('lesson.deck.reason.browser')}
+        data-msg-fault={s('lesson.deck.fault', { kind: '{kind}', target: '{target}' })}
+        data-msg-kinds={JSON.stringify(kinds)}
+        data-msg-done={s('lesson.deck.done', { faults: '{faults}', events: '{events}', check: '{check}' })}
+        data-msg-no-faults={s('lesson.deck.no-faults')}
+        data-msg-check={s('lesson.deck.check', { id: '{id}', status: '{status}' })}
+        data-msg-none={s('lesson.deck.none')}
+        data-msg-busy={s('lesson.deck.busy')}
+        data-msg-failed={s('lesson.deck.failed')}
+      >
+        <button
+          class="button"
+          type="button"
+          data-deck-toggle
+          aria-expanded="false"
+          aria-controls={`${deckId}-panel`}
+          aria-describedby={`${deckId}-note`}
+          disabled
+        >
+          {s('lesson.deck.button')}
+        </button>
+        <p class="deck-note" id={`${deckId}-note`} data-deck-note>
+          {wasm ? s('lesson.deck.wait') : s('lesson.deck.reason.lesson')}
+        </p>
+        <div class="deck-panel" id={`${deckId}-panel`} data-deck-panel hidden>
+          <fieldset class="deck-list" data-deck-list>
+            <legend>{s('lesson.deck.button')}</legend>
+          </fieldset>
+          <p class="deck-status" data-deck-status role="status" aria-live="polite" />
+        </div>
+      </section>
     )
   }
   {(wasm || seed === true) && <p class="player-notice" data-player-notice role="status" aria-live="polite" />}

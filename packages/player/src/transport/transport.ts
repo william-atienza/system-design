@@ -23,6 +23,8 @@ export interface TransportOptions {
   readonly settings: PlayerSettings;
   /** `T` and the Transcript button. Supplied by the accessibility layer (P0-28). */
   readonly onTranscript?: () => void;
+  /** `F`, while the player has focus: the page's fault deck opens or closes (P1-23). */
+  readonly onFaults?: () => boolean;
   /** The Full screen button. Escape leaves fullscreen natively, so there is no trap (A11Y-24). */
   readonly onFullscreen?: () => void;
   /** The id prefix of the player (the renderer's default is `ls-`). */
@@ -133,7 +135,7 @@ export function mountTransport(options: TransportOptions): Transport {
   const run = (action: KeyAction, from?: HTMLElement | null): boolean => {
     switch (action.type) {
       case 'reserved':
-        return false;
+        return action.name === 'faults' && options.onFaults ? options.onFaults() : false;
       case 'keys':
         keyDialog.toggle(from ?? keys);
         return true;

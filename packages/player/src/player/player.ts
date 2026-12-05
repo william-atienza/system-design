@@ -25,6 +25,7 @@ import { REDUCED_STEP_HOLD_MIN, SPEEDS, type MotionMode, type Speed } from '../s
 import { applyStep, buildTimeline, type Timeline } from '../scheduler/timeline.ts';
 import type { Lesson, Trace } from '../types/index.ts';
 import { stepScenarios } from '../scheduler/scenarios.ts';
+import { NO_RUN_VALUES, runValueTable, type RunValueTable } from '../run-values.ts';
 import { Emitter, type PlayerEventType, type PlayerListener } from './events.ts';
 
 export type PlayerStatus = 'empty' | 'paused' | 'playing' | 'finished';
@@ -72,6 +73,8 @@ export class Player {
   #trace: Trace | null = null;
   /** Extra traces, one per scenario, that steps may play (#146). */
   #scenarios: readonly Trace[] = [];
+  /** The lesson's run values as this run carries them (#173); empty at the default seed. */
+  #runValues: RunValueTable = NO_RUN_VALUES;
   /** The timeline each step plays on; with no lesson, none: the one timeline plays. */
   #lines: Timeline[] = [];
   #timeline: Timeline | null = null;
@@ -125,6 +128,14 @@ export class Player {
   }
   get lesson(): Lesson | undefined {
     return this.#lesson;
+  }
+  /**
+   * The run's value for each run value the lesson declares (P0-82, #173): the literal its cards
+   * use, to the value the loaded traces carry. Only values that differ are in it, so at the
+   * default seed it is empty. The shell shows it in the card text with `swapRunValues`.
+   */
+  get runValues(): RunValueTable {
+    return this.#runValues;
   }
   /** The scene the renderer shows at the current position (between steps). */
   get scene(): SceneState | null {
@@ -305,6 +316,7 @@ export class Player {
     this.#lesson = lesson;
     this.#trace = trace;
     this.#scenarios = scenarios;
+    this.#runValues = runValueTable(lesson?.run_values, [...byId.values()]);
     this.#lines = traces.map((t) => built.get(t) as Timeline);
     this.#timeline = built.get(trace) as Timeline;
     const p = Math.min(position, this.stepCount);

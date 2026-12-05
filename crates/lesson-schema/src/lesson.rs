@@ -10,10 +10,11 @@ use crate::ident::{Date, LessonId, List, Slug, Text};
 use crate::invariant::Invariant;
 use crate::limits::{
     MAX_ALTERNATIVES, MAX_DURATION_MINUTES, MAX_INVARIANTS, MAX_LINKS, MAX_OPTIONS, MAX_OUTCOMES,
-    MAX_QUESTIONS, MAX_SCENARIOS, MAX_STEPS, MAX_TITLE_LEN, MIN_ALTERNATIVES, MIN_DURATION_MINUTES,
-    MIN_INVARIANTS, MIN_OPTIONS, MIN_QUESTIONS,
+    MAX_QUESTIONS, MAX_RUN_VALUES, MAX_SCENARIOS, MAX_STEPS, MAX_TITLE_LEN, MIN_ALTERNATIVES,
+    MIN_DURATION_MINUTES, MIN_INVARIANTS, MIN_OPTIONS, MIN_QUESTIONS,
 };
 use crate::money::Money;
+use crate::run_value::RunValue;
 use crate::scenario::{FaultKind, Scenario};
 use crate::scene::Scene;
 use crate::status::{ReviewState, SchemaVersion};
@@ -70,6 +71,10 @@ pub struct Lesson {
     /// The "you will be able to" items of the learning checklist: optional, schema 1.1 only.
     #[serde(default, skip_serializing_if = "List::is_empty")]
     pub outcomes: List<Outcome, 0, MAX_OUTCOMES>,
+    /// Named values the cards quote and the run decides (P0-82, #173): optional, any schema
+    /// version. `sdc check` proves each literal is what the default golden carries.
+    #[serde(default, skip_serializing_if = "List::is_empty")]
+    pub run_values: List<RunValue, 0, MAX_RUN_VALUES>,
 }
 
 impl Lesson {

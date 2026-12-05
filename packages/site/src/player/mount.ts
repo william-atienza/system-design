@@ -26,14 +26,17 @@
 //   still tell the story.
 import {
   cardContent,
+  formatFragment,
   rerunLesson,
   WasmLoader,
   type CompiledLesson,
+  mountFaultDeck,
+  type FaultDeck,
   type SdPlayerElement,
   type Trace,
   type UrlState,
 } from '@sda/player';
-import { mountSeedControl, startupOf, type RerunFn } from './seed.ts';
+import { mountSeedControl, startupOf, type RerunFn, type SeedControl } from './seed.ts';
 
 /** The event a mount dispatches on its wrapper once the player shows the first frame. */
 export const READY_EVENT = 'sda-player-ready';
@@ -165,9 +168,109 @@ function rerunOf(
   };
 }
 
+/** The fault kind labels the page rendered, as data; anything that is not a string map is empty. */
+function parseKinds(text: string | undefined): Record<string, string> {
+  try {
+    const value: unknown = JSON.parse(text ?? '{}');
+    if (typeof value !== 'object' || value === null) return {};
+    return Object.fromEntries(
+      Object.entries(value).filter((e): e is [string, string] => typeof e[1] === 'string'),
+    );
+  } catch {
+    return {};
+  }
+}
+
 /** The seed the lesson's default scenario is authored with. */
 function authoredSeed(lesson: CompiledLesson, scenario: string | undefined): string {
   return lesson.scenarios.find((s) => s.id === scenario)?.seed ?? '0';
+}
+
+/**
+ * The fault deck of a lesson page (P1-23 slice 2). It lists the faults the lesson declares for the
+ * scenario of the step in view; a toggle re-runs that scenario at the page's seed, keeps the step
+ * in view, and writes the fragment through the seed control. Without a re-run (no module, no
+ * WebAssembly) it stays disabled, with its reason on the page. Key `F` is heard by the player
+ * element only, so it opens the deck only while the player has focus.
+ */
+function wireDeck(
+  root: HTMLElement,
+  element: SdPlayerElement,
+  lesson: CompiledLesson,
+  rerun: RerunFn | undefined,
+  control: SeedControl | undefined,
+  wasm: boolean,
+): FaultDeck | undefined {
+  const section = root.querySelector<HTMLElement>('[data-fault-deck]');
+  if (!section) return undefined;
+  const { dataset } = section;
+  const note = section.querySelector('[data-deck-note]');
+  if (rerun === undefined || control === undefined || dataset['hasModule'] !== 'true' || !wasm) {
+    if (note && dataset['hasModule'] === 'true') note.textContent = dataset['msgBrowser'] ?? '';
+    return undefined;
+  }
+  const { player } = element;
+  const deck = mountFaultDeck({
+    root: section,
+    lesson,
+    labels: {
+      fault: dataset['msgFault'] ?? '',
+      kinds: parseKinds(dataset['msgKinds']),
+      none: dataset['msgNone'] ?? '',
+      busy: dataset['msgBusy'] ?? '',
+      failed: dataset['msgFailed'] ?? '',
+      done: dataset['msgDone'] ?? '',
+      noFaults: dataset['msgNoFaults'] ?? '',
+      check: dataset['msgCheck'] ?? '',
+    },
+    scenario: () => {
+      const index = Math.max(0, Math.min(player.position, player.stepCount) - 1);
+      return player.timelineAt(index)?.checked.trace.scenario ?? null;
+    },
+    state: () => control.state,
+    summary: (scenario) => {
+      for (let i = 0; i < player.stepCount; i += 1) {
+        const run = player.timelineAt(i)?.checked.trace;
+        if (run?.scenario !== scenario) continue;
+        const last = run.events.findLast((e) => e.kind === 'invariant');
+        return {
+          events: run.events.length,
+          invariant:
+            last?.kind === 'invariant'
+              ? { id: last.payload.id, status: last.payload.status }
+              : null,
+        };
+      }
+      return null;
+    },
+    // The page's re-run goes through the seed control, which keeps the latest request only. A
+    // new run starts at the first step, paused (FLT-7): load() does that, so nothing seeks back.
+    apply: (scenario, faults) =>
+      new Promise((resolve) => {
+        const { seed } = control.state;
+        const target: UrlState = { ...(seed === undefined ? {} : { seed }), scenario, faults };
+        control.apply(target, (shown) => {
+          if (shown) {
+            root.ownerDocument.defaultView?.history.replaceState(
+              null,
+              '',
+              `#${formatFragment(target)}`,
+            );
+          }
+          resolve(shown);
+        });
+      }),
+  });
+  if (!deck) return undefined;
+  section.querySelector<HTMLButtonElement>('[data-deck-toggle]')?.removeAttribute('disabled');
+  if (note) note.textContent = dataset['msgHelp'] ?? '';
+  for (const type of ['sd-load', 'sd-seek', 'sd-step-complete']) {
+    element.addEventListener(type, () => {
+      deck.refresh();
+    });
+  }
+  element.onFaultsKey = () => deck.toggleOpen();
+  return deck;
 }
 
 /**
@@ -176,6 +279,7 @@ function authoredSeed(lesson: CompiledLesson, scenario: string | undefined): str
  */
 function wireSeed(
   root: HTMLElement,
+  element: SdPlayerElement,
   lesson: CompiledLesson,
   rerun: RerunFn | undefined,
   scenario: string | undefined,
@@ -194,6 +298,7 @@ function wireSeed(
       doc.defaultView?.history.replaceState(null, '', `#${fragment}`);
     },
   );
+  const deck = wireDeck(root, element, lesson, rerun, control, wasm);
   const show = (text: string): void => {
     if (notice && notice.textContent !== text) notice.textContent = text;
   };
@@ -210,8 +315,10 @@ function wireSeed(
       if (text) show(text);
       return;
     }
+    deck?.release();
     control.apply(start.kind === 'run' ? start.state : {}, (shown) => {
       if (text || shown) show(text);
+      deck?.refresh();
     });
   };
   apply(true);
@@ -240,7 +347,7 @@ export function mountPlayer(root: HTMLElement): SdPlayerElement {
   root.dataset.state = 'ready';
   const rerun = rerunOf(root, player, lesson, trace, scenarios);
   root.dispatchEvent(new CustomEvent(READY_EVENT, { bubbles: true, detail: { player, rerun } }));
-  wireSeed(root, lesson, rerun, root.dataset.scenario);
+  wireSeed(root, player, lesson, rerun, root.dataset.scenario);
   return player;
 }
 

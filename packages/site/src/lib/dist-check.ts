@@ -303,7 +303,7 @@ const TEXT_ELEMENTS = new Set(['title', 'desc']);
 export const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
 /**
- * Every rule a standalone SVG in dist/ breaks (public/ files such as favicon.svg). An SVG opened
+ * Every rule a standalone SVG in dist/ breaks (any file public/ adds). An SVG opened
  * directly runs its own scripts, so only drawing elements and plain presentation attributes pass:
  * no script, style, foreignObject, href, event handler or url() reference.
  *
