@@ -1,0 +1,227 @@
+// The B1 Idempotency keys page in real Chromium (P1-18.B1, #147, #168). B1 is published as
+// `unreviewed`, so its badge shows on the page; each part plays its own scenario (naive on the
+// good day, the break with its lost reply, the keyed fix); the stakes step plays `naive-happy`, so
+// no key tag shows before the `key-sent` card (#161); the invariant bar turns red at the break
+// with the INV-5 sentence and holds at the fix, in both themes and under reduced motion; and the
+// page has no axe violation at 1280, 768 and 375 px. The page plays build-time traces: it makes no
+// request and loads no module.
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { expect, test } from '../support/fixtures.ts';
+
+const PAGE = '/en/lessons/b1-idempotency-keys/';
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const THEMES = ['sheet', 'vault'] as const;
+const MOTION = ['no-preference', 'reduce'] as const;
+const WIDTHS = [1280, 768, 375] as const;
+const SENTENCE =
+  'Customer charged exactly once: violated. 240.00 EUR, expected 120.00 EUR (+120.00 EUR).';
+
+/** Each step of the lesson, in order, with the scenario its part plays (lesson.toml). */
+const PLAYS: readonly (readonly [id: string, scenario: string])[] = [
+  ['stakes', 'naive-happy'],
+  ['one-tap', 'naive-happy'],
+  ['good-day', 'naive-happy'],
+  ['reply-lost', 'naive-reply-lost'],
+  ['charged-twice', 'naive-reply-lost'],
+  ['key-sent', 'keyed-reply-lost'],
+  ['key-inserted', 'keyed-reply-lost'],
+  ['reply-stored', 'keyed-reply-lost'],
+  ['replayed', 'keyed-reply-lost'],
+];
+/** The position that shows the end of a step: `step index + 1` (the player counts steps done). */
+const at = (id: string): number => {
+  const index = PLAYS.findIndex(([step]) => step === id);
+  if (index < 0) throw new Error(`no step ${id}`);
+  return index + 1;
+};
+
+async function open(page: Page, theme: (typeof THEMES)[number] = 'sheet'): Promise<void> {
+  await page.addInitScript((t) => {
+    window.localStorage.setItem('sda-theme', t);
+  }, theme);
+  await page.emulateMedia({ colorScheme: theme === 'vault' ? 'dark' : 'light' });
+  await page.goto(PAGE);
+  await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+}
+
+/** Show the scene after `position` steps, then wait for any fade to settle. */
+async function seek(page: Page, position: number): Promise<void> {
+  await page.evaluate((to) => {
+    (document.querySelector('sd-player') as unknown as { seek(p: number): void }).seek(to);
+  }, position);
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== 'running'),
+  );
+}
+
+async function scenario(page: Page): Promise<string | null> {
+  return page.evaluate(
+    () =>
+      (document.querySelector('sd-player') as unknown as { player: { scenario: string | null } })
+        .player.scenario,
+  );
+}
+
+/** The `charged-once` row of the bar. */
+const row = (page: Page) => page.locator('.ls-inv[data-status]').first();
+
+test('the page shows the unreviewed badge, the player and the steps', async ({
+  page,
+  external,
+}) => {
+  await open(page);
+  const badge = page.locator('.lesson-head .badge[data-status="unreviewed"]');
+  await expect(badge).toBeVisible();
+  await expect(badge).toContainText('Review status:');
+  await expect(badge).toContainText('Unreviewed');
+  await expect(page.locator('h1')).toHaveText('Idempotency keys');
+  await expect(page.locator('.lesson-steps .step')).toHaveCount(19);
+  await expect(page.locator('.player-fallback')).toHaveCount(0);
+  // Build-time traces only: no module reference, no .wasm, no request off the site (ruling 4).
+  const mount = page.locator('[data-player-mount]');
+  expect(await mount.evaluate((el) => Object.keys(el.dataset).sort())).toEqual([
+    'lang',
+    'lesson',
+    'playerMount',
+    'scenario',
+    'scenarios',
+    'sprite',
+    'state',
+    'trace',
+  ]);
+  expect(external).toEqual([]);
+});
+
+test('naive, break and fix each play their own scenario', async ({ page }) => {
+  await open(page);
+  expect(await scenario(page)).toBe('naive-happy');
+  for (const [id, expected] of PLAYS) {
+    await seek(page, at(id));
+    expect(await scenario(page), `step ${id}`).toBe(expected);
+  }
+});
+
+test('no key tag shows before the key-sent card; the card owns its key', async ({ page }) => {
+  // Under reduced motion each step rests with its packets and tags, so the tags can be read.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  const keyTags = page.locator('sd-player .ls-tag--key');
+  for (const id of ['stakes', 'one-tap', 'good-day', 'reply-lost', 'charged-twice']) {
+    await seek(page, at(id));
+    await expect(keyTags, `step ${id}`).toHaveCount(0);
+  }
+  await seek(page, at('key-sent'));
+  await expect(keyTags.first()).toHaveText('k:1578');
+  await expect(page.locator('sd-player [aria-live="polite"]')).toContainText(
+    'Now showing the fixed design. Step 6 of 19.',
+  );
+});
+
+test('the transport crosses from the good day to the break and to the fix', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  await seek(page, at('good-day'));
+  const next = page.locator('sd-player [data-control="next"]');
+  const polite = page.locator('sd-player [aria-live="polite"]');
+  await next.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => scenario(page)).toBe('naive-reply-lost');
+  await expect(polite).toContainText('Now showing the naive design');
+  await expect(next).toBeFocused();
+  await seek(page, at('charged-twice'));
+  await page.keyboard.press('Enter');
+  await expect.poll(() => scenario(page)).toBe('keyed-reply-lost');
+  await expect(polite).toContainText('Now showing the fixed design. Step 6 of 19.');
+});
+
+for (const theme of THEMES) {
+  for (const motion of MOTION) {
+    test(`the bar turns red at the break and holds at the fix: ${theme} ${motion}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: motion });
+      await open(page, theme);
+      const tokens = await page.evaluate(() => {
+        const ctx = document.createElement('canvas').getContext('2d');
+        const resolve = (token: string): string => {
+          const raw = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+          if (!ctx || raw === '') return `unresolved ${token}`;
+          ctx.clearRect(0, 0, 1, 1);
+          ctx.fillStyle = raw;
+          ctx.fillRect(0, 0, 1, 1);
+          const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
+          return `rgb(${String(r)}, ${String(g)}, ${String(b)})`;
+        };
+        return {
+          failed: resolve('--ls-color-failed'),
+          committed: resolve('--ls-color-committed'),
+        };
+      });
+      expect(tokens.failed).not.toBe(tokens.committed);
+
+      // The lesson declares one invariant, so the bar has one row: `paid-means-charged` is in the
+      // trace but has no cell on purpose (a "Holds 0.00 EUR" row beside a 240.00 EUR charge lies).
+      await expect(page.locator('.ls-inv[data-status]')).toHaveCount(1);
+      await seek(page, at('charged-twice'));
+      await expect(page.locator('.ls-inv[data-status]')).toHaveCount(1);
+
+      // Before the break: the naive design on its good day and the first lost reply hold.
+      for (const id of ['good-day', 'reply-lost']) {
+        await seek(page, at(id));
+        await expect(row(page), `step ${id}`).toHaveAttribute('data-status', 'holds');
+      }
+      await expect(row(page)).toContainText('120.00 EUR');
+
+      // The break: the second charge turns the bar red, with a cross, the text and the sentence.
+      await seek(page, at('charged-twice'));
+      const violated = row(page);
+      await expect(violated).toHaveAttribute('data-status', 'violated');
+      await expect(violated).toContainText(SENTENCE);
+      await expect(violated.locator('.ls-glyph-cross')).toHaveCount(1);
+      expect(await violated.locator('.ls-glyph').evaluate((g) => getComputedStyle(g).color)).toBe(
+        tokens.failed,
+      );
+      await expect(page.locator('sd-player [role="alert"]')).toContainText(SENTENCE);
+
+      // The fix: the same story with a key holds, one charge of 120.00 EUR.
+      for (const id of ['key-sent', 'key-inserted', 'reply-stored', 'replayed']) {
+        await seek(page, at(id));
+        await expect(row(page), `step ${id}`).toHaveAttribute('data-status', 'holds');
+      }
+      const holds = row(page);
+      await expect(holds).toContainText('120.00 EUR');
+      await expect(holds.locator('.ls-glyph-tick')).toHaveCount(1);
+      expect(await holds.locator('.ls-glyph').evaluate((g) => getComputedStyle(g).color)).toBe(
+        tokens.committed,
+      );
+    });
+  }
+}
+
+for (const width of WIDTHS) {
+  for (const theme of THEMES) {
+    for (const motion of MOTION) {
+      test(`axe WCAG 2.2 AA at a break and a fix step: ${String(width)} px ${theme} ${motion}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.emulateMedia({ reducedMotion: motion });
+        await open(page, theme);
+        for (const id of ['charged-twice', 'replayed']) {
+          await seek(page, at(id));
+          const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+          expect(
+            results.violations.map((v) => ({ rule: v.id, nodes: v.nodes.map((n) => n.target) })),
+            `axe violations at ${id}`,
+          ).toEqual([]);
+        }
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow).toBeLessThanOrEqual(0);
+      });
+    }
+  }
+}

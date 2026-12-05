@@ -196,8 +196,11 @@ function fromLesson(lesson: Lesson, checked: CheckedTrace, use: Usage): SceneSpe
     shift: shift.get(id) ?? 0,
   }));
   const invariants: InvariantSpec[] = lesson.invariants.map((i) => ({ id: i.id, label: i.label }));
-  for (const id of use.invariants) {
-    if (!invariants.some((i) => i.id === id)) invariants.push({ id, label: id.replace(/-/g, ' ') });
+  // A lesson that declares its invariants owns the bar: a trace-only invariant (B1's
+  // `paid-means-charged`) has no cell on purpose, since its row would read "Holds" beside a
+  // charge it contradicts. A lesson that declares none shows what the trace carries.
+  if (invariants.length === 0) {
+    for (const id of use.invariants) invariants.push({ id, label: id.replace(/-/g, ' ') });
   }
   return { zones: zonesOf(nodes), nodes, edges, invariants, keys: use.keys };
 }

@@ -1,8 +1,9 @@
 # B1 Idempotency keys (P1-11 slice 1): the template lesson of M1. Every later lesson copies its
 # structure and tone (docs/authoring-guide.md, "Template notes from B1").
 #
-# Status `draft`: `sdc check` and `sdc build` check it, and the site does not publish it. It is
-# published after the renderer gaps (#157 items 3 to 6), #161 and P0-41 (P1-18.B1, batch 9).
+# Status `unreviewed`: published with its badge (P1-18.B1, #147) once the gates of #168 were met:
+# the renderer gaps (#157), part scenarios (#161) and the size gate on built output (P0-41). It
+# becomes `sme-reviewed` only after the SME gate (docs/plan, "Content status").
 # The scene is the ready-to-paste block of docs/design/scenes/b1-idempotency-keys.md; the model,
 # parameter and marker names are those of the idempotency model (P1-02, #158).
 # Schema 1.1: the card titles and the outcome texts are in steps.en.md.
@@ -11,7 +12,7 @@ id = "b1"
 slug = "idempotency-keys"
 title = "Idempotency keys"
 kind = "design"
-status = "draft"
+status = "unreviewed"
 duration_minutes = 12
 difficulty = "intermediate"
 prerequisites = ["a2"]
@@ -81,8 +82,11 @@ faults = [{ id = "lose-reply", kind = "drop", target = "gateway-to-app" }]
 id = "charged-once"
 label = "Customer charged exactly once"
 
+# The stakes card plays the happy path of the naive design (#161), so the
+# `key-sent` card of the fix owns the first events of its own run and no key tag shows before it.
 [parts.stakes]
 amount = { minor = "12000", currency = "EUR" }
+scenario = "naive-happy"
 
 [parts.naive]
 scenario = "naive-happy"
@@ -117,8 +121,7 @@ questions = [
 ]
 
 # Steps, in part order. Each binds to the marker where its change first appears in the scenario
-# its part plays (own part, then fix, then break, then the lowest scenario id). The stakes part
-# names no scenario (#161), so it plays the fix scenario.
+# its part plays (the part's own scenario; the stakes part names naive-happy).
 
 # 1. Stakes
 [[steps]]

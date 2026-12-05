@@ -53,6 +53,9 @@ pnpm install --frozen-lockfile
 # in packages/site/package.json); the lesson types come from the lesson-schema crate, so the
 # pinned Rust toolchain must be present, as in the CI web job.
 rustup show active-toolchain >/dev/null || rustup toolchain install
+# Compile the lessons first. The site reads target/sdc/lessons when it exists and the toy fixture
+# otherwise (astro.config.mjs), so without this step a published lesson such as B1 has no page.
+cargo run --quiet --locked -p sdc -- build
 SITE_URL="$site_url" BASE_PATH="$base_path" pnpm --filter site build
 
 # The CSP step writes _headers for hosts that can set headers; Pages ignores it. Fail if it is missing.
