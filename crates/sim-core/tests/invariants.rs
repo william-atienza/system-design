@@ -19,8 +19,8 @@ use sim_core::invariant::{
     ChargedExactlyOnce, DebitsEqualCredits, Ledger, MAX_INVARIANTS, Payment, Payments, Posting,
 };
 use sim_core::trace::{
-    Annotations, FaultEcho, Fields, InvariantPayload, InvariantStatus, Payload, PostEntryPayload,
-    Quantity, SendPayload, Side, Value,
+    Amount, Annotations, FaultEcho, Fields, InvariantPayload, InvariantStatus, Payload,
+    PostEntryPayload, Quantity, SendPayload, Side, Value,
 };
 use sim_core::{
     ActorId, Config, Currency, Duration, EdgeId, Engine, Error, Evaluator, FaultKind, FaultPlan,
@@ -35,6 +35,10 @@ fn eur() -> Currency {
 }
 fn jpy() -> Currency {
     Currency::from_code("JPY").unwrap()
+}
+/// `m` as an invariant amount, for comparing with an outcome's.
+fn w(m: Money) -> Amount {
+    Amount::Money(m.to_wire())
 }
 fn money(minor: i128) -> Money {
     Money::from_minor(minor, eur())
@@ -95,13 +99,13 @@ fn outcome<I: Invariant<Books>>(inv: &I, books: &Books) -> Outcome {
 #[test]
 fn outcome_derives_discrepancy_and_status() {
     let o = Outcome::new(money(24_000), money(12_000)).unwrap();
-    assert_eq!(o.discrepancy(), money(12_000));
+    assert_eq!(o.discrepancy(), &w(money(12_000)));
     assert_eq!(o.status(), InvariantStatus::Violated);
     assert!(!o.holds());
     let o = Outcome::new(money(12_000), money(12_000)).unwrap();
     assert_eq!(o.status(), InvariantStatus::Holds);
     let o = Outcome::new(money(5_000), money(12_000)).unwrap();
-    assert_eq!(o.discrepancy(), money(-7_000));
+    assert_eq!(o.discrepancy(), &w(money(-7_000)));
     assert_eq!(o.status(), InvariantStatus::Violated);
     assert_eq!(
         Outcome::new(money(1), Money::from_minor(1, jpy())),
@@ -126,6 +130,37 @@ fn outcome_derives_discrepancy_and_status() {
 
 // ---------------------------------------------------------------- built-ins
 
+/// Contract 1.1 (issue #156): an outcome in counts of a unit, such as a latency.
+#[test]
+fn a_quantity_outcome_derives_discrepancy_and_status() {
+    let unit = slug("milliseconds");
+    let ms = |n: i128| Amount::Quantity(Quantity::new(n, unit.clone()));
+    let o = Outcome::quantity(500, 0, unit.clone()).unwrap();
+    assert_eq!(o.status(), InvariantStatus::Violated);
+    assert!(!o.holds());
+    assert_eq!((o.measured(), o.expected()), (&ms(500), &ms(0)));
+    assert_eq!(o.discrepancy(), &ms(500));
+    let o = Outcome::quantity(0, 0, unit.clone()).unwrap();
+    assert!(o.holds());
+    assert_eq!(
+        Outcome::quantity(i128::MIN, 1, unit.clone()),
+        Err(Error::AmountOverflow)
+    );
+    let p = Outcome::quantity(110, 500, unit.clone())
+        .unwrap()
+        .to_payload(slug("reply-in-budget"));
+    assert_eq!(p.discrepancy, ms(-390));
+    assert_eq!(
+        p,
+        InvariantPayload::check(
+            slug("reply-in-budget"),
+            Quantity::new(110, unit.clone()),
+            Quantity::new(500, unit)
+        )
+        .unwrap()
+    );
+}
+
 #[test]
 fn debits_equal_credits_holds_and_violates() {
     let inv = DebitsEqualCredits::new(eur()).unwrap();
@@ -138,7 +173,7 @@ fn debits_equal_credits_holds_and_violates() {
     books.post(12_000);
     let o = outcome(&inv, &books);
     assert!(o.holds());
-    assert_eq!(o.measured(), money(12_000));
+    assert_eq!(o.measured(), &w(money(12_000)));
     // A debit with no matching credit.
     books.postings.push(Posting {
         side: Side::Dr,
@@ -146,18 +181,21 @@ fn debits_equal_credits_holds_and_violates() {
     });
     let o = outcome(&inv, &books);
     assert_eq!(o.status(), InvariantStatus::Violated);
-    assert_eq!((o.measured(), o.expected()), (money(12_500), money(12_000)));
-    assert_eq!(o.discrepancy(), money(500));
+    assert_eq!(
+        (o.measured(), o.expected()),
+        (&w(money(12_500)), &w(money(12_000)))
+    );
+    assert_eq!(o.discrepancy(), &w(money(500)));
     // Lines in another currency belong to that currency's invariant.
     books.postings.push(Posting {
         side: Side::Cr,
         amount: Money::from_minor(500, jpy()),
     });
-    assert_eq!(outcome(&inv, &books).discrepancy(), money(500));
+    assert_eq!(outcome(&inv, &books).discrepancy(), &w(money(500)));
     let yen = DebitsEqualCredits::with_id(slug("debits-equal-credits-jpy"), jpy());
     assert_eq!(
         outcome(&yen, &books).discrepancy(),
-        Money::from_minor(-500, jpy())
+        &w(Money::from_minor(-500, jpy()))
     );
 }
 
@@ -173,19 +211,22 @@ fn charged_exactly_once_holds_and_violates() {
     // Requested but not yet charged: pending, not a double charge.
     let o = outcome(&inv, &books);
     assert!(o.holds());
-    assert_eq!((o.measured(), o.expected()), (money(0), money(0)));
+    assert_eq!((o.measured(), o.expected()), (&w(money(0)), &w(money(0))));
     books.charged.push(pay("tr-1", 12_000));
     let o = outcome(&inv, &books);
     assert!(o.holds());
-    assert_eq!((o.measured(), o.expected()), (money(12_000), money(12_000)));
+    assert_eq!(
+        (o.measured(), o.expected()),
+        (&w(money(12_000)), &w(money(12_000)))
+    );
     // Charged twice.
     books.charged.push(pay("tr-1", 12_000));
     let o = outcome(&inv, &books);
     assert_eq!(o.status(), InvariantStatus::Violated);
-    assert_eq!(o.measured().minor(), 24_000);
-    assert_eq!(o.expected().minor(), 12_000);
-    assert_eq!(o.discrepancy().minor(), 12_000);
-    assert_eq!(o.measured().currency(), eur());
+    assert_eq!(o.measured().value(), 24_000);
+    assert_eq!(o.expected().value(), 12_000);
+    assert_eq!(o.discrepancy().value(), 12_000);
+    assert_eq!(o.measured(), &w(money(24_000)));
 }
 
 #[test]
@@ -198,7 +239,10 @@ fn an_overcharge_is_never_hidden_by_a_missing_charge() {
         charged: vec![pay("tr-1", 12_000), pay("tr-1", 12_000)],
     };
     let o = outcome(&inv, &books);
-    assert_eq!((o.measured(), o.expected()), (money(24_000), money(12_000)));
+    assert_eq!(
+        (o.measured(), o.expected()),
+        (&w(money(24_000)), &w(money(12_000)))
+    );
     assert_eq!(o.status(), InvariantStatus::Violated);
 }
 
@@ -211,7 +255,7 @@ fn a_charge_nobody_asked_for_is_all_overcharge() {
         charged: vec![pay("tr-9", 700)],
     };
     let o = outcome(&inv, &books);
-    assert_eq!((o.measured(), o.expected()), (money(700), money(0)));
+    assert_eq!((o.measured(), o.expected()), (&w(money(700)), &w(money(0))));
 }
 
 // ---------------------------------------------------------------- evaluator
@@ -278,7 +322,7 @@ fn events_on_first_evaluation_and_on_every_change() {
     assert!(
         moved
             .iter()
-            .all(|p| p.measured.minor == 12_000 && p.expected.minor == 12_000)
+            .all(|p| p.measured.value() == 12_000 && p.expected.value() == 12_000)
     );
 
     // Double charge: charged-once turns violated (the ledger moves too, still balanced).
@@ -288,14 +332,14 @@ fn events_on_first_evaluation_and_on_every_change() {
     assert_eq!(ids(&changed), ["debits-equal-credits", "charged-once"]);
     assert_eq!(changed[0].status, InvariantStatus::Holds);
     assert_eq!(changed[1].status, InvariantStatus::Violated);
-    assert_eq!(changed[1].discrepancy.minor, 12_000);
+    assert_eq!(changed[1].discrepancy.value(), 12_000);
 
     // Still violated, by more: the trace gets the new amounts.
     books.charged.push(pay("tr-1", 12_000));
     let worse = ev.evaluate(&books).unwrap();
     assert_eq!(ids(&worse), ["charged-once"]);
-    assert_eq!(worse[0].measured.minor, 36_000);
-    assert_eq!(worse[0].discrepancy.minor, 24_000);
+    assert_eq!(worse[0].measured.value(), 36_000);
+    assert_eq!(worse[0].discrepancy.value(), 24_000);
 
     // A second transfer charged once: measured and expected move, the discrepancy does not.
     // The event still carries the current reconciliation pair.
@@ -304,9 +348,9 @@ fn events_on_first_evaluation_and_on_every_change() {
     let same_gap = ev.evaluate(&books).unwrap();
     assert_eq!(ids(&same_gap), ["charged-once"]);
     assert_eq!(same_gap[0].status, InvariantStatus::Violated);
-    assert_eq!(same_gap[0].measured.minor, 41_000);
-    assert_eq!(same_gap[0].expected.minor, 17_000);
-    assert_eq!(same_gap[0].discrepancy.minor, 24_000);
+    assert_eq!(same_gap[0].measured.value(), 41_000);
+    assert_eq!(same_gap[0].expected.value(), 17_000);
+    assert_eq!(same_gap[0].discrepancy.value(), 24_000);
 
     // Refunded back to one charge each, as reversing lines (nothing is deleted): holds again.
     books.charged.push(pay("tr-1", -12_000));
@@ -314,8 +358,8 @@ fn events_on_first_evaluation_and_on_every_change() {
     let back = ev.evaluate(&books).unwrap();
     assert_eq!(ids(&back), ["charged-once"]);
     assert_eq!(back[0].status, InvariantStatus::Holds);
-    assert_eq!(back[0].measured.minor, 17_000);
-    assert_eq!(back[0].expected.minor, 17_000);
+    assert_eq!(back[0].measured.value(), 17_000);
+    assert_eq!(back[0].expected.value(), 17_000);
 }
 
 struct Broken(Slug);
@@ -473,12 +517,12 @@ fn happy_path_holds_throughout() {
     assert!(
         checks[..2]
             .iter()
-            .all(|(at, p)| *at == 0 && p.measured.minor == 0)
+            .all(|(at, p)| *at == 0 && p.measured.value() == 0)
     );
     assert!(
-        checks[2..]
-            .iter()
-            .all(|(at, p)| *at == 30 && p.measured.minor == 12_000 && p.expected.minor == 12_000)
+        checks[2..].iter().all(|(at, p)| *at == 30
+            && p.measured.value() == 12_000
+            && p.expected.value() == 12_000)
     );
 }
 
@@ -493,11 +537,17 @@ fn a_double_charge_reports_24000_against_12000_minor_eur() {
     assert_eq!(at, 60);
     assert_eq!(p.id.as_str(), "charged-once");
     assert_eq!(p.status, InvariantStatus::Violated);
-    assert_eq!(p.measured.minor, 24_000);
-    assert_eq!(p.expected.minor, 12_000);
-    assert_eq!(p.discrepancy.minor, 12_000);
-    assert_eq!(p.measured.currency.as_str(), "EUR");
-    assert_eq!(p.expected.currency.as_str(), "EUR");
+    assert_eq!(p.measured.value(), 24_000);
+    assert_eq!(p.expected.value(), 12_000);
+    assert_eq!(p.discrepancy.value(), 12_000);
+    assert_eq!(
+        p.measured.as_money().map(|m| m.currency.as_str()),
+        Some("EUR")
+    );
+    assert_eq!(
+        p.expected.as_money().map(|m| m.currency.as_str()),
+        Some("EUR")
+    );
     // Both sides were posted twice, so the ledger itself still balances.
     assert!(
         checks

@@ -1,0 +1,138 @@
+// Trace contract 1.1 (ADR-002, issue #156 slice 1): an invariant's measured, expected and
+// discrepancy may be a quantity with a unit. The player's trace check accepts it, every trace
+// written before 1.1 still checks, and the text views name the unit. The invariant bar draws a
+// quantity in slice 2, so no bar cell is made for one yet.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { checkTrace, TRACE_SCHEMA_MINOR } from '../src/scheduler/trace-check.ts';
+import { buildTimeline } from '../src/scheduler/timeline.ts';
+import { sentenceFor } from '../src/a11y/sentences.ts';
+import { violationsIn } from '../src/a11y/live.ts';
+import { formatWireAmount } from '../src/money.ts';
+import { isPlayerError } from '../src/errors.ts';
+import type { Trace, TraceEvent } from '../src/types/index.ts';
+import { clone, example, traceExamples } from './helpers.ts';
+
+const lessons = new URL('../../../lessons/', import.meta.url);
+
+/** Every committed golden trace, by path: all written at 1.0. */
+function goldens(): [string, Trace][] {
+  const out: [string, Trace][] = [];
+  for (const dir of readdirSync(lessons, { withFileTypes: true })) {
+    if (!dir.isDirectory()) continue;
+    const golden = new URL(`${dir.name}/golden/`, lessons);
+    let files: string[];
+    try {
+      files = readdirSync(golden).filter((f) => f.endsWith('.snap.json'));
+    } catch {
+      continue;
+    }
+    for (const f of files.sort()) {
+      out.push([`${dir.name}/${f}`, JSON.parse(readFileSync(new URL(f, golden), 'utf8')) as Trace]);
+    }
+  }
+  return out;
+}
+
+const budget = example('latency-budget.json');
+
+/** The last event of the latency example: reply-in-budget, violated, in milliseconds. */
+function lastPayload(trace: Trace): Record<string, unknown> {
+  const last = trace.events[trace.events.length - 1];
+  assert.equal(last?.kind, 'invariant');
+  return last.payload as unknown as Record<string, unknown>;
+}
+
+function withLast(trace: Trace, change: (p: Record<string, unknown>) => void): Trace {
+  const t = clone(trace);
+  change(lastPayload(t));
+  return t;
+}
+
+void test('this player reads trace 1.1', () => {
+  assert.equal(TRACE_SCHEMA_MINOR, 1);
+});
+
+void test('every trace written before 1.1 still checks and schedules', () => {
+  const old = goldens();
+  assert.ok(old.length >= 10, `found ${String(old.length)} goldens`);
+  for (const [name, trace] of old) {
+    assert.equal(trace.schema_version, '1.0', name);
+    assert.doesNotThrow(() => checkTrace(trace), name);
+  }
+  for (const name of traceExamples()) {
+    const trace = example(name);
+    if (trace.schema_version !== '1.0') continue;
+    assert.doesNotThrow(() => buildTimeline({ trace }), name);
+  }
+});
+
+void test('quantity amounts check in a 1.1 trace', () => {
+  assert.equal(budget.schema_version, '1.1');
+  const checked = checkTrace(budget);
+  assert.deepEqual(checked.version, { major: 1, minorVersion: 1 });
+  assert.deepEqual(lastPayload(budget).discrepancy, { qty: '45', unit: 'milliseconds' });
+});
+
+void test('a quantity amount in a 1.0 trace is refused', () => {
+  assert.throws(
+    () => checkTrace({ ...budget, schema_version: '1.0' }),
+    (e: unknown) => isPlayerError(e, 'invalid-trace') && /need trace version 1\.1/.test(e.message),
+  );
+});
+
+void test('invariant amounts are all money or all quantities in one unit', () => {
+  const cases: [string, (p: Record<string, unknown>) => void, RegExp][] = [
+    [
+      'money and quantity',
+      (p) => (p.expected = { minor: '0', currency: 'EUR' }),
+      /all money or all quantities/,
+    ],
+    ['two units', (p) => (p.expected = { qty: '0', unit: 'seconds' }), /share one unit/],
+    ['qty as a number', (p) => (p.measured = { qty: 45, unit: 'milliseconds' }), /quantity/],
+    [
+      'qty with a leading zero',
+      (p) => (p.measured = { qty: '045', unit: 'milliseconds' }),
+      /quantity/,
+    ],
+    ['negative zero', (p) => (p.measured = { qty: '-0', unit: 'milliseconds' }), /quantity/],
+    ['unit not a slug', (p) => (p.measured = { qty: '45', unit: 'Milli Seconds' }), /slug/],
+  ];
+  for (const [name, change, message] of cases) {
+    assert.throws(
+      () => checkTrace(withLast(budget, change)),
+      (e: unknown) => isPlayerError(e, 'invalid-trace') && message.test(e.message),
+      name,
+    );
+  }
+});
+
+void test('the text views name the unit; the bar gets no quantity cell yet', () => {
+  const t = buildTimeline({ trace: budget });
+  const last = budget.events[budget.events.length - 1] as TraceEvent;
+  const sentence = sentenceFor(t, last);
+  assert.ok(sentence);
+  assert.equal(
+    sentence.text,
+    'reply in budget: violated. 45 milliseconds, expected 0 milliseconds (45 milliseconds).',
+  );
+  const step = t.steps.findIndex((s) => last.seq >= s.first && last.seq < s.end);
+  const live = violationsIn(t, step).find((v) => v.seq === last.seq);
+  assert.equal(
+    live?.text,
+    'reply in budget: violated. 45 milliseconds, expected 0 milliseconds (+45 milliseconds).',
+  );
+  const end = t.frames[t.frames.length - 1];
+  assert.equal(end?.invariants.has('reply-in-budget'), false);
+});
+
+void test('a quantity is written with grouped digits, a true minus and its unit in words', () => {
+  assert.equal(formatWireAmount({ qty: '110', unit: 'milliseconds' }), '110 milliseconds');
+  assert.equal(
+    formatWireAmount({ qty: '-1500', unit: 'milliseconds' }),
+    '\u22121\u202f500 milliseconds',
+  );
+  assert.equal(formatWireAmount({ qty: '3', unit: 'retry-attempts' }), '3 retry attempts');
+  assert.equal(formatWireAmount({ minor: '12000', currency: 'EUR' }), '120.00 EUR');
+});

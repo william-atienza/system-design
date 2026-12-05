@@ -282,7 +282,8 @@ fn drop_response_with_unknown_aware_holds_under_the_same_fault_and_seed() {
         ]
     );
     let last = last_check(&f.run.trace, "charged-once");
-    assert_eq!((last.measured, last.expected), (eur(12_000), eur(12_000)));
+    assert_eq!(last.measured, eur(12_000));
+    assert_eq!(last.expected, eur(12_000));
 }
 
 #[test]
@@ -347,7 +348,8 @@ fn a_slow_dependency_breaks_the_latency_budget() {
     let f = run_with(AWARE, &[core_slow()], &[(BUDGET, ms(300))]);
     let p = last_check(&f.run.trace, "reply-in-budget");
     assert_eq!(p.status, InvariantStatus::Violated);
-    assert_eq!((p.measured, p.expected), (eur(12_000), eur(0)));
+    assert_eq!(p.measured, eur(12_000));
+    assert_eq!(p.expected, eur(0));
     assert!(f.state.over_budget());
     assert!(markers(&f.run.trace).contains(&"over-budget"));
     // The customer is still charged once.

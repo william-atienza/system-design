@@ -13,8 +13,8 @@ use std::fmt::Write as _;
 use serde_json::{Map, Value as Json};
 use sim_core::Trace;
 use sim_core::trace::{
-    Change, Event, FaultEcho, Fields, InvariantStatus, Payload, Quantity, SendPayload, Side, Value,
-    WireMoney,
+    Amount, Change, Event, FaultEcho, Fields, InvariantStatus, Payload, Quantity, SendPayload,
+    Side, Value, WireMoney,
 };
 
 use super::bind;
@@ -76,6 +76,13 @@ fn quantity(out: &mut String, q: &Quantity) {
     out.push_str(",\"unit\":");
     string(out, q.unit.as_str());
     out.push('}');
+}
+
+fn amount(out: &mut String, a: &Amount) {
+    match a {
+        Amount::Money(m) => money(out, m),
+        Amount::Quantity(q) => quantity(out, q),
+    }
 }
 
 fn value(out: &mut String, v: &Value) {
@@ -239,7 +246,7 @@ fn payload(out: &mut String, p: &Payload) {
                 ("discrepancy", &i.discrepancy),
             ] {
                 key(out, &mut first, k);
-                money(out, m);
+                amount(out, m);
             }
         }
         Payload::Marker => {}
@@ -514,8 +521,63 @@ pub fn gzip_size(data: &[u8]) -> usize {
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::unwrap_used,
+    reason = "test code: a failure should stop the test"
+)]
 mod tests {
     use super::*;
+    use sim_core::trace::{
+        Actor, Annotations, CurrencyCode, Header, InvariantPayload, Payload, Recorder,
+    };
+    use sim_core::{ActorId, Slug, Time};
+
+    /// A one-actor trace with one `invariant` event of `measured` against `expected`.
+    fn one_check(measured: Amount, expected: Amount) -> sim_core::Trace {
+        let slug = |s: &str| Slug::new(s).unwrap();
+        let mut r = Recorder::new(
+            Header {
+                model: slug("toy"),
+                scenario: slug("budget"),
+                seed: 1,
+            },
+            10,
+        )
+        .unwrap();
+        r.declare_actor(Actor {
+            id: ActorId::new("app").unwrap(),
+            kind: slug("client"),
+        })
+        .unwrap();
+        let p = InvariantPayload::check(slug("reply-in-budget"), measured, expected).unwrap();
+        r.record(
+            Time::from_millis(0).unwrap(),
+            None,
+            None,
+            Annotations::NONE,
+            Payload::Invariant(p),
+        )
+        .unwrap();
+        r.finish().unwrap()
+    }
+
+    /// Contract 1.1 (issue #156): quantity amounts, and the lowest version a trace needs.
+    #[test]
+    fn invariant_amounts_and_version() {
+        let ms = |n| Amount::Quantity(Quantity::new(n, Slug::new("milliseconds").unwrap()));
+        let out = trace_json(&one_check(ms(110), ms(500)));
+        assert!(out.starts_with(r#"{"schema_version":"1.1","#), "{out}");
+        assert!(out.contains(
+            r#""measured":{"qty":"110","unit":"milliseconds"},"expected":{"qty":"500","unit":"milliseconds"},"discrepancy":{"qty":"-390","unit":"milliseconds"}"#
+        ), "{out}");
+        let eur = |n| Amount::Money(WireMoney::new(n, CurrencyCode::new("EUR").unwrap()));
+        let out = trace_json(&one_check(eur(0), eur(0)));
+        assert!(out.starts_with(r#"{"schema_version":"1.0","#), "{out}");
+        assert!(
+            out.contains(r#""discrepancy":{"minor":"0","currency":"EUR"}"#),
+            "{out}"
+        );
+    }
 
     #[test]
     fn repeated_text_compresses() {

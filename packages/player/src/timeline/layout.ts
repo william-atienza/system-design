@@ -10,7 +10,14 @@
 //
 // The element bound (TIMELINE_ELEMENTS_MAX) holds because a scene has at most NODES_MAX nodes
 // (NEP-31): lanes are 3 elements each, a bar 4, a diamond 3, a flag 5.
-import { addMinorUnits, formatAmount, parseMoney, type MinorUnits, type Money } from '../money.ts';
+import {
+  addMinorUnits,
+  formatAmount,
+  formatWireAmount,
+  parseMoney,
+  type MinorUnits,
+  type Money,
+} from '../money.ts';
 import { isCompensatingOp } from '../scene/vocabulary.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
 import type { TraceEvent } from '../types/index.ts';
@@ -282,9 +289,7 @@ export function computeTimeline(timeline: Timeline, width: number = TRACK_WIDTH)
   for (const e of events) {
     if (timeline.checked.unknown[e.seq] === true) continue;
     if (e.kind === 'invariant' && e.payload.status === 'violated') {
-      const measured = formatAmount(
-        parseMoney(e.payload.measured.minor, e.payload.measured.currency),
-      );
+      const measured = formatWireAmount(e.payload.measured);
       flags.push({
         mark: {
           id: `flag:${String(e.seq)}`,

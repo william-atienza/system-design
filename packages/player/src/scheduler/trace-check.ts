@@ -16,7 +16,9 @@ import {
 import { EVENT_KINDS, TRACE_SCHEMA_MAJOR, type Trace, type TraceEvent } from '../types/index.ts';
 
 /** The newest minor version of trace contract 1 that this player knows. */
-export const TRACE_SCHEMA_MINOR = 0;
+export const TRACE_SCHEMA_MINOR = 1;
+/** The minor version that added quantity amounts to invariant events (ADR-002, #156). */
+export const QUANTITY_AMOUNTS_MINOR = 1;
 
 const KNOWN_KINDS: ReadonlySet<string> = new Set(EVENT_KINDS);
 
@@ -126,6 +128,48 @@ function money(value: unknown, path: string): Money {
     return parseMoney(minor, currency);
   } catch (e) {
     throw fail('invalid-money', e instanceof Error ? e.message : 'invalid amount', path);
+  }
+}
+
+/** The contract's intString: a canonical signed integer, at most 40 characters. */
+const INT_STRING = /^(0|-?[1-9][0-9]*)$/;
+const INT_STRING_MAX = 40;
+
+/**
+ * The three amounts of an invariant event: all money, or (trace 1.1, #156) all quantities in one
+ * unit, `{ qty, unit }`. A quantity in a trace older than 1.1 is refused, as the checker does.
+ */
+function invariantAmounts(payload: object, path: string, minorVersion: number): void {
+  const keys = ['measured', 'expected', 'discrepancy'] as const;
+  const units = new Set<string>();
+  let kinds = 0;
+  for (const key of keys) {
+    const value: unknown = Reflect.get(payload, key);
+    const at = `${path}/payload/${key}`;
+    if (isRecord(value) && !Object.hasOwn(value, 'minor')) {
+      const { qty, unit } = value;
+      if (typeof qty !== 'string' || qty.length > INT_STRING_MAX || !INT_STRING.test(qty)) {
+        throw fail('invalid-trace', 'a quantity must be { qty: integer string, unit }', at);
+      }
+      units.add(slug(unit, `${at}/unit`));
+      kinds |= 2;
+    } else {
+      money(value, at);
+      kinds |= 1;
+    }
+  }
+  if (kinds === 3) {
+    throw fail('invalid-trace', 'invariant amounts must be all money or all quantities', path);
+  }
+  if (units.size > 1) {
+    throw fail('invalid-trace', 'invariant quantities must share one unit', path);
+  }
+  if (kinds === 2 && minorVersion < QUANTITY_AMOUNTS_MINOR) {
+    throw fail(
+      'invalid-trace',
+      `quantity amounts need trace version 1.${String(QUANTITY_AMOUNTS_MINOR)} or later`,
+      path,
+    );
   }
 }
 
@@ -462,9 +506,7 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
             `${path}/payload/id`,
           );
         }
-        money(event.payload.measured, `${path}/payload/measured`);
-        money(event.payload.expected, `${path}/payload/expected`);
-        money(event.payload.discrepancy, `${path}/payload/discrepancy`);
+        invariantAmounts(event.payload, path, version.minorVersion);
         break;
       case 'state':
         slug(event.payload.to, `${path}/payload/to`);

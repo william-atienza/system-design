@@ -136,7 +136,7 @@ fn happy_path_holds_in_both_variants() {
         assert_eq!(f.state.charged().len(), 1);
         assert_eq!(f.state.journal().entries(), 1);
         let p = last_check(&f.run.trace);
-        assert_eq!((p.measured.minor, p.expected.minor), (12_000, 12_000));
+        assert_eq!((p.measured.value(), p.expected.value()), (12_000, 12_000));
         assert_eq!(markers(&f.run.trace), ["start", "charged", "done"]);
     }
 }
@@ -394,8 +394,11 @@ fn parameters_change_the_run() {
         .unwrap();
     let f = model::run(&RequestResponse, &r).unwrap();
     let p = last_check(&f.run.trace);
-    assert_eq!(p.measured.currency.as_str(), "JPY");
-    assert_eq!((p.measured.minor, p.expected.minor), (1_000, 500));
+    assert_eq!(
+        p.measured.as_money().map(|m| m.currency.as_str()),
+        Some("JPY")
+    );
+    assert_eq!((p.measured.value(), p.expected.value()), (1_000, 500));
 
     // No retries: a lost reply leaves the client failed, charged once.
     let mut r = request("naive", 1, &[lost_reply()]);

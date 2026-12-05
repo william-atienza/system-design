@@ -1,8 +1,8 @@
-# Trace contract, version 1.0
+# Trace contract, version 1.1
 
 Owner: P0-10 (Solution Architect). Decision record: [ADR-002](adr/ADR-002-trace-contract-and-wasm-abi.md). Schema: [`docs/contracts/trace-v1.schema.json`](contracts/trace-v1.schema.json). Examples: [`docs/contracts/examples/`](contracts/examples/).
 
-A run of a model produces one trace: the models, the player, the transcript, golden tests and parity checks all read it and nothing else (ADR-002 rule 1). This page is the field-by-field reference. The JSON Schema is the source of truth for shapes; the checker adds the rules a schema cannot state.
+A run of a model produces one trace: the models, the player, the transcript, golden tests and parity checks all read it and nothing else (ADR-002 rule 1). This page is the field-by-field reference. Version 1.1 (issue #156) adds one thing to 1.0: an `invariant` event's amounts may be quantities ([`invariant`](#events)); every 1.0 trace is a valid 1.1 trace. The JSON Schema is the source of truth for shapes; the checker adds the rules a schema cannot state.
 
 ## The three documents
 
@@ -29,7 +29,7 @@ Every reader applies the same three layers, in this order, and accepts a documen
    - A message id is sent once. A copy a fault sends gets its own id and `duplicate_of`.
    - A message id is received once per edge. A second `receive` of the same id on the same edge is allowed only when its payload has `duplicate: true` (a later delivery of the same message); without it, it is an error. A first `receive` may carry `duplicate: true` only when that message's `send` had `duplicate_of` (a copy a fault made); on the first delivery of an original message it is an error. The Rust recorder enforces both rules. Each fault kind has one trace form, listed under [Fault kinds](#fault-kinds).
    - A marker is used once. A `concurrent` group has at least two events.
-   - An `invariant`'s three amounts share one currency, `discrepancy` equals `measured` minus `expected`, and `status` is `holds` exactly when the discrepancy is zero.
+   - An `invariant`'s three amounts are all money in one currency or, since 1.1, all quantities in one unit; `discrepancy` equals `measured` minus `expected`, and `status` is `holds` exactly when the discrepancy is zero. A quantity amount needs `schema_version` 1.1 or later (`invalid/invariant-quantity-in-1-0.json`).
    - No currency without a minor unit (`XAU`, `XXX` and the other `X` codes).
      - Known difference, settled by P0-12: `validate.mjs` rejects by denylist (the `X` codes), while the player's `parseMoney` accepts by allowlist (the codes in `money.ts`). P0-12 adopts one pinned ISO 4217 table with its exponents, and the checker, the Rust writer and the player all read that table, so the three agree on every code.
    - Keys appear in the fixed order of the schema, so one trace has one spelling and golden files compare byte for byte.
@@ -46,7 +46,7 @@ Every reader applies the same three layers, in this order, and accepts a documen
 | Slug     | `"client-to-api"`                         | Lower case letters, digits and single hyphens, starting with a letter.                              |
 | Text     | `"tr-1"`                                  | Free text, never rendered as HTML, with no [forbidden character](#forbidden-characters).            |
 
-A field value in a store row or a parameter map is text, a boolean, null, money, a rate or a quantity. An object with `minor` is money, one with `rate` is a rate, and any other object is a quantity.
+A field value in a store row or a parameter map is text, a boolean, null, money, a rate or a quantity. An object with `minor` is money, one with `rate` is a rate, and any other object is a quantity. An `invariant` amount (schema `amount`) is money or, since 1.1, a quantity: an object with `minor` is money and any other object is a quantity.
 
 ### Forbidden characters
 
@@ -208,6 +208,23 @@ Every event has `seq`, `t`, `kind` and `payload`. Most have `actor`, and the mes
 }
 ```
 
+Since 1.1 the three amounts may be quantities with a unit instead, for a rule that is not about money, such as a latency budget. All three are then quantities in one unit, with the same arithmetic and status rule; [`latency-budget.json`](contracts/examples/latency-budget.json) shows one. A trace that carries one says `"schema_version": "1.1"`.
+
+```json
+{
+  "seq": 8,
+  "t": 95,
+  "kind": "invariant",
+  "payload": {
+    "id": "reply-in-budget",
+    "status": "violated",
+    "measured": { "qty": "45", "unit": "milliseconds" },
+    "expected": { "qty": "0", "unit": "milliseconds" },
+    "discrepancy": { "qty": "45", "unit": "milliseconds" }
+  }
+}
+```
+
 **`marker`.** A narration point with no other effect; `marker` is required and the payload is empty.
 
 ```json
@@ -241,11 +258,13 @@ Every `state` a fault causes carries `cause: "fault"`. The parameters (`nth`, `c
 
 ## Versioning and migration
 
-`schema_version` is `major.minor`; version 1.0 is this page.
+`schema_version` is `major.minor`; version 1.1 is this page.
+
+- **1.1** (2026-12-05, issue #156 slice 1): `invariant` amounts may be quantities. Additive: every 1.0 trace stays valid.
 
 - **Minor (additive).** A new optional field, or a new event kind an old player can skip. Old traces stay valid.
-- **Producers are strict.** The engine writes exactly the version it was built for, and `validate.mjs` checks committed traces against that version only: a newer minor is refused (`invalid/newer-minor.json`).
-- **Players are tolerant of a newer minor of a known major.** A player built for 1.N that reads 1.M, with M greater than N, still applies the raw bounds and every rule to the kinds and fields it knows. It skips an event of an unknown kind, and says so in the transcript, and it ignores an unknown field on a known object. Everything else stays strict: a known field with a bad value, an unknown required field or a broken rule still rejects the trace. This is how ADR-002 rule 7 lets an old player read a newer additive trace. The engine and player ship together, so in practice this happens only with a cached or embedded trace from a newer build.
+- **Producers are strict.** A writer (the engine's `sim-wasm` writer and `sdc`) stamps a trace with the lowest version whose schema it meets, never newer than the version it was built for: a trace with no 1.1 addition says 1.0 and is byte for byte what a 1.0 writer made, so golden traces do not change when the minor version rises. An error object has no 1.1 addition and says 1.0. `validate.mjs` checks traces against the version it was built for: a newer minor is refused (`invalid/newer-minor.json`).
+- **Players are tolerant of a newer minor of a known major.** A player built for 1.N that reads 1.M, with M greater than N, still applies the raw bounds and every rule to the kinds and fields it knows. It skips an event of an unknown kind, and says so in the transcript, and it ignores an unknown field on a known object. Everything else stays strict: a known field with a bad value, an unknown required field or a broken rule still rejects the trace. This is how ADR-002 rule 7 lets an old player read a newer additive trace. A 1.0 player reading a 1.1 trace whose invariant carries a quantity rejects it (a known field with a bad value) and plays the lesson's default trace, which carries none until a lesson wires a quantity invariant. The engine and player ship together, so in practice this happens only with a cached or embedded trace from a newer build.
 - **Major (breaking).** Anything else, including any change to the WASM ABI (ADR-002 rule 5). It ships in one pull request with: the new schema file (`trace-v2.schema.json`, the old one kept), a migration in `sdc` that rewrites every committed golden trace, the regenerated types, and a dated amendment line in ADR-002.
 - A reader refuses a major version it doesn't know: the engine answers `unsupported-version`, and the player falls back to the lesson's default trace (P0-29).
 - The engine is strict about requests too. A request whose `schema_version` has a newer minor than the engine's (for example 1.3 sent to an engine built for 1.2) gets the error `unsupported-version`, not a best-effort run. Only players are tolerant, and only of traces.

@@ -6,9 +6,10 @@
 )]
 
 use sim_core::trace::{
-    Actor, Annotations, Change, CurrencyCode, DropPayload, DropReason, Edge, FaultEcho, Fields,
-    Header, InvariantPayload, InvariantStatus, Kind, Payload, ReceivePayload, Recorder,
-    RowUpdatePayload, SendPayload, StatePayload, TimeoutPayload, Value, WireMoney, WireRate,
+    Actor, Amount, Annotations, Change, CurrencyCode, DropPayload, DropReason, Edge, FaultEcho,
+    Fields, Header, InvariantPayload, InvariantStatus, Kind, Payload, Quantity, ReceivePayload,
+    Recorder, RowUpdatePayload, SendPayload, StatePayload, TimeoutPayload, Value, WireMoney,
+    WireRate,
 };
 use sim_core::{
     ActorId, Config, Duration, EdgeId, Engine, Error, MsgId, Next, Outgoing, Slug, Text, Time,
@@ -434,6 +435,107 @@ fn invariant_rules() {
         ),
         Err(Error::InvariantArithmetic)
     );
+}
+
+fn qms(n: i128) -> Quantity {
+    Quantity::new(n, slug("milliseconds"))
+}
+
+/// Contract 1.1 (issue #156): `invariant` amounts may be quantities with a unit.
+#[test]
+fn invariant_quantity_amounts() {
+    let p = InvariantPayload::check(slug("reply-in-budget"), qms(110), qms(500)).unwrap();
+    assert_eq!(p.status, InvariantStatus::Violated);
+    assert_eq!(p.discrepancy, Amount::Quantity(qms(-390)));
+    assert!(p.is_quantity());
+    let held = InvariantPayload::check(slug("reply-in-budget"), qms(0), qms(0)).unwrap();
+    assert_eq!(held.status, InvariantStatus::Holds);
+    assert_eq!(held.discrepancy, Amount::Quantity(qms(0)));
+    // Money never meets a quantity, and two units never mix.
+    assert_eq!(
+        InvariantPayload::check(slug("reply-in-budget"), qms(1), eur(1)),
+        Err(Error::UnitMismatch)
+    );
+    let seconds = Quantity::new(1, slug("seconds"));
+    assert_eq!(
+        InvariantPayload::check(slug("reply-in-budget"), qms(1), seconds.clone()),
+        Err(Error::UnitMismatch)
+    );
+    assert_eq!(
+        InvariantPayload::check(slug("reply-in-budget"), qms(i128::MIN), qms(1)),
+        Err(Error::InvariantArithmetic)
+    );
+    // The recorder checks the same rules on a payload built by hand.
+    let mut r = recorder();
+    let mut mixed = p.clone();
+    mixed.expected = Amount::Quantity(seconds);
+    assert_eq!(
+        r.record(
+            at(0),
+            None,
+            None,
+            Annotations::NONE,
+            Payload::Invariant(mixed)
+        ),
+        Err(Error::UnitMismatch)
+    );
+    let mut half_money = p.clone();
+    half_money.discrepancy = Amount::Money(eur(-390));
+    assert_eq!(
+        r.record(
+            at(0),
+            None,
+            None,
+            Annotations::NONE,
+            Payload::Invariant(half_money)
+        ),
+        Err(Error::UnitMismatch)
+    );
+    let mut lie = p.clone();
+    lie.discrepancy = Amount::Quantity(qms(390));
+    assert_eq!(
+        r.record(
+            at(0),
+            None,
+            None,
+            Annotations::NONE,
+            Payload::Invariant(lie)
+        ),
+        Err(Error::InvariantArithmetic)
+    );
+    r.record(at(0), None, None, Annotations::NONE, Payload::Invariant(p))
+        .unwrap();
+}
+
+/// A trace says 1.0 unless it uses a 1.1 addition, so traces without one stay byte-identical.
+#[test]
+fn a_trace_carries_the_lowest_version_it_needs() {
+    assert_eq!(sim_core::trace::SCHEMA_VERSION, (1, 1));
+    let mut money_only = recorder();
+    let check = InvariantPayload::check(slug("balanced"), eur(100), eur(100)).unwrap();
+    money_only
+        .record(
+            at(0),
+            None,
+            None,
+            Annotations::NONE,
+            Payload::Invariant(check),
+        )
+        .unwrap();
+    assert_eq!(money_only.finish().unwrap().schema_version(), (1, 0));
+    assert_eq!(recorder().finish().unwrap().schema_version(), (1, 0));
+    let mut with_quantity = recorder();
+    let check = InvariantPayload::check(slug("reply-in-budget"), qms(0), qms(0)).unwrap();
+    with_quantity
+        .record(
+            at(0),
+            None,
+            None,
+            Annotations::NONE,
+            Payload::Invariant(check),
+        )
+        .unwrap();
+    assert_eq!(with_quantity.finish().unwrap().schema_version(), (1, 1));
 }
 
 #[test]
