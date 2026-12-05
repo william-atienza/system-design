@@ -1,7 +1,6 @@
 // A quantity on the invariant bar, in the state diff and in the sentences (P1-22, #156 slice 2).
 // INV-3 and INV-5 for a quantity: the count with its unit, never as money. Every count stays a
-// decimal string, and the overrun is the trace's own `discrepancy` (the trace check re-derives
-// it). This file is the one place that reads the contract 1.2 `bound`: the rest asks `boundOf`.
+// decimal string. An at-most violation reads as passing the limit, with the amount as measured. This file is the one place that reads the contract 1.2 `bound`: the rest asks `boundOf`.
 import { formatCount, type WireAmount } from '../money.ts';
 
 /** The payload of an `invariant` event, as far as the bar reads it. */
@@ -33,9 +32,9 @@ const withUnit = (q: Quantity): string => `${formatCount(q.qty)} ${unitWords(q.u
 const signed = (q: Quantity): string => `${/^[1-9]/.test(q.qty) ? '+' : ''}${withUnit(q)}`;
 
 export interface QuantityReading {
-  /** The cell's value: `110 of 500 ms` against a bound, `45 ms` otherwise. */
+  /** The cell's value: `110 of 500 ms` while an at-most bound holds, `45 ms` otherwise. */
   readonly value: string;
-  /** The violated line after the word "violated": `610 of 500 ms, over by 110 ms.` */
+  /** The violated line after the word "violated": `Past the 500 ms limit (610 ms measured).` */
   readonly detail: string;
   /** The amounts of `detail` that must not break across lines. */
   readonly keep: readonly string[];
@@ -46,13 +45,16 @@ export function quantityReading(payload: InvariantAmounts): QuantityReading | nu
   const { measured, expected, discrepancy } = payload;
   if (!isQuantity(measured) || !isQuantity(expected) || !isQuantity(discrepancy)) return null;
   if (boundOf(payload) === 'at-most') {
+    if (/[1-9]/.test(discrepancy.qty)) {
+      // Violated: the limit and the measured amount, each labelled. Never "N of M" or an overrun
+      // (ruling 1, wave 2, until contract 1.3, #229): a late reply and a lost one read alike.
+      const limit = withUnit(expected);
+      const have = withUnit(measured);
+      const line = `Past the ${limit} limit (${have} measured)`;
+      return { value: line, detail: `${line}.`, keep: [limit, have] };
+    }
     const against = `${formatCount(measured.qty)} of ${withUnit(expected)}`;
-    const over = withUnit(discrepancy);
-    return {
-      value: against,
-      detail: `${against}, over by ${over}.`,
-      keep: [against, over],
-    };
+    return { value: against, detail: `${against}.`, keep: [against] };
   }
   const have = withUnit(measured);
   const want = withUnit(expected);

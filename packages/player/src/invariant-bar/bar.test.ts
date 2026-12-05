@@ -333,7 +333,7 @@ function atMost(): Trace {
   ) as Trace;
 }
 
-void test('a quantity against its bound: "110 of 500 ms", the overrun, never money', () => {
+void test('a quantity against its bound: "110 of 500 ms", the limit when violated, never money', () => {
   const s = setup(atMost(), false);
   // Before the replies: both hold, the cell reads the measured value against the bound.
   s.player.seek(1);
@@ -344,12 +344,16 @@ void test('a quantity against its bound: "110 of 500 ms", the overrun, never mon
   assert.match(held[1]?.textContent ?? '', /0 of 1\u202f000 ms/);
   s.player.seek(s.player.stepCount);
   const text = rows(s.el).map((r) => r.textContent);
-  assert.match(text[0] ?? '', /reply in budget: violated\. 610 of 500 ms, over by 110 ms\./);
+  assert.match(
+    text[0] ?? '',
+    /reply in budget: violated\. Past the 500 ms limit \(610 ms measured\)\./,
+  );
   assert.match(
     text[1] ?? '',
-    /queue wait: violated\. 1\u202f200 of 1\u202f000 ms, over by 200 ms\./,
+    /queue wait: violated\. Past the 1\u202f000 ms limit \(1\u202f200 ms measured\)\./,
   );
   assert.doesNotMatch(text.join(' '), /[A-Z]{3}\b/);
+  assert.doesNotMatch(text.join(' '), /\d of \d|over by/);
   // The announcement, the transcript and the state diff say the same.
   const t = s.player.timeline;
   assert.ok(t);
@@ -358,21 +362,21 @@ void test('a quantity against its bound: "110 of 500 ms", the overrun, never mon
   assert.ok(e9);
   assert.equal(
     sentenceFor(t, e9)?.text,
-    'reply in budget: violated. 610 of 500 ms, over by 110 ms.',
+    'reply in budget: violated. Past the 500 ms limit (610 ms measured).',
   );
   assert.deepEqual(
     violationsIn(t, t.steps.length - 1).map((v) => v.text),
     [
-      'reply in budget: violated. 610 of 500 ms, over by 110 ms.',
-      'queue wait: violated. 1\u202f200 of 1\u202f000 ms, over by 200 ms.',
+      'reply in budget: violated. Past the 500 ms limit (610 ms measured).',
+      'queue wait: violated. Past the 1\u202f000 ms limit (1\u202f200 ms measured).',
     ],
   );
   const diff = stateDiff(t, t.steps.length - 1)
     .filter((l) => l.kind === 'invariant')
     .map((l) => l.text);
   assert.deepEqual(diff, [
-    'reply in budget: violated, 610 of 500 ms, over by 110 ms.',
-    'queue wait: violated, 1\u202f200 of 1\u202f000 ms, over by 200 ms.',
+    'reply in budget: violated, Past the 500 ms limit (610 ms measured).',
+    'queue wait: violated, Past the 1\u202f000 ms limit (1\u202f200 ms measured).',
   ]);
 });
 
