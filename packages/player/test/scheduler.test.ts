@@ -214,7 +214,7 @@ void test('an unknown event kind in a newer minor version is skipped (K-4)', () 
   const events = trace.events.map((e) =>
     e.seq === 3 ? ({ ...e, kind: 'teleport' } as unknown as TraceEvent) : e,
   );
-  const t = buildTimeline({ trace: { ...trace, schema_version: '1.2', events } });
+  const t = buildTimeline({ trace: { ...trace, schema_version: '1.3', events } });
   assert.deepEqual(t.skipped, [3]);
   assert.equal(
     intentsOf(

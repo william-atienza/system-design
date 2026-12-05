@@ -33,21 +33,25 @@
 //! fix "has no idempotency".
 //!
 //! Each further call to core banking (a retried `debit` or an `inquire`) uses one of
-//! `retries`, and the backoff doubles on each. When none are left, `blind` marks the payment
+//! `retries`, and the backoff doubles on each. A message's `attempt` counts calls of its own
+//! op for the payment: the first `inquire` is attempt 1, and a `debit` sent after
+//! `not-found` is attempt 2, the second `debit`. When none are left, `blind` marks the payment
 //! `failed` and answers `failed`; `unknown-aware` keeps it `unknown` and answers `pending`,
 //! because it still does not know. That includes a last `not-found`: an earlier `debit` may
 //! still be travelling and land after it, so `not-found` is not final. A late `ok` or
 //! `found` still captures an `unknown-aware` payment and sends `paid`.
 //!
 //! The app waits `app-timeout` for an answer and resends `pay` up to `app-retries` times.
+//! Once it has given up (`timed-out`) it has told the customer the payment timed out: an
+//! answer that arrives later changes nothing the app shows.
 //! There is no idempotency key on the app-to-payments hop, so the payments service treats a
 //! resent `pay` as a new payment (`p-2`) with a new core reference: that gap is the subject
 //! of B1 and of the idempotency model (P1-02), which composes this one. `app-retries` is 0 by
 //! default.
 //!
 //! The app also has a latency budget, `budget`, measured from its first `pay`. An answer
-//! (`paid`, `failed` or `pending`) that arrives within it keeps the budget; none by then
-//! breaks it.
+//! (`paid`, `failed` or `pending`) that reaches the app within it keeps the budget, even one
+//! that comes after the app gave up; none by then breaks it, 1 ms after the budget.
 //!
 //! # Actors and edges
 //!
@@ -77,6 +81,13 @@
 //! # State words
 //!
 //! - `app`: `idle`, `waiting`, then `done`, `failed`, `pending` or `timed-out`.
+//! - `payments` (the service): no `state` event until a call to core banking times out. The
+//!   `timeout` event shows that (the player's `timeout` chip). A `blind` retry under a new
+//!   reference then moves it to `retrying`, with that reference (`p-1-r2`); and when it
+//!   answers a payment that timed out, it moves to `captured`, `failed` or `unknown` (for
+//!   `paid`, `failed` or `pending`), with the reference of its last call. So the chip of a
+//!   timeout never outlives the answer. A composing model that sends the answers itself
+//!   ([`State::hold_answers`]) owns the service's chip, and none of these is recorded.
 //! - `payments` row `status`: `pending`, then `retrying` (`blind`) or `unknown`
 //!   (`unknown-aware`), then `captured`; or `failed` (`blind` only), or `unknown` at the end
 //!   (`unknown-aware` only).
@@ -133,12 +144,13 @@
 //!   of 120.00 EUR shows measured 24000, expected 12000 and a discrepancy of 12000 minor
 //!   units.
 //! - `reply-in-budget` ([`ReplyInBudget`], "Reply within the latency budget", for A1): the app
-//!   has an answer within `budget` of its first `pay`. The trace contract measures every
-//!   invariant in money, so this one measures the payment the customer is still waiting on
-//!   past the budget: 0 while the budget holds, the amount (expected 0) once it is broken.
-//!   **Do not surface it** in a lesson or the invariant bar: shown as money it misleads.
-//!   It is wired only once the contract lets an invariant carry a quantity in milliseconds
-//!   (issue #156, ADR-002). Until then it is internal to the model and its tests.
+//!   has an answer within `budget` of its first `pay`. A bound in milliseconds (trace
+//!   contract 1.2, `"bound": "at-most"`, issue #156): `measured` is the app's wait, `expected`
+//!   the budget, and the discrepancy the overrun. The wait is 0 until the first answer
+//!   reaches the app, then the time it took (110 ms on the default path: holds, 0 over). If
+//!   none has come when the budget runs out, the wait is the budget plus 1 ms (violated, 1 ms
+//!   over), and a later answer gives its own, longer wait. A trace of this model therefore
+//!   says 1.2.
 //!
 //! # Markers
 //!
@@ -158,7 +170,7 @@
 //! | `inquiry` | the first `inquire` (`unknown-aware`) |
 //! | `found` | core banking's first `found` |
 //! | `not-found` | core banking's first `not-found` |
-//! | `retry` | the first retried `debit` (`blind`: new reference; `unknown-aware`: same reference) |
+//! | `retry` | the first retry: `blind`, the row update to the new reference, ahead of its `debit`; `unknown-aware`, the `debit` sent again after `not-found`, with the same reference |
 //! | `captured` | the first row update to `captured` |
 //! | `gave-up` | the first row update to `failed` (`blind` only) |
 //! | `unresolved` | the first `pending` answer: retries spent (or a last `not-found`), outcome still unknown |
@@ -168,7 +180,7 @@
 //! | `app-timeout` | the app's first timeout |
 //! | `app-retry` | the app's first resent `pay` |
 //! | `app-gave-up` | the app's change to `timed-out` |
-//! | `over-budget` | a `marker` event on the app when the budget runs out with no answer |
+//! | `over-budget` | a `marker` event on the app when the budget runs out with no answer (1 ms after `budget`) |
 
 /// The model's id.
 pub const ID: &str = "payment-path";
@@ -235,7 +247,7 @@ use sim_core::invariant::{ChargedExactlyOnce, Payment, Payments};
 use sim_core::model::{
     Ctx, Journal, Leg, Message, Model, ParamKind, ParamSpec, Params, Status, Table, actor, edge,
 };
-use sim_core::trace::{Actor, Annotations, Edge, Fields, Value};
+use sim_core::trace::{Actor, Annotations, Edge, Fields, Payload, StatePayload, Value};
 use sim_core::{
     ActorId, Currency, Duration, EdgeId, Error, FaultKind, Invariant, Money, MsgId, Next, Outcome,
     Slug, Text,
@@ -461,6 +473,10 @@ pub struct PaymentRun {
     phase: Phase,
     /// Calls made to core banking, the first `debit` included.
     calls: u16,
+    /// `debit` messages sent: the `attempt` of the latest one.
+    debits: u16,
+    /// `inquire` messages sent: the `attempt` of the latest one.
+    inquiries: u16,
     /// The reference of the latest call.
     core_ref: Text,
     /// Every core reference used for this payment.
@@ -523,7 +539,14 @@ pub struct State {
     budget_timer: Option<TimerId>,
     answered: bool,
     late: bool,
+    /// When the app sent its first `pay`, in ms.
+    started: u64,
+    /// The app's wait for its first answer, in ms: 0 until the answer or the end of the
+    /// budget, then the time it took (`reply-in-budget`'s `measured`).
+    waited: u64,
     // Payments service and its ledger store.
+    /// The service's state word, once a call to core banking timed out (`idle` before).
+    service: &'static str,
     pub(crate) payments: Vec<PaymentRun>,
     rows: Table,
     /// `true` when a composing model sends the payments service's answers itself: they are
@@ -577,6 +600,18 @@ impl State {
         self.late
     }
 
+    /// The app's wait for its first answer, in ms: 0 until it came or the budget ran out.
+    #[must_use]
+    pub const fn waited(&self) -> u64 {
+        self.waited
+    }
+
+    /// The payments service's state word: `idle` until a call to core banking times out.
+    #[must_use]
+    pub const fn service_state(&self) -> &str {
+        self.service
+    }
+
     /// The payments the payments service handled, in order.
     #[must_use]
     pub fn payments(&self) -> &[PaymentRun] {
@@ -618,26 +653,28 @@ impl Payments for State {
 }
 
 /// "Reply within the latency budget": the app has an answer within `budget` of its first
-/// `pay`. Measured in money, as the trace contract requires: `measured` is the amount the
-/// customer is still waiting on past the budget (0 while it holds), `expected` is 0.
+/// `pay`. An at-most bound in milliseconds (trace contract 1.2): `measured` is the app's wait
+/// ([`State::waited`]), `expected` the budget, and the discrepancy the overrun.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ReplyInBudget {
     id: Slug,
-    amount: Money,
+    unit: Slug,
+    budget: u64,
 }
 
 impl ReplyInBudget {
     /// The invariant's id.
     pub const ID: &'static str = "reply-in-budget";
 
-    /// The invariant for a payment of `amount`.
+    /// The invariant for a budget of `budget`.
     ///
     /// # Errors
-    /// None in practice; the id is a valid slug.
-    pub fn new(amount: Money) -> Result<Self, Error> {
+    /// None in practice; the id and the unit are valid slugs.
+    pub fn new(budget: Duration) -> Result<Self, Error> {
         Ok(Self {
             id: Slug::new(Self::ID)?,
-            amount,
+            unit: Slug::new("milliseconds")?,
+            budget: budget.as_millis(),
         })
     }
 }
@@ -648,9 +685,11 @@ impl Invariant<State> for ReplyInBudget {
     }
 
     fn check(&self, state: &State) -> Result<Outcome, Error> {
-        let zero = Money::zero(self.amount.currency());
-        let waiting = if state.late { self.amount } else { zero };
-        Outcome::new(waiting, zero)
+        Outcome::at_most(
+            i128::from(state.waited),
+            i128::from(self.budget),
+            self.unit.clone(),
+        )
     }
 }
 
@@ -750,12 +789,18 @@ impl PaymentPath {
         }
         if !state.answered {
             state.answered = true;
+            state.waited = ctx.now().as_millis().saturating_sub(state.started);
             if let Some(timer) = state.budget_timer.take() {
                 ctx.cancel_timer(timer)?;
             }
         }
         if let Some(timer) = state.app_timer.take() {
             ctx.cancel_timer(timer)?;
+        }
+        // The app gave up and told the customer the payment timed out: a late answer changes
+        // nothing it shows (#187).
+        if state.app.is("timed-out") {
+            return Ok(());
         }
         let word = match answer {
             Answer::Paid => "done",
@@ -798,6 +843,7 @@ impl PaymentPath {
             return Ok(());
         }
         state.late = true;
+        state.waited = ctx.now().as_millis().saturating_sub(state.started);
         ctx.record_marker(Some(id(APP)?), "over-budget")?;
         Ok(())
     }
@@ -884,6 +930,8 @@ impl PaymentPath {
             amount,
             phase: Phase::Debiting,
             calls: 0,
+            debits: 0,
+            inquiries: 0,
             core_ref: payment.clone(),
             refs: vec![payment.clone()],
             timer: None,
@@ -912,6 +960,14 @@ impl PaymentPath {
             return Ok(());
         };
         let call = run.calls.checked_add(1).ok_or(Error::CounterOverflow)?;
+        // Each op counts its own attempts: an inquiry is not a second try of the debit (#187).
+        let attempt = if phase == Phase::Inquiring {
+            run.inquiries = run.inquiries.checked_add(1).ok_or(Error::CounterOverflow)?;
+            run.inquiries
+        } else {
+            run.debits = run.debits.checked_add(1).ok_or(Error::CounterOverflow)?;
+            run.debits
+        };
         let core_ref = run.core_ref.clone();
         let message = if phase == Phase::Inquiring {
             Message::new(
@@ -937,7 +993,7 @@ impl PaymentPath {
             message
                 .latency(latency)
                 .reference(core_ref)
-                .attempt(call)
+                .attempt(attempt)
                 .on_send(annotations),
         )?;
         let timer = ctx.set_timer(
@@ -969,6 +1025,34 @@ impl PaymentPath {
         Ok(())
     }
 
+    /// Moves the payments service to `to`, with the reference `reference`, recording a
+    /// `state` event. Nothing is recorded while the service is already in `to`, or when a
+    /// composing model owns the service's chip ([`State::hold_answers`]).
+    fn service_state(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        to: &'static str,
+        reference: Text,
+    ) -> Result<(), Error> {
+        if state.hold_answers || state.service == to {
+            return Ok(());
+        }
+        let payload = StatePayload {
+            from: slug(state.service)?,
+            to: slug(to)?,
+            caused_by_fault: false,
+            reference: Some(reference),
+            key: None,
+        };
+        ctx.record(
+            Some(id(PAYMENTS)?),
+            Annotations::NONE,
+            Payload::State(payload),
+        )?;
+        state.service = to;
+        Ok(())
+    }
+
     /// The payments service answers the gateway, and the payment ends in `phase`.
     fn payments_answer(
         state: &mut State,
@@ -996,6 +1080,20 @@ impl PaymentPath {
         };
         let transfer = run.transfer.clone();
         let amount = run.amount;
+        let core_ref = run.core_ref.clone();
+        // After a timeout, the answer ends the service's wait: its chip shows the outcome and
+        // the reference of its last call, not the timeout (#187).
+        if state.service != "idle" {
+            let word = match answer {
+                Answer::Paid => Some("captured"),
+                Answer::Failed => Some("failed"),
+                Answer::Pending => Some("unknown"),
+                Answer::InProgress | Answer::Duplicate | Answer::Mismatch => None,
+            };
+            if let Some(word) = word {
+                Self::service_state(state, ctx, word, core_ref)?;
+            }
+        }
         if hold {
             // A composing model stores the answer first, then sends it itself.
             state.held.push(Held {
@@ -1062,6 +1160,11 @@ impl PaymentPath {
         if let Some(msg) = msg {
             let marker = ctx.marker("timeout")?;
             ctx.timeout(&id(PAYMENTS)?, &msg, timeout, marker)?;
+            // The `timeout` event is the service's move to timed out; the player draws its
+            // chip. The next `state` event starts from it.
+            if !state.hold_answers {
+                state.service = "timed-out";
+            }
         }
         match (policy, spent) {
             (RetryPolicy::Blind, false) => {
@@ -1107,14 +1210,17 @@ impl PaymentPath {
                 let core_ref = text(&format!("{}-r{n}", run.id.as_str()))?;
                 run.core_ref = core_ref.clone();
                 run.refs.push(core_ref.clone());
+                // The retry starts with the new reference: its row update carries the marker,
+                // so a step bound to `retry` opens on it (#187). The service's chip shows it.
+                let retry = ctx.marker("retry")?;
                 state.rows.update(
                     ctx,
                     payment,
-                    &[("ref", Value::Text(core_ref))],
-                    Annotations::NONE,
+                    &[("ref", Value::Text(core_ref.clone()))],
+                    retry,
                 )?;
-                let retry = ctx.marker("retry")?;
-                Self::call_core(state, ctx, payment, Phase::Debiting, retry)
+                Self::service_state(state, ctx, "retrying", core_ref)?;
+                Self::call_core(state, ctx, payment, Phase::Debiting, Annotations::NONE)
             }
             RetryPolicy::UnknownAware => {
                 let inquiry = ctx.marker("inquiry")?;
@@ -1376,15 +1482,19 @@ impl Model for PaymentPath {
     fn invariants(&self, params: &Params) -> Result<Vec<Box<dyn Invariant<State>>>, Error> {
         Ok(vec![
             Box::new(ChargedExactlyOnce::new(currency(params)?)?),
-            Box::new(ReplyInBudget::new(params.money(AMOUNT)?)?),
+            Box::new(ReplyInBudget::new(params.duration(BUDGET)?)?),
         ])
     }
 
     fn init(&self, params: &Params, ctx: &mut Ctx<Msg>) -> Result<State, Error> {
         let mut state = Self::state(params)?;
         state.app.set(ctx, "waiting", Annotations::NONE)?;
-        state.budget_timer =
-            Some(ctx.set_timer(id(APP)?, params.duration(BUDGET)?, Msg::Budget)?);
+        state.started = ctx.now().as_millis();
+        // The budget is broken 1 ms after it ends: an answer at exactly `budget` keeps it.
+        let past_budget = params
+            .duration(BUDGET)?
+            .checked_add(Duration::from_millis(1)?)?;
+        state.budget_timer = Some(ctx.set_timer(id(APP)?, past_budget, Msg::Budget)?);
         let start = ctx.marker("start")?;
         Self::app_pay(&mut state, ctx, start)?;
         Ok(state)
@@ -1433,7 +1543,10 @@ impl PaymentPath {
             budget_timer: None,
             answered: false,
             late: false,
+            started: 0,
+            waited: 0,
             payments: Vec::new(),
+            service: "idle",
             rows: Table::new(id(LEDGER)?, PAYMENTS_TABLE)?,
             hold_answers: false,
             held: Vec::new(),

@@ -105,7 +105,7 @@ pub const MAX_INPUT: usize = MAX_REQUEST_BYTES;
 #[cfg(test)]
 mod tests {
     #[test]
-    fn version_is_one_one() {
-        assert_eq!(super::version(), (1 << 16) | 1);
+    fn version_is_one_two() {
+        assert_eq!(super::version(), (1 << 16) | 2);
     }
 }

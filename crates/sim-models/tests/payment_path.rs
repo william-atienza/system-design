@@ -18,13 +18,13 @@ use std::fmt::Write as _;
 use sim_core::invariant::Payments;
 use sim_core::model::{self, Finished, Request};
 use sim_core::trace::{
-    CurrencyCode, FaultEcho, Fields, InvariantPayload, InvariantStatus, Payload, Quantity, Value,
-    WireMoney,
+    Amount, Bound, CurrencyCode, FaultEcho, Fields, InvariantPayload, InvariantStatus, Payload,
+    Quantity, Value, WireMoney,
 };
 use sim_core::{Error, Slug, Text, Trace};
 use sim_models::payment_path::{
-    APP_RETRIES, BUDGET, JITTER, MARKERS, PaymentPath, Phase, RETRIES, RETRY_POLICY, RetryPolicy,
-    State,
+    APP_RETRIES, APP_TIMEOUT, BUDGET, JITTER, MARKERS, PaymentPath, Phase, RETRIES, RETRY_POLICY,
+    RetryPolicy, State,
 };
 
 const BLIND: &str = "blind";
@@ -346,10 +346,18 @@ fn a_slow_dependency_charges_twice_only_with_blind() {
 #[test]
 fn a_slow_dependency_breaks_the_latency_budget() {
     let f = run_with(AWARE, &[core_slow()], &[(BUDGET, ms(300))]);
-    let p = last_check(&f.run.trace, "reply-in-budget");
+    let all = checks(&f.run.trace, "reply-in-budget");
+    // 0 at the start; 301 ms when the budget runs out with no answer; then the late answer's
+    // own wait.
+    let waits: Vec<i128> = all.iter().map(|p| p.measured.value()).collect();
+    assert_eq!(waits[..2], [0, 301]);
+    assert_eq!(all[1].status, InvariantStatus::Violated);
+    assert_eq!(all[1].discrepancy, qty(1));
+    let p = all.last().unwrap();
     assert_eq!(p.status, InvariantStatus::Violated);
-    assert_eq!(p.measured, eur(12_000));
-    assert_eq!(p.expected, eur(0));
+    assert_eq!(p.expected, qty(300));
+    assert_eq!(p.measured.value(), i128::from(f.state.waited()));
+    assert_eq!(p.discrepancy, qty(p.measured.value() - 300));
     assert!(f.state.over_budget());
     assert!(markers(&f.run.trace).contains(&"over-budget"));
     // The customer is still charged once.
@@ -613,4 +621,183 @@ fn snapshot_dependency_slow_blind() {
 #[test]
 fn snapshot_dependency_slow_unknown_aware() {
     insta::assert_snapshot!(render(&run(AWARE, &[core_slow()]).run.trace));
+}
+
+fn qty(n: i128) -> Amount {
+    Amount::Quantity(Quantity::new(n, slug("milliseconds")))
+}
+
+/// The payments service's `state` events: (to, reference, marker).
+fn service_states(t: &Trace) -> Vec<(String, String)> {
+    t.events()
+        .iter()
+        .filter(|e| e.actor.as_ref().is_some_and(|a| a.as_str() == "payments"))
+        .filter_map(|e| match &e.payload {
+            Payload::State(s) => Some((
+                s.to.as_str().to_owned(),
+                s.reference
+                    .as_ref()
+                    .map_or(String::new(), |r| r.as_str().to_owned()),
+            )),
+            _ => None,
+        })
+        .collect()
+}
+
+/// #156 slice 2: `reply-in-budget` is an at-most bound in milliseconds, the app's wait
+/// against the budget, and the trace says 1.2.
+#[test]
+fn reply_in_budget_measures_the_wait_against_the_budget() {
+    for policy in [BLIND, AWARE] {
+        let f = run(policy, &[]);
+        assert_eq!(f.run.trace.schema_version(), (1, 2));
+        let all = checks(&f.run.trace, "reply-in-budget");
+        assert!(all.iter().all(|p| p.bound == Bound::AtMost));
+        assert_eq!(
+            (&all[0].measured, &all[0].expected, &all[0].discrepancy),
+            (&qty(0), &qty(500), &qty(0))
+        );
+        let last = all.last().unwrap();
+        assert_eq!(last.status, InvariantStatus::Holds);
+        assert_eq!(
+            (&last.measured, &last.expected, &last.discrepancy),
+            (&qty(110), &qty(500), &qty(0))
+        );
+        // The check that carries 110 ms follows the app's receive of `paid`.
+        assert_eq!(all.len(), 2);
+    }
+}
+
+/// The budget holds on its last millisecond and breaks on the next.
+#[test]
+fn an_answer_on_the_budget_keeps_it() {
+    let on_the_line = run_with(AWARE, &[], &[(BUDGET, ms(110))]);
+    assert_eq!(
+        last_check(&on_the_line.run.trace, "reply-in-budget").status,
+        InvariantStatus::Holds
+    );
+    assert!(!on_the_line.state.over_budget());
+    let short = run_with(AWARE, &[], &[(BUDGET, ms(109))]);
+    let p = last_check(&short.run.trace, "reply-in-budget");
+    assert_eq!(p.status, InvariantStatus::Violated);
+    assert_eq!(p.discrepancy, qty(1));
+    assert!(short.state.over_budget());
+}
+
+/// #187: after a timeout, the payments service's chip ends with the answer, and a `blind`
+/// retry shows its new reference.
+#[test]
+fn the_timeout_chip_clears_and_the_new_reference_shows() {
+    let blind = run(BLIND, &[drop_response()]);
+    assert_eq!(
+        service_states(&blind.run.trace),
+        [
+            ("retrying".to_owned(), "p-1-r2".to_owned()),
+            ("captured".to_owned(), "p-1-r2".to_owned()),
+        ]
+    );
+    let aware = run(AWARE, &[drop_response()]);
+    assert_eq!(
+        service_states(&aware.run.trace),
+        [("captured".to_owned(), "p-1".to_owned())]
+    );
+    let gave_up = run(BLIND, &[core_down(None)]);
+    assert_eq!(
+        service_states(&gave_up.run.trace).last().unwrap().0,
+        "failed"
+    );
+    let pending = run(AWARE, &[core_down(None)]);
+    assert_eq!(
+        service_states(&pending.run.trace).last().unwrap().0,
+        "unknown"
+    );
+    // No timeout, no service state: the happy path is unchanged on the service.
+    assert_eq!(service_states(&run(AWARE, &[]).run.trace), []);
+    // Every `from` is the word before it, starting from the timeout.
+    for f in [&blind, &aware, &gave_up, &pending] {
+        let mut word = "idle".to_owned();
+        for e in f.run.trace.events() {
+            if e.actor.as_ref().is_some_and(|a| a.as_str() == "payments") {
+                match &e.payload {
+                    Payload::Timeout(_) => word = "timed-out".to_owned(),
+                    Payload::State(s) => {
+                        assert_eq!(s.from.as_str(), word);
+                        word = s.to.as_str().to_owned();
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+}
+
+/// #187: the `retry` marker opens the blind retry on the row update to the new reference.
+#[test]
+fn the_blind_retry_opens_on_its_new_reference() {
+    let f = run(BLIND, &[drop_response()]);
+    let at = f
+        .run
+        .trace
+        .events()
+        .iter()
+        .find(|e| e.annotations.marker.as_ref().map(Slug::as_str) == Some("retry"))
+        .unwrap();
+    let Payload::RowUpdate(u) = &at.payload else {
+        panic!("retry is on {:?}", at.payload);
+    };
+    assert_eq!(u.changes[0].field.as_str(), "ref");
+    assert_eq!(u.changes[0].to, word("p-1-r2"));
+}
+
+/// The `attempt` of each send to core banking, in order: (op, attempt).
+fn core_attempts(t: &Trace) -> Vec<(String, u16)> {
+    t.events()
+        .iter()
+        .filter(|e| {
+            e.edge
+                .as_ref()
+                .is_some_and(|x| x.as_str() == "payments-to-core")
+        })
+        .filter_map(|e| match &e.payload {
+            Payload::Send(s) => Some((s.op.as_str().to_owned(), s.attempt.unwrap())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// #187: an inquiry is not a second try of the debit, so each op counts its own attempts.
+#[test]
+fn each_call_to_core_banking_counts_its_own_attempts() {
+    let s = |op: &str, n| (op.to_owned(), n);
+    assert_eq!(
+        core_attempts(&run(AWARE, &[drop_response()]).run.trace),
+        [s("debit", 1), s("inquire", 1)]
+    );
+    assert_eq!(
+        core_attempts(&run(AWARE, &[drop_request()]).run.trace),
+        [s("debit", 1), s("inquire", 1), s("debit", 2)]
+    );
+    assert_eq!(
+        core_attempts(&run(BLIND, &[drop_response()]).run.trace),
+        [s("debit", 1), s("debit", 2)]
+    );
+}
+
+/// #187 (A1 flat timeouts): once the app gave up, a late `paid` changes nothing it shows; the
+/// answer still reached it inside the budget.
+#[test]
+fn a_late_answer_leaves_a_timed_out_app_timed_out() {
+    let slow = fault(
+        "slow-core",
+        "dependency-slow",
+        "core-banking",
+        &[("by", ms(100))],
+    );
+    let f = run_with(AWARE, &[slow], &[(APP_TIMEOUT, ms(200))]);
+    assert_eq!(f.state.app_state(), "timed-out");
+    assert_eq!(f.state.charged().len(), 1);
+    assert!(!markers(&f.run.trace).contains(&"done"));
+    let p = last_check(&f.run.trace, "reply-in-budget");
+    assert_eq!(p.status, InvariantStatus::Holds);
+    assert_eq!(p.measured, qty(210));
 }
