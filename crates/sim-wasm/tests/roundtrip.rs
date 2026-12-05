@@ -143,8 +143,9 @@ fn bad_input_gets_an_error_object() {
         ok.replace("\"1.0\"", "\"2.0\"").as_bytes(),
         "unsupported-version",
     );
+    // 1.1 (quantity amounts, issue #156) is this engine's version; 1.2 is newer.
     expect_error(
-        ok.replace("\"1.0\"", "\"1.1\"").as_bytes(),
+        ok.replace("\"1.0\"", "\"1.2\"").as_bytes(),
         "unsupported-version",
     );
     expect_error(

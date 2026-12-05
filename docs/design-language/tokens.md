@@ -165,24 +165,25 @@ The type roles that combine these tokens are in the specification's [Type roles]
 
 ## Radius, stroke and dash
 
-| Token               | Value   | Use                                                                |
-| ------------------- | ------- | ------------------------------------------------------------------ |
-| `--ls-radius-node`  | `8px`   | Node and store-node corners                                        |
-| `--ls-radius-card`  | `8px`   | Step cards, panels, dialogs                                        |
-| `--ls-radius-edge`  | `8px`   | Corners of an edge route                                           |
-| `--ls-radius-pill`  | `8px`   | Packets, amount tags                                               |
-| `--ls-radius-chip`  | `4px`   | State chips, fault tags, toggles                                   |
-| `--ls-radius-bar`   | `2px`   | Timeline bars                                                      |
-| `--ls-stroke-hair`  | `1px`   | Zone rules, table rules, chip outlines, each line of a double      |
-| `--ls-stroke-line`  | `1.5px` | Node outlines, edges, icons, violated outlines                     |
-| `--ls-stroke-ring`  | `2px`   | Focus ring, playhead, card accent rules                            |
-| `--ls-stroke-spine` | `4px`   | Node spine                                                         |
-| `--ls-dash-async`   | `6 4`   | Asynchronous edge                                                  |
-| `--ls-dash-broken`  | `12 4`  | Failed outline, fault tag                                          |
-| `--ls-dash-ghost`   | `4 4`   | Ghost outline, former scope outline                                |
-| `--ls-dash-dotted`  | `0 4`   | Waiting outline. Drawn with round line caps, so each dash is a dot |
-| `--ls-gap-double`   | `3px`   | Distance between the two lines of a replication edge               |
-| `--ls-hatch-pitch`  | `8px`   | Distance between hatch lines, measured across them                 |
+| Token               | Value     | Use                                                                |
+| ------------------- | --------- | ------------------------------------------------------------------ |
+| `--ls-radius-node`  | `8px`     | Node and store-node corners                                        |
+| `--ls-radius-card`  | `8px`     | Step cards, panels, dialogs                                        |
+| `--ls-radius-edge`  | `8px`     | Corners of an edge route                                           |
+| `--ls-radius-pill`  | `8px`     | Packets, amount tags                                               |
+| `--ls-radius-chip`  | `4px`     | State chips, fault tags, toggles                                   |
+| `--ls-radius-bar`   | `2px`     | Timeline bars                                                      |
+| `--ls-stroke-hair`  | `1px`     | Zone rules, table rules, chip outlines, each line of a double      |
+| `--ls-stroke-line`  | `1.5px`   | Node outlines, edges, icons, violated outlines                     |
+| `--ls-stroke-ring`  | `2px`     | Focus ring, playhead, card accent rules                            |
+| `--ls-stroke-spine` | `4px`     | Node spine                                                         |
+| `--ls-dash-async`   | `6 4`     | Asynchronous edge                                                  |
+| `--ls-dash-broken`  | `12 4`    | Failed outline, fault tag                                          |
+| `--ls-dash-ghost`   | `4 4`     | Ghost outline, former scope outline                                |
+| `--ls-dash-dotted`  | `0 4`     | Waiting outline. Drawn with round line caps, so each dash is a dot |
+| `--ls-dash-unknown` | `8 3 2 3` | Unknown outline: a long dash, then a short dash                    |
+| `--ls-gap-double`   | `3px`     | Distance between the two lines of a replication edge               |
+| `--ls-hatch-pitch`  | `8px`     | Distance between hatch lines, measured across them                 |
 
 Dash tokens are `stroke-dasharray` values in px. They don't scale with the scene.
 

@@ -1,0 +1,3421 @@
+<!doctype html>
+<!--
+  Ledger Sheet style guide (P0-08). Static, hand-written HTML, SVG and CSS: no inline style, no
+  script, no external origin, so it passes the page CSP unchanged. It reads the tokens in
+  ../src/*.css and the icon sprite. The build (build.mjs) puts the sprite where the marker comment
+  below stands and copies the page to dist/styleguide/ (and sheet.html, vault.html, which differ
+  only by data-theme on the root). Open the built copy, not this source, to see the icons.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ledger Sheet style guide</title>
+    <link rel="stylesheet" href="../src/fonts.css" />
+    <link rel="stylesheet" href="../src/tokens.css" />
+    <link rel="stylesheet" href="../src/motion.css" />
+    <link rel="stylesheet" href="styleguide.css" />
+  </head>
+  <body>
+    <!-- sprite -->
+    <svg class="sg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <pattern id="sg-key-0" width="4" height="4" patternUnits="userSpaceOnUse">
+          <path class="sg-key-pattern" d="M0 4L4 0" />
+        </pattern>
+        <pattern id="sg-key-1" width="4" height="4" patternUnits="userSpaceOnUse">
+          <path class="sg-key-pattern" d="M1.5 2a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0-1 0" />
+        </pattern>
+        <pattern id="sg-key-2" width="4" height="4" patternUnits="userSpaceOnUse">
+          <path class="sg-key-pattern" d="M0 2H4" />
+        </pattern>
+        <pattern id="sg-key-3" width="4" height="4" patternUnits="userSpaceOnUse">
+          <path class="sg-key-pattern" d="M0 4L4 0M0 0L4 4" />
+        </pattern>
+        <pattern id="sg-key-0-dim" width="4" height="4" patternUnits="userSpaceOnUse">
+          <path class="sg-key-pattern sg-key-pattern--dim" d="M0 4L4 0" />
+        </pattern>
+        <pattern id="sg-key-1-dim" width="4" height="4" patternUnits="userSpaceOnUse">
+          <path
+            class="sg-key-pattern sg-key-pattern--dim"
+            d="M1.5 2a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0-1 0"
+          />
+        </pattern>
+        <pattern id="sg-key-2-dim" width="4" height="4" patternUnits="userSpaceOnUse">
+          <path class="sg-key-pattern sg-key-pattern--dim" d="M0 2H4" />
+        </pattern>
+        <pattern id="sg-key-3-dim" width="4" height="4" patternUnits="userSpaceOnUse">
+          <path class="sg-key-pattern sg-key-pattern--dim" d="M0 4L4 0M0 0L4 4" />
+        </pattern>
+      </defs>
+    </svg>
+    <a class="sg-skip" href="#main">Skip to the specimens</a>
+    <header class="sg-header">
+      <h1>Ledger Sheet style guide</h1>
+      <p class="sg-note">
+        Every palette role, node, store node, chip, edge, packet, tag, stamp and icon of the design
+        language, built from the tokens and the icon sprite. It is the reference for the design gate
+        and for the screenshot tests. Each specimen carries a stable <code>data-specimen</code> id.
+      </p>
+      <nav aria-label="Theme">
+        <ul class="sg-nav">
+          <li><a href="index.html">Follow the system theme</a></li>
+          <li><a href="sheet.html">Sheet (light)</a></li>
+          <li><a href="vault.html">Vault (dark)</a></li>
+        </ul>
+      </nav>
+      <p class="sg-note" data-specimen="reduced-motion-note">
+        <strong>Reduced motion.</strong> This page has no animation. In the player a reduced-motion
+        reader gets the same marks with the motion replaced: a packet travel becomes an order badge
+        (a sequence stamp), and a change of state, row or value becomes a fade of 120 ms.
+      </p>
+    </header>
+    <main id="main">
+      <section class="sg-section" id="palette" aria-labelledby="palette-h">
+        <h2 id="palette-h">Palette roles</h2>
+        <p class="sg-note">
+          Colour carries state, never identity. Each state colour also shows its glyph cue, its
+          outline cue, or both (PAL-1). The five state colours are In-flight to Waiting; Ghost is a
+          non-text state.
+        </p>
+        <div class="sg-grid sg-grid--roles">
+          <article class="sg-role role-ink" data-specimen="role-ink">
+            <svg
+              class="sg-svg"
+              width="216"
+              height="40"
+              viewBox="0 0 216 40"
+              role="img"
+              aria-label="Ink: colour swatch, outline sample"
+            >
+              <rect class="sg-sw sg-sw--ink" x="2" y="4" width="32" height="32" rx="4" />
+              <rect class="sg-line o-ink" x="44.5" y="8.5" width="119" height="23" rx="4" />
+            </svg>
+            <h3>Ink</h3>
+            <dl>
+              <dt>Token</dt>
+              <dd><code>--ls-color-ink</code></dd>
+              <dt>Meaning</dt>
+              <dd>Text, node outlines</dd>
+              <dt>Glyph cue</dt>
+              <dd>None</dd>
+              <dt>Outline cue</dt>
+              <dd>Solid</dd>
+            </dl>
+          </article>
+          <article class="sg-role role-muted" data-specimen="role-muted">
+            <svg
+              class="sg-svg"
+              width="216"
+              height="40"
+              viewBox="0 0 216 40"
+              role="img"
+              aria-label="Muted: colour swatch, outline sample"
+            >
+              <rect class="sg-sw sg-sw--muted" x="2" y="4" width="32" height="32" rx="4" />
+              <rect class="sg-hair o-muted" x="44.5" y="8.5" width="119" height="23" rx="4" />
+            </svg>
+            <h3>Muted</h3>
+            <dl>
+              <dt>Token</dt>
+              <dd><code>--ls-color-muted</code></dd>
+              <dt>Meaning</dt>
+              <dd>Secondary text, idle edges</dd>
+              <dt>Glyph cue</dt>
+              <dd>None</dd>
+              <dt>Outline cue</dt>
+              <dd>Thin solid line (1 px)</dd>
+            </dl>
+          </article>
+          <article class="sg-role role-in-flight" data-specimen="role-in-flight">
+            <svg
+              class="sg-svg"
+              width="216"
+              height="40"
+              viewBox="0 0 216 40"
+              role="img"
+              aria-label="In-flight: colour swatch, outline sample and glyph"
+            >
+              <rect class="sg-sw sg-sw--in-flight" x="2" y="4" width="32" height="32" rx="4" />
+              <rect class="sg-hair o-in-flight" x="44.5" y="8.5" width="119" height="23" rx="4" />
+              <use
+                class="sg-glyph"
+                href="#glyph-chevron"
+                x="176"
+                y="12"
+                width="16"
+                height="16"
+                aria-hidden="true"
+              />
+            </svg>
+            <h3>In-flight</h3>
+            <dl>
+              <dt>Token</dt>
+              <dd><code>--ls-color-in-flight</code></dd>
+              <dt>Meaning</dt>
+              <dd>A request or message travelling</dd>
+              <dt>Glyph cue</dt>
+              <dd>Chevron</dd>
+              <dt>Outline cue</dt>
+              <dd>Solid</dd>
+            </dl>
+          </article>
+          <article class="sg-role role-committed" data-specimen="role-committed">
+            <svg
+              class="sg-svg"
+              width="216"
+              height="40"
+              viewBox="0 0 216 40"
+              role="img"
+              aria-label="Committed: colour swatch, outline sample and glyph"
+            >
+              <rect class="sg-sw sg-sw--committed" x="2" y="4" width="32" height="32" rx="4" />
+              <rect class="sg-fillbox" x="44" y="8" width="120" height="24" rx="4" />
+              <use
+                class="sg-glyph"
+                href="#glyph-tick"
+                x="176"
+                y="12"
+                width="16"
+                height="16"
+                aria-hidden="true"
+              />
+            </svg>
+            <h3>Committed</h3>
+            <dl>
+              <dt>Token</dt>
+              <dd><code>--ls-color-committed</code></dd>
+              <dt>Meaning</dt>
+              <dd>Success, durable write</dd>
+              <dt>Glyph cue</dt>
+              <dd>Tick</dd>
+              <dt>Outline cue</dt>
+              <dd>Solid fill</dd>
+            </dl>
+          </article>
+          <article class="sg-role role-failed" data-specimen="role-failed">
+            <svg
+              class="sg-svg"
+              width="216"
+              height="40"
+              viewBox="0 0 216 40"
+              role="img"
+              aria-label="Failed: colour swatch, outline sample and glyph"
+            >
+              <rect class="sg-sw sg-sw--failed" x="2" y="4" width="32" height="32" rx="4" />
+              <rect class="sg-hair o-failed" x="44.5" y="8.5" width="119" height="23" rx="4" />
+              <use
+                class="sg-glyph"
+                href="#glyph-cross"
+                x="176"
+                y="12"
+                width="16"
+                height="16"
+                aria-hidden="true"
+              />
+            </svg>
+            <h3>Failed</h3>
+            <dl>
+              <dt>Token</dt>
+              <dd><code>--ls-color-failed</code></dd>
+              <dt>Meaning</dt>
+              <dd>Error, invariant broken</dd>
+              <dt>Glyph cue</dt>
+              <dd>Cross</dd>
+              <dt>Outline cue</dt>
+              <dd>Broken outline</dd>
+            </dl>
+          </article>
+          <article class="sg-role role-compensating" data-specimen="role-compensating">
+            <svg
+              class="sg-svg"
+              width="216"
+              height="40"
+              viewBox="0 0 216 40"
+              role="img"
+              aria-label="Compensating: colour swatch, outline sample and glyph"
+            >
+              <rect class="sg-sw sg-sw--compensating" x="2" y="4" width="32" height="32" rx="4" />
+              <rect
+                class="sg-hair o-compensating"
+                x="44.5"
+                y="8.5"
+                width="119"
+                height="23"
+                rx="4"
+              />
+              <rect
+                class="sg-hair o-compensating"
+                x="47.5"
+                y="11.5"
+                width="113"
+                height="17"
+                rx="2"
+              />
+              <use
+                class="sg-glyph"
+                href="#glyph-back"
+                x="176"
+                y="12"
+                width="16"
+                height="16"
+                aria-hidden="true"
+              />
+            </svg>
+            <h3>Compensating</h3>
+            <dl>
+              <dt>Token</dt>
+              <dd><code>--ls-color-compensating</code></dd>
+              <dt>Meaning</dt>
+              <dd>Reversal, refund, rollback step</dd>
+              <dt>Glyph cue</dt>
+              <dd>Double-stroke back arrow</dd>
+              <dt>Outline cue</dt>
+              <dd>Double outline</dd>
+            </dl>
+          </article>
+          <article class="sg-role role-waiting" data-specimen="role-waiting">
+            <svg
+              class="sg-svg"
+              width="216"
+              height="40"
+              viewBox="0 0 216 40"
+              role="img"
+              aria-label="Waiting: colour swatch, outline sample and glyph"
+            >
+              <rect class="sg-sw sg-sw--waiting" x="2" y="4" width="32" height="32" rx="4" />
+              <rect class="sg-hair o-waiting" x="44.5" y="8.5" width="119" height="23" rx="4" />
+              <use
+                class="sg-glyph"
+                href="#glyph-hourglass"
+                x="176"
+                y="12"
+                width="16"
+                height="16"
+                aria-hidden="true"
+              />
+            </svg>
+            <h3>Waiting</h3>
+            <dl>
+              <dt>Token</dt>
+              <dd><code>--ls-color-waiting</code></dd>
+              <dt>Meaning</dt>
+              <dd>Timeout, retry, backoff, queued</dd>
+              <dt>Glyph cue</dt>
+              <dd>Hourglass</dd>
+              <dt>Outline cue</dt>
+              <dd>Dotted outline</dd>
+            </dl>
+          </article>
+          <article class="sg-role role-ghost" data-specimen="role-ghost">
+            <svg
+              class="sg-svg"
+              width="216"
+              height="40"
+              viewBox="0 0 216 40"
+              role="img"
+              aria-label="Ghost: colour swatch, outline sample"
+            >
+              <rect
+                class="sg-sw sg-sw--ghost"
+                x="2.75"
+                y="4.75"
+                width="30.5"
+                height="30.5"
+                rx="4"
+              />
+              <rect class="sg-line o-ghost" x="44.75" y="8.75" width="118.5" height="22.5" rx="4" />
+            </svg>
+            <h3>Ghost</h3>
+            <dl>
+              <dt>Token</dt>
+              <dd><code>--ls-color-ghost</code></dd>
+              <dt>Meaning</dt>
+              <dd>A duplicate or discarded message</dd>
+              <dt>Glyph cue</dt>
+              <dd>None</dd>
+              <dt>Outline cue</dt>
+              <dd>Dashed outline, no fill</dd>
+            </dl>
+          </article>
+        </div>
+      </section>
+      <section class="sg-section" id="nodes" aria-labelledby="nodes-h">
+        <h2 id="nodes-h">Node</h2>
+        <p class="sg-note">
+          A 272 by 64 scene px box with a 4 px spine, the actor icon at 24 px, the name and at most
+          one chip (NEP-1 to NEP-6). The spine and the outline take the role of the state; none
+          gives a muted spine and a solid ink outline.
+        </p>
+        <div class="sg-grid sg-grid--nodes">
+          <figure class="sg-spec" data-specimen="node-none">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg role-none"
+                width="272"
+                height="64"
+                viewBox="0 0 272 64"
+                role="img"
+                aria-label="Node, no state"
+              >
+                <g class="sg-node">
+                  <rect class="sg-node__box" x="0.75" y="0.75" width="270.5" height="62.5" rx="8" />
+                  <rect class="sg-node__spine" x="6" y="8" width="4" height="48" />
+                  <use
+                    class="sg-icon-use"
+                    href="#actor-payments-service"
+                    x="18"
+                    y="20"
+                    width="24"
+                    height="24"
+                    aria-hidden="true"
+                  />
+                  <text class="sg-node__name" x="52" y="26">Payments service</text>
+                  <g class="sg-chip role-none" transform="translate(52 34)">
+                    <rect class="sg-chip__box" x="0.5" y="0.5" width="42" height="19" rx="4" />
+                    <text class="sg-chip__word" x="6" y="14">IDLE</text>
+                  </g>
+                </g>
+              </svg>
+            </div>
+            <figcaption>No state</figcaption>
+          </figure>
+          <figure class="sg-spec" data-specimen="node-in-flight">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg role-in-flight"
+                width="272"
+                height="64"
+                viewBox="0 0 272 64"
+                role="img"
+                aria-label="Node, in-flight state"
+              >
+                <g class="sg-node">
+                  <rect class="sg-node__box" x="0.75" y="0.75" width="270.5" height="62.5" rx="8" />
+                  <rect class="sg-node__spine" x="6" y="8" width="4" height="48" />
+                  <use
+                    class="sg-icon-use"
+                    href="#actor-payments-service"
+                    x="18"
+                    y="20"
+                    width="24"
+                    height="24"
+                    aria-hidden="true"
+                  />
+                  <text class="sg-node__name" x="52" y="26">Payments service</text>
+                  <g class="sg-chip role-in-flight" transform="translate(52 34)">
+                    <rect class="sg-chip__box" x="0.5" y="0.5" width="81" height="19" rx="4" />
+                    <use
+                      class="sg-chip__glyph"
+                      href="#glyph-chevron"
+                      x="6"
+                      y="4"
+                      width="12"
+                      height="12"
+                      aria-hidden="true"
+                    />
+                    <text class="sg-chip__word" x="22" y="14">SENDING</text>
+                  </g>
+                </g>
+              </svg>
+            </div>
+            <figcaption>In-flight</figcaption>
+          </figure>
+          <figure class="sg-spec" data-specimen="node-committed">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg role-committed"
+                width="272"
+                height="64"
+                viewBox="0 0 272 64"
+                role="img"
+                aria-label="Node, committed state"
+              >
+                <g class="sg-node">
+                  <rect class="sg-node__box" x="0.75" y="0.75" width="270.5" height="62.5" rx="8" />
+                  <rect class="sg-node__spine" x="6" y="8" width="4" height="48" />
+                  <use
+                    class="sg-icon-use"
+                    href="#actor-payments-service"
+                    x="18"
+                    y="20"
+                    width="24"
+                    height="24"
+                    aria-hidden="true"
+                  />
+                  <text class="sg-node__name" x="52" y="26">Payments service</text>
+                  <g class="sg-chip role-committed" transform="translate(52 34)">
+                    <rect class="sg-chip__box" x="0.5" y="0.5" width="96" height="19" rx="4" />
+                    <use
+                      class="sg-chip__glyph"
+                      href="#glyph-tick"
+                      x="6"
+                      y="4"
+                      width="12"
+                      height="12"
+                      aria-hidden="true"
+                    />
+                    <text class="sg-chip__word" x="22" y="14">COMMITTED</text>
+                  </g>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Committed</figcaption>
+          </figure>
+          <figure class="sg-spec" data-specimen="node-failed">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg role-failed"
+                width="272"
+                height="64"
+                viewBox="0 0 272 64"
+                role="img"
+                aria-label="Node, failed state"
+              >
+                <g class="sg-node">
+                  <rect class="sg-node__box" x="0.75" y="0.75" width="270.5" height="62.5" rx="8" />
+                  <rect class="sg-node__spine" x="6" y="8" width="4" height="48" />
+                  <use
+                    class="sg-icon-use"
+                    href="#actor-payments-service"
+                    x="18"
+                    y="20"
+                    width="24"
+                    height="24"
+                    aria-hidden="true"
+                  />
+                  <text class="sg-node__name" x="52" y="26">Payments service</text>
+                  <g class="sg-chip role-failed" transform="translate(52 34)">
+                    <rect class="sg-chip__box" x="0.5" y="0.5" width="73" height="19" rx="4" />
+                    <use
+                      class="sg-chip__glyph"
+                      href="#glyph-cross"
+                      x="6"
+                      y="4"
+                      width="12"
+                      height="12"
+                      aria-hidden="true"
+                    />
+                    <text class="sg-chip__word" x="22" y="14">FAILED</text>
+                  </g>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Failed</figcaption>
+          </figure>
+          <figure class="sg-spec" data-specimen="node-compensating">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg role-compensating"
+                width="272"
+                height="64"
+                viewBox="0 0 272 64"
+                role="img"
+                aria-label="Node, compensating state"
+              >
+                <g class="sg-node">
+                  <rect class="sg-node__box" x="0.75" y="0.75" width="270.5" height="62.5" rx="8" />
+                  <rect class="sg-node__inner" x="3.5" y="3.5" width="265" height="57" rx="5" />
+                  <rect class="sg-node__spine" x="6" y="8" width="4" height="48" />
+                  <use
+                    class="sg-icon-use"
+                    href="#actor-payments-service"
+                    x="18"
+                    y="20"
+                    width="24"
+                    height="24"
+                    aria-hidden="true"
+                  />
+                  <text class="sg-node__name" x="52" y="26">Payments service</text>
+                  <g class="sg-chip role-compensating" transform="translate(52 34)">
+                    <rect class="sg-chip__box" x="0.5" y="0.5" width="90" height="19" rx="4" />
+                    <rect class="sg-chip__inner" x="3.5" y="3.5" width="84" height="13" rx="2" />
+                    <use
+                      class="sg-chip__glyph"
+                      href="#glyph-back"
+                      x="6"
+                      y="4"
+                      width="12"
+                      height="12"
+                      aria-hidden="true"
+                    />
+                    <text class="sg-chip__word" x="22" y="14">REVERSED</text>
+                  </g>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Compensating</figcaption>
+          </figure>
+          <figure class="sg-spec" data-specimen="node-waiting">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg role-waiting"
+                width="272"
+                height="64"
+                viewBox="0 0 272 64"
+                role="img"
+                aria-label="Node, waiting state"
+              >
+                <g class="sg-node">
+                  <rect class="sg-node__box" x="0.75" y="0.75" width="270.5" height="62.5" rx="8" />
+                  <rect class="sg-node__spine" x="6" y="8" width="4" height="48" />
+                  <use
+                    class="sg-icon-use"
+                    href="#actor-payments-service"
+                    x="18"
+                    y="20"
+                    width="24"
+                    height="24"
+                    aria-hidden="true"
+                  />
+                  <text class="sg-node__name" x="52" y="26">Payments service</text>
+                  <g class="sg-chip role-waiting" transform="translate(52 34)">
+                    <rect class="sg-chip__box" x="0.5" y="0.5" width="96" height="19" rx="4" />
+                    <use
+                      class="sg-chip__glyph"
+                      href="#glyph-hourglass"
+                      x="6"
+                      y="4"
+                      width="12"
+                      height="12"
+                      aria-hidden="true"
+                    />
+                    <text class="sg-chip__word" x="22" y="14">TIMED OUT</text>
+                  </g>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Waiting</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="sg-section" id="store-node" aria-labelledby="store-node-h">
+        <h2 id="store-node-h">Store node</h2>
+        <p class="sg-note">
+          A node 352 scene px wide whose box extends down to hold a table: a header row and four
+          body rows of 24 px, so the height is 96 + 24 × 4 = 192 px (NEP-10, NEP-11). Rows that
+          changed show a 12 px glyph in the 16 px gutter: tick for an update, back arrow for a
+          reversal, cross for a void, which is also struck through. The count of hidden rows sits at
+          the right of the name row (NEP-12).
+        </p>
+        <figure class="sg-spec" data-specimen="store-node">
+          <div class="sg-scroll">
+            <svg
+              class="sg-svg role-none"
+              width="352"
+              height="192"
+              viewBox="0 0 352 192"
+              role="img"
+              aria-label="Store node with a header row and four body rows"
+            >
+              <g class="sg-node">
+                <rect class="sg-node__box" x="0.75" y="0.75" width="350.5" height="190.5" rx="8" />
+                <rect class="sg-node__spine" x="6" y="8" width="4" height="48" />
+                <use
+                  class="sg-icon-use"
+                  href="#actor-database"
+                  x="18"
+                  y="20"
+                  width="24"
+                  height="24"
+                  aria-hidden="true"
+                />
+                <text class="sg-node__name" x="52" y="26">Key store</text>
+                <text class="sg-node__hidden" x="334" y="26" text-anchor="end">+3</text>
+                <g class="sg-chip role-none" transform="translate(52 34)">
+                  <rect class="sg-chip__box" x="0.5" y="0.5" width="42" height="19" rx="4" />
+                  <text class="sg-chip__word" x="6" y="14">IDLE</text>
+                </g>
+                <text class="sg-colhead" x="32" y="80">KEY</text>
+                <text class="sg-colhead" x="128" y="80">STATUS</text>
+                <text class="sg-colhead" x="232" y="80">AMOUNT</text>
+                <path class="sg-rule" d="M8 88.5H344" />
+                <g class="sg-row">
+                  <g class="role-committed">
+                    <use
+                      class="sg-chip__glyph"
+                      href="#glyph-tick"
+                      x="14"
+                      y="94"
+                      width="12"
+                      height="12"
+                      aria-hidden="true"
+                    />
+                  </g>
+                  <text class="sg-data" x="32" y="104">pay_0042</text>
+                  <text class="sg-data" x="128" y="104">committed</text>
+                  <text class="sg-data sg-amount" x="232" y="104">120.00 EUR</text>
+                </g>
+                <g class="sg-row">
+                  <g class="role-compensating">
+                    <use
+                      class="sg-chip__glyph"
+                      href="#glyph-back"
+                      x="14"
+                      y="118"
+                      width="12"
+                      height="12"
+                      aria-hidden="true"
+                    />
+                  </g>
+                  <text class="sg-data" x="32" y="128">pay_0042</text>
+                  <text class="sg-data" x="128" y="128">reversed</text>
+                  <text class="sg-data sg-amount" x="232" y="128">120.00 EUR</text>
+                </g>
+                <g class="sg-row sg-row--void">
+                  <g class="role-failed">
+                    <use
+                      class="sg-chip__glyph"
+                      href="#glyph-cross"
+                      x="14"
+                      y="142"
+                      width="12"
+                      height="12"
+                      aria-hidden="true"
+                    />
+                  </g>
+                  <text class="sg-data" x="32" y="152">pay_0043</text>
+                  <text class="sg-data" x="128" y="152">voided</text>
+                  <text class="sg-data sg-amount" x="232" y="152">85.50 EUR</text>
+                  <path class="sg-strike" d="M32 148.5H304" />
+                </g>
+                <g class="sg-row">
+                  <text class="sg-data" x="32" y="176">pay_0044</text>
+                  <text class="sg-data" x="128" y="176">pending</text>
+                  <text class="sg-data sg-amount" x="232" y="176">1 200 JPY</text>
+                </g>
+              </g>
+            </svg>
+          </div>
+          <figcaption>
+            Store node, four rows. The third row is voided and struck through.
+          </figcaption>
+        </figure>
+      </section>
+      <section class="sg-section" id="chips" aria-labelledby="chips-h">
+        <h2 id="chips-h">State chips</h2>
+        <p class="sg-note">
+          One word in the chip type role, in a box 20 px high with 6 px of padding and a 12 px glyph
+          4 px before the word (NEP-7, NEP-8). The role is shown by the outline and the glyph, not
+          by colour alone.
+        </p>
+        <div class="sg-row-wrap">
+          <figure class="sg-spec sg-spec--chip" data-specimen="chip-none">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="43"
+                height="20"
+                viewBox="0 0 43 20"
+                role="img"
+                aria-label="Chip IDLE"
+              >
+                <g class="sg-chip role-none" transform="translate(0 0)">
+                  <rect class="sg-chip__box" x="0.5" y="0.5" width="42" height="19" rx="4" />
+                  <text class="sg-chip__word" x="6" y="14">IDLE</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>No state</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--chip" data-specimen="chip-in-flight">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="82"
+                height="20"
+                viewBox="0 0 82 20"
+                role="img"
+                aria-label="Chip SENDING"
+              >
+                <g class="sg-chip role-in-flight" transform="translate(0 0)">
+                  <rect class="sg-chip__box" x="0.5" y="0.5" width="81" height="19" rx="4" />
+                  <use
+                    class="sg-chip__glyph"
+                    href="#glyph-chevron"
+                    x="6"
+                    y="4"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                  />
+                  <text class="sg-chip__word" x="22" y="14">SENDING</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>In-flight</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--chip" data-specimen="chip-committed">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="97"
+                height="20"
+                viewBox="0 0 97 20"
+                role="img"
+                aria-label="Chip COMMITTED"
+              >
+                <g class="sg-chip role-committed" transform="translate(0 0)">
+                  <rect class="sg-chip__box" x="0.5" y="0.5" width="96" height="19" rx="4" />
+                  <use
+                    class="sg-chip__glyph"
+                    href="#glyph-tick"
+                    x="6"
+                    y="4"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                  />
+                  <text class="sg-chip__word" x="22" y="14">COMMITTED</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Committed</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--chip" data-specimen="chip-failed">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="74"
+                height="20"
+                viewBox="0 0 74 20"
+                role="img"
+                aria-label="Chip FAILED"
+              >
+                <g class="sg-chip role-failed" transform="translate(0 0)">
+                  <rect class="sg-chip__box" x="0.5" y="0.5" width="73" height="19" rx="4" />
+                  <use
+                    class="sg-chip__glyph"
+                    href="#glyph-cross"
+                    x="6"
+                    y="4"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                  />
+                  <text class="sg-chip__word" x="22" y="14">FAILED</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Failed</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--chip" data-specimen="chip-compensating">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="91"
+                height="20"
+                viewBox="0 0 91 20"
+                role="img"
+                aria-label="Chip REVERSED"
+              >
+                <g class="sg-chip role-compensating" transform="translate(0 0)">
+                  <rect class="sg-chip__box" x="0.5" y="0.5" width="90" height="19" rx="4" />
+                  <rect class="sg-chip__inner" x="3.5" y="3.5" width="84" height="13" rx="2" />
+                  <use
+                    class="sg-chip__glyph"
+                    href="#glyph-back"
+                    x="6"
+                    y="4"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                  />
+                  <text class="sg-chip__word" x="22" y="14">REVERSED</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Compensating</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--chip" data-specimen="chip-waiting">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="97"
+                height="20"
+                viewBox="0 0 97 20"
+                role="img"
+                aria-label="Chip TIMED OUT"
+              >
+                <g class="sg-chip role-waiting" transform="translate(0 0)">
+                  <rect class="sg-chip__box" x="0.5" y="0.5" width="96" height="19" rx="4" />
+                  <use
+                    class="sg-chip__glyph"
+                    href="#glyph-hourglass"
+                    x="6"
+                    y="4"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                  />
+                  <text class="sg-chip__word" x="22" y="14">TIMED OUT</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Waiting</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--chip" data-specimen="chip-crashed">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="82"
+                height="20"
+                viewBox="0 0 82 20"
+                role="img"
+                aria-label="Chip CRASHED"
+              >
+                <g class="sg-chip role-failed" transform="translate(0 0)">
+                  <rect class="sg-chip__box" x="0.5" y="0.5" width="81" height="19" rx="4" />
+                  <use
+                    class="sg-chip__glyph"
+                    href="#glyph-cross"
+                    x="6"
+                    y="4"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                  />
+                  <text class="sg-chip__word" x="22" y="14">CRASHED</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Crashed node (NEP-6)</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="sg-section" id="edges" aria-labelledby="edges-h">
+        <h2 id="edges-h">Edges</h2>
+        <p class="sg-note">
+          Drawn at 1.5 px, muted when idle, with one filled arrowhead (NEP-16, NEP-20). The line
+          style shows the channel and never changes with state. State on an edge is a colour and a
+          16 px badge at the midpoint (PAL-16); an in-flight edge shows three static chevrons
+          (NEP-22).
+        </p>
+        <h3>Line styles</h3>
+        <div class="sg-grid sg-grid--edges">
+          <figure class="sg-spec" data-specimen="edge-sync">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="248"
+                height="40"
+                viewBox="0 0 248 40"
+                role="img"
+                aria-label="Sync edge, solid"
+              >
+                <g class="sg-edge role-none">
+                  <path class="sg-edge__line" d="M8 20H232" />
+                  <path class="sg-edge__head" d="M240 20L232 17V23Z" />
+                </g>
+              </svg>
+            </div>
+            <figcaption>sync: solid</figcaption>
+          </figure>
+          <figure class="sg-spec" data-specimen="edge-async">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="248"
+                height="40"
+                viewBox="0 0 248 40"
+                role="img"
+                aria-label="Async edge, dashed"
+              >
+                <g class="sg-edge role-none">
+                  <path class="sg-edge__line sg-edge__line--async" d="M8 20H232" />
+                  <path class="sg-edge__head" d="M240 20L232 17V23Z" />
+                </g>
+              </svg>
+            </div>
+            <figcaption>async: dashed, 6 px on and 4 px off</figcaption>
+          </figure>
+          <figure class="sg-spec" data-specimen="edge-replication">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="248"
+                height="40"
+                viewBox="0 0 248 40"
+                role="img"
+                aria-label="Replication edge, double"
+              >
+                <g class="sg-edge role-none">
+                  <path class="sg-edge__line sg-edge__line--double-outer" d="M8 20H232" />
+                  <path class="sg-edge__line sg-edge__line--double-inner" d="M8 20H232" />
+                  <path class="sg-edge__head" d="M240 20L232 17V23Z" />
+                </g>
+              </svg>
+            </div>
+            <figcaption>replication: double, 3 px apart</figcaption>
+          </figure>
+        </div>
+        <h3>State on an edge</h3>
+        <div class="sg-grid sg-grid--edges">
+          <figure class="sg-spec" data-specimen="edge-in-flight">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="248"
+                height="40"
+                viewBox="0 0 248 40"
+                role="img"
+                aria-label="In-flight edge with chevrons"
+              >
+                <g class="sg-edge role-in-flight">
+                  <path class="sg-edge__line" d="M8 20H232" />
+                  <path class="sg-edge__head" d="M240 20L232 17V23Z" />
+                  <rect class="sg-edge__gap" x="104" y="14" width="56" height="12" />
+                  <path class="sg-edge__chev" d="M113 14l4 6-4 6M129 14l4 6-4 6M145 14l4 6-4 6" />
+                </g>
+              </svg>
+            </div>
+            <figcaption>In-flight: static chevrons</figcaption>
+          </figure>
+          <figure class="sg-spec" data-specimen="edge-committed">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="248"
+                height="40"
+                viewBox="0 0 248 40"
+                role="img"
+                aria-label="Committed edge with tick badge"
+              >
+                <g class="sg-edge role-committed">
+                  <path class="sg-edge__line" d="M8 20H232" />
+                  <path class="sg-edge__head" d="M240 20L232 17V23Z" />
+                  <circle class="sg-edge__gap" cx="120" cy="20" r="10" />
+                  <use
+                    class="sg-glyph"
+                    href="#glyph-tick"
+                    x="112"
+                    y="12"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                  />
+                </g>
+              </svg>
+            </div>
+            <figcaption>Committed: tick badge</figcaption>
+          </figure>
+          <figure class="sg-spec" data-specimen="edge-failed">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="248"
+                height="40"
+                viewBox="0 0 248 40"
+                role="img"
+                aria-label="Failed edge with cross badge"
+              >
+                <g class="sg-edge role-failed">
+                  <path class="sg-edge__line sg-edge__line--async" d="M8 20H232" />
+                  <path class="sg-edge__head" d="M240 20L232 17V23Z" />
+                  <circle class="sg-edge__gap" cx="120" cy="20" r="10" />
+                  <use
+                    class="sg-glyph"
+                    href="#glyph-cross"
+                    x="112"
+                    y="12"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                  />
+                </g>
+              </svg>
+            </div>
+            <figcaption>Failed: cross badge at the break</figcaption>
+          </figure>
+          <figure class="sg-spec" data-specimen="edge-compensating">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="248"
+                height="40"
+                viewBox="0 0 248 40"
+                role="img"
+                aria-label="Compensating edge with back-arrow badge"
+              >
+                <g class="sg-edge role-compensating">
+                  <path class="sg-edge__line" d="M8 20H232" />
+                  <path class="sg-edge__head" d="M240 20L232 17V23Z" />
+                  <circle class="sg-edge__gap" cx="120" cy="20" r="10" />
+                  <use
+                    class="sg-glyph"
+                    href="#glyph-back"
+                    x="112"
+                    y="12"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                  />
+                </g>
+              </svg>
+            </div>
+            <figcaption>Compensating: back-arrow badge</figcaption>
+          </figure>
+          <figure class="sg-spec" data-specimen="edge-waiting">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="248"
+                height="40"
+                viewBox="0 0 248 40"
+                role="img"
+                aria-label="Waiting edge with hourglass badge"
+              >
+                <g class="sg-edge role-waiting">
+                  <path class="sg-edge__line sg-edge__line--async" d="M8 20H232" />
+                  <path class="sg-edge__head" d="M240 20L232 17V23Z" />
+                  <circle class="sg-edge__gap" cx="120" cy="20" r="10" />
+                  <use
+                    class="sg-glyph"
+                    href="#glyph-hourglass"
+                    x="112"
+                    y="12"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                  />
+                </g>
+              </svg>
+            </div>
+            <figcaption>Waiting: hourglass badge</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="sg-section" id="packets" aria-labelledby="packets-h">
+        <h2 id="packets-h">Packets</h2>
+        <p class="sg-note">
+          A packet is 16 px high and 12 px plus 8 px per label character wide (NEP-23). The shape
+          says what it is: a pill for a request, a notched pill for a response, a hexagon for an
+          event (NEP-26). The label is two to four characters in the chip type role.
+        </p>
+        <h3>Shapes</h3>
+        <div class="sg-row-wrap">
+          <figure class="sg-spec sg-spec--packet" data-specimen="packet-request">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="40"
+                height="20"
+                viewBox="0 0 40 20"
+                role="img"
+                aria-label="request packet PAY"
+              >
+                <g class="sg-packet role-in-flight" transform="translate(2 2)">
+                  <path class="sg-packet__shape" d="M8 0H28a8 8 0 0 1 0 16H8a8 8 0 0 1 0-16Z" />
+                  <text class="sg-packet__label" x="18" y="12" text-anchor="middle">PAY</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Request: pill</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--packet" data-specimen="packet-response">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="40"
+                height="20"
+                viewBox="0 0 40 20"
+                role="img"
+                aria-label="response packet ACK"
+              >
+                <g class="sg-packet role-in-flight" transform="translate(2 2)">
+                  <path class="sg-packet__shape" d="M8 0H28a8 8 0 0 1 0 16H8L4 8Z" />
+                  <text class="sg-packet__label" x="18" y="12" text-anchor="middle">ACK</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Response: notched pill</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--packet" data-specimen="packet-event">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="40"
+                height="20"
+                viewBox="0 0 40 20"
+                role="img"
+                aria-label="event packet EVT"
+              >
+                <g class="sg-packet role-in-flight" transform="translate(2 2)">
+                  <path class="sg-packet__shape" d="M4 0H32L36 8L32 16H4L0 8Z" />
+                  <text class="sg-packet__label" x="18" y="12" text-anchor="middle">EVT</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Event: hexagon</figcaption>
+          </figure>
+        </div>
+        <h3>Widths</h3>
+        <div class="sg-row-wrap">
+          <figure class="sg-spec sg-spec--packet" data-specimen="packet-width-2">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="32"
+                height="20"
+                viewBox="0 0 32 20"
+                role="img"
+                aria-label="request packet GB"
+              >
+                <g class="sg-packet role-in-flight" transform="translate(2 2)">
+                  <path class="sg-packet__shape" d="M8 0H20a8 8 0 0 1 0 16H8a8 8 0 0 1 0-16Z" />
+                  <text class="sg-packet__label" x="14" y="12" text-anchor="middle">GB</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Two characters, 28 px</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--packet" data-specimen="packet-width-3">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="40"
+                height="20"
+                viewBox="0 0 40 20"
+                role="img"
+                aria-label="request packet PAY"
+              >
+                <g class="sg-packet role-in-flight" transform="translate(2 2)">
+                  <path class="sg-packet__shape" d="M8 0H28a8 8 0 0 1 0 16H8a8 8 0 0 1 0-16Z" />
+                  <text class="sg-packet__label" x="18" y="12" text-anchor="middle">PAY</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Three characters, 36 px</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--packet" data-specimen="packet-width-4">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="48"
+                height="20"
+                viewBox="0 0 48 20"
+                role="img"
+                aria-label="request packet PAID"
+              >
+                <g class="sg-packet role-in-flight" transform="translate(2 2)">
+                  <path class="sg-packet__shape" d="M8 0H36a8 8 0 0 1 0 16H8a8 8 0 0 1 0-16Z" />
+                  <text class="sg-packet__label" x="22" y="12" text-anchor="middle">PAID</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Four characters, 44 px</figcaption>
+          </figure>
+        </div>
+        <h3>States</h3>
+        <div class="sg-row-wrap">
+          <figure class="sg-spec sg-spec--packet" data-specimen="packet-in-flight">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="60"
+                height="20"
+                viewBox="0 0 60 20"
+                role="img"
+                aria-label="In-flight packet"
+              >
+                <g class="sg-packet sg-packet--solid role-in-flight" transform="translate(2 2)">
+                  <path class="sg-packet__shape" d="M8 0H28a8 8 0 0 1 0 16H8a8 8 0 0 1 0-16Z" />
+                  <text class="sg-packet__label" x="18" y="12" text-anchor="middle">PAY</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>In-flight: solid fill, label in on-state</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--packet" data-specimen="packet-committed">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="60"
+                height="20"
+                viewBox="0 0 60 20"
+                role="img"
+                aria-label="Committed packet with tick tag"
+              >
+                <g class="sg-packet sg-packet--solid role-committed" transform="translate(2 2)">
+                  <path class="sg-packet__shape" d="M8 0H28a8 8 0 0 1 0 16H8a8 8 0 0 1 0-16Z" />
+                  <text class="sg-packet__label" x="18" y="12" text-anchor="middle">PAY</text>
+                </g>
+                <g class="role-committed">
+                  <use
+                    class="sg-glyph"
+                    href="#glyph-tick"
+                    x="42"
+                    y="2"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                  />
+                </g>
+              </svg>
+            </div>
+            <figcaption>Committed: solid fill, tick tag</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--packet" data-specimen="packet-compensating">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="60"
+                height="20"
+                viewBox="0 0 60 20"
+                role="img"
+                aria-label="Compensating packet with back-arrow tag"
+              >
+                <g class="sg-packet sg-packet--solid role-compensating" transform="translate(2 2)">
+                  <path class="sg-packet__shape" d="M8 0H28a8 8 0 0 1 0 16H8a8 8 0 0 1 0-16Z" />
+                  <text class="sg-packet__label" x="18" y="12" text-anchor="middle">REF</text>
+                </g>
+                <g class="role-compensating">
+                  <use
+                    class="sg-glyph"
+                    href="#glyph-back"
+                    x="42"
+                    y="2"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                  />
+                </g>
+              </svg>
+            </div>
+            <figcaption>Compensating: solid fill, back-arrow tag</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--packet" data-specimen="packet-failed">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="60"
+                height="20"
+                viewBox="0 0 60 20"
+                role="img"
+                aria-label="Failed packet with cross"
+              >
+                <g class="sg-packet sg-packet--broken role-failed" transform="translate(2 2)">
+                  <path class="sg-packet__shape" d="M8 0H28a8 8 0 0 1 0 16H8a8 8 0 0 1 0-16Z" />
+                  <text class="sg-packet__label" x="18" y="12" text-anchor="middle">PAY</text>
+                </g>
+                <g class="role-failed">
+                  <use
+                    class="sg-glyph"
+                    href="#glyph-cross"
+                    x="42"
+                    y="2"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                  />
+                </g>
+              </svg>
+            </div>
+            <figcaption>Failed: no fill, broken outline, cross</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--packet" data-specimen="packet-waiting">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="60"
+                height="20"
+                viewBox="0 0 60 20"
+                role="img"
+                aria-label="Waiting packet with hourglass"
+              >
+                <g class="sg-packet sg-packet--dotted role-waiting" transform="translate(2 2)">
+                  <path class="sg-packet__shape" d="M8 0H28a8 8 0 0 1 0 16H8a8 8 0 0 1 0-16Z" />
+                  <text class="sg-packet__label" x="18" y="12" text-anchor="middle">PAY</text>
+                </g>
+                <g class="role-waiting">
+                  <use
+                    class="sg-glyph"
+                    href="#glyph-hourglass"
+                    x="42"
+                    y="2"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                  />
+                </g>
+              </svg>
+            </div>
+            <figcaption>Waiting: no fill, dotted outline, hourglass</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--packet" data-specimen="packet-ghost">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="40"
+                height="20"
+                viewBox="0 0 40 20"
+                role="img"
+                aria-label="request packet PAY"
+              >
+                <g class="sg-packet sg-packet--ghost" transform="translate(2 2)">
+                  <path class="sg-packet__shape" d="M8 0H28a8 8 0 0 1 0 16H8a8 8 0 0 1 0-16Z" />
+                  <text class="sg-packet__label" x="18" y="12" text-anchor="middle">PAY</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Ghost (duplicate): no fill, dashed outline, muted label</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="sg-section" id="money" aria-labelledby="money-h">
+        <h2 id="money-h">Money glyphs</h2>
+        <p class="sg-note">
+          The marks that show money (MON-1 to MON-14). Amounts are the number, one space, then the
+          ISO 4217 code, with the decimals of the currency and tabular numerals (TYP-10, TYP-11). An
+          amount tag never takes a state colour (MON-3).
+        </p>
+        <h3>Amount tag</h3>
+        <div class="sg-row-wrap">
+          <figure class="sg-spec sg-spec--tag" data-specimen="tag-amount">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="84"
+                height="16"
+                viewBox="0 0 84 16"
+                role="img"
+                aria-label="Amount tag, 120.00 EUR"
+              >
+                <g class="sg-tag" transform="translate(0 0)">
+                  <rect class="sg-tag__box" x="0.5" y="0.5" width="83" height="15" rx="8" />
+                  <text class="sg-tag__text sg-amount" x="6" y="12">120.00 EUR</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Amount tag: mono pill, 16 px high</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--tag" data-specimen="tag-amount-zero-decimal">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="77"
+                height="16"
+                viewBox="0 0 77 16"
+                role="img"
+                aria-label="Amount tag, 1 200 JPY"
+              >
+                <g class="sg-tag" transform="translate(0 0)">
+                  <rect class="sg-tag__box" x="0.5" y="0.5" width="75.8" height="15" rx="8" />
+                  <text class="sg-tag__text sg-amount" x="6" y="12">1 200 JPY</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Zero-decimal currency</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--tag" data-specimen="tag-amount-three-decimal">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="77"
+                height="16"
+                viewBox="0 0 77 16"
+                role="img"
+                aria-label="Amount tag, 1.250 KWD"
+              >
+                <g class="sg-tag" transform="translate(0 0)">
+                  <rect class="sg-tag__box" x="0.5" y="0.5" width="75.8" height="15" rx="8" />
+                  <text class="sg-tag__text sg-amount" x="6" y="12">1.250 KWD</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Three-decimal currency</figcaption>
+          </figure>
+        </div>
+        <h3>Idempotency key tag</h3>
+        <p class="sg-note">
+          The key mark at 12 px, a 12 by 12 px pattern swatch and <code>k:</code> with the last four
+          characters. One key keeps one pattern; the four patterns are hue-neutral and each has a
+          dim twin for a dimmed tag (MON-4, MON-5).
+        </p>
+        <div class="sg-row-wrap">
+          <figure class="sg-spec sg-spec--tag" data-specimen="tag-key-0">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="88"
+                height="16"
+                viewBox="0 0 88 16"
+                role="img"
+                aria-label="Key tag k:7f3a"
+              >
+                <g class="sg-tag" transform="translate(0 0)">
+                  <rect class="sg-tag__box" x="0.5" y="0.5" width="86.2" height="15" rx="8" />
+                  <use
+                    class="sg-glyph"
+                    href="#glyph-key"
+                    x="6"
+                    y="2"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                  />
+                  <rect
+                    class="sg-tag__swatch"
+                    x="22"
+                    y="2"
+                    width="12"
+                    height="12"
+                    fill="url(#sg-key-0)"
+                  />
+                  <text class="sg-tag__text" x="38" y="12">k:7f3a</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Diagonal lines</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--tag" data-specimen="tag-key-1">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="88"
+                height="16"
+                viewBox="0 0 88 16"
+                role="img"
+                aria-label="Key tag k:9c01"
+              >
+                <g class="sg-tag" transform="translate(0 0)">
+                  <rect class="sg-tag__box" x="0.5" y="0.5" width="86.2" height="15" rx="8" />
+                  <use
+                    class="sg-glyph"
+                    href="#glyph-key"
+                    x="6"
+                    y="2"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                  />
+                  <rect
+                    class="sg-tag__swatch"
+                    x="22"
+                    y="2"
+                    width="12"
+                    height="12"
+                    fill="url(#sg-key-1)"
+                  />
+                  <text class="sg-tag__text" x="38" y="12">k:9c01</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Dots</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--tag" data-specimen="tag-key-2">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="88"
+                height="16"
+                viewBox="0 0 88 16"
+                role="img"
+                aria-label="Key tag k:b2d4"
+              >
+                <g class="sg-tag" transform="translate(0 0)">
+                  <rect class="sg-tag__box" x="0.5" y="0.5" width="86.2" height="15" rx="8" />
+                  <use
+                    class="sg-glyph"
+                    href="#glyph-key"
+                    x="6"
+                    y="2"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                  />
+                  <rect
+                    class="sg-tag__swatch"
+                    x="22"
+                    y="2"
+                    width="12"
+                    height="12"
+                    fill="url(#sg-key-2)"
+                  />
+                  <text class="sg-tag__text" x="38" y="12">k:b2d4</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Horizontal lines</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--tag" data-specimen="tag-key-3">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="88"
+                height="16"
+                viewBox="0 0 88 16"
+                role="img"
+                aria-label="Key tag k:e55e"
+              >
+                <g class="sg-tag" transform="translate(0 0)">
+                  <rect class="sg-tag__box" x="0.5" y="0.5" width="86.2" height="15" rx="8" />
+                  <use
+                    class="sg-glyph"
+                    href="#glyph-key"
+                    x="6"
+                    y="2"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                  />
+                  <rect
+                    class="sg-tag__swatch"
+                    x="22"
+                    y="2"
+                    width="12"
+                    height="12"
+                    fill="url(#sg-key-3)"
+                  />
+                  <text class="sg-tag__text" x="38" y="12">k:e55e</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Cross-hatch</figcaption>
+          </figure>
+        </div>
+        <div class="sg-row-wrap">
+          <figure class="sg-spec sg-spec--tag" data-specimen="tag-key-0-dim">
+            <div class="sg-scroll">
+              <div class="sg-dimmed">
+                <svg
+                  class="sg-svg"
+                  width="88"
+                  height="16"
+                  viewBox="0 0 88 16"
+                  role="img"
+                  aria-label="Dimmed key tag k:7f3a"
+                >
+                  <g class="sg-tag sg-tag--dim" transform="translate(0 0)">
+                    <rect class="sg-tag__box" x="0.5" y="0.5" width="86.2" height="15" rx="8" />
+                    <use
+                      class="sg-glyph"
+                      href="#glyph-key"
+                      x="6"
+                      y="2"
+                      width="12"
+                      height="12"
+                      aria-hidden="true"
+                    />
+                    <rect
+                      class="sg-tag__swatch"
+                      x="22"
+                      y="2"
+                      width="12"
+                      height="12"
+                      fill="url(#sg-key-0-dim)"
+                    />
+                    <text class="sg-tag__text" x="38" y="12">k:7f3a</text>
+                  </g>
+                </svg>
+              </div>
+            </div>
+            <figcaption>Diagonal lines, dim twin</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--tag" data-specimen="tag-key-1-dim">
+            <div class="sg-scroll">
+              <div class="sg-dimmed">
+                <svg
+                  class="sg-svg"
+                  width="88"
+                  height="16"
+                  viewBox="0 0 88 16"
+                  role="img"
+                  aria-label="Dimmed key tag k:9c01"
+                >
+                  <g class="sg-tag sg-tag--dim" transform="translate(0 0)">
+                    <rect class="sg-tag__box" x="0.5" y="0.5" width="86.2" height="15" rx="8" />
+                    <use
+                      class="sg-glyph"
+                      href="#glyph-key"
+                      x="6"
+                      y="2"
+                      width="12"
+                      height="12"
+                      aria-hidden="true"
+                    />
+                    <rect
+                      class="sg-tag__swatch"
+                      x="22"
+                      y="2"
+                      width="12"
+                      height="12"
+                      fill="url(#sg-key-1-dim)"
+                    />
+                    <text class="sg-tag__text" x="38" y="12">k:9c01</text>
+                  </g>
+                </svg>
+              </div>
+            </div>
+            <figcaption>Dots, dim twin</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--tag" data-specimen="tag-key-2-dim">
+            <div class="sg-scroll">
+              <div class="sg-dimmed">
+                <svg
+                  class="sg-svg"
+                  width="88"
+                  height="16"
+                  viewBox="0 0 88 16"
+                  role="img"
+                  aria-label="Dimmed key tag k:b2d4"
+                >
+                  <g class="sg-tag sg-tag--dim" transform="translate(0 0)">
+                    <rect class="sg-tag__box" x="0.5" y="0.5" width="86.2" height="15" rx="8" />
+                    <use
+                      class="sg-glyph"
+                      href="#glyph-key"
+                      x="6"
+                      y="2"
+                      width="12"
+                      height="12"
+                      aria-hidden="true"
+                    />
+                    <rect
+                      class="sg-tag__swatch"
+                      x="22"
+                      y="2"
+                      width="12"
+                      height="12"
+                      fill="url(#sg-key-2-dim)"
+                    />
+                    <text class="sg-tag__text" x="38" y="12">k:b2d4</text>
+                  </g>
+                </svg>
+              </div>
+            </div>
+            <figcaption>Horizontal lines, dim twin</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--tag" data-specimen="tag-key-3-dim">
+            <div class="sg-scroll">
+              <div class="sg-dimmed">
+                <svg
+                  class="sg-svg"
+                  width="88"
+                  height="16"
+                  viewBox="0 0 88 16"
+                  role="img"
+                  aria-label="Dimmed key tag k:e55e"
+                >
+                  <g class="sg-tag sg-tag--dim" transform="translate(0 0)">
+                    <rect class="sg-tag__box" x="0.5" y="0.5" width="86.2" height="15" rx="8" />
+                    <use
+                      class="sg-glyph"
+                      href="#glyph-key"
+                      x="6"
+                      y="2"
+                      width="12"
+                      height="12"
+                      aria-hidden="true"
+                    />
+                    <rect
+                      class="sg-tag__swatch"
+                      x="22"
+                      y="2"
+                      width="12"
+                      height="12"
+                      fill="url(#sg-key-3-dim)"
+                    />
+                    <text class="sg-tag__text" x="38" y="12">k:e55e</text>
+                  </g>
+                </svg>
+              </div>
+            </div>
+            <figcaption>Cross-hatch, dim twin</figcaption>
+          </figure>
+        </div>
+        <h3>Tags on a packet</h3>
+        <div class="sg-row-wrap">
+          <figure class="sg-spec" data-specimen="tags-on-packet-row">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="270"
+                height="20"
+                viewBox="0 0 270 20"
+                role="img"
+                aria-label="Packet PAY with an amount tag then a key tag"
+              >
+                <g class="sg-packet sg-packet--solid role-in-flight" transform="translate(2 2)">
+                  <path class="sg-packet__shape" d="M8 0H28a8 8 0 0 1 0 16H8a8 8 0 0 1 0-16Z" />
+                  <text class="sg-packet__label" x="18" y="12" text-anchor="middle">PAY</text>
+                </g>
+                <g transform="translate(42 2)">
+                  <g class="sg-tag" transform="translate(0 0)">
+                    <rect class="sg-tag__box" x="0.5" y="0.5" width="83" height="15" rx="8" />
+                    <text class="sg-tag__text sg-amount" x="6" y="12">120.00 EUR</text>
+                  </g>
+                </g>
+                <g transform="translate(130 2)">
+                  <g class="sg-tag" transform="translate(0 0)">
+                    <rect class="sg-tag__box" x="0.5" y="0.5" width="86.2" height="15" rx="8" />
+                    <use
+                      class="sg-glyph"
+                      href="#glyph-key"
+                      x="6"
+                      y="2"
+                      width="12"
+                      height="12"
+                      aria-hidden="true"
+                    />
+                    <rect
+                      class="sg-tag__swatch"
+                      x="22"
+                      y="2"
+                      width="12"
+                      height="12"
+                      fill="url(#sg-key-0)"
+                    />
+                    <text class="sg-tag__text" x="38" y="12">k:7f3a</text>
+                  </g>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Route through top and bottom ports: a row to the right</figcaption>
+          </figure>
+          <figure class="sg-spec" data-specimen="tags-on-packet-stack">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="140"
+                height="56"
+                viewBox="0 0 140 56"
+                role="img"
+                aria-label="Packet PAY with an amount tag then a key tag stacked below it"
+              >
+                <g class="sg-packet sg-packet--solid role-in-flight" transform="translate(2 2)">
+                  <path class="sg-packet__shape" d="M8 0H28a8 8 0 0 1 0 16H8a8 8 0 0 1 0-16Z" />
+                  <text class="sg-packet__label" x="18" y="12" text-anchor="middle">PAY</text>
+                </g>
+                <g transform="translate(2 22)">
+                  <g class="sg-tag" transform="translate(0 0)">
+                    <rect class="sg-tag__box" x="0.5" y="0.5" width="83" height="15" rx="8" />
+                    <text class="sg-tag__text sg-amount" x="6" y="12">120.00 EUR</text>
+                  </g>
+                </g>
+                <g transform="translate(2 42)">
+                  <g class="sg-tag" transform="translate(0 0)">
+                    <rect class="sg-tag__box" x="0.5" y="0.5" width="86.2" height="15" rx="8" />
+                    <use
+                      class="sg-glyph"
+                      href="#glyph-key"
+                      x="6"
+                      y="2"
+                      width="12"
+                      height="12"
+                      aria-hidden="true"
+                    />
+                    <rect
+                      class="sg-tag__swatch"
+                      x="22"
+                      y="2"
+                      width="12"
+                      height="12"
+                      fill="url(#sg-key-0)"
+                    />
+                    <text class="sg-tag__text" x="38" y="12">k:7f3a</text>
+                  </g>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Route through side ports: a stack below</figcaption>
+          </figure>
+        </div>
+        <h3>Hold marker, stamps, version and seal</h3>
+        <div class="sg-row-wrap">
+          <figure class="sg-spec" data-specimen="marker-hold">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="87"
+                height="16"
+                viewBox="0 0 87 16"
+                role="img"
+                aria-label="Hold marker, 120.00 EUR held"
+              >
+                <text class="sg-data sg-amount" x="0" y="12">[120.00 EUR]</text>
+              </svg>
+            </div>
+            <figcaption>Hold marker: the bracketed amount</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--stamp" data-specimen="stamp-sequence">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                role="img"
+                aria-label="Sequence stamp 2"
+              >
+                <g class="sg-stamp" transform="translate(8 8)">
+                  <rect class="sg-stamp__ring" x="-7.5" y="-7.5" width="15" height="15" rx="7.5" />
+                  <text class="sg-stamp__text" y="4">2</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Sequence stamp: 2 (one character, 16 px wide)</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--stamp" data-specimen="stamp-sequence-two-digit">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="24"
+                height="16"
+                viewBox="0 0 24 16"
+                role="img"
+                aria-label="Sequence stamp 12"
+              >
+                <g class="sg-stamp" transform="translate(12 8)">
+                  <rect class="sg-stamp__ring" x="-11.5" y="-7.5" width="23" height="15" rx="7.5" />
+                  <text class="sg-stamp__text" y="4">12</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Sequence stamp: 12 (two characters, 24 px wide)</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--stamp" data-specimen="stamp-overflow">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="32"
+                height="16"
+                viewBox="0 0 32 16"
+                role="img"
+                aria-label="Sequence stamp 99 or more"
+              >
+                <g class="sg-stamp" transform="translate(16 8)">
+                  <rect class="sg-stamp__ring" x="-15.5" y="-7.5" width="31" height="15" rx="7.5" />
+                  <text class="sg-stamp__text" y="4">99+</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Sequence stamp above 99: 99+ (three characters, 32 px wide)</figcaption>
+          </figure>
+          <figure class="sg-spec" data-specimen="stamp-version">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg"
+                width="22"
+                height="16"
+                viewBox="0 0 22 16"
+                role="img"
+                aria-label="Version 12"
+              >
+                <text class="sg-data" x="0" y="12">v12</text>
+              </svg>
+            </div>
+            <figcaption>Version stamp: v and the integer, no box</figcaption>
+          </figure>
+          <figure class="sg-spec sg-spec--stamp" data-specimen="seal">
+            <div class="sg-scroll">
+              <svg
+                class="sg-svg sg-seal"
+                width="12"
+                height="12"
+                viewBox="0 0 12 12"
+                role="img"
+                aria-label="Sealed by the audit chain"
+              >
+                <use href="#glyph-seal" x="0" y="0" width="12" height="12" />
+              </svg>
+            </div>
+            <figcaption>Seal: the chain-link mark, 12 px, in a row gutter</figcaption>
+          </figure>
+        </div>
+        <!-- lane H (P1-25): add the specimens "t-account" and "balance-meter" here, as a figure with class sg-spec and a data-specimen id inside this div. The structure test lists them as optional until then. -->
+        <h3>Ledger structures</h3>
+        <div class="sg-row-wrap" data-slot="ledger-structures"></div>
+      </section>
+      <section class="sg-section" id="icons" aria-labelledby="icons-h">
+        <h2 id="icons-h">Icons and glyphs</h2>
+        <p class="sg-note">
+          The 21 actor icons and the state cue and money glyphs, from the one sprite (ICO-1 to
+          ICO-7). They draw in the colour of the text beside them and never in a state colour
+          (ICO-3), except a state cue glyph, which takes its role colour.
+        </p>
+        <h3>Actor icons at 16, 24 and 48 px</h3>
+        <div class="sg-scroll">
+          <table class="sg-icons" data-specimen="icons-actors">
+            <caption class="sg-visually-hidden">
+              The 21 actor icons at three sizes
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Icon</th>
+                <th scope="col">16 px</th>
+                <th scope="col">24 px</th>
+                <th scope="col">48 px</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-specimen="icon-customer">
+                <th scope="row" class="sg-iconname">Customer<br /><code>actor-customer</code></th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Customer"
+                  >
+                    <use href="#actor-customer" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Customer"
+                  >
+                    <use href="#actor-customer" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Customer"
+                  >
+                    <use href="#actor-customer" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-mobile-app">
+                <th scope="row" class="sg-iconname">
+                  Mobile app<br /><code>actor-mobile-app</code>
+                </th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Mobile app"
+                  >
+                    <use href="#actor-mobile-app" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Mobile app"
+                  >
+                    <use href="#actor-mobile-app" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Mobile app"
+                  >
+                    <use href="#actor-mobile-app" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-third-party-provider">
+                <th scope="row" class="sg-iconname">
+                  Third-party provider<br /><code>actor-third-party-provider</code>
+                </th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Third-party provider"
+                  >
+                    <use href="#actor-third-party-provider" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Third-party provider"
+                  >
+                    <use href="#actor-third-party-provider" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Third-party provider"
+                  >
+                    <use href="#actor-third-party-provider" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-merchant-device">
+                <th scope="row" class="sg-iconname">
+                  Merchant device<br /><code>actor-merchant-device</code>
+                </th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Merchant device"
+                  >
+                    <use href="#actor-merchant-device" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Merchant device"
+                  >
+                    <use href="#actor-merchant-device" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Merchant device"
+                  >
+                    <use href="#actor-merchant-device" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-api-gateway">
+                <th scope="row" class="sg-iconname">
+                  API gateway<br /><code>actor-api-gateway</code>
+                </th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="API gateway"
+                  >
+                    <use href="#actor-api-gateway" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="API gateway"
+                  >
+                    <use href="#actor-api-gateway" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="API gateway"
+                  >
+                    <use href="#actor-api-gateway" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-payments-service">
+                <th scope="row" class="sg-iconname">
+                  Payments service<br /><code>actor-payments-service</code>
+                </th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Payments service"
+                  >
+                    <use href="#actor-payments-service" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Payments service"
+                  >
+                    <use href="#actor-payments-service" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Payments service"
+                  >
+                    <use href="#actor-payments-service" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-ledger">
+                <th scope="row" class="sg-iconname">Ledger<br /><code>actor-ledger</code></th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Ledger"
+                  >
+                    <use href="#actor-ledger" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Ledger"
+                  >
+                    <use href="#actor-ledger" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Ledger"
+                  >
+                    <use href="#actor-ledger" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-fraud-engine">
+                <th scope="row" class="sg-iconname">
+                  Fraud engine<br /><code>actor-fraud-engine</code>
+                </th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Fraud engine"
+                  >
+                    <use href="#actor-fraud-engine" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Fraud engine"
+                  >
+                    <use href="#actor-fraud-engine" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Fraud engine"
+                  >
+                    <use href="#actor-fraud-engine" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-scheduler">
+                <th scope="row" class="sg-iconname">
+                  Clock or scheduler<br /><code>actor-scheduler</code>
+                </th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Clock or scheduler"
+                  >
+                    <use href="#actor-scheduler" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Clock or scheduler"
+                  >
+                    <use href="#actor-scheduler" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Clock or scheduler"
+                  >
+                    <use href="#actor-scheduler" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-worker">
+                <th scope="row" class="sg-iconname">Worker<br /><code>actor-worker</code></th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Worker"
+                  >
+                    <use href="#actor-worker" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Worker"
+                  >
+                    <use href="#actor-worker" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Worker"
+                  >
+                    <use href="#actor-worker" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-message-broker">
+                <th scope="row" class="sg-iconname">
+                  Message broker<br /><code>actor-message-broker</code>
+                </th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Message broker"
+                  >
+                    <use href="#actor-message-broker" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Message broker"
+                  >
+                    <use href="#actor-message-broker" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Message broker"
+                  >
+                    <use href="#actor-message-broker" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-database">
+                <th scope="row" class="sg-iconname">Database<br /><code>actor-database</code></th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Database"
+                  >
+                    <use href="#actor-database" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Database"
+                  >
+                    <use href="#actor-database" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Database"
+                  >
+                    <use href="#actor-database" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-cache">
+                <th scope="row" class="sg-iconname">Cache<br /><code>actor-cache</code></th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Cache"
+                  >
+                    <use href="#actor-cache" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Cache"
+                  >
+                    <use href="#actor-cache" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Cache"
+                  >
+                    <use href="#actor-cache" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-hsm">
+                <th scope="row" class="sg-iconname">HSM<br /><code>actor-hsm</code></th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="HSM"
+                  >
+                    <use href="#actor-hsm" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="HSM"
+                  >
+                    <use href="#actor-hsm" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="HSM"
+                  >
+                    <use href="#actor-hsm" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-core-banking">
+                <th scope="row" class="sg-iconname">
+                  Core banking system<br /><code>actor-core-banking</code>
+                </th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Core banking system"
+                  >
+                    <use href="#actor-core-banking" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Core banking system"
+                  >
+                    <use href="#actor-core-banking" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Core banking system"
+                  >
+                    <use href="#actor-core-banking" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-card-network">
+                <th scope="row" class="sg-iconname">
+                  Card network<br /><code>actor-card-network</code>
+                </th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Card network"
+                  >
+                    <use href="#actor-card-network" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Card network"
+                  >
+                    <use href="#actor-card-network" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Card network"
+                  >
+                    <use href="#actor-card-network" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-regulator">
+                <th scope="row" class="sg-iconname">
+                  Regulator or audit<br /><code>actor-regulator</code>
+                </th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Regulator or audit"
+                  >
+                    <use href="#actor-regulator" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Regulator or audit"
+                  >
+                    <use href="#actor-regulator" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Regulator or audit"
+                  >
+                    <use href="#actor-regulator" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-rail-switch">
+                <th scope="row" class="sg-iconname">
+                  Rail switch<br /><code>actor-rail-switch</code>
+                </th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Rail switch"
+                  >
+                    <use href="#actor-rail-switch" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Rail switch"
+                  >
+                    <use href="#actor-rail-switch" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Rail switch"
+                  >
+                    <use href="#actor-rail-switch" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-settlement-bank">
+                <th scope="row" class="sg-iconname">
+                  Settlement bank<br /><code>actor-settlement-bank</code>
+                </th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Settlement bank"
+                  >
+                    <use href="#actor-settlement-bank" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Settlement bank"
+                  >
+                    <use href="#actor-settlement-bank" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Settlement bank"
+                  >
+                    <use href="#actor-settlement-bank" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-acquirer">
+                <th scope="row" class="sg-iconname">Acquirer<br /><code>actor-acquirer</code></th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Acquirer"
+                  >
+                    <use href="#actor-acquirer" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Acquirer"
+                  >
+                    <use href="#actor-acquirer" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Acquirer"
+                  >
+                    <use href="#actor-acquirer" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-issuer">
+                <th scope="row" class="sg-iconname">Issuer<br /><code>actor-issuer</code></th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Issuer"
+                  >
+                    <use href="#actor-issuer" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Issuer"
+                  >
+                    <use href="#actor-issuer" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Issuer"
+                  >
+                    <use href="#actor-issuer" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>State cue and money glyphs</h3>
+        <p class="sg-note">
+          Drawn at 12 px inside a chip or a row gutter and at 16 px elsewhere (ICO-7). The sizes
+          shown are 12, 16 and 24 px.
+        </p>
+        <div class="sg-scroll">
+          <table class="sg-icons" data-specimen="glyphs-set">
+            <caption class="sg-visually-hidden">
+              The state cue and money glyphs at three sizes
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Glyph</th>
+                <th scope="col">12 px</th>
+                <th scope="col">16 px</th>
+                <th scope="col">24 px</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-specimen="glyph-tick">
+                <th scope="row" class="sg-iconname">Committed<br /><code>glyph-tick</code></th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 12 12"
+                    role="img"
+                    aria-label="Committed"
+                  >
+                    <use href="#glyph-tick" width="12" height="12" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Committed"
+                  >
+                    <use href="#glyph-tick" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Committed"
+                  >
+                    <use href="#glyph-tick" width="24" height="24" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="glyph-cross">
+                <th scope="row" class="sg-iconname">Failed<br /><code>glyph-cross</code></th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 12 12"
+                    role="img"
+                    aria-label="Failed"
+                  >
+                    <use href="#glyph-cross" width="12" height="12" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Failed"
+                  >
+                    <use href="#glyph-cross" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Failed"
+                  >
+                    <use href="#glyph-cross" width="24" height="24" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="glyph-hourglass">
+                <th scope="row" class="sg-iconname">Waiting<br /><code>glyph-hourglass</code></th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 12 12"
+                    role="img"
+                    aria-label="Waiting"
+                  >
+                    <use href="#glyph-hourglass" width="12" height="12" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Waiting"
+                  >
+                    <use href="#glyph-hourglass" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Waiting"
+                  >
+                    <use href="#glyph-hourglass" width="24" height="24" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="glyph-back">
+                <th scope="row" class="sg-iconname">Compensating<br /><code>glyph-back</code></th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 12 12"
+                    role="img"
+                    aria-label="Compensating"
+                  >
+                    <use href="#glyph-back" width="12" height="12" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Compensating"
+                  >
+                    <use href="#glyph-back" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Compensating"
+                  >
+                    <use href="#glyph-back" width="24" height="24" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="glyph-chevron">
+                <th scope="row" class="sg-iconname">In flight<br /><code>glyph-chevron</code></th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 12 12"
+                    role="img"
+                    aria-label="In flight"
+                  >
+                    <use href="#glyph-chevron" width="12" height="12" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="In flight"
+                  >
+                    <use href="#glyph-chevron" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="In flight"
+                  >
+                    <use href="#glyph-chevron" width="24" height="24" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="glyph-key">
+                <th scope="row" class="sg-iconname">Idempotency key<br /><code>glyph-key</code></th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 12 12"
+                    role="img"
+                    aria-label="Idempotency key"
+                  >
+                    <use href="#glyph-key" width="12" height="12" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Idempotency key"
+                  >
+                    <use href="#glyph-key" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Idempotency key"
+                  >
+                    <use href="#glyph-key" width="24" height="24" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="glyph-seal">
+                <th scope="row" class="sg-iconname">
+                  Sealed by the audit chain<br /><code>glyph-seal</code>
+                </th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 12 12"
+                    role="img"
+                    aria-label="Sealed by the audit chain"
+                  >
+                    <use href="#glyph-seal" width="12" height="12" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Sealed by the audit chain"
+                  >
+                    <use href="#glyph-seal" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Sealed by the audit chain"
+                  >
+                    <use href="#glyph-seal" width="24" height="24" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="glyph-hold">
+                <th scope="row" class="sg-iconname">Hold<br /><code>glyph-hold</code></th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 12 12"
+                    role="img"
+                    aria-label="Hold"
+                  >
+                    <use href="#glyph-hold" width="12" height="12" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Hold"
+                  >
+                    <use href="#glyph-hold" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Hold"
+                  >
+                    <use href="#glyph-hold" width="24" height="24" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="glyph-stamp">
+                <th scope="row" class="sg-iconname">Sequence<br /><code>glyph-stamp</code></th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 12 12"
+                    role="img"
+                    aria-label="Sequence"
+                  >
+                    <use href="#glyph-stamp" width="12" height="12" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Sequence"
+                  >
+                    <use href="#glyph-stamp" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Sequence"
+                  >
+                    <use href="#glyph-stamp" width="24" height="24" />
+                  </svg>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Look-alike families, side by side</h3>
+        <p class="sg-note">
+          These icons share a form. At 16 px they must still be told apart without colour: core
+          banking is a flat-roofed building with four columns and settlement bank has a pediment;
+          payments service has the arrow inside the box, acquirer has it entering from the left, and
+          issuer has it leaving through the right.
+        </p>
+        <div class="sg-grid sg-grid--pairs">
+          <div class="sg-pair" data-specimen="lookalike-buildings">
+            <h4>Pillared buildings</h4>
+            <div class="sg-pair__row">
+              <figure class="sg-pair__item">
+                <div class="sg-pair__sizes">
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Core banking system"
+                  >
+                    <use href="#actor-core-banking" width="16" height="16" /></svg
+                  ><svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Core banking system"
+                  >
+                    <use href="#actor-core-banking" width="24" height="24" /></svg
+                  ><svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Core banking system"
+                  >
+                    <use href="#actor-core-banking" width="48" height="48" />
+                  </svg>
+                </div>
+                <figcaption>Core banking system<br /><code>actor-core-banking</code></figcaption>
+              </figure>
+              <figure class="sg-pair__item">
+                <div class="sg-pair__sizes">
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Settlement bank"
+                  >
+                    <use href="#actor-settlement-bank" width="16" height="16" /></svg
+                  ><svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Settlement bank"
+                  >
+                    <use href="#actor-settlement-bank" width="24" height="24" /></svg
+                  ><svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Settlement bank"
+                  >
+                    <use href="#actor-settlement-bank" width="48" height="48" />
+                  </svg>
+                </div>
+                <figcaption>Settlement bank<br /><code>actor-settlement-bank</code></figcaption>
+              </figure>
+            </div>
+          </div>
+          <div class="sg-pair" data-specimen="lookalike-box-arrow">
+            <h4>Box with an arrow</h4>
+            <div class="sg-pair__row">
+              <figure class="sg-pair__item">
+                <div class="sg-pair__sizes">
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Payments service"
+                  >
+                    <use href="#actor-payments-service" width="16" height="16" /></svg
+                  ><svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Payments service"
+                  >
+                    <use href="#actor-payments-service" width="24" height="24" /></svg
+                  ><svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Payments service"
+                  >
+                    <use href="#actor-payments-service" width="48" height="48" />
+                  </svg>
+                </div>
+                <figcaption>Payments service<br /><code>actor-payments-service</code></figcaption>
+              </figure>
+              <figure class="sg-pair__item">
+                <div class="sg-pair__sizes">
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Acquirer"
+                  >
+                    <use href="#actor-acquirer" width="16" height="16" /></svg
+                  ><svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Acquirer"
+                  >
+                    <use href="#actor-acquirer" width="24" height="24" /></svg
+                  ><svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Acquirer"
+                  >
+                    <use href="#actor-acquirer" width="48" height="48" />
+                  </svg>
+                </div>
+                <figcaption>Acquirer<br /><code>actor-acquirer</code></figcaption>
+              </figure>
+              <figure class="sg-pair__item">
+                <div class="sg-pair__sizes">
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Issuer"
+                  >
+                    <use href="#actor-issuer" width="16" height="16" /></svg
+                  ><svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Issuer"
+                  >
+                    <use href="#actor-issuer" width="24" height="24" /></svg
+                  ><svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Issuer"
+                  >
+                    <use href="#actor-issuer" width="48" height="48" />
+                  </svg>
+                </div>
+                <figcaption>Issuer<br /><code>actor-issuer</code></figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+        <h3>Accessible names through <code>use</code></h3>
+        <div class="sg-usage" data-specimen="icon-usage-notes">
+          <p class="sg-note">
+            A symbol's <code>&lt;title&gt;</code> does not name the icon when it is drawn through
+            <code>&lt;use&gt;</code> in Chromium:
+            <code>&lt;svg&gt;&lt;use href="#actor-acquirer"/&gt;&lt;/svg&gt;</code> is an unnamed
+            image. So:
+          </p>
+          <ul>
+            <li>
+              A decorative icon, next to a visible name, carries
+              <code>aria-hidden="true"</code> (ICO-6).
+            </li>
+            <li>
+              A meaningful icon with no visible name carries <code>role="img"</code> and an
+              <code>aria-label</code> copied from the <code>title</code> in the icon manifest.
+            </li>
+          </ul>
+          <div class="sg-row-wrap">
+            <figure class="sg-spec" data-specimen="icon-named">
+              <div class="sg-scroll">
+                <svg
+                  class="sg-icon"
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  role="img"
+                  aria-label="Acquirer"
+                >
+                  <use href="#actor-acquirer" width="24" height="24" />
+                </svg>
+              </div>
+              <figcaption>Meaningful: role="img" and aria-label="Acquirer"</figcaption>
+            </figure>
+            <figure class="sg-spec" data-specimen="icon-decorative">
+              <div class="sg-scroll">
+                <span class="sg-inline"
+                  ><svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <use href="#actor-acquirer" width="24" height="24" />
+                  </svg>
+                  Acquirer</span
+                >
+              </div>
+              <figcaption>Decorative: aria-hidden, beside its visible name</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="sg-footer">
+      <p class="sg-note">
+        Tokens: <code>packages/tokens/src</code>. Icons: <code>packages/tokens/icons</code>.
+        Specification: the Ledger Sheet design language.
+      </p>
+    </footer>
+  </body>
+</html>
