@@ -168,6 +168,67 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: make budget-size
 
+  # Performance budgets (P0-41 slice 2, docs/budgets.md): scene lint, idle while paused, heap after
+  # ten replays and simulation run, each the median of three runs against
+  # tools/budget/budgets.json. It runs the same set of changes as budget-size and is required. A
+  # limit changes only by a reviewed edit to budgets.json; an unstable run fails and is escalated,
+  # never retried.
+  budget-perf:
+    name: budget-perf (idle, heap, simulation run, scene lint)
+    needs: changes
+    if: needs.changes.outputs.web == 'true' || needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install the pinned toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-targets: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # The browser build that matches the pinned @playwright/test, from Playwright's own CDN.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium
+      - run: make budget-perf
+
+  # The two frame rows (P0-41, docs/budgets.md): worst frame and p95 of main-thread work at 1x and
+  # 4x CPU throttle, against 8 ms and 16 ms. They run on every PR and print their figures. They are
+  # NOT in ci-ok yet: the toy lesson is over both limits and #188 (P0-41 slice 3) owns the fix and
+  # adds this job to ci-ok. A dated exception, not a relaxed limit.
+  budget-perf-frame:
+    name: budget-perf-frame (frame work at 1x and 4x CPU throttle)
+    needs: changes
+    if: needs.changes.outputs.web == 'true' || needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install the pinned toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-targets: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # The browser build that matches the pinned @playwright/test, from Playwright's own CDN.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium
+      - run: make budget-perf-frame
+
   docs:
     name: docs (plan check, links, prose)
     needs: changes
@@ -259,7 +320,8 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, rust, content, golden, web, budget-size, docs, ci-lint, preview, e2e]
+    needs:
+      [changes, rust, content, golden, web, budget-size, budget-perf, docs, ci-lint, preview, e2e]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

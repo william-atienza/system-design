@@ -1,18 +1,65 @@
 {
   "schema": 1,
   "source": "docs/plan/full-plan.md, Performance budget; docs/budgets.md. Change a limit only by a reviewed edit that cites the plan.",
-  "unit": "1 KB = 1000 bytes; every size is gzip level 9",
+  "unit": "1 KB = 1000 bytes; every size is gzip level 9; 1 MB = 1000000 bytes; times in ms",
   "size": {
-    "playerJs": { "limit": 60000, "what": "JavaScript a lesson page loads for the player" },
+    "playerJs": {
+      "limit": 60000,
+      "what": "JavaScript a lesson page loads for the player"
+    },
     "pageTransfer": {
       "limit": 300000,
       "what": "lesson page, its scripts, styles and images; fonts excluded"
     },
-    "wasm": { "limit": 150000, "what": "one WASM bundle (one per module)" },
-    "lessonData": { "limit": 20000, "what": "lesson data a lesson page carries to the player" },
+    "wasm": {
+      "limit": 150000,
+      "what": "one WASM bundle (one per module)"
+    },
+    "lessonData": {
+      "limit": 20000,
+      "what": "lesson data a lesson page carries to the player"
+    },
     "fonts": {
       "limit": 70000,
       "what": "font files a lesson page loads; not part of the page limit"
     }
+  },
+  "perf": {
+    "frameWork1x": {
+      "limit": 8,
+      "what": "worst main-thread work in one frame at 1x CPU, ms (plan: 8 ms or less unthrottled)"
+    },
+    "frameWork4x": {
+      "limit": 16,
+      "what": "worst main-thread work in one frame at 4x CPU throttle, ms (plan: 16 ms or less)"
+    },
+    "heap": {
+      "limit": 50000000,
+      "what": "JS heap in bytes after ten replays and a forced collection (plan: 50 MB or less)"
+    },
+    "simRun": {
+      "limit": 50,
+      "what": "one simulation run in the browser, ms per scenario (plan: 50 ms or less)"
+    },
+    "idle": {
+      "limit": 0,
+      "what": "timers, animation-frame callbacks and running animations while paused (plan: none)"
+    }
+  },
+  "scene": {
+    "elements": {
+      "limit": 400,
+      "what": "SVG elements in one scene frame, root included (plan: 400 or fewer)"
+    },
+    "animating": {
+      "limit": 12,
+      "what": "elements animating at once in one step (plan: 12 or fewer)"
+    }
+  },
+  "method": {
+    "runs": 3,
+    "replays": 10,
+    "spread": 0.2,
+    "what": "median of 3 runs; the spread (max minus min, over the median) above 0.2 is needs:arch, never a retry"
   }
 }

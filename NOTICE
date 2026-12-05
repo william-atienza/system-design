@@ -7,6 +7,14 @@ Licences
   International (LICENSE-CONTENT). This covers lessons/, kb/, guides/ and the
   images, animations and diagrams in the repository.
 
+Project emblem
+The "AI-Native BSFI Architecture Studio" emblem (docs/assets/logo.png,
+docs/assets/social-preview.png and the site icons in packages/site/public/)
+was supplied by the repository owner for use as the project's icon. The
+logos of third-party languages and frameworks shown inside it are trademarks
+of their owners, are not covered by CC BY 4.0, and their use is not
+endorsement.
+
 AI authorship
 Autonomous AI agents wrote and reviewed the code and content in this
 repository. Each change was reviewed by a separate agent session, and lesson
