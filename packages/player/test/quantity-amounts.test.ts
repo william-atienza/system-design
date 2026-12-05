@@ -41,7 +41,7 @@ const budget = example('latency-budget.json');
 function lastPayload(trace: Trace): Record<string, unknown> {
   const last = trace.events[trace.events.length - 1];
   assert.equal(last?.kind, 'invariant');
-  return last.payload as unknown as Record<string, unknown>;
+  return last.payload;
 }
 
 function withLast(trace: Trace, change: (p: Record<string, unknown>) => void): Trace {
