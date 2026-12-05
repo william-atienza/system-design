@@ -20,8 +20,8 @@
 //   tag, stamp or other badge, every badge lies inside the scene, no animation runs longer
 //   than 120 ms (A11Y-2); with motion on, no order
 //   badge is drawn.
-// Defects found on main are run as `test.fail` cases (KNOWN, below). Runtime: about 30 s on two
-// workers, 63 tests, one page load per test and one seek per step.
+// Defects found on main (KNOWN, below) are asserted by name: the case must show exactly those
+// defects and nothing else. Runtime: about 30 s on two workers, 63 tests, one page load per test and one seek per step.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
@@ -282,17 +282,36 @@ test('lessons with goldens: the built ones are drawn, the drafts are not built',
 });
 
 /**
- * Defects the spec found on main, as `[lesson, scale, motion, step, defects]` (both themes). Each
- * case is run as `test.fail`, with the same assertions as every other case: it passes while the
- * defect is there and fails the day it is fixed, so the row must then go. The issue numbers are
- * listed in the PR body (the lead files them):
- * - D1: at scale 0.72 with reduced motion, a packet at rest and its tags cover the name of the node
- *   at its `to` end, or the client chip;
- * - D2: at scale 0.72 with reduced motion, the "services" zone label is covered by an edge badge
- *   or an order badge (B1);
- * - D3: with reduced motion, two packets at rest overlap (toy step 1);
- * - D4: with motion on, the dropped packet at the route midpoint covers the edge badges (toy steps
- *   1 and 3, B1 steps 4, 8 and 10).
+ * Defects the spec found on main, filed by the lead. Each is a pattern over the failure sentences
+ * of `problems`:
+ * - D1 (#212): at scale 0.72 with reduced motion, a packet at rest and its tags cover the name of
+ *   the node at its `to` end, or the client chip;
+ * - D2 (#213): at scale 0.72 with reduced motion, the "services" zone label is covered by an edge
+ *   badge or an order badge (B1);
+ * - D3 (#214): with reduced motion, two packets at rest overlap (the toy's step 1 did before #192
+ *   moved its nodes; nothing reproduces it now, so no row lists it);
+ * - D4 (#215): with motion on, the dropped packet at the route midpoint covers the edge badges
+ *   (toy steps 3 and 4, B1 steps 4, 8 and 10).
+ */
+const DEFECTS: Readonly<Record<string, { readonly issue: number; readonly sentence: RegExp }>> = {
+  D1: {
+    issue: 212,
+    sentence:
+      /^(node-name|chip) \S+ (covered by packet \S+|and (packet-label|tag|stamp) \S+ overlap)$/,
+  },
+  D2: { issue: 213, sentence: /^zone-label zone:services and (edge-badge|order) \S+ overlap$/ },
+  D4: {
+    issue: 215,
+    sentence:
+      /^(edge-badge \S+ covered by packet \S+|packet-label \S+ and edge-badge \S+ overlap)$/,
+  },
+};
+
+/**
+ * Steps whose settled frame has a known defect, as `[lesson, scale, motion, step, defects]` (both
+ * themes). A row's test runs the normal checks and then requires: every listed defect appears,
+ * and nothing else fails. So another failure on the frame still fails the test, and the day a
+ * defect is fixed the test fails and says to remove it from this list.
  */
 const KNOWN: readonly (readonly [string, number, string, number, string])[] = [
   ['b1-idempotency-keys', 0.72, 'reduce', 1, 'D1'],
@@ -310,14 +329,14 @@ const KNOWN: readonly (readonly [string, number, string, number, string])[] = [
   ['b1-idempotency-keys', 1, 'no-preference', 4, 'D4'],
   ['b1-idempotency-keys', 1, 'no-preference', 8, 'D4'],
   ['b1-idempotency-keys', 1, 'no-preference', 10, 'D4'],
-  ['toy-request-response', 1, 'reduce', 1, 'D3'],
-  ['toy-request-response', 0.72, 'reduce', 1, 'D1+D3'],
+  ['toy-request-response', 0.72, 'reduce', 1, 'D1'],
   ['toy-request-response', 0.72, 'reduce', 2, 'D1'],
   ['toy-request-response', 0.72, 'reduce', 3, 'D1'],
-  ['toy-request-response', 0.72, 'no-preference', 1, 'D4'],
+  ['toy-request-response', 0.72, 'reduce', 4, 'D1'],
   ['toy-request-response', 0.72, 'no-preference', 3, 'D4'],
-  ['toy-request-response', 1, 'no-preference', 1, 'D4'],
+  ['toy-request-response', 0.72, 'no-preference', 4, 'D4'],
   ['toy-request-response', 1, 'no-preference', 3, 'D4'],
+  ['toy-request-response', 1, 'no-preference', 4, 'D4'],
 ];
 const known = (
   lesson: string,
@@ -385,10 +404,21 @@ for (const lesson of built) {
         for (const [l, s, m, position, defects] of KNOWN) {
           if (l !== lesson.id || s !== scale || m !== motion) continue;
           test(`known defect ${defects}, step ${String(position)}, ${how}`, async ({ page }) => {
-            test.fail(true, `${defects}: filed by the lead, see the PR body`);
             await open(page, lesson.id, theme, motion, width);
             const failures = await run(page, lesson.id, scale, motion, [position]);
-            expect(failures, failures.join('\n')).toEqual([]);
+            const wanted = defects.split('+').map((d) => {
+              const defect = DEFECTS[d];
+              if (!defect) throw new Error(`KNOWN names ${d}, which DEFECTS does not define`);
+              return { id: d, ...defect };
+            });
+            const sentence = (f: string): string => f.replace(/^\S+ step \d+: /, '');
+            for (const d of wanted)
+              expect(
+                failures.some((f) => d.sentence.test(sentence(f))),
+                `${d.id} (#${String(d.issue)}) no longer appears at ${lesson.id} step ${String(position)}: remove it from KNOWN`,
+              ).toBe(true);
+            const rest = failures.filter((f) => !wanted.some((d) => d.sentence.test(sentence(f))));
+            expect(rest, rest.join('\n')).toEqual([]);
           });
         }
       }
