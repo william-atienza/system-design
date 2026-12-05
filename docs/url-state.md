@@ -69,6 +69,16 @@ A labelled text field "Seed" (a whole number, `inputmode="numeric"`), a "Re-run 
 
 The control reads the fragment once at load and again on `hashchange`, so a link pasted into the same tab works the same way as a reload.
 
+## The fault deck
+
+Code: `packages/player/src/fault-deck/` (`faults.ts` is the DOM-free model, exported from `@sda/player/core`; `deck.ts` fills the section), wired in `packages/site/src/player/mount.ts` (`wireDeck`). The page renders a "Fault deck" disclosure button (below the seed control) with a panel that holds one native checkbox per fault.
+
+- **Only declared faults.** The list is the faults that `lesson.toml` declares for the scenario of the step in view, in file order, built from the compiled lesson and set with `textContent`. Nothing from the fragment is listed.
+- **Each toggle is labelled and 44 px.** The label reads "id: kind on target" and is at least 44 px high and wide. Checkboxes are disabled while a re-run runs.
+- **A toggle re-runs one scenario at the page's seed.** It calls the same `rerun` as the seed control with `{ scenario, faults }` (`faults` = the ids that are on after the toggle), keeps the step in view, and writes `s` and `f` through the seed control (`#v=1&s=naive-reply-lost&f=`). `seed` appears in the fragment only if the learner set one. The fragment names one scenario, so a toggle in a step of another scenario returns the earlier scenario to its authored faults.
+- **Key `F`.** The player element hears the key, so it works only while the player has focus (and the single-key shortcuts setting is on). It opens the deck and moves focus to the first toggle; pressed again it closes the deck and returns focus to the button. Never in a text field.
+- **Disabled with the reason.** On a lesson outside `RERUN_LESSONS` (B1 included) the button is disabled and the page says "This lesson plays its authored run, so its faults cannot be switched. Re-running it is not available yet."; without WebAssembly, "This browser cannot run the simulation, so the faults cannot be switched. The authored run plays." `F` then does nothing.
+
 ## Changing the format
 
-A change that a version 1 reader would misread is version 2: `parseFragment` refuses an unknown version with its own sentence, so an old link never plays as something it was not. Add the new grammar here first, bump `FRAGMENT_VERSION`, and keep a reader for version 1 for as long as links of it may exist. The fault deck (P1-23 slice 2) writes `s` and `f`; this slice reads and writes them but has no toggle.
+A change that a version 1 reader would misread is version 2: `parseFragment` refuses an unknown version with its own sentence, so an old link never plays as something it was not. Add the new grammar here first, bump `FRAGMENT_VERSION`, and keep a reader for version 1 for as long as links of it may exist. The fault deck (P1-23 slice 2) writes `s` and `f` in exactly the format above; it changes no grammar, so the version stays 1.
