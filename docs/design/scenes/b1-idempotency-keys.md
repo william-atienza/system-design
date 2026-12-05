@@ -143,7 +143,7 @@ The renderer refuses a frame over 400 elements (`checkElementCount`), so the mea
 
 How to read it:
 
-- **Scenario and slice.** Each part plays the scenario it names, or the fix scenario when it names none (#146, and `sdc build` since #154). B1's parts: stakes `naive-happy` (requested, see [Rebinding](#rebinding-requests)), naive `naive-happy`, break `naive-reply-lost`, fix `keyed-reply-lost`; alternatives, trade-offs, when-not, compliance and decide name none and play `keyed-reply-lost`. On a scenario's timeline the first step of that run opens at its first event. A step holds the events from its marker up to the next step's marker in the same run (K-18). The "Shows" column lists what the step plays, in order. Steps 1, 4, 6 and 10 to 19 depend on #146 opening each part's first step at its run's first event.
+- **Scenario and slice.** Each part plays the scenario it names, or the fix scenario when it names none (#146, and `sdc build` since #154). B1's parts: stakes `naive-happy` (requested, see [Rebinding](#rebinding-requests); today the part plays the fix scenario), naive `naive-happy`, break `naive-reply-lost`, fix `keyed-reply-lost`; alternatives, trade-offs, when-not, compliance and decide name none and play `keyed-reply-lost`. On a scenario's timeline the first step of that run opens at its first event. A step holds the events from its marker up to the next step's marker in the same run (K-18). The "Shows" column lists what the step plays, in order. Steps 1, 4, 6 and 10 to 19 depend on #146 opening each part's first step at its run's first event.
 - **Marker.** The marker this specification needs. Where it differs from the script's draft, the draft marker follows in brackets and the reason is under [Rebinding](#rebinding-requests).
 - **Focal element.** What the learner should look at, which is the element the card names. Everything the step did not change is dimmed (PAL-11).
 - **Motion token.** The token of the focal motion. Travel times follow MOT-2 with the P1-01 latencies. App to gateway takes 360 ms, gateway to payments 330 ms, and payments to core banking 380 ms.
@@ -185,16 +185,16 @@ Notes on the table:
 
 ### Rebinding requests
 
-These go to P1-11 (the script, lane D) and P1-18.B1 (wiring, lane F). Each keeps the script's words and moves the step's start to where its card's change appears.
+Each marker below keeps the script's words and moves the step's start to where its card's change appears. The markers are bound in `lessons/b1-idempotency-keys/lesson.toml` and the rows stay as the reason. One request is still open, to P1-11 (the script): `[parts.stakes] scenario = "naive-happy"`.
 
 | Step                                                   | Draft marker    | Marker here   | Why                                                                                                                                                                                                                                                 |
 | ------------------------------------------------------ | --------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `stakes` (part)                                        | none            | `naive-happy` | The stakes part names no scenario, so it plays the fix scenario (#154). It would then show the keyed `PAY` with `k:1578` before the key is introduced, and `key-sent` would hold nothing. Set `[parts.stakes] scenario = "naive-happy"`             |
 | `one-tap`                                              | `start`         | `forwarded`   | `stakes` also binds `start` and comes first, so it would hold the whole request and `one-tap` none (the toy shows the same). With `forwarded`, the stakes shows the tap and `one-tap` the rest of the request                                       |
 | `good-day`                                             | `done`          | `charged`     | With `done`, the debit, the reply and `captured` all play in `one-tap`, and `good-day` only changes the app's chip. Its card describes the debit and the reply                                                                                      |
-| `charged-twice`                                        | `charged-again` | `app-retry`   | The card starts with "The app sends the payment again". With `charged-again`, the resend and the second record play in `reply-lost`                                                                                                                 |
+| `charged-twice`                                        | `charged-again` | `app-retry`   | The card starts with "The app resends the payment, as its rule says". With `charged-again`, the resend and the second record play in `reply-lost`                                                                                                   |
 | `reply-stored`                                         | `key-completed` | `debit-sent`  | The card starts with "Core banking debits 120.00 EUR once". With `key-completed`, the debit plays in `key-inserted`, whose card says "Before any money moves"                                                                                       |
-| `replayed`                                             | `replayed`      | `app-retry`   | The card starts with "The app retries with the same key". With `replayed`, the retry plays in `reply-stored`                                                                                                                                        |
+| `replayed`                                             | `replayed`      | `app-retry`   | The card starts with "The app resends with the same key". With `replayed`, the resend plays in `reply-stored`                                                                                                                                       |
 | `costs`, `when-not`, `audit`, `data-scope`, `decide-*` | various         | `app-retry`   | These parts play the fix run too. A later marker that the fix part has not claimed, such as `done`, would take the end of the run away from `replayed`. `app-retry` is claimed by `replayed`, so these steps hold no events and keep the last frame |
 
 The two alternatives steps already bind `app-retry`, which slice 2 needs for compare mode.
@@ -203,27 +203,34 @@ The two alternatives steps already bind `app-retry`, which slice 2 needs for com
 
 In reduced motion nothing changes position and no animation lasts longer than 120 ms (A11Y-2). Each step ends on the same frame as in full motion, plus order badges and lit routes.
 
-| Step            | Order badges (A11Y-3), at the `from` end of each route                                                                           | Still frame                                                                                                                 |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `stakes`        | 1 `app-to-gateway`                                                                                                               | Route lit In-flight; intended: `PAY` with `120.00 EUR` at rest at the `to` end (known gap 1); `WAITING` chip                |
-| `one-tap`       | 1 `gateway-to-payments`, 2 `payments-to-core`                                                                                    | Both routes lit; row `p-1` with its tick                                                                                    |
-| `good-day`      | 1 `core-to-payments`, 2 `payments-to-gateway`, 3 `gateway-to-app`                                                                | Three routes lit; one entry with ticks; `p-1 captured`; `DONE`                                                              |
-| `reply-lost`    | 1 to 6: `app-to-gateway`, `gateway-to-payments`, `payments-to-core`, `core-to-payments`, `payments-to-gateway`, `gateway-to-app` | The dropped `PAID` at rest at the midpoint, failed form, covering the cross and hourglass badges (known gap 4); `TIMED OUT` |
-| `charged-twice` | 1 to 6, the same routes in the same order                                                                                        | Two entries in the T-account; `p-2` with its tick; `DONE`                                                                   |
-| `key-sent`      | 1 `app-to-gateway`, 2 `gateway-to-payments`                                                                                      | Routes lit; intended: `PAY` with `120.00 EUR` and `k:1578` at rest at the `to` end (known gap 1)                            |
-| `key-inserted`  | none                                                                                                                             | The key row and `p-1` with ticks; nothing lit on the edges                                                                  |
-| `reply-stored`  | 1 `payments-to-core`, 2 `core-to-payments`, 3 `payments-to-gateway`, 4 `gateway-to-app`                                          | `completed`, `paid` on the key row; the dropped `PAID` at the midpoint, with both badges visible (known gap 4); `TIMED OUT` |
-| `replayed`      | 1 `app-to-gateway`, 2 `gateway-to-payments`, 3 `payments-to-gateway`, 4 `gateway-to-app`                                         | `DONE`; Core banking ledger dimmed with its one entry; the resent `PAY` at rest with stamp `2`                              |
-| 10 to 19        | none                                                                                                                             | The fix run's last frame                                                                                                    |
+| Step            | Order badges (A11Y-3), at the `from` end of each route                                                                           | Still frame                                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `stakes`        | 1 `app-to-gateway`                                                                                                               | Route lit In-flight; `PAY` with `120.00 EUR` at rest at the `to` end; `WAITING` chip                                |
+| `one-tap`       | 1 `gateway-to-payments`, 2 `payments-to-core`                                                                                    | Both routes lit; row `p-1` with its tick                                                                            |
+| `good-day`      | 1 `core-to-payments`, 2 `payments-to-gateway`, 3 `gateway-to-app`                                                                | Three routes lit; one entry with ticks; `p-1 captured`; `DONE`                                                      |
+| `reply-lost`    | 1 to 6: `app-to-gateway`, `gateway-to-payments`, `payments-to-core`, `core-to-payments`, `payments-to-gateway`, `gateway-to-app` | The dropped `PAID` at rest at the midpoint, failed form, with the cross and hourglass badges beside it; `TIMED OUT` |
+| `charged-twice` | 1 to 6, the same routes in the same order                                                                                        | Two entries in the T-account; `p-2` with its tick; `DONE`                                                           |
+| `key-sent`      | 1 `app-to-gateway`, 2 `gateway-to-payments`                                                                                      | Routes lit; `PAY` with `120.00 EUR` and `k:1578` at rest at the `to` end                                            |
+| `key-inserted`  | none                                                                                                                             | The key row and `p-1` with ticks; nothing lit on the edges                                                          |
+| `reply-stored`  | 1 `payments-to-core`, 2 `core-to-payments`, 3 `payments-to-gateway`, 4 `gateway-to-app`                                          | `completed`, `paid` on the key row; the dropped `PAID` at the midpoint, with both badges visible; `TIMED OUT`       |
+| `replayed`      | 1 `app-to-gateway`, 2 `gateway-to-payments`, 3 `payments-to-gateway`, 4 `gateway-to-app`                                         | `DONE`; Core banking ledger dimmed with its one entry; the resent `PAY` at rest with stamp `2`                      |
+| 10 to 19        | none                                                                                                                             | The fix run's last frame                                                                                            |
 
-### Known gaps (#157)
+### Known gaps (#157): fixed
 
-The still frame must show every state, amount and order that full motion shows (A11Y-5). The renderer on `main` does not yet do so in the cases below. Each is a renderer defect, not a design choice. The transcript and the state diff carry the facts until the fix, and never replace the still frame. **Gate: B1 is not published until gaps 1 to 4 are fixed.** The renderer fix is a separate pull request.
+The still frame must show every state, amount and order that full motion shows (A11Y-5). Four gaps of the renderer on `main` broke this. Pull request #180 fixes them, with #157 items 1 and 3 to 6. The transcript and the state diff carry the facts and never replace the still frame.
 
-1. **A packet fades at its `to` end** (#157 item 5). In `stakes` and `key-sent` the `PAY` packet is absorbed and fades, so the still loses the amount tag and the key tag, which is the focal element of `key-sent`. Intended still (A11Y-1): each packet of the step at rest at its `to` end with its tags. In `stakes`, `PAY` with `120.00 EUR` at the API gateway end. In `key-sent`, `PAY` with `120.00 EUR` and `k:1578` at the Payments service end, and the first hop's packet at the API gateway end. The same holds for every step with messages. At most four packets stay at rest (NEP-32). Where a step has more, the last four messages keep theirs.
-2. **Resend routes are not lit** (#157 item 3). The renderer does not light the route of the resent `pay`, so `charged-twice` and `replayed` show badges 1 and 2 on idle lines. Intended still: the route lit with the resend cue and the resent packet at rest at its `to` end with stamp `2`. Must be fixed before B1 ships.
-3. **Badges on the short pair** (#157 item 4). On the 56 scene px `app-to-gateway` and `gateway-to-app` pair, with lines 16 px apart, the badge-placement rule put a badge beside the other line's port. Intended still: each badge at its own route's `from` end. Must be fixed before B1 ships. The layout keeps the pair at 56 px, because the vertical budget is spent.
-4. **Midpoint badges under a resting packet** (#157 item 6). In `reply-lost` and `reply-stored` the dropped `PAID` rests at the midpoint of `gateway-to-app` and covers that edge's cross badge and the hourglass badge on `app-to-gateway`. The failed packet still shows its cross and broken outline. Intended still: both badges visible beside the packet.
+1. **A packet fades at its `to` end** (#157 item 5, fixed by #180). Each packet of the step now rests at its `to` end with its amount tag, key tag and stamp. In `stakes`, `PAY` with `120.00 EUR` at the API gateway end. In `key-sent`, `PAY` with `120.00 EUR` and `k:1578` at the Payments service end, and the first hop's packet at the API gateway end. At most four packets rest (NEP-32). A resend keeps its rest first, so `charged-twice` shows the resend (stamp `2`) and the last three messages. Packets that carry a cue keep their place.
+2. **Resend routes are not lit** (#157 item 3, fixed by #180). The route of the resent `pay` is lit In-flight, with the resent packet at rest at the API gateway end and stamp `2`. The resend is not a copy (#158, ruling 1a), so it has no ghost cue. A route lit only by ghost copies shows the Ghost colour and chevrons, with no dashed line, because an edge's line style shows its channel type and never changes with state (PAL-16).
+3. **Badges on the short pair** (#157 item 4, fixed by #180). On the 56 scene px `app-to-gateway` and `gateway-to-app` pair, each order badge sits at its own route's `from` end, on its own side, and never beside the other line. The layout keeps the pair at 56 px.
+4. **Midpoint badges under a resting packet** (#157 item 6, fixed by #180). In `reply-lost` and `reply-stored` the cross badge and the hourglass badge move to the nearest free slot beside the dropped `PAID`, so both stay visible. The cross sits nearest the packet.
+
+The key tag also survives at scene scale 0.72 to 0.83 (#157 item 1, fixed by #180). The finding under [Today](#today) about the plain `k-1578` text therefore no longer applies; the `in-progress` cut at 0.72 (item 2) stays open.
+
+Still open:
+
+- **Order badge placement** (Design's follow-up on #157). In `reply-lost` and `reply-stored` the badge of the dropped `PAID` lands far from its line, up to scene x 392 at the worst (`reply-stored`), because the packet's tag row fills the `from` end. Intended: attach the order badge to its own packet's tag row, 4 px after the last tag, when the free from-end slot is more than 24 scene px from the line.
+- **One sequence stamp.** The retry stamp and the order badge are the same sequence stamp (MON-9). So `charged-twice` shows two circles marked `2`, 190 px apart: the badge of the second message and the stamp on the resent packet. This is the design, and Design may want to tell them apart.
 
 Continuous play holds each step for at least 2 seconds (A11Y-6).
 
@@ -231,13 +238,13 @@ Continuous play holds each step for at least 2 seconds (A11Y-6).
 
 The scene group holds the nodes in this order (A11Y-11): Mobile app; API gateway, Payments service; Payment records, Idempotency keys; Core banking ledger. That is the order of the `[scene]` block. The accessible names of the states the lesson teaches (A11Y-12, R25). The renderer builds each from the node's name, its icon id ("core banking", not the manifest title) and its zone, and leaves the icon out where it repeats the name:
 
-| Node | State taught | Accessible name |
-| ------------------- | ---------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Mobile app | timed out (`reply-lost`) | Mobile app, Customer zone, state: timed out |
-| Mobile app | done (`charged-twice`, `replayed`) | Mobile app, Customer zone, state: done |
-| | Idempotency keys | one row (`key-inserted`, `reply-stored`) | Idempotency keys, database, Data zone; its row k-1578, in-progress, then completed, reply paid |
-| Payment records | two rows (`charged-twice`) | Payment records, database, Data zone; rows p-1 and p-2, captured, 120.00 EUR |
-| Core banking ledger | two entries (`charged-twice`) | Core banking ledger, core banking, External parties zone |
+| Node                | State taught                             | Accessible name                                                                                |
+| ------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Mobile app          | timed out (`reply-lost`)                 | Mobile app, Customer zone, state: timed out                                                    |
+| Mobile app          | done (`charged-twice`, `replayed`)       | Mobile app, Customer zone, state: done                                                         |
+| Idempotency keys    | one row (`key-inserted`, `reply-stored`) | Idempotency keys, database, Data zone; its row k-1578, in-progress, then completed, reply paid |
+| Payment records     | two rows (`charged-twice`)               | Payment records, database, Data zone; rows p-1 and p-2, captured, 120.00 EUR                   |
+| Core banking ledger | two entries (`charged-twice`)            | Core banking ledger, core banking, External parties zone                                       |
 
 ## Phone and narrow screens
 
@@ -245,9 +252,9 @@ The scene group holds the nodes in this order (A11Y-11): Mobile app; API gateway
 
 The renderer on `main` never draws a scene below scale 0.72: a host narrower than 864 px scrolls the scene sideways (`.ls-scene`, `min-inline-size`). The crop of ID-7 and RSP-5 to RSP-8 is not built yet. At 375 px the learner first sees x 0 to 520 of the scene: Mobile app, API gateway and the left half of Payment records. B1 needs no change to work this way: the card and the state diff name every change, and the scene scrolls.
 
-Two findings for the Senior Front-End Developer, both about the key table at small scales (#157):
+Two findings about the key table at small scales (#157):
 
-- Below scene scale 0.84, the key table drops the key tag and shows the key as plain text, `k-1578`. The swatch that matches the packet is lost. The key column comes out at 91.2 px less a rounding error, and the tag needs exactly 91.2 px (`tableColumns` and the `>=` check in `storeRow`). A tolerance in the check would keep the tag. This affects every table without an amount column. Scale 0.84 is a scene about 1010 px wide, which on the lesson page needs a window of about 1450 px (RSP-2). So most laptops see the plain key.
+- Fixed by #180: the key table keeps the key tag below scene scale 0.84, so the swatch that matches the packet shows at 0.72 to 0.83. The fit check now has a tolerance of 1e-6 px for the 91.2 px tag.
 - At scene scale 0.72, the key table's status `in-progress` is cut to `in-progr…` in its 73 px column. The full value stays in the row's accessible name and the transcript (NEP-13).
 
 ### When the crop lands
@@ -280,7 +287,7 @@ At 375 px the window is 520 by 293 scene px (RSP-5). The table gives the window 
 
 ### 768 to 1199 px
 
-The scene takes the full content width, and its scale reaches 0.72 at 864 px of scene width. Every label fits at 0.72 (checked at 864 px in both themes). The key-tag finding above applies below scale 0.84.
+The scene takes the full content width, and its scale reaches 0.72 at 864 px of scene width. Every label fits at 0.72 (checked at 864 px in both themes).
 
 ## Requests to other tasks
 
@@ -299,16 +306,14 @@ To P1-02 (idempotency model), with P1-01 where it owns the event:
 
 To P1-11 (script):
 
-- The rebinding in [Rebinding requests](#rebinding-requests), including `[parts.stakes] scenario = "naive-happy"`.
+- `[parts.stakes] scenario = "naive-happy"`, from [Rebinding requests](#rebinding-requests).
 - Slice 2: a marker at the gateway's `PAID` send, to split `reply-lost`.
-- `alt-unique-reference`: "the payments ledger" becomes "the payment records table".
-- `key-inserted` and `reply-stored`: write the status words as the table shows them, `in-progress` and `completed`, or as plain words, not `IN_PROGRESS` and `COMPLETED`.
 
-To P1-18.B1 (wiring): apply the block below, and the markers once P1-02 publishes its list.
+The scene block below is applied in `lessons/b1-idempotency-keys/lesson.toml`.
 
 ## Ready-to-paste scene block
 
-For `lessons/b1-idempotency-keys/lesson.toml`. Lane F (P1-18.B1) replaces the provisional `[scene]` with it. The edge order is part of the layout: the first edge of each pair is the one shifted up or left.
+The `[scene]` block of `lessons/b1-idempotency-keys/lesson.toml`, as applied. The edge order is part of the layout: the first edge of each pair is the one shifted up or left.
 
 ```toml
 # Scene: docs/design/scenes/b1-idempotency-keys.md (P1-12 slice 1). Centres on the 8 px grid of the

@@ -2,7 +2,7 @@
 
 ## stakes: One lost reply, two charges
 
-A lost reply and one automatic resend can charge a customer 240.00 EUR for a 120.00 EUR payment, and both debits look valid on their own, so nobody notices until the customer complains (failure catalogue, MF-01).
+A lost reply and one automatic resend can charge a customer 240.00 EUR for a 120.00 EUR payment (MF-01).
 
 ## one-tap: The app sends one payment
 
