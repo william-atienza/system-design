@@ -5,6 +5,8 @@
 //
 // - Same origin only: the bundle's address, from the build manifest, must resolve to the page's
 //   own origin. No credentials, no redirects.
+// - Verified bytes (#145): the build gives the bundle's SHA-384 digest with its address, and the
+//   loader compiles only bytes with that digest. Anything else is a `bad-module` failure.
 // - No imports: a module that declares one is refused before it is instantiated.
 // - The result is untrusted: see `output.ts`.
 // - The loader keeps one promise per module, so a failed load is not retried in a loop: a failure
@@ -29,10 +31,17 @@ export type FetchLike = (
   arrayBuffer(): Promise<ArrayBuffer>;
 }>;
 
+/** The part of `crypto.subtle` the loader uses. */
+export interface DigestApi {
+  digest(algorithm: 'SHA-384', data: Uint8Array<ArrayBuffer>): Promise<ArrayBuffer>;
+}
+
 /** The browser features the loader depends on. A test replaces them; by default the globals. */
 export interface LoaderEnv {
   readonly webAssembly?: WasmApi | undefined;
   readonly fetch?: FetchLike | undefined;
+  /** `crypto.subtle`, which browsers offer on secure origins only. */
+  readonly subtle?: DigestApi | undefined;
   /**
    * Run `callback` when the browser is idle, supplied by the shell. The player itself starts no
    * timer and no idle callback (`test/source-rules.test.ts`); without it `preloadWhenIdle` does
@@ -44,6 +53,11 @@ export interface LoaderEnv {
 export interface LoaderOptions {
   /** The hashed bundle address for a curriculum module, from the build manifest (P0-51). */
   readonly url: (module: string) => string;
+  /**
+   * The bundle's SRI digest, `sha384-` and the base64 SHA-384 of its bytes, from the build
+   * manifest (#145). The loader compiles nothing else.
+   */
+  readonly digest: (module: string) => string;
   /** The page's origin, such as `https://example.org`: the only origin a bundle may come from. */
   readonly origin: string;
   readonly env?: LoaderEnv;
@@ -59,6 +73,21 @@ export type LoadState =
 interface Globals {
   WebAssembly?: WasmApi;
   fetch?: FetchLike;
+  crypto?: { subtle?: DigestApi };
+}
+
+/** An SRI SHA-384 digest: the prefix and 48 bytes in base64. */
+const DIGEST = /^sha384-[A-Za-z0-9+/]{64}$/;
+const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+/** Base64 of a whole number of 3-byte groups (a SHA-384 digest is 16 of them). */
+function base64(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i + 2 < bytes.length; i += 3) {
+    const n = ((bytes[i] ?? 0) << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
+    for (const shift of [18, 12, 6, 0]) out += BASE64.charAt((n >> shift) & 63);
+  }
+  return out;
 }
 
 function unavailable(reason: FallbackReason, message: string): WasmUnavailable {
@@ -74,6 +103,7 @@ function isBlockedByPolicy(error: unknown): boolean {
 
 export class WasmLoader {
   readonly #url: (module: string) => string;
+  readonly #digest: (module: string) => string;
   readonly #origin: string;
   readonly #env: LoaderEnv;
   readonly #engines = new Map<string, Promise<Engine>>();
@@ -81,6 +111,7 @@ export class WasmLoader {
 
   constructor(options: LoaderOptions) {
     this.#url = options.url;
+    this.#digest = options.digest;
     this.#origin = options.origin;
     this.#env = options.env ?? {};
   }
@@ -91,6 +122,10 @@ export class WasmLoader {
 
   #fetch(): FetchLike | undefined {
     return 'fetch' in this.#env ? this.#env.fetch : (globalThis as Globals).fetch;
+  }
+
+  #subtle(): DigestApi | undefined {
+    return 'subtle' in this.#env ? this.#env.subtle : (globalThis as Globals).crypto?.subtle;
   }
 
   /** The state of `module`: `idle` until something asks for it. */
@@ -137,7 +172,16 @@ export class WasmLoader {
     const doFetch = this.#fetch();
     if (doFetch === undefined) throw unavailable('fetch-failed', 'fetch is not available');
     const url = this.#address(module);
-    let bytes: Uint8Array;
+    const expected = this.#digest(module);
+    if (!DIGEST.test(expected)) {
+      throw unavailable('bad-module', 'the simulation module has no digest');
+    }
+    // No digest function (an insecure origin): nothing is fetched, since nothing could be checked.
+    const subtle = this.#subtle();
+    if (subtle === undefined) {
+      throw unavailable('unsupported', 'the simulation module cannot be checked');
+    }
+    let bytes: Uint8Array<ArrayBuffer>;
     try {
       const response = await doFetch(url, {
         credentials: 'omit',
@@ -154,6 +198,15 @@ export class WasmLoader {
       bytes = new Uint8Array(buffer);
     } catch {
       throw unavailable('fetch-failed', 'the simulation module could not be fetched');
+    }
+    let actual: string;
+    try {
+      actual = `sha384-${base64(new Uint8Array(await subtle.digest('SHA-384', bytes)))}`;
+    } catch {
+      throw unavailable('unsupported', 'the simulation module cannot be checked');
+    }
+    if (actual !== expected) {
+      throw unavailable('bad-module', 'the simulation module does not match its digest');
     }
     let compiled: WasmModule;
     try {

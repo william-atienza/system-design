@@ -11,6 +11,8 @@
 //   parts     each step plays its part's scenario (#146; the lesson page). Without it, every step
 //             plays `scenario` (the home hero)
 //   label     the accessible name of the scene
+//   rerun     the page may re-run the default scenario in WASM (#145; lesson pages only): the
+//             mount names the module bundle and its digest, and gets a polite notice line
 //   card, timeline, controls, a11y   "off" passes through to <sd-player> to leave that part out
 //   motion    "reduce" or "full" overrides prefers-reduced-motion (the learner's setting)
 //   class     extra classes on the wrapper
@@ -24,6 +26,7 @@
 import { strings, type Locale } from '../i18n/index.ts';
 import type { SiteLesson } from '../lib/lessons.ts';
 import { lessonsDir, mountData } from '../player/data.ts';
+import { moduleRef } from '../player/wasm.ts';
 import '@sda/player/styles/player.css';
 import '@sda/player/styles/card.css';
 import '@sda/player/styles/invariant-bar.css';
@@ -36,6 +39,7 @@ interface Props {
   lesson: SiteLesson;
   scenario: string;
   parts?: boolean;
+  rerun?: boolean;
   label: string;
   card?: 'off';
   timeline?: 'off';
@@ -45,7 +49,8 @@ interface Props {
   class?: string;
 }
 
-const { lang, lesson, scenario, parts, label, card, timeline, controls, a11y, motion } = Astro.props;
+const { lang, lesson, scenario, parts, rerun, label, card, timeline, controls, a11y, motion } =
+  Astro.props;
 const s = strings(lang);
 // The P0-07 icon sprite as data (#153), built by astro.config.mjs: the scene's actor icons and the
 // card's state glyphs are `<use href="#ls-...">` references into it, and mount.ts draws it once
@@ -53,6 +58,7 @@ const s = strings(lang);
 const sprite = process.env.SDA_ICON_SPRITE;
 if (sprite === undefined || sprite === '') throw new Error('SDA_ICON_SPRITE is not set');
 const data = mountData(lesson, scenario, lessonsDir(), parts === true);
+const wasm = rerun === true ? moduleRef(lesson.id, import.meta.env.BASE_URL) : undefined;
 ---
 
 <div
@@ -64,6 +70,8 @@ const data = mountData(lesson, scenario, lessonsDir(), parts === true);
   data-trace={data.trace}
   data-scenarios={data.scenarios}
   data-sprite={sprite}
+  data-wasm-src={wasm?.src}
+  data-wasm-integrity={wasm?.integrity}
 >
   <sd-player
     class="player"
@@ -79,6 +87,7 @@ const data = mountData(lesson, scenario, lessonsDir(), parts === true);
     </div>
   </sd-player>
   <p class="player-error" data-player-error hidden>{s('lesson.player.failed')}</p>
+  {wasm && <p class="player-notice" data-player-notice role="status" aria-live="polite" />}
 </div>
 
 <script>

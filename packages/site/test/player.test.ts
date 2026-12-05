@@ -85,11 +85,14 @@ void test('cardContent of the compiled lesson: checked blocks, titles, outcomes 
   }
 });
 
+// The mount itself loads nothing: a re-run goes through the player's WASM loader, whose calls
+// csp:check pins (#145).
 void test('the mount script loads nothing and has no HTML sink', () => {
   const source = read('../src/player/mount.ts').replace(/^\s*\/\/.*$/gm, '');
   assert.match(source, /cardContent\(lesson/);
   for (const banned of [
     /\bfetch\s*\(/,
+    /\bnew\s+URL\s*\(/,
     /\bimport\s*\(/,
     /innerHTML|outerHTML|insertAdjacentHTML/,
     /\beval\b/,

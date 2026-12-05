@@ -4,7 +4,7 @@ export type { WasmApi, WasmModule } from './abi.ts';
 export { NOTICES, WasmUnavailable, reasonOf, rerunOrDefault } from './fallback.ts';
 export type { FallbackReason, Rerun } from './fallback.ts';
 export { MODULE_MAX_BYTES, WasmLoader } from './loader.ts';
-export type { FetchLike, LoadState, LoaderEnv, LoaderOptions } from './loader.ts';
+export type { DigestApi, FetchLike, LoadState, LoaderEnv, LoaderOptions } from './loader.ts';
 export { checkOutput } from './output.ts';
 export type { CheckedRun } from './output.ts';
 export { encodeRequest } from './request.ts';

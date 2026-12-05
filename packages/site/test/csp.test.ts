@@ -15,6 +15,7 @@ import {
   checkPolicy,
   checkScript,
   checkSvgFile,
+  isLoaderChunk,
 } from '../src/security/check.ts';
 
 const JS = new TextEncoder().encode('console.log(1);\n');
@@ -139,12 +140,14 @@ void test('csp:check fails on a style attribute or script in an SVG', () => {
 });
 
 void test('built scripts: literal same-site loads in the manifest pass, the rest fail', () => {
-  const ok = 'fetch("/b/x.wasm");import("/_astro/a.js");new Worker("/_astro/a.js");';
+  const ok = 'fetch("/_astro/a.css");import("/_astro/a.js");new Worker("/_astro/a.js");';
   assert.deepEqual(checkScript(ok, '_astro/m.js', manifest, '/'), []);
   assert.ok(checkScript('fetch("https://example.com/a")', 'a.js', manifest, '/').length > 0);
   assert.ok(checkScript('import(name)', 'a.js', manifest, '/').length > 0);
   assert.ok(checkScript('new Worker("/nope.js")', 'a.js', manifest, '/').length > 0);
   assert.ok(checkScript('fetch("/no.wasm")', 'a.js', manifest, '/').length > 0);
+  // A bundle in the manifest, named by a script: it carries no digest, so it fails (#145).
+  assert.ok(checkScript('fetch("/b/x.wasm")', '_astro/m.js', manifest, '/').length > 0);
 });
 
 void test('the manifest check fails when a built asset is tampered with after the build', () => {
@@ -247,4 +250,162 @@ void test('serviceWorker.register(variable) passes only when sw.js is in the man
   const withWorker = { ...manifest, files: { ...manifest.files, 'sw.js': sri(JS) } };
   assert.deepEqual(checkScript(code, '_astro/m.js', withWorker, '/'), []);
   assert.ok(checkScript(code, '_astro/m.js', manifest, '/').length > 0);
+});
+
+// ---- #145: the verified module load ----
+
+void test('LENIENT_FILES and LENIENT are unchanged: their source text is pinned', () => {
+  const source = readFileSync(new URL('../src/security/check.ts', import.meta.url), 'utf8');
+  const lines = source.split('\n');
+  assert.ok(
+    lines.includes(
+      'const LENIENT_FILES = /^sw\\.js$|^_astro\\/(UpdatePrompt\\.[\\w.-]*|ui\\.[\\w-]+)\\.js$/;',
+    ),
+  );
+  assert.ok(lines.includes("const LENIENT = new Set(['fetch', 'new URL']);"));
+  assert.equal(source.match(/LENIENT_FILES =/g)?.length, 1);
+  assert.equal(source.match(/LENIENT =/g)?.length, 1);
+});
+
+const BUNDLE = new TextEncoder().encode('\0asm bundle bytes');
+const MODULE = '_astro/toy.AbCdEfGh12345678.wasm';
+const withBundle = { ...manifest, files: { ...manifest.files, [MODULE]: sri(BUNDLE) } };
+const LESSON = 'en/lessons/toy/index.html';
+const mountOf = (src: string, integrity = sri(BUNDLE)): string =>
+  `<div data-player-mount data-wasm-src="${src}" data-wasm-integrity="${integrity}"></div>`;
+const lessonPage = (mount: string, page = LESSON): string =>
+  secure(RAW.replace('<main>x</main>', `<main>${mount}</main>`), page, '/', read);
+
+void test('a module reference on a lesson page, in the manifest with its digest, passes', () => {
+  assert.deepEqual(checkHtml(lessonPage(mountOf(`/${MODULE}`)), LESSON, withBundle, '/'), []);
+  // Under a base path, the reference carries the base.
+  const sub = secure(
+    RAW.replaceAll('/_astro/', '/sda/_astro/').replace(
+      '<main>x</main>',
+      `<main>${mountOf(`/sda/${MODULE}`)}</main>`,
+    ),
+    LESSON,
+    '/sda/',
+    read,
+  );
+  assert.deepEqual(checkHtml(sub, LESSON, withBundle, '/sda/'), []);
+  // The same page whose reference leaves the base path fails.
+  const outside = sub.replace(`/sda/${MODULE}`, `/${MODULE}`);
+  assert.ok(checkHtml(outside, LESSON, withBundle, '/sda/').length > 0);
+});
+
+// [name, mount, page]. Each fails csp:check on its own.
+const REF_NEGATIVES: [string, string, string][] = [
+  ['another origin', mountOf(`https://example.com/${MODULE}`), LESSON],
+  ['a protocol-relative URL', mountOf(`//example.com/${MODULE}`), LESSON],
+  ['a file not in the manifest', mountOf('/_astro/toy.ZZZZZZZZZZZZZZZZ.wasm'), LESSON],
+  ['a wrong digest', mountOf(`/${MODULE}`, sri(JS)), LESSON],
+  ['no digest', `<div data-wasm-src="/${MODULE}"></div>`, LESSON],
+  ['a static page', mountOf(`/${MODULE}`), 'en/index.html'],
+  ['a file that is not .wasm', mountOf('/_astro/a.js', manifest.files['_astro/a.js']), LESSON],
+  ['a query string', mountOf(`/${MODULE}?v=2`), LESSON],
+  ['a reference outside data-wasm-src', `<a data-module="/${MODULE}">x</a>`, LESSON],
+  ['a preload of the bundle', `<link rel="preload" href="/${MODULE}">`, LESSON],
+];
+for (const [name, mount, page] of REF_NEGATIVES) {
+  void test(`csp:check fails on a module reference to ${name}`, () => {
+    const html = lessonPage(mount, page);
+    assert.ok(checkHtml(html, page, withBundle, '/').length > 0, name);
+  });
+}
+
+// A built loader chunk, as esbuild writes it: the signature strings and its two variable
+// new URL() calls (packages/player/src/wasm/loader.ts).
+const LOADER_CHUNK =
+  'class L{#a(e){let t;try{t=new URL(this.#e(e),this.#t)}catch{throw u("cross-origin","the simulation module has no valid address")}' +
+  'if(t.origin!==new URL(this.#t).origin)throw u("cross-origin","the simulation module is not on this site");return t.href}' +
+  'async #l(e){const n=this.#f();const r=this.#d(e);if(!D.test(r))throw u("bad-module","the simulation module has no digest");' +
+  'const o=await n(this.#a(e),{credentials:"omit",redirect:"error",cache:"default"});' +
+  'if(h!==r)throw u("bad-module","the simulation module does not match its digest")}}';
+const CHUNK = '_astro/LessonPlayer.astro_astro_type_script_index_0_lang.AbCd1234.js';
+
+void test('the loader chunk, recognised by content, passes with its pinned calls', () => {
+  assert.ok(isLoaderChunk(LOADER_CHUNK));
+  assert.deepEqual(checkScript(LOADER_CHUNK, CHUNK, withBundle, '/'), []);
+  // The same chunk under any other name: recognition is by content, never by name.
+  assert.deepEqual(checkScript(LOADER_CHUNK, '_astro/x.js', withBundle, '/'), []);
+});
+
+// [name, script, file]. Each fails csp:check on its own.
+const LOADER_NEGATIVES: [string, string, string][] = [
+  ['one extra variable fetch in the loader chunk', `${LOADER_CHUNK}fetch(e);`, CHUNK],
+  ['one extra variable new URL in the loader chunk', `${LOADER_CHUNK}new URL(e);`, CHUNK],
+  ['the same fetch in any other chunk', 'fetch(e);', '_astro/other.Ab12.js'],
+  ['the same new URL in any other chunk', 'new URL(e);', '_astro/other.Ab12.js'],
+  [
+    "a chunk with the loader's file name but not its signature",
+    'new URL(this.#e(e),this.#t);fetch(e);',
+    CHUNK,
+  ],
+  [
+    'a chunk with part of the signature',
+    `"the simulation module is not on this site";new URL(e);`,
+    '_astro/x.js',
+  ],
+  ['a variable import() in the loader chunk', `${LOADER_CHUNK}import(e);`, CHUNK],
+  ['a variable worker in the loader chunk', `${LOADER_CHUNK}new Worker(e);`, CHUNK],
+  [
+    'a variable instantiateStreaming in the loader chunk',
+    `${LOADER_CHUNK}WebAssembly.instantiateStreaming(e);`,
+    CHUNK,
+  ],
+  ['a literal bundle fetch in the loader chunk', `${LOADER_CHUNK}fetch("/${MODULE}");`, CHUNK],
+  [
+    'a literal off-site new URL in the loader chunk',
+    `${LOADER_CHUNK}new URL("https://x.test/");`,
+    CHUNK,
+  ],
+];
+for (const [name, js, file] of LOADER_NEGATIVES) {
+  void test(`csp:check fails on ${name}`, () => {
+    assert.ok(checkScript(js, file, withBundle, '/').length > 0, name);
+  });
+}
+
+void test('a .wasm name that nothing loads, such as a precache entry, is not a reference', () => {
+  const precache = `const C={"precache":["/${MODULE}","/_astro/a.js"]};fetch(new Request(p));`;
+  assert.deepEqual(checkScript(precache, 'sw.js', withBundle, '/'), []);
+});
+
+void test('checkDist: a built lesson page with its bundle passes; tampering or a second loader fails', () => {
+  const dist = mkdtempSync(join(tmpdir(), 'csp-wasm-'));
+  try {
+    mkdirSync(join(dist, '_astro'));
+    mkdirSync(join(dist, 'en/lessons/toy'), { recursive: true });
+    writeFileSync(join(dist, '_astro', 'a.js'), LOADER_CHUNK);
+    writeFileSync(join(dist, '_astro', 'a.css'), CSS);
+    writeFileSync(join(dist, MODULE), BUNDLE);
+    const page = RAW.replace('<main>x</main>', `<main>${mountOf(`/${MODULE}`)}</main>`);
+    writeFileSync(
+      join(dist, LESSON),
+      secure(page, LESSON, '/', (p) => readFileSync(join(dist, p))),
+    );
+    writeFileSync(
+      join(dist, '_headers'),
+      headersFile([{ url: '/en/lessons/toy/', type: 'lesson' }]),
+    );
+    const write = (): void => {
+      writeFileSync(join(dist, MANIFEST_NAME), JSON.stringify(buildManifest(dist)));
+    };
+    write();
+    assert.deepEqual(checkDist(dist), []);
+
+    // The bundle changed after the build: its digest no longer matches the manifest.
+    writeFileSync(join(dist, MODULE), new TextEncoder().encode('\0asm tampered'));
+    assert.ok(checkDist(dist).some((p) => p.includes(MODULE)));
+    writeFileSync(join(dist, MODULE), BUNDLE);
+    assert.deepEqual(checkDist(dist), []);
+
+    // A second chunk with the loader's signature fails, even listed in the manifest.
+    writeFileSync(join(dist, '_astro', 'copy.js'), LOADER_CHUNK);
+    write();
+    assert.ok(checkDist(dist).some((p) => p.includes("loader's signature")));
+  } finally {
+    rmSync(dist, { recursive: true, force: true });
+  }
 });
