@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "source": "docs/plan/full-plan.md, Performance budget; docs/budgets.md. Change a limit only by a reviewed edit that cites the plan.",
+  "unit": "1 KB = 1000 bytes; every size is gzip level 9",
+  "size": {
+    "playerJs": { "limit": 60000, "what": "JavaScript a lesson page loads for the player" },
+    "pageTransfer": {
+      "limit": 300000,
+      "what": "lesson page, its scripts, styles and images; fonts excluded"
+    },
+    "wasm": { "limit": 150000, "what": "one WASM bundle (one per module)" },
+    "lessonData": { "limit": 20000, "what": "lesson data a lesson page carries to the player" },
+    "fonts": {
+      "limit": 70000,
+      "what": "font files a lesson page loads; not part of the page limit"
+    }
+  }
+}
