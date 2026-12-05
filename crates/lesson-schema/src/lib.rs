@@ -75,6 +75,7 @@ mod money;
 mod note;
 mod relation;
 mod rules;
+mod run_value;
 mod scenario;
 mod scene;
 pub mod schema;
@@ -100,6 +101,7 @@ pub use note::{
 };
 pub use relation::{EXCLUSIVE, Relation};
 pub use rules::{Rule, Violation};
+pub use run_value::{RunLiteral, RunValue, is_word_char, normalized as normalized_run_value};
 pub use scenario::{Fault, FaultKind, Params, Quantity, Rate, Scenario, Seed, Value};
 pub use scene::{Actor, Coord, Edge, EdgeStyle, GridX, GridY, Icon, Scene, Zone};
 pub use status::{ReviewState, SchemaVersion};
@@ -177,6 +179,12 @@ pub mod limits {
     pub const MAX_OUTCOME_LEN: usize = 160;
     /// Most "you will be able to" items in one lesson (schema 1.1).
     pub const MAX_OUTCOMES: usize = 8;
+    /// Most run values one lesson declares (P0-82, #173).
+    pub const MAX_RUN_VALUES: usize = 8;
+    /// Fewest characters in a run value literal: a shorter one would match ordinary words.
+    pub const MIN_RUN_LITERAL_LEN: usize = 4;
+    /// Most characters in a run value literal.
+    pub const MAX_RUN_LITERAL_LEN: usize = 40;
     /// Longest free text in a parameter value (the trace contract's limit).
     pub const MAX_TEXT_LEN: usize = 256;
     /// Most decimal digits in a money amount; every such amount fits an `i64`.
