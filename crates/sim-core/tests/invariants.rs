@@ -1,5 +1,6 @@
 //! Invariants: the outcome arithmetic, the evaluator's rules, the two built-ins on their
-//! holds and violated paths, and a double charge caught in a real run.
+//! holds and violated paths, a double charge caught in a real run, and a test-only latency
+//! rule whose quantity outcome reaches a real run's trace (contract 1.1).
 #![forbid(unsafe_code)]
 #![allow(
     clippy::unwrap_used,
@@ -148,12 +149,12 @@ fn a_quantity_outcome_derives_discrepancy_and_status() {
     );
     let p = Outcome::quantity(110, 500, unit.clone())
         .unwrap()
-        .to_payload(slug("reply-in-budget"));
+        .to_payload(slug("answer-latency"));
     assert_eq!(p.discrepancy, ms(-390));
     assert_eq!(
         p,
         InvariantPayload::check(
-            slug("reply-in-budget"),
+            slug("answer-latency"),
             Quantity::new(110, unit.clone()),
             Quantity::new(500, unit)
         )
@@ -598,4 +599,105 @@ fn evaluation_fits_the_run_budget() {
         "took {:?}",
         start.elapsed()
     );
+}
+
+// ---------------------------------------------------------------- a quantity in a run
+
+/// What a test-only latency rule reads: when the request left, when the answer came, and
+/// the run's clock, all in milliseconds.
+#[derive(Default)]
+struct Waiting {
+    sent: u64,
+    answered: Option<u64>,
+    now: u64,
+}
+
+/// A test-only invariant (no model declares it): the wait beyond a budget, in milliseconds.
+/// It holds while the overrun is zero.
+struct WithinBudget {
+    id: Slug,
+    budget: u64,
+}
+
+impl Invariant<Waiting> for WithinBudget {
+    fn id(&self) -> &Slug {
+        &self.id
+    }
+    fn check(&self, w: &Waiting) -> Result<Outcome, Error> {
+        let waited = w.answered.unwrap_or(w.now) - w.sent;
+        let overrun = i128::from(waited.saturating_sub(self.budget));
+        Outcome::quantity(overrun, 0, slug("milliseconds"))
+    }
+}
+
+/// One request whose answer takes `latency` ms, checked against a 100 ms budget after every
+/// step of a real engine run.
+fn wait_for_answer(latency: u64) -> Trace {
+    let mut e: Engine<u8> =
+        Engine::new(Config::new(slug("test-latency"), slug("one-call"), 5)).unwrap();
+    e.declare_actor(actor("client"), slug("client")).unwrap();
+    e.declare_actor(actor("api"), slug("service")).unwrap();
+    e.declare_edge(edge("c2a"), actor("client"), actor("api"))
+        .unwrap();
+    let rule: Box<dyn Invariant<Waiting>> = Box::new(WithinBudget {
+        id: slug("test-latency"),
+        budget: 100,
+    });
+    let mut ev = Evaluator::new(vec![rule]).unwrap();
+    let mut w = Waiting::default();
+    e.send(sim_core::Outgoing {
+        actor: actor("client"),
+        edge: edge("c2a"),
+        payload: SendPayload::new(MsgId::new("m1").unwrap(), slug("get")),
+        latency: Duration::from_millis(latency).unwrap(),
+        on_send: Annotations::NONE,
+        on_receive: Annotations::NONE,
+        data: 0,
+    })
+    .unwrap();
+    ev.evaluate_into(&w, &mut e).unwrap();
+    while let Some(next) = e.step().unwrap() {
+        w.now = e.now().as_millis();
+        if matches!(next, Next::Delivered(_)) {
+            w.answered = Some(w.now);
+        }
+        ev.evaluate_into(&w, &mut e).unwrap();
+    }
+    e.finish().unwrap()
+}
+
+/// Contract 1.1 (issue #156): a quantity outcome goes from an invariant's check, through
+/// the evaluator and the engine's recorder, into the trace, which then says 1.1.
+#[test]
+fn a_run_records_a_quantity_invariant_and_says_1_1() {
+    let ms = |n: i128| Amount::Quantity(Quantity::new(n, slug("milliseconds")));
+
+    let on_time = wait_for_answer(30);
+    assert_eq!(on_time.schema_version(), (1, 1));
+    let checks = invariant_events(&on_time);
+    assert_eq!(checks.len(), 1, "an unchanged outcome is not repeated");
+    let (at, p) = checks[0];
+    assert_eq!((at, p.id.as_str()), (0, "test-latency"));
+    assert_eq!(p.status, InvariantStatus::Holds);
+    assert!(p.is_quantity());
+    assert_eq!((&p.measured, &p.expected), (&ms(0), &ms(0)));
+
+    let late = wait_for_answer(130);
+    assert_eq!(late.schema_version(), (1, 1));
+    let checks = invariant_events(&late);
+    assert_eq!(checks.len(), 2);
+    let (at, p) = checks[1];
+    assert_eq!(at, 130);
+    assert_eq!(p.status, InvariantStatus::Violated);
+    assert_eq!(
+        (&p.measured, &p.expected, &p.discrepancy),
+        (&ms(30), &ms(0), &ms(30))
+    );
+    // The violation follows the late answer's receive.
+    let last = late.events().last().unwrap();
+    assert!(matches!(last.payload, Payload::Invariant(_)));
+
+    // A run whose invariants are all money still says 1.0.
+    let (money_only, _) = shop(7, false);
+    assert_eq!(money_only.schema_version(), (1, 0));
 }

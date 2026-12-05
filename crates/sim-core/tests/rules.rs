@@ -444,25 +444,25 @@ fn qms(n: i128) -> Quantity {
 /// Contract 1.1 (issue #156): `invariant` amounts may be quantities with a unit.
 #[test]
 fn invariant_quantity_amounts() {
-    let p = InvariantPayload::check(slug("reply-in-budget"), qms(110), qms(500)).unwrap();
+    let p = InvariantPayload::check(slug("answer-latency"), qms(110), qms(500)).unwrap();
     assert_eq!(p.status, InvariantStatus::Violated);
     assert_eq!(p.discrepancy, Amount::Quantity(qms(-390)));
     assert!(p.is_quantity());
-    let held = InvariantPayload::check(slug("reply-in-budget"), qms(0), qms(0)).unwrap();
+    let held = InvariantPayload::check(slug("answer-latency"), qms(0), qms(0)).unwrap();
     assert_eq!(held.status, InvariantStatus::Holds);
     assert_eq!(held.discrepancy, Amount::Quantity(qms(0)));
     // Money never meets a quantity, and two units never mix.
     assert_eq!(
-        InvariantPayload::check(slug("reply-in-budget"), qms(1), eur(1)),
+        InvariantPayload::check(slug("answer-latency"), qms(1), eur(1)),
         Err(Error::UnitMismatch)
     );
     let seconds = Quantity::new(1, slug("seconds"));
     assert_eq!(
-        InvariantPayload::check(slug("reply-in-budget"), qms(1), seconds.clone()),
+        InvariantPayload::check(slug("answer-latency"), qms(1), seconds.clone()),
         Err(Error::UnitMismatch)
     );
     assert_eq!(
-        InvariantPayload::check(slug("reply-in-budget"), qms(i128::MIN), qms(1)),
+        InvariantPayload::check(slug("answer-latency"), qms(i128::MIN), qms(1)),
         Err(Error::InvariantArithmetic)
     );
     // The recorder checks the same rules on a payload built by hand.
@@ -525,7 +525,7 @@ fn a_trace_carries_the_lowest_version_it_needs() {
     assert_eq!(money_only.finish().unwrap().schema_version(), (1, 0));
     assert_eq!(recorder().finish().unwrap().schema_version(), (1, 0));
     let mut with_quantity = recorder();
-    let check = InvariantPayload::check(slug("reply-in-budget"), qms(0), qms(0)).unwrap();
+    let check = InvariantPayload::check(slug("answer-latency"), qms(0), qms(0)).unwrap();
     with_quantity
         .record(
             at(0),

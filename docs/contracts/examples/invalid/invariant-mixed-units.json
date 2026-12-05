@@ -51,7 +51,7 @@
       "t": 0,
       "kind": "invariant",
       "payload": {
-        "id": "reply-in-budget",
+        "id": "answer-latency",
         "status": "holds",
         "measured": {
           "qty": "0",
@@ -125,7 +125,7 @@
       "t": 95,
       "kind": "invariant",
       "payload": {
-        "id": "reply-in-budget",
+        "id": "answer-latency",
         "status": "violated",
         "measured": {
           "qty": "45",

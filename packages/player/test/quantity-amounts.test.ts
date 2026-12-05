@@ -37,7 +37,7 @@ function goldens(): [string, Trace][] {
 
 const budget = example('latency-budget.json');
 
-/** The last event of the latency example: reply-in-budget, violated, in milliseconds. */
+/** The last event of the latency example: answer-latency, violated, in milliseconds. */
 function lastPayload(trace: Trace): Record<string, unknown> {
   const last = trace.events[trace.events.length - 1];
   assert.equal(last?.kind, 'invariant');
@@ -115,16 +115,16 @@ void test('the text views name the unit; the bar gets no quantity cell yet', () 
   assert.ok(sentence);
   assert.equal(
     sentence.text,
-    'reply in budget: violated. 45 milliseconds, expected 0 milliseconds (45 milliseconds).',
+    'answer latency: violated. 45 milliseconds, expected 0 milliseconds (45 milliseconds).',
   );
   const step = t.steps.findIndex((s) => last.seq >= s.first && last.seq < s.end);
   const live = violationsIn(t, step).find((v) => v.seq === last.seq);
   assert.equal(
     live?.text,
-    'reply in budget: violated. 45 milliseconds, expected 0 milliseconds (+45 milliseconds).',
+    'answer latency: violated. 45 milliseconds, expected 0 milliseconds (+45 milliseconds).',
   );
   const end = t.frames[t.frames.length - 1];
-  assert.equal(end?.invariants.has('reply-in-budget'), false);
+  assert.equal(end?.invariants.has('answer-latency'), false);
 });
 
 void test('a quantity is written with grouped digits, a true minus and its unit in words', () => {

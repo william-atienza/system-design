@@ -216,7 +216,7 @@ Since 1.1 the three amounts may be quantities with a unit instead, for a rule th
   "t": 95,
   "kind": "invariant",
   "payload": {
-    "id": "reply-in-budget",
+    "id": "answer-latency",
     "status": "violated",
     "measured": { "qty": "45", "unit": "milliseconds" },
     "expected": { "qty": "0", "unit": "milliseconds" },

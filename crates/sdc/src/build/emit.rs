@@ -549,7 +549,7 @@ mod tests {
             kind: slug("client"),
         })
         .unwrap();
-        let p = InvariantPayload::check(slug("reply-in-budget"), measured, expected).unwrap();
+        let p = InvariantPayload::check(slug("answer-latency"), measured, expected).unwrap();
         r.record(
             Time::from_millis(0).unwrap(),
             None,
