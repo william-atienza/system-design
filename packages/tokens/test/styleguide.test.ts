@@ -1,8 +1,8 @@
 // The style guide page (P0-08): every specimen of the checklist exists once, the page is plain
 // static HTML with no inline style, script, handler or external reference (so the CSP check
 // passes unchanged), every `<use>` target is in the sprite, every icon is hidden or named, and the
-// built copies differ only by the theme on the root. Lane H adds two specimens (`t-account`,
-// `balance-meter`); they are optional here, and any specimen id beyond the list is allowed.
+// built copies differ only by the theme on the root. Lane H's two specimens (`t-account`,
+// `balance-meter`) are in the list, and any specimen id beyond it is allowed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -53,8 +53,9 @@ const REQUIRED = [
   'lookalike-box-arrow',
   'icon-usage-notes',
   'reduced-motion-note',
+  't-account',
+  'balance-meter',
 ];
-const OPTIONAL = ['t-account', 'balance-meter'];
 
 const specimens = [...source.matchAll(/data-specimen="([^"]*)"/g)].map((m) => m[1] ?? '');
 
@@ -62,7 +63,6 @@ void test('every specimen of the checklist exists, once', () => {
   for (const id of REQUIRED) assert.ok(specimens.includes(id), `missing specimen ${id}`);
   assert.equal(new Set(specimens).size, specimens.length, 'a specimen id is used twice');
   for (const id of specimens) assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/, `bad id ${id}`);
-  assert.ok(OPTIONAL.length === 2);
 });
 
 void test('the 21 actor icons and the glyphs each have a specimen row', () => {
@@ -72,9 +72,12 @@ void test('the 21 actor icons and the glyphs each have a specimen row', () => {
   }
 });
 
-void test('there is a place for lane H: a marked slot after the money glyphs', () => {
-  assert.match(source, /data-slot="ledger-structures"/);
-  assert.match(source, /lane H \(P1-25\)/);
+void test('the ledger-structures slot holds the T-account and the balance meter', () => {
+  const slot = /data-slot="ledger-structures">([\s\S]*?)\n {8}<\/div>\n {6}<\/section>/.exec(
+    source,
+  );
+  assert.ok(slot, 'the slot exists');
+  assert.match(slot[1] ?? '', /data-specimen="t-account"[\s\S]*data-specimen="balance-meter"/);
 });
 
 void test('the page has no inline style, script, handler or external reference', () => {
@@ -188,4 +191,8 @@ void test('the build writes the page three times, differing only by the theme', 
   assert.ok(existsSync(new URL('src/tokens.css', out)));
   assert.ok(existsSync(new URL('fonts/SDASans-Regular.woff2', out)));
   assert.equal(buildPage(), index);
+});
+
+void test('a specimen figure may shrink to the page, so a 352 px glyph scrolls inside it (375 px)', () => {
+  assert.match(css, /\.sg-spec\s*\{[^}]*min-width:\s*0[^}]*max-width:\s*100%/);
 });
