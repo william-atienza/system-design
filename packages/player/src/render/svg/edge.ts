@@ -67,15 +67,41 @@ export function badgeId(edge: string): string {
   return `badge:${edge}`;
 }
 
+/**
+ * #157 item 3: in reduced motion, a route lit this step whose only messages are ghost copies
+ * (NEP-28) shows the ghost cue: the ghost colour and the static chevrons. The line keeps its own
+ * style (PAL-16); the dashed outline is on the ghost packet that rests at the route's `to` end.
+ */
+export function ghostRoute(ctx: DrawContext, edge: EdgeSpec, role: Role | null): boolean {
+  if (role !== null || ctx.motion !== 'reduce' || !ctx.state.lit.has(`edge:${edge.id}`))
+    return false;
+  for (const id of ctx.state.lit) {
+    if (!id.startsWith('packet:')) continue;
+    const [msg = '', copy] = id.slice('packet:'.length).split('#');
+    const info = ctx.state.messages.get(msg);
+    if (info?.edge === edge.id && (info.ghost || copy !== undefined)) return true;
+  }
+  return false;
+}
+
 /** The glyph of an edge badge: a cross, an hourglass, or the back arrow of a compensation. */
-function badgeGlyph(ctx: DrawContext, edge: EdgeSpec, role: Role | null): GlyphName | null {
+export function badgeGlyph(ctx: DrawContext, edge: EdgeSpec, role: Role | null): GlyphName | null {
   const badge = ctx.state.edges.get(edge.id)?.badge ?? null;
   if (badge === 'cross') return 'cross';
   if (badge === 'hourglass') return 'hourglass';
   return role === 'compensating' ? 'back' : null;
 }
 
-export function drawEdge(ctx: DrawContext, edge: EdgeSpec, travelling: Role | null): VNode | null {
+/**
+ * `badgeAt` moves the badge off the midpoint (reduced motion, #157 item 6: a badge a resting
+ * packet would cover sits beside it).
+ */
+export function drawEdge(
+  ctx: DrawContext,
+  edge: EdgeSpec,
+  travelling: Role | null,
+  badgeAt?: Point,
+): VNode | null {
   const r = ctx.routes.get(edge.id);
   const tip = r?.points.at(-1);
   const before = r?.points.at(-2);
@@ -86,11 +112,19 @@ export function drawEdge(ctx: DrawContext, edge: EdgeSpec, travelling: Role | nu
   const { style: line } = edge;
   const len = Math.hypot(tip.x - before.x, tip.y - before.y) || 1;
   const dir = { x: (tip.x - before.x) / len, y: (tip.y - before.y) / len };
-  const moving = role === 'in-flight' || role === 'compensating';
+  const ghost = ghostRoute(ctx, edge, role);
+  const moving = role === 'in-flight' || role === 'compensating' || ghost;
+  const badge = badgeAt ?? r.mid;
   return h(
     'g',
     {
-      class: classes('ls-edge', `ls-edge--${line}`, role && `ls-role--${role}`, dimClass(ctx, id)),
+      class: classes(
+        'ls-edge',
+        `ls-edge--${line}`,
+        role && `ls-role--${role}`,
+        ghost && 'ls-edge--ghost',
+        dimClass(ctx, id),
+      ),
       'data-id': id,
     },
     line === 'replication'
@@ -116,7 +150,7 @@ export function drawEdge(ctx: DrawContext, edge: EdgeSpec, travelling: Role | nu
           {
             class: 'ls-edge__badge',
             'data-id': badgeId(edge.id),
-            transform: spriteAt(ctx, r.mid.x, r.mid.y),
+            transform: spriteAt(ctx, badge.x, badge.y),
           },
           useGlyph(
             ctx,
