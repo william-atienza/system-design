@@ -31,6 +31,7 @@ export {
 } from './card/panel.ts';
 export { stateDiff, type DiffLine } from './card/state-diff.ts';
 export { DEFAULT_CARD_LANGUAGE, cardContent } from './card/content.ts';
+export { MISSING_STEP_SENTENCE, proseOf, stepMissing } from './card/missing.ts';
 export {
   CARD_STYLES,
   DIFF_LINES_MAX,

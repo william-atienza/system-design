@@ -7,6 +7,7 @@
 // sentence starts with "Now showing the fixed design.": once per change, however it was crossed.
 import { formatWireAmount, parseMoney } from '../money.ts';
 import { violationText } from '../invariant-bar/state.ts';
+import { proseOf } from '../card/missing.ts';
 import { CARD_STYLES, type CardContent } from '../card/types.ts';
 import type { Player } from '../player/player.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
@@ -40,7 +41,7 @@ export function stepAnnouncement(
   if (!step) return '';
   const label = step.card === null ? '' : CARD_STYLES[step.card].label;
   const word = label === '' ? '' : ` ${label.charAt(0)}${label.slice(1).toLowerCase()}.`;
-  const title = step.id === null ? undefined : content?.steps[step.id]?.title;
+  const title = proseOf(timeline, step, content)?.title;
   return `Step ${String(index + 1)} of ${String(timeline.steps.length)}.${word}${title ? ` ${title}` : ''}`;
 }
 
