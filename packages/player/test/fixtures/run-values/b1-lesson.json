@@ -1,0 +1,844 @@
+{
+  "default_scenario": "keyed-reply-lost",
+  "difficulty": "intermediate",
+  "duration_minutes": 12,
+  "id": "b1",
+  "invariants": [
+    {
+      "id": "charged-once",
+      "label": "Customer charged exactly once"
+    }
+  ],
+  "kind": "design",
+  "mitigates": ["mf-01", "mf-02", "mf-07", "mf-08", "mf-13"],
+  "notes": ["idempotency-keys"],
+  "outcome_texts": {
+    "en": {
+      "choose-scope-and-retention": "Choose a key scope, a retention period and a race-safe insert for your own payment API.",
+      "compare-alternatives": "Compare a key table with a unique payment reference and a server-side duplicate window.",
+      "explain-double-charge": "Explain how a lost reply and an automatic resend charge a customer twice.",
+      "insert-key-first": "Describe why the key is inserted as in progress before any money moves.",
+      "name-the-evidence": "Name the evidence a key table gives an auditor, and what it must not store.",
+      "replay-the-reply": "Show how a resend with the same key gets the stored reply instead of a second debit.",
+      "weigh-costs": "Name what a key table costs in latency, storage, operations and failure behaviour."
+    }
+  },
+  "outcomes": [
+    {
+      "id": "explain-double-charge",
+      "step": "charged-twice"
+    },
+    {
+      "id": "insert-key-first",
+      "step": "key-inserted"
+    },
+    {
+      "id": "replay-the-reply",
+      "step": "replayed"
+    },
+    {
+      "id": "compare-alternatives",
+      "step": "alt-dedupe-window"
+    },
+    {
+      "id": "weigh-costs",
+      "step": "costs"
+    },
+    {
+      "id": "name-the-evidence",
+      "step": "data-scope"
+    },
+    {
+      "id": "choose-scope-and-retention",
+      "step": "decide-race"
+    }
+  ],
+  "parts": {
+    "alternatives": {
+      "designs": [
+        {
+          "id": "unique-reference",
+          "scenario": "unique-reference-reply-lost"
+        },
+        {
+          "id": "dedupe-window",
+          "scenario": "dedupe-window-reply-lost"
+        }
+      ],
+      "scenario": "unique-reference-reply-lost"
+    },
+    "break": {
+      "scenario": "naive-reply-lost"
+    },
+    "compliance": {
+      "controls": ["audit-trail"]
+    },
+    "decide": {
+      "questions": [
+        {
+          "answer": "per-client",
+          "id": "key-scope",
+          "options": ["per-client", "global"]
+        },
+        {
+          "answer": "past-longest-retry",
+          "id": "key-retention",
+          "options": ["one-hour", "past-longest-retry", "forever"]
+        },
+        {
+          "answer": "reject",
+          "id": "key-mismatch",
+          "options": ["replay", "charge", "reject"]
+        },
+        {
+          "answer": "insert-first",
+          "id": "key-race",
+          "options": ["check-then-insert", "insert-first"]
+        }
+      ]
+    },
+    "fix": {
+      "scenario": "keyed-reply-lost"
+    },
+    "naive": {
+      "scenario": "naive-happy"
+    },
+    "stakes": {
+      "amount": {
+        "currency": "EUR",
+        "minor": "12000"
+      },
+      "scenario": "naive-happy"
+    },
+    "trade-offs": {},
+    "when-not": {}
+  },
+  "prerequisites": ["a2"],
+  "prose": {
+    "en": {
+      "alt-dedupe-window": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "With no client key, the service refuses a payment that matches a recent one: same customer, payee and amount within a few minutes. It stops this resend, and the run ends rejected, as with a unique reference. It also blocks a genuine second purchase of 120.00 EUR, and misses a resend that arrives after the window."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "alt-unique-reference": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "The app sends its own payment reference, and the payment records table refuses a second row with it. Like the key table, the resend moves no money. Unlike it, the app gets a \"duplicate\" answer, not \"paid\", so its run ends rejected, and it must ask for the result."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "audit": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "The key table links every request to one payment and its stored reply. An auditor can sample resent requests and confirm one debit per key. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME). This is teaching material, not legal advice."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "charged-twice": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "The app resends the payment, as its rule says: attempt 2, with the same reference. This design has no key, so to the service the resend is a new payment. It records a second one and debits again. The customer paid 240.00 EUR for one 120.00 EUR purchase. \"Customer charged exactly once\" is broken."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "costs": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "Indicative, against the naive design. Verify with SME before you size a system."
+            }
+          ],
+          "kind": "paragraph"
+        },
+        {
+          "head": [
+            [
+              {
+                "kind": "text",
+                "text": "Dimension"
+              }
+            ],
+            [
+              {
+                "kind": "text",
+                "text": "Key table"
+              }
+            ]
+          ],
+          "kind": "table",
+          "rows": [
+            [
+              [
+                {
+                  "kind": "text",
+                  "text": "Consistency"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "One debit per key"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "kind": "text",
+                  "text": "Latency"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "One insert and one update per payment"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "kind": "text",
+                  "text": "Storage"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "One row per key, kept past the longest resend"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "kind": "text",
+                  "text": "Operations"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "An expiry job and a sweep for stuck rows"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "kind": "text",
+                  "text": "Failure"
+                }
+              ],
+              [
+                {
+                  "kind": "text",
+                  "text": "If the key table is down, payments stop"
+                }
+              ]
+            ]
+          ]
+        }
+      ],
+      "data-scope": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "Store a fingerprint of the request, such as a hash, not the request itself. Keep card numbers and credentials out of stored replies, or the table may come into PCI DSS scope (verify with SME). Delete rows by policy once the longest resend has passed."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "decide-mismatch": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "A client bug sends key k-1578 again, but for 95.00 EUR. Replay the stored reply, charge 95.00 EUR, or reject? Reject with a clear error and move no money. A replay hides the bug, and a charge breaks the promise of the key (MF-07)."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "decide-race": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "Two requests with one key arrive at the same moment. Check for the key and then insert it, or insert first under a unique rule? Insert first. With check-then-insert, both requests find nothing and both charge (MF-13)."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "decide-retention": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "Your app queues payments offline and resends for up to 24 hours. Keep keys for one hour, past the longest resend, or forever? Past the longest resend. A key that expires first lets a late resend charge again (MF-08). Forever costs storage and gains nothing."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "decide-scope": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "Your API serves many merchants, and each picks its own keys, so two may send the same one. Scope keys per client, or globally? Per client. A global scope would replay one merchant's reply to another and skip a real payment."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "good-day": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "Core banking debits 120.00 EUR and answers. The service marks the payment captured and replies \"paid\", and the app shows success. The design has one rule for trouble: if no reply comes before the timeout, send the payment again."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "key-inserted": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "Before any money moves, the service inserts the key into the idempotency key table, scoped to this customer. The row says in-progress and holds a fingerprint of the request. A unique rule on customer and key lets only one insert win (MF-13)."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "key-sent": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "When the payment screen opens, the app creates one random key for this payment, such as k-1578. It sends the key with the request, and the same key with every resend. A second tap reuses it too (MF-02)."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "one-tap": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "The customer taps \"Pay 120.00 EUR\". The app sends the payment through the API gateway to the payments service. The service records it as pending and asks core banking to debit the account."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "replayed": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "The app resends with the same key. The service finds the completed row, checks that the fingerprint matches, and returns the stored \"paid\". Core banking is not called. The customer is charged 120.00 EUR once, and the invariant holds."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "reply-lost": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "Core banking debits 120.00 EUR, and the service replies \"paid\". The reply is lost between the gateway and the app, as on a weak mobile signal. No reply comes before the app's timeout. The app cannot tell a lost reply from a payment that never happened."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "reply-stored": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "Core banking debits 120.00 EUR once. The service saves the reply \"paid\" on the key row and marks it completed. Then the reply is lost on the way to the app, exactly as before."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "stakes": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "A lost reply and one automatic resend can charge a customer 240.00 EUR for a 120.00 EUR payment (MF-01)."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "when-not": [
+        {
+          "items": [
+            [
+              {
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "The operation is naturally idempotent, such as setting a status or replacing a record."
+                  }
+                ],
+                "kind": "paragraph"
+              }
+            ],
+            [
+              {
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "The system below already refuses a repeated reference and returns the first result (verify with SME)."
+                  }
+                ],
+                "kind": "paragraph"
+              }
+            ],
+            [
+              {
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "A batch file carries a unique file id that the receiver checks."
+                  }
+                ],
+                "kind": "paragraph"
+              }
+            ],
+            [
+              {
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "The request is a read: it moves no money."
+                  }
+                ],
+                "kind": "paragraph"
+              }
+            ]
+          ],
+          "kind": "list",
+          "ordered": false
+        }
+      ]
+    }
+  },
+  "run_values": [
+    {
+      "field": "key",
+      "literal": "k-1578",
+      "marker": "start",
+      "name": "idempotency-key",
+      "scenario": "keyed-reply-lost"
+    }
+  ],
+  "scenarios": [
+    {
+      "faults": [],
+      "id": "naive-happy",
+      "model": "idempotency",
+      "params": {
+        "amount": {
+          "currency": "EUR",
+          "minor": "12000"
+        },
+        "app-retries": {
+          "qty": "1",
+          "unit": "attempts"
+        },
+        "design": "naive"
+      },
+      "seed": "42"
+    },
+    {
+      "faults": [
+        {
+          "id": "lose-reply",
+          "kind": "drop",
+          "params": {},
+          "target": "gateway-to-app"
+        }
+      ],
+      "id": "naive-reply-lost",
+      "model": "idempotency",
+      "params": {
+        "amount": {
+          "currency": "EUR",
+          "minor": "12000"
+        },
+        "app-retries": {
+          "qty": "1",
+          "unit": "attempts"
+        },
+        "design": "naive"
+      },
+      "seed": "42"
+    },
+    {
+      "faults": [
+        {
+          "id": "lose-reply",
+          "kind": "drop",
+          "params": {},
+          "target": "gateway-to-app"
+        }
+      ],
+      "id": "keyed-reply-lost",
+      "model": "idempotency",
+      "params": {
+        "amount": {
+          "currency": "EUR",
+          "minor": "12000"
+        },
+        "app-retries": {
+          "qty": "1",
+          "unit": "attempts"
+        },
+        "design": "keyed"
+      },
+      "seed": "42"
+    },
+    {
+      "faults": [
+        {
+          "id": "lose-reply",
+          "kind": "drop",
+          "params": {},
+          "target": "gateway-to-app"
+        }
+      ],
+      "id": "unique-reference-reply-lost",
+      "model": "idempotency",
+      "params": {
+        "amount": {
+          "currency": "EUR",
+          "minor": "12000"
+        },
+        "app-retries": {
+          "qty": "1",
+          "unit": "attempts"
+        },
+        "design": "unique-reference"
+      },
+      "seed": "42"
+    },
+    {
+      "faults": [
+        {
+          "id": "lose-reply",
+          "kind": "drop",
+          "params": {},
+          "target": "gateway-to-app"
+        }
+      ],
+      "id": "dedupe-window-reply-lost",
+      "model": "idempotency",
+      "params": {
+        "amount": {
+          "currency": "EUR",
+          "minor": "12000"
+        },
+        "app-retries": {
+          "qty": "1",
+          "unit": "attempts"
+        },
+        "design": "dedupe-window"
+      },
+      "seed": "42"
+    }
+  ],
+  "scene": {
+    "actors": [
+      {
+        "icon": "mobile-app",
+        "id": "app",
+        "name": "Mobile app",
+        "x": 168,
+        "y": 64,
+        "zone": "customer"
+      },
+      {
+        "icon": "api-gateway",
+        "id": "gateway",
+        "name": "API gateway",
+        "x": 168,
+        "y": 184,
+        "zone": "services"
+      },
+      {
+        "icon": "payments-service",
+        "id": "payments",
+        "name": "Payments service",
+        "x": 648,
+        "y": 184,
+        "zone": "services"
+      },
+      {
+        "icon": "database",
+        "id": "ledger",
+        "name": "Payment records",
+        "x": 200,
+        "y": 336,
+        "zone": "data"
+      },
+      {
+        "icon": "database",
+        "id": "keys",
+        "name": "Idempotency keys",
+        "x": 1000,
+        "y": 336,
+        "zone": "data"
+      },
+      {
+        "icon": "core-banking",
+        "id": "core-banking",
+        "name": "Core banking ledger",
+        "x": 648,
+        "y": 552,
+        "zone": "external"
+      }
+    ],
+    "edges": [
+      {
+        "from": "app",
+        "id": "app-to-gateway",
+        "style": "sync",
+        "to": "gateway"
+      },
+      {
+        "from": "gateway",
+        "id": "gateway-to-app",
+        "style": "sync",
+        "to": "app"
+      },
+      {
+        "from": "gateway",
+        "id": "gateway-to-payments",
+        "style": "sync",
+        "to": "payments"
+      },
+      {
+        "from": "payments",
+        "id": "payments-to-gateway",
+        "style": "sync",
+        "to": "gateway"
+      },
+      {
+        "from": "payments",
+        "id": "payments-to-core",
+        "style": "sync",
+        "to": "core-banking"
+      },
+      {
+        "from": "core-banking",
+        "id": "core-to-payments",
+        "style": "sync",
+        "to": "payments"
+      }
+    ]
+  },
+  "schema_version": "1.1",
+  "slug": "idempotency-keys",
+  "status": "unreviewed",
+  "steps": [
+    {
+      "card": "situation",
+      "id": "stakes",
+      "marker": "start",
+      "part": "stakes",
+      "scenario": "naive-happy"
+    },
+    {
+      "card": "situation",
+      "id": "one-tap",
+      "marker": "forwarded",
+      "part": "naive",
+      "scenario": "naive-happy"
+    },
+    {
+      "card": "situation",
+      "id": "good-day",
+      "marker": "charged",
+      "part": "naive",
+      "scenario": "naive-happy"
+    },
+    {
+      "card": "failure",
+      "id": "reply-lost",
+      "marker": "app-timeout",
+      "part": "break",
+      "scenario": "naive-reply-lost"
+    },
+    {
+      "card": "failure",
+      "id": "charged-twice",
+      "marker": "app-retry",
+      "part": "break",
+      "scenario": "naive-reply-lost"
+    },
+    {
+      "card": "mechanism",
+      "id": "key-sent",
+      "marker": "start",
+      "part": "fix",
+      "scenario": "keyed-reply-lost"
+    },
+    {
+      "card": "mechanism",
+      "id": "key-inserted",
+      "marker": "key-inserted",
+      "part": "fix",
+      "scenario": "keyed-reply-lost"
+    },
+    {
+      "card": "mechanism",
+      "id": "reply-stored",
+      "marker": "debit-sent",
+      "part": "fix",
+      "scenario": "keyed-reply-lost"
+    },
+    {
+      "card": "mechanism",
+      "id": "replayed",
+      "marker": "app-retry",
+      "part": "fix",
+      "scenario": "keyed-reply-lost"
+    },
+    {
+      "card": "decision",
+      "id": "alt-unique-reference",
+      "marker": "app-retry",
+      "part": "alternatives",
+      "scenario": "unique-reference-reply-lost"
+    },
+    {
+      "card": "decision",
+      "id": "alt-dedupe-window",
+      "marker": "app-retry",
+      "part": "alternatives",
+      "scenario": "unique-reference-reply-lost"
+    },
+    {
+      "card": "trade-off",
+      "id": "costs",
+      "marker": "app-retry",
+      "part": "trade-offs",
+      "scenario": "keyed-reply-lost"
+    },
+    {
+      "card": "decision",
+      "id": "when-not",
+      "marker": "app-retry",
+      "part": "when-not",
+      "scenario": "keyed-reply-lost"
+    },
+    {
+      "card": "evidence",
+      "id": "audit",
+      "marker": "app-retry",
+      "part": "compliance",
+      "scenario": "keyed-reply-lost"
+    },
+    {
+      "card": "evidence",
+      "id": "data-scope",
+      "marker": "app-retry",
+      "part": "compliance",
+      "scenario": "keyed-reply-lost"
+    },
+    {
+      "card": "decision",
+      "id": "decide-scope",
+      "marker": "app-retry",
+      "part": "decide",
+      "scenario": "keyed-reply-lost"
+    },
+    {
+      "card": "decision",
+      "id": "decide-retention",
+      "marker": "app-retry",
+      "part": "decide",
+      "scenario": "keyed-reply-lost"
+    },
+    {
+      "card": "decision",
+      "id": "decide-mismatch",
+      "marker": "app-retry",
+      "part": "decide",
+      "scenario": "keyed-reply-lost"
+    },
+    {
+      "card": "decision",
+      "id": "decide-race",
+      "marker": "app-retry",
+      "part": "decide",
+      "scenario": "keyed-reply-lost"
+    }
+  ],
+  "supported_faults": ["drop", "delay", "duplicate", "concurrent-pair"],
+  "title": "Idempotency keys",
+  "titles": {
+    "en": {
+      "alt-dedupe-window": "Alternative: a duplicate window on the server",
+      "alt-unique-reference": "Alternative: a unique payment reference",
+      "audit": "What an auditor can check",
+      "charged-twice": "The resend charges 120.00 EUR again",
+      "costs": "What the key table costs",
+      "data-scope": "What the key table may hold",
+      "decide-mismatch": "Decide: same key, different amount",
+      "decide-race": "Decide: two requests, one key, same moment",
+      "decide-retention": "Decide: how long do you keep a key?",
+      "decide-scope": "Decide: how wide is a key?",
+      "good-day": "On a good day, it works",
+      "key-inserted": "The key is written first, as in progress",
+      "key-sent": "The app sends a key with the payment",
+      "one-tap": "The app sends one payment",
+      "replayed": "The resend gets the stored reply",
+      "reply-lost": "The money moved, but the reply is lost",
+      "reply-stored": "The reply is stored with the key",
+      "stakes": "One lost reply, two charges",
+      "when-not": "When a key is the wrong tool"
+    }
+  },
+  "traces": {
+    "dedupe-window-reply-lost": "traces/b1/dedupe-window-reply-lost.json",
+    "keyed-reply-lost": "traces/b1/keyed-reply-lost.json",
+    "naive-happy": "traces/b1/naive-happy.json",
+    "naive-reply-lost": "traces/b1/naive-reply-lost.json",
+    "unique-reference-reply-lost": "traces/b1/unique-reference-reply-lost.json"
+  }
+}

@@ -72,6 +72,14 @@ export { renderFrameSvg } from './render/svg/frame-svg.ts';
 export { checkScale, sceneTree, type SceneOptions } from './render/svg/scene.ts';
 export { serialize } from './render/svg/serialize.ts';
 export { SVG_NS, type VNode } from './render/svg/vtree.ts';
+export {
+  NO_RUN_VALUES,
+  RUN_VALUE_MAX,
+  runValueTable,
+  swapRunValues,
+  swapText,
+  type RunValueTable,
+} from './run-values.ts';
 export { Player, isSpeed, type PlayerOptions, type PlayerStatus } from './player/player.ts';
 export type { PlayerEventMap, PlayerEventType, PlayerListener } from './player/events.ts';
 export type * from './types/index.ts';

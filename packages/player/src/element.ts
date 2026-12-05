@@ -12,6 +12,7 @@ import { PlayerSettings, SINGLE_KEY_ATTRIBUTE, singleKeyFromAttribute } from './
 import { mountTransport, type Transport } from './transport/transport.ts';
 import { mountCardPanel, type CardPanel } from './card/panel.ts';
 import type { CardContent } from './card/types.ts';
+import { swapRunValues } from './run-values.ts';
 import { mountTimeline, type Timeline } from './timeline/track.ts';
 import { mountInvariantBar, type InvariantBar } from './invariant-bar/bar.ts';
 import { mountA11y, type A11yLayer } from './a11y/layer.ts';
@@ -101,6 +102,9 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       super();
       const motion = motionOf(this);
       this.player = new Player({ driver: driverFor(motion), motion });
+      this.player.on('load', () => {
+        this.#showRunValues();
+      });
       for (const type of ELEMENT_EVENTS) {
         this.player.on(type, (detail: PlayerEventMap[typeof type]) => {
           this.dispatchEvent(
@@ -116,6 +120,9 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     #transport: Transport | null = null;
     #card: CardPanel | null = null;
     #timeline: Timeline | null = null;
+    /** The card content as the lesson was compiled: with the literal of each run value. */
+    #authored: CardContent | undefined;
+    /** What the card, transcript and live text show: the authored content with this run's values. */
     #content: CardContent | undefined;
     #a11y: A11yLayer | null = null;
     #bar: InvariantBar | null = null;
@@ -337,8 +344,18 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     }
 
     loadContent(content: CardContent | undefined): void {
-      this.#content = content;
-      this.#card?.setContent(content);
+      this.#authored = content;
+      this.#showRunValues();
+    }
+
+    /**
+     * The card content with the loaded run's values (#173): after every load the literals of the
+     * lesson's run values give way to what the traces carry, in the card, the transcript and the
+     * live text alike. The state diff and the scene read the trace, so they already show it.
+     */
+    #showRunValues(): void {
+      this.#content = swapRunValues(this.#authored, this.player.runValues);
+      this.#card?.setContent(this.#content);
     }
 
     /**
