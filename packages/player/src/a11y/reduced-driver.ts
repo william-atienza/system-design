@@ -2,8 +2,9 @@
 // override the player swaps its WAAPI driver for this one; it does not just shorten durations. It
 // plays only opacity: a transform is dropped, so nothing changes position, and an animation
 // lasts at most 120 ms. A motion with no opacity in it has no reduced equivalent and is
-// not played: the timeline's reduced step already ends each of those at rest with its route lit
-// and its order badge shown.
+// not played: the renderer's reduced stage already shows each packet where its motion ends (its
+// `to` end, or the midpoint for a drop), with its route lit and its order badge shown, and keeps
+// it there to the end of the step (render/svg/rest.ts, #157).
 import type { AnimationDriver, MotionKeyframe } from '../anim/driver.ts';
 import type { MotionSpec } from '../render/renderer.ts';
 
