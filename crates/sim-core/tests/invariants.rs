@@ -617,6 +617,9 @@ struct Waiting {
 struct WithinBudget {
     id: Slug,
     budget: u64,
+    /// Contract 1.2: measure the answer's wait against the budget as an at-most bound,
+    /// instead of the overrun against zero.
+    at_most: bool,
 }
 
 impl Invariant<Waiting> for WithinBudget {
@@ -624,6 +627,14 @@ impl Invariant<Waiting> for WithinBudget {
         &self.id
     }
     fn check(&self, w: &Waiting) -> Result<Outcome, Error> {
+        if self.at_most {
+            let waited = w.answered.map_or(0, |a| a - w.sent);
+            return Outcome::at_most(
+                i128::from(waited),
+                i128::from(self.budget),
+                slug("milliseconds"),
+            );
+        }
         let waited = w.answered.unwrap_or(w.now) - w.sent;
         let overrun = i128::from(waited.saturating_sub(self.budget));
         Outcome::quantity(overrun, 0, slug("milliseconds"))
@@ -633,6 +644,11 @@ impl Invariant<Waiting> for WithinBudget {
 /// One request whose answer takes `latency` ms, checked against a 100 ms budget after every
 /// step of a real engine run.
 fn wait_for_answer(latency: u64) -> Trace {
+    wait_under(latency, false)
+}
+
+/// As `wait_for_answer`, with the rule as an at-most bound when `at_most` is set.
+fn wait_under(latency: u64, at_most: bool) -> Trace {
     let mut e: Engine<u8> =
         Engine::new(Config::new(slug("test-latency"), slug("one-call"), 5)).unwrap();
     e.declare_actor(actor("client"), slug("client")).unwrap();
@@ -642,6 +658,7 @@ fn wait_for_answer(latency: u64) -> Trace {
     let rule: Box<dyn Invariant<Waiting>> = Box::new(WithinBudget {
         id: slug("test-latency"),
         budget: 100,
+        at_most,
     });
     let mut ev = Evaluator::new(vec![rule]).unwrap();
     let mut w = Waiting::default();
@@ -700,4 +717,34 @@ fn a_run_records_a_quantity_invariant_and_says_1_1() {
     // A run whose invariants are all money still says 1.0.
     let (money_only, _) = shop(7, false);
     assert_eq!(money_only.schema_version(), (1, 0));
+}
+
+/// Contract 1.2 (issue #156): an at-most outcome goes through the evaluator and the
+/// recorder into the trace, which then says 1.2. The wait is measured against the budget.
+#[test]
+fn a_run_records_an_at_most_invariant_and_says_1_2() {
+    let ms = |n: i128| Amount::Quantity(Quantity::new(n, slug("milliseconds")));
+
+    let on_time = wait_under(30, true);
+    assert_eq!(on_time.schema_version(), (1, 2));
+    let checks = invariant_events(&on_time);
+    assert_eq!(checks.len(), 2);
+    let (at, p) = checks[1];
+    assert_eq!(at, 30);
+    assert_eq!(p.status, InvariantStatus::Holds);
+    assert_eq!(p.bound, sim_core::trace::Bound::AtMost);
+    assert_eq!(
+        (&p.measured, &p.expected, &p.discrepancy),
+        (&ms(30), &ms(100), &ms(0))
+    );
+
+    let late = wait_under(130, true);
+    let checks = invariant_events(&late);
+    let (at, p) = checks[1];
+    assert_eq!(at, 130);
+    assert_eq!(p.status, InvariantStatus::Violated);
+    assert_eq!(
+        (&p.measured, &p.expected, &p.discrepancy),
+        (&ms(130), &ms(100), &ms(30))
+    );
 }

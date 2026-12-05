@@ -196,6 +196,50 @@ fn goldens_carry_a_schema_version_and_string_money() {
     }
 }
 
+/// The lowest contract version a trace needs: 1.2 for an `"at-most"` bound, 1.1 for a
+/// quantity amount in an invariant, otherwise 1.0 (ADR-002 rule 7, issue #156).
+fn needed_version(v: &Value) -> &'static str {
+    let invariants: Vec<&Value> = v["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|e| e["kind"] == "invariant")
+        .map(|e| &e["payload"])
+        .collect();
+    if invariants.iter().any(|p| p.get("bound").is_some()) {
+        "1.2"
+    } else if invariants
+        .iter()
+        .any(|p| p["measured"].get("qty").is_some())
+    {
+        "1.1"
+    } else {
+        "1.0"
+    }
+}
+
+/// Every golden says the lowest version it needs, so a minor version adds no byte to a trace
+/// that does not use it: the toy and B1 goldens still say 1.0 (and the byte-for-byte test
+/// above shows them unchanged), while the payment path's latency bound makes A1 and A2 say 1.2.
+#[test]
+fn every_golden_is_stamped_with_the_lowest_version_it_needs() {
+    let mut seen = BTreeSet::new();
+    for (folder, _) in lessons() {
+        let golden_dir = repo().join("lessons").join(&folder).join("golden");
+        for name in json_files(&golden_dir) {
+            let text = std::fs::read_to_string(golden_dir.join(&name)).unwrap();
+            let v: Value = serde_json::from_str(&text).unwrap();
+            let stamped = v["schema_version"].as_str().unwrap();
+            assert_eq!(stamped, needed_version(&v), "{folder}/{name}");
+            if folder.starts_with("toy-") || folder.starts_with("b1-") {
+                assert_eq!(stamped, "1.0", "{folder}/{name}");
+            }
+            seen.insert(stamped.to_owned());
+        }
+    }
+    assert!(seen.contains("1.0") && seen.contains("1.2"), "{seen:?}");
+}
+
 #[test]
 fn a_numeric_amount_is_rejected() {
     let bad: Value =

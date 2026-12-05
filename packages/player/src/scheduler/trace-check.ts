@@ -16,9 +16,11 @@ import {
 import { EVENT_KINDS, TRACE_SCHEMA_MAJOR, type Trace, type TraceEvent } from '../types/index.ts';
 
 /** The newest minor version of trace contract 1 that this player knows. */
-export const TRACE_SCHEMA_MINOR = 1;
+export const TRACE_SCHEMA_MINOR = 2;
 /** The minor version that added quantity amounts to invariant events (ADR-002, #156). */
 export const QUANTITY_AMOUNTS_MINOR = 1;
+/** The minor version that added the "at-most" bound to invariant events (ADR-002, #156). */
+export const AT_MOST_BOUND_MINOR = 2;
 
 const KNOWN_KINDS: ReadonlySet<string> = new Set(EVENT_KINDS);
 
@@ -138,10 +140,15 @@ const INT_STRING_MAX = 40;
 /**
  * The three amounts of an invariant event: all money, or (trace 1.1, #156) all quantities in one
  * unit, `{ qty, unit }`. A quantity in a trace older than 1.1 is refused, as the checker does.
+ * Since 1.2 a quantity may carry `bound: "at-most"`. The arithmetic and the status are checked
+ * again here (#187), on the integer strings, never as `number`: the discrepancy is `measured -
+ * expected`, or under "at-most" the overrun `max(0, measured - expected)`, and the status is
+ * `holds` exactly when it is zero.
  */
 function invariantAmounts(payload: object, path: string, minorVersion: number): void {
   const keys = ['measured', 'expected', 'discrepancy'] as const;
   const units = new Set<string>();
+  const values: bigint[] = [];
   let kinds = 0;
   for (const key of keys) {
     const value: unknown = Reflect.get(payload, key);
@@ -152,9 +159,12 @@ function invariantAmounts(payload: object, path: string, minorVersion: number): 
         throw fail('invalid-trace', 'a quantity must be { qty: integer string, unit }', at);
       }
       units.add(slug(unit, `${at}/unit`));
+      values.push(BigInt(qty));
       kinds |= 2;
     } else {
       money(value, at);
+      // money() has checked that minor is a canonical integer string.
+      values.push(BigInt(String(Reflect.get(value as object, 'minor'))));
       kinds |= 1;
     }
   }
@@ -169,6 +179,49 @@ function invariantAmounts(payload: object, path: string, minorVersion: number): 
       'invalid-trace',
       `quantity amounts need trace version 1.${String(QUANTITY_AMOUNTS_MINOR)} or later`,
       path,
+    );
+  }
+  const bound: unknown = Reflect.get(payload, 'bound');
+  if (bound !== undefined) {
+    if (bound !== 'exact' && bound !== 'at-most') {
+      throw fail('invalid-trace', 'bound must be "exact" or "at-most"', `${path}/payload/bound`);
+    }
+    if (minorVersion < AT_MOST_BOUND_MINOR) {
+      throw fail(
+        'invalid-trace',
+        `bound needs trace version 1.${String(AT_MOST_BOUND_MINOR)} or later`,
+        `${path}/payload/bound`,
+      );
+    }
+    if (bound === 'at-most' && kinds !== 2) {
+      throw fail(
+        'invalid-trace',
+        'bound "at-most" applies to quantity amounts only',
+        `${path}/payload/bound`,
+      );
+    }
+  }
+  const [measured = 0n, expected = 0n, discrepancy = 0n] = values;
+  const diff = measured - expected;
+  const want = bound === 'at-most' ? (diff > 0n ? diff : 0n) : diff;
+  if (discrepancy !== want) {
+    throw fail(
+      'invalid-trace',
+      bound === 'at-most'
+        ? 'under bound "at-most", discrepancy must be the overrun of measured over expected'
+        : 'discrepancy must equal measured minus expected',
+      `${path}/payload/discrepancy`,
+    );
+  }
+  const status: unknown = Reflect.get(payload, 'status');
+  if (status !== 'holds' && status !== 'violated') {
+    throw fail('invalid-trace', 'status must be "holds" or "violated"', `${path}/payload/status`);
+  }
+  if ((status === 'holds') !== (discrepancy === 0n)) {
+    throw fail(
+      'invalid-trace',
+      `status ${status} disagrees with discrepancy ${discrepancy.toString()}`,
+      `${path}/payload/status`,
     );
   }
 }

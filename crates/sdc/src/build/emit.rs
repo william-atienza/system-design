@@ -13,8 +13,8 @@ use std::fmt::Write as _;
 use serde_json::{Map, Value as Json};
 use sim_core::Trace;
 use sim_core::trace::{
-    Amount, Change, Event, FaultEcho, Fields, InvariantStatus, Payload, Quantity, SendPayload,
-    Side, Value, WireMoney,
+    Amount, Change, Event, FaultEcho, Fields, InvariantPayload, InvariantStatus, Payload, Quantity,
+    SendPayload, Side, Value, WireMoney,
 };
 
 use super::bind;
@@ -229,29 +229,36 @@ fn payload(out: &mut String, p: &Payload) {
             key(out, &mut first, "amount");
             money(out, &p.amount);
         }
-        Payload::Invariant(i) => {
-            text(out, &mut first, "id", i.id.as_str());
-            text(
-                out,
-                &mut first,
-                "status",
-                match i.status {
-                    InvariantStatus::Holds => "holds",
-                    InvariantStatus::Violated => "violated",
-                },
-            );
-            for (k, m) in [
-                ("measured", &i.measured),
-                ("expected", &i.expected),
-                ("discrepancy", &i.discrepancy),
-            ] {
-                key(out, &mut first, k);
-                amount(out, m);
-            }
-        }
+        Payload::Invariant(i) => invariant(out, &mut first, i),
         Payload::Marker => {}
     }
     out.push('}');
+}
+
+fn invariant(out: &mut String, first: &mut bool, i: &InvariantPayload) {
+    text(out, first, "id", i.id.as_str());
+    text(
+        out,
+        first,
+        "status",
+        match i.status {
+            InvariantStatus::Holds => "holds",
+            InvariantStatus::Violated => "violated",
+        },
+    );
+    // Contract 1.2: written only when it is not the default, so older traces keep
+    // their bytes.
+    if let Some(bound) = i.bound.wire() {
+        text(out, first, "bound", bound);
+    }
+    for (k, m) in [
+        ("measured", &i.measured),
+        ("expected", &i.expected),
+        ("discrepancy", &i.discrepancy),
+    ] {
+        key(out, first, k);
+        amount(out, m);
+    }
 }
 
 fn event(out: &mut String, e: &Event) {
@@ -528,12 +535,17 @@ pub fn gzip_size(data: &[u8]) -> usize {
 mod tests {
     use super::*;
     use sim_core::trace::{
-        Actor, Annotations, CurrencyCode, Header, InvariantPayload, Payload, Recorder,
+        Actor, Annotations, Bound, CurrencyCode, Header, InvariantPayload, Payload, Recorder,
     };
     use sim_core::{ActorId, Slug, Time};
 
     /// A one-actor trace with one `invariant` event of `measured` against `expected`.
     fn one_check(measured: Amount, expected: Amount) -> sim_core::Trace {
+        bounded_check(Bound::Exact, measured, expected)
+    }
+
+    /// As `one_check`, under `bound`.
+    fn bounded_check(bound: Bound, measured: Amount, expected: Amount) -> sim_core::Trace {
         let slug = |s: &str| Slug::new(s).unwrap();
         let mut r = Recorder::new(
             Header {
@@ -549,7 +561,8 @@ mod tests {
             kind: slug("client"),
         })
         .unwrap();
-        let p = InvariantPayload::check(slug("answer-latency"), measured, expected).unwrap();
+        let p = InvariantPayload::check_bound(slug("answer-latency"), bound, measured, expected)
+            .unwrap();
         r.record(
             Time::from_millis(0).unwrap(),
             None,
@@ -577,6 +590,23 @@ mod tests {
             out.contains(r#""discrepancy":{"minor":"0","currency":"EUR"}"#),
             "{out}"
         );
+    }
+
+    /// Contract 1.2 (issue #156): the at-most bound is written after `status`, only when
+    /// set, and the trace says 1.2.
+    #[test]
+    fn at_most_bound_and_version() {
+        let ms = |n| Amount::Quantity(Quantity::new(n, Slug::new("milliseconds").unwrap()));
+        let out = trace_json(&bounded_check(Bound::AtMost, ms(110), ms(500)));
+        assert!(out.starts_with(r#"{"schema_version":"1.2","#), "{out}");
+        assert!(out.contains(
+            r#""status":"holds","bound":"at-most","measured":{"qty":"110","unit":"milliseconds"},"expected":{"qty":"500","unit":"milliseconds"},"discrepancy":{"qty":"0","unit":"milliseconds"}"#
+        ), "{out}");
+        let out = trace_json(&bounded_check(Bound::AtMost, ms(530), ms(500)));
+        assert!(out.contains(
+            r#""status":"violated","bound":"at-most","measured":{"qty":"530","unit":"milliseconds"},"expected":{"qty":"500","unit":"milliseconds"},"discrepancy":{"qty":"30","unit":"milliseconds"}"#
+        ), "{out}");
+        assert!(!trace_json(&one_check(ms(110), ms(500))).contains("bound"));
     }
 
     #[test]

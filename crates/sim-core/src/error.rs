@@ -79,6 +79,8 @@ pub enum Error {
     UnitMismatch,
     /// Invariant `discrepancy` is not `measured` minus `expected`, or `status` disagrees with it.
     InvariantArithmetic,
+    /// An invariant on money carries an `"at-most"` bound, which applies to quantities only.
+    BoundOnMoney,
     /// A random range was empty.
     EmptyRange,
     /// A timer id is unknown or already fired.
@@ -163,6 +165,7 @@ impl Error {
             Self::CurrencyMismatch => "currencies differ",
             Self::UnitMismatch => "invariant amounts differ in kind or unit",
             Self::InvariantArithmetic => "invariant arithmetic does not add up",
+            Self::BoundOnMoney => "an at-most bound applies to quantity amounts only",
             Self::EmptyRange => "empty random range",
             Self::UnknownTimer => "unknown timer",
             Self::NoActors => "no actor declared",

@@ -309,6 +309,10 @@ impl Writer {
             InvariantStatus::Holds => "holds",
             InvariantStatus::Violated => "violated",
         });
+        // Contract 1.2: written only when it is not the default, so older traces keep their bytes.
+        if let Some(bound) = p.bound.wire() {
+            o.key("bound").string(bound);
+        }
         o.key("measured").amount(&p.measured);
         o.key("expected").amount(&p.expected);
         o.key("discrepancy").amount(&p.discrepancy);
@@ -400,13 +404,18 @@ mod tests {
     extern crate std;
 
     use sim_core::trace::{
-        Actor, Amount, Annotations, CurrencyCode, Header, InvariantPayload, Payload, Quantity,
-        Recorder, WireMoney,
+        Actor, Amount, Annotations, Bound, CurrencyCode, Header, InvariantPayload, Payload,
+        Quantity, Recorder, WireMoney,
     };
     use sim_core::{ActorId, Slug, Time};
 
     /// A one-actor trace with one `invariant` event of `measured` against `expected`.
     fn one_check(measured: Amount, expected: Amount) -> sim_core::Trace {
+        bounded_check(Bound::Exact, measured, expected)
+    }
+
+    /// As `one_check`, under `bound`.
+    fn bounded_check(bound: Bound, measured: Amount, expected: Amount) -> sim_core::Trace {
         let slug = |s: &str| Slug::new(s).unwrap();
         let mut r = Recorder::new(
             Header {
@@ -422,7 +431,8 @@ mod tests {
             kind: slug("client"),
         })
         .unwrap();
-        let p = InvariantPayload::check(slug("answer-latency"), measured, expected).unwrap();
+        let p = InvariantPayload::check_bound(slug("answer-latency"), bound, measured, expected)
+            .unwrap();
         r.record(
             Time::from_millis(0).unwrap(),
             None,
@@ -456,6 +466,23 @@ mod tests {
             out.contains(r#""discrepancy":{"minor":"0","currency":"EUR"}"#),
             "{out}"
         );
+    }
+
+    /// Contract 1.2 (issue #156): the at-most bound is written after `status`, only when
+    /// set, and the trace says 1.2.
+    #[test]
+    fn at_most_bound_and_version() {
+        let ms = |n| Amount::Quantity(Quantity::new(n, Slug::new("milliseconds").unwrap()));
+        let out = written(&bounded_check(Bound::AtMost, ms(110), ms(500)));
+        assert!(out.starts_with(r#"{"schema_version":"1.2","#), "{out}");
+        assert!(out.contains(
+            r#""status":"holds","bound":"at-most","measured":{"qty":"110","unit":"milliseconds"},"expected":{"qty":"500","unit":"milliseconds"},"discrepancy":{"qty":"0","unit":"milliseconds"}"#
+        ), "{out}");
+        let out = written(&bounded_check(Bound::AtMost, ms(530), ms(500)));
+        assert!(out.contains(
+            r#""status":"violated","bound":"at-most","measured":{"qty":"530","unit":"milliseconds"},"expected":{"qty":"500","unit":"milliseconds"},"discrepancy":{"qty":"30","unit":"milliseconds"}"#
+        ), "{out}");
+        assert!(!written(&one_check(ms(110), ms(500))).contains("bound"));
     }
 
     #[test]

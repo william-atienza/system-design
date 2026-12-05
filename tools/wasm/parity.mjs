@@ -53,8 +53,8 @@ function call(x, bytes) {
 
 for (const file of process.argv.slice(2)) {
   const x = await load(file);
-  // Trace contract 1.1 (ADR-002, #156): (major << 16) | minor.
-  if (x.version() !== ((1 << 16) | 1)) fail(`${file}: version() is ${x.version()}`);
+  // Trace contract 1.2 (ADR-002, #156): (major << 16) | minor.
+  if (x.version() !== ((1 << 16) | 2)) fail(`${file}: version() is ${x.version()}`);
   const module = basename(file, '.wasm');
   const own = readdirSync(dir).filter(
     (n) => n.startsWith(`${module}-`) && n.endsWith('.request.json'),

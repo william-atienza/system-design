@@ -104,7 +104,10 @@ function assertApart(spans: readonly Span[], where: string): void {
   }
 }
 
-/** The B1 lesson with every amount in its trace (and so every ledger leg) set to one value. */
+/**
+ * The B1 lesson with every amount in its trace (and so every ledger leg) set to one value. The
+ * invariant events keep theirs, so their arithmetic still adds up for the trace check (#187).
+ */
 function b1With(minor: string, currency: string): Timeline {
   const money = (v: unknown): unknown =>
     Array.isArray(v)
@@ -112,7 +115,9 @@ function b1With(minor: string, currency: string): Timeline {
       : v !== null && typeof v === 'object'
         ? 'minor' in v && 'currency' in v
           ? { minor, currency }
-          : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, money(x)]))
+          : 'kind' in v && v.kind === 'invariant'
+            ? v
+            : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, money(x)]))
         : v;
   return buildTimeline({
     trace: money(example('idempotent-retry.json')) as Trace,

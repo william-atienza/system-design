@@ -6,10 +6,10 @@
 )]
 
 use sim_core::trace::{
-    Actor, Amount, Annotations, Change, CurrencyCode, DropPayload, DropReason, Edge, FaultEcho,
-    Fields, Header, InvariantPayload, InvariantStatus, Kind, Payload, Quantity, ReceivePayload,
-    Recorder, RowUpdatePayload, SendPayload, StatePayload, TimeoutPayload, Value, WireMoney,
-    WireRate,
+    Actor, Amount, Annotations, Bound, Change, CurrencyCode, DropPayload, DropReason, Edge,
+    FaultEcho, Fields, Header, InvariantPayload, InvariantStatus, Kind, Payload, Quantity,
+    ReceivePayload, Recorder, RowUpdatePayload, SendPayload, StatePayload, TimeoutPayload, Value,
+    WireMoney, WireRate,
 };
 use sim_core::{
     ActorId, Config, Duration, EdgeId, Engine, Error, MsgId, Next, Outgoing, Slug, Text, Time,
@@ -510,7 +510,7 @@ fn invariant_quantity_amounts() {
 /// A trace says 1.0 unless it uses a 1.1 addition, so traces without one stay byte-identical.
 #[test]
 fn a_trace_carries_the_lowest_version_it_needs() {
-    assert_eq!(sim_core::trace::SCHEMA_VERSION, (1, 1));
+    assert_eq!(sim_core::trace::SCHEMA_VERSION, (1, 2));
     let mut money_only = recorder();
     let check = InvariantPayload::check(slug("balanced"), eur(100), eur(100)).unwrap();
     money_only
@@ -536,6 +536,81 @@ fn a_trace_carries_the_lowest_version_it_needs() {
         )
         .unwrap();
     assert_eq!(with_quantity.finish().unwrap().schema_version(), (1, 1));
+    let mut with_bound = recorder();
+    let check =
+        InvariantPayload::check_bound(slug("answer-latency"), Bound::AtMost, qms(0), qms(500))
+            .unwrap();
+    with_bound
+        .record(
+            at(0),
+            None,
+            None,
+            Annotations::NONE,
+            Payload::Invariant(check),
+        )
+        .unwrap();
+    assert_eq!(with_bound.finish().unwrap().schema_version(), (1, 2));
+}
+
+/// Contract 1.2 (issue #156): an at-most bound on a quantity holds while `measured <=
+/// expected`, and its discrepancy is the overrun. Money keeps the equality rule.
+#[test]
+fn invariant_at_most_bound() {
+    let at_most =
+        |m: Quantity, e: Amount| InvariantPayload::check_bound(slug("reply"), Bound::AtMost, m, e);
+    let within = at_most(qms(110), qms(500).into()).unwrap();
+    assert_eq!(within.status, InvariantStatus::Holds);
+    assert_eq!(within.discrepancy, Amount::Quantity(qms(0)));
+    assert!(within.has_bound());
+    let on_the_line = at_most(qms(500), qms(500).into()).unwrap();
+    assert_eq!(on_the_line.status, InvariantStatus::Holds);
+    let over = at_most(qms(530), qms(500).into()).unwrap();
+    assert_eq!(over.status, InvariantStatus::Violated);
+    assert_eq!(over.discrepancy, Amount::Quantity(qms(30)));
+    assert_eq!(at_most(qms(1), eur(1).into()), Err(Error::UnitMismatch));
+    assert_eq!(
+        InvariantPayload::check_bound(slug("reply"), Bound::AtMost, eur(1), eur(2)),
+        Err(Error::BoundOnMoney)
+    );
+    assert_eq!(
+        at_most(qms(i128::MIN), qms(1).into()),
+        Err(Error::InvariantArithmetic)
+    );
+    // The default bound is the 1.0 rule and leaves the debug text as it was.
+    let exact = InvariantPayload::check(slug("reply"), qms(110), qms(500)).unwrap();
+    assert_eq!(exact.bound, Bound::Exact);
+    assert!(!format!("{exact:?}").contains("bound"));
+    assert!(format!("{within:?}").contains("bound: AtMost"));
+    // The recorder checks the same rules on a payload built by hand.
+    let mut r = recorder();
+    let rec = |r: &mut Recorder, p| r.record(at(0), None, None, Annotations::NONE, p);
+    let mut negative = within.clone();
+    negative.discrepancy = Amount::Quantity(qms(-390));
+    assert_eq!(
+        rec(&mut r, Payload::Invariant(negative)),
+        Err(Error::InvariantArithmetic)
+    );
+    let mut lie = over.clone();
+    lie.status = InvariantStatus::Holds;
+    assert_eq!(
+        rec(&mut r, Payload::Invariant(lie)),
+        Err(Error::InvariantArithmetic)
+    );
+    let mut on_money = InvariantPayload::check(slug("balanced"), eur(1), eur(1)).unwrap();
+    on_money.bound = Bound::AtMost;
+    assert_eq!(
+        rec(&mut r, Payload::Invariant(on_money)),
+        Err(Error::BoundOnMoney)
+    );
+    // Without the bound, "110 of 500 holds with 0" breaks the equality rule.
+    let mut unbounded = within.clone();
+    unbounded.bound = Bound::Exact;
+    assert_eq!(
+        rec(&mut r, Payload::Invariant(unbounded)),
+        Err(Error::InvariantArithmetic)
+    );
+    rec(&mut r, Payload::Invariant(within)).unwrap();
+    rec(&mut r, Payload::Invariant(over)).unwrap();
 }
 
 #[test]

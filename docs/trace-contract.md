@@ -1,8 +1,8 @@
-# Trace contract, version 1.1
+# Trace contract, version 1.2
 
 Owner: P0-10 (Solution Architect). Decision record: [ADR-002](adr/ADR-002-trace-contract-and-wasm-abi.md). Schema: [`docs/contracts/trace-v1.schema.json`](contracts/trace-v1.schema.json). Examples: [`docs/contracts/examples/`](contracts/examples/).
 
-A run of a model produces one trace: the models, the player, the transcript, golden tests and parity checks all read it and nothing else (ADR-002 rule 1). This page is the field-by-field reference. Version 1.1 (issue #156) adds one thing to 1.0: an `invariant` event's amounts may be quantities ([`invariant`](#events)); every 1.0 trace is a valid 1.1 trace. The JSON Schema is the source of truth for shapes; the checker adds the rules a schema cannot state.
+A run of a model produces one trace: the models, the player, the transcript, golden tests and parity checks all read it and nothing else (ADR-002 rule 1). This page is the field-by-field reference. Version 1.1 (issue #156) adds one thing to 1.0: an `invariant` event's amounts may be quantities ([`invariant`](#events)). Version 1.2 adds one more: an invariant on quantities may be an "at most" bound instead of an equality (`bound`). Every 1.0 trace is a valid 1.1 and 1.2 trace, and every 1.1 trace a valid 1.2 trace. The JSON Schema is the source of truth for shapes; the checker adds the rules a schema cannot state.
 
 ## The three documents
 
@@ -30,6 +30,7 @@ Every reader applies the same three layers, in this order, and accepts a documen
    - A message id is received once per edge. A second `receive` of the same id on the same edge is allowed only when its payload has `duplicate: true` (a later delivery of the same message); without it, it is an error. A first `receive` may carry `duplicate: true` only when that message's `send` had `duplicate_of` (a copy a fault made); on the first delivery of an original message it is an error. The Rust recorder enforces both rules. Each fault kind has one trace form, listed under [Fault kinds](#fault-kinds).
    - A marker is used once. A `concurrent` group has at least two events.
    - An `invariant`'s three amounts are all money in one currency or, since 1.1, all quantities in one unit; `discrepancy` equals `measured` minus `expected`, and `status` is `holds` exactly when the discrepancy is zero. A quantity amount needs `schema_version` 1.1 or later (`invalid/invariant-quantity-in-1-0.json`).
+   - Since 1.2, an `invariant` on quantities may say `"bound": "at-most"`: `discrepancy` is then the overrun, `max(0, measured - expected)`, so the invariant holds exactly when `measured <= expected` (`invalid/invariant-bound-arithmetic-wrong.json`). `"exact"` is the default and the rule above; writers leave it out. `"at-most"` applies to quantities only (`invalid/invariant-bound-on-money.json`), and any `bound` needs `schema_version` 1.2 or later (`invalid/invariant-bound-in-1-1.json`).
    - No currency without a minor unit (`XAU`, `XXX` and the other `X` codes).
      - Known difference, settled by P0-12: `validate.mjs` rejects by denylist (the `X` codes), while the player's `parseMoney` accepts by allowlist (the codes in `money.ts`). P0-12 adopts one pinned ISO 4217 table with its exponents, and the checker, the Rust writer and the player all read that table, so the three agree on every code.
    - Keys appear in the fixed order of the schema, so one trace has one spelling and golden files compare byte for byte.
@@ -208,7 +209,7 @@ Every event has `seq`, `t`, `kind` and `payload`. Most have `actor`, and the mes
 }
 ```
 
-Since 1.1 the three amounts may be quantities with a unit instead, for a rule that is not about money, such as a latency budget. All three are then quantities in one unit, with the same arithmetic and status rule; [`latency-budget.json`](contracts/examples/latency-budget.json) shows one. A trace that carries one says `"schema_version": "1.1"`.
+Since 1.1 the three amounts may be quantities with a unit instead, for a rule that is not about money. All three are then quantities in one unit, with the same arithmetic and status rule; [`latency-budget.json`](contracts/examples/latency-budget.json) shows one. A trace that carries one says `"schema_version": "1.1"`.
 
 ```json
 {
@@ -220,6 +221,24 @@ Since 1.1 the three amounts may be quantities with a unit instead, for a rule th
     "status": "violated",
     "measured": { "qty": "45", "unit": "milliseconds" },
     "expected": { "qty": "0", "unit": "milliseconds" },
+    "discrepancy": { "qty": "45", "unit": "milliseconds" }
+  }
+}
+```
+
+Since 1.2 a rule on quantities may be a bound, such as a latency budget: `"bound": "at-most"` says `measured` may be at most `expected`. The discrepancy is the overrun, `max(0, measured - expected)`, and the status follows it as always. An answer in 95 ms against a 100 ms budget holds with a discrepancy of 0; against a 50 ms budget it is violated, 45 ms over. Without `bound` (or with `"exact"`, which writers leave out) the 1.0 rule applies. Money keeps the equality rule: a bound on money is refused until a lesson needs one. [`latency-bound.json`](contracts/examples/latency-bound.json) shows both cases. A trace that carries a `bound` says `"schema_version": "1.2"`.
+
+```json
+{
+  "seq": 10,
+  "t": 95,
+  "kind": "invariant",
+  "payload": {
+    "id": "answer-latency-tight",
+    "status": "violated",
+    "bound": "at-most",
+    "measured": { "qty": "95", "unit": "milliseconds" },
+    "expected": { "qty": "50", "unit": "milliseconds" },
     "discrepancy": { "qty": "45", "unit": "milliseconds" }
   }
 }
@@ -258,13 +277,14 @@ Every `state` a fault causes carries `cause: "fault"`. The parameters (`nth`, `c
 
 ## Versioning and migration
 
-`schema_version` is `major.minor`; version 1.1 is this page.
+`schema_version` is `major.minor`; version 1.2 is this page.
 
 - **1.1** (2026-12-05, issue #156 slice 1): `invariant` amounts may be quantities. Additive: every 1.0 trace stays valid.
+- **1.2** (2026-12-05, issue #156 slice 2): an `invariant` on quantities may carry `"bound": "at-most"`. Additive: the field is optional, its default is the earlier rule, and every 1.0 and 1.1 trace stays valid.
 
 - **Minor (additive).** A new optional field, or a new event kind an old player can skip. Old traces stay valid.
-- **Producers are strict.** A writer (the engine's `sim-wasm` writer and `sdc`) stamps a trace with the lowest version whose schema it meets, never newer than the version it was built for: a trace with no 1.1 addition says 1.0 and is byte for byte what a 1.0 writer made, so golden traces do not change when the minor version rises. An error object has no 1.1 addition and says 1.0. `validate.mjs` checks traces against the version it was built for: a newer minor is refused (`invalid/newer-minor.json`).
-- **Players are tolerant of a newer minor of a known major.** A player built for 1.N that reads 1.M, with M greater than N, still applies the raw bounds and every rule to the kinds and fields it knows. It skips an event of an unknown kind, and says so in the transcript, and it ignores an unknown field on a known object. Everything else stays strict: a known field with a bad value, an unknown required field or a broken rule still rejects the trace. This is how ADR-002 rule 7 lets an old player read a newer additive trace. A 1.0 player reading a 1.1 trace whose invariant carries a quantity rejects it (a known field with a bad value) and plays the lesson's default trace, which carries none until a lesson wires a quantity invariant. The engine and player ship together, so in practice this happens only with a cached or embedded trace from a newer build.
+- **Producers are strict.** A writer (the engine's `sim-wasm` writer and `sdc`) stamps a trace with the lowest version whose schema it meets, never newer than the version it was built for: a trace with no 1.1 or 1.2 addition says 1.0 and is byte for byte what a 1.0 writer made, a trace with a quantity but no `bound` says 1.1, and only a trace with a `bound` says 1.2, so golden traces do not change when the minor version rises. An error object has no later addition and says 1.0. `validate.mjs` checks traces against the version it was built for: a newer minor is refused (`invalid/newer-minor.json`).
+- **Players are tolerant of a newer minor of a known major.** A player built for 1.N that reads 1.M, with M greater than N, still applies the raw bounds and every rule to the kinds and fields it knows. It skips an event of an unknown kind, and says so in the transcript, and it ignores an unknown field on a known object. Everything else stays strict: a known field with a bad value, an unknown required field or a broken rule still rejects the trace. This is how ADR-002 rule 7 lets an old player read a newer additive trace. A 1.0 player reading a 1.1 trace whose invariant carries a quantity rejects it (a known field with a bad value) and plays the lesson's default trace. A 1.1 player reading a 1.2 trace ignores `bound`, an unknown field, and so reads an "at most" invariant by the 1.1 rule; it does not re-check the arithmetic, so it shows the status the trace states. A 1.2 player re-checks the arithmetic and the status of every invariant, money included, under the bound the event names. The engine and player ship together, so in practice this happens only with a cached or embedded trace from a newer build.
 - **Major (breaking).** Anything else, including any change to the WASM ABI (ADR-002 rule 5). It ships in one pull request with: the new schema file (`trace-v2.schema.json`, the old one kept), a migration in `sdc` that rewrites every committed golden trace, the regenerated types, and a dated amendment line in ADR-002.
 - A reader refuses a major version it doesn't know: the engine answers `unsupported-version`, and the player falls back to the lesson's default trace (P0-29).
 - The engine is strict about requests too. A request whose `schema_version` has a newer minor than the engine's (for example 1.3 sent to an engine built for 1.2) gets the error `unsupported-version`, not a best-effort run. Only players are tolerant, and only of traces.
