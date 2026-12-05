@@ -120,18 +120,22 @@ void test('every <use> points into the sprite, and every icon is hidden or named
     assert.ok(href && ids.has(href), `dangling use ${use}`);
   }
   // Each <use> is either aria-hidden itself or inside an svg with role="img" and a label.
-  const svgs = [...page.matchAll(/<svg [^>]*>(?:(?!<\/svg>)[\s\S])*<\/svg>/g)].map((m) => m[0]);
-  for (const svg of svgs) {
+  // Split on the closing tag: each chunk is one svg (the page nests none but the sprite's symbols).
+  for (const chunk of page.split('</svg>')) {
+    const at = chunk.lastIndexOf('<svg ');
+    if (at < 0) continue;
+    const svg = chunk.slice(at);
     if (!svg.includes('<use')) continue;
-    const root = /^<svg [^>]*>/.exec(svg)?.[0] ?? '';
+    const root = svg.slice(0, svg.indexOf('>') + 1);
     for (const use of svg.match(/<use [^>]*>/g) ?? []) {
-      const named = /role="img"/.test(root) && /aria-label="[^"]+"/.test(root);
-      const hidden = /aria-hidden="true"/.test(use) || /aria-hidden="true"/.test(root);
+      const named = root.includes('role="img"') && /aria-label="[^"]+"/.test(root);
+      const hidden = use.includes('aria-hidden="true"') || root.includes('aria-hidden="true"');
       assert.ok(named || hidden, `unnamed, unhidden icon: ${root}`);
     }
   }
-  for (const [, tag] of page.matchAll(/(<svg [^>]*role="img"[^>]*>)/g))
-    assert.match(tag ?? '', /aria-label="[^"]+"/, 'role="img" without a label');
+  for (const [tag = ''] of page.matchAll(/<svg [^>]*>/g))
+    if (tag.includes('role="img"'))
+      assert.match(tag, /aria-label="[^"]+"/, 'role="img" without a label');
 });
 
 void test('an icon is named with the manifest title', () => {
