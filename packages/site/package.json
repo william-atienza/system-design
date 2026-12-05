@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "lint": "eslint src test scripts e2e/a11y e2e/support playwright.config.ts astro.config.mjs",
+    "lint": "eslint src test scripts e2e/a11y e2e/perf e2e/support playwright.config.ts playwright.perf.config.ts astro.config.mjs",
     "test": "node --test 'test/**/*.test.ts'",
     "prebuild": "node ../../tools/contracts/gen-types.mjs && node ../../tools/lesson-schema/gen-types.mjs && ../../tools/wasm/build.sh",
     "e2e": "playwright test",
