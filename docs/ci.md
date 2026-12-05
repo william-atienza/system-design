@@ -38,6 +38,8 @@ Changes to `Makefile`, `.github/workflows/`, `.github/actions/`, `tools/ci/`, `.
 
 **Required check.** From this workflow, the `main` ruleset ([repository settings](security/repo-settings.md#required-checks), P0-48) requires only `ci-ok`. It fails when any job failed or was cancelled, and passes when a job was skipped only because none of its paths changed. A check that cannot run is a failure, never a skip: `make docs-lint` and `make ci-lint` stop with an error when a tool is missing.
 
+**The `dco` status.** The `main` ruleset also requires the commit status `dco` (P0-02, P0-48). `.github/workflows/dco.yml` posts it, not this workflow. It starts on `workflow_run` when a `ci` run is requested for a pull request. So it always runs the copy on `main`, and the status appears as soon as `ci` starts. It checks out `main` only and reads the pull request and its commits from the REST API as data. Then it runs `tools/ci/check-dco.sh --api` and posts `dco` on the head SHA ([repository settings](security/repo-settings.md#the-dco-check)). A pull request that changes `dco.yml` is checked by the copy on `main`, not its own. In the merge queue the `dco` job is skipped, and a skipped required check passes.
+
 **Cancellation.** A new push to a pull request cancels the superseded run. Runs on `main` and in the merge queue are never cancelled, so `ci-ok` on `main` reflects every merge.
 
 ## Scope wired now and scope owned by later tasks
@@ -83,7 +85,7 @@ Caches never hold our own build outputs, so a stale cache cannot hide a failure.
 - Every action is pinned by full commit SHA with the version in a comment. `grep -nE "uses: [^@]+@(v|main|master)" .github/workflows/*.yml` must find nothing.
 - `permissions: contents: read` at the top of every workflow. A job that needs more says why in a comment.
 - `actions/checkout` runs with `persist-credentials: false`.
-- No `pull_request_target`. No secrets in pull-request jobs.
+- No `pull_request_target`. No secrets in pull-request jobs. A workflow that posts a status for a pull request, such as `dco`, uses `workflow_run` from `main`. It checks out only `main` and reads the pull request through the API as data (ASP-82).
 - Every job sets `timeout-minutes`.
 
 ## Deploy and preview (P0-40)
