@@ -134,7 +134,7 @@ void test('the break step shows the second charge; the fix step shows one charge
   assert.equal(player.timelineAt(3)?.checked.trace.scenario, FIXED);
   // On each timeline only the steps of its own parts hold events. The naive run opens at the naive
   // step and the break step holds it from the first charge to its end. The fixed run opens at the
-  // stakes step, which holds it up to the fix step's marker `done`.
+  // stakes step, which holds it up to the fix step's marker `charged`. The fix step then holds the retry and the key replay up to the `done` of the compare step.
   const naive = player.timelineAt(2);
   const fixed = player.timelineAt(3);
   assert.ok(naive && fixed);
@@ -144,7 +144,7 @@ void test('the break step shows the second charge; the fix step shows one charge
   );
   assert.deepEqual(
     fixed.steps.map((st) => st.end - st.first),
-    [16, 0, 0, 1, 0, 0, 0, 0, 0],
+    [5, 0, 0, 11, 1, 0, 0, 0, 0],
   );
 });
 
