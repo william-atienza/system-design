@@ -24,8 +24,8 @@ Changes to `Makefile`, `.github/workflows/`, `.github/actions/`, `tools/ci/`, `.
 | `rust`        | `rust`           | `make rust` (fmt, clippy `-D warnings`, tests, WASM build)                                                                 | 30 min | later tasks                                  |
 | `content`     | `rust` or `docs` | `make content` (`sdc check`, `sdc build`, `sdc graph --check`)                                                             | 20 min | P0-19, P0-20, P0-36 replace the stubs        |
 | `golden`      | `rust`           | `make golden` (`cargo insta test --check`, byte-identity digests); on pull requests also `tools/ci/check-golden-reason.sh` | 20 min | P0-42; see [golden traces](golden-traces.md) |
-| `web`         | `web`            | `make web` (Prettier, typecheck, ESLint, `node:test`, site build, WASM build)                                              | 20 min | P0-43 slice 2 adds visual baselines          |
-| `budget-size` | `web` or `rust`  | `make budget-size` (site build, WASM build, `pnpm budget:size`; [budgets](budgets.md))                                     | 20 min | P0-41 slice 2 adds `budget-perf`             |
+| `web`         | `web`            | `make web` (Prettier, typecheck, ESLint, `node:test`, `sdc build`, site build, WASM build)                                 | 20 min | P0-43 slice 2 adds visual baselines          |
+| `budget-size` | `web` or `rust`  | `make budget-size` (`sdc build`, site build, WASM build, `pnpm budget:size`; [budgets](budgets.md))                        | 20 min | P0-41 slice 2 adds `budget-perf`             |
 | `docs`        | `docs` or `plan` | `make plan-check` (when `plan`), `make docs-lint` (when `docs`: Vale, lychee offline)                                      | 15 min | P0-32 adds Pagefind once the site builds     |
 | `ci-lint`     | `lint`           | `make ci-lint` (actionlint, shellcheck, classifier tests)                                                                  | 10 min | P0-50 adds the unsafe-code policy check      |
 | `preview`     | pull requests    | `tools/preview/build-site.sh preview`                                                                                      | 20 min | e2e runs against the artefact (row below)    |
@@ -86,7 +86,7 @@ Caches never hold our own build outputs, so a stale cache cannot hide a failure.
 
 ## Deploy and preview (P0-40)
 
-Two workflows build the site with one script, `tools/preview/build-site.sh`, so a preview and a deployment share every input.
+Two workflows build the site with one script, `tools/preview/build-site.sh`, so a preview and a deployment share every input. The script runs `sdc build` first: the site reads the compiled lessons in `target/sdc/lessons` (the toy fixture only when that folder is missing), so a lesson that is published (status `unreviewed` or higher, such as B1) gets its page only from a build that compiled it.
 
 | Flow    | Workflow and trigger                       | Base path                                                                                 | Output                                            |
 | ------- | ------------------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |

@@ -70,6 +70,7 @@ web:
 	pnpm typecheck
 	pnpm lint
 	pnpm test
+	cargo run --quiet --locked -p sdc -- build
 	pnpm --filter site build
 	pnpm wasm:build
 	tools/ci/check-suppressions.sh
@@ -78,6 +79,7 @@ web:
 # Size budgets on built output (P0-41, docs/budgets.md): the site, then the WASM bundles.
 budget-size:
 	pnpm install --frozen-lockfile
+	cargo run --quiet --locked -p sdc -- build
 	pnpm --filter site build
 	pnpm wasm:build
 	node --test tools/budget/size.test.mjs
