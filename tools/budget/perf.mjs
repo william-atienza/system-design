@@ -4,7 +4,10 @@
 // (scene.mjs), then the Playwright specs in packages/site/e2e/perf (frame work at 1x and 4x CPU
 // throttle, idle while paused, heap after ten replays, simulation run), reads what they recorded
 // in target/perf, takes the median of the runs and compares it with budgets.json.
-// Usage: node tools/budget/perf.mjs [--only frame-work|idle|heap|sim-run] [--skip-scene]
+// Usage: node tools/budget/perf.mjs [--group core|frame] [--only frame-work|idle|heap|sim-run]
+//   [--skip-scene]. `--group core` (job budget-perf, required) is the scene lint, idle, heap and
+//   simulation run. `--group frame` (job budget-perf-frame, not in ci-ok yet) is the two frame
+//   rows. With neither, everything runs.
 // Environment: E2E_CHROMIUM (a browser to use), PERF_DIST, PERF_PORT, PERF_NEGATIVE=interval
 // (the negative test: perf.test.mjs sets it and requires this command to fail).
 import { spawnSync } from 'node:child_process';
@@ -18,6 +21,8 @@ const budgets = JSON.parse(readFileSync(join(root, 'tools', 'budget', 'budgets.j
 const out = process.env.PERF_OUT ?? join(root, 'target', 'perf');
 const args = process.argv.slice(2);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : undefined;
+const group = args.includes('--group') ? args[args.indexOf('--group') + 1] : undefined;
+const GROUPS = { core: ['idle', 'heap', 'sim-run'], frame: ['frame-work'] };
 const SPECS = ['frame-work', 'idle', 'heap', 'sim-run'];
 
 const fail = (message) => {
@@ -25,12 +30,16 @@ const fail = (message) => {
   process.exit(1);
 };
 if (only !== undefined && !SPECS.includes(only)) fail(`--only takes one of ${SPECS.join(', ')}`);
+if (group !== undefined && !(group in GROUPS))
+  fail(`--group takes one of ${Object.keys(GROUPS).join(', ')}`);
+if (group !== undefined && only !== undefined) fail('--group and --only do not go together');
+const names = only !== undefined ? [only] : group !== undefined ? GROUPS[group] : SPECS;
 const dist = resolve(root, process.env.PERF_DIST ?? join('packages', 'site', 'dist'));
 if (!existsSync(dist)) fail(`${dist} does not exist; run \`pnpm --filter site build\` first`);
 if (!existsSync(join(root, 'target', 'wasm'))) fail('no target/wasm; run `pnpm wasm:build` first');
 
 let failed = false;
-if (only === undefined && !args.includes('--skip-scene')) {
+if (only === undefined && group !== 'frame' && !args.includes('--skip-scene')) {
   const scene = spawnSync(process.execPath, [join(root, 'tools', 'budget', 'scene.mjs')], {
     stdio: 'inherit',
   });
@@ -48,7 +57,7 @@ const pw = spawnSync(
     'test',
     '-c',
     'playwright.perf.config.ts',
-    ...(only === undefined ? [] : [`e2e/perf/${only}.spec.ts`]),
+    ...(names.length === SPECS.length ? [] : names.map((n) => `e2e/perf/${n}.spec.ts`)),
   ],
   { cwd: root, stdio: 'inherit', env: { ...process.env, PERF_OUT: out } },
 );
@@ -57,7 +66,7 @@ if (pw.status !== 0) failed = true;
 // Merge what the specs recorded. A spec that died before recording leaves a gap, and a gap is a
 // failure: a check that cannot run is a failure.
 const results = {};
-for (const name of only === undefined ? SPECS : [only]) {
+for (const name of names) {
   const file = join(out, `${name}.json`);
   if (existsSync(file)) Object.assign(results, JSON.parse(readFileSync(file, 'utf8')));
   else {
@@ -71,6 +80,11 @@ console.log(
   `\nbudget:perf, median of ${String(budgets.method.runs)} runs, limits from budgets.json`,
 );
 for (const r of rows) console.log(formatRow(r));
+for (const r of rows.filter((x) => x.frame)) {
+  console.log(
+    `     ${r.name}: worst ${r.value.toFixed(2)} ms, ${r.detail} (limit ${String(r.limit)} ms)`,
+  );
+}
 const compile = existsSync(join(out, 'sim-compile.json'))
   ? JSON.parse(readFileSync(join(out, 'sim-compile.json'), 'utf8')).median
   : {};

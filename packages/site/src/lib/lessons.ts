@@ -2,6 +2,8 @@
 //
 // `sdc build` (P0-20) writes `target/sdc/lessons/<id>/lesson.json`, whose shape is
 // `$defs/lessonJson` of the lesson schema (P0-82, ruling on #103): the lesson.toml fields;
+// `steps[].scenario`, the scenario each step plays, and `default_scenario`, which `sdc build`
+// resolves once (#161, #166), so the site never re-derives the part fallback;
 // `prose.<lang>.<step id>`, each step's body as the typed prose structure (never Markdown text,
 // issue #51); and for a lesson of schema 1.1, `titles.<lang>.<step id>` and
 // `outcome_texts.<lang>.<outcome id>` as plain strings, with `outcomes` binding each outcome to
@@ -11,7 +13,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Block, Inline } from '../../../player/src/generated/guide-v1.ts';
-import type { LessonJson, ReviewState, Step } from '../../../player/src/generated/lesson-v1.ts';
+import type {
+  LessonJson,
+  ReviewState,
+  StepJson as Step,
+} from '../../../player/src/generated/lesson-v1.ts';
 
 export type { Block, Inline, ReviewState, Step };
 
@@ -57,10 +63,11 @@ export type SiteLesson = Pick<
   readonly prose: LessonProse;
   readonly outcomes: readonly SiteOutcome[];
   /**
-   * The scenario the lesson page plays: the `fix` part's, else the `break` part's, else the
-   * first in `traces`; undefined when the lesson has no trace.
+   * The scenario whose trace the lesson page loads as its default: the build's
+   * `default_scenario` (the fix part's, else the break part's, else the first by id). Always a
+   * key of `traces`.
    */
-  readonly scenario: string | undefined;
+  readonly scenario: string;
 };
 
 /** Lesson ids that are not part of the curriculum (P0-20: the toy lesson). */
@@ -260,6 +267,23 @@ export function checkLesson(value: unknown, where: string): SiteLesson {
     oneOf(step.card, CARDS, `${where}.steps[${String(i)}].card`);
     return step as unknown as Step;
   });
+  const traces = object(raw.traces, `${where}.traces`);
+  for (const [scenario, file] of Object.entries(traces)) {
+    if (typeof file !== 'string' || !/^traces\/[a-z0-9-]+\/[a-z0-9-]+\.json$/.test(file))
+      fail(`${where}.traces.${scenario}`, 'not a trace path');
+  }
+  // The scenarios are written by `sdc build`, which resolves each part's fallback once. A file
+  // without them was built before that, so say so, rather than guess a scenario here.
+  const traced = (value: unknown, w: string): string => {
+    if (value === undefined) fail(w, 'missing: rebuild with `cargo run -p sdc -- build`');
+    const id = text(value, w);
+    if (!Object.hasOwn(traces, id)) fail(w, `scenario ${JSON.stringify(id)} has no trace`);
+    return id;
+  };
+  steps.forEach((st, i) => {
+    traced((st as unknown as Json).scenario, `${where}.steps[${String(i)}].scenario`);
+  });
+  const scenario = traced(raw.default_scenario, `${where}.default_scenario`);
   const ids = new Set(steps.map((st) => st.id));
   const byLang = (value: unknown, w: string): Json =>
     value === undefined
@@ -300,19 +324,6 @@ export function checkLesson(value: unknown, where: string): SiteLesson {
       ? []
       : [{ id, step, text: plain(t, 160, `${where}.outcome_texts.${LESSON_LANGUAGE}.${id}`) }];
   });
-  const traces = object(raw.traces, `${where}.traces`);
-  for (const [scenario, file] of Object.entries(traces)) {
-    if (typeof file !== 'string' || !/^traces\/[a-z0-9-]+\/[a-z0-9-]+\.json$/.test(file))
-      fail(`${where}.traces.${scenario}`, 'not a trace path');
-  }
-  const parts = raw.parts === undefined ? {} : object(raw.parts, `${where}.parts`);
-  const partScenario = (name: string): unknown => {
-    const part = parts[name];
-    return typeof part === 'object' && part !== null ? (part as Json).scenario : undefined;
-  };
-  const scenario = [partScenario('fix'), partScenario('break'), ...Object.keys(traces)].find(
-    (id): id is string => typeof id === 'string' && Object.hasOwn(traces, id),
-  );
   const first = steps[0] === undefined ? undefined : proseSteps[steps[0].id]?.body[0];
   const summary = first?.kind === 'paragraph' ? inlineText(first.children).trim() : '';
   return {

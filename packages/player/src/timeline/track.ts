@@ -526,6 +526,10 @@ export function mountTimeline(options: TimelineOptions): Timeline {
         return true;
       }
       if (narrow?.matches === true) {
+        // The strip lists one step's marks: show the step of this mark, so its button exists and
+        // Enter on it is the way back to the bar.
+        const m = marksOf().find((x) => x.id === id);
+        if (m) show(m.step);
         const target =
           stripButtons.find((b) => b.getAttribute('data-mark') === id) ?? stripButtons[0];
         if (target) target.focus();

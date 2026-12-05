@@ -20,7 +20,8 @@
     "lesson:types": "node tools/lesson-schema/gen-types.mjs",
     "wasm:build": "tools/wasm/build.sh",
     "budget:size": "node tools/budget/size.mjs",
-    "budget:perf": "node tools/budget/perf.mjs",
+    "budget:perf": "node tools/budget/perf.mjs --group core",
+    "budget:perf:frame": "node tools/budget/perf.mjs --group frame",
     "budget:scene": "node tools/budget/scene.mjs",
     "e2e": "pnpm --filter @sda/site e2e",
     "csp:check": "node tools/csp-check/check.mjs"

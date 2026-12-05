@@ -95,6 +95,21 @@ test('judge takes the median and flags a limit or a spread over', () => {
   assert.ok(by['JS heap after ten replays'].ok);
 });
 
+test('judge: only the frame rows use the relative 20% rule', () => {
+  const rows = judge(
+    {
+      frameWork1x: { worst: [7, 7.5, 7.2], p95: [1, 1, 1] },
+      simRun: { runs: { 'scenario-a': [0.1, 0.6, 0.3], 'scenario-b': [20, 31, 25] } },
+    },
+    budgets,
+  );
+  const by = Object.fromEntries(rows.map((r) => [r.name, r]));
+  assert.ok(by['frame work at 1x CPU, worst frame'].frame);
+  assert.ok(by['simulation run, scenario-a'].stable, '0.5 ms apart against a 50 ms limit');
+  assert.ok(!by['simulation run, scenario-b'].stable, '11 ms apart is over 10 ms');
+  assert.ok(by['simulation run, scenario-a'].spread > 0.2, 'the spread is still reported');
+});
+
 test('limits are the plan figures', () => {
   assert.equal(budgets.perf.frameWork1x.limit, 8);
   assert.equal(budgets.perf.frameWork4x.limit, 16);

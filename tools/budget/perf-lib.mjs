@@ -90,9 +90,14 @@ export function idleProblems(seen) {
 export function judge(results, budgets) {
   const { perf, method } = budgets;
   const rows = [];
-  const add = (name, runs, limit, unit, detail = '') => {
+  // Ruling 2 (batch 10): the 20% relative rule (spread over the median) judges the frame rows,
+  // whose verdict a noisy run can flip. Any other row is unstable only when its runs are further
+  // apart than 20% of its limit: a 0.3 ms change cannot move a 50 ms verdict. The relative spread
+  // is printed for every row either way. Heap is not a timed row and keeps the relative rule.
+  const add = (name, runs, limit, unit, detail = '', kind = 'relative') => {
     const value = median(runs);
     const s = spread(runs);
+    const apart = Math.max(...runs) - Math.min(...runs);
     rows.push({
       name,
       value,
@@ -100,7 +105,9 @@ export function judge(results, budgets) {
       unit,
       ok: value <= limit,
       spread: s,
-      stable: s <= method.spread,
+      stable: kind === 'limit' ? apart <= method.spread * limit : s <= method.spread,
+      rule: kind === 'limit' ? 'limit' : 'relative',
+      frame: kind === 'relative' && name.includes('worst frame'),
       detail,
     });
   };
@@ -115,7 +122,7 @@ export function judge(results, budgets) {
   if (results.heap) add('JS heap after ten replays', results.heap.runs, perf.heap.limit, 'B');
   if (results.simRun) {
     for (const [scenario, runs] of Object.entries(results.simRun.runs)) {
-      add(`simulation run, ${scenario}`, runs, perf.simRun.limit, 'ms');
+      add(`simulation run, ${scenario}`, runs, perf.simRun.limit, 'ms', '', 'limit');
     }
   }
   if (results.idle) {
@@ -140,7 +147,13 @@ export function judge(results, budgets) {
 export function formatRow(r) {
   const num = (v) => (r.unit === 'B' ? String(Math.round(v)) : v.toFixed(r.unit === 'ms' ? 2 : 0));
   const state = r.ok ? 'ok  ' : 'OVER';
-  const flaky = r.stable ? '' : `  UNSTABLE (spread ${(r.spread * 100).toFixed(0)}%)`;
+  const flaky = r.stable
+    ? r.spread > 0
+      ? `  (spread ${(r.spread * 100).toFixed(0)}%)`
+      : ''
+    : r.rule === 'limit'
+      ? `  UNSTABLE (runs apart by more than 20% of the limit; spread ${(r.spread * 100).toFixed(0)}%)`
+      : `  UNSTABLE (spread ${(r.spread * 100).toFixed(0)}%)`;
   const extra = r.detail ? `  [${r.detail}]` : '';
   return `${state} ${r.name}: ${num(r.value)} ${r.unit}  limit ${num(r.limit)} ${r.unit}${flaky}${extra}`;
 }

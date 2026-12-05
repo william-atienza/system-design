@@ -1,5 +1,5 @@
 {
-  "_comment": "The R1 lessons that are not built yet (P1-140). One row each, in curriculum order. A row shows a Planned badge and no link until a lesson with the same id builds; then the page shows that lesson instead. test/home.test.ts checks these ids against the R1 lesson ids in docs/plan/tasks/tasks.json.",
+  "_comment": "The ten R1 lessons, in curriculum order (P1-140). A row shows a Planned badge and no link until a lesson with the same id builds; then the grid shows that lesson in the same place (B1 since P1-18.B1), so a row stays here when its lesson is published. test/home.test.ts checks these ids against the R1 lesson ids in docs/plan/tasks/tasks.json.",
   "lessons": [
     { "id": "a1", "code": "A1", "title": "Anatomy of a payment request" },
     { "id": "a2", "code": "A2", "title": "Timeouts, retries and the unknown outcome" },
