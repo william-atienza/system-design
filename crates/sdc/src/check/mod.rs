@@ -13,6 +13,7 @@ mod lesson;
 mod notes;
 mod prose;
 mod run_values;
+mod scene;
 
 pub use guide::Loaded as LoadedGuide;
 pub use lesson::Loaded as LoadedLesson;

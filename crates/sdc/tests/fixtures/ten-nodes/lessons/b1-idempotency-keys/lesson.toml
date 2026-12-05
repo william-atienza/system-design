@@ -13,8 +13,8 @@ supported_faults = ["drop", "duplicate", "delay"]
 
 [scene]
 actors = [
-  { id = "client", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 96, y = 96 },
-  { id = "api", name = "Payments API", icon = "payments-service", zone = "services", x = 600, y = 336 },
+  { id = "client", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 96 },
+  { id = "api", name = "Payments API", icon = "payments-service", zone = "services", x = 168, y = 336 },
   { id = "n1", name = "Node 1", icon = "worker", zone = "services", x = 96, y = 336 },
   { id = "n2", name = "Node 2", icon = "worker", zone = "services", x = 192, y = 336 },
   { id = "n3", name = "Node 3", icon = "worker", zone = "services", x = 288, y = 336 },
@@ -22,7 +22,7 @@ actors = [
   { id = "n5", name = "Node 5", icon = "worker", zone = "services", x = 480, y = 336 },
   { id = "n6", name = "Node 6", icon = "worker", zone = "services", x = 576, y = 336 },
   { id = "n7", name = "Node 7", icon = "worker", zone = "services", x = 672, y = 336 },
-  { id = "keys", name = "Key store", icon = "database", zone = "data", x = 1104, y = 576 },
+  { id = "keys", name = "Key store", icon = "database", zone = "data", x = 1000, y = 576 },
 ]
 edges = [
   { id = "client-to-api", from = "client", to = "api", style = "sync" },
