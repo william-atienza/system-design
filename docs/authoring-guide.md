@@ -282,6 +282,22 @@ The checklist under the card reads "You will be able to", then one item per outc
 
 Write each text as something a reader can do at work, starting with a verb: "Explain how a retry after a lost reply can charge a customer twice." Keep it under 160 characters and under 25 words. Plain text only. Do not rename an outcome id once the lesson is published: stored progress keys on it.
 
+### Which scenario a step plays
+
+Every step plays one scenario: the run its card is bound to, and the one its marker is checked against. By default a part plays the run that suits it. `naive`, `break` and `fix` name theirs, and every other part plays the fix scenario. Any part can name a scenario of its own with an optional `scenario` key. Use it when a part should show a different run, such as the stakes step showing the naive design on the happy path before anything goes wrong:
+
+```toml
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+scenario = "naive-happy"
+```
+
+- The key is allowed on `stakes`, `alternatives`, `trade-offs`, `when-not`, `compliance` and `decide`, besides the three parts that already have it. The scenario must be declared in `[[scenarios]]`, or `sdc check` reports `unknown-reference`.
+- The step's marker must then be in that scenario's trace, not the fix scenario's (SDC071).
+- A part that names none plays the fix scenario, else the break scenario, else the first scenario by id. A lesson that uses no part `scenario` key plays exactly the runs it played before.
+- `sdc build` resolves this once and writes the answer into `lesson.json` as `steps[].scenario`, and `default_scenario` for the run the page loads first. The site and the player read those fields, so there is no second copy of the rule to keep in step. Do not write them in `lesson.toml`.
+- It is not a schema version change. A 1.0 or 1.1 lesson may use the key.
+
 ### Template notes from B1
 
 [B1 Idempotency keys](../lessons/b1-idempotency-keys/) is the template lesson. Copy its shape, then change the story. These are the patterns to reuse.

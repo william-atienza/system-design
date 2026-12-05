@@ -17,6 +17,7 @@ use sim_core::trace::{
     WireMoney,
 };
 
+use super::bind;
 use crate::check::{LoadedLesson, card};
 use crate::tree::{self, OUTCOMES_HEADING, blocks_json};
 
@@ -346,7 +347,10 @@ pub fn trace_json(t: &Trace) -> String {
 /// as typed nodes, by step id; for a 1.1 lesson, `titles.<lang>.<step-id>` and
 /// `outcome_texts.<lang>.<outcome-id>` as plain strings (ruling on #103); and `traces`, which
 /// maps each scenario id to its default trace file, relative to the output folder, so the
-/// player needs no naming rule of its own. A 1.0 lesson compiles to the same bytes as before.
+/// player needs no naming rule of its own. It also resolves, once, which scenario each step
+/// plays (`steps[].scenario`) and which one the page loads by default (`default_scenario`), so
+/// no reader re-derives the part fallback (#161, #166). A lesson that names no part scenario
+/// plays the same traces as before.
 #[must_use]
 pub fn lesson_json(loaded: &LoadedLesson, trace_files: &[(String, String)]) -> String {
     // A `Lesson` is plain data; serialising it cannot fail. An empty object would fail the
@@ -381,6 +385,19 @@ pub fn lesson_json(loaded: &LoadedLesson, trace_files: &[(String, String)]) -> S
         outcome_texts.insert(lang.clone(), strings(card.outcomes));
     }
     doc.insert("prose".into(), Json::Object(prose));
+    // The build is the one place that knows which scenario each step plays (P0-82, #161, #166).
+    // A lesson has at least one scenario, so the default always resolves.
+    let lesson = &loaded.lesson;
+    if let Some(Json::Array(steps)) = doc.get_mut("steps") {
+        for (step, out) in lesson.steps.iter().zip(steps.iter_mut()) {
+            if let (Json::Object(o), Some(id)) = (out, bind::played_scenario(lesson, step.part)) {
+                o.insert("scenario".into(), Json::String(id.to_owned()));
+            }
+        }
+    }
+    if let Some(id) = bind::default_scenario(lesson) {
+        doc.insert("default_scenario".into(), Json::String(id.to_owned()));
+    }
     if loaded.lesson.schema_version.has_step_text() {
         doc.insert("titles".into(), Json::Object(titles));
         doc.insert("outcome_texts".into(), Json::Object(outcome_texts));

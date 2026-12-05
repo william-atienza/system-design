@@ -79,6 +79,40 @@ fn fails(name: &str, edit: impl Fn(&str, &str) -> (String, String)) -> String {
     stdout(&result)
 }
 
+/// The scenario each step of the toy lesson plays, in step order, when no part but naive,
+/// break and fix names one.
+const TOY_PLAYED: [&str; 9] = [
+    "fixed-reply-lost",
+    "naive-reply-lost",
+    "naive-reply-lost",
+    "fixed-reply-lost",
+    "fixed-reply-lost",
+    "fixed-reply-lost",
+    "fixed-reply-lost",
+    "fixed-reply-lost",
+    "fixed-reply-lost",
+];
+
+/// `steps[].scenario` of a compiled lesson.
+fn played(doc: &serde_json::Value) -> Vec<String> {
+    doc["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["scenario"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+/// Builds the toy lesson with `edit` applied to its `lesson.toml`; the output tree.
+fn built(name: &str, edit: impl Fn(&str) -> String) -> (Vec<(String, Vec<u8>)>, serde_json::Value) {
+    let root = root(name, |t, s| (edit(t), s.to_owned()));
+    let out = root.join("out");
+    let result = build(&root, &out);
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+    let doc = std::fs::read_to_string(out.join("lessons/toy/lesson.json")).unwrap();
+    (tree(&out), serde_json::from_str(&doc).unwrap())
+}
+
 #[test]
 fn the_toy_lesson_builds() {
     let root = root("ok", |t, s| (t.to_owned(), s.to_owned()));
@@ -127,10 +161,101 @@ fn the_toy_lesson_builds() {
         assert!(doc["outcome_texts"]["en"][id].as_str().is_some(), "{id}");
         assert!(steps.iter().any(|s| s["id"] == o["step"]), "{o}");
     }
+    // The build resolves the scenario each step plays (P0-82, #161, #166): the part's own, else
+    // the fix scenario. The toy lesson names none for stakes, so the stakes step plays the fix
+    // scenario, as it always did.
+    assert_eq!(played(&doc), TOY_PLAYED, "{lesson}");
+    assert_eq!(doc["default_scenario"], "fixed-reply-lost");
     let trace = std::fs::read_to_string(out.join("traces/toy/naive-reply-lost.json")).unwrap();
     assert!(trace.starts_with("{\"schema_version\":\"1.0\",\"model\":\"request-response\""));
     assert!(trace.contains("\"marker\":\"done\""));
     assert!(!trace.contains(' '), "compact JSON has no spaces here");
+}
+
+#[test]
+fn a_part_that_names_a_scenario_plays_it_and_the_other_parts_play_the_same_traces() {
+    // #161: the stakes part names the happy path, and the trade-offs part the naive run.
+    let (named, doc) = built("named-parts", |t| {
+        t.replacen(
+            "[parts.stakes]\n",
+            "[parts.stakes]\nscenario = \"happy-path\"\n",
+            1,
+        )
+        .replacen(
+            "[parts.trade-offs]\n",
+            "[parts.trade-offs]\nscenario = \"naive-reply-lost\"\n",
+            1,
+        )
+    });
+    let mut want = TOY_PLAYED.map(str::to_owned);
+    want[0] = "happy-path".to_owned();
+    want[5] = "naive-reply-lost".to_owned();
+    assert_eq!(played(&doc), want);
+    // The page's default does not move because a part names a scenario.
+    assert_eq!(doc["default_scenario"], "fixed-reply-lost");
+    // A lesson that names none builds to the same traces: the new field changes no run.
+    let (plain, plain_doc) = built("unnamed-parts", str::to_owned);
+    assert_eq!(played(&plain_doc), TOY_PLAYED);
+    for ((file, a), (_, b)) in named.iter().zip(&plain) {
+        if file.starts_with("traces/") {
+            assert_eq!(a, b, "{file}");
+        }
+    }
+    // Naming the scenario the fallback would have picked is the same as naming none.
+    let (same, same_doc) = built("fallback-named", |t| {
+        t.replacen(
+            "[parts.stakes]\n",
+            "[parts.stakes]\nscenario = \"fixed-reply-lost\"\n",
+            1,
+        )
+    });
+    assert_eq!(played(&same_doc), TOY_PLAYED);
+    assert_eq!(same.len(), plain.len());
+}
+
+#[test]
+fn a_step_binds_to_the_scenario_its_part_names() {
+    // `replayed` is only in the fix run: the stakes step passes while stakes plays the fix
+    // scenario by default, and fails once the stakes part names the happy path.
+    let edit = |scenario: &str| {
+        let scenario = scenario.to_owned();
+        move |t: &str, s: &str| {
+            let t = t
+                .replacen("marker = \"start\"", "marker = \"replayed\"", 1)
+                .replacen(
+                    "[parts.stakes]\n",
+                    &format!("[parts.stakes]\nscenario = \"{scenario}\"\n"),
+                    1,
+                );
+            (t, s.to_owned())
+        }
+    };
+    let root = root("stakes-fix", edit("fixed-reply-lost"));
+    let out = root.join("out");
+    let result = build(&root, &out);
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+    let text = fails("stakes-happy", edit("happy-path"));
+    assert!(
+        text.contains("scenario `happy-path`, step `stakes`: marker `replayed`"),
+        "{text}"
+    );
+    assert_eq!(text.matches("error[SDC071]").count(), 1, "{text}");
+}
+
+#[test]
+fn a_part_that_names_an_unknown_scenario_is_refused() {
+    let text = fails("unknown-part-scenario", |t, s| {
+        (
+            t.replacen(
+                "[parts.stakes]\n",
+                "[parts.stakes]\nscenario = \"no-such-run\"\n",
+                1,
+            ),
+            s.to_owned(),
+        )
+    });
+    assert!(text.contains("parts.stakes.scenario"), "{text}");
+    assert!(text.contains("no-such-run"), "{text}");
 }
 
 #[test]
