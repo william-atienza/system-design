@@ -315,7 +315,7 @@
     {
       "card": "mechanism",
       "id": "key-found",
-      "marker": "done",
+      "marker": "charged",
       "part": "fix",
       "scenario": "fixed-reply-lost"
     },
