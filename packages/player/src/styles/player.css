@@ -105,6 +105,9 @@ sd-player {
 .ls-scene .ls-packet--waiting {
   --ls-role: var(--ls-color-waiting);
 }
+.ls-scene .ls-role--unknown {
+  --ls-role: var(--ls-color-muted);
+}
 .ls-scene .ls-role--none {
   --ls-role: var(--ls-color-muted);
 }
@@ -168,6 +171,9 @@ sd-player {
   stroke-dasharray: var(--ls-dash-dotted);
   stroke-linecap: round;
 }
+.ls-node.ls-role--unknown > .ls-node__box {
+  stroke-dasharray: var(--ls-dash-unknown);
+}
 .ls-node.ls-role--compensating > .ls-node__box,
 .ls-node__inner {
   stroke-width: var(--ls-stroke-hair);
@@ -226,6 +232,9 @@ sd-player {
 .ls-chip.ls-role--waiting > .ls-chip__box {
   stroke-dasharray: var(--ls-dash-dotted);
   stroke-linecap: round;
+}
+.ls-chip.ls-role--unknown > .ls-chip__box {
+  stroke-dasharray: var(--ls-dash-unknown);
 }
 .ls-chip__inner {
   fill: none;
@@ -289,6 +298,9 @@ sd-player {
 }
 .ls-table__glyph {
   color: var(--ls-role, var(--ls-color-ink));
+}
+.ls-table__glyph--unknown {
+  color: var(--ls-color-muted);
 }
 .ls-row--struck .ls-table__cell {
   fill: var(--ls-color-muted);

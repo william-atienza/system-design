@@ -3,7 +3,8 @@
 //!
 //! An [`Invariant`] has a stable id and a pure check over the model's state. The check
 //! returns an [`Outcome`]: what the system shows (`measured`), what it should show
-//! (`expected`), and the `discrepancy` between them, all as [`Money`]. It holds exactly when
+//! (`expected`), and the `discrepancy` between them, all as [`Money`] or, since contract 1.1,
+//! all as a quantity in one unit ([`Outcome::quantity`]). It holds exactly when
 //! the discrepancy is zero, which is the contract's rule for the `invariant` event.
 //!
 //! An [`Evaluator`] holds a model's one to four invariants. The run loop
@@ -34,7 +35,7 @@ pub use eval::{Evaluator, MAX_INVARIANTS};
 use crate::error::Error;
 use crate::ids::Slug;
 use crate::money::Money;
-use crate::trace::{InvariantPayload, InvariantStatus};
+use crate::trace::{Amount, InvariantPayload, InvariantStatus, Quantity};
 
 /// A rule over a model's state `S`, with a stable id.
 ///
@@ -55,11 +56,14 @@ pub trait Invariant<S: ?Sized> {
 
 /// The result of one check: measured and expected amounts and the discrepancy between
 /// them. The status is derived, so it can never disagree with the amounts.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+///
+/// The amounts are money ([`Outcome::new`]) or, since contract 1.1, a quantity with a unit
+/// ([`Outcome::quantity`]), such as a latency in milliseconds (issue #156).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Outcome {
-    measured: Money,
-    expected: Money,
-    discrepancy: Money,
+    measured: Amount,
+    expected: Amount,
+    discrepancy: Amount,
 }
 
 impl Outcome {
@@ -70,29 +74,46 @@ impl Outcome {
     /// [`Error::CurrencyMismatch`] if the amounts are in different currencies, or
     /// [`Error::AmountOverflow`] if the subtraction overflows.
     pub fn new(measured: Money, expected: Money) -> Result<Self, Error> {
+        let discrepancy = measured.checked_sub(expected)?;
         Ok(Self {
-            measured,
-            expected,
-            discrepancy: measured.checked_sub(expected)?,
+            measured: Amount::Money(measured.to_wire()),
+            expected: Amount::Money(expected.to_wire()),
+            discrepancy: Amount::Money(discrepancy.to_wire()),
+        })
+    }
+
+    /// An outcome in counts of `unit` (contract 1.1): what the system shows and what it
+    /// should show. The discrepancy is `measured - expected`, in the same unit.
+    ///
+    /// # Errors
+    /// [`Error::AmountOverflow`] if the subtraction overflows.
+    pub fn quantity(measured: i128, expected: i128, unit: Slug) -> Result<Self, Error> {
+        let discrepancy = measured
+            .checked_sub(expected)
+            .ok_or(Error::AmountOverflow)?;
+        Ok(Self {
+            measured: Amount::Quantity(Quantity::new(measured, unit.clone())),
+            expected: Amount::Quantity(Quantity::new(expected, unit.clone())),
+            discrepancy: Amount::Quantity(Quantity::new(discrepancy, unit)),
         })
     }
 
     /// What the system shows.
     #[must_use]
-    pub const fn measured(&self) -> Money {
-        self.measured
+    pub const fn measured(&self) -> &Amount {
+        &self.measured
     }
 
     /// What it should show.
     #[must_use]
-    pub const fn expected(&self) -> Money {
-        self.expected
+    pub const fn expected(&self) -> &Amount {
+        &self.expected
     }
 
     /// `measured - expected`.
     #[must_use]
-    pub const fn discrepancy(&self) -> Money {
-        self.discrepancy
+    pub const fn discrepancy(&self) -> &Amount {
+        &self.discrepancy
     }
 
     /// [`InvariantStatus::Holds`] exactly when the discrepancy is zero.
@@ -113,13 +134,19 @@ impl Outcome {
 
     /// The `invariant` event payload for invariant `id`.
     #[must_use]
-    pub const fn to_payload(&self, id: Slug) -> InvariantPayload {
+    pub fn to_payload(&self, id: Slug) -> InvariantPayload {
         InvariantPayload {
             id,
             status: self.status(),
-            measured: self.measured.to_wire(),
-            expected: self.expected.to_wire(),
-            discrepancy: self.discrepancy.to_wire(),
+            measured: self.measured.clone(),
+            expected: self.expected.clone(),
+            discrepancy: self.discrepancy.clone(),
         }
+    }
+}
+
+impl PartialEq<Money> for Amount {
+    fn eq(&self, other: &Money) -> bool {
+        self.as_money() == Some(&other.to_wire())
     }
 }

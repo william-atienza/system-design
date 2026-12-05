@@ -12,13 +12,13 @@ duration_minutes = 5
 difficulty = "introductory"
 supported_faults = ["drop", "delay", "duplicate"]
 
-# Positions are node centres on a 1200-wide scene: a node is 272 wide and a store 352, so the
-# client and the store keep a 24 px margin inside the scene and no ledger column is cut.
+# Positions are node centres on a 1200-wide scene: the store centre stays in x 200-1000 and y 552 or less
+# (the scene lint ranges), and the client and service share one centre line so their routes separate.
 [scene]
 actors = [
   { id = "client", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 96 },
-  { id = "service", name = "Payments API", icon = "payments-service", zone = "services", x = 600, y = 336 },
-  { id = "store", name = "Key store", icon = "database", zone = "data", x = 1008, y = 576 },
+  { id = "service", name = "Payments API", icon = "payments-service", zone = "services", x = 168, y = 336 },
+  { id = "store", name = "Key store", icon = "database", zone = "data", x = 1000, y = 552 },
 ]
 edges = [
   { id = "client-to-service", from = "client", to = "service", style = "sync" },
@@ -82,7 +82,8 @@ questions = [
 ]
 
 # Each step binds to the trace of the scenario its part plays: naive and break play
-# `naive-reply-lost`, every other part plays the fix scenario, `fixed-reply-lost`.
+# `naive-reply-lost`, every other part plays the fix scenario, `fixed-reply-lost`. The fix step binds `charged`, not
+# `done`, so it plays the retry and the key replay and not only the end of the run.
 [[steps]]
 id = "stakes"
 part = "stakes"
@@ -105,7 +106,7 @@ marker = "charged"
 id = "key-found"
 part = "fix"
 card = "mechanism"
-marker = "done"
+marker = "charged"
 
 [[steps]]
 id = "compare"

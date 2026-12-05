@@ -311,7 +311,7 @@ fn some_runs_lose_money_integrity() {
     let violated = (0..100).any(|s| {
         matches!(
             run(s, 5).events().last().unwrap().payload,
-            Payload::Invariant(ref p) if p.discrepancy.minor != 0
+            Payload::Invariant(ref p) if p.discrepancy.value() != 0
         )
     });
     assert!(violated);
@@ -342,11 +342,11 @@ fn same_seed_same_trace_with_invariants_enabled() {
             checks
                 .iter()
                 .filter(|p| p.id.as_str() == "debits-equal-credits")
-                .all(|p| p.discrepancy.minor == 0)
+                .all(|p| p.discrepancy.value() == 0)
         );
         violated |= checks
             .iter()
-            .any(|p| p.id.as_str() == "charged-once" && p.discrepancy.minor > 0);
+            .any(|p| p.id.as_str() == "charged-once" && p.discrepancy.value() > 0);
         // Invariants only add events; the rest of the run is the same as without them.
         let plain = run(seed, 5);
         let without: Vec<_> = a

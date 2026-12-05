@@ -3,7 +3,7 @@
   "private": true,
   "license": "MIT",
   "version": "0.0.0",
-  "description": "Ledger Sheet design tokens as CSS custom properties, with typed names (P0-06), and the icon sprite (P0-07).",
+  "description": "Ledger Sheet design tokens as CSS custom properties, with typed names (P0-06), and the icon sprite (P0-07), and the static style guide page (P0-08).",
   "type": "module",
   "exports": {
     ".": "./src/tokens.ts",
@@ -22,8 +22,9 @@
   "scripts": {
     "build:icons": "node icons/build.mjs",
     "typecheck": "tsc -p tsconfig.json",
-    "lint": "eslint src test icons",
-    "test": "node --test 'test/**/*.test.ts'"
+    "lint": "eslint src test icons styleguide",
+    "test": "node --test 'test/**/*.test.ts'",
+    "build:styleguide": "node styleguide/build.mjs"
   },
   "devDependencies": {}
 }

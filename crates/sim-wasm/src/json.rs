@@ -10,9 +10,9 @@ use alloc::string::String;
 use core::fmt::{Display, Write};
 
 use sim_core::trace::{
-    Actor, Change, DropPayload, Edge, Event, FaultEcho, Fields, InvariantPayload, InvariantStatus,
-    Payload, PostEntryPayload, Quantity, ReceivePayload, RowInsertPayload, RowUpdatePayload,
-    SendPayload, Side, StatePayload, TimeoutPayload, Value, WireMoney,
+    Actor, Amount, Change, DropPayload, Edge, Event, FaultEcho, Fields, InvariantPayload,
+    InvariantStatus, Payload, PostEntryPayload, Quantity, ReceivePayload, RowInsertPayload,
+    RowUpdatePayload, SendPayload, Side, StatePayload, TimeoutPayload, Value, WireMoney,
 };
 use sim_core::{Duration, Trace};
 
@@ -132,6 +132,13 @@ impl Writer {
         o.key("qty").int_string(q.qty);
         o.key("unit").string(q.unit.as_str());
         o.close();
+    }
+
+    fn amount(&mut self, a: &Amount) {
+        match a {
+            Amount::Money(m) => self.money(m),
+            Amount::Quantity(q) => self.quantity(q),
+        }
     }
 
     fn millis(&mut self, d: Duration) {
@@ -302,9 +309,9 @@ impl Writer {
             InvariantStatus::Holds => "holds",
             InvariantStatus::Violated => "violated",
         });
-        o.key("measured").money(&p.measured);
-        o.key("expected").money(&p.expected);
-        o.key("discrepancy").money(&p.discrepancy);
+        o.key("measured").amount(&p.measured);
+        o.key("expected").amount(&p.expected);
+        o.key("discrepancy").amount(&p.discrepancy);
         o.close();
     }
 
@@ -362,10 +369,11 @@ impl Writer {
     }
 
     /// An error object: `schema_version` and `error` with `code`, `message` and, when the
-    /// offending field is known, a JSON Pointer `path`.
+    /// offending field is known, a JSON Pointer `path`. Its `schema_version` is the lowest
+    /// version whose schema it meets: no minor version has changed the error object, so x.0.
     pub fn error(&mut self, code: &str, message: &str, path: Option<&str>) {
         let mut o = self.obj();
-        let (major, minor) = sim_core::trace::SCHEMA_VERSION;
+        let (major, minor) = (sim_core::trace::SCHEMA_VERSION.0, 0);
         let w = o.key("schema_version");
         w.out.push('"');
         w.display(major);
@@ -384,8 +392,71 @@ impl Writer {
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::unwrap_used,
+    reason = "test code: a failure should stop the test"
+)]
 mod tests {
     extern crate std;
+
+    use sim_core::trace::{
+        Actor, Amount, Annotations, CurrencyCode, Header, InvariantPayload, Payload, Quantity,
+        Recorder, WireMoney,
+    };
+    use sim_core::{ActorId, Slug, Time};
+
+    /// A one-actor trace with one `invariant` event of `measured` against `expected`.
+    fn one_check(measured: Amount, expected: Amount) -> sim_core::Trace {
+        let slug = |s: &str| Slug::new(s).unwrap();
+        let mut r = Recorder::new(
+            Header {
+                model: slug("toy"),
+                scenario: slug("budget"),
+                seed: 1,
+            },
+            10,
+        )
+        .unwrap();
+        r.declare_actor(Actor {
+            id: ActorId::new("app").unwrap(),
+            kind: slug("client"),
+        })
+        .unwrap();
+        let p = InvariantPayload::check(slug("answer-latency"), measured, expected).unwrap();
+        r.record(
+            Time::from_millis(0).unwrap(),
+            None,
+            None,
+            Annotations::NONE,
+            Payload::Invariant(p),
+        )
+        .unwrap();
+        r.finish().unwrap()
+    }
+
+    fn written(t: &sim_core::Trace) -> std::string::String {
+        let mut w = super::Writer::new();
+        w.trace(t);
+        std::string::String::from_utf8(w.into_bytes()).unwrap()
+    }
+
+    /// Contract 1.1 (issue #156): quantity amounts, and the lowest version a trace needs.
+    #[test]
+    fn invariant_amounts_and_version() {
+        let ms = |n| Amount::Quantity(Quantity::new(n, Slug::new("milliseconds").unwrap()));
+        let out = written(&one_check(ms(110), ms(500)));
+        assert!(out.starts_with(r#"{"schema_version":"1.1","#), "{out}");
+        assert!(out.contains(
+            r#""measured":{"qty":"110","unit":"milliseconds"},"expected":{"qty":"500","unit":"milliseconds"},"discrepancy":{"qty":"-390","unit":"milliseconds"}"#
+        ), "{out}");
+        let eur = |n| Amount::Money(WireMoney::new(n, CurrencyCode::new("EUR").unwrap()));
+        let out = written(&one_check(eur(0), eur(0)));
+        assert!(out.starts_with(r#"{"schema_version":"1.0","#), "{out}");
+        assert!(
+            out.contains(r#""discrepancy":{"minor":"0","currency":"EUR"}"#),
+            "{out}"
+        );
+    }
 
     #[test]
     fn strings_escape_like_the_build_writer() {
