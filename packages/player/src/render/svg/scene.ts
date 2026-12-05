@@ -12,6 +12,7 @@ import {
 import type { PacketState, Role, RowState } from '../../scene/types.ts';
 import type { Frame } from '../renderer.ts';
 import {
+  EDGE_BADGE_SIZE,
   EDGE_RADIUS,
   KEY_PATTERNS_MAX,
   ORDER_BADGE_OFFSET,
@@ -19,11 +20,12 @@ import {
   TAG_GAP,
 } from './constants.ts';
 import { clampScale, makeContext, spriteAt, type DrawContext } from './context.ts';
-import { drawEdge } from './edge.ts';
-import { nodeBox, type Box } from './edge-router.ts';
+import { badgeGlyph, drawEdge, edgeRole } from './edge.ts';
+import { nodeBox, type Box, type Point } from './edge-router.ts';
 import { charsIn, stamp } from './glyphs.ts';
 import { drawNode } from './node.ts';
 import { drawPacket, packetBoxes } from './packet.ts';
+import { restingPackets } from './rest.ts';
 import { drawZones } from './zones.ts';
 import { SVG_NS, countElements, h, type VNode } from './vtree.ts';
 
@@ -83,8 +85,16 @@ const BADGE_LANES_PER_SIDE = 12;
 /** How many rows beyond the first segment's straight part a badge search tries. */
 const BADGE_ROWS_BEYOND = 8;
 
+/** Boxes that only touch, to within rounding (0.01 scene px), do not overlap. */
+const TOUCH = 0.01;
+
 function overlaps(a: Box, b: Box): boolean {
-  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  return (
+    a.x < b.x + b.width - TOUCH &&
+    b.x < a.x + a.width - TOUCH &&
+    a.y < b.y + b.height - TOUCH &&
+    b.y < a.y + a.height - TOUCH
+  );
 }
 
 function grow(b: Box, by: number): Box {
@@ -103,6 +113,111 @@ function outward(box: Box, p: { x: number; y: number }): { x: number; y: number 
   return { x: best[1], y: best[2] };
 }
 
+/** Thickness of a route line as an obstacle, in scene px: badges keep off other routes. */
+const LINE_OBSTACLE = 2;
+
+/** Thin boxes along each segment of every route but `except`'s (#157 item 4). */
+function routeLines(ctx: DrawContext, except?: string): Box[] {
+  const out: Box[] = [];
+  for (const [id, r] of ctx.routes) {
+    if (id === except) continue;
+    for (let i = 1; i < r.points.length; i++) {
+      const a = r.points[i - 1];
+      const b = r.points[i];
+      if (!a || !b) continue;
+      const half = LINE_OBSTACLE / 2;
+      out.push({
+        x: Math.min(a.x, b.x) - half,
+        y: Math.min(a.y, b.y) - half,
+        width: Math.abs(b.x - a.x) + LINE_OBSTACLE,
+        height: Math.abs(b.y - a.y) + LINE_OBSTACLE,
+      });
+    }
+  }
+  return out;
+}
+
+/** Steps tried each way from the midpoint, along the route and across it, for an edge badge. */
+const EDGE_BADGE_STEPS = 6;
+
+/**
+ * Reduced motion (#157 item 6): where each edge badge sits. A badge stays at its route's midpoint
+ * unless a packet, its tags or its stamp would cover it there. It then takes the nearest free slot
+ * on a grid one badge and a gap apart: along its own route first, then beside it. A slot is free
+ * when it lies in the scene and covers no packet, node, other route or badge placed before it. If
+ * no slot is free the badge stays at the midpoint. Full motion keeps every badge at the midpoint.
+ */
+export function edgeBadgeSpots(
+  ctx: DrawContext,
+  packets: readonly Box[],
+  travelling: ReadonlyMap<string, Role>,
+): Map<string, Point> {
+  const spots = new Map<string, Point>();
+  if (ctx.motion !== 'reduce') return spots;
+  const size = EDGE_BADGE_SIZE * ctx.sprite;
+  const pitch = (EDGE_BADGE_SIZE + TAG_GAP) * ctx.sprite;
+  const nodes = [...ctx.nodes.values()].map(nodeBox);
+  const placed: Box[] = [];
+  const at = (p: Point): Box => ({
+    x: p.x - size / 2,
+    y: p.y - size / 2,
+    width: size,
+    height: size,
+  });
+  const inside = (b: Box) =>
+    b.x >= 0 && b.y >= 0 && b.x + b.width <= SCENE_WIDTH && b.y + b.height <= SCENE_HEIGHT;
+  // Offsets in steps, nearest first; along the route before across it.
+  const offsets: [number, number][] = [];
+  for (let k = 1; k <= EDGE_BADGE_STEPS; k++) {
+    const ring: [number, number][] = [];
+    for (let a = -k; a <= k; a++)
+      for (let b = -k; b <= k; b++) if (Math.max(Math.abs(a), Math.abs(b)) === k) ring.push([a, b]);
+    ring.sort(
+      (p, q) =>
+        Math.abs(p[1]) - Math.abs(q[1]) ||
+        Math.abs(p[0]) - Math.abs(q[0]) ||
+        q[0] - p[0] ||
+        q[1] - p[1],
+    );
+    offsets.push(...ring);
+  }
+  // A cross marks the break where a dropped packet rests, so it takes the nearest slot first.
+  const glyphs = ctx.spec.edges
+    .map((edge) => ({
+      edge,
+      glyph: badgeGlyph(ctx, edge, edgeRole(ctx, edge, travelling.get(edge.id) ?? null)),
+    }))
+    .filter((e) => e.glyph !== null)
+    .sort((a, b) => Number(b.glyph === 'cross') - Number(a.glyph === 'cross'));
+  for (const { edge } of glyphs) {
+    const r = ctx.routes.get(edge.id);
+    if (!r) continue;
+    const lines = routeLines(ctx, edge.id);
+    const blocked = (b: Box, all: boolean) =>
+      packets.some((t) => overlaps(b, t)) ||
+      placed.some((t) => overlaps(b, t)) ||
+      (all &&
+        (!inside(b) || nodes.some((t) => overlaps(b, t)) || lines.some((t) => overlaps(b, t))));
+    let spot: Point = r.mid;
+    if (blocked(at(r.mid), false)) {
+      const d = r.midDir;
+      for (const [a, b] of offsets) {
+        const p = {
+          x: r.mid.x + (d.x * a - d.y * b) * pitch,
+          y: r.mid.y + (d.y * a + d.x * b) * pitch,
+        };
+        if (!blocked(at(p), true)) {
+          spot = p;
+          break;
+        }
+      }
+    }
+    spots.set(edge.id, spot);
+    placed.push(grow(at(spot), TAG_GAP * ctx.sprite - 0.01));
+  }
+  return spots;
+}
+
 /**
  * Reduced-motion order badges (MON-9, NEP-30, A11Y-3, A11Y-5). Each sits beside its route, just
  * outside the from node, in the first free slot. Slots lie on a grid one stamp and a gap apart:
@@ -118,10 +233,8 @@ export function orderBadges(ctx: DrawContext, obstacles: readonly Box[]): VNode[
   const out: VNode[] = [];
   const seen = new Set<string>();
   const clear = ORDER_BADGE_OFFSET * ctx.sprite - 0.01;
-  const taken: Box[] = [
-    ...obstacles,
-    ...[...ctx.nodes.values()].map((n) => grow(nodeBox(n), clear)),
-  ];
+  const nodeBoxes = [...ctx.nodes.values()].map((n) => grow(nodeBox(n), clear));
+  const taken: Box[] = [...obstacles, ...nodeBoxes];
   const size = STAMP_SIZE * ctx.sprite;
   const scene: Box = { x: 0, y: 0, width: SCENE_WIDTH, height: SCENE_HEIGHT };
   const inside = (b: Box) =>
@@ -152,7 +265,10 @@ export function orderBadges(ctx: DrawContext, obstacles: readonly Box[]): VNode[
     const off = ORDER_BADGE_OFFSET + STAMP_SIZE / 2;
     const bend = r.points.length > 2 ? EDGE_RADIUS : 0;
     const segment = (Math.hypot(next.x - start.x, next.y - start.y) - bend) / ctx.sprite;
-    const perLane = Math.max(1, charsIn(segment - off - STAMP_SIZE / 2, pitch) + 1);
+    // #157 item 4: the rows of a lane stay in the from half of the route, so a badge never reads
+    // as sitting at the to end.
+    const reach = Math.min(segment, r.length / 2 / ctx.sprite);
+    const perLane = Math.max(1, charsIn(reach - off - STAMP_SIZE / 2, pitch) + 1);
     const slot = (row: number, lane: number): Box => {
       const along = off + row * pitch;
       const side = (lane % 2 === 0 ? 1 : -1) * (off + Math.floor(lane / 2) * pitch);
@@ -160,7 +276,29 @@ export function orderBadges(ctx: DrawContext, obstacles: readonly Box[]): VNode[
       const y = start.y + (dy * along - dx * side) * ctx.sprite;
       return { x: x - size / 2, y: y - size / 2, width: size, height: size };
     };
-    const free = (b: Box) => inside(b) && !taken.some((t) => overlaps(b, t));
+    // #157 item 4: a badge never sits on another route's line, nor beyond one as seen from its
+    // own route, so on a short pair of edges each badge stays beside its own route's `from` end.
+    const lines = routeLines(ctx, edge);
+    const span = (b: Box): Box => {
+      const cx = b.x + b.width / 2;
+      const cy = b.y + b.height / 2;
+      // The foot of the slot on its own route's first segment, and the span between them.
+      // A route that shares this one's line (a fan from one port) is not beyond it, so the span
+      // starts just off the line.
+      const t = (cx - start.x) * dx + (cy - start.y) * dy;
+      const fx = start.x + dx * t + Math.sign(cx - start.x - dx * t) * LINE_OBSTACLE;
+      const fy = start.y + dy * t + Math.sign(cy - start.y - dy * t) * LINE_OBSTACLE;
+      return {
+        x: Math.min(fx, cx),
+        y: Math.min(fy, cy),
+        width: Math.abs(cx - fx),
+        height: Math.abs(cy - fy),
+      };
+    };
+    const free = (b: Box) =>
+      inside(b) &&
+      !taken.some((t) => overlaps(b, t)) &&
+      !lines.some((t) => overlaps(b, t) || overlaps(span(b), t));
     const lanes = 2 * BADGE_LANES_PER_SIDE;
     let box: Box | undefined;
     for (let lane = 0; lane < lanes && !box; lane++)
@@ -218,20 +356,32 @@ export function sceneTree(frame: Frame, options: SceneOptions = {}, extras: Extr
     scale,
   );
   const ctx: DrawContext = extras.twinRows ? { ...base, twinRows: extras.twinRows } : base;
+  // Reduced motion: the step's packets rest where their motion ends (#157 item 5).
+  const resting = restingPackets(frame.state, frame.step, frame.motion);
+  const all = [
+    ...frame.state.packets.values(),
+    ...resting,
+    ...(extras.packets ?? []).map((e) => e.packet),
+  ];
   // NEP-22: an edge takes the state of a message travelling on it; ghosts do not colour it.
   const travelling = new Map<string, Role>();
-  for (const p of [
-    ...frame.state.packets.values(),
-    ...(extras.packets ?? []).map((e) => e.packet),
-  ]) {
+  for (const p of all) {
     if (p.form === 'flight' && !p.ghost && !travelling.has(p.edge)) travelling.set(p.edge, p.role);
   }
+  const packetObstacles = all.flatMap((p) => packetBoxes(ctx, p));
+  const spots = edgeBadgeSpots(ctx, packetObstacles, travelling);
+  const badgeSize = EDGE_BADGE_SIZE * ctx.sprite;
   const obstacles = [
-    ...frame.state.packets.values(),
-    ...(extras.packets ?? []).map((e) => e.packet),
-  ].flatMap((p) => packetBoxes(ctx, p));
+    ...packetObstacles,
+    ...[...spots.values()].map((p) => ({
+      x: p.x - badgeSize / 2,
+      y: p.y - badgeSize / 2,
+      width: badgeSize,
+      height: badgeSize,
+    })),
+  ];
   const packets = [
-    ...[...frame.state.packets.values()].map((p) => drawPacket(ctx, p)),
+    ...[...frame.state.packets.values(), ...resting].map((p) => drawPacket(ctx, p)),
     ...(extras.packets ?? []).map(({ packet, id }) => drawPacket(ctx, packet, id)),
   ];
   // A11Y-11: nodes are in reading order, by zone and then left to right, so the focus order
@@ -267,7 +417,9 @@ export function sceneTree(frame: Frame, options: SceneOptions = {}, extras: Extr
     h(
       'g',
       { class: 'ls-layer ls-layer--edges' },
-      ...frame.spec.edges.map((e) => drawEdge(ctx, e, travelling.get(e.id) ?? null)),
+      ...frame.spec.edges.map((e) =>
+        drawEdge(ctx, e, travelling.get(e.id) ?? null, spots.get(e.id)),
+      ),
     ),
     h('g', { class: 'ls-layer ls-layer--nodes' }, ...nodes, ...rows),
     h('g', { class: 'ls-layer ls-layer--packets' }, ...packets),

@@ -48,6 +48,38 @@ void test('malformed lesson data fails with its location', () => {
   );
 });
 
+void test('the build owns the scenarios: a lesson without them, or with one that has no trace, fails', () => {
+  // `steps[].scenario` and `default_scenario` are written by sdc build (#161, #166); the site
+  // reads them and never derives a fallback, so a file from before them asks for a rebuild.
+  const lesson = checkLesson(toy, 't');
+  assert.equal(lesson.scenario, 'fixed-reply-lost');
+  assert.deepEqual(
+    lesson.steps.map((s) => s.scenario),
+    [
+      'fixed-reply-lost',
+      'naive-reply-lost',
+      'naive-reply-lost',
+      ...Array<string>(6).fill('fixed-reply-lost'),
+    ],
+  );
+  const noDefault: Record<string, unknown> = { ...toy };
+  delete noDefault.default_scenario;
+  assert.throws(() => checkLesson(noDefault, 't'), /t\.default_scenario: missing: rebuild/);
+  assert.throws(
+    () => checkLesson({ ...toy, default_scenario: 'no-such-run' }, 't'),
+    /default_scenario: scenario "no-such-run" has no trace/,
+  );
+  const steps = (toy.steps as Record<string, unknown>[]).map((s, i) =>
+    i === 0 ? { ...s, scenario: undefined } : s,
+  );
+  assert.throws(() => checkLesson({ ...toy, steps }, 't'), /t\.steps\[0\]\.scenario: missing/);
+  steps[0] = { ...steps[0], scenario: 'no-such-run' };
+  assert.throws(
+    () => checkLesson({ ...toy, steps }, 't'),
+    /t\.steps\[0\]\.scenario: scenario "no-such-run" has no trace/,
+  );
+});
+
 void test('a 1.1 lesson gives titles, a summary and outcomes; a 1.0 lesson gives none', () => {
   const lesson = checkLesson(toy, 't');
   assert.equal(lesson.prose.steps['reply-lost']?.title, 'The reply is lost');

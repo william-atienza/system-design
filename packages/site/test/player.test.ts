@@ -2,7 +2,9 @@
 // use of cardContent (P0-82, TPL condition 11), and the rules the browser script keeps.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cardContent } from '../../player/src/card/content.ts';
 import type { LessonJson } from '../../player/src/generated/lesson-v1.ts';
@@ -52,6 +54,35 @@ void test('with parts the mount adds the trace of every other scenario a step pl
     ['naive-reply-lost'],
   );
   assert.deepEqual(traces[0], JSON.parse(read('../fixtures/traces/toy/naive-reply-lost.json')));
+});
+
+void test('a stakes step that names its own scenario puts that trace in the mount (#161)', () => {
+  // The toy lesson as the build would write it with `[parts.stakes] scenario = "happy-path"`:
+  // the stakes step plays the happy path, and the lesson page still loads the fix as its default.
+  const root = mkdtempSync(join(tmpdir(), 'sda-mount-'));
+  try {
+    const lessons = join(root, 'lessons');
+    mkdirSync(join(lessons, 'toy'), { recursive: true });
+    cpSync(fileURLToPath(new URL('../fixtures/traces/', import.meta.url)), join(root, 'traces'), {
+      recursive: true,
+    });
+    const doc = JSON.parse(read('../fixtures/lessons/toy/lesson.json')) as LessonJson;
+    const named = {
+      ...doc,
+      parts: { ...doc.parts, stakes: { ...doc.parts.stakes, scenario: 'happy-path' } },
+      steps: doc.steps.map((s) => (s.part === 'stakes' ? { ...s, scenario: 'happy-path' } : s)),
+    };
+    writeFileSync(join(lessons, 'toy', 'lesson.json'), JSON.stringify(named));
+    const lesson = loadLessons(lessons + '/').find((l) => l.id === 'toy');
+    assert.ok(lesson);
+    assert.equal(lesson.scenario, 'fixed-reply-lost');
+    const data = mountData(lesson, lesson.scenario, lessons + '/', true);
+    assert.ok(data.scenarios !== undefined);
+    const traces = JSON.parse(data.scenarios) as { scenario: string }[];
+    assert.deepEqual(traces.map((t) => t.scenario).sort(), ['happy-path', 'naive-reply-lost']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 void test('every trace the toy lesson names has a fixture, for builds without target/sdc', () => {

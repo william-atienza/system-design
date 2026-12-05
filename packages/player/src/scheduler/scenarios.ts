@@ -1,42 +1,35 @@
-// Which scenario each lesson step plays (P0-30 follow-up, #146). A lesson tells its story on more
-// than one design: the naive and break parts run the naive scenario, the fix part the fixed one.
-// The rule is pure and DOM-free, so the site build (which embeds the traces) and the player (which
-// plays them) read the same answer. See docs/player-architecture.md, "Part scenarios".
+// Which scenario each lesson step plays (P0-30 follow-up, #146; P0-82, #161, #166). A lesson tells
+// its story on more than one design: the naive and break parts run the naive scenario, the fix part
+// the fixed one, and any part may name a scenario of its own. The rule lives in one place, `sdc
+// build` (crates/sdc/src/build/bind.rs, `played_scenario`), which writes the answer into
+// lesson.json as `steps[].scenario`. This module only reads it, so the site build (which embeds
+// the traces) and the player (which plays them) cannot disagree with the build that checked each
+// step's marker against that trace. See docs/player-architecture.md, "Part scenarios".
 import type { Lesson } from '../types/index.ts';
 
-/** The scenario a part names itself: `parts.naive` (unless it links), `break` and `fix`. */
-function partScenario(lesson: Lesson, part: string): string | undefined {
-  const p = (lesson.parts as Readonly<Record<string, { readonly scenario?: string } | undefined>>)[
-    part
-  ];
-  return p?.scenario;
+/** A step as `sdc build` writes it: the lesson's step, plus the scenario its part plays. */
+interface PlayedStep {
+  readonly id: string;
+  readonly scenario?: string;
 }
 
 /**
- * The scenario of each step, in step order: the part's own scenario (naive, break, fix), else the
- * fix scenario, else the break scenario, else the lesson's first scenario by id (sorted, as the
- * site's default trace in lib/lessons.ts). This is the order of
- * `played_scenario` in crates/sdc/src/build/bind.rs (#146, #154), so a step that passes SDC071
- * plays the trace it was checked against. A lesson with no scenario gives nulls: the host's
- * default trace plays.
+ * The scenario of each step, in step order, as the build resolved it. A step with none (a
+ * lesson.json written before P0-82, or a hand-made fixture) gives null: the host's default trace
+ * plays. No lesson gives no steps.
  */
-export function stepScenarios(lesson: Lesson | undefined): (string | null)[] {
+export function stepScenarios(
+  lesson: Lesson | { readonly steps: readonly PlayedStep[] } | undefined,
+): (string | null)[] {
   if (!lesson) return [];
-  const fallback =
-    partScenario(lesson, 'fix') ??
-    partScenario(lesson, 'break') ??
-    lesson.scenarios.map((s) => s.id).sort()[0] ??
-    null;
-  return lesson.steps.map((s) => partScenario(lesson, s.part) ?? fallback);
+  return (lesson.steps as readonly PlayedStep[]).map((s) => s.scenario ?? null);
 }
 
 /**
- * How the learner hears a design. Only the naive, break and fix parts name a scenario, and the
- * naive and break parts both run the naive design, so a scenario is the fixed design when the fix
- * part names it, else the naive design.
+ * How the learner hears a design. Only the naive, break and fix parts name the design a scenario
+ * runs, and the naive and break parts both run the naive design, so a scenario is the fixed design
+ * when the fix part names it, else the naive design.
  */
 export function designName(lesson: Lesson | undefined, scenario: string): string {
-  return lesson && partScenario(lesson, 'fix') === scenario
-    ? 'the fixed design'
-    : 'the naive design';
+  return lesson?.parts.fix?.scenario === scenario ? 'the fixed design' : 'the naive design';
 }

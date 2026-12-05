@@ -1,0 +1,361 @@
+// Reduced-motion stills of the B1 scene (#157 items 1 and 3 to 6). The B1 runs are the
+// committed golden traces of lessons/b1-idempotency-keys, drawn on the B1 scene of
+// docs/design/scenes/b1-idempotency-keys.md (its 56 px app-to-gateway and gateway-to-app pair),
+// each with the steps its part plays.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { sceneTree } from '../../src/render/svg/scene.ts';
+import { stageTree } from '../../src/render/svg/motion.ts';
+import { restingPackets } from '../../src/render/svg/rest.ts';
+import { makeContext } from '../../src/render/svg/context.ts';
+import { packetBoxes } from '../../src/render/svg/packet.ts';
+import { tableColumns } from '../../src/render/svg/store-table.ts';
+import { keyTagWidth } from '../../src/render/svg/glyphs.ts';
+import { EDGE_BADGE_SIZE, STAMP_SIZE } from '../../src/render/svg/constants.ts';
+import { attr, walk, type VNode } from '../../src/render/svg/vtree.ts';
+import { PACKETS_VISIBLE_MAX, type MotionMode } from '../../src/scheduler/motion.ts';
+import { buildTimeline, type Timeline } from '../../src/scheduler/timeline.ts';
+import type { Box } from '../../src/render/svg/edge-router.ts';
+import type { Lesson, Trace } from '../../src/types/index.ts';
+import { lesson } from '../helpers.ts';
+import { faulted, frameAt, transitionAt } from './cases.ts';
+
+const SCALES = [0.72, 0.8, 0.86, 1];
+const golden = new URL('../../../../lessons/b1-idempotency-keys/golden/', import.meta.url);
+
+function b1Trace(scenario: string): Trace {
+  return JSON.parse(readFileSync(new URL(`${scenario}.snap.json`, golden), 'utf8')) as Trace;
+}
+
+/** The B1 scene (scene spec, Actors and Edges). */
+const SCENE = {
+  actors: [
+    { id: 'app', name: 'Mobile app', icon: 'mobile-app', zone: 'customer', x: 168, y: 64 },
+    { id: 'gateway', name: 'API gateway', icon: 'api-gateway', zone: 'services', x: 168, y: 184 },
+    {
+      id: 'payments',
+      name: 'Payments service',
+      icon: 'payments-service',
+      zone: 'services',
+      x: 648,
+      y: 184,
+    },
+    { id: 'ledger', name: 'Payment records', icon: 'database', zone: 'data', x: 200, y: 336 },
+    { id: 'keys', name: 'Idempotency keys', icon: 'database', zone: 'data', x: 1000, y: 336 },
+    {
+      id: 'core-banking',
+      name: 'Core banking ledger',
+      icon: 'core-banking',
+      zone: 'external',
+      x: 648,
+      y: 552,
+    },
+  ],
+  edges: [
+    ['app-to-gateway', 'app', 'gateway'],
+    ['gateway-to-app', 'gateway', 'app'],
+    ['gateway-to-payments', 'gateway', 'payments'],
+    ['payments-to-gateway', 'payments', 'gateway'],
+    ['payments-to-core', 'payments', 'core-banking'],
+    ['core-to-payments', 'core-banking', 'payments'],
+  ].map(([id, from, to]) => ({ id, from, to, style: 'sync' })),
+};
+
+/** Each B1 run with the steps its part plays (lesson.toml, `[[steps]]`). */
+const RUNS: Record<string, [string, string, string][]> = {
+  'naive-happy': [
+    ['one-tap', 'naive', 'forwarded'],
+    ['good-day', 'naive', 'charged'],
+  ],
+  'naive-reply-lost': [
+    ['reply-lost', 'break', 'app-timeout'],
+    ['charged-twice', 'break', 'app-retry'],
+  ],
+  'keyed-reply-lost': [
+    ['key-sent', 'fix', 'start'],
+    ['key-inserted', 'fix', 'key-inserted'],
+    ['reply-stored', 'fix', 'debit-sent'],
+    ['replayed', 'fix', 'app-retry'],
+  ],
+};
+
+function b1(scenario: string, motion: MotionMode = 'reduce'): Timeline {
+  const base = lesson('b1-lesson.json');
+  const l = {
+    ...base,
+    scene: SCENE,
+    invariants: [{ id: 'charged-once', label: 'Customer charged exactly once' }],
+    steps: (RUNS[scenario] ?? []).map(([id, part, marker]) => ({
+      id,
+      part,
+      card: 'mechanism',
+      marker,
+    })),
+  } as unknown as Lesson;
+  return buildTimeline({ trace: b1Trace(scenario), lesson: l, motion });
+}
+
+/** The position after the step `id` of a run. */
+function after(scenario: string, id: string): number {
+  return (RUNS[scenario] ?? []).findIndex(([s]) => s === id) + 1;
+}
+
+function all(tree: VNode, test: (n: VNode) => boolean): VNode[] {
+  const out: VNode[] = [];
+  walk(tree, (n) => {
+    if (test(n)) out.push(n);
+  });
+  return out;
+}
+
+const classOf = (n: VNode) => (attr(n, 'class') ?? '').split(' ');
+const byId = (tree: VNode, id: string) => all(tree, (n) => attr(n, 'data-id') === id)[0];
+
+function translate(n: VNode | undefined): [number, number] {
+  const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec((n && attr(n, 'transform')) ?? '');
+  return [Number(m?.[1] ?? NaN), Number(m?.[2] ?? NaN)];
+}
+
+function texts(n: VNode | undefined): string {
+  const out: string[] = [];
+  if (n)
+    walk(n, (c) => {
+      if (typeof c.text === 'string' && c.text.trim() !== '') out.push(c.text.trim());
+    });
+  return out.join(' ');
+}
+
+/** The packets drawn, by scene id; a stage's failed twins are left out. */
+function packets(tree: VNode): string[] {
+  return all(tree, (n) => classOf(n).includes('ls-packet'))
+    .map((n) => attr(n, 'data-id') ?? '')
+    .filter((id) => id.startsWith('packet:'))
+    .map((id) => id.slice('packet:'.length));
+}
+
+function overlaps(a: Box, b: Box): boolean {
+  const e = 0.01;
+  return (
+    a.x < b.x + b.width - e &&
+    b.x < a.x + a.width - e &&
+    a.y < b.y + b.height - e &&
+    b.y < a.y + a.height - e
+  );
+}
+
+void test('item 5: each packet of the step rests at its to end with its amount and key tags', () => {
+  const timeline = b1('keyed-reply-lost');
+  for (const scale of SCALES) {
+    const tree = sceneTree(frameAt(timeline, after('keyed-reply-lost', 'key-sent')), { scale });
+    assert.deepEqual(packets(tree), ['m1', 'm2']);
+    // m1 ends at the API gateway's top port, m2 at the payments service's left port.
+    assert.deepEqual(translate(byId(tree, 'packet:m1')), [160, 152]);
+    assert.deepEqual(translate(byId(tree, 'packet:m2')), [512, 176]);
+    for (const id of ['packet:m1', 'packet:m2']) {
+      const text = texts(byId(tree, id));
+      assert.match(text, /120\.00 EUR/, `${id} amount tag at ${String(scale)}`);
+      assert.match(text, /k:1578/, `${id} key tag at ${String(scale)}`);
+    }
+  }
+});
+
+void test('item 5: at most four packets rest (NEP-32), the last four messages keep theirs', () => {
+  const timeline = b1('naive-reply-lost');
+  const tree = sceneTree(frameAt(timeline, after('naive-reply-lost', 'reply-lost')), {});
+  // Six messages: the dropped m6 stays at the midpoint, m3 to m5 rest at their to ends.
+  assert.deepEqual(packets(tree).sort(), ['m3', 'm4', 'm5', 'm6']);
+  assert.deepEqual(translate(byId(tree, 'packet:m6')), [176, 124]);
+  assert.ok(classOf(byId(tree, 'packet:m6') ?? tree).includes('ls-packet--failed'));
+  for (const [run, positions] of Object.entries(RUNS)) {
+    const t = b1(run);
+    for (let p = 1; p <= positions.length; p++)
+      assert.ok(
+        packets(sceneTree(frameAt(t, p), {})).length <= PACKETS_VISIBLE_MAX,
+        `${run} ${String(p)}`,
+      );
+  }
+});
+
+void test('item 3: a resend keeps its rest with stamp 2, on its lit route', () => {
+  for (const [run, step] of [
+    ['naive-reply-lost', 'charged-twice'],
+    ['keyed-reply-lost', 'replayed'],
+  ] as const) {
+    const tree = sceneTree(frameAt(b1(run), after(run, step)), {});
+    const resend = byId(tree, 'packet:m7');
+    assert.ok(resend, `${step}: the resend rests`);
+    assert.deepEqual(translate(resend), [160, 152]);
+    const stamp = all(resend, (n) => classOf(n).includes('ls-stamp'))[0];
+    assert.equal(texts(stamp), '2', `${step}: attempt stamp`);
+    assert.ok(packets(tree).length <= PACKETS_VISIBLE_MAX);
+    const edge = byId(tree, 'edge:app-to-gateway');
+    assert.ok(classOf(edge ?? tree).includes('ls-role--in-flight'), `${step}: route lit`);
+  }
+  // charged-twice has six messages: the resend first, then the last three.
+  const tree = sceneTree(frameAt(b1('naive-reply-lost'), 2), {});
+  assert.deepEqual(packets(tree), ['m7', 'm10', 'm11', 'm12']);
+});
+
+void test('item 3: a ghost route is lit with the ghost cue and its ghost packet rests at the to end', () => {
+  const f = faulted();
+  const events = [
+    ...f.trace.events,
+    {
+      seq: f.trace.events.length,
+      t: 600,
+      kind: 'receive',
+      actor: 'api',
+      edge: 'client-to-api',
+      payload: { msg: 'm5' },
+    },
+  ];
+  const trace = { ...f.trace, events } as unknown as Trace;
+  const timeline = buildTimeline({ trace, lesson: f.lesson, motion: 'reduce' });
+  const last = timeline.steps.length;
+  const tree = sceneTree(frameAt(timeline, last), {});
+  const edge = byId(tree, 'edge:client-to-api');
+  assert.ok(edge);
+  assert.ok(classOf(edge).includes('ls-edge--ghost'), 'ghost cue on the route');
+  assert.equal(all(edge, (n) => classOf(n).includes('ls-edge__chevrons')).length, 1);
+  // The line keeps its channel's style (PAL-16): the class names the style, not the ghost.
+  assert.ok(classOf(edge).includes('ls-edge--sync'));
+  const ghost = byId(tree, 'packet:m5');
+  assert.ok(ghost && classOf(ghost).includes('ls-packet--ghost'));
+  const ctx = makeContext(timeline.spec, frameAt(timeline, last).state, 'reduce', null, 'ls-', 1);
+  const r = ctx.routes.get('client-to-api');
+  assert.deepEqual(translate(ghost), [r?.points.at(-1)?.x, r?.points.at(-1)?.y]);
+  // In full motion the same route is not lit by the ghost and nothing rests.
+  const full = buildTimeline({ trace, lesson: f.lesson, motion: 'full' });
+  const fullTree = sceneTree(frameAt(full, last), {});
+  assert.ok(!classOf(byId(fullTree, 'edge:client-to-api') ?? fullTree).includes('ls-edge--ghost'));
+  assert.equal(byId(fullTree, 'packet:m5'), undefined);
+});
+
+void test('item 4: each order badge sits at its own route from end on the 56 px pair', () => {
+  for (const [run, positions] of Object.entries(RUNS)) {
+    const timeline = b1(run);
+    for (let p = 1; p <= positions.length; p++) {
+      for (const scale of SCALES) {
+        const tree = sceneTree(frameAt(timeline, p), { scale });
+        const step = timeline.steps[p - 1];
+        for (const i of step?.intents ?? []) {
+          if (i.kind !== 'appear' || i.order === undefined) continue;
+          const msg = i.target.slice('packet:'.length);
+          const edge = timeline.frames[p]?.messages.get(msg)?.edge;
+          const at = translate(byId(tree, `order:${i.target}`));
+          const where = `${run} step ${String(p)} ${msg} at ${String(scale)}`;
+          const half = STAMP_SIZE / scale / 2;
+          if (edge === 'app-to-gateway') {
+            // Down from the app (x 160, y 96): left of its line, away from x 176.
+            assert.ok(at[0] + half <= 160, `${where}: ${String(at)} left of its line`);
+            assert.ok(at[1] < 124, `${where}: at the from end`);
+          }
+          if (edge === 'gateway-to-app') {
+            // Up from the gateway (x 176, y 152): right of its line, away from x 160.
+            assert.ok(at[0] - half >= 176, `${where}: ${String(at)} right of its line`);
+            assert.ok(at[1] > 124, `${where}: at the from end`);
+          }
+        }
+      }
+    }
+  }
+});
+
+void test('item 6: cross and hourglass badges stay visible beside a resting packet', () => {
+  for (const [run, step] of [
+    ['naive-reply-lost', 'reply-lost'],
+    ['keyed-reply-lost', 'reply-stored'],
+  ] as const) {
+    const timeline = b1(run);
+    const frame = frameAt(timeline, after(run, step));
+    for (const scale of SCALES) {
+      const tree = sceneTree(frame, { scale });
+      const ctx = makeContext(frame.spec, frame.state, 'reduce', frame.step, 'ls-', scale);
+      const shown = [
+        ...frame.state.packets.values(),
+        ...restingPackets(frame.state, frame.step, 'reduce'),
+      ];
+      const boxes = shown.flatMap((p) => packetBoxes(ctx, p));
+      const badges = all(tree, (n) => classOf(n).includes('ls-edge__badge'));
+      assert.equal(badges.length, 2, `${step}: cross and hourglass`);
+      const size = EDGE_BADGE_SIZE / scale;
+      const placed: Box[] = [];
+      for (const b of badges) {
+        const [x, y] = translate(b);
+        const box = { x: x - size / 2, y: y - size / 2, width: size, height: size };
+        for (const p of boxes)
+          assert.ok(
+            !overlaps(box, p),
+            `${step} at ${String(scale)}: badge ${String([x, y])} covered`,
+          );
+        for (const q of placed) assert.ok(!overlaps(box, q), `${step}: badges overlap`);
+        placed.push(box);
+        // Beside the packet: within a few badge steps of the dropped packet at (176, 124).
+        assert.ok(Math.hypot(x - 176, y - 124) < 5 * size, `${step}: ${String([x, y])} beside`);
+      }
+      const cross = badges.find((b) => attr(b, 'data-id') === 'badge:gateway-to-app');
+      const hourglass = badges.find((b) => attr(b, 'data-id') === 'badge:app-to-gateway');
+      const d = (b: VNode | undefined) => Math.hypot(translate(b)[0] - 176, translate(b)[1] - 124);
+      assert.ok(d(cross) <= d(hourglass), 'the cross, at the break, sits nearest the packet');
+    }
+  }
+  // Full motion keeps every badge at its midpoint.
+  const full = b1('naive-reply-lost', 'full');
+  const tree = sceneTree(frameAt(full, 1), {});
+  assert.deepEqual(translate(byId(tree, 'badge:gateway-to-app')), [176, 124]);
+  assert.deepEqual(translate(byId(tree, 'badge:app-to-gateway')), [160, 124]);
+});
+
+void test('item 1: the key table keeps its key tag at every scale from 0.72 to 1', () => {
+  for (const motion of ['full', 'reduce'] as const) {
+    const timeline = b1('keyed-reply-lost', motion);
+    const frame = frameAt(timeline, after('keyed-reply-lost', 'key-inserted'));
+    for (let s = 72; s <= 100; s++) {
+      const scale = s / 100;
+      const tree = sceneTree(frame, { scale });
+      const keys = byId(tree, 'node:keys');
+      assert.ok(keys);
+      const tags = all(keys, (n) => classOf(n).includes('ls-tag--key'));
+      assert.equal(tags.length, 1, `${motion} at ${String(scale)}: key tag in the key table`);
+      // Below 0.84 the key column is sized to the tag and can come out a hair short of it.
+      const ctx = makeContext(frame.spec, frame.state, motion, frame.step, 'ls-', scale);
+      const key = tableColumns(ctx, frame.state.rows.get('keys') ?? []).width[0] ?? 0;
+      assert.ok(key > keyTagWidth('k:1578') + 4 - 1e-6, `${String(key)} at ${String(scale)}`);
+    }
+  }
+});
+
+void test('full motion: no packet rests and every frame draws only the packets of its state', () => {
+  for (const run of Object.keys(RUNS)) {
+    const timeline = b1(run, 'full');
+    for (let p = 0; p < timeline.frames.length; p++) {
+      const frame = frameAt(timeline, p);
+      assert.deepEqual(restingPackets(frame.state, frame.step, 'full'), []);
+      assert.deepEqual(
+        packets(sceneTree(frame, {})).sort(),
+        [...frame.state.packets.keys()].sort(),
+      );
+    }
+  }
+});
+
+void test('a reduced step stages the packets its still keeps, and none fades out at its end', () => {
+  for (const run of Object.keys(RUNS)) {
+    const timeline = b1(run);
+    for (let i = 0; i < timeline.steps.length; i++) {
+      const tr = transitionAt(timeline, i);
+      const { tree, segments } = stageTree(tr, {});
+      const still = sceneTree(frameAt(timeline, i + 1), {});
+      // The stage shows the still's packets (a dropped one also has its failed twin).
+      const staged = packets(tree);
+      assert.deepEqual(staged.sort(), packets(still).sort(), `${run} step ${String(i)}`);
+      for (const id of packets(still)) {
+        const fades = (segments.get(`packet:${id}`) ?? []).filter((s) => s.kind === 'opacity');
+        const lastFade = fades.sort((a, b) => a.start - b.start).at(-1);
+        if (frameAt(timeline, i + 1).state.packets.get(id)?.form === 'failed') continue;
+        assert.notEqual(lastFade?.to, 0, `${run} step ${String(i)}: ${id} stays`);
+      }
+    }
+  }
+});

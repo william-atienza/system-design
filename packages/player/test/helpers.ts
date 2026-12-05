@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import type { AnimationHandle, Animatable, MotionKeyframe } from '../src/anim/driver.ts';
 import type { MotionSpec, Renderer, StepTransition, Frame } from '../src/render/renderer.ts';
-import type { Lesson, Trace } from '../src/types/index.ts';
+import type { Lesson, Trace, TraceEvent } from '../src/types/index.ts';
 
 const examples = new URL('../../../docs/contracts/examples/', import.meta.url);
 const fixtures = new URL('./fixtures/', import.meta.url);
@@ -24,6 +24,25 @@ export function lesson(name: string): Lesson {
 }
 
 /** A deep copy, so a test can mutate a trace without touching the shared fixture. */
+/**
+ * `duplicate-without-key.json` with a second invariant violated at once: `debits-equal-credits`
+ * at seq 8 (360.00 EUR measured), after `charged-once` at seq 7.
+ */
+export function twoViolations(): Trace {
+  const base = clone(example('duplicate-without-key.json'));
+  const last = base.events.at(-1);
+  const inv = base.events.find((e) => e.kind === 'invariant');
+  if (last === undefined || inv?.kind !== 'invariant') throw new Error('fixture changed');
+  // The wire event as JSON, so the branded wire types need no cast one field at a time.
+  const second = JSON.parse(
+    JSON.stringify(inv)
+      .replace('"seq":7', '"seq":8')
+      .replace('"charged-once"', '"debits-equal-credits"')
+      .replace('"minor":"24000"', '"minor":"36000"'),
+  ) as TraceEvent;
+  return { ...base, events: [...base.events.slice(0, -1), second, { ...last, seq: 9 }] };
+}
+
 export function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }

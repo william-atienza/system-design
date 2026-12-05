@@ -40,6 +40,9 @@ interface Layout {
 /** The widest key tag: `k:` and KEY_HASH_LENGTH characters, plus a 4 px gap to the next cell. */
 const KEY_COLUMN_MIN = keyTagWidth(`k:${'0'.repeat(KEY_HASH_LENGTH)}`) + 4;
 
+/** Rounding slack when a key tag is fitted to its column, in px: far below a visible pixel. */
+export const KEY_FIT_SLACK = 1e-6;
+
 function layout(ctx: DrawContext): Layout {
   return {
     width: px(ctx, STORE_WIDTH),
@@ -291,8 +294,11 @@ export function storeRow(
   const y = rowTop(l, i);
   const dim = ctx.state.lit.size > 0 && !ctx.state.lit.has(`node:${node}`);
   // A key tag that no longer fits its column falls back to plain key text, cut (ruling on #86).
+  // The column widths are sums of fractions, so a column sized to the tag can come out a hair
+  // short of it (91.19999… for 91.2 below scale 0.84, #157 item 1): compare within KEY_FIT_SLACK.
   const keyIsTag =
-    ctx.keys.has(row.key) && (cols.width[0] ?? 0) >= keyTagWidth(keyHash(row.key)) + 4;
+    ctx.keys.has(row.key) &&
+    (cols.width[0] ?? 0) + KEY_FIT_SLACK >= keyTagWidth(keyHash(row.key)) + 4;
   const cells: VNode[] = [];
   if (keyIsTag) cells.push(keyTag(ctx, row.key, STORE_GUTTER_WIDTH, y + l.row / 2, dim).node);
   else

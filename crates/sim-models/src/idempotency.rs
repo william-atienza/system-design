@@ -98,8 +98,8 @@
 //! The app's resend is a new message, not a fault copy, so it never carries `duplicate_of`.
 //! A player tells it by `attempt: 2` with the same `key` and `ref` as the first `pay`.
 //!
-//! Core banking's answer to `debit` is `ok` here, not the payment path's `debited`, so that
-//! the two packet labels differ (NEP-25).
+//! Core banking's answer to `debit` is `ok`, as in the payment path, so that the two packet
+//! labels differ (NEP-25).
 //!
 //! # State words
 //!
@@ -798,9 +798,10 @@ impl Idempotency {
     /// An answer with a key goes to the unsettled payment with that key and its reference.
     /// When none matches both, it goes to the first unsettled payment with the key, whatever
     /// its reference: the app trusts the key. That is the client side of MF-07, where a reused
-    /// key's replayed `paid` for `tr-1` settles `tr-2`. A late answer for a payment the app
-    /// gave up on, landing on a `reuse-key` payment this way, is part of MF-07 too. An answer
-    /// without a key goes to its reference.
+    /// key's replayed `paid` for `tr-1` settles `tr-2`. A late answer for an attempt the app
+    /// timed out on, landing on a `reuse-key` payment this way, is part of MF-07 too: with a delay fault, a late `paid` can break paid-means-charged
+    /// (about 10 runs in 1,000), which is accepted, so nothing may claim the fix never charges
+    /// twice under delay. An answer without a key goes to its reference.
     fn app_answer(
         state: &mut State,
         ctx: &mut Ctx<Msg>,
@@ -1298,8 +1299,7 @@ impl Model for Idempotency {
         };
         let amount = params.money(AMOUNT)?;
         let second_amount = params.money(SECOND_AMOUNT)?;
-        // Defence in depth: parameter validation already refuses a currency other than the
-        // amount's (`WrongUnit`), so this is not reachable through a run request.
+        // Parameter validation checks each currency alone; this is the cross-parameter check.
         if second == Second::ReuseKey && second_amount.currency() != amount.currency() {
             return Err(Error::CurrencyMismatch);
         }
@@ -1308,8 +1308,6 @@ impl Model for Idempotency {
         // each payment as the customer makes it.
         path.requested.clear();
         path.hold_answers = true;
-        // `debit` and `debited` would share the packet label `DEB` (NEP-25).
-        path.debited_op = "ok";
         let mut state = State {
             path,
             design,

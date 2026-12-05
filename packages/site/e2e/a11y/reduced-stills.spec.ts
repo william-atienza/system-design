@@ -1,0 +1,389 @@
+// Reduced-motion stills in real Chromium (#157 items 1 and 3 to 6, A11Y-1 to A11Y-5, NEP-30,
+// NEP-32). B1 is a draft, so the site does not build its page: the spec loads B1 from its
+// source (lesson.toml and the committed golden traces) into the player of the toy lesson page,
+// one scenario at a time with the steps that play it, as the lesson page will (#146). Every B1
+// step is drawn at scene scale 1 and 0.72, in Sheet and in Vault, under reduced motion, and the
+// still is checked from the drawn page:
+// - each message of the step rests at its route's `to` end (a dropped one at the midpoint) with
+//   its amount tag, key tag and retry stamp; at most four packets show, the last four messages
+//   keep theirs and a resend keeps its stamp 2 first;
+// - each route the step used is lit, and each order badge sits at its own route's `from` end, on
+//   its own side of the 56 px pair (app-to-gateway and gateway-to-app);
+// - no order badge or edge badge (cross, hourglass) is covered by a packet or its tags;
+// - the key table's row keeps its key tag at scale 0.72.
+// The toy page itself is checked the same way through the real transport: a played step ends
+// on the frame a seek shows.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { Page } from '@playwright/test';
+import type { Lesson, Trace, TraceEvent } from '@sda/player/core';
+import { readLessonToml } from '../support/lesson-toml.ts';
+import { expect, test } from '../support/fixtures.ts';
+
+const PAGE = '/en/lessons/toy-request-response/';
+const B1 = new URL('../../../../lessons/b1-idempotency-keys/', import.meta.url);
+const THEMES = ['sheet', 'vault'] as const;
+/** Window widths that give scene scale 1 (the column is wider than 1200 px) and 0.72 (ID-5). */
+const SCALES = [
+  { scale: 1, width: 1920 },
+  { scale: 0.72, width: 375 },
+] as const;
+/** NEP-32. */
+const VISIBLE_MAX = 4;
+/** The 56 px pair of the B1 scene (scene spec, Edges). */
+const PAIR = ['app-to-gateway', 'gateway-to-app'];
+
+interface B1Step {
+  readonly id: string;
+  readonly part: string;
+  readonly scenario: string;
+}
+
+const source = readLessonToml(readFileSync(fileURLToPath(new URL('lesson.toml', B1)), 'utf8'));
+const lesson = source as unknown as Lesson & {
+  readonly parts: Record<string, { readonly scenario?: string } | undefined>;
+};
+/** The scenario each part plays: its own, else the fix scenario (#146, #161). */
+function scenarioOf(part: string): string {
+  const own = lesson.parts[part]?.scenario ?? lesson.parts['fix']?.scenario;
+  if (own === undefined) throw new Error(`no scenario for part ${part}`);
+  return own;
+}
+const steps: B1Step[] = lesson.steps.map((s) => ({
+  id: s.id,
+  part: s.part,
+  scenario: scenarioOf(s.part),
+}));
+function trace(scenario: string): Trace {
+  return JSON.parse(
+    readFileSync(fileURLToPath(new URL(`golden/${scenario}.snap.json`, B1)), 'utf8'),
+  ) as Trace;
+}
+
+/** One message of a step, as the still must show it. */
+interface Message {
+  readonly msg: string;
+  readonly edge: string;
+  readonly dropped: boolean;
+  readonly amount: string | null;
+  readonly key: string | null;
+  readonly attempt: number;
+}
+
+/** What one B1 step must show: its scenario's lesson, its position there and its messages. */
+interface Still {
+  readonly step: B1Step;
+  readonly lesson: Lesson;
+  readonly trace: Trace;
+  readonly position: number;
+  readonly messages: readonly Message[];
+  readonly keyRows: boolean;
+}
+
+/**
+ * The events each step of one run holds (K-18): the first step opens at the run's first event, a
+ * step holds the events from its marker to the next step's, and a step bound to the marker of the
+ * step before it holds none. The spec does not import the player's scheduler, whose module needs
+ * generated types that the e2e job does not build.
+ */
+function bounds(own: readonly B1Step[], t: Trace): [number, number][] {
+  const markers: number[] = [];
+  let from = 0;
+  for (const step of own) {
+    const marker = lesson.steps.find((s) => s.id === step.id)?.marker;
+    const at = t.events.findIndex((e) => e.seq >= from && e.marker === marker);
+    markers.push(at < 0 ? t.events.length : at);
+    if (at >= 0) from = at;
+  }
+  return markers.map((m, k) => {
+    const start = k === 0 ? 0 : m;
+    if (k > 0 && m === markers[k - 1]) return [m, m];
+    const next = markers.slice(k + 1).find((n) => n > start) ?? t.events.length;
+    return [start, next];
+  });
+}
+
+/** A minor-unit amount as the scene writes it, for the two-decimal currencies of B1. */
+function amountText(m: { readonly minor: string; readonly currency: string }): string {
+  const digits = m.minor.padStart(3, '0');
+  return `${digits.slice(0, -2)}.${digits.slice(-2)} ${m.currency}`;
+}
+
+function stills(): Still[] {
+  return steps.map((step) => {
+    const own = steps.filter((s) => s.scenario === step.scenario);
+    const l = { ...lesson, steps: lesson.steps.filter((s) => own.some((o) => o.id === s.id)) };
+    const t = trace(step.scenario);
+    const index = own.findIndex((o) => o.id === step.id);
+    const [first, end] = bounds(own, t)[index] ?? [0, 0];
+    const events = t.events.slice(first, end);
+    const messages = events
+      .filter((e): e is Extract<TraceEvent, { kind: 'send' }> => e.kind === 'send')
+      .map((e) => ({
+        msg: e.payload.msg,
+        edge: e.edge,
+        dropped: events.some((d) => d.kind === 'drop' && d.payload.msg === e.payload.msg),
+        amount: e.payload.amount ? amountText(e.payload.amount) : null,
+        key: e.payload.key ?? null,
+        attempt: e.payload.attempt ?? 1,
+      }));
+    const keyRows = t.events
+      .slice(0, end)
+      .some((e) => e.kind === 'row-insert' && e.actor === 'keys');
+    return { step, lesson: l, trace: t, position: index + 1, messages, keyRows };
+  });
+}
+
+/** The packets the still keeps (NEP-32): a resend or ghost first, then the latest messages. */
+function kept(messages: readonly Message[]): Message[] {
+  const chosen = new Set<Message>();
+  for (const m of messages) if (chosen.size < VISIBLE_MAX && m.attempt > 1) chosen.add(m);
+  for (let n = messages.length - 1; n >= 0 && chosen.size < VISIBLE_MAX; n--) {
+    const m = messages[n];
+    if (m) chosen.add(m);
+  }
+  return messages.filter((m) => chosen.has(m));
+}
+
+async function open(page: Page, theme: (typeof THEMES)[number], width: number): Promise<void> {
+  await page.setViewportSize({ width, height: 900 });
+  await page.addInitScript((t) => {
+    window.localStorage.setItem('sda-theme', t);
+  }, theme);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(PAGE);
+  await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+}
+
+/** Load one scenario of B1 into the page's player and seek to `position`. */
+async function show(page: Page, still: Still): Promise<void> {
+  await page.evaluate(
+    ({ l, t, p }) => {
+      const el = document.querySelector('sd-player') as unknown as {
+        player: { lesson: { id?: string; steps: { id: string }[] } | undefined };
+        load(input: { lesson: unknown; trace: unknown }): void;
+        seek(position: number): void;
+      };
+      const current = el.player.lesson;
+      const same =
+        current?.id === l.id &&
+        current.steps.map((s) => s.id).join() === l.steps.map((s) => s.id).join();
+      if (!same) el.load({ lesson: l, trace: t });
+      el.seek(p);
+    },
+    {
+      l: still.lesson as unknown as { id: string; steps: { id: string }[] },
+      t: still.trace,
+      p: still.position,
+    },
+  );
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== 'running'),
+  );
+}
+
+interface Rect {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+/** What the drawn scene shows, in scene px for anchors and in client px for boxes. */
+interface Drawn {
+  readonly scale: number;
+  readonly packets: Record<
+    string,
+    {
+      at: [number, number];
+      box: Rect;
+      amount: string | null;
+      key: string | null;
+      stamp: string | null;
+    }
+  >;
+  readonly orders: Record<string, { at: [number, number]; box: Rect }>;
+  readonly badges: Rect[];
+  readonly edges: Record<string, { from: [number, number]; to: [number, number]; lit: boolean }>;
+  readonly keyTags: number;
+}
+
+async function drawn(page: Page): Promise<Drawn> {
+  return page.evaluate(() => {
+    const svg = document.querySelector('sd-player svg.ls-scene');
+    if (!svg) throw new Error('no scene');
+    const anchor = (el: Element | null): [number, number] => {
+      const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(el?.getAttribute('transform') ?? '');
+      return [Number(m?.[1] ?? NaN), Number(m?.[2] ?? NaN)];
+    };
+    const box = (el: Element): { x: number; y: number; w: number; h: number } => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    };
+    const packets: Drawn['packets'] = {};
+    for (const g of svg.querySelectorAll('.ls-packet')) {
+      const id = (g.getAttribute('data-id') ?? '').replace(/^packet:/, '');
+      packets[id] = {
+        at: anchor(g),
+        box: box(g),
+        amount: g.querySelector('.ls-tag--amount')?.textContent ?? null,
+        key: g.querySelector('.ls-tag--key')?.textContent ?? null,
+        stamp: g.querySelector(':scope > .ls-stamp')?.textContent ?? null,
+      };
+    }
+    const orders: Drawn['orders'] = {};
+    for (const g of svg.querySelectorAll('.ls-order')) {
+      const id = (g.getAttribute('data-id') ?? '').replace(/^order:packet:/, '');
+      orders[id] = { at: anchor(g), box: box(g) };
+    }
+    const edges: Drawn['edges'] = {};
+    for (const g of svg.querySelectorAll('.ls-edge')) {
+      const id = (g.getAttribute('data-id') ?? '').replace(/^edge:/, '');
+      const d = g.querySelector('.ls-edge__line')?.getAttribute('d') ?? '';
+      const m = /^M([-\d.]+),([-\d.]+)/.exec(d);
+      edges[id] = {
+        from: [Number(m?.[1] ?? NaN), Number(m?.[2] ?? NaN)],
+        to: anchor(g.querySelector('.ls-edge__arrow')),
+        lit: /ls-role--|ls-edge--ghost/.test(g.getAttribute('class') ?? ''),
+      };
+    }
+    return {
+      scale: svg.getBoundingClientRect().width / 1200,
+      packets,
+      orders,
+      badges: [...svg.querySelectorAll('.ls-edge__badge')].map(box),
+      edges,
+      keyTags: svg.querySelectorAll('[data-id="node:keys"] .ls-tag--key').length,
+    };
+  });
+}
+
+/** Overlap of two client boxes, with half a pixel of slack for anti-aliased edges. */
+function overlaps(a: Rect, b: Rect): boolean {
+  const e = 0.5;
+  return a.x < b.x + b.w - e && b.x < a.x + a.w - e && a.y < b.y + b.h - e && b.y < a.y + a.h - e;
+}
+
+function near(a: readonly number[], b: readonly number[]): boolean {
+  return Math.abs((a[0] ?? 0) - (b[0] ?? 0)) < 0.5 && Math.abs((a[1] ?? 0) - (b[1] ?? 0)) < 0.5;
+}
+
+function check(still: Still, d: Drawn, where: string): void {
+  const packets = Object.values(d.packets);
+  expect(packets.length, `${where}: at most four packets`).toBeLessThanOrEqual(VISIBLE_MAX);
+  for (const m of kept(still.messages)) {
+    const p = d.packets[m.msg];
+    expect(p, `${where}: ${m.msg} rests`).toBeDefined();
+    if (!p) continue;
+    const edge = d.edges[m.edge];
+    expect(edge, `${where}: route ${m.edge}`).toBeDefined();
+    if (!edge) continue;
+    const mid = [(edge.from[0] + edge.to[0]) / 2, (edge.from[1] + edge.to[1]) / 2];
+    // Every B1 route is straight, so its midpoint is halfway between its ports.
+    expect(near(p.at, m.dropped ? mid : edge.to), `${where}: ${m.msg} at ${String(p.at)}`).toBe(
+      true,
+    );
+    expect(p.amount, `${where}: ${m.msg} amount tag`).toBe(m.amount);
+    if (m.key === null) expect(p.key, `${where}: ${m.msg} key tag`).toBeNull();
+    else expect(p.key, `${where}: ${m.msg} key tag`).toContain(m.key.slice(-4));
+    expect(p.stamp, `${where}: ${m.msg} stamp`).toBe(m.attempt > 1 ? String(m.attempt) : null);
+  }
+  for (const m of still.messages) {
+    expect(d.edges[m.edge]?.lit, `${where}: ${m.edge} lit`).toBe(true);
+    const o = d.orders[m.msg];
+    expect(o, `${where}: order badge of ${m.msg}`).toBeDefined();
+    if (!o) continue;
+    const edge = d.edges[m.edge];
+    if (edge && PAIR.includes(m.edge)) {
+      // Its own side of the pair: the other line is 16 px away on one side.
+      const other = d.edges[PAIR.find((e) => e !== m.edge) ?? ''];
+      const away = Math.sign(edge.from[0] - (other?.from[0] ?? 0));
+      expect(Math.sign(o.at[0] - edge.from[0]), `${where}: ${m.msg} badge side`).toBe(away);
+      // At the `from` end: in the half of the route next to the from port.
+      const mid = (edge.from[1] + edge.to[1]) / 2;
+      expect(Math.abs(o.at[1] - edge.from[1]), `${where}: ${m.msg} badge at from end`).toBeLessThan(
+        Math.abs(mid - edge.from[1]),
+      );
+    }
+    for (const [id, p] of Object.entries(d.packets))
+      expect(overlaps(o.box, p.box), `${where}: badge ${m.msg} clear of packet ${id}`).toBe(false);
+    for (const b of d.badges)
+      expect(overlaps(o.box, b), `${where}: badge ${m.msg} clear of edge badges`).toBe(false);
+    for (const [id, q] of Object.entries(d.orders))
+      if (id !== m.msg)
+        expect(overlaps(o.box, q.box), `${where}: badges ${m.msg} and ${id}`).toBe(false);
+  }
+  for (const b of d.badges)
+    for (const [id, p] of Object.entries(d.packets))
+      expect(overlaps(b, p.box), `${where}: edge badge clear of packet ${id}`).toBe(false);
+  if (still.keyRows) expect(d.keyTags, `${where}: key tag in the key table`).toBe(1);
+}
+
+for (const theme of THEMES) {
+  for (const { scale, width } of SCALES) {
+    test(`every B1 step at rest: scale ${String(scale)}, ${theme}, reduced motion`, async ({
+      page,
+    }) => {
+      await open(page, theme, width);
+      for (const still of stills()) {
+        await show(page, still);
+        const d = await drawn(page);
+        expect(d.scale, 'scene scale').toBeCloseTo(scale, 2);
+        check(still, d, `${still.step.id} (${still.step.scenario}) at ${String(scale)}`);
+      }
+    });
+  }
+}
+
+test('the toy lesson: a played step ends on the still a seek shows, with its packets at rest', async ({
+  page,
+}) => {
+  await open(page, 'sheet', 1280);
+  const count = await page.evaluate(
+    () =>
+      (document.querySelector('sd-player') as unknown as { player: { stepCount: number } }).player
+        .stepCount,
+  );
+  for (let p = 0; p < count; p++) {
+    await page.evaluate((to) => {
+      (document.querySelector('sd-player') as unknown as { seek(n: number): void }).seek(to);
+    }, p);
+    const next = page.locator('sd-player [data-control="next"]');
+    await next.focus();
+    await page.keyboard.press('Enter');
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () =>
+              (document.querySelector('sd-player') as unknown as { player: { position: number } })
+                .player.position,
+          ),
+        { timeout: 15_000 },
+      )
+      .toBe(p + 1);
+    await page.waitForFunction(() =>
+      document.getAnimations().every((a) => a.playState !== 'running'),
+    );
+    const played = await drawn(page);
+    await page.evaluate((to) => {
+      (document.querySelector('sd-player') as unknown as { seek(n: number): void }).seek(to);
+    }, p + 1);
+    const seen = await drawn(page);
+    expect(Object.keys(played.packets).sort(), `step ${String(p + 1)}: packets`).toEqual(
+      Object.keys(seen.packets).sort(),
+    );
+    expect(Object.keys(seen.packets).length).toBeLessThanOrEqual(VISIBLE_MAX);
+    for (const [id, packet] of Object.entries(seen.packets)) {
+      expect(played.packets[id]?.at, `step ${String(p + 1)}: ${id} place`).toEqual(packet.at);
+      for (const o of Object.values(seen.orders))
+        expect(overlaps(o.box, packet.box), `step ${String(p + 1)}: badge on ${id}`).toBe(false);
+      for (const b of seen.badges)
+        expect(overlaps(b, packet.box), `step ${String(p + 1)}: edge badge on ${id}`).toBe(false);
+    }
+    // A step that sends a message keeps at least one packet at rest.
+    if (Object.keys(seen.orders).length > 0)
+      expect(Object.keys(seen.packets).length, `step ${String(p + 1)}`).toBeGreaterThan(0);
+  }
+});

@@ -1,7 +1,7 @@
 // What the invariant bar shows at one position, derived from the trace alone (P1-22). Nothing is
 // stored: the same timeline and the same position always give the same items, so scrubbing back
 // and forth cannot leave the bar in a state the trace does not hold.
-import { formatAmount, type Money } from '../money.ts';
+import { formatAmount, formatSignedAmount, parseMinorUnits, type Money } from '../money.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
 
 /** The bar shows at most four invariants (the plan: "one to four"). */
@@ -16,8 +16,10 @@ export interface BarItem {
   readonly status: BarStatus;
   /** The measured value, formatted from its minor-unit string, or null while unknown. */
   readonly measured: string | null;
-  /** The violation sentence, `Label: 240.00 EUR, expected 120.00 EUR`, or null when it holds. */
+  /** The INV-5 sentence, `Label: violated. 240.00 EUR, expected 120.00 EUR (+120.00 EUR).`, or null. */
   readonly violation: string | null;
+  /** The second line of that sentence, `240.00 EUR, expected 120.00 EUR (+120.00 EUR).`, or null. */
+  readonly detail: string | null;
   /** The seq of the event that began the current violation (its timeline flag), or null. */
   readonly seq: number | null;
 }
@@ -49,9 +51,35 @@ function occurrences(timeline: Timeline): ReadonlyMap<string, readonly Occurrenc
   return map;
 }
 
-/** `Customer charged exactly once: 240.00 EUR, expected 120.00 EUR`: money from minor units. */
+/**
+ * The measured amount less the expected one, exact: BigInt on the minor-unit strings. Null when
+ * the two are in different currencies (their difference means nothing) or when the result is
+ * longer than a minor-unit string may be (two 40-digit amounts of opposite sign).
+ */
+export function discrepancyOf(measured: Money, expected: Money): Money | null {
+  if (measured.currency !== expected.currency) return null;
+  const diff = (BigInt(measured.minor) - BigInt(expected.minor)).toString();
+  try {
+    return { minor: parseMinorUnits(diff), currency: measured.currency };
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
+/**
+ * The second line of INV-5: `240.00 EUR, expected 120.00 EUR (+120.00 EUR).` Without a
+ * meaningful difference the two amounts stay and the parenthesis is left out.
+ */
+export function violationDetail(measured: Money, expected: Money): string {
+  const diff = discrepancyOf(measured, expected);
+  const amounts = `${formatAmount(measured)}, expected ${formatAmount(expected)}`;
+  return diff === null ? `${amounts}.` : `${amounts} (${formatSignedAmount(diff)}).`;
+}
+
+/** The INV-5 sentence: `Customer charged exactly once: violated. 240.00 EUR, expected ...`. */
 export function violationText(label: string, measured: Money, expected: Money): string {
-  return `${label}: ${formatAmount(measured)}, expected ${formatAmount(expected)}`;
+  return `${label}: violated. ${violationDetail(measured, expected)}`;
 }
 
 /** The first event of the violation that is in force at `applied` events, or null. */
@@ -79,6 +107,7 @@ export function barState(timeline: Timeline, position: number): BarState {
         status: 'unknown',
         measured: null,
         violation: null,
+        detail: null,
         seq: null,
       });
       continue;
@@ -94,6 +123,7 @@ export function barState(timeline: Timeline, position: number): BarState {
       measured: formatAmount(cell.measured),
       violation:
         cell.status === 'violated' ? violationText(spec.label, cell.measured, cell.expected) : null,
+      detail: cell.status === 'violated' ? violationDetail(cell.measured, cell.expected) : null,
       seq,
     });
   }
