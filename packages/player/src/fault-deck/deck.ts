@@ -79,6 +79,7 @@ export function mountFaultDeck(options: DeckOptions): FaultDeck | undefined {
   let open = false;
   let busy = false;
   let rendered: string | null | undefined;
+  let built: string | null | undefined;
   const items = new Map<string, HTMLButtonElement>();
 
   const setOpen = (value: boolean): void => {
@@ -162,8 +163,13 @@ export function mountFaultDeck(options: DeckOptions): FaultDeck | undefined {
       }
       sync(scenario);
     }
-    // Focus went with the old items: put it back on the same fault, else on the deck's button.
-    const target = focused === null ? undefined : items.get(focused);
+    // Focus went with the old items: put it back on the same fault while the scenario is the same,
+    // else on the deck's button. A fault id can recur in another scenario with another pressed
+    // state (after a re-run the player returns to the first step, FLT-7), so focus never lands on a
+    // toggle the learner did not just press.
+    const same = scenario === built;
+    built = scenario;
+    const target = focused === null || !same ? undefined : items.get(focused);
     if (hadFocus) (target ?? button).focus();
   };
 

@@ -112,7 +112,9 @@ test('F opens the deck only while the player has focus; toggle, re-run, share, r
   await page.keyboard.press('Space');
   const first = await nthRun(page, 1);
   expect(first.source).toBe('wasm');
-  await expect(anyFault(page)).toBeFocused();
+  // The first step plays another scenario, whose toggle of the same fault id has its own state,
+  // so focus goes to the deck's button and never to a toggle the learner did not press.
+  await expect(toggle(page)).toBeFocused();
   // FLT-7: the new run starts at the first step, paused.
   expect(await naive(page)).toEqual({
     scenario: 'naive-reply-lost',
@@ -122,7 +124,7 @@ test('F opens the deck only while the player has focus; toggle, re-run, share, r
   });
   await seek(page, 2);
   await expect(faultOff(page)).toHaveAttribute('aria-pressed', 'false');
-  await expect(anyFault(page)).toBeFocused();
+  await expect(toggle(page)).toBeFocused();
   // FLT-8: announced once in the deck's status region, with the invariant verdict.
   await expect(page.locator('[data-deck-status]')).toHaveText(
     /^Scenario re-run with no faults\. \d+ events\. .+: (holds|violated)\.$/,
@@ -259,9 +261,10 @@ test('a step change keeps focus on the toggle and the fieldset keeps its name', 
   // The legend is still the fieldset's name after every update.
   await expect(same).toHaveCount(1);
   await expect(page.getByRole('group', { name: 'Fault deck' })).toBeVisible();
-  // A seek to another scenario rebuilds the list while open; focus is not dropped to the body.
+  // A seek to another scenario rebuilds the list while open; focus goes to the deck's button,
+  // not to the body and not to a toggle of the other scenario.
   await seek(page, 0);
-  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+  await expect(toggle(page)).toBeFocused();
 });
 
 test('with no WebAssembly the deck is disabled with its reason', async ({ page }) => {
