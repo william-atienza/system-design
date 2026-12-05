@@ -339,7 +339,7 @@ Without `plays`, a step would end where the next step's marker falls in its own 
 | Currency table equals the engine's ISO 4217                       | `test/iso4217.test.ts`                                                        |
 | Budgets, 100k-event load, malformed shapes                        | `test/budgets.test.ts`                                                        |
 | `/core` type-checks without the DOM library                       | `tsconfig.core.json`                                                          |
-| Player JavaScript within 60 KB gzipped                            | `test/size.test.ts` (upper bound until P0-41)                                 |
+| Player JavaScript within 60 KB gzipped                            | `pnpm budget:size` on the built page (P0-41, `docs/budgets.md`)               |
 | Keys, setting, listeners, idle after pause, scrub, restart        | `test/transport/transport.test.ts`                                            |
 | Key list equals the design language and this page                 | `test/transport/transport.test.ts`                                            |
 | Card types, diff, checklist, prose as nodes                       | `test/card/card.test.ts`                                                      |

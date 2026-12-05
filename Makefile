@@ -33,9 +33,9 @@ DOCS := $(call flag,docs)
 PLAN := $(call flag,plan)
 LINT := $(call flag,lint)
 
-.PHONY: verify rust golden content web docs-lint ci-lint plan-site plan-check
+.PHONY: verify rust golden content web budget-size docs-lint ci-lint plan-site plan-check
 
-verify: $(if $(RUST),rust golden content) $(if $(WEB),web) $(if $(PLAN),plan-check) $(if $(DOCS),docs-lint) $(if $(LINT),ci-lint)
+verify: $(if $(RUST),rust golden content) $(if $(WEB),web) $(if $(or $(RUST),$(WEB)),budget-size) $(if $(PLAN),plan-check) $(if $(DOCS),docs-lint) $(if $(LINT),ci-lint)
 	@echo "verify: done (rust=$(or $(RUST),0) web=$(or $(WEB),0) plan=$(or $(PLAN),0) docs=$(or $(DOCS),0) lint=$(or $(LINT),0))"
 
 rust:
@@ -72,9 +72,16 @@ web:
 	pnpm test
 	pnpm --filter site build
 	pnpm wasm:build
-	pnpm budget:size
 	tools/ci/check-suppressions.sh
 	REQUIRE_PRETTIER_CHECK=1 tools/ci/changed-paths.test.sh >/dev/null
+
+# Size budgets on built output (P0-41, docs/budgets.md): the site, then the WASM bundles.
+budget-size:
+	pnpm install --frozen-lockfile
+	pnpm --filter site build
+	pnpm wasm:build
+	node --test tools/budget/size.test.mjs
+	pnpm budget:size
 
 # A check that cannot run is a failure: a missing tool stops the build with a clear message.
 need = @command -v $(1) >/dev/null 2>&1 || { echo "error: $(1) is not installed; use the dev container or tools/ci/install-doc-tools.sh"; exit 1; }
