@@ -1,5 +1,6 @@
 // Helpers for the loader tests: the real toy bundle, the committed golden fixtures, and fake
 // browser features.
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import type { FetchLike, LoaderEnv } from '../../src/wasm/index.ts';
 import { WasmLoader } from '../../src/wasm/index.ts';
@@ -46,15 +47,19 @@ export function goldens(): Golden[] {
 export const ORIGIN = 'https://sda.example';
 export const URL_OF = (module: string): string => `/wasm/${module}.abc123.wasm`;
 
-/** A fetch that serves `bytes` and counts its calls. */
-export function serving(bytes: Uint8Array): FetchLike & { calls: string[] } {
+/** The SRI digest of some bytes, as the site build writes it (#145). */
+export function sri(bytes: Uint8Array): string {
+  return `sha384-${createHash('sha384').update(bytes).digest('base64')}`;
+}
+
+/** A fetch that serves `bytes`, counts its calls and knows the digest of what it serves. */
+export function serving(bytes: Uint8Array): FetchLike & { calls: string[]; digest: string } {
   const calls: string[] = [];
   const fn = ((url: string) => {
     calls.push(url);
     return Promise.resolve(new Response(bytes.slice().buffer));
   }) as unknown as FetchLike & { calls: string[] };
-  fn.calls = calls;
-  return Object.assign(fn, { calls });
+  return Object.assign(fn, { calls, digest: sri(bytes) });
 }
 
 export function failing(status: number): FetchLike & { calls: string[] } {
@@ -66,12 +71,18 @@ export function failing(status: number): FetchLike & { calls: string[] } {
   return Object.assign(fn, { calls });
 }
 
-export function loader(env: LoaderEnv = {}, url = URL_OF): WasmLoader {
-  return new WasmLoader({ url, origin: ORIGIN, env });
+/**
+ * A loader on ORIGIN. The digest is `digest`, else the digest of what `env.fetch` serves (so a
+ * hostile module reaches the checks after the digest), else that of an empty file.
+ */
+export function loader(env: LoaderEnv = {}, url = URL_OF, digest?: string): WasmLoader {
+  const served = (env.fetch as { digest?: string } | undefined)?.digest;
+  const expected = digest ?? served ?? sri(new Uint8Array());
+  return new WasmLoader({ url, digest: () => expected, origin: ORIGIN, env });
 }
 
 /** Real WebAssembly and a fetch that serves the toy bundle. */
-export function realEnv(): LoaderEnv & { fetch: FetchLike & { calls: string[] } } {
+export function realEnv(): LoaderEnv & { fetch: FetchLike & { calls: string[]; digest: string } } {
   return {
     webAssembly: WebAssembly as unknown as NonNullable<LoaderEnv['webAssembly']>,
     fetch: serving(toyBundle()),

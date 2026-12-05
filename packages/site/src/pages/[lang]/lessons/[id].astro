@@ -12,6 +12,7 @@ import StatusBadge from '../../../components/StatusBadge.astro';
 import { LOCALES, strings, type Locale, type StringKey } from '../../../i18n/index.ts';
 import { buildLessons, lessonSegment, type SiteLesson } from '../../../lib/lessons.ts';
 import { cataloguePath } from '../../../lib/paths.ts';
+import { mayRerun } from '../../../player/wasm.ts';
 
 export function getStaticPaths() {
   const lessons = buildLessons();
@@ -94,6 +95,7 @@ const count = String(lesson.steps.length);
         lesson={lesson}
         scenario={lesson.scenario}
         parts
+        rerun={mayRerun(lesson.id)}
         label={s('lesson.player.label', { title: lesson.title })}
       />
     </section>

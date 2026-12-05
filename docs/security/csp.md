@@ -36,10 +36,23 @@ The code uses no HTML sink, so every string sink throws in browsers that support
 - a missing or wrong SRI value, or an asset that is not in the manifest;
 - a file whose hash differs from the manifest (a change after the build), or a file not listed;
 - a built script that loads a worker, a dynamic import, a WASM file or another fetch with a target that is not a string literal, or not in the manifest.
+- a WASM module reference that is not verified (see "WASM module references" below).
 
 `pnpm --filter site build` runs it after `check-dist`. `check-dist` also checks the bytes of every file by kind. Text files (html, css, svg, js, mjs, json, txt, webmanifest and `_headers`) must be plain UTF-8: no UTF-16 or UTF-32 byte-order mark, no NUL byte and no invalid sequence. Binary files (woff2, wasm, png, ico) must start with their magic bytes. Any other file kind fails until a reviewer adds it. It also pins the `xmlns` of a standalone SVG (issue #88).
 
-The browser test `packages/site/e2e/security/csp.spec.ts` fails on any `securitypolicyviolation` event. It runs under `pnpm e2e` once P0-43 adds the Playwright runner.
+The browser test `packages/site/e2e/security/csp.spec.ts` fails on any `securitypolicyviolation` event. It runs under `pnpm e2e`, with the accessibility suite.
+
+## WASM module references
+
+A lesson page may re-run its default scenario in WebAssembly (#145). The address of the bundle is build output: `pnpm wasm:build` writes `target/wasm/<module>.wasm` (the site's `prebuild` runs it), and the site build copies the bundle of each lesson page into `dist/_astro/<module>.<hash>.wasm`, named by the hash of its bytes (`src/player/wasm.ts`). The manifest lists it like every other file, and the service worker precaches it with the shell. The player mount carries the path, with the base path, in `data-wasm-src` and the bundle's SRI digest in `data-wasm-integrity`. The browser computes no part of the path.
+
+`pnpm csp:check` verifies every reference. A `data-wasm-src` passes only when it is on this site and under the base path, names a `.wasm` file with no query or fragment, is in the manifest, carries in `data-wasm-integrity` the manifest's digest, and sits on a page type that may compile WASM (lesson and search). Any other attribute whose value names a `.wasm` file fails, and so does a load in a built script (`fetch`, `new URL`, `import`, a worker or `instantiateStreaming`) whose literal target is a `.wasm` file, because neither can carry a digest. A `.wasm` name that nothing loads, such as an entry of the worker's precache list, is not a reference.
+
+The loader (`packages/player/src/wasm/loader.ts`) takes the address from the page, so its `new URL()` calls have variable targets. The check recognises the chunk that holds it by content, never by file name: the chunk must contain every string of the loader's signature (`LOADER_SIGNATURE` in `check.ts`), and only one chunk of the build may. In that chunk, and only there, the pinned number of variable targets passes: two `new URL()` (the address resolved on the page's origin, and the origin itself) and no `fetch()`. One more of either fails. Literal targets keep the strict rule, and `import()`, `new Worker()`, `new SharedWorker()` and `instantiateStreaming()` stay strict everywhere. `LENIENT_FILES` and `LENIENT` are unchanged, and `test/csp.test.ts` pins their source text, so no file is exempted.
+
+At run time the loader fetches the bundle from the page's origin with no credentials and no redirect, reads at most 2 MiB, hashes the bytes with SHA-384 and compiles them only when the digest equals `data-wasm-integrity`. A mismatch is a `bad-module` failure: the page plays the prebuilt trace and says so in a polite live region under the player. Without `crypto.subtle` (an insecure origin) nothing is fetched.
+
+The policy is unchanged: no new source, and `'wasm-unsafe-eval'` stays on lesson and search pages only.
 
 ## Portable headers
 
@@ -51,7 +64,7 @@ The worker (`dist/sw.js`, P0-33) runs under `script-src 'self'` and uses no `eva
 
 Kill switch: before registering, the page reads `version.json` with `no-store`; on `kill: true` it registers nothing and removes every registration and `sda-` cache. A running worker reads `version.json` on every page request. After the kill value it handles no request and stores nothing.
 
-The scan of built scripts is strict everywhere, with one exception. `fetch()` and `new URL()` may take variables only in `sw.js` (it handles requests) and in the `UpdatePrompt` page script and its shared `ui` chunk (they read `version.json` from the base path). There, a variable passes, and a literal is checked only when it names another origin or a file with an extension that is not in the manifest. `connect-src 'self'` is the runtime backstop: the browser refuses any other origin. `serviceWorker.register()` may take a variable only when `sw.js` is in the manifest.
+The scan of built scripts is strict everywhere, with two exceptions. The first is the simulation loader's chunk, recognised by content, with its pinned count of variable `new URL()` calls (see "WASM module references"). The second: `fetch()` and `new URL()` may take any number of variables in `sw.js` (it handles requests) and in the `UpdatePrompt` page script and its shared `ui` chunk (they read `version.json` from the base path). There, a variable passes, and a literal is checked only when it names another origin or a file with an extension that is not in the manifest. `connect-src 'self'` is the runtime backstop: the browser refuses any other origin. `serviceWorker.register()` may take a variable only when `sw.js` is in the manifest.
 
 ## Known gaps
 
@@ -59,5 +72,6 @@ The scan of built scripts is strict everywhere, with one exception. `fetch()` an
 - A meta policy applies only to content parsed after the tag. A script that runs before it cannot exist, because the tag is first.
 - `X-Content-Type-Options` and `Permissions-Policy` cannot be set by meta tag, so they apply only through `_headers`.
 - Trusted Types is not supported in every browser. Where it is missing, the rest of the policy still holds.
-- The scan of built scripts is a pattern match, not a proof. Outside `sw.js` and the `UpdatePrompt` script it rejects a load whose target is not a string literal; inside them, variables pass to `fetch()` and `new URL()` and `connect-src 'self'` is the backstop. A reviewer reads any new loader.
-- The browser test needs a runner that P0-43 delivers. Until then the static checks and `test/csp.test.ts` stand in for it.
+- The scan of built scripts is a pattern match, not a proof. Outside `sw.js`, the `UpdatePrompt` script and the loader's chunk it rejects a load whose target is not a string literal; inside the first two, variables pass to `fetch()` and `new URL()`, and in the loader's chunk only the pinned count passes. `connect-src 'self'` is the backstop. A reviewer reads any new loader.
+- A `fetch()` held in a variable is not seen by the scan: the loader's own fetch is one (its built chunk shows no `fetch(` call at all). The runtime digest check and `connect-src 'self'` are the controls for it, and the pinned count of variable `new URL()` calls keeps the chunk from growing new loads unseen.
+- The browser test (`e2e/security/csp.spec.ts`) runs in the `e2e` CI job on the preview build. It covers every page type, the WASM re-run of the toy lesson against its golden trace, and the tampered and blocked bundle.
