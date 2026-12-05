@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ELEMENT_NAME, defineSdPlayer, type SdPlayerElement } from '../src/element.ts';
-import { example, lesson } from './helpers.ts';
+import { example, lesson, twoViolations } from './helpers.ts';
+import { UiDocument, UiElement } from './ui-fake.ts';
 import { FakeDocument, FakeElement } from './render/fake-dom.ts';
 import { SVG_NS } from '../src/render/svg/vtree.ts';
 
@@ -153,5 +154,45 @@ void test('<sd-player> sets the scene scale from its own width with a ResizeObse
   } finally {
     delete g.HTMLElement;
     delete g.ResizeObserver;
+  }
+});
+
+void test('<sd-player> sends a flag back to the bar button of the invariant its event names', () => {
+  const g = globalThis as { HTMLElement?: unknown };
+  const doc = new UiDocument();
+  g.HTMLElement = class extends UiElement {
+    constructor() {
+      super(doc, ELEMENT_NAME);
+    }
+    dispatchEvent(): boolean {
+      return true;
+    }
+  };
+  try {
+    const registry = new FakeRegistry();
+    defineSdPlayer(registry as unknown as CustomElementRegistry);
+    const Ctor = registry.get(ELEMENT_NAME);
+    assert.ok(Ctor);
+    const el = new Ctor() as unknown as SdPlayerElement & UiElement & { connectedCallback(): void };
+    for (const off of ['controls', 'card', 'a11y']) el.setAttribute(off, 'off');
+    el.connectedCallback();
+    el.load({ trace: twoViolations(), lesson: lesson('b1-lesson.json') });
+    el.player.seek(el.player.stepCount);
+    const focused = (): UiElement | null => doc.activeElement;
+    for (const [seq, id] of [
+      ['8', 'debits-equal-credits'],
+      ['7', 'charged-once'],
+    ] as const) {
+      doc.activeElement = null;
+      // The flag's own mark takes the click; the element maps its seq to the invariant itself.
+      const flag = el.find((e) => e.getAttribute('data-id') === `flag:${seq}`);
+      assert.ok(flag, `flag ${seq} is drawn`);
+      flag.fire('click');
+      assert.equal(focused()?.tagName, 'BUTTON');
+      assert.equal(focused()?.getAttribute('data-id'), id);
+      assert.equal(focused()?.getAttribute('data-seq'), seq);
+    }
+  } finally {
+    delete g.HTMLElement;
   }
 });
