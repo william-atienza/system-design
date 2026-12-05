@@ -217,7 +217,7 @@ void test('malformed shapes are typed errors, not TypeErrors', () => {
 });
 
 void test('a kind must be a string at every minor version (K-4)', () => {
-  for (const version of ['1.0', '1.1']) {
+  for (const version of ['1.0', '1.2']) {
     assert.throws(
       () =>
         buildTimeline({
@@ -295,7 +295,7 @@ void test('newer minor versions load; a skipped event still advances applied (K-
       'utf8',
     ),
   ) as Trace;
-  assert.equal(newer.schema_version, '1.1');
+  assert.equal(newer.schema_version, '1.2');
   assert.equal(buildTimeline({ trace: newer }).skipped.length, 0);
   const far = buildTimeline({
     trace: trace(
@@ -535,18 +535,18 @@ void test('a row key is text of at most 256 code points, not UTF-16 code units',
 });
 
 void test('the edge and msg slug checks apply only to the kinds whose 1.0 schema has them (K-4)', () => {
-  // A 1.1 trace may add edge or msg to another known kind: it is not checked there.
+  // A newer (1.2) trace may add edge or msg to another known kind: it is not checked there.
   const extra = {
     ...insert(0),
     edge: 'Not A Slug',
     payload: { table: 'balances', key: 'k0', row: { status: 'new' }, msg: 'Not/A/Slug' },
   };
-  assert.doesNotThrow(() => buildTimeline({ trace: trace(1, () => extra, '1.1') }));
+  assert.doesNotThrow(() => buildTimeline({ trace: trace(1, () => extra, '1.2') }));
   const invalid = (path: string) => (e: unknown) =>
     isPlayerError(e, 'invalid-trace') && e.path === path;
   // Where the 1.0 schema has the field, a non-slug is still refused.
   assert.throws(
-    () => buildTimeline({ trace: trace(1, () => ({ ...send('m0'), edge: 'Not A Slug' }), '1.1') }),
+    () => buildTimeline({ trace: trace(1, () => ({ ...send('m0'), edge: 'Not A Slug' }), '1.2') }),
     invalid('/events/0/edge'),
   );
   assert.throws(
@@ -558,7 +558,7 @@ void test('the edge and msg slug checks apply only to the kinds whose 1.0 schema
             seq === 0
               ? send('m0')
               : { kind: 'timeout', actor: 'client', payload: { msg: 'Not/A/Slug', after: 1 } },
-          '1.1',
+          '1.2',
         ),
       }),
     invalid('/events/1/payload/msg'),
@@ -573,7 +573,7 @@ void test('the edge and msg slug checks apply only to the kinds whose 1.0 schema
             seq === 0
               ? send('m0')
               : { kind: 'drop', edge: 'Not A Slug', payload: { msg: 'm0', reason: 'fault' } },
-          '1.1',
+          '1.2',
         ),
       }),
     invalid('/events/1/edge'),

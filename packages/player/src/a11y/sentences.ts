@@ -2,7 +2,7 @@
 // docs/design-language/kind-to-visual.md, with the actor names of the lesson, slugs shown with
 // spaces, amounts from the shared formatter (amount, then currency code) and no value cut.
 // `Dr` and `Cr` are written exactly so and carry their expansion for assistive technology.
-import { formatAmount, parseMoney } from '../money.ts';
+import { formatAmount, formatWireAmount, parseMoney } from '../money.ts';
 import { cellValue } from '../scene/reducer.ts';
 import { cellText } from '../render/svg/store-table.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
@@ -127,8 +127,8 @@ export function sentenceFor(timeline: Timeline, e: TraceEvent): Sentence | null 
       const label = labels.get(p.id) ?? words(p.id);
       const text =
         p.status === 'holds'
-          ? `${label}: holds, ${money(p.measured)}.`
-          : `${label}: violated. ${money(p.measured)}, expected ${money(p.expected)} (${money(p.discrepancy)}).`;
+          ? `${label}: holds, ${formatWireAmount(p.measured)}.`
+          : `${label}: violated. ${formatWireAmount(p.measured)}, expected ${formatWireAmount(p.expected)} (${formatWireAmount(p.discrepancy)}).`;
       return done('invariant', '', [text], p.status);
     }
     default:

@@ -28,6 +28,9 @@ const PLAYS: readonly (readonly [id: string, scenario: string])[] = [
   ['key-inserted', 'keyed-reply-lost'],
   ['reply-stored', 'keyed-reply-lost'],
   ['replayed', 'keyed-reply-lost'],
+  ['alt-unique-reference', 'unique-reference-reply-lost'],
+  ['alt-dedupe-window', 'unique-reference-reply-lost'],
+  ['costs', 'keyed-reply-lost'],
 ];
 /** The position that shows the end of a step: `step index + 1` (the player counts steps done). */
 const at = (id: string): number => {
@@ -134,6 +137,26 @@ test('the transport crosses from the good day to the break and to the fix', asyn
   await page.keyboard.press('Enter');
   await expect.poll(() => scenario(page)).toBe('keyed-reply-lost');
   await expect(polite).toContainText('Now showing the fixed design. Step 6 of 19.');
+});
+
+test('the alternatives name their own design and show the refusal on Payments service', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  await seek(page, at('replayed'));
+  const next = page.locator('sd-player [data-control="next"]');
+  const polite = page.locator('sd-player [aria-live="polite"]');
+  await next.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => scenario(page)).toBe('unique-reference-reply-lost');
+  await expect(polite).toContainText('Now showing the unique reference design. Step 10 of 19.');
+  await expect(polite).not.toContainText('naive design');
+  await expect(page.locator('sd-player [data-id="node:payments"]')).toHaveAttribute(
+    'aria-label',
+    /state: rejected$/,
+  );
+  await expect(page.locator('sd-player [data-id="chip:payments"]')).toContainText('REJECTED');
 });
 
 for (const theme of THEMES) {
