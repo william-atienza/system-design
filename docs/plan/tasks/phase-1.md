@@ -535,7 +535,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 
 #### P1-17 · Scenes for the nine remaining R1 lessons
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M2  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 6.3
 - **Depends on:** P1-12, P1-13 to P1-16
 - **Goal:** Scene and motion specifications for A1, A2, B2, B3, D1, D3, E1, E2 and G1, derived from the B1 template.
@@ -722,9 +722,9 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-23 · Fault deck, seed control and URL state
 
-- **Status:** Pending
-- **Milestone:** M1  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.6
-- **Depends on:** P0-29, P0-13
+- **Status:** Under testing
+- **Milestone:** M1  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 5.2
+- **Depends on:** P0-29, P0-13, P0-51, P0-82
 - **Goal:** Learners toggle faults and change the seed, and the simulation re-runs through WASM. The exact scenario is shareable through the URL fragment.
 - **Context:** "Scenarios and fault injection", "Components and call graph" (player and `sim-wasm`), "S7. Threat model of the product" (hostile trace input, URL fragment state), "Embed contract", "Performance budget".
 - **Scope:** In: fault deck UI, seed control, re-run through the P0-29 loader, fragment encode and decode, fallback without WASM. Out: break-it mode (P1-61), new faults in the engine, embed build (P1-28).
@@ -756,8 +756,8 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 #### P1-24 · Compare mode
 
 - **Status:** Pending
-- **Milestone:** M1  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 4.1
-- **Depends on:** P0-27, P1-22
+- **Milestone:** M1  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 5.1
+- **Depends on:** P0-27, P1-22, P0-41
 - **Goal:** Two designs run in lock-step on the same inputs, faults and seed. One clock, one transport bar and a compare strip make the difference visible.
 - **Context:** "Compare mode", "The invariant bar", "Motion principles" (`scene` token), "Responsive behaviour", "Reduced motion, keyboard and screen readers", "Performance budget", "Risks" (compare mode on small screens). Player architecture from P0-23.
 - **Scope:** In: dual-scene scheduler, shared transport, compare strip, side selectors, three responsive variants, accessibility, tests. Out: the race explorer (P1-68), threat overlay (P1-49), embed build (P1-28).
@@ -791,7 +791,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-25 · Money glyph renderers
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M1  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 3.2
 - **Depends on:** P0-24, P0-07
 - **Goal:** Renderers for the money glyphs: T-account, balance meter, hold marker, idempotency key tag and stamps.
@@ -886,7 +886,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 #### P1-28 · Embeddable player build and embedding guide
 
 - **Status:** Pending
-- **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.7
+- **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 5.2
 - **Depends on:** P1-24
 - **Goal:** Any host can embed a lesson as a sandboxed iframe at a versioned URL. The guide states the host CSP needed.
 - **Context:** "Embed contract", "S7. Threat model of the product" (abuse of the embeddable player), "S8" (meta CSP limits), "Reduced motion, keyboard and screen readers" (embedded players never bind host keys), "Merge authority" (sensitive paths).
@@ -1095,7 +1095,7 @@ Goal: a searchable catalogue in which every R1-fixed failure reproduces in the s
 #### P1-61 · "Break it yourself" mode
 
 - **Status:** Pending
-- **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.9
+- **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 5.3
 - **Depends on:** P1-23, P1-57
 - **Goal:** A learner picks a failure ID and watches the naive design break at the documented step. One toggle applies the fix under the same seed.
 - **Context:** "New lessons and app features" (Break it yourself), "Scenarios and fault injection", "The invariant bar", "S7" (URL fragment state), "Embed contract".
@@ -1189,7 +1189,7 @@ Goal: a searchable catalogue in which every R1-fixed failure reproduces in the s
 #### P1-119 · Accessibility pass on the catalogue page and break-it mode
 
 - **Status:** Pending
-- **Milestone:** M2  ·  **Owner:** Accessibility Reviewer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 5.1
+- **Milestone:** M2  ·  **Owner:** Accessibility Reviewer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 5.5
 - **Depends on:** P1-57, P1-61
 - **Goal:** The catalogue page and break-it mode meet WCAG 2.2 AA, shown by automated checks and a signed manual checklist.
 - **Context:** "Reduced motion, keyboard and screen readers", "Responsive behaviour", "Review gates" (Accessibility row), "Quality strategy" (Accessibility row).
@@ -1413,7 +1413,7 @@ Goal: Release 1 passes every gate and is judged against the M2 exit gate. Accoun
 #### P1-53 · Security review of the embeddable player and URL scenario state
 
 - **Status:** Pending
-- **Milestone:** M2  ·  **Owner:** Application Security Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 5.1
+- **Milestone:** M2  ·  **Owner:** Application Security Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 5.6
 - **Depends on:** P1-23, P1-28
 - **Goal:** The embed and the URL scenario state are shown to match the threat model. Every finding is filed and verified.
 - **Context:** "S7. Threat model of the product", "S8" (meta CSP and known gaps), "Embed contract", "Review gates" (Security and compliance: product), "S9. Agent-specific controls". Threat model from P0-46; fuzzing from P0-56.

@@ -1025,7 +1025,7 @@ rest.</li>
 <h4 id="p0-08--static-style-guide-page">P0-08 · Static style-guide
 page</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> Senior
 Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 3.8
@@ -4922,12 +4922,21 @@ artefact.</li>
 </ul>
 <h4 id="p0-41--budget-checks-in-ci">P0-41 · Budget checks in CI</h4>
 <ul>
-<li><strong>Status:</strong> In progress</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> QA and QE
 Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 4.4</li>
 <li><strong>Depends on:</strong> P0-39, P0-29</li>
+<li><strong>Status note (batch 11):</strong> Under testing. Slice 4
+(#232) merged as groundwork (#201 stays open). B1 at 1x is NOT an
+absolute check: its commit frame measured 6.68 ms and 8.13 ms in two
+jobs on the same code, against the 6.5 ms target, and all four frame
+rows (toy 1x, B1 1x, toy 4x, B1 4x) stay on the 20% ratchet at the
+baselines on <code>main</code>. The remainder (commit frame to 6.5 ms,
+B1 1x variance, the B1 4x non-step worst frame, toy 1x to absolute,
+six-run downward re-record) is #234. Previous-step prefetch is
+#231.</li>
 <li><strong>Goal:</strong> Fail the build when a budget is exceeded:
 bundle sizes, scene complexity, idle CPU, heap, and main-thread work per
 frame measured from a scripted trace.</li>
