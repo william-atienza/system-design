@@ -214,8 +214,8 @@ In reduced motion nothing changes position and no animation lasts longer than 12
 
 ### Known gaps
 
-- **A packet at rest touches the app's chip.** In `captured` at scene scale 0.72, the `PAID` at rest at the Mobile app end touches the lower edge of the app's `WAITING` chip. The word stays readable. B1 has the same geometry in `good-day`. The A2 scene has the stronger case and carries the request ([A2, Known gaps](a2-timeouts-retries-unknown-outcome.md#known-gaps)).
-- The open items of the B1 scene on order badges apply here unchanged ([B1, Known gaps](b1-idempotency-keys.md#known-gaps-157-fixed)).
+- A packet at rest no longer touches the app's chip: the rest rule A11Y-33 (#222) keeps it clear at every scale, and the every-step e2e checks A1 with no known-defect row.
+- The open items of the B1 scene on order badges (#230, #233) apply here unchanged ([B1, Known gaps](b1-idempotency-keys.md#known-gaps-157-fixed)).
 
 ### Reading order and accessible names
 
