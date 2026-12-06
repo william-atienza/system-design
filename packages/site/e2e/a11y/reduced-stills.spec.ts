@@ -417,18 +417,27 @@ function check(still: Still, d: Drawn, where: string, used: Set<string>): void {
             `${where}: that reply rests on the midpoint`,
           ).toBe(true);
           expect(half, `${where}: ${m.msg} badge in the from half`).toBe(true);
-          for (const [id, q] of Object.entries(d.packets))
-            if (id !== m.msg) {
-              // On another packet's tag row: level with its shape and within one badge slot of
-              // its box along the row (where an attached badge would sit).
-              const band = o.box.y + o.box.h / 2;
-              const along = Math.max(q.box.x - (o.box.x + o.box.w), o.box.x - (q.box.x + q.box.w));
-              expect(
-                band >= q.shape.y - 0.5 && band <= q.shape.y + q.shape.h + 0.5 && along < ROW_REACH,
-                `${where}: badge ${m.msg} on the tag row of ${id}`,
-              ).toBe(false);
-            }
         }
+      }
+      // Never on another packet's tag row, for every pair badge (not only the pinned exceptions):
+      // level with its shape and within one badge slot of its box along the row (where an
+      // attached badge would sit). A badge on its own line, or on its own packet's row, is not.
+      if (!attached) {
+        const known = KNOWN_PAIR_DEFECTS[`${exceptionKey(still, m.msg)}@${d.scale.toFixed(2)}`];
+        const onRows = Object.entries(d.packets)
+          .filter(([id, q]) => {
+            if (id === m.msg) return false;
+            const band = o.box.y + o.box.h / 2;
+            const along = Math.max(q.box.x - (o.box.x + o.box.w), o.box.x - (q.box.x + q.box.w));
+            return (
+              band >= q.shape.y - 0.5 && band <= q.shape.y + q.shape.h + 0.5 && along < ROW_REACH
+            );
+          })
+          .map(([id]) => id);
+        // A known defect (#233) is still on another packet's row: a fix removes its row.
+        if (known !== undefined)
+          expect(onRows.length, `${where}: ${known} is fixed, remove its row`).toBeGreaterThan(0);
+        else expect(onRows, `${where}: badge ${m.msg} on another packet's tag row`).toEqual([]);
       }
     }
     for (const [id, p] of Object.entries(d.packets))

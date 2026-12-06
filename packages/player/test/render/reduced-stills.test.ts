@@ -273,9 +273,15 @@ void test('item 4: each order badge sits at its own route from end on the 56 px 
           const where = `${run} step ${String(p)} ${msg} at ${String(scale)}`;
           const half = STAMP_SIZE / scale / 2;
           if (edge === 'app-to-gateway') {
-            // Down from the app (x 160, y 96): left of its line, away from x 176.
+            // Down from the app (x 160, y 96): left of its line, away from x 176. Round 3: or on
+            // the tag row of its own packet when the free slot sat level with the reply's row
+            // (B1 steps 5 and 9, "1 PAID" read as one badge), then before its stamp.
             assert.ok(at[0] + half <= 160, `${where}: ${String(at)} left of its line`);
-            assert.ok(at[1] <= 130, `${where}: at the from end, in the from half`);
+            const o = orders(timeline, p, scale);
+            const own = o.shown.find((q) => q.id === msg);
+            const row = own ? packetBoxes(o.ctx, own)[0] : undefined;
+            const onRow = row !== undefined && Math.abs(at[1] - (row.y + row.height / 2)) < 0.01;
+            if (!onRow) assert.ok(at[1] <= 130, `${where}: at the from end, in the from half`);
           }
           if (edge === 'gateway-to-app') {
             // Up from the gateway (x 176, y 152): right of its line, away from x 160.
@@ -401,6 +407,47 @@ void test('A11Y-3, A11Y-33: a reply badge the request row crowds out stays on th
   }
 });
 
+void test('A11Y-3, A11Y-33: the request badge is not on another packet row (B1 steps 5 and 9, round 3)', () => {
+  // The request's order badge sits on its own line or on its own packet's row, never level with
+  // the PAID reply's tag row (steps 5 and 9 read "1 PAID ... 6/4" over "2 PAY").
+  for (const [run, step] of [
+    ['naive-reply-lost', 'charged-twice'],
+    ['keyed-reply-lost', 'replayed'],
+  ] as const) {
+    const timeline = b1(run);
+    for (const scale of [1, 0.72]) {
+      const o = orders(timeline, after(run, step), scale);
+      const where = `${run} ${step} at ${String(scale)}`;
+      for (const p of o.shown.filter((q) => q.edge === 'app-to-gateway')) {
+        const [x, y] = o.attached.get(`order:packet:${p.id}`) ?? [NaN, NaN];
+        assert.ok(Number.isFinite(x), `${where}: ${p.id} has an order badge`);
+        const half = STAMP_SIZE / scale / 2;
+        const rows = o.shown
+          .filter((r) => r.id !== p.id)
+          .filter((q) => {
+            const row = packetBoxes(o.ctx, q)[0];
+            assert.ok(row);
+            const level = y >= row.y - 0.5 && y <= row.y + row.height + 0.5;
+            const along = Math.max(row.x - (x + half), x - half - (row.x + row.width));
+            return level && along < 28 / scale;
+          })
+          .map((q) => q.id);
+        // Known defect #233: at 0.72 the request's own row is under the gateway's keep-out and
+        // the slots left of the line reach the services zone label, so the badge stays beside
+        // the reply's row. It must still fail here, so a fix removes this case.
+        if (run === 'keyed-reply-lost' && scale === 0.72)
+          assert.ok(rows.length > 0, `${where}: #233 is fixed, remove its case`);
+        else
+          assert.deepEqual(
+            rows,
+            [],
+            `${where}: badge of ${p.id} at ${String([x, y])} is on the tag row of ${rows.join()}`,
+          );
+      }
+    }
+  }
+});
+
 void test('A11Y-33: the retry reply badge is on its own row, not the dropped reply row (alt-unique-reference m10)', () => {
   // m6 is the dropped reply at the route midpoint; m10 the retry's reply, at rest by the app. The
   // badge of m10 once sat on m6's tag row (dx +142 at scale 1, +197 at 0.72): a defect, not the
@@ -442,8 +489,16 @@ void test('item 4: a badge keeps its free slot unless that slot is far from its 
           // Moved: only from a slot more than 24 px off both lines of the pair (x 160 and 176),
           // to the tag row of its own packet (the dropped reply, or a packet that rests in the
           // 56 px corridor, A11Y-33).
+          // Round 3: or from a slot level with another packet's tag row (the request's badge
+          // beside the PAID reply at B1 steps 5 and 9).
+          const own = o.shown.find((q) => `order:packet:${q.id}` === id);
+          const rows = o.shown
+            .filter((q) => q !== own)
+            .flatMap((q) => packetBoxes(o.ctx, q))
+            .filter((b) => was[1] >= b.y - 0.5 && was[1] <= b.y + b.height + 0.5);
           assert.ok(
-            Math.min(Math.abs(was[0] - 160), Math.abs(was[0] - 176)) > ATTACH_DISTANCE,
+            Math.min(Math.abs(was[0] - 160), Math.abs(was[0] - 176)) > ATTACH_DISTANCE ||
+              rows.length > 0,
             where,
           );
         }

@@ -92,6 +92,8 @@ const BADGE_ROWS_BEYOND = 8;
 const ATTACH_DISTANCE = 24;
 /** Places tried along a packet's tag row for an attached order badge. */
 const ATTACH_TRIES = 4;
+/** How far (scene px at scale 1) along a packet's tag row a badge still reads as on that row. */
+const OTHER_ROW_REACH = 28;
 
 /** Boxes that only touch, to within rounding (0.01 scene px), do not overlap. */
 const TOUCH = 0.01;
@@ -262,6 +264,8 @@ export function edgeBadgeSpots(
  * the route's line, the badge sits on that packet's tag row instead: centred on the row, one
  * TAG_GAP after the last tag. It does so only where that spot is free by the same rules; else it
  * keeps the free slot. A route whose tags stack below its packet has no row and is unchanged.
+ * Round 3: the search skips slots level with another packet's tag row (within one badge slot of it),
+ * and a badge left on one moves to its own packet's row the same way.
  */
 export function orderBadges(
   ctx: DrawContext,
@@ -338,22 +342,50 @@ export function orderBadges(
       inside(b) &&
       !taken.some((t) => overlaps(b, t)) &&
       !lines.some((t) => overlaps(b, t) || overlaps(span(b), t));
+    // Round 3 (A11Y-3): a slot level with another packet's tag row, within one badge slot of it,
+    // reads as that packet's badge (B1 steps 5 and 9: the request's "1" beside "PAID"). The search
+    // skips such slots; a badge left on one is moved to its own packet's row below.
+    const onOtherRow = (b: Box): boolean =>
+      packets.some(
+        (p) =>
+          p.id !== msg &&
+          packetBoxes(ctx, p).some(
+            (q) =>
+              centre(b).y >= q.y - 0.5 &&
+              centre(b).y <= q.y + q.height + 0.5 &&
+              Math.max(q.x - (b.x + b.width), b.x - (q.x + q.width)) < OTHER_ROW_REACH * ctx.sprite,
+          ),
+      );
     const lanes = 2 * BADGE_LANES_PER_SIDE;
     let box: Box | undefined;
-    for (let lane = 0; lane < lanes && !box; lane++)
-      for (let row = 0; row < perLane && !box; row++) {
-        const b = slot(row, lane);
-        if (free(b)) box = b;
-      }
-    for (let row = perLane; row < perLane + BADGE_ROWS_BEYOND && !box; row++)
-      for (let lane = 0; lane < lanes && !box; lane++) {
-        const b = slot(row, lane);
-        if (free(b)) box = b;
-      }
+    // The first free slot by the route's line that does not read as another packet's badge; the
+    // first free slot if none (a slot far from the line, or past the first segment, is the attach rule's
+    // business, below).
+    const search = (ok: (b: Box) => boolean, beyond = true): Box | undefined => {
+      let found: Box | undefined;
+      for (let lane = 0; lane < lanes && !found; lane++)
+        for (let row = 0; row < perLane && !found; row++) {
+          const b = slot(row, lane);
+          if (free(b) && ok(b)) found = b;
+        }
+      for (let row = perLane; beyond && row < perLane + BADGE_ROWS_BEYOND && !found; row++)
+        for (let lane = 0; lane < lanes && !found; lane++) {
+          const b = slot(row, lane);
+          if (free(b) && ok(b)) found = b;
+        }
+      return found;
+    };
+    box =
+      search(
+        (b) => !onOtherRow(b) && distanceToRoute(r.points, centre(b)) <= ATTACH_DISTANCE,
+        false,
+      ) ?? search(() => true);
     // The badge's own packet (never another packet of the route, such as a dropped reply at the
     // midpoint) if it covers the nearest slots. Else, when the free slot drifted far from the route's line (the partner's tags cover the
     // slots beside it, on a pair of routes 16 px apart), the route's own packet wherever it rests:
     // its row is the nearest place that is still its own (A11Y-3 and A11Y-33).
+    const astray = (b: Box): boolean =>
+      distanceToRoute(r.points, centre(b)) > ATTACH_DISTANCE || onOtherRow(b);
     const own =
       packets.find(
         (p) =>
@@ -362,9 +394,10 @@ export function orderBadges(
       ) ??
       (box && distanceToRoute(r.points, centre(box)) > ATTACH_DISTANCE
         ? packets.find((p) => p.id === msg && p.place === 'to')
-        : undefined);
+        : undefined) ??
+      (box && onOtherRow(box) ? packets.find((p) => p.id === msg) : undefined);
     const row = own ? tagRowEnd(ctx, own) : null;
-    if (box && row && distanceToRoute(r.points, centre(box)) > ATTACH_DISTANCE) {
+    if (box && row && astray(box)) {
       // One gap after the row, or a badge and a gap further when an edge badge took that place.
       for (let n = 0; n < ATTACH_TRIES; n++) {
         const x = row.right + TAG_GAP * ctx.sprite + n * (STAMP_SIZE + TAG_GAP) * ctx.sprite;
@@ -378,7 +411,7 @@ export function orderBadges(
       // apart).
       const boxes = packetBoxes(ctx, own as PacketState);
       const left = Math.min(...boxes.map((b) => b.x));
-      if (distanceToRoute(r.points, centre(box)) > ATTACH_DISTANCE) {
+      if (astray(box)) {
         const before = {
           x: left - TAG_GAP * ctx.sprite - size,
           y: row.y - size / 2,
