@@ -38,6 +38,18 @@ export function spread(values) {
  * Returns `{ frames, worst, p95 }` in ms. `frames` is the list after the discard.
  */
 export function frameWork(events) {
+  const { tasks, start } = mainTasks(events);
+  const end = Math.max(...tasks.map((t) => t.ts));
+  const count = Math.floor((end - start) / FRAME_US) + 1;
+  const work = new Array(count).fill(0);
+  for (const t of tasks) work[Math.floor((t.ts - start) / FRAME_US)] += t.dur / 1000;
+  const frames = work.slice(1);
+  if (frames.length === 0) throw new Error('the trace is shorter than two frames');
+  return { frames, worst: Math.max(...frames), p95: percentile(frames, 0.95) };
+}
+
+/** The renderer main thread's tasks, and the start of the first: frame 0 of frameWork. */
+function mainTasks(events) {
   const names = new Map();
   for (const e of events) {
     if (e.ph === 'M' && e.name === 'thread_name') names.set(`${e.pid}:${e.tid}`, e.args?.name);
@@ -49,14 +61,26 @@ export function frameWork(events) {
       names.get(`${e.pid}:${e.tid}`) === 'CrRendererMain',
   );
   if (tasks.length === 0) throw new Error('the trace has no renderer main-thread task');
-  const start = Math.min(...tasks.map((t) => t.ts));
-  const end = Math.max(...tasks.map((t) => t.ts));
-  const count = Math.floor((end - start) / FRAME_US) + 1;
-  const work = new Array(count).fill(0);
-  for (const t of tasks) work[Math.floor((t.ts - start) / FRAME_US)] += t.dur / 1000;
-  const frames = work.slice(1);
-  if (frames.length === 0) throw new Error('the trace is shorter than two frames');
-  return { frames, worst: Math.max(...frames), p95: percentile(frames, 0.95) };
+  return { tasks, start: Math.min(...tasks.map((t) => t.ts)) };
+}
+
+/**
+ * Where the step changes are in frameWork's `frames` (#201, batch 11 ruling 4): the index of the
+ * frame whose task holds each user-timing mark named `prefix` + something, by mark name. A task
+ * counts whole in the frame where it starts, as in frameWork. Marks outside a main-thread task
+ * and in the discarded first frame are left out.
+ */
+export function markedFrames(events, prefix) {
+  const { tasks, start } = mainTasks(events);
+  const out = new Map();
+  for (const m of events) {
+    if (typeof m.name !== 'string' || !m.name.startsWith(prefix) || m.ph === 'X') continue;
+    const task = tasks.find((t) => t.pid === m.pid && t.ts <= m.ts && m.ts <= t.ts + t.dur);
+    if (!task) continue;
+    const k = Math.floor((task.ts - start) / FRAME_US) - 1;
+    if (k >= 0) out.set(m.name, k);
+  }
+  return out;
 }
 
 /**

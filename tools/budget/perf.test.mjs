@@ -17,6 +17,7 @@ import {
   idleProblems,
   judge,
   kindOf,
+  markedFrames,
   median,
   formatRow,
   profileNodeIds,
@@ -70,6 +71,27 @@ test('frame work sums the main thread tasks of each frame and drops the first fr
   assert.equal(worst, 7);
   assert.equal(p95, 7);
   assert.ok(FRAME_US > 16_000 && FRAME_US < 17_000);
+});
+
+test('marked frames: a mark falls in the frame of the task that holds it', () => {
+  const mark = (name, ms) => ({ ph: 'R', name, pid: 1, tid: 2, ts: 1000 + ms * 1000 });
+  const events = [
+    thread,
+    task(0, 12),
+    task(20, 3),
+    mark('sda-step-0', 21), // frame 1: index 0 of frames
+    task(95, 2),
+    mark('sda-step-1', 96), // frame 5: index 4
+    mark('sda-step-2', 50), // in no task: left out
+    mark('other', 21),
+  ];
+  assert.deepEqual(
+    [...markedFrames(events, 'sda-step-')],
+    [
+      ['sda-step-0', 0],
+      ['sda-step-1', 4],
+    ],
+  );
 });
 
 test('frame work refuses a trace it cannot read', () => {

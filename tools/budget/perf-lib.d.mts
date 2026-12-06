@@ -17,6 +17,8 @@ export function frameWork(events: readonly TraceEvent[]): {
   worst: number;
   p95: number;
 };
+/** The frame index, in frameWork's `frames`, of each user-timing mark named `prefix`... */
+export function markedFrames(events: readonly TraceEvent[], prefix: string): Map<string, number>;
 export interface IdleSeen {
   timeouts: number;
   intervals: number;
