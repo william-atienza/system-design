@@ -5,26 +5,25 @@
 # Kind `concept`: parts 1 and 5 to 9 are required. Part 2 is here too, as the happy-path walk
 # that makes A1 playable in M1. Parts 3 and 4 are not: the break and its fix are A2.
 #
-# Status `draft`: `sdc check` and `sdc build` check it, and the site does not publish it. It is
-# published after its scene (P1-17) and its wiring and goldens (P1-18), which wait for the
-# payment path's `ok` reply op (#165). No golden is committed here. The model, parameter and
-# marker names are those of the payment path model (P1-01, crates/sim-models/src/payment_path.rs).
+# Status `unreviewed`: published with its badge (P1-18.A1, #223) after its scene (P1-17, #197),
+# the contract 1.2 "at most" bound and the model follow-ups (#221). It becomes `sme-reviewed`
+# only after the SME gate (docs/plan, "Content status"). The model, parameter and marker names are
+# those of the payment path model (P1-01, crates/sim-models/src/payment_path.rs).
 # Schema 1.1: the card titles and the outcome texts are in steps.en.md.
 schema_version = "1.1"
 id = "a1"
 slug = "anatomy-of-a-payment-request"
 title = "Anatomy of a payment request"
 kind = "concept"
-status = "draft"
+status = "unreviewed"
 duration_minutes = 8
 difficulty = "introductory"
 supported_faults = ["drop", "delay", "dependency-slow", "dependency-down"]
 
-# Provisional scene: the B1 layout without the Idempotency keys table, so the R1 story keeps
-# every actor in one place (docs/design/scenes/b1-idempotency-keys.md). P1-17 replaces it with
-# a scene specification of its own (docs/design/scene-template.md). The payments service writes
-# Payment records in place, so the table has no edge (ST-17). Only the node that shows Dr and Cr
-# is named a ledger (ST-12, #143).
+# Scene: docs/design/scenes/a1-anatomy-of-a-payment-request.md (P1-17) and the R1 actor-position
+# table (docs/design/r1-actor-positions.md): every centre is the table's. The Idempotency keys
+# place (1000, 336) stays empty. The payments service writes Payment records in place, so the table
+# has no edge (ST-17). Only the node that shows Dr and Cr is named a ledger (ST-12, #143).
 [scene]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
@@ -72,6 +71,12 @@ faults = [{ id = "slow-core", kind = "dependency-slow", target = "core-banking",
 [[invariants]]
 id = "charged-once"
 label = "Customer charged exactly once"
+
+# A quantity in milliseconds with the "at-most" bound (contract 1.2): it holds while the app's wait
+# is within the 500 ms budget.
+[[invariants]]
+id = "reply-in-budget"
+label = "Customer answered within the budget"
 
 [parts.stakes]
 amount = { minor = "12000", currency = "EUR" }
