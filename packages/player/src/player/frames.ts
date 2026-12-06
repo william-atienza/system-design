@@ -26,7 +26,7 @@ export interface FrameSource {
  * The next frame, by the document timeline: a target-less 1 ms animation finishes at the next
  * animation update, as the driver's step clock does. No timer and no animation-frame callback.
  */
-function documentFrames(): FrameSource | null {
+export function documentFrames(): FrameSource | null {
   if (
     typeof Animation !== 'function' ||
     typeof KeyframeEffect !== 'function' ||
