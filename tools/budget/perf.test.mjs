@@ -10,12 +10,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   FRAME_US,
+  baselineRises,
   formatProfileFrame,
   frameProfile,
   frameWork,
   idleProblems,
   judge,
   kindOf,
+  markedFrames,
   median,
   formatRow,
   profileNodeIds,
@@ -69,6 +71,27 @@ test('frame work sums the main thread tasks of each frame and drops the first fr
   assert.equal(worst, 7);
   assert.equal(p95, 7);
   assert.ok(FRAME_US > 16_000 && FRAME_US < 17_000);
+});
+
+test('marked frames: a mark falls in the frame of the task that holds it', () => {
+  const mark = (name, ms) => ({ ph: 'R', name, pid: 1, tid: 2, ts: 1000 + ms * 1000 });
+  const events = [
+    thread,
+    task(0, 12),
+    task(20, 3),
+    mark('sda-step-0', 21), // frame 1: index 0 of frames
+    task(95, 2),
+    mark('sda-step-1', 96), // frame 5: index 4
+    mark('sda-step-2', 50), // in no task: left out
+    mark('other', 21),
+  ];
+  assert.deepEqual(
+    [...markedFrames(events, 'sda-step-')],
+    [
+      ['sda-step-0', 0],
+      ['sda-step-1', 4],
+    ],
+  );
 });
 
 test('frame work refuses a trace it cannot read', () => {
@@ -226,6 +249,45 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
   assert.match(toy1.knownFailure, /8\.31 ms/);
   assert.equal(frameBaseline.rows.frameWork4x['toy-request-response'].baseline, 36.95);
   assert.equal(budgets.perf.frameWork1x.limit, 8, 'the 8 ms limit does not move');
+});
+
+test('baseline rises: a higher baseline, a new row or a wider tolerance; a removed row is not', () => {
+  const main = {
+    tolerance: 0.2,
+    rows: { frameWork1x: { toy: { baseline: 7.89 }, b1: { baseline: 9.13 } } },
+  };
+  assert.deepEqual(baselineRises(main, main), []);
+  const lower = { tolerance: 0.2, rows: { frameWork1x: { b1: { baseline: 8 } } } };
+  assert.deepEqual(baselineRises(main, lower), [], 'lower, and toy left the file: no rise');
+  const up = { tolerance: 0.3, rows: { frameWork1x: { b1: { baseline: 9.14 } }, x: { y: {} } } };
+  assert.deepEqual(baselineRises(main, up), [
+    'tolerance 0.2 -> 0.3',
+    'frameWork1x b1: 9.13 -> 9.14 ms',
+    'x y: new to the ratchet',
+  ]);
+});
+
+/**
+ * `main`'s frame-baseline.json: from `origin/main`, else fetched. CI checks out one commit with no
+ * `origin/main` (ci.yml, actions/checkout at depth 1), so the test fetches main's tip, which needs
+ * no credentials. A check that cannot run is a failure.
+ */
+function mainBaseline() {
+  const path = 'tools/budget/frame-baseline.json';
+  const git = (args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+  let shown = git(['show', `origin/main:${path}`]);
+  if (shown.status !== 0) {
+    const fetched = git(['fetch', '--quiet', '--no-tags', '--depth=1', 'origin', 'main']);
+    assert.equal(fetched.status, 0, `cannot fetch main: ${fetched.stderr}`);
+    shown = git(['show', `FETCH_HEAD:${path}`]);
+  }
+  assert.equal(shown.status, 0, `cannot read main's ${path}: ${shown.stderr}`);
+  return JSON.parse(shown.stdout);
+}
+
+test('no baseline rises against main (batch 11 ruling 4)', () => {
+  // Lower a baseline when the code gets faster; never raise one (docs/budgets.md, Ratchet).
+  assert.deepEqual(baselineRises(mainBaseline(), frameBaseline), []);
 });
 
 test('profile: kinds of work and regions of display items', () => {

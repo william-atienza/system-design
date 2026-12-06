@@ -34,6 +34,19 @@ export interface MotionSpec {
   readonly timing: MotionTiming;
 }
 
+/**
+ * A step's staging, worked out ahead of the step (P0-41 slice 4): the pure part of `stage`, in
+ * small units. Opaque to the player, which only runs its units and hands it back to `stage`.
+ */
+export interface PreparedStage {
+  /** The transition it was prepared for. */
+  readonly transition: StepTransition;
+  /** True once every unit has run. */
+  readonly done: boolean;
+  /** Run the next unit of work; false when there was none left. */
+  advance(): boolean;
+}
+
 export interface Renderer {
   /** Draw a still frame, replacing whatever is drawn. Used for load, seek and each step's end. */
   render(frame: Frame): void;
@@ -43,7 +56,13 @@ export interface Renderer {
    * The returned specs are played by the animation driver; afterwards the player calls `render`
    * with the end frame.
    */
-  stage(transition: StepTransition): readonly MotionSpec[];
+  stage(transition: StepTransition, prepared?: PreparedStage): readonly MotionSpec[];
+  /**
+   * Start the pure work of `stage` for a later step, to run a unit at a time (P0-41 slice 4).
+   * `stage(transition, prepared)` then only draws and binds; it finishes any unit not yet run, and
+   * ignores a preparation made for other renderer options. A renderer without it stages directly.
+   */
+  prepare?(transition: StepTransition): PreparedStage;
   /** Release DOM nodes and references. */
   destroy(): void;
 }

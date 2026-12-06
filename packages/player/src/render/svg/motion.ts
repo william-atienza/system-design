@@ -228,13 +228,24 @@ function clamp01(x: number): number {
   return Math.min(1, Math.max(0, x));
 }
 
-/** One MotionSpec per element and property, from its segments. */
-export function motionSpecs(
+/** One element's animation for one intent, before it is bound to its element (P0-41 slice 4). */
+export interface MotionKeyframes {
+  /** The id of the element the animation runs on. */
+  readonly id: string;
+  readonly intent: number;
+  readonly keyframes: MotionKeyframe[];
+  readonly timing: MotionSpec['timing'];
+}
+
+/**
+ * One animation per element and property, from its segments, keyed by element id: the pure half
+ * of `motionSpecs`. It reads no element, so it runs ahead of the step, before the stage is drawn.
+ */
+export function motionKeyframes(
   tr: StepTransition,
   options: SceneOptions,
   segments: ReadonlyMap<string, Segment[]>,
-  elements: ReadonlyMap<string, MotionSpec['target']>,
-): MotionSpec[] {
+): MotionKeyframes[] {
   const scale = clampScale(options.scale);
   const ctx = makeContext(
     tr.timeline.spec,
@@ -247,10 +258,8 @@ export function motionSpecs(
   const k = Math.round((1 / scale) * 1000) / 1000;
   // Reduced motion uses the reduced curves (tokens.md, Motion): its fades are linear.
   const curve = easings(tr.motion);
-  const specs: MotionSpec[] = [];
+  const out: MotionKeyframes[] = [];
   for (const [id, segs] of segments) {
-    const target = elements.get(id);
-    if (!target) continue;
     for (const kind of ['opacity', 'transform'] as const) {
       const list = segs.filter((s) => s.kind === kind).sort((a, b) => a.start - b.start);
       const first = list[0];
@@ -287,16 +296,39 @@ export function motionSpecs(
         }
       }
       if (frames.length === 0) continue;
-      const intent = first.intent;
-      specs.push({
-        intent,
-        target,
+      out.push({
+        id,
+        intent: first.intent,
         keyframes: frames,
         timing: { delay: t0, duration: span, easing: 'linear' },
       });
     }
   }
+  return out;
+}
+
+/** Bind animations to their elements; an animation whose element is not drawn is dropped. */
+export function bindMotion(
+  animations: readonly MotionKeyframes[],
+  elements: ReadonlyMap<string, MotionSpec['target']>,
+): MotionSpec[] {
+  const specs: MotionSpec[] = [];
+  for (const a of animations) {
+    const target = elements.get(a.id);
+    if (!target) continue;
+    specs.push({ intent: a.intent, target, keyframes: a.keyframes, timing: a.timing });
+  }
   return specs;
+}
+
+/** One MotionSpec per element and property, from its segments. */
+export function motionSpecs(
+  tr: StepTransition,
+  options: SceneOptions,
+  segments: ReadonlyMap<string, Segment[]>,
+  elements: ReadonlyMap<string, MotionSpec['target']>,
+): MotionSpec[] {
+  return bindMotion(motionKeyframes(tr, options, segments), elements);
 }
 
 export type { Segment };
