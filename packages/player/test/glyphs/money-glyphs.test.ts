@@ -21,6 +21,7 @@ import {
 } from '../../src/glyphs/balance-meter.ts';
 import { parseMinorUnits, parseMoney } from '../../src/money.ts';
 import { serialize } from '../../src/render/svg/serialize.ts';
+import { stamp, stampWidth } from '../../src/glyphs/stamps.ts';
 
 const golden = new URL('./golden/', import.meta.url);
 const update = process.env['UPDATE_GOLDEN'] === '1';
@@ -167,4 +168,41 @@ void test('snapshots in Sheet and Vault; the themes differ only in data-theme; n
     const v = readFileSync(new URL(`./golden/${f}-vault.svg`, import.meta.url), 'utf8');
     assert.equal(s.replace('data-theme="sheet"', ''), v.replace('data-theme="vault"', ''));
   }
+});
+
+void test('MON-9: a stamp is a pill 16 px high, 16 px wide for one character and 8 px more for each further one', () => {
+  const ring = (n: number) => {
+    const svg = serialize(stamp(n, 0, 0));
+    const attr = (name: string) =>
+      Number(new RegExp(`<rect[^>]* ${name}="([\\d.-]+)"`).exec(svg)?.[1]);
+    return {
+      svg,
+      x: attr('x'),
+      y: attr('y'),
+      width: attr('width'),
+      height: attr('height'),
+      rx: attr('rx'),
+    };
+  };
+  for (const [n, label, width] of [
+    [2, '2', 16],
+    [9, '9', 16],
+    [10, '10', 24],
+    [12, '12', 24],
+    [99, '99', 24],
+    [100, '99+', 32],
+    [999, '99+', 32],
+  ] as const) {
+    const r = ring(n);
+    assert.equal(stampWidth(n), width, label);
+    assert.equal(r.width, width, label);
+    assert.equal(r.height, 16, label);
+    assert.equal(r.rx, 8, `${label}: fully rounded ends`);
+    assert.equal(r.x, -width / 2, `${label}: centred`);
+    assert.equal(r.y, -8, label);
+    assert.match(r.svg, new RegExp(`<text[^>]*>${label.replace('+', '\\+')}</text>`));
+  }
+  assert.equal(stampWidth(99), 24);
+  assert.equal(stampWidth(7), 16);
+  assert.equal(stampWidth(1000), 32);
 });

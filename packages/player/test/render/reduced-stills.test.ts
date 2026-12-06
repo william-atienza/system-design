@@ -12,7 +12,7 @@ import { orderBadges, edgeBadgeSpots } from '../../src/render/svg/scene.ts';
 import { makeContext } from '../../src/render/svg/context.ts';
 import { packetBoxes, stackResting } from '../../src/render/svg/packet.ts';
 import { tableColumns } from '../../src/render/svg/store-table.ts';
-import { keyTagWidth } from '../../src/render/svg/glyphs.ts';
+import { keyTagWidth } from '../../src/glyphs/key-tag.ts';
 import {
   ARROWHEAD_LENGTH,
   EDGE_BADGE_SIZE,
