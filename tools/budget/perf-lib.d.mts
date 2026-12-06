@@ -72,6 +72,8 @@ export function ratchet(
   tolerance: number,
   owner?: string,
 ): Ratchet;
+/** Each baseline of `head` above `main`'s, each row new to the ratchet, a wider tolerance. */
+export function baselineRises(main: FrameBaseline, head: FrameBaseline): string[];
 export function formatRow(row: Row): string;
 export const PROFILE_FRAMES: number;
 export const PROFILE_CATEGORIES: string[];

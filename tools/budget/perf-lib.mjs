@@ -178,6 +178,27 @@ export function ratchet(value, baseline, tolerance, owner = '') {
   return { baseline, ceiling, change: value / baseline - 1, ok: value <= ceiling, owner };
 }
 
+/**
+ * What a change does to the ratchet against `main`'s frame-baseline.json (#201, batch 11 ruling
+ * 4): one message per baseline that rose, per row new to the file (a frame row taken off its
+ * absolute limit) and for a wider tolerance. A row that left the file is judged on its limit, so
+ * it is not a rise. Empty when nothing rose.
+ */
+export function baselineRises(main, head) {
+  const rises = [];
+  if (head.tolerance > main.tolerance)
+    rises.push(`tolerance ${String(main.tolerance)} -> ${String(head.tolerance)}`);
+  for (const [key, lessons] of Object.entries(head.rows ?? {})) {
+    for (const [lesson, row] of Object.entries(lessons)) {
+      const was = main.rows?.[key]?.[lesson];
+      if (was === undefined) rises.push(`${key} ${lesson}: new to the ratchet`);
+      else if (row.baseline > was.baseline)
+        rises.push(`${key} ${lesson}: ${String(was.baseline)} -> ${String(row.baseline)} ms`);
+    }
+  }
+  return rises;
+}
+
 /** One line per row, as the report prints it. */
 export function formatRow(r) {
   const num = (v) => (r.unit === 'B' ? String(Math.round(v)) : v.toFixed(r.unit === 'ms' ? 2 : 0));

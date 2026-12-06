@@ -23,26 +23,42 @@ export interface FrameSource {
 }
 
 /**
+ * The part of the Web Animations API the frame source uses, read off the global object, so the
+ * player core (tsconfig.core.json, no DOM types) can hold a frame source too (P0-41 slice 4).
+ */
+interface FrameAnimation {
+  readonly finished: Promise<unknown>;
+  play(): void;
+  cancel(): void;
+}
+interface FrameGlobals {
+  readonly Animation?: new (effect: unknown, timeline: unknown) => FrameAnimation;
+  readonly KeyframeEffect?: new (
+    target: null,
+    keyframes: [],
+    options: { duration: number; fill: 'none' },
+  ) => unknown;
+  readonly document?: { readonly timeline: unknown };
+}
+
+/**
  * The next frame, by the document timeline: a target-less 1 ms animation finishes at the next
  * animation update, as the driver's step clock does. No timer and no animation-frame callback.
  */
 export function documentFrames(): FrameSource | null {
-  if (
-    typeof Animation !== 'function' ||
-    typeof KeyframeEffect !== 'function' ||
-    typeof document === 'undefined'
-  ) {
+  const g = globalThis as unknown as FrameGlobals;
+  const Anim = g.Animation;
+  const Effect = g.KeyframeEffect;
+  const doc = g.document;
+  if (typeof Anim !== 'function' || typeof Effect !== 'function' || doc === undefined) {
     return null;
   }
-  const running = new Map<number, Animation>();
+  const running = new Map<number, FrameAnimation>();
   let next = 1;
   return {
     request(callback) {
       const handle = next++;
-      const animation = new Animation(
-        new KeyframeEffect(null, [], { duration: 1, fill: 'none' }),
-        document.timeline,
-      );
+      const animation = new Anim(new Effect(null, [], { duration: 1, fill: 'none' }), doc.timeline);
       running.set(handle, animation);
       animation.finished.then(
         () => {
