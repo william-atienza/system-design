@@ -270,8 +270,9 @@ for (const theme of THEMES) {
         seen++;
         expect(found, `step ${String(position)} (${PLAYS[position - 1]?.[0] ?? ''})`).toEqual([]);
       }
-      // The chip reads TIMEOUT on the break's first step and on the fix's first three.
-      expect(seen).toBeGreaterThanOrEqual(4);
+      // The chip reads TIMEOUT at answer-lost (break), held-unknown and inquire (fix). At found it
+      // has cleared to CAPTURED (#221), so three steps are checked.
+      expect(seen).toBe(3);
     });
   }
 }
