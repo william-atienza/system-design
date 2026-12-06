@@ -186,8 +186,12 @@ void test('MON-9: a stamp is a pill 16 px high, 16 px wide for one character and
   };
   for (const [n, label, width] of [
     [2, '2', 16],
+    [9, '9', 16],
+    [10, '10', 24],
     [12, '12', 24],
+    [99, '99', 24],
     [100, '99+', 32],
+    [999, '99+', 32],
   ] as const) {
     const r = ring(n);
     assert.equal(stampWidth(n), width, label);
