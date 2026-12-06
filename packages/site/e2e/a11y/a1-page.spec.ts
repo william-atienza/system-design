@@ -132,10 +132,12 @@ for (const theme of THEMES) {
       await expect(cells.nth(0)).toContainText('120.00 EUR');
       await seek(page, at('budget'));
       await expect(cells).toHaveCount(2);
-      // The quantity is in the state diff in its own unit. What the second cell reads is the
-      // invariant bar's quantity display (lane D, #220), checked there.
+      // The quantity reads against its bound in its own unit (INV-5 as amended by #220), in the
+      // second cell and in the state diff, never as money.
+      await expect(cells.nth(1)).toHaveAttribute('data-status', 'holds');
+      await expect(cells.nth(1)).toContainText('110 of 500 ms');
       await expect(page.locator('sd-player')).toContainText(
-        'Customer answered within the budget: holds, 110 milliseconds.',
+        'Customer answered within the budget: holds, 110 of 500 ms.',
       );
     });
   }
