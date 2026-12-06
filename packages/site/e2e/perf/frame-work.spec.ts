@@ -3,7 +3,10 @@
 // speed under a Chromium trace of the `toplevel` category; the renderer main thread's task
 // durations give each frame's work (tools/budget/perf-lib.mjs, frameWork). The first frame is
 // discarded, the worst of the rest is the figure, and the median of three runs is gated. Each run
-// uses a fresh browser context.
+// uses a fresh browser context. Each step change is marked with a user-timing mark from the
+// player's `step-start`, which the commit frame emits, and each run reports whether its worst
+// frame is a step change (#201, batch 11 ruling 4: a frame of the prefetch, or any other frame,
+// must not set the worst). Reported, never gated.
 //
 // Then profile runs, reported and never gated (issue #188; perf-lib.mjs, frameProfile): per lesson,
 // one run at each rate traced with the timeline categories splits each frame over the limit into
@@ -17,6 +20,7 @@ import {
   REGIONS,
   frameProfile,
   frameWork,
+  markedFrames,
   profileNodeIds,
   regionInPage,
   regionOfDetached,
@@ -26,6 +30,26 @@ import { FRAME_LESSONS, RUNS, check, open, playThrough, record } from './support
 
 const RATES = [1, 4] as const;
 const LIMIT = { 1: 8, 4: 16 } as const;
+/** The user-timing mark of each step change (the commit frame). */
+const STEP_MARK = 'sda-step-';
+
+/**
+ * Whether a run's worst frame is a step change, and the worst frame that is not one, as a line of
+ * the report (batch 11 ruling 4).
+ */
+function worstFrameLine(label: string, events: TraceEvent[]): string {
+  const { frames, worst } = frameWork(events);
+  const marks = markedFrames(events, STEP_MARK);
+  const changes = new Map([...marks].map(([name, k]) => [k, name.slice(STEP_MARK.length)]));
+  const at = frames.indexOf(worst);
+  const other = Math.max(0, ...frames.filter((_, k) => !changes.has(k)));
+  const step = changes.get(at);
+  const where = step === undefined ? 'NOT a step change' : `the step change to step ${step}`;
+  return (
+    `frame work: ${label}: worst ${worst.toFixed(2)} ms is ${where}; ` +
+    `worst other frame ${other.toFixed(2)} ms; ${String(marks.size)} step changes marked`
+  );
+}
 
 /** Play `path` through once at CPU throttle `rate` under a trace of `categories`. */
 async function traced(
@@ -38,6 +62,12 @@ async function traced(
   const context = await browser.newContext();
   const page = await context.newPage();
   await open(page, path);
+  await page.evaluate((prefix) => {
+    const el = document.querySelector('sd-player') as unknown as {
+      player: { on(type: 'step-start', listener: (d: { index: number }) => void): void };
+    };
+    el.player.on('step-start', ({ index }) => performance.mark(`${prefix}${String(index)}`));
+  }, STEP_MARK);
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate });
   await browser.startTracing(page, { categories });
@@ -85,7 +115,11 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
       const key = rate === 1 ? 'frameWork1x' : 'frameWork4x';
       const row = (results[key][lesson] = { worst: [] as number[], p95: [] as number[] });
       for (let run = 0; run < RUNS; run++) {
-        const { worst, p95 } = frameWork(await traced(browser, path, rate, ['toplevel']));
+        const events = await traced(browser, path, rate, ['toplevel', 'blink.user_timing']);
+        const { worst, p95 } = frameWork(events);
+        console.log(
+          worstFrameLine(`${lesson} at ${String(rate)}x, run ${String(run + 1)}`, events),
+        );
         row.worst.push(worst);
         row.p95.push(p95);
       }

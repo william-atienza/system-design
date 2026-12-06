@@ -38,6 +38,18 @@ export function spread(values) {
  * Returns `{ frames, worst, p95 }` in ms. `frames` is the list after the discard.
  */
 export function frameWork(events) {
+  const { tasks, start } = mainTasks(events);
+  const end = Math.max(...tasks.map((t) => t.ts));
+  const count = Math.floor((end - start) / FRAME_US) + 1;
+  const work = new Array(count).fill(0);
+  for (const t of tasks) work[Math.floor((t.ts - start) / FRAME_US)] += t.dur / 1000;
+  const frames = work.slice(1);
+  if (frames.length === 0) throw new Error('the trace is shorter than two frames');
+  return { frames, worst: Math.max(...frames), p95: percentile(frames, 0.95) };
+}
+
+/** The renderer main thread's tasks, and the start of the first: frame 0 of frameWork. */
+function mainTasks(events) {
   const names = new Map();
   for (const e of events) {
     if (e.ph === 'M' && e.name === 'thread_name') names.set(`${e.pid}:${e.tid}`, e.args?.name);
@@ -49,14 +61,26 @@ export function frameWork(events) {
       names.get(`${e.pid}:${e.tid}`) === 'CrRendererMain',
   );
   if (tasks.length === 0) throw new Error('the trace has no renderer main-thread task');
-  const start = Math.min(...tasks.map((t) => t.ts));
-  const end = Math.max(...tasks.map((t) => t.ts));
-  const count = Math.floor((end - start) / FRAME_US) + 1;
-  const work = new Array(count).fill(0);
-  for (const t of tasks) work[Math.floor((t.ts - start) / FRAME_US)] += t.dur / 1000;
-  const frames = work.slice(1);
-  if (frames.length === 0) throw new Error('the trace is shorter than two frames');
-  return { frames, worst: Math.max(...frames), p95: percentile(frames, 0.95) };
+  return { tasks, start: Math.min(...tasks.map((t) => t.ts)) };
+}
+
+/**
+ * Where the step changes are in frameWork's `frames` (#201, batch 11 ruling 4): the index of the
+ * frame whose task holds each user-timing mark named `prefix` + something, by mark name. A task
+ * counts whole in the frame where it starts, as in frameWork. Marks outside a main-thread task
+ * and in the discarded first frame are left out.
+ */
+export function markedFrames(events, prefix) {
+  const { tasks, start } = mainTasks(events);
+  const out = new Map();
+  for (const m of events) {
+    if (typeof m.name !== 'string' || !m.name.startsWith(prefix) || m.ph === 'X') continue;
+    const task = tasks.find((t) => t.pid === m.pid && t.ts <= m.ts && m.ts <= t.ts + t.dur);
+    if (!task) continue;
+    const k = Math.floor((task.ts - start) / FRAME_US) - 1;
+    if (k >= 0) out.set(m.name, k);
+  }
+  return out;
 }
 
 /**
@@ -176,6 +200,27 @@ export function ratchet(value, baseline, tolerance, owner = '') {
     throw new Error(`a ratchet needs a tolerance of 0 or more, not ${tolerance}`);
   const ceiling = baseline * (1 + tolerance);
   return { baseline, ceiling, change: value / baseline - 1, ok: value <= ceiling, owner };
+}
+
+/**
+ * What a change does to the ratchet against `main`'s frame-baseline.json (#201, batch 11 ruling
+ * 4): one message per baseline that rose, per row new to the file (a frame row taken off its
+ * absolute limit) and for a wider tolerance. A row that left the file is judged on its limit, so
+ * it is not a rise. Empty when nothing rose.
+ */
+export function baselineRises(main, head) {
+  const rises = [];
+  if (head.tolerance > main.tolerance)
+    rises.push(`tolerance ${String(main.tolerance)} -> ${String(head.tolerance)}`);
+  for (const [key, lessons] of Object.entries(head.rows ?? {})) {
+    for (const [lesson, row] of Object.entries(lessons)) {
+      const was = main.rows?.[key]?.[lesson];
+      if (was === undefined) rises.push(`${key} ${lesson}: new to the ratchet`);
+      else if (row.baseline > was.baseline)
+        rises.push(`${key} ${lesson}: ${String(was.baseline)} -> ${String(row.baseline)} ms`);
+    }
+  }
+  return rises;
 }
 
 /** One line per row, as the report prints it. */

@@ -17,6 +17,8 @@ export function frameWork(events: readonly TraceEvent[]): {
   worst: number;
   p95: number;
 };
+/** The frame index, in frameWork's `frames`, of each user-timing mark named `prefix`... */
+export function markedFrames(events: readonly TraceEvent[], prefix: string): Map<string, number>;
 export interface IdleSeen {
   timeouts: number;
   intervals: number;
@@ -72,6 +74,8 @@ export function ratchet(
   tolerance: number,
   owner?: string,
 ): Ratchet;
+/** Each baseline of `head` above `main`'s, each row new to the ratchet, a wider tolerance. */
+export function baselineRises(main: FrameBaseline, head: FrameBaseline): string[];
 export function formatRow(row: Row): string;
 export const PROFILE_FRAMES: number;
 export const PROFILE_CATEGORIES: string[];
