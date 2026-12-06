@@ -7,7 +7,11 @@ export interface PlayerEventMap {
   load: { readonly steps: number };
   /** A step started to play. */
   'step-start': { readonly index: number };
-  /** A step finished: the scene shows its end frame. P0-26's checklist ticks on this. */
+  /**
+   * A step finished. P0-26's checklist ticks on this. The scene shows its end frame, except in
+   * continuous play in full motion, where the next step's staging replaces it in the same task
+   * (#188).
+   */
   'step-complete': { readonly index: number };
   /**
    * The scene moved to another scenario's timeline (#146): sent before the `seek` or

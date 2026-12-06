@@ -82,6 +82,56 @@ void test('an element that persists between frames keeps its identity', () => {
   assert.equal(after, before);
 });
 
+void test('a patch writes only what changed and reads back nothing it wrote (#188)', () => {
+  const toy = cases().find((c) => c.name === 'toy');
+  assert.ok(toy);
+  const proto = FakeElement.prototype as unknown as Record<string, (...a: unknown[]) => unknown>;
+  const calls = { read: 0, write: 0 };
+  const names = {
+    read: ['getAttribute', 'getAttributeNames'],
+    write: ['setAttribute', 'removeAttribute'],
+  };
+  const saved = new Map<string, (...a: unknown[]) => unknown>();
+  for (const [kind, list] of Object.entries(names)) {
+    for (const name of list) {
+      const original = proto[name];
+      assert.ok(original);
+      saved.set(name, original);
+      proto[name] = function (this: unknown, ...a: unknown[]) {
+        calls[kind as 'read' | 'write'] += 1;
+        return original.apply(this, a);
+      };
+    }
+  }
+  try {
+    const doc = new FakeDocument();
+    const first = sceneTree(frameAt(toy.timeline, 0));
+    const { root } = build(dom(doc), first);
+    assert.equal(calls.read, 0, 'building reads nothing');
+    calls.write = 0;
+    patch(dom(doc), root, sceneTree(frameAt(toy.timeline, 0)));
+    assert.deepEqual(calls, { read: 0, write: 0 }, 'the same frame again: no read, no write');
+    const next = sceneTree(frameAt(toy.timeline, 1));
+    patch(dom(doc), root, next);
+    assert.equal(calls.read, 0, 'the next frame: still no read');
+    assert.ok(calls.write > 0, 'and it writes what changed');
+    assert.equal(normalise(html(root)), normalise(serialize(next)));
+  } finally {
+    for (const [name, original] of saved) proto[name] = original;
+  }
+});
+
+void test('a child added by someone else makes the patcher read the element again', () => {
+  const toy = cases().find((c) => c.name === 'toy');
+  assert.ok(toy);
+  const doc = new FakeDocument();
+  const tree = sceneTree(frameAt(toy.timeline, 0));
+  const { root } = build(dom(doc), tree);
+  (root as unknown as FakeElement).appendChild(new FakeElement(SVG_NS, 'circle'));
+  patch(dom(doc), root, tree);
+  assert.equal(normalise(html(root)), normalise(serialize(tree)), 'the stray child is removed');
+});
+
 void test('the renderer draws into its host and stages motion on the patched elements', async () => {
   const doc = new FakeDocument();
   const host = new FakeElement(SVG_NS, 'sd-player');

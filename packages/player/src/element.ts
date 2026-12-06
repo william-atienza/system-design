@@ -4,6 +4,7 @@
 import { createWaapiDriver } from './anim/waapi-driver.ts';
 import { nullDriver } from './anim/null-driver.ts';
 import { Player } from './player/player.ts';
+import { FrameQueue, STEP_FRAMES, inFrame } from './player/frames.ts';
 import type { PlayerEventMap, PlayerEventType } from './player/events.ts';
 import type { Renderer } from './render/renderer.ts';
 import { createSvgRenderer, sceneScale, type SvgRenderer } from './render/svg/renderer.ts';
@@ -105,6 +106,15 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       super();
       const motion = motionOf(this);
       this.player = new Player({ driver: driverFor(motion), motion });
+      // #188: any event other than a step's in play runs what the regions still have waiting
+      // first, so a player that stops leaves no frame pending. Registered before every other
+      // listener, so it runs first.
+      for (const type of ELEMENT_EVENTS) {
+        if (type === 'step-start' || type === 'step-complete' || type === 'design') continue;
+        this.player.on(type, () => {
+          this.#frames.flush();
+        });
+      }
       this.player.on('load', () => {
         this.#showRunValues();
       });
@@ -117,6 +127,8 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       }
     }
 
+    /** The step change split over frames (#188): the card, the timeline and the bar draw late. */
+    readonly #frames = new FrameQueue();
     #ownRenderer: SvgRenderer | null = null;
     #customRenderer = false;
     #resize: ResizeObserver | null = null;
@@ -294,7 +306,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       this.#bar = mountInvariantBar({
         document: this.ownerDocument,
         host: this,
-        player: this.player,
+        player: inFrame(this.player, this.#frames, STEP_FRAMES.bar),
         // The flag of the violation, never a seek: the violation is already on the bar. Without
         // a timeline there is no flag, so the bar offers no button.
         ...(this.getAttribute('timeline') === 'off'
@@ -311,7 +323,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       this.#card = mountCardPanel({
         document: this.ownerDocument,
         host: this,
-        player: this.player,
+        player: inFrame(this.player, this.#frames, STEP_FRAMES.card),
         ...(this.#content === undefined ? {} : { content: this.#content }),
         ...(this.#hasTranscript() ? { onTranscript: this.#openTranscript } : {}),
         onOutcome: (detail) => {
@@ -328,7 +340,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       this.#timeline = mountTimeline({
         document: this.ownerDocument,
         host: this,
-        player: this.player,
+        player: inFrame(this.player, this.#frames, STEP_FRAMES.timeline),
         focusNode: (id) => {
           // The related node (TL-11).
           this.#focusNode(id);

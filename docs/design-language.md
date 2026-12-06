@@ -356,7 +356,7 @@ Figure: [invariant bar](design-language/figures/invariant-bar-sheet.svg). The ba
 
 - **INV-1** The invariant bar must sit directly above the scene and must be as wide as the scene. It is page content, not part of the scene, so it never scales or crops with the scene.
 - **INV-2** The bar must show one cell for each of the lesson's one to four invariants, in the order the lesson declares them. Cells share the width equally at 768 px and wider and stack below 768 px.
-- **INV-3** A cell must show a 16 px glyph, the invariant's label in the control type role, and the measured value in the amount type role. A cell is at least 44 px high.
+- **INV-3** A cell must show a 16 px glyph, the invariant's label in the control type role, and the measured value in the amount type role. A cell is at least 44 px high. For a quantity invariant (trace 1.1) the value is the count with its unit, never a currency: "45 ms". When the invariant has an at-most bound (trace 1.2) the value is read against the bound: "110 of 500 ms".
 - **INV-4** A cell must be in exactly one of these states:
 
 | State    | When                                          | Glyph and outline            | Colour                 |
@@ -366,10 +366,10 @@ Figure: [invariant bar](design-language/figures/invariant-bar-sheet.svg). The ba
 | Violated | The latest event has `status` `violated`      | Cross; 1.5 px broken outline | `--ls-color-failed`    |
 
 - **INV-4a** (specified, not drawn yet) A cell may later take a fourth state, Outcome unknown, for an invariant that cannot be judged because the outcome of an action is unknown (**K-25**). It shows the question-mark glyph at 16 px, a 1 px long-dash-short outline (`--ls-dash-unknown`), the words "Outcome unknown" in place of the measured value, and `--ls-color-muted`. It is told apart from the first state, Unknown, whose word is "Not checked yet": that cell was never checked, and this one was checked and cannot be judged. It crossfades like every state (**INV-7**), is announced once through the polite live region, and never raises a flag on the timeline. The trace contract has no status for it today (`status` is `holds` exactly when the discrepancy is zero), so the bar does not draw it until the contract names a source. Recorded for batch 11 with the bar's labels (#164).
-- **INV-5** A violated cell must show the discrepancy as money, on a second line, in this form: the label, the word "violated", the measured amount, the expected amount and the signed difference. For example: "Customer charged exactly once: violated. 240.00 EUR, expected 120.00 EUR (+120.00 EUR)."
+- **INV-5** A violated cell must show the discrepancy as money, on a second line, in this form: the label, the word "violated", the measured amount, the expected amount and the signed difference. For example: "Customer charged exactly once: violated. 240.00 EUR, expected 120.00 EUR (+120.00 EUR)." For a quantity the amounts are counts with their unit and never money, and each amount stays whole when the line wraps. With an at-most bound the violated line says the measured amount passed the limit, in place of the expected amount and the signed difference, whatever the amount: "Reply in budget: violated. Past the 500 ms limit (501 ms measured)." It never reads "N of M" or "over by" (those are for a cell that holds: "110 of 500 ms"). This replaces "the violated line gives the overrun" for at-most until contract 1.3 (#229) can tell a late reply from one still awaited (wave 2 ruling 1). Without a bound it keeps the form above: "Answer latency: violated. 45 ms, expected 0 ms (+45 ms)." A count is a decimal string and is never held as a number. The state diff and the transcript use the same text.
 - **INV-6** A cell that holds after an earlier violation in the same run must add, in `--ls-color-muted`, the note "Violated earlier, at step n", which links to that step.
 - **INV-7** A cell must change state by a crossfade of `--ls-motion-instant`. It must not shake, flash, pulse or grow.
-- **INV-8** A change to violated must be announced once through the assertive live region, with the sentence of **INV-5**. A repeat of the same status must not be announced.
+- **INV-8** A change to violated must be announced once through the assertive live region, with the sentence of **INV-5**; for an at-most bound that sentence reads "Past the 500 ms limit (501 ms measured)." and never gives "N of M" or an overrun (until contract 1.3, #229). A repeat of the same status must not be announced.
 - **INV-9** Each change to violated must add a flag to the timeline (**TL-6**).
 - **INV-10** In compare mode each design must have its own bar above its own scene, with the same invariants in the same order.
 
@@ -497,20 +497,20 @@ Target conformance is WCAG 2.2 level AA. It is a release gate.
 
 - **A11Y-1** When `prefers-reduced-motion: reduce` is set, or the learner turns on the player's "Reduce motion" setting, every motion must use its equivalent from this table.
 
-| Motion                           | Equivalent in reduced motion                                                                    |
-| -------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Packet travel                    | No travel. The route is lit, an order badge appears, and the packet is shown at rest at its end |
-| Dropped packet                   | The packet is shown at rest at the route midpoint, in its failed form                           |
-| Chip, tick, invariant cell       | Unchanged: a crossfade of 120 ms                                                                |
-| Row insert, value change, card   | A crossfade of 120 ms                                                                           |
-| Layout change between steps      | A cut, with a crossfade of 120 ms                                                               |
-| Pan of a cropped scene           | A cut to the new crop                                                                           |
-| Entering compare mode, sub-scene | A cut, with a crossfade of 120 ms                                                               |
-| Regulated scope change           | Unchanged: it is already two states                                                             |
-| Concurrent packets               | Each route is lit with the same order number on both badges                                     |
+| Motion                           | Equivalent in reduced motion                                                                              |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Packet travel                    | No travel. The route is lit, an order badge appears, and the packet is shown at rest at its end (A11Y-33) |
+| Dropped packet                   | The packet is shown at rest at the route midpoint, in its failed form                                     |
+| Chip, tick, invariant cell       | Unchanged: a crossfade of 120 ms                                                                          |
+| Row insert, value change, card   | A crossfade of 120 ms                                                                                     |
+| Layout change between steps      | A cut, with a crossfade of 120 ms                                                                         |
+| Pan of a cropped scene           | A cut to the new crop                                                                                     |
+| Entering compare mode, sub-scene | A cut, with a crossfade of 120 ms                                                                         |
+| Regulated scope change           | Unchanged: it is already two states                                                                       |
+| Concurrent packets               | Each route is lit with the same order number on both badges                                               |
 
 - **A11Y-2** In reduced motion nothing may change position on screen. The only animated property is opacity, and no animation may last longer than 120 ms.
-- **A11Y-3** In reduced motion, each message of the current step must show an order badge at the `from` end of its route. Badges are numbered from 1 in each step, in trace order; concurrent messages share a number.
+- **A11Y-3** In reduced motion, each message of the current step must show an order badge at the `from` end of its route. Badges are numbered from 1 in each step, in trace order; concurrent messages share a number. The badge sits within about 20 px of its own line at the `from` end, or on its own packet's tag row; its one exception is named in **A11Y-33**.
 - **A11Y-4** A lit route must show the In-flight row of the state cue table for the edge, with its static chevrons. The route must stay lit until the next step.
 - **A11Y-5** Reduced motion must lose no information. Every state, amount and order that the full motion shows must be readable from the still frame.
 - **A11Y-6** Continuous play in reduced motion must advance one step at a time, and must hold each step for at least 2 seconds.
@@ -578,6 +578,8 @@ Target conformance is WCAG 2.2 level AA. It is a release gate.
 - **A11Y-30** A page must reflow to a width of 320 px with no sideways scrolling, except inside the scene and data tables. It must work in both orientations.
 - **A11Y-31** Meaning must never depend on colour, position or motion alone. Each state has a word, a glyph or a line style that carries it.
 - **A11Y-32** Text and its background must reach 4.5:1. Outlines, glyphs and controls that carry meaning must reach 3:1 against what they touch. `tokens.md` lists every measured pair.
+
+- **A11Y-33** Where a packet rests in reduced motion (A11Y-1, A11Y-5). A resting packet keeps to its own route and rests short of the receiving node, not on it: its leading edge, the far end of its shape and its tags along the route, lies 4 px (**TAG_GAP**) clear of the 8 px arrowhead, so it never covers the name or a chip of the node at the `to` end (#212, #216). No two packets at rest share a spot (#214): a packet takes the nearest place to that one that keeps 4 px from every packet already shown (a dropped packet at the midpoint, then the packets before it), first toward the node (down to its side), then back along the route. Where a short route cannot hold the packets that way, a packet may rest over the node's side, as far as centred on the route's end, but never on another packet: a packet under another one is lost (A11Y-5), a name only partly covered is not. If the packets still do not fit together, all of them rest centred on the route's end. The packet dropped at the route midpoint (**MOT-15**) keeps the midpoint, and an edge badge that a packet would cover (the cross or the hourglass) takes the nearest free slot beside it, in full motion as in reduced motion (#215). An order badge keeps A11Y-3 here too, with one exception: on the 56 px pair with a dropped reply on the route midpoint, where the badge cannot reach its line, it sits in the `from` half, on its own side of the pair, clear of every packet and never on another packet's tag row; `reduced-stills.spec.ts` pins the (scenario, step, message) cases that use it, so the set cannot grow silently (moving the dropped reply, MOT-15, is #230). The rule is geometry only: no event, no animation and no frame changes with it.
 
 ## Responsive behaviour
 

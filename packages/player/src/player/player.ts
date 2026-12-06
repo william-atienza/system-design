@@ -18,7 +18,13 @@
 import { PlayerError } from '../errors.ts';
 import { nullDriver } from '../anim/null-driver.ts';
 import type { AnimationBatch, AnimationDriver, BatchOutcome } from '../anim/driver.ts';
-import { nullRenderer, type Renderer } from '../render/renderer.ts';
+import {
+  nullRenderer,
+  type Frame,
+  type PreparedStage,
+  type Renderer,
+  type StepTransition,
+} from '../render/renderer.ts';
 import { beginStep } from '../scene/reducer.ts';
 import type { SceneState } from '../scene/types.ts';
 import { REDUCED_STEP_HOLD_MIN, SPEEDS, type MotionMode, type Speed } from '../scheduler/motion.ts';
@@ -27,6 +33,8 @@ import type { Lesson, Trace } from '../types/index.ts';
 import { stepScenarios } from '../scheduler/scenarios.ts';
 import { NO_RUN_VALUES, runValueTable, type RunValueTable } from '../run-values.ts';
 import { Emitter, type PlayerEventType, type PlayerListener } from './events.ts';
+import { documentFrames, type FrameSource } from './frames.ts';
+import { PrefetchQueue } from './prefetch.ts';
 
 export type PlayerStatus = 'empty' | 'paused' | 'playing' | 'finished';
 
@@ -36,6 +44,11 @@ export interface PlayerOptions {
   readonly driver?: AnimationDriver;
   readonly motion?: MotionMode;
   readonly speed?: Speed;
+  /**
+   * The frames the next step is prepared on while a step plays (P0-41 slice 4, prefetch.ts).
+   * Defaults to the document timeline; null, or a host without one (Node), prefetches nothing.
+   */
+  readonly frames?: FrameSource | null;
 }
 
 interface Active {
@@ -86,13 +99,21 @@ export class Player {
   /** Bumped by pause, seek, load and destroy: a play loop of an older generation stops. */
   #generation = 0;
   #interrupt: () => void = () => undefined;
+  /** The end frame of the step that just finished, while the next step may still replace it. */
+  #endFrame: Frame | null = null;
   #interrupted: Promise<'interrupted'> = this.#nextInterrupt();
+  /** Step p + 1, prepared while step p plays (P0-41 slice 4). Only that step is ever queued. */
+  readonly #prefetch: PrefetchQueue;
 
   constructor(options: PlayerOptions = {}) {
     this.#renderer = options.renderer ?? nullRenderer;
     this.#driver = options.driver ?? nullDriver;
     this.#motion = options.motion ?? 'full';
     this.#speed = options.speed ?? 1;
+    this.#prefetch = new PrefetchQueue(
+      options.frames === undefined ? documentFrames() : options.frames,
+      () => this.#generation,
+    );
   }
 
   // ---- state ----
@@ -177,6 +198,7 @@ export class Player {
   /** Swap the renderer (the element attaches the SVG renderer once it is connected). */
   setRenderer(renderer: Renderer): void {
     this.#stopActive();
+    this.#prefetch.clear();
     this.#renderer.destroy();
     this.#renderer = renderer;
     if (this.#timeline) this.#show(this.#position);
@@ -203,6 +225,8 @@ export class Player {
       );
     }
     this.#stopActive();
+    // A seek (a scrub, Previous) stages on demand: nothing prepared survives it.
+    this.#prefetch.clear();
     this.#switch(position > 0 ? position - 1 : 0, position);
     this.#status = position >= timeline.steps.length ? 'finished' : 'paused';
     this.#emitter.emit('seek', { position });
@@ -229,6 +253,7 @@ export class Player {
   /** Pause at once. The running animations are paused where they are; nothing keeps running. */
   pause(): void {
     if (this.#status !== 'playing') return;
+    this.#drawEndFrame();
     this.#active?.batch.pause();
     this.#bump();
     this.#status = 'paused';
@@ -249,7 +274,9 @@ export class Player {
   }
 
   destroy(): void {
+    this.#endFrame = null;
     this.#stopActive();
+    this.#prefetch.clear();
     this.#renderer.destroy();
     this.#renderer = nullRenderer;
     this.#timeline = null;
@@ -274,6 +301,8 @@ export class Player {
   }
 
   #bump(): void {
+    // Every bump leaves play or restarts it: no unit runs until a step schedules it again.
+    this.#prefetch.pause();
     this.#generation += 1;
     this.#interrupt();
     this.#interrupted = this.#nextInterrupt();
@@ -309,6 +338,8 @@ export class Player {
           buildTimeline({ trace: t, lesson, motion, plays: traces.map((x) => x === t) }),
         );
     this.#stopActive();
+    // New timelines: no preparation keyed on the old ones can be used.
+    this.#prefetch.clear();
     this.#lesson = lesson;
     this.#trace = trace;
     this.#scenarios = scenarios;
@@ -340,7 +371,15 @@ export class Player {
     return scene;
   }
 
+  /** Draw the end frame that a step left undrawn, if any (#188). */
+  #drawEndFrame(): void {
+    const frame = this.#endFrame;
+    this.#endFrame = null;
+    if (frame) this.#renderer.render(frame);
+  }
+
   #show(position: number): void {
+    this.#endFrame = null;
     const timeline = this.#require();
     this.#position = position;
     this.#scene = this.#frame(position);
@@ -373,17 +412,59 @@ export class Player {
     const step = timeline.steps[index];
     const scene = this.#scene;
     if (!step || !scene) return null;
-    const before = beginStep(scene, index);
-    const after = this.#frame(index + 1);
+    // Prepared while the last step played, if it was (P0-41 slice 4); otherwise built here, on
+    // demand: after a seek, a load, a pause before it was queued, or with no frame source.
+    const prepared = this.#prefetch.take(timeline, index);
+    const transition: StepTransition = prepared?.transition ?? {
+      timeline,
+      step,
+      before: beginStep(scene, index),
+      after: this.#frame(index + 1),
+      motion: this.#motion,
+    };
     try {
-      const specs = this.#renderer.stage({ timeline, step, before, after, motion: this.#motion });
+      const specs = prepared
+        ? this.#renderer.stage(transition, prepared)
+        : this.#renderer.stage(transition);
+      // The staging drew over the last step's end frame.
+      this.#endFrame = null;
       const batch = this.#driver.play(specs, step.duration, this.#speed);
       this.#emitter.emit('step-start', { index });
+      this.#prefetchNext(index);
       return { kind: 'step', index, batch, pace: { active: 0, at: 0, rate: this.#speed } };
     } catch (e) {
       this.#fail(e);
       return null;
     }
+  }
+
+  /**
+   * While step `index` plays, prepare step `index + 1`, and only that step, on its own timeline.
+   * Its scene before is that timeline's frame: in play the scene `applyStep` gives equals it
+   * (tested), and a step of another scenario starts from that frame (#146).
+   */
+  #prefetchNext(index: number): void {
+    const next = index + 1;
+    const timeline = this.timelineAt(next);
+    const renderer = this.#renderer;
+    if (this.#status !== 'playing' || !timeline || next >= timeline.steps.length) return;
+    if (!renderer.prepare) return;
+    const motion = this.#motion;
+    this.#prefetch.schedule(timeline, next, this.#generation, (): PreparedStage | undefined => {
+      const step = timeline.steps[next];
+      const before = timeline.frames[next];
+      const after = timeline.frames[next + 1];
+      // The renderer or the motion changed without a bump: nothing to prepare.
+      if (!step || !before || !after || renderer !== this.#renderer || motion !== this.#motion)
+        return undefined;
+      return renderer.prepare?.({
+        timeline,
+        step,
+        before: beginStep(before, next),
+        after,
+        motion,
+      });
+    });
   }
 
   #fail(e: unknown): void {
@@ -398,10 +479,20 @@ export class Player {
   }
 
   async #loop(generation: number): Promise<void> {
+    try {
+      await this.#steps(generation);
+    } finally {
+      // However the loop ends, the scene shows the frame of the position it stopped at.
+      if (generation === this.#generation) this.#drawEndFrame();
+    }
+  }
+
+  async #steps(generation: number): Promise<void> {
     while (generation === this.#generation) {
       let active = this.#active;
       if (!active) {
         if (this.#position >= this.stepCount) {
+          this.#drawEndFrame();
           this.#status = 'finished';
           this.#emitter.emit('finish', { position: this.#position });
           return;
@@ -411,6 +502,8 @@ export class Player {
         this.#active = active;
       } else if (active.batch.paused) {
         active.batch.resume();
+        // Resumed mid-step: carry on preparing the next step, keeping what is built.
+        this.#prefetchNext(active.index);
       }
       const outcome: BatchOutcome | 'interrupted' = await Promise.race([
         active.batch.finished,
@@ -427,19 +520,27 @@ export class Player {
       this.#scene = applyStep(timeline, scene, active.index);
       this.#position = active.index + 1;
       const step = timeline.steps[active.index] ?? null;
-      this.#renderer.render({
+      // In continuous play in full motion the next step's staging replaces this end frame in the
+      // same task, before anything paints: drawing it would be work nobody sees, and the elements
+      // it removes the staging adds back (#188). It is kept, and drawn on every other way out.
+      this.#endFrame = {
         spec: timeline.spec,
         state: this.#scene,
         motion: this.#motion,
         step,
-      });
+      };
+      if (!this.#continuous || this.#motion !== 'full') this.#drawEndFrame();
       this.#emitter.emit('step-complete', { index: active.index });
       if (this.#position >= timeline.steps.length) {
+        this.#drawEndFrame();
+        this.#prefetch.pause();
         this.#status = 'finished';
         this.#emitter.emit('finish', { position: this.#position });
         return;
       }
       if (!this.#continuous) {
+        this.#drawEndFrame();
+        this.#prefetch.pause();
         this.#status = 'paused';
         this.#emitter.emit('pause', { position: this.#position });
         return;
