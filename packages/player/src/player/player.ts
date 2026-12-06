@@ -18,7 +18,7 @@
 import { PlayerError } from '../errors.ts';
 import { nullDriver } from '../anim/null-driver.ts';
 import type { AnimationBatch, AnimationDriver, BatchOutcome } from '../anim/driver.ts';
-import { nullRenderer, type Frame, type PreparedStage, type Renderer } from '../render/renderer.ts';
+import { nullRenderer, type Frame, type Renderer } from '../render/renderer.ts';
 import { beginStep } from '../scene/reducer.ts';
 import type { SceneState } from '../scene/types.ts';
 import { REDUCED_STEP_HOLD_MIN, SPEEDS, type MotionMode, type Speed } from '../scheduler/motion.ts';
@@ -89,8 +89,6 @@ export class Player {
   /** The end frame of the step that just finished, while the next step may still replace it. */
   #endFrame: Frame | null = null;
   #interrupted: Promise<'interrupted'> = this.#nextInterrupt();
-  /** MEASUREMENT ONLY (ruling 3b, #201): every step prepared ahead, to time the commit alone. */
-  #measure = new Map<string, PreparedStage>();
 
   constructor(options: PlayerOptions = {}) {
     this.#renderer = options.renderer ?? nullRenderer;
@@ -253,30 +251,6 @@ export class Player {
     this.#emitter.emit('speed', { speed });
   }
 
-  /** MEASUREMENT ONLY (ruling 3b, #201): prepare every step now, outside the traced play. */
-  prepareAll(): number {
-    this.#measure.clear();
-    const prepare = this.#renderer.prepare?.bind(this.#renderer);
-    if (!prepare || !this.#timeline) return 0;
-    for (let i = 0; i < this.stepCount; i++) {
-      const timeline = this.timelineAt(i) ?? this.#timeline;
-      const step = timeline.steps[i];
-      const scene = timeline.frames[i];
-      const after = timeline.frames[i + 1];
-      if (!step || !scene || !after) continue;
-      const work = prepare({
-        timeline,
-        step,
-        before: beginStep(scene, i),
-        after,
-        motion: this.#motion,
-      });
-      while (work.advance());
-      this.#measure.set(String(i), work);
-    }
-    return this.#measure.size;
-  }
-
   destroy(): void {
     this.#endFrame = null;
     this.#stopActive();
@@ -414,14 +388,7 @@ export class Player {
     const before = beginStep(scene, index);
     const after = this.#frame(index + 1);
     try {
-      const ready = this.#measure.get(String(index));
-      // MEASUREMENT ONLY: marks the commit (patch and binding) for the frame spec.
-      if (typeof performance !== 'undefined')
-        performance.mark(ready ? `sda-commit-${String(index)}` : `sda-miss-${String(index)}`);
-      const specs =
-        ready && ready.transition.timeline === timeline
-          ? this.#renderer.stage(ready.transition, ready)
-          : this.#renderer.stage({ timeline, step, before, after, motion: this.#motion });
+      const specs = this.#renderer.stage({ timeline, step, before, after, motion: this.#motion });
       // The staging drew over the last step's end frame.
       this.#endFrame = null;
       const batch = this.#driver.play(specs, step.duration, this.#speed);
