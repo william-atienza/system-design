@@ -12,8 +12,12 @@ import { mountInvariantBar } from './bar.ts';
 import { BAR_MAX, barState, discrepancyOf, violationText } from './state.ts';
 import { parseMoney } from '../money.ts';
 import type { Trace } from '../types/index.ts';
+import { readFileSync } from 'node:fs';
+import { sentenceFor } from '../a11y/sentences.ts';
+import { violationsIn } from '../a11y/live.ts';
+import { stateDiff } from '../card/state-diff.ts';
 
-function setup(trace: Trace | string = 'duplicate-without-key.json') {
+function setup(trace: Trace | string = 'duplicate-without-key.json', withLesson = true) {
   const doc = new UiDocument();
   const host = doc.createElement('sd-player');
   const player = new Player();
@@ -41,7 +45,7 @@ function setup(trace: Trace | string = 'duplicate-without-key.json') {
   });
   player.load({
     trace: typeof trace === 'string' ? example(trace) : trace,
-    lesson: lesson('b1-lesson.json'),
+    lesson: withLesson ? lesson('b1-lesson.json') : undefined,
   });
   const active = (): UiElement | null => doc.activeElement;
   return { doc, host, player, bar, tl: timeline, el: ui(bar.element), timelineFocus, active };
@@ -318,4 +322,110 @@ void test('two invariants violated at once: each button holds its own flag and f
   }
   assert.equal(s.bar.focusViolation('debits-equal-credits'), true);
   assert.equal(s.active()?.getAttribute('data-seq'), '8');
+});
+
+function atMost(): Trace {
+  return JSON.parse(
+    readFileSync(
+      new URL('../../test/fixtures/at-most-two-violations.json', import.meta.url),
+      'utf8',
+    ),
+  ) as Trace;
+}
+
+void test('a quantity against its bound: "110 of 500 ms", the limit when violated, never money', () => {
+  const s = setup(atMost(), false);
+  // Before the replies: both hold, the cell reads the measured value against the bound.
+  s.player.seek(1);
+  const held = rows(s.el);
+  assert.equal(held.length, 2);
+  assert.deepEqual(held.map(status), ['holds', 'holds']);
+  assert.match(held[0]?.textContent ?? '', /0 of 500 ms/);
+  assert.match(held[1]?.textContent ?? '', /0 of 1\u202f000 ms/);
+  s.player.seek(s.player.stepCount);
+  const text = rows(s.el).map((r) => r.textContent);
+  assert.match(
+    text[0] ?? '',
+    /reply in budget: violated\. Past the 500 ms limit \(610 ms measured\)\./,
+  );
+  assert.match(
+    text[1] ?? '',
+    /queue wait: violated\. Past the 1\u202f000 ms limit \(1\u202f200 ms measured\)\./,
+  );
+  assert.doesNotMatch(text.join(' '), /[A-Z]{3}\b/);
+  assert.doesNotMatch(text.join(' '), /\d of \d|over by/);
+  // The announcement, the transcript and the state diff say the same.
+  const t = s.player.timeline;
+  assert.ok(t);
+  const ev = t.checked.trace.events;
+  const e9 = ev[9];
+  assert.ok(e9);
+  assert.equal(
+    sentenceFor(t, e9)?.text,
+    'reply in budget: violated. Past the 500 ms limit (610 ms measured).',
+  );
+  assert.deepEqual(
+    violationsIn(t, t.steps.length - 1).map((v) => v.text),
+    [
+      'reply in budget: violated. Past the 500 ms limit (610 ms measured).',
+      'queue wait: violated. Past the 1\u202f000 ms limit (1\u202f200 ms measured).',
+    ],
+  );
+  const diff = stateDiff(t, t.steps.length - 1)
+    .filter((l) => l.kind === 'invariant')
+    .map((l) => l.text);
+  assert.deepEqual(diff, [
+    'reply in budget: violated, Past the 500 ms limit (610 ms measured).',
+    'queue wait: violated, Past the 1\u202f000 ms limit (1\u202f200 ms measured).',
+  ]);
+});
+
+void test('two quantity invariants violated at once: each button focuses its own flag', () => {
+  const s = setup(atMost(), false);
+  s.player.seek(s.player.stepCount);
+  const all = (el: UiElement): UiElement[] => [el, ...el.children.flatMap(all)];
+  const buttons = all(s.el).filter((e) => e.tagName === 'BUTTON');
+  assert.deepEqual(
+    buttons.map((b) => [b.getAttribute('data-id'), b.getAttribute('data-seq')]),
+    [
+      ['reply-in-budget', '9'],
+      ['queue-wait', '10'],
+    ],
+  );
+  for (const [seq, id] of [
+    ['10', 'queue-wait'],
+    ['9', 'reply-in-budget'],
+  ] as const) {
+    s.doc.activeElement = null;
+    s.tl.select(`flag:${seq}`);
+    assert.equal(s.active()?.getAttribute('data-id'), id);
+    assert.equal(s.active()?.getAttribute('data-seq'), seq);
+  }
+  assert.equal(s.bar.focusViolation('queue-wait'), true);
+  assert.equal(s.active()?.getAttribute('data-seq'), '10');
+});
+
+void test('without a bound a quantity is an equality, and the bar says expected and the gap', () => {
+  // The same trace read as exact (1.1): no bound, and the gap is measured minus expected, which
+  // the trace check re-derives (#221), so every invariant is restated under the exact rule.
+  const trace = atMost();
+  (trace as { schema_version: string }).schema_version = '1.1';
+  for (const e of trace.events) {
+    if (e.kind !== 'invariant') continue;
+    const p = e.payload as unknown as Record<string, unknown> & {
+      measured: { qty: string };
+      expected: { qty: string };
+      discrepancy: { qty: string };
+    };
+    delete p['bound'];
+    const gap = BigInt(p.measured.qty) - BigInt(p.expected.qty);
+    p.discrepancy = { ...p.discrepancy, qty: String(gap) };
+    p['status'] = gap === 0n ? 'holds' : 'violated';
+  }
+  const s = setup(trace, false);
+  s.player.seek(s.player.stepCount);
+  assert.match(
+    rows(s.el)[0]?.textContent ?? '',
+    /reply in budget: violated\. 610 ms, expected 500 ms \(\+110 ms\)\./,
+  );
 });

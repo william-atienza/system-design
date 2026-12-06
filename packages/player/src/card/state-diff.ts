@@ -3,6 +3,7 @@
 // through the scene's own `cellValue` and the shared amount formatter, so the card and the
 // scene cannot disagree and no amount passes through a JavaScript number.
 import { formatAmount, formatWireAmount, parseMoney } from '../money.ts';
+import { quantityReading } from '../invariant-bar/quantity.ts';
 import { cellValue } from '../scene/reducer.ts';
 import { roleOfWord } from '../scene/vocabulary.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
@@ -128,14 +129,17 @@ export function stateDiff(timeline: Timeline, index: number): DiffLine[] {
       }
       case 'invariant': {
         const label = invariants.get(e.payload.id) ?? words(e.payload.id);
-        const measured = formatWireAmount(e.payload.measured);
+        // A quantity reads with its unit, against its bound when it has one; money as before.
+        const reading = quantityReading(e.payload);
+        const measured = reading === null ? formatWireAmount(e.payload.measured) : reading.value;
+        const over = reading !== null && e.payload.status === 'violated' ? reading.detail : null;
         out.push(
           line(
             'invariant',
             e.payload.status === 'holds' ? 'tick' : 'cross',
             e.payload.status === 'holds'
               ? `${label}: holds, ${measured}.`
-              : `${label}: violated, ${measured}.`,
+              : `${label}: violated, ${over ?? `${measured}.`}`,
             seq,
           ),
         );
