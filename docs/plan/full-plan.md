@@ -1379,8 +1379,8 @@ Effort: 3 max, 36 xhigh, 187 high, 92 medium, 6 low. Models: 60 Fable 5.2, 90 Op
 | ID | Task | Owner persona | Model | Effort | Depends on | Milestone | Estimate | Status |
 |---|---|---|---|---|---|---|---|---|
 | P1-22 | Invariant bar with violation detail, timeline flags and announcements. | Senior Front-End Developer | Sonnet 5.5 | medium | P0-27, P0-14 | M1 | 3.8 h | Pending |
-| P1-23 | Fault deck and seed control; re-run through WASM; scenario state in the URL fragment. | Senior Front-End Developer | Sonnet 5.5 | high | P0-29, P0-13 | M1 | 7.5 h | Pending |
-| P1-24 | Compare mode: two scenes, one clock, shared transport, compare strip, responsive variants. | Senior Front-End Developer | Opus 5.5 | xhigh | P0-27, P1-22 | M1 | 17.2 h | Pending |
+| P1-23 | Fault deck and seed control; re-run through WASM; scenario state in the URL fragment. | Senior Front-End Developer | Sonnet 5.5 | high | P0-29, P0-13, P0-51, P0-82 | M1 | 18.8 h | Pending |
+| P1-24 | Compare mode: two scenes, one clock, shared transport, compare strip, responsive variants. | Senior Front-End Developer | Opus 5.5 | xhigh | P0-27, P1-22, P0-41 | M1 | 17.2 h | Pending |
 | P1-25 | Money glyph renderers: T-account, balance meter, hold marker, key tag, stamps. | Senior Front-End Developer | Sonnet 5.5 | medium | P0-24, P0-07 | M1 | 3.8 h | Pending |
 | P1-26 | Trade-off table, "when not to use" and compliance note components with print styles. | Product Engineer | Sonnet 5.5 | medium | P0-30 | M1 | 3.8 h | Pending |
 | P1-27 | Quiz component with local scoring and explanations; no data leaves the browser. | Product Engineer | Sonnet 5.5 | medium | P0-31 | M1 | 3.8 h | Pending |

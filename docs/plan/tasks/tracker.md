@@ -26,7 +26,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-05 | Ledger Sheet design language specification | M0 | Motion and Visual Designer | Fable 5.2 | max | 37.5 h | 1.6 | Under testing |
 | P0-06 | Design tokens as CSS variables | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 1.7 | Under testing |
 | P0-07 | Actor icon set and money glyph sprite | M0 | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 2 | Under testing |
-| P0-08 | Static style-guide page | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 2.1 | Pending |
+| P0-08 | Static style-guide page | M0 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 2.1 | Under testing |
 | P0-09 | Self-hosted, subset fonts | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 1.9 | Under testing |
 
 ### Sub-phase 0c Engine and contracts
@@ -90,7 +90,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 |---|---|---|---|---|---|---|---|---|
 | P0-39 | CI pipeline | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 0.3 | Under testing |
 | P0-40 | GitHub Pages deploy with per-pull-request preview artefacts | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 4.6 | Under testing |
-| P0-41 | Budget checks in CI | M0 | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 4.4 | In progress |
+| P0-41 | Budget checks in CI | M0 | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 4.4 | Under testing |
 | P0-42 | Golden-trace snapshot harness and change policy | M0 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 4.1 | Under testing |
 | P0-43 | Visual regression and automated accessibility checks | M0 | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 5 | In progress |
 | P0-44 | Prebuilt WASM artefact for front-end contributors | M0 | Platform Engineer | Haiku 5.5 | low | 0.9 h | 4.2 | Pending |
@@ -133,18 +133,18 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-14 | Scripts for B2 and B3 | M2 | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 5.8 | Pending |
 | P1-15 | Scripts for D1 and D3 | M2 | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 5.9 | Pending |
 | P1-16 | Scripts for E1, E2 and G1 | M2 | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 5.5 | Pending |
-| P1-17 | Scenes for the nine remaining R1 lessons | M2 | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 6.3 | Pending |
+| P1-17 | Scenes for the nine remaining R1 lessons | M2 | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 6.3 | In progress |
 | P1-18 | Wire each R1 lesson | M2 | Product Engineer | Sonnet 5.5 | medium | 37.5 h | 6.9 | In progress |
 | P1-19 | Knowledge notes for R1 | M2 | Knowledge Curator | Sonnet 5.5 | medium | 3.8 h | 6.1 | Pending |
 | P1-20 | Style edit of all R1 prose | M2 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 6.2 | Pending |
 | P1-21 | Decide-section questions for R1 | M2 | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 6.2 | Pending |
 | P1-22 | Invariant bar | M1 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 3.4 | Under testing |
-| P1-23 | Fault deck, seed control and URL state | M1 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 4.6 | Pending |
-| P1-24 | Compare mode | M1 | Senior Front-End Developer | Opus 5.5 | xhigh | 17.2 h | 4.1 | Pending |
-| P1-25 | Money glyph renderers | M1 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 3.2 | Pending |
+| P1-23 | Fault deck, seed control and URL state | M1 | Senior Front-End Developer | Sonnet 5.5 | high | 18.8 h | 5.2 | Under testing |
+| P1-24 | Compare mode | M1 | Senior Front-End Developer | Opus 5.5 | xhigh | 17.2 h | 5.1 | Pending |
+| P1-25 | Money glyph renderers | M1 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 3.2 | Under testing |
 | P1-26 | Trade-off table, "when not to use" and compliance note components | M1 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 4.7 | Pending |
 | P1-27 | Quiz component | M1 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 4.7 | Pending |
-| P1-28 | Embeddable player build and embedding guide | M2 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 4.7 | Pending |
+| P1-28 | Embeddable player build and embedding guide | M2 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 5.2 | Pending |
 
 ### Sub-phase 1b Failure catalogue and Release 1 hardening
 
@@ -155,17 +155,17 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-58 | B1 extra scenarios | M2 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 7.2 | Pending |
 | P1-59 | B3 extra scenarios | M2 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 5.7 | Pending |
 | P1-60 | Extra scenarios for A2, D1, D3 and G1 | M2 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 7.2 | Pending |
-| P1-61 | "Break it yourself" mode | M2 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 4.9 | Pending |
+| P1-61 | "Break it yourself" mode | M2 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 5.3 | Pending |
 | P1-69 | Property tests for entries reproducible at M2 | M2 | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 7.5 | Pending |
 | P1-118 | SME gate for the M2 catalogue and extra scenarios | M2 | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 7.6 | Pending |
-| P1-119 | Accessibility pass on the catalogue page and break-it mode | M2 | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 5.1 | Pending |
+| P1-119 | Accessibility pass on the catalogue page and break-it mode | M2 | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 5.5 | Pending |
 | P1-29 | Manual accessibility pass on all R1 lessons | M2 | Accessibility Reviewer | Sonnet 5.5 | high | 7.5 h | 7.4 | Pending |
 | P1-30 | SME gate for Release 1 | M2 | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 7.3 | Pending |
 | P1-31 | Compliance wording review of R1 | M2 | Security and Compliance Reviewer | Opus 5.5 | high | 8.6 h | 7.6 | Pending |
 | P1-32 | Performance pass for Release 1 | M2 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 7.4 | Pending |
 | P1-33 | Cross-browser and mobile test matrix | M2 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 7.2 | Pending |
 | P1-34 | Landing page, catalogue copy and release notes | M2 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 6.4 | Pending |
-| P1-53 | Security review of the embeddable player and URL scenario state | M2 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 5.1 | Pending |
+| P1-53 | Security review of the embeddable player and URL scenario state | M2 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 5.6 | Pending |
 | P1-140 | Home page on the walking skeleton | M0 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 4.8 | Under testing |
 | P1-139 | Home page polish: B1 hero, final copy and Release 1 grid | M2 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 7.3 | Pending |
 | P1-35 | Release 1 go or no-go review | M2 | Product and Team Lead | Fable 5.2 | medium | 4.7 h | 7.8 | Pending |
