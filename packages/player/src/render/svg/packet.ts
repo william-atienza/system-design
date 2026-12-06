@@ -15,6 +15,7 @@ import {
 } from './constants.ts';
 import { classes, dimClass, spriteAt, type DrawContext } from './context.ts';
 import { along, placeDistance, type Box, type Point } from './edge-router.ts';
+import { ARROWHEAD_LENGTH } from './constants.ts';
 import { amountTag, keyTag, stamp, useGlyph } from './glyphs.ts';
 import { codePoints, h, num, t, type VNode } from './vtree.ts';
 
@@ -41,15 +42,130 @@ export function packetPath(
   return `M${num(-w + hh)},${num(-hh)} H${num(w - hh)} A${num(hh)},${num(hh)} 0 0 1 ${num(w - hh)},${num(hh)} H${num(-w + hh)} A${num(hh)},${num(hh)} 0 0 1 ${num(-w + hh)},${num(-hh)} Z`;
 }
 
+/**
+ * A packet at rest at its `to` end, with how far further back along its route (device px) the
+ * places of the packets before it on the same edge put it (A11Y-33).
+ */
+export type RestingPacket = PacketState & { readonly rest?: number };
+
+/**
+ * How far a packet and its tags reach along its route's last segment, in device px from the
+ * packet's centre: `ahead` toward the `to` end, `behind` toward the `from` end. On a route
+ * through top and bottom ports the tags sit in a row to the side, so only the shape counts.
+ */
+function reach(
+  ctx: DrawContext,
+  packet: PacketState,
+  dir: Point,
+): { ahead: number; behind: number } {
+  const width = packetWidth(packet.label);
+  if (Math.abs(dir.x) < Math.abs(dir.y))
+    return { ahead: PACKET_HEIGHT / 2, behind: PACKET_HEIGHT / 2 };
+  let min = -width / 2;
+  let max = width / 2;
+  if (packet.attempt !== null && packet.attempt > 1) min = -width / 2 - STAMP_SIZE - TAG_GAP;
+  for (const slot of tagSlots(ctx, packet, width, false)) {
+    min = Math.min(min, slot.x);
+    max = Math.max(max, slot.x + slot.width);
+  }
+  return dir.x >= 0 ? { ahead: max, behind: -min } : { ahead: -min, behind: max };
+}
+
+/** How far (scene px) a rest is tried, each way from the first place, and the step between tries. */
+const REST_STEP = 2;
+
+/**
+ * A11Y-33: the distance along a route of a packet at rest at its `to` end. Its leading edge, tags
+ * included, lies TAG_GAP clear of the arrowhead, so it stays off the receiving node (its name and
+ * its chip). `rest` moves it along the route from there: positive further back, negative toward
+ * the node. The least is the packet centred on the route's end, where the old rest was.
+ */
+function restDistance(ctx: DrawContext, packet: RestingPacket): number {
+  const r = ctx.routes.get(packet.edge);
+  if (!r) return 0;
+  const k = Math.round(ctx.sprite * 1000) / 1000;
+  const { ahead, behind } = reach(ctx, packet, along(r.points, r.length).dir);
+  const clear = (ARROWHEAD_LENGTH + TAG_GAP) * k;
+  const rest = Math.max(-clear - ahead * k, packet.rest ?? 0);
+  return Math.max(Math.min(behind * k, r.length), r.length - ahead * k - clear - rest);
+}
+
+function crowds(a: readonly Box[], b: readonly Box[], gap: number): boolean {
+  return a.some((p) =>
+    b.some(
+      (q) =>
+        p.x < q.x + q.width + gap &&
+        q.x < p.x + p.width + gap &&
+        p.y < q.y + q.height + gap &&
+        q.y < p.y + p.height + gap,
+    ),
+  );
+}
+
+/**
+ * A11Y-33: the packets at rest at their `to` end, each given a place that no packet already shown
+ * shares (`fixed`: the packets the state keeps, such as a dropped one at its midpoint, then the
+ * resting packets before it). A packet takes the first place, nearest its clear spot at the end,
+ * that keeps TAG_GAP from them all, toward the node first and then back along the route; if none
+ * does, the first that touches none. Only when a route is too short for that, the packet takes
+ * the place nearest the node where it covers no packet, even over the node's side (it then may
+ * cover the node's name or chip: the lesser loss, because a packet under another one is lost),
+ * else, after trying the reverse order, all rest centred on their route's end. Other packets pass through unchanged.
+ */
+export function stackResting(
+  ctx: DrawContext,
+  packets: readonly PacketState[],
+  fixed: readonly PacketState[] = [],
+): RestingPacket[] {
+  const k = Math.round(ctx.sprite * 1000) / 1000;
+  const clear = (ARROWHEAD_LENGTH + TAG_GAP) * k;
+  const step = REST_STEP * k;
+  const gap = TAG_GAP * k - 0.01;
+  /** Place the packets in `order`; null when one has no place that covers no packet. */
+  const place = (order: readonly PacketState[]): Map<PacketState, RestingPacket> | null => {
+    const taken: Box[] = fixed.flatMap((p) => packetBoxes(ctx, p));
+    const out = new Map<PacketState, RestingPacket>();
+    for (const packet of order) {
+      const r = ctx.routes.get(packet.edge);
+      if (packet.place !== 'to' || !r) continue;
+      const tries: number[] = [0];
+      for (let d = step; d <= clear; d += step) tries.push(-d);
+      for (let d = step; d <= r.length; d += step) tries.push(d);
+      // Last resort: toward the node and over its side, as far as the route's end.
+      const { ahead } = reach(ctx, packet, along(r.points, r.length).dir);
+      const over: number[] = [];
+      for (let d = clear + step; d < clear + ahead * k; d += step) over.push(-d);
+      over.push(-clear - ahead * k);
+      const at = (rest: number) => packetBoxes(ctx, { ...packet, rest });
+      const rest =
+        tries.find((t) => !crowds(at(t), taken, gap)) ??
+        tries.find((t) => !crowds(at(t), taken, 0)) ??
+        over.find((t) => !crowds(at(t), taken, 0));
+      if (rest === undefined) return null;
+      const next: RestingPacket = { ...packet, rest };
+      taken.push(...packetBoxes(ctx, next));
+      out.set(packet, next);
+    }
+    return out;
+  };
+  // The step's order first, then the reverse: a packet placed first takes the best place, so the
+  // order can decide whether the last one fits.
+  const placed = place(packets) ?? place([...packets].reverse());
+  // None fits with the others: every one rests centred on its route's end, where the old rest was.
+  return packets.map((p) =>
+    p.place !== 'to' ? p : (placed?.get(p) ?? { ...p, rest: Number.NEGATIVE_INFINITY }),
+  );
+}
+
 /** Where a packet sits: a place on its edge's route. */
 export function packetPoint(
   ctx: DrawContext,
-  packet: PacketState,
+  packet: RestingPacket,
   place: PacketState['place'],
 ): { p: Point; dir: Point } | null {
   const r = ctx.routes.get(packet.edge);
   if (!r) return null;
-  return along(r.points, placeDistance(r, place));
+  return along(r.points, place === 'to' ? restDistance(ctx, packet) : placeDistance(r, place));
 }
 
 export function packetState(p: PacketState): string {
@@ -92,7 +208,7 @@ function tagSlots(ctx: DrawContext, packet: PacketState, width: number, row: boo
  * The boxes a drawn packet covers in scene px: its shape, its retry stamp and each tag (A11Y-3:
  * the order badges keep clear of them).
  */
-export function packetBoxes(ctx: DrawContext, packet: PacketState): Box[] {
+export function packetBoxes(ctx: DrawContext, packet: RestingPacket): Box[] {
   const at = packetPoint(ctx, packet, packet.place);
   const r = ctx.routes.get(packet.edge);
   if (!at || !r) return [];
