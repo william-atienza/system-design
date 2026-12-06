@@ -277,16 +277,18 @@ export type WireAmount =
 /**
  * An invariant amount as text: money as formatAmount writes it, a quantity as its count grouped
  * the same way, then its unit in words: "1 500 milliseconds" (trace 1.1, #156). Text only: the
- * invariant bar draws a quantity in #156 slice 2.
+ * invariant bar and the state diff use `formatCount` and their own unit words (#156 slice 2).
  */
 export function formatWireAmount(amount: WireAmount): string {
   if ('minor' in amount) return formatAmount(parseMoney(amount.minor, amount.currency));
-  const negative = amount.qty.startsWith('-');
-  const grouped = (negative ? amount.qty.slice(1) : amount.qty).replace(
-    /\B(?=(\d{3})+(?!\d))/g,
-    GROUP,
-  );
-  return `${negative ? MINUS : ''}${grouped} ${amount.unit.replaceAll('-', ' ')}`;
+  return `${formatCount(amount.qty)} ${amount.unit.replaceAll('-', ' ')}`;
+}
+
+/** A quantity's count from its integer string, digits grouped in threes, a true minus. */
+export function formatCount(qty: string): string {
+  const negative = qty.startsWith('-');
+  const grouped = (negative ? qty.slice(1) : qty).replace(/\B(?=(\d{3})+(?!\d))/g, GROUP);
+  return `${negative ? MINUS : ''}${grouped}`;
 }
 
 /** formatAmount with an explicit sign, "+" for a positive amount (INV-5 discrepancies). */
