@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { orderBadges, sceneTree } from '../../src/render/svg/scene.ts';
 import { stageTree } from '../../src/render/svg/motion.ts';
 import { renderFrameSvg, sceneScale } from '../../src/render/svg/renderer.ts';
-import { dataWidth, keyHash } from '../../src/render/svg/glyphs.ts';
+import { keyHash } from '../../src/glyphs/key-tag.ts';
+import { dataWidth } from '../../src/render/svg/glyphs.ts';
 import {
   ROW_LABEL_MAX,
   journalCapacity,

@@ -11,7 +11,8 @@ import {
   MONO_CHAR_WIDTH,
 } from './constants.ts';
 import { classes, type DrawContext } from './context.ts';
-import { ROLE_GLYPH, charsIn, dataText, dataWidth, keyHash, useGlyph } from './glyphs.ts';
+import { keyHash } from '../../glyphs/key-tag.ts';
+import { ROLE_GLYPH, charsIn, dataText, dataWidth, useGlyph } from './glyphs.ts';
 import { cut, h, t, type VNode } from './vtree.ts';
 
 /** NEP-8: the chip word, at most 14 characters. */

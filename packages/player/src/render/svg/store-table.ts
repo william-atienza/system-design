@@ -14,15 +14,8 @@ import {
   STORE_WIDTH,
 } from './constants.ts';
 import { classes, px, type DrawContext } from './context.ts';
-import {
-  charsIn,
-  dataWidth,
-  keyHash,
-  keyTag,
-  keyTagWidth,
-  useGlyph,
-  type GlyphName,
-} from './glyphs.ts';
+import { keyHash, keyTag, keyTagWidth } from '../../glyphs/key-tag.ts';
+import { charsIn, dataWidth, useGlyph, type GlyphName } from './glyphs.ts';
 import {
   HEAD_CHAR_WIDTH,
   SIDE_LABEL_WIDTH,
