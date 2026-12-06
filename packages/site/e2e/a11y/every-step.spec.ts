@@ -3,9 +3,9 @@
 // (reduced-stills.spec.ts, which keeps the per-message checks of B1 that need its trace).
 //
 // Which lessons: every `lessons/<id>/` that has a `golden/` folder and whose `lesson.toml` status
-// is not `draft`, because the site builds only those. Today that is the toy lesson and B1. A1 and
-// A2 hold goldens but are drafts, so the site does not build their pages and this spec does not
-// render them; the spec asserts that, so a draft that gains a page, or a lesson that is
+// is not `draft`, because the site builds only those. Today that is the toy lesson, A1 and B1. A2
+// holds goldens but is a draft, so the site does not build its page and this spec does not
+// render it; the spec asserts that, so a draft that gains a page, or a lesson that is
 // published, is drawn the day it is built, with no list to update.
 //
 // For each lesson page, at scene scale 1 (a 1920 px window) and 0.72 (375 px), in Sheet and Vault,

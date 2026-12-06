@@ -48,7 +48,7 @@ Indicative. Verify with SME before you size a system.
 | Latency     | Sum of every hop: 110 ms, assumed     |
 | Cost        | A service per hop to run and secure   |
 | Operations  | A timeout per hop, below its caller's |
-| Failure     | As available as the weakest hop       |
+| Failure     | Less available than any one hop       |
 
 ## when-not: When one synchronous path is the wrong shape
 
