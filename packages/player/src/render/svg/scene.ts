@@ -22,7 +22,8 @@ import {
 import { clampScale, makeContext, spriteAt, type DrawContext } from './context.ts';
 import { badgeGlyph, drawEdge, edgeRole } from './edge.ts';
 import { nodeBox, type Box, type Point } from './edge-router.ts';
-import { charsIn, stamp } from './glyphs.ts';
+import { stamp, stampWidth } from '../../glyphs/stamps.ts';
+import { charsIn } from './glyphs.ts';
 import { drawNode } from './node.ts';
 import { drawPacket, packetBoxes, stackResting, tagRowEnd } from './packet.ts';
 import { restingPackets } from './rest.ts';
@@ -312,12 +313,13 @@ export function orderBadges(
     // as sitting at the to end.
     const reach = Math.min(segment, r.length / 2 / ctx.sprite);
     const perLane = Math.max(1, charsIn(reach - off - STAMP_SIZE / 2, pitch) + 1);
+    const wide = stampWidth(intent.order) * ctx.sprite;
     const slot = (row: number, lane: number): Box => {
       const along = off + row * pitch;
       const side = (lane % 2 === 0 ? 1 : -1) * (off + Math.floor(lane / 2) * pitch);
       const x = start.x + (dx * along + dy * side) * ctx.sprite;
       const y = start.y + (dy * along - dx * side) * ctx.sprite;
-      return { x: x - size / 2, y: y - size / 2, width: size, height: size };
+      return { x: x - wide / 2, y: y - size / 2, width: wide, height: size };
     };
     // #157 item 4: a badge never sits on another route's line, nor beyond one as seen from its
     // own route, so on a short pair of edges each badge stays beside its own route's `from` end.
@@ -401,7 +403,7 @@ export function orderBadges(
       // One gap after the row, or a badge and a gap further when an edge badge took that place.
       for (let n = 0; n < ATTACH_TRIES; n++) {
         const x = row.right + TAG_GAP * ctx.sprite + n * (STAMP_SIZE + TAG_GAP) * ctx.sprite;
-        const attached = { x, y: row.y - size / 2, width: size, height: size };
+        const attached = { x, y: row.y - size / 2, width: wide, height: size };
         if (!free(attached)) continue;
         box = attached;
         break;
@@ -413,9 +415,9 @@ export function orderBadges(
       const left = Math.min(...boxes.map((b) => b.x));
       if (astray(box)) {
         const before = {
-          x: left - TAG_GAP * ctx.sprite - size,
+          x: left - TAG_GAP * ctx.sprite - wide,
           y: row.y - size / 2,
-          width: size,
+          width: wide,
           height: size,
         };
         if (free(before)) box = before;
@@ -430,7 +432,7 @@ export function orderBadges(
         {
           class: 'ls-order',
           'data-id': `order:${intent.target}`,
-          transform: spriteAt(ctx, box.x + size / 2, box.y + size / 2),
+          transform: spriteAt(ctx, box.x + box.width / 2, box.y + size / 2),
         },
         stamp(intent.order, 0, 0),
       ),

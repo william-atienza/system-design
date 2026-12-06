@@ -1,19 +1,11 @@
-// Sprite references and the money glyphs: amount tag, key tag, hold marker and sequence stamp
-// (MON-1 to MON-13). Icons and state glyphs are `<use>` references to the one sprite that P0-07
+// Sprite references and the shared glyph helpers: icons, state glyphs, mono data text and the
+// amount tag (MON-1). The key tag, hold marker and stamps live in `glyphs/`. Icons and state glyphs are `<use>` references to the one sprite that P0-07
 // ships (PERF-4): `actor-<icon>` and `glyph-<name>`.
 import { formatAmount, type Money } from '../../money.ts';
 import type { Role } from '../../scene/types.ts';
 import { ICONS as SCHEMA_ICONS } from '../../generated/lesson-v1.ts';
 import type { Icon } from '../../types/index.ts';
-import {
-  DATA_CHAR_WIDTH,
-  GLYPH_SIZE,
-  KEY_HASH_LENGTH,
-  KEY_SWATCH_SIZE,
-  PACKET_HEIGHT,
-  STAMP_SIZE,
-  TAG_GAP,
-} from './constants.ts';
+import { DATA_CHAR_WIDTH, PACKET_HEIGHT } from './constants.ts';
 import type { DrawContext } from './context.ts';
 import { codePoints, h, t, type VNode } from './vtree.ts';
 
@@ -98,11 +90,6 @@ export function dataText(
   );
 }
 
-/** The width of a key tag for `hash`: key mark, swatch, hash and padding. */
-export function keyTagWidth(hash: string): number {
-  return 6 + GLYPH_SIZE + TAG_GAP + KEY_SWATCH_SIZE + TAG_GAP + dataWidth(hash) + 6;
-}
-
 /** MON-1: an amount tag, a pill with the amount then the currency code. Left edge at x. */
 export function amountTag(money: Money, x: number, y: number): { node: VNode; width: number } {
   const text = formatAmount(money);
@@ -114,58 +101,4 @@ export function amountTag(money: Money, x: number, y: number): { node: VNode; wi
     dataText({ class: 'ls-tag__text ls-amount', x: 6, y: 4 }, text),
   );
   return { node, width };
-}
-
-/** The short hash of a key (R12): `k:` and its last four characters. */
-export function keyHash(key: string): string {
-  return `k:${codePoints(key).slice(-KEY_HASH_LENGTH).join('')}`;
-}
-
-/** MON-4: key mark, pattern swatch, short hash. Left edge at x. `dim` uses the dim twin (MON-5). */
-export function keyTag(
-  ctx: DrawContext,
-  key: string,
-  x: number,
-  y: number,
-  dim: boolean,
-): { node: VNode; width: number } {
-  const hash = keyHash(key);
-  const n = ctx.keys.get(key);
-  const swatchX = 6 + GLYPH_SIZE + TAG_GAP;
-  const textX = swatchX + KEY_SWATCH_SIZE + TAG_GAP;
-  const width = keyTagWidth(hash);
-  const node = h(
-    'g',
-    { class: 'ls-tag ls-tag--key', transform: `translate(${String(x)} ${String(y)})` },
-    h('rect', { class: 'ls-tag__box', x: 0, y: -PACKET_HEIGHT / 2, width, height: PACKET_HEIGHT }),
-    useGlyph(ctx, 'key', 6, -GLYPH_SIZE / 2, GLYPH_SIZE, 'ls-glyph'),
-    n === undefined
-      ? null
-      : h('rect', {
-          class: 'ls-tag__swatch',
-          x: swatchX,
-          y: -KEY_SWATCH_SIZE / 2,
-          width: KEY_SWATCH_SIZE,
-          height: KEY_SWATCH_SIZE,
-          fill: `url(#${ctx.prefix}key-${String(n)}${dim ? '-dim' : ''})`,
-        }),
-    dataText({ class: 'ls-tag__text', x: textX, y: 4 }, hash),
-  );
-  return { node, width };
-}
-
-/** MON-12 and R11: a hold marker, `[120.00 EUR]`. */
-export function holdMarker(money: Money, x: number, y: number): VNode {
-  return dataText({ class: 'ls-hold ls-amount', x, y }, `[${formatAmount(money)}]`);
-}
-
-/** MON-9: a sequence stamp, a number in a 16 px circle; above 99 it reads `99+`. */
-export function stamp(n: number, x: number, y: number, cls = ''): VNode {
-  const label = n > 99 ? '99+' : String(n);
-  return h(
-    'g',
-    { class: `ls-stamp${cls ? ` ${cls}` : ''}`, transform: `translate(${String(x)} ${String(y)})` },
-    h('circle', { class: 'ls-stamp__ring', r: STAMP_SIZE / 2 }),
-    t('text', { class: 'ls-stamp__text', y: 4 }, label),
-  );
 }

@@ -16,7 +16,9 @@ import {
 import { classes, dimClass, spriteAt, type DrawContext } from './context.ts';
 import { along, placeDistance, type Box, type Point } from './edge-router.ts';
 import { ARROWHEAD_LENGTH } from './constants.ts';
-import { amountTag, keyTag, stamp, useGlyph } from './glyphs.ts';
+import { keyTag } from '../../glyphs/key-tag.ts';
+import { stamp, stampWidth } from '../../glyphs/stamps.ts';
+import { amountTag, useGlyph } from './glyphs.ts';
 import { codePoints, h, num, t, type VNode } from './vtree.ts';
 
 export function packetWidth(label: string): number {
@@ -63,7 +65,8 @@ function reach(
     return { ahead: PACKET_HEIGHT / 2, behind: PACKET_HEIGHT / 2 };
   let min = -width / 2;
   let max = width / 2;
-  if (packet.attempt !== null && packet.attempt > 1) min = -width / 2 - STAMP_SIZE - TAG_GAP;
+  if (packet.attempt !== null && packet.attempt > 1)
+    min = -width / 2 - stampWidth(packet.attempt) - TAG_GAP;
   for (const slot of tagSlots(ctx, packet, width, false)) {
     min = Math.min(min, slot.x);
     max = Math.max(max, slot.x + slot.width);
@@ -222,8 +225,10 @@ export function packetBoxes(ctx: DrawContext, packet: RestingPacket): Box[] {
     height: hh * k,
   });
   const out = [box(-width / 2, -PACKET_HEIGHT / 2, width, PACKET_HEIGHT)];
-  if (packet.attempt !== null && packet.attempt > 1)
-    out.push(box(-width / 2 - STAMP_SIZE - TAG_GAP, -STAMP_SIZE / 2, STAMP_SIZE, STAMP_SIZE));
+  if (packet.attempt !== null && packet.attempt > 1) {
+    const sw = stampWidth(packet.attempt);
+    out.push(box(-width / 2 - sw - TAG_GAP, -STAMP_SIZE / 2, sw, STAMP_SIZE));
+  }
   for (const slot of tagSlots(ctx, packet, width, r.axis === 'vertical'))
     out.push(box(slot.x, slot.y - PACKET_HEIGHT / 2, slot.width, PACKET_HEIGHT));
   return out;
@@ -337,7 +342,7 @@ export function drawPacket(
       packet.label,
     ),
     packet.attempt !== null && packet.attempt > 1
-      ? stamp(packet.attempt, -width / 2 - STAMP_SIZE / 2 - TAG_GAP, 0)
+      ? stamp(packet.attempt, -width / 2 - stampWidth(packet.attempt) / 2 - TAG_GAP, 0)
       : null,
     ...tags,
   );
