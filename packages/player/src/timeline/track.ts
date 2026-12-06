@@ -262,10 +262,15 @@ export function mountTimeline(options: TimelineOptions): Timeline {
     position = p;
   };
 
-  const measure = (): number => {
-    const w = track.getBoundingClientRect().width;
-    return w > 0 ? Math.max(TRACK_MIN_WIDTH, Math.floor(w)) : TRACK_WIDTH;
-  };
+  const fit = (w: number): number =>
+    w > 0 ? Math.max(TRACK_MIN_WIDTH, Math.floor(w)) : TRACK_WIDTH;
+  /**
+   * The track's width as the resize observer last reported it, after a layout. A rebuild at a step
+   * (another scenario's marks, #146) reads this and not the DOM: a DOM read there would come after
+   * the step's writes and force a style and layout pass in the middle of the step (#188).
+   */
+  let observed: number | null = null;
+  const measure = (): number => observed ?? fit(track.getBoundingClientRect().width);
 
   /** Lay the track out at its measured width: one user unit is one pixel. `fresh` starts over. */
   const rebuild = (fresh = true): void => {
@@ -302,7 +307,10 @@ export function mountTimeline(options: TimelineOptions): Timeline {
     }
   };
 
-  const resize = (): void => {
+  const resize = (entries?: readonly ResizeObserverEntry[]): void => {
+    // An observer that reports no size makes the next measure read the DOM.
+    const entry = entries?.[entries.length - 1];
+    observed = entry ? fit(entry.borderBoxSize[0]?.inlineSize ?? entry.contentRect.width) : null;
     if (!player.timeline || Math.abs(measure() - drawnWidth) < 1) return;
     rebuild(false);
   };

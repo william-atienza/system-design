@@ -7,7 +7,9 @@
 // - each message of the step rests at its route's `to` end (a dropped one at the midpoint) with
 //   its amount tag, key tag and retry stamp; at most four packets show: a dropped one first,
 //   then a resend with its stamp 2, then the last messages;
-// - each route the step used is lit, and each order badge sits at its own route's `from` end, on
+// - each route the step used is lit, and each order badge sits at its own route's `from` end
+//   (within 20 px of its line, or on its own packet's row; PAIR_EXCEPTIONS pins the few cases of
+//   the A11Y-33 exception), on
 //   its own side of the 56 px pair (app-to-gateway and gateway-to-app);
 // - no order badge or edge badge (cross, hourglass) is covered by a packet or its tags;
 // - the order badge of the dropped reply (gateway-to-app, in reply-lost, reply-stored and
@@ -35,8 +37,31 @@ const SCALES = [
 const VISIBLE_MAX = 4;
 /** The 56 px pair of the B1 scene (scene spec, Edges). */
 const PAIR = ['app-to-gateway', 'gateway-to-app'];
+/** How far (px) a pair badge may sit from its own line at the `from` end (A11Y-3, A11Y-33). */
+const FROM_END_NEAR = 20;
 /** The steps whose dropped reply carries its order badge on its packet's tag row (ruling on #180). */
 const ATTACHED = ['reply-lost', 'reply-stored', 'alt-unique-reference'];
+/**
+ * The (scenario, step, message) cases that use the one exception to the strict pair-badge rule
+ * (wave 2 ruling 2, A11Y-33). A case outside this set must meet the strict rule.
+ */
+const PAIR_EXCEPTIONS: readonly string[] = [
+  'naive-reply-lost/reply-lost/m1',
+  'unique-reference-reply-lost/alt-unique-reference/m1',
+  'unique-reference-reply-lost/alt-unique-reference/m7',
+];
+/**
+ * Known defects of the strict pair-badge rule, by `scenario/step/message@scale`, each citing its
+ * issue. They are not exceptions: they stay red in the issue until fixed.
+ */
+const KNOWN_PAIR_DEFECTS: Record<string, string> = {
+  'keyed-reply-lost/replayed/m7@0.72': '#233',
+};
+function exceptionKey(still: Still, msg: string): string {
+  return `${still.step.scenario}/${still.step.id}/${msg}`;
+}
+/** How far (client px) along a row from a packet's box a badge still reads as on that row. */
+const ROW_REACH = 28;
 /** One device px of gap is TAG_GAP: the sprites are drawn at 1 / scale, so client px match. */
 const TAG_GAP = 4;
 
@@ -291,7 +316,7 @@ function near(a: readonly number[], b: readonly number[]): boolean {
   return Math.abs((a[0] ?? 0) - (b[0] ?? 0)) < 0.5 && Math.abs((a[1] ?? 0) - (b[1] ?? 0)) < 0.5;
 }
 
-function check(still: Still, d: Drawn, where: string): void {
+function check(still: Still, d: Drawn, where: string, used: Set<string>): void {
   const packets = Object.values(d.packets);
   expect(packets.length, `${where}: at most four packets`).toBeLessThanOrEqual(VISIBLE_MAX);
   for (const m of kept(still.messages)) {
@@ -302,8 +327,16 @@ function check(still: Still, d: Drawn, where: string): void {
     expect(edge, `${where}: route ${m.edge}`).toBeDefined();
     if (!edge) continue;
     const mid = [(edge.from[0] + edge.to[0]) / 2, (edge.from[1] + edge.to[1]) / 2];
-    // Every B1 route is straight, so its midpoint is halfway between its ports.
-    expect(near(p.at, m.dropped ? mid : edge.to), `${where}: ${m.msg} at ${String(p.at)}`).toBe(
+    // Every B1 route is straight, so its midpoint is halfway between its ports. A packet that
+    // rests at its `to` end sits on its route, between its ports (A11Y-33 puts it short of the
+    // arrowhead where there is room, and on the end where there is not).
+    const between = (v: number, a: number, b: number): boolean =>
+      v >= Math.min(a, b) - 0.5 && v <= Math.max(a, b) + 0.5;
+    const onRoute =
+      (Math.abs(p.at[0] - edge.to[0]) < 0.5 || Math.abs(p.at[1] - edge.to[1]) < 0.5) &&
+      between(p.at[0], edge.from[0], edge.to[0]) &&
+      between(p.at[1], edge.from[1], edge.to[1]);
+    expect(m.dropped ? near(p.at, mid) : onRoute, `${where}: ${m.msg} at ${String(p.at)}`).toBe(
       true,
     );
     expect(p.amount, `${where}: ${m.msg} amount tag`).toBe(m.amount);
@@ -344,13 +377,68 @@ function check(still: Still, d: Drawn, where: string): void {
       const other = d.edges[PAIR.find((e) => e !== m.edge) ?? ''];
       const away = Math.sign(edge.from[0] - (other?.from[0] ?? 0));
       expect(Math.sign(o.at[0] - edge.from[0]), `${where}: ${m.msg} badge side`).toBe(away);
-      // At the `from` end: in the half of the route next to the from port.
+      // At the `from` end (A11Y-3): within 20 px of its own line, in the half of the route next
+      // to the from port, or on its own packet's tag row. Wave 2 ruling 2 allows one exception:
+      // a dropped reply on the 56 px pair, whose packet rests on the route midpoint (MOT-15)
+      // while the resting request leaves no such slot. Its badge is then in the from half, on its
+      // own side (checked above), clear of every packet (checked below) and never on another
+      // packet's tag row. The cases that use it are pinned in PAIR_EXCEPTIONS: a case outside the
+      // set must meet the strict rule, so the set cannot grow silently.
       const mid = (edge.from[1] + edge.to[1]) / 2;
-      if (!attached)
-        expect(
-          Math.abs(o.at[1] - edge.from[1]),
-          `${where}: ${m.msg} badge at from end`,
-        ).toBeLessThan(Math.abs(mid - edge.from[1]));
+      if (!attached) {
+        const half = Math.abs(o.at[1] - edge.from[1]) < Math.abs(mid - edge.from[1]);
+        const near = Math.abs(o.at[0] - edge.from[0]) <= FROM_END_NEAR;
+        const own = d.packets[m.msg];
+        const onOwnRow =
+          own !== undefined &&
+          Math.abs(o.box.y + o.box.h / 2 - (own.shape.y + own.shape.h / 2)) < 0.5;
+        const defect = `${exceptionKey(still, m.msg)}@${d.scale.toFixed(2)}`;
+        if (KNOWN_PAIR_DEFECTS[defect] !== undefined) {
+          // A named known defect (cites its issue): it must still fail the strict rule, so a fix
+          // removes its row.
+          expect((half && near) || onOwnRow, `${where}: ${defect} is fixed, remove its row`).toBe(
+            false,
+          );
+        } else if (!((half && near) || onOwnRow)) {
+          const key = exceptionKey(still, m.msg);
+          used.add(key);
+          expect(
+            PAIR_EXCEPTIONS,
+            `${where}: ${m.msg} badge at from end, outside the pinned set`,
+          ).toContain(key);
+          const reply = still.messages.find((q) => q.dropped && q.edge === 'gateway-to-app');
+          expect(reply, `${where}: ${m.msg} badge, the pair has a dropped reply`).toBeDefined();
+          const dropped = reply ? d.packets[reply.msg] : undefined;
+          const midY =
+            (d.edges['gateway-to-app']?.from[1] ?? NaN) / 2 +
+            (d.edges['gateway-to-app']?.to[1] ?? NaN) / 2;
+          expect(
+            dropped && Math.abs(dropped.at[1] - midY) < 0.5,
+            `${where}: that reply rests on the midpoint`,
+          ).toBe(true);
+          expect(half, `${where}: ${m.msg} badge in the from half`).toBe(true);
+        }
+      }
+      // Never on another packet's tag row, for every pair badge (not only the pinned exceptions):
+      // level with its shape and within one badge slot of its box along the row (where an
+      // attached badge would sit). A badge on its own line, or on its own packet's row, is not.
+      if (!attached) {
+        const known = KNOWN_PAIR_DEFECTS[`${exceptionKey(still, m.msg)}@${d.scale.toFixed(2)}`];
+        const onRows = Object.entries(d.packets)
+          .filter(([id, q]) => {
+            if (id === m.msg) return false;
+            const band = o.box.y + o.box.h / 2;
+            const along = Math.max(q.box.x - (o.box.x + o.box.w), o.box.x - (q.box.x + q.box.w));
+            return (
+              band >= q.shape.y - 0.5 && band <= q.shape.y + q.shape.h + 0.5 && along < ROW_REACH
+            );
+          })
+          .map(([id]) => id);
+        // A known defect (#233) is still on another packet's row: a fix removes its row.
+        if (known !== undefined)
+          expect(onRows.length, `${where}: ${known} is fixed, remove its row`).toBeGreaterThan(0);
+        else expect(onRows, `${where}: badge ${m.msg} on another packet's tag row`).toEqual([]);
+      }
     }
     for (const [id, p] of Object.entries(d.packets))
       expect(overlaps(o.box, p.box), `${where}: badge ${m.msg} clear of packet ${id}`).toBe(false);
@@ -371,13 +459,16 @@ for (const theme of THEMES) {
     test(`every B1 step at rest: scale ${String(scale)}, ${theme}, reduced motion`, async ({
       page,
     }) => {
+      const used = new Set<string>();
       await open(page, theme, width);
       for (const still of stills()) {
         await show(page, still);
         const d = await drawn(page);
         expect(d.scale, 'scene scale').toBeCloseTo(scale, 2);
-        check(still, d, `${still.step.id} (${still.step.scenario}) at ${String(scale)}`);
+        check(still, d, `${still.step.id} (${still.step.scenario}) at ${String(scale)}`, used);
       }
+      // The pinned set may only be used, never grown: a case outside it failed above.
+      for (const key of used) expect(PAIR_EXCEPTIONS, `exception ${key}`).toContain(key);
     });
   }
 }

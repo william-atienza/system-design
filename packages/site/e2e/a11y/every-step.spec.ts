@@ -282,29 +282,18 @@ test('lessons with goldens: the built ones are drawn, the drafts are not built',
 });
 
 /**
- * Defects the spec found on main, filed by the lead. Each is a pattern over the failure sentences
- * of `problems`:
- * - D1 (#212): at scale 0.72 with reduced motion, a packet at rest and its tags cover the name of
- *   the node at its `to` end, or the client chip;
- * - D2 (#213): at scale 0.72 with reduced motion, the "services" zone label is covered by an edge
- *   badge or an order badge (B1);
- * - D3 (#214): with reduced motion, two packets at rest overlap (the toy's step 1 did before #192
- *   moved its nodes; nothing reproduces it now, so no row lists it);
- * - D4 (#215): with motion on, the dropped packet at the route midpoint covers the edge badges
- *   (toy steps 3 and 4, B1 steps 4, 8 and 10).
+ * Defects the spec found on main, filed by the lead, each a pattern over the failure sentences of
+ * `problems`. #212 (a resting packet over the receiving node's name or chip), #214 (two packets at
+ * rest on one spot) and #215 (the dropped packet over the edge badges) are fixed by A11Y-33
+ * (P0-28) and left this list. One remains:
+ * - D2 (#213): at scale 0.72 the "services" zone label is covered by an edge badge or an order
+ *   badge (B1). A11Y-33 does not move badges off a zone label: the 56 px app-to-gateway corridor
+ *   at 0.72 holds the packets, so a badge kept off the label lands far from its route. The cross
+ *   or hourglass that A11Y-33 moves off a dropped packet in full motion lands there too, so those
+ *   frames, which had D4, now have D2.
  */
 const DEFECTS: Readonly<Record<string, { readonly issue: number; readonly sentence: RegExp }>> = {
-  D1: {
-    issue: 212,
-    sentence:
-      /^(node-name|chip) \S+ (covered by packet \S+|and (packet-label|tag|stamp) \S+ overlap)$/,
-  },
   D2: { issue: 213, sentence: /^zone-label zone:services and (edge-badge|order) \S+ overlap$/ },
-  D4: {
-    issue: 215,
-    sentence:
-      /^(edge-badge \S+ covered by packet \S+|packet-label \S+ and edge-badge \S+ overlap)$/,
-  },
 };
 
 /**
@@ -314,29 +303,13 @@ const DEFECTS: Readonly<Record<string, { readonly issue: number; readonly senten
  * defect is fixed the test fails and says to remove it from this list.
  */
 const KNOWN: readonly (readonly [string, number, string, number, string])[] = [
-  ['b1-idempotency-keys', 0.72, 'reduce', 1, 'D1'],
-  ['b1-idempotency-keys', 0.72, 'reduce', 2, 'D1'],
-  ['b1-idempotency-keys', 0.72, 'reduce', 3, 'D1'],
-  ['b1-idempotency-keys', 0.72, 'reduce', 4, 'D1+D2'],
-  ['b1-idempotency-keys', 0.72, 'reduce', 5, 'D1'],
-  ['b1-idempotency-keys', 0.72, 'reduce', 6, 'D1'],
-  ['b1-idempotency-keys', 0.72, 'reduce', 8, 'D1+D2'],
-  ['b1-idempotency-keys', 0.72, 'reduce', 9, 'D1'],
-  ['b1-idempotency-keys', 0.72, 'reduce', 10, 'D1+D2'],
-  ['b1-idempotency-keys', 0.72, 'no-preference', 4, 'D4'],
-  ['b1-idempotency-keys', 0.72, 'no-preference', 8, 'D4'],
-  ['b1-idempotency-keys', 0.72, 'no-preference', 10, 'D4'],
-  ['b1-idempotency-keys', 1, 'no-preference', 4, 'D4'],
-  ['b1-idempotency-keys', 1, 'no-preference', 8, 'D4'],
-  ['b1-idempotency-keys', 1, 'no-preference', 10, 'D4'],
-  ['toy-request-response', 0.72, 'reduce', 1, 'D1'],
-  ['toy-request-response', 0.72, 'reduce', 2, 'D1'],
-  ['toy-request-response', 0.72, 'reduce', 3, 'D1'],
-  ['toy-request-response', 0.72, 'reduce', 4, 'D1'],
-  ['toy-request-response', 0.72, 'no-preference', 3, 'D4'],
-  ['toy-request-response', 0.72, 'no-preference', 4, 'D4'],
-  ['toy-request-response', 1, 'no-preference', 3, 'D4'],
-  ['toy-request-response', 1, 'no-preference', 4, 'D4'],
+  ['b1-idempotency-keys', 0.72, 'reduce', 4, 'D2'],
+  ['b1-idempotency-keys', 0.72, 'reduce', 5, 'D2'],
+  ['b1-idempotency-keys', 0.72, 'reduce', 8, 'D2'],
+  ['b1-idempotency-keys', 0.72, 'reduce', 10, 'D2'],
+  ['b1-idempotency-keys', 0.72, 'no-preference', 4, 'D2'],
+  ['b1-idempotency-keys', 0.72, 'no-preference', 8, 'D2'],
+  ['b1-idempotency-keys', 0.72, 'no-preference', 10, 'D2'],
 ];
 const known = (
   lesson: string,

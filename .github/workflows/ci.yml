@@ -200,9 +200,11 @@ jobs:
       - run: make budget-perf
 
   # The two frame rows (P0-41, docs/budgets.md): worst frame and p95 of main-thread work at 1x and
-  # 4x CPU throttle, against 8 ms and 16 ms. They run on every PR and print their figures. They are
-  # NOT in ci-ok yet: the toy lesson is over both limits and #188 (P0-41 slice 3) owns the fix and
-  # adds this job to ci-ok. A dated exception, not a relaxed limit.
+  # 4x CPU throttle, for the toy lesson and B1. In ci-ok as a ratchet (batch 10 ruling 1, #198, as
+  # amended): all four rows are judged on the baseline in tools/budget/frame-baseline.json, failing
+  # when a median is more than 20% worse. Every row still prints its absolute verdict against
+  # budgets.json, whose limits do not move. The absolute 8 ms at 1x and 16 ms at 4x are manual
+  # release checks on the reference machine (docs/budgets.md).
   budget-perf-frame:
     name: budget-perf-frame (frame work at 1x and 4x CPU throttle)
     needs: changes
@@ -321,7 +323,20 @@ jobs:
     name: ci-ok
     if: always()
     needs:
-      [changes, rust, content, golden, web, budget-size, budget-perf, docs, ci-lint, preview, e2e]
+      [
+        changes,
+        rust,
+        content,
+        golden,
+        web,
+        budget-size,
+        budget-perf,
+        budget-perf-frame,
+        docs,
+        ci-lint,
+        preview,
+        e2e,
+      ]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
