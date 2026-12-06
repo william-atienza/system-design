@@ -129,7 +129,7 @@ questions = [
 
 # Steps, in part order. Each binds to the P1-01 marker where its change first appears in the
 # scenario its part plays (own part, then fix, then break, then the lowest scenario id). The
-# stakes part names no scenario (#161), so it plays the fix scenario.
+# stakes part plays `naive-happy`.
 
 # 1. Stakes
 [[steps]]

@@ -12,7 +12,7 @@ The payment reaches the payments service, which records it as pending. It sends 
 
 ## good-day: On a good day, the answer comes in 60 ms
 
-Core banking debits 120.00 EUR and answers 60 ms after the debit left. The service marks the payment captured, and the app shows "paid". The timer never fires, so the rule is never tested.
+Core banking debits 120.00 EUR, and the answer is back 60 ms after the debit left. The service marks the payment captured, and the app shows "paid". The timer never fires, so the rule is never tested.
 
 ## answer-lost: The money moved, but the answer is lost
 
@@ -53,10 +53,10 @@ Indicative, against the blind retry. Verify with SME before you size a system.
 | Dimension   | Hold as unknown, then inquire                    |
 | ----------- | ------------------------------------------------ |
 | Consistency | One debit per reference, if core refuses repeats |
-| Latency     | A lost answer: 360 ms here, not 110              |
+| Latency     | Lost answer: as blind; lost debit: +1 trip       |
 | Storage     | One more status and the core reference           |
 | Operations  | An unknown queue, with an age alert              |
-| Failure     | Core banking down: "pending", never "failed"     |
+| Failure     | Core down mid-call: "pending", not "failed"      |
 
 ## when-not: When inquiry is the wrong tool
 
@@ -70,7 +70,7 @@ Each payment row keeps its path: pending, unknown, captured, with the core refer
 
 ## resolve-unknown: Every unknown needs an owner and a deadline
 
-An unknown payment is not an error, so no alert fires by default. Give each one a deadline, an ageing report and an owner (MF-25). When inquiries are spent, reconciliation against core banking settles it. Never refund on a timeout. Refund only on a definite reject (MF-19).
+An unknown payment is not an error, so no alert fires by default. Give each one a deadline, an ageing report and an owner (MF-25). When inquiries are spent, reconciliation against core banking settles it. Never refund on a timeout. Reverse a prior wallet debit only on a definite reject (MF-19).
 
 ## decide-timeout: Decide: what does a timeout mean?
 
