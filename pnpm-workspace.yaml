@@ -5,3 +5,10 @@ packages:
 # astro:assets image processing, so it is never installed (P0-30, dependency issue).
 ignoredOptionalDependencies:
   - sharp
+
+# css-what 7.0.0 (svgo 4.1.0, and svgo > css-select 6.0.0) has GHSA-4x64-245j-54h4 and GHSA-2xp8-p559-r942,
+# fixed in 8.1.0. svgo has no newer release; css-select 7.0.0 uses css-what ^8. Scoped to svgo
+# so no other consumer changes. Remove when svgo ships css-select 7 and css-what 8 (P0-49, dependency issue #249).
+overrides:
+  'svgo>css-select': 7.0.0
+  'svgo>css-what': 8.1.0
