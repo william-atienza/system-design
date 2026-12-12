@@ -4,6 +4,7 @@
 // `Dr` and `Cr` are written exactly so and carry their expansion for assistive technology.
 import { formatAmount, formatWireAmount, parseMoney } from '../money.ts';
 import { quantitySentence, quantityReading } from '../invariant-bar/quantity.ts';
+import { violationText } from '../invariant-bar/state.ts';
 import { cellValue } from '../scene/reducer.ts';
 import { cellText } from '../render/svg/store-table.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
@@ -131,7 +132,14 @@ export function sentenceFor(timeline: Timeline, e: TraceEvent): Sentence | null 
         p.status === 'holds'
           ? `${label}: holds, ${reading === null ? formatWireAmount(p.measured) : reading.value}.`
           : (quantitySentence(label, p) ??
-            `${label}: violated. ${formatWireAmount(p.measured)}, expected ${formatWireAmount(p.expected)} (${formatWireAmount(p.discrepancy)}).`);
+            // The bar's own INV-5 sentence, so the discrepancy keeps its "+" here too.
+            ('minor' in p.measured && 'minor' in p.expected
+              ? violationText(
+                  label,
+                  parseMoney(p.measured.minor, p.measured.currency),
+                  parseMoney(p.expected.minor, p.expected.currency),
+                )
+              : `${label}: violated. ${formatWireAmount(p.measured)}, expected ${formatWireAmount(p.expected)} (${formatWireAmount(p.discrepancy)}).`));
       return done('invariant', '', [text], p.status);
     }
     default:

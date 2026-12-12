@@ -109,6 +109,26 @@
     fill: CanvasText;
   }
 
+  /* Node names take the system text colour on the system canvas: the card fill is replaced by
+     Canvas, so the ink token would draw dark on dark (#187). */
+  .ls-node__box {
+    fill: Canvas;
+  }
+
+  /* The stamp's ring takes the system canvas too, or its CanvasText number sits on the card fill
+     (white on white under a dark palette with the Sheet theme). */
+  .ls-stamp__ring {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+
+  .ls-node__name,
+  .ls-node__hidden,
+  .ls-zone__label,
+  .ls-stamp__text {
+    fill: CanvasText;
+  }
+
   .ls-node:focus-visible,
   .ls-tl-mark:focus-visible,
   .ls-button:focus-visible {

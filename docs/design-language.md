@@ -316,7 +316,7 @@ Figure: [money glyphs](design-language/figures/money-glyphs-sheet.svg). These ei
 | T-account           | Three-column table: account, `Dr`, `Cr`       | Inside ledger nodes                          |
 | Balance meter       | A number with a thin bar under it             | Account rows and nodes                       |
 | Hold marker         | Bracketed amount: `[120.00 EUR]`              | Funds authorised but not captured            |
-| Sequence stamp      | Circled number                                | Order in logs, outbox rows, saga steps       |
+| Sequence stamp      | Pill with a number                            | Order in logs, outbox rows, saga steps       |
 | Version stamp       | `v12`                                         | Optimistic locking, replication lag          |
 | Seal                | Chain-link mark                               | Rows covered by a tamper-evident audit chain |
 
@@ -428,7 +428,7 @@ The timeline is the evidence view: what happened, to which actor, at what simula
 - **TL-10** The scrubber must be operable without dragging: by a click or tap on the track, by the step buttons and by the keys of the [key map](#key-map).
 - **TL-11** Selecting a bar, diamond or flag must select that event, move the playhead to it and move focus to the related node. Each mark must be a control with an accessible name that states the event. A mark's pointer target must be at least 24 by 24 px, centred on the mark, and must not overlap another mark's target. Each event's row in the transcript must offer the same action as a target of 44 px.
 - **TL-12** The same events must be available as a table (the transcript, **A11Y-8**).
-- **TL-13** Four metric counters must sit at the right end of the track: elapsed simulated time, attempts, messages and money moved. They use the amount type role and must update once per step, by the crossfade of **MOT-9**.
+- **TL-13** Up to four metric counters must sit at the right end of the track: elapsed simulated time, resends, messages and money moved. The resend counter is labelled "Resends N", counts the sends whose attempt is 2 or more, and is shown only when N is 1 or more, so a path with no resend shows three counters. They use the amount type role and must update once per step, by the crossfade of **MOT-9**.
 - **TL-14** Below 768 px the timeline must be reduced to a strip that shows the current step's marks only. From 768 to 1199 px it must be collapsible. Its open or closed state is kept in memory for the page visit only.
 
 ## Step card typology

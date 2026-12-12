@@ -7,11 +7,13 @@ import assert from 'node:assert/strict';
 import { createWaapiDriver } from '../../src/anim/waapi-driver.ts';
 import { mountCardPanel, type OutcomeDetail } from '../../src/card/panel.ts';
 import { safeHref } from '../../src/card/prose.ts';
-import { stateDiff } from '../../src/card/state-diff.ts';
+import { afterComma, stateDiff } from '../../src/card/state-diff.ts';
 import { renderStepCard } from '../../src/card/step-card.ts';
 import { tickedOutcomes } from '../../src/card/checklist.ts';
 import { CARD_STYLES, type CardContent, type CardType } from '../../src/card/types.ts';
 import { Player } from '../../src/player/player.ts';
+import { buildTimeline } from '../../src/scheduler/timeline.ts';
+import type { Trace } from '../../src/types/index.ts';
 import { PlayerSettings } from '../../src/settings.ts';
 import { mountTransport } from '../../src/transport/transport.ts';
 import { FakeTimeline, RecordingRenderer, example, flush, lesson } from '../helpers.ts';
@@ -427,4 +429,21 @@ void test('more than six changes: six lines, "n more", a <p> without a handler, 
   assert.equal(link?.tagName, 'BUTTON');
   link.fire('click');
   assert.equal(opened, 1);
+});
+
+void test('a violated line continues in lower case after the comma (#237)', () => {
+  const trace = JSON.parse(
+    readFileSync(new URL('../fixtures/at-most-two-violations.json', import.meta.url), 'utf8'),
+  ) as Trace;
+  const timeline = buildTimeline({ trace });
+  const lines = timeline.steps.flatMap((s) => stateDiff(timeline, s.index)).map((l) => l.text);
+  const violated = lines.filter((l) => l.includes(': violated, '));
+  assert.equal(violated.length, 2);
+  assert.ok(
+    violated.includes('reply in budget: violated, past the 500 ms limit (610 ms measured).'),
+  );
+  assert.ok(violated.every((l) => !/violated, [A-Z]/.test(l)));
+  assert.equal(afterComma('Past the limit'), 'past the limit');
+  assert.equal(afterComma('EUR 5'), 'EUR 5');
+  assert.equal(afterComma('240.00 EUR'), '240.00 EUR');
 });

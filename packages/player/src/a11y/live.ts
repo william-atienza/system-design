@@ -46,7 +46,23 @@ export function stepAnnouncement(
   return `Step ${String(index + 1)} of ${String(timeline.steps.length)}.${word}${title ? ` ${title}` : ''}`;
 }
 
-/** The violations first seen in step `index`, as one sentence each, with amount then currency. */
+/** True when the invariant `id` was already violated at its last check before `seq`. */
+function wasViolated(timeline: Timeline, seq: number, id: string): boolean {
+  const events = timeline.checked.trace.events;
+  for (let i = seq - 1; i >= 0; i--) {
+    const e = events[i];
+    if (e?.kind !== 'invariant' || e.payload.id !== id) continue;
+    if (timeline.checked.unknown[i] === true) continue;
+    return e.payload.status === 'violated';
+  }
+  return false;
+}
+
+/**
+ * The violations that begin in step `index`, as one sentence each, with amount then currency. An
+ * invariant that is already violated and is checked again, still violated, is one violation, not
+ * a new one (INV-8): it is said once, when it first turns from holding to violated.
+ */
 export function violationsIn(timeline: Timeline, index: number): { seq: number; text: string }[] {
   const step = timeline.steps[index];
   if (!step) return [];
@@ -56,6 +72,7 @@ export function violationsIn(timeline: Timeline, index: number): { seq: number; 
     const e = timeline.checked.trace.events[seq];
     if (e?.kind !== 'invariant' || e.payload.status !== 'violated') continue;
     if (timeline.checked.unknown[seq] === true) continue;
+    if (wasViolated(timeline, seq, e.payload.id)) continue;
     const label = labels.get(e.payload.id) ?? words(e.payload.id);
     const { measured, expected, discrepancy } = e.payload;
     out.push({
@@ -114,6 +131,10 @@ export function mountLive(options: LiveOptions): LiveRegions {
     region.textContent = flip ? text : `${text}${NBSP}`;
   };
 
+  const clearAlert = (): void => {
+    assertive.textContent = '';
+  };
+
   const announceStep = (index: number): void => {
     const timeline = player.timeline;
     if (timeline) say(polite, designNote() + stepAnnouncement(timeline, index, options.content()));
@@ -131,9 +152,10 @@ export function mountLive(options: LiveOptions): LiveRegions {
     // Keyed by the scenario of the timeline the violation is on: each step is re-armed on its own
     // timeline (#146), so going back before a violation of another design re-arms it too.
     const key = (t: Timeline, seq: number): string => `${t.checked.trace.scenario} ${String(seq)}`;
+    let rearmed = false;
     for (let i = position; i < timeline.steps.length; i++) {
       const t = player.timelineAt(i) ?? timeline;
-      for (const v of violationsIn(t, i)) spoken.delete(key(t, v.seq));
+      for (const v of violationsIn(t, i)) rearmed = spoken.delete(key(t, v.seq)) || rearmed;
     }
     const fresh: string[] = [];
     for (let i = 0; i < position; i++) {
@@ -143,7 +165,9 @@ export function mountLive(options: LiveOptions): LiveRegions {
         fresh.push(v.text);
       }
     }
-    say(assertive, fresh.join(' '));
+    if (fresh.length > 0) say(assertive, fresh.join(' '));
+    // A seek back before a violation that was said takes its alert away (#187): it is not stale text.
+    else if (rearmed) clearAlert();
   };
 
   const arrive = (): void => {

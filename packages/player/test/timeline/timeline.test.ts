@@ -148,7 +148,8 @@ void test('counters: one total per currency, BigInt, never mixed', () => {
   );
   assert.equal(model.counters[0]?.messages, 0);
   assert.equal(last.messages, 4);
-  assert.equal(last.attempts, 2, 'the two sends that carry an attempt number');
+  assert.equal(last.resends, 1, 'one send has an attempt number above 1');
+  assert.equal(model.counters[0].resends, 0);
   assert.equal(last.elapsed, 1062);
   // A sum beyond 2^53 stays exact.
   const big = clone(example('large-values.json'));
@@ -1122,4 +1123,58 @@ void test('a change that leaves focus on the side that still shows moves nothing
   assert.equal(onTrack?.getAttribute('data-id'), last.getAttribute('data-mark'));
   mq.cross(false);
   assert.ok(s.doc.activeElement === onTrack);
+});
+
+void test('the resend counter reads "Resends N" and shows only from the first resend (TL-13)', () => {
+  const wrapOf = (s: ReturnType<typeof setup>) =>
+    s.el.find((e) => e.getAttribute('data-metric') === 'resends')?.parentElement ?? null;
+  // A happy path with an attempt number on its only send: no counter.
+  const happy = setup(example('toy-request-response.json'), null);
+  const sends = (happy.player.timeline?.checked.trace.events ?? []).filter(
+    (e) => e.kind === 'send',
+  );
+  assert.ok(sends.length > 0);
+  happy.player.seek(happy.player.stepCount);
+  assert.equal(wrapOf(happy)?.hasAttribute('hidden'), true, 'no resend, no counter');
+  // The retry trace: attempt 1 then attempt 2. One resend, so the counter appears.
+  const retry = setup(example('idempotent-retry.json'), 'b1-lesson.json');
+  const label = () => wrapOf(retry)?.children[0]?.textContent;
+  const value = () =>
+    retry.el.find((e) => e.getAttribute('data-metric') === 'resends')?.textContent;
+  assert.equal(label(), 'Resends');
+  assert.equal(wrapOf(retry)?.hasAttribute('hidden'), true, 'hidden before the first send');
+  retry.player.seek(retry.player.stepCount);
+  assert.equal(wrapOf(retry)?.hasAttribute('hidden'), false);
+  assert.equal(value(), '1', 'two sends carry an attempt, one of them above 1');
+  retry.player.seek(0);
+  assert.equal(wrapOf(retry)?.hasAttribute('hidden'), true, 'a seek back hides it again');
+});
+
+void test('a send with attempt 1 is not a resend, and attempt 2 and 3 are (TL-13)', () => {
+  const trace = clone(example('idempotent-retry.json'));
+  const sends = trace.events.filter((e) => e.kind === 'send') as unknown as {
+    payload: { attempt?: number };
+  }[];
+  for (const e of sends) delete e.payload.attempt;
+  assert.equal(computeTimeline(buildTimeline({ trace })).counters.at(-1)?.resends, 0);
+  sends.forEach((e, i) => (e.payload.attempt = i + 1));
+  assert.equal(
+    computeTimeline(buildTimeline({ trace })).counters.at(-1)?.resends,
+    sends.length - 1,
+  );
+});
+
+void test('an at-most flag reads as the bar does, lower case after a comma (#237)', () => {
+  const trace = JSON.parse(
+    readFileSync(new URL('../fixtures/at-most-two-violations.json', import.meta.url), 'utf8'),
+  ) as Trace;
+  const model = computeTimeline(buildTimeline({ trace }));
+  const names = model.marks.filter((m) => m.kind === 'flag').map((m) => m.name);
+  assert.equal(names.length, 2);
+  assert.match(
+    names[0] ?? '',
+    /^Violated: reply in budget, past the 500 ms limit \(\d+ ms measured\), /,
+  );
+  assert.match(names[1] ?? '', /^Violated: queue wait, past the 1\u202f000 ms limit /);
+  for (const n of names) assert.doesNotMatch(n, /measured \d+ milliseconds/);
 });

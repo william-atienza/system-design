@@ -13,6 +13,7 @@ import { makeContext } from '../../src/render/svg/context.ts';
 import { packetBoxes, stackResting } from '../../src/render/svg/packet.ts';
 import { tableColumns } from '../../src/render/svg/store-table.ts';
 import { keyTagWidth } from '../../src/glyphs/key-tag.ts';
+import { stampWidth } from '../../src/glyphs/stamps.ts';
 import {
   ARROWHEAD_LENGTH,
   EDGE_BADGE_SIZE,
@@ -21,7 +22,7 @@ import {
 } from '../../src/render/svg/constants.ts';
 import { attr, walk, type VNode } from '../../src/render/svg/vtree.ts';
 import { PACKETS_VISIBLE_MAX, type MotionMode } from '../../src/scheduler/motion.ts';
-import { buildTimeline, type Timeline } from '../../src/scheduler/timeline.ts';
+import { buildTimeline, type Timeline, type TimelineStep } from '../../src/scheduler/timeline.ts';
 import { nodeBox, type Box } from '../../src/render/svg/edge-router.ts';
 import type { Lesson, Trace } from '../../src/types/index.ts';
 import { lesson } from '../helpers.ts';
@@ -666,5 +667,52 @@ void test('A11Y-33: a packet at rest is clear of the receiving node, and no two 
     assert.ok(m2);
     const right = Math.max(...packetBoxes(ctx, m2).map((b) => b.x + b.width));
     assert.ok(right <= 512 - ARROWHEAD_LENGTH, `m2 rests clear of the node at ${String(scale)}`);
+  }
+});
+
+void test('A11Y-3: attach tries step by the badge width, so a wide badge clears the one it was blocked by', () => {
+  const run = 'naive-reply-lost';
+  const timeline = b1(run);
+  for (const scale of SCALES) {
+    const frame = frameAt(timeline, after(run, 'reply-lost'));
+    assert.ok(frame.step, 'the frame is after a step');
+    const wideStep: TimelineStep = {
+      ...frame.step,
+      intents: frame.step.intents.map((i) =>
+        i.kind === 'appear' && i.target.startsWith('packet:m6') ? { ...i, order: 12 } : i,
+      ),
+    };
+    const ctx = makeContext(frame.spec, frame.state, 'reduce', wideStep, 'ls-', scale);
+    const shown = [
+      ...frame.state.packets.values(),
+      ...stackResting(ctx, restingPackets(frame.state, wideStep, 'reduce'), [
+        ...frame.state.packets.values(),
+      ]),
+    ];
+    const boxes = shown.flatMap((p) => packetBoxes(ctx, p));
+    const id = 'order:packet:m6';
+    const at = (obstacles: readonly Box[]) => {
+      const node = orderBadges(ctx, obstacles, shown).find((n) => attr(n, 'data-id') === id);
+      assert.ok(node, `${id} at ${String(scale)}`);
+      return translate(node);
+    };
+    const [x0, y0] = at(boxes);
+    const wide = stampWidth(12) / scale;
+    const half = wide / 2;
+    // Block the first attach slot: the badge takes the next one, a full badge and a gap further.
+    const blocker = {
+      x: x0 - half,
+      y: y0 - STAMP_SIZE / scale / 2,
+      width: wide,
+      height: STAMP_SIZE / scale,
+    };
+    const [x1, y1] = at([...boxes, blocker]);
+    const where = `at ${String(scale)}`;
+    assert.ok(Math.abs(y1 - y0) < 0.01, `${where}: still on the row`);
+    assert.ok(!overlaps({ ...blocker, x: x1 - half }, blocker), `${where}: clear of the blocker`);
+    assert.ok(
+      Math.abs(x1 - x0 - (wide + TAG_GAP / scale)) < 0.01,
+      `${where}: moved ${String(x1 - x0)}, one badge and a gap`,
+    );
   }
 });

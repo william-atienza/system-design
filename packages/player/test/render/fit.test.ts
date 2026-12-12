@@ -258,14 +258,18 @@ void test('reduced-motion order badges never cover each other (A11Y-3, A11Y-5)',
       for (const scale of SCALES) {
         const tree = sceneTree(frameAt(c.timeline, p), { scale });
         const size = STAMP_SIZE / scale;
-        const at = all(tree, (n) => classOf(n).includes('ls-order')).map(translate);
+        const badges = all(tree, (n) => classOf(n).includes('ls-order'));
+        const at = badges.map(translate);
         for (let i = 0; i < at.length; i++)
           for (let j = i + 1; j < at.length; j++) {
             const a = at[i];
             const b = at[j];
             assert.ok(a && b);
+            // Apart by half of each width on x (a badge such as 10 is 24 px wide), or by a height on y.
+            const reach =
+              (ringWidth(badges[i] as VNode, scale) + ringWidth(badges[j] as VNode, scale)) / 2;
             const apart =
-              Math.abs(a[0] - b[0]) >= size - 0.01 || Math.abs(a[1] - b[1]) >= size - 0.01;
+              Math.abs(a[0] - b[0]) >= reach - 0.01 || Math.abs(a[1] - b[1]) >= size - 0.01;
             assert.ok(apart, `${c.name} frame ${String(p)} at ${String(scale)}: badges overlap`);
             stacked++;
           }
@@ -324,6 +328,40 @@ void test('order badges of edges that fan out of one port stack too (NEP-18 rule
           );
         }
     }
+});
+
+void test('order badges of two digits are 24 px wide and keep clear of each other (A11Y-3, #237)', () => {
+  const base = example('toy-request-response.json');
+  const targets = ['s0', 's1', 's2'];
+  const trace = {
+    ...base,
+    actors: [{ id: 'hub', kind: 'client' }, ...targets.map((id) => ({ id, kind: 'service' }))],
+    edges: targets.map((id) => ({ id: `hub-to-${id}`, from: 'hub', to: id })),
+    events: [
+      { seq: 0, t: 0, kind: 'marker', actor: 'hub', marker: 'go', payload: {} },
+      // Twelve sends in one step: the badges read 1 to 12, so some are 24 px wide.
+      ...Array.from({ length: 12 }, (_, i) => ({
+        seq: i + 1,
+        t: i + 1,
+        kind: 'send',
+        actor: 'hub',
+        edge: `hub-to-${targets[i % 3] ?? ''}`,
+        payload: { msg: `m${String(i)}`, op: 'ping' },
+      })),
+    ],
+  } as unknown as Trace;
+  const timeline = buildTimeline({ trace, motion: 'reduce' });
+  for (const scale of SCALES) {
+    const frame = frameAt(timeline, 1);
+    const tree = sceneTree(frame, { scale });
+    const rings = all(tree, (n) => classOf(n).includes('ls-order')).map((n) => ringWidth(n, scale));
+    assert.equal(rings.length, 12);
+    assert.ok(
+      rings.some((w) => Math.abs(w - 24 / scale) < 0.01),
+      `a 24 px badge at ${String(scale)}`,
+    );
+    assert.deepEqual(badgeClashes(frame, scale, tree), [], `12 badges at ${String(scale)}`);
+  }
 });
 
 interface Rect {
@@ -397,13 +435,21 @@ function obstacleRects(tree: VNode, frame: Frame, scale: number): Rect[] {
   return out;
 }
 
+/** The drawn width of an order badge: 16 px for one character, 8 px more for each further one. */
+function ringWidth(n: VNode, scale: number): number {
+  const ring = all(n, (k) => classOf(k).includes('ls-stamp__ring'))[0];
+  assert.ok(ring, 'a badge has its ring');
+  return Number(attr(ring, 'width')) / scale;
+}
+
 /** Each badge ring that covers a packet, tag, stamp, node or another ring, as a message. */
 function badgeClashes(frame: Frame, scale: number, drawn?: VNode): string[] {
   const tree = drawn ?? sceneTree(frame, { scale });
   const size = STAMP_SIZE / scale;
   const rings = all(tree, (n) => classOf(n).includes('ls-order')).map((n): Rect => {
     const [x, y] = translate(n);
-    return { x: x - size / 2, y: y - size / 2, w: size, h: size, what: attr(n, 'data-id') ?? '' };
+    const w = ringWidth(n, scale);
+    return { x: x - w / 2, y: y - size / 2, w, h: size, what: attr(n, 'data-id') ?? '' };
   });
   const hit = (a: Rect, b: Rect): boolean =>
     a.x < b.x + b.w - 0.01 &&

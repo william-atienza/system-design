@@ -68,10 +68,10 @@ export function positionAtX(model: TimelineModel, x: number): number {
   return model.steps.length;
 }
 
-const METRICS = ['elapsed', 'attempts', 'messages', 'moved'] as const;
+const METRICS = ['elapsed', 'resends', 'messages', 'moved'] as const;
 const METRIC_LABEL: Readonly<Record<(typeof METRICS)[number], string>> = {
   elapsed: 'Elapsed',
-  attempts: 'Attempts',
+  resends: 'Resends',
   messages: 'Messages',
   moved: 'Money moved',
 };
@@ -103,6 +103,7 @@ export function mountTimeline(options: TimelineOptions): Timeline {
   const metrics = doc.createElement('dl');
   metrics.setAttribute('class', 'ls-tl-metrics');
   const metricEls = new Map<string, Element>();
+  const metricWraps = new Map<string, Element>();
   for (const key of METRICS) {
     const wrap = doc.createElement('div');
     const dt = doc.createElement('dt');
@@ -113,6 +114,7 @@ export function mountTimeline(options: TimelineOptions): Timeline {
     wrap.appendChild(dd);
     metrics.appendChild(wrap);
     metricEls.set(key, dd);
+    metricWraps.set(key, wrap);
   }
   body.appendChild(metrics);
 
@@ -221,7 +223,11 @@ export function mountTimeline(options: TimelineOptions): Timeline {
       if (el && el.textContent !== text) el.textContent = text;
     };
     set('elapsed', formatMs(c.elapsed));
-    set('attempts', String(c.attempts));
+    set('resends', String(c.resends));
+    // TL-13: the resend counter is shown only once a request has been sent again.
+    const wrap = metricWraps.get('resends');
+    if (c.resends >= 1) wrap?.removeAttribute('hidden');
+    else wrap?.setAttribute('hidden', '');
     set('messages', String(c.messages));
     // One total per currency, never mixed.
     set('moved', c.moved.length === 0 ? 'none' : c.moved.map((m) => formatAmount(m)).join(', '));

@@ -18,6 +18,8 @@ import {
   type MinorUnits,
   type Money,
 } from '../money.ts';
+import { quantityReading, boundOf } from '../invariant-bar/quantity.ts';
+import { afterComma } from '../card/state-diff.ts';
 import { isCompensatingOp } from '../scene/vocabulary.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
 import type { TraceEvent } from '../types/index.ts';
@@ -106,7 +108,8 @@ export interface StepSpan {
 
 export interface Counters {
   readonly elapsed: number;
-  readonly attempts: number;
+  /** Sends whose attempt is 2 or more: the resends of a request (TL-13). */
+  readonly resends: number;
   readonly messages: number;
   /** Per currency, in the order each first moved money. Never mixed. */
   readonly moved: readonly Money[];
@@ -289,7 +292,12 @@ export function computeTimeline(timeline: Timeline, width: number = TRACK_WIDTH)
   for (const e of events) {
     if (timeline.checked.unknown[e.seq] === true) continue;
     if (e.kind === 'invariant' && e.payload.status === 'violated') {
-      const measured = formatWireAmount(e.payload.measured);
+      // An at-most violation reads as the bar does: "past the 500 ms limit (501 ms measured)".
+      const reading = quantityReading(e.payload);
+      const measured =
+        reading !== null && boundOf(e.payload) === 'at-most'
+          ? afterComma(reading.value)
+          : `measured ${formatWireAmount(e.payload.measured)}`;
       flags.push({
         mark: {
           id: `flag:${String(e.seq)}`,
@@ -302,7 +310,7 @@ export function computeTimeline(timeline: Timeline, width: number = TRACK_WIDTH)
           t1: e.t,
           outcome: 'failed',
           endStep: stepOf(e.seq),
-          name: `Violated: ${invariantLabel.get(e.payload.id) ?? words(e.payload.id)}, measured ${measured}, ${formatMs(e.t)}`,
+          name: `Violated: ${invariantLabel.get(e.payload.id) ?? words(e.payload.id)}, ${measured}, ${formatMs(e.t)}`,
         },
       });
       continue;
@@ -466,13 +474,13 @@ export function computeTimeline(timeline: Timeline, width: number = TRACK_WIDTH)
   });
 
   // ---- counters per position ----
-  let attempts = 0;
+  let resends = 0;
   let messages = 0;
   let elapsed = 0;
   const moved = new Map<string, MinorUnits>();
   const snapshot = (): Counters => ({
     elapsed,
-    attempts,
+    resends,
     messages,
     moved: [...moved].map(([currency, minor]) => parseMoney(minor, currency)),
   });
@@ -484,7 +492,8 @@ export function computeTimeline(timeline: Timeline, width: number = TRACK_WIDTH)
       elapsed = Math.max(elapsed, e.t);
       if (e.kind === 'send') {
         messages += 1;
-        if (e.payload.attempt !== undefined) attempts += 1;
+        // TL-13: a resend only (attempt 2 or more); a first send is not a retry.
+        if (e.payload.attempt !== undefined && e.payload.attempt > 1) resends += 1;
       } else if (e.kind === 'post-entry' && e.payload.side === 'Dr') {
         const m = parseMoney(e.payload.amount.minor, e.payload.amount.currency);
         const sum = moved.get(m.currency);
