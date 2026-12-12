@@ -99,7 +99,10 @@ export class Player {
   /** Bumped by pause, seek, load and destroy: a play loop of an older generation stops. */
   #generation = 0;
   #interrupt: () => void = () => undefined;
-  /** The end frame of the step that just finished, while the next step may still replace it. */
+  /**
+   * A frame not drawn yet because the next staging draws over it in the same task: the end frame
+   * of the step that just finished, or the frame of the scenario a step switches to.
+   */
   #endFrame: Frame | null = null;
   #interrupted: Promise<'interrupted'> = this.#nextInterrupt();
   /** Step p + 1, prepared while step p plays (P0-41 slice 4). Only that step is ever queued. */
@@ -354,13 +357,14 @@ export class Player {
 
   /**
    * Show `position` on the timeline of step `index`. When that is another scenario's timeline,
-   * the scene cuts to its frame and `design` goes out before the caller's own event.
+   * the scene cuts to its frame and `design` goes out before the caller's own event. With `draw`
+   * false the frame is kept undrawn (see #show).
    */
-  #switch(index: number, position: number): void {
+  #switch(index: number, position: number, draw = true): void {
     const next = this.timelineAt(index) ?? this.#require();
     const changed = next !== this.#timeline;
     this.#timeline = next;
-    this.#show(position);
+    this.#show(position, draw);
     if (changed) this.#emitter.emit('design', { scenario: next.checked.trace.scenario, position });
   }
 
@@ -378,17 +382,24 @@ export class Player {
     if (frame) this.#renderer.render(frame);
   }
 
-  #show(position: number): void {
+  /**
+   * Move to `position` and draw its frame. With `draw` false the frame is kept as the undrawn
+   * frame instead, for a caller that draws over it in the same task: every way out that does not
+   * draw over it draws it (#drawEndFrame).
+   */
+  #show(position: number, draw = true): void {
     this.#endFrame = null;
     const timeline = this.#require();
     this.#position = position;
     this.#scene = this.#frame(position);
-    this.#renderer.render({
+    const frame: Frame = {
       spec: timeline.spec,
       state: this.#scene,
       motion: this.#motion,
       step: position > 0 ? (timeline.steps[position - 1] ?? null) : null,
-    });
+    };
+    if (draw) this.#renderer.render(frame);
+    else this.#endFrame = frame;
   }
 
   #start(continuous: boolean): Promise<void> {
@@ -406,8 +417,11 @@ export class Player {
   }
 
   #beginStep(index: number): Active | null {
-    // A step of another scenario starts from that scenario's frame (#146).
-    if (this.timelineAt(index) !== this.#timeline) this.#switch(index, index);
+    // A step of another scenario starts from that scenario's frame (#146). The staging below draws
+    // over that frame in this same task, before anything paints, so it is kept undrawn, as a step's
+    // end frame is (#188): building and patching a whole scene nobody sees was most of the commit
+    // frame at a scenario switch (#234). A staging that fails draws it (#fail).
+    if (this.timelineAt(index) !== this.#timeline) this.#switch(index, index, false);
     const timeline = this.#require();
     const step = timeline.steps[index];
     const scene = this.#scene;

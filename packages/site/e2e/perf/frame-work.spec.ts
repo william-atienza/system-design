@@ -1,14 +1,19 @@
 // Main-thread work per frame (P0-41, plan "Performance budget": 8 ms at 1x CPU, 16 ms at 4x CPU
-// throttle). Each lesson of FRAME_LESSONS (the toy lesson and B1, issue #188) plays through at 1x
-// speed under a Chromium trace of the `toplevel` category; the renderer main thread's task
-// durations give each frame's work (tools/budget/perf-lib.mjs, frameWork). The first frame is
+// throttle). Each lesson of FRAME_LESSONS (the toy lesson and B1, issue #188; A1 and A2, batch 12
+// ruling 8) plays through at 1x speed under a Chromium trace of the `toplevel` category; the
+// renderer main thread's task durations give each frame's work (tools/budget/perf-lib.mjs,
+// frameWork). The first frame is
 // discarded, the worst of the rest is the figure, and the median of three runs is gated. Each run
 // uses a fresh browser context. Each step change is marked with a user-timing mark from the
 // player's `step-start`, which the commit frame emits, and each run reports whether its worst
 // frame is a step change (#201, batch 11 ruling 4: a frame of the prefetch, or any other frame,
-// must not set the worst). Reported, never gated.
+// must not set the worst). A worst frame that is not a step change is placed (#234): how many
+// frames after which step change it falls (the card draws 1 frame after, the timeline and bar 2,
+// the prefetch units from PREFETCH_DELAY on; a long commit can push each a frame later), and how
+// much of it the garbage collector's own tasks are. Reported, never gated.
 //
-// Then profile runs, reported and never gated (issue #188; perf-lib.mjs, frameProfile): per lesson,
+// Then profile runs, reported and never gated (issue #188; perf-lib.mjs, frameProfile): per lesson
+// of PROFILE_LESSONS (the toy lesson and B1; A1 and A2 are gated only, to keep the job in time),
 // one run at each rate traced with the timeline categories splits each frame over the limit into
 // script, style, layout and paint, and one run at 1x with invalidation tracking splits style,
 // layout and paint by player region. Tracing costs time of its own, so the profile totals run
@@ -18,15 +23,26 @@ import {
   PROFILE_CATEGORIES,
   PROFILE_REGION_CATEGORIES,
   REGIONS,
+  afterStepChange,
   frameProfile,
   frameWork,
+  gcFrames,
   markedFrames,
   profileNodeIds,
   regionInPage,
   regionOfDetached,
   type TraceEvent,
 } from '../../../../tools/budget/perf-lib.mjs';
-import { FRAME_LESSONS, RUNS, check, open, playThrough, record } from './support.ts';
+import {
+  FRAME_LESSONS,
+  PROFILE_LESSONS,
+  RUNS,
+  check,
+  open,
+  playThrough,
+  record,
+} from './support.ts';
+import { PREFETCH_DELAY } from '../../../player/src/player/prefetch.ts';
 
 const RATES = [1, 4] as const;
 const LIMIT = { 1: 8, 4: 16 } as const;
@@ -41,13 +57,26 @@ function worstFrameLine(label: string, events: TraceEvent[]): string {
   const { frames, worst } = frameWork(events);
   const marks = markedFrames(events, STEP_MARK);
   const changes = new Map([...marks].map(([name, k]) => [k, name.slice(STEP_MARK.length)]));
+  const gc = gcFrames(events);
   const at = frames.indexOf(worst);
   const other = Math.max(0, ...frames.filter((_, k) => !changes.has(k)));
   const step = changes.get(at);
-  const where = step === undefined ? 'NOT a step change' : `the step change to step ${step}`;
+  let where = `the step change to step ${String(step)}`;
+  if (step === undefined) {
+    const after = afterStepChange(marks, at, STEP_MARK);
+    where =
+      after === null
+        ? 'NOT a step change, before the first'
+        : `NOT a step change: ${String(after.frames)} frame(s) after the step change to step ` +
+          `${after.step} (prefetch from ${String(PREFETCH_DELAY)})`;
+  }
+  const collector = gc.get(at) ?? 0;
+  const gcText = collector > 0 ? `, ${collector.toFixed(2)} ms of it the garbage collector` : '';
+  const gcAll = [...gc.values()].reduce((a, b) => a + b, 0);
   return (
-    `frame work: ${label}: worst ${worst.toFixed(2)} ms is ${where}; ` +
-    `worst other frame ${other.toFixed(2)} ms; ${String(marks.size)} step changes marked`
+    `frame work: ${label}: worst ${worst.toFixed(2)} ms is ${where}${gcText}; ` +
+    `worst other frame ${other.toFixed(2)} ms; ${String(marks.size)} step changes marked; ` +
+    `garbage collector tasks ${gcAll.toFixed(2)} ms in ${String(gc.size)} frame(s)`
   );
 }
 
@@ -105,8 +134,9 @@ async function regionsOf(cdp: CDPSession, events: TraceEvent[]): Promise<Map<num
 }
 
 test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
-  // Twelve gated runs and six profile runs play in real time: B1 alone plays for about 35 s.
-  test.setTimeout(15 * 60_000);
+  // Twenty-four gated runs and six profile runs play in real time: B1 alone plays for about 44 s,
+  // A2 for about 30 s.
+  test.setTimeout(20 * 60_000);
   type Rows = Record<string, { worst: number[]; p95: number[] }>;
   const results: { frameWork1x: Rows; frameWork4x: Rows } = { frameWork1x: {}, frameWork4x: {} };
   const profiles: Record<string, Record<string, ReturnType<typeof frameProfile>>> = {};
@@ -125,7 +155,8 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
       }
     }
   }
-  for (const [lesson, path] of Object.entries(FRAME_LESSONS)) {
+  for (const lesson of PROFILE_LESSONS) {
+    const path = FRAME_LESSONS[lesson];
     const mine: Record<string, ReturnType<typeof frameProfile>> = (profiles[lesson] = {});
     for (const rate of RATES) {
       const events = await traced(browser, path, rate, PROFILE_CATEGORIES);

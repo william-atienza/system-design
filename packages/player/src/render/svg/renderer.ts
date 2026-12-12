@@ -1,9 +1,14 @@
 // The SVG renderer for the browser: one virtual tree per frame, two outputs. In Node the tree is serialised to a
 // string (the P0-21 prerender); in the browser it is patched into live SVG elements, and a
 // step's motion is returned as MotionSpecs on those elements for the animation driver.
-import type { Animatable, MotionAnimationOptions, MotionKeyframe } from '../../anim/driver.ts';
+import type {
+  Animatable,
+  AnimationHandle,
+  MotionAnimationOptions,
+  MotionKeyframe,
+} from '../../anim/driver.ts';
 import type { Frame, MotionSpec, PreparedStage, Renderer, StepTransition } from '../renderer.ts';
-import { bindMotion, motionKeyframes, stageTree, type MotionKeyframes } from './motion.ts';
+import { motionKeyframes, stageTree, type MotionKeyframes } from './motion.ts';
 import type { VNode } from './vtree.ts';
 import { build, patch, type PatchDocument } from './patch.ts';
 import { sceneTree, type SceneOptions } from './scene.ts';
@@ -21,6 +26,46 @@ export interface SvgHost {
 export interface SvgRendererOptions extends SceneOptions {
   readonly document: PatchDocument;
   readonly host: SvgHost;
+  /**
+   * Builds a step's animation effects ahead of the step (#234). Defaults to the document's Web
+   * Animations API where there is one (documentEffects); null, or a host without it, starts
+   * every animation with `el.animate` at the commit.
+   */
+  readonly effects?: EffectBuilder | null;
+}
+
+/**
+ * The start of a step's animations, split in two (#234). `build` makes an animation's effect with
+ * no target, during the hold before the step; `play` gives it its element and plays it, in the
+ * commit frame. Together they do what `el.animate(keyframes, options)` does, with the same
+ * keyframes and options, so the frames drawn are the same; the commit only skips the work of
+ * reading the keyframes.
+ */
+export interface EffectBuilder {
+  build(keyframes: readonly MotionKeyframe[], options: MotionAnimationOptions): unknown;
+  play(effect: unknown, el: Element): AnimationHandle;
+}
+
+/** The Web Animations API's effects: `new KeyframeEffect(null, ...)`, then `new Animation`. */
+export function documentEffects(doc: PatchDocument): EffectBuilder | null {
+  const timeline = (doc as Partial<Document>).timeline;
+  if (
+    typeof KeyframeEffect !== 'function' ||
+    typeof Animation !== 'function' ||
+    timeline === undefined
+  ) {
+    return null;
+  }
+  return {
+    build: (keyframes, options) => new KeyframeEffect(null, keyframes as Keyframe[], options),
+    play: (effect, el) => {
+      const keyframeEffect = effect as KeyframeEffect;
+      keyframeEffect.target = el;
+      const animation = new Animation(keyframeEffect, timeline);
+      animation.play();
+      return animation;
+    },
+  };
 }
 
 export interface SvgRenderer extends Renderer {
@@ -50,24 +95,36 @@ function animatable(el: Element): Animatable {
   };
 }
 
+/** The options the driver passes to `animate` for an animation of `timing` (waapi-driver.ts). */
+function animationOptions(timing: MotionKeyframes['timing']): MotionAnimationOptions {
+  return { delay: timing.delay, duration: timing.duration, easing: timing.easing, fill: 'both' };
+}
+
 /**
- * The pure half of a step's staging, in two units: the stage tree, then the keyframes by element
- * id. It is made for one set of scene options and is used only with those.
+ * The pure half of a step's staging, in units: the stage tree, then the keyframes by element id,
+ * then, with an effect builder, each animation's effect with no target (#234). It is made for one
+ * set of scene options and is used only with those. The commit needs the first two (complete);
+ * the effects are only made ahead, a unit of their own, and a commit without them uses
+ * `el.animate`.
  */
 class SvgPrepared implements PreparedStage {
   readonly transition: StepTransition;
   readonly options: SceneOptions;
+  readonly #builder: EffectBuilder | null;
   tree: VNode | null = null;
   #segments: ReturnType<typeof stageTree>['segments'] | null = null;
   animations: MotionKeyframes[] | null = null;
+  /** One effect per animation, by index; an effect leaves the list once it is played. */
+  #effects: unknown[] | null = null;
 
-  constructor(transition: StepTransition, options: SceneOptions) {
+  constructor(transition: StepTransition, options: SceneOptions, builder: EffectBuilder | null) {
     this.transition = transition;
     this.options = options;
+    this.#builder = builder;
   }
 
   get done(): boolean {
-    return this.animations !== null;
+    return this.animations !== null && (this.#builder === null || this.#effects !== null);
   }
 
   advance(): boolean {
@@ -82,12 +139,41 @@ class SvgPrepared implements PreparedStage {
       this.#segments = null;
       return true;
     }
+    const builder = this.#builder;
+    if (builder !== null && this.#effects === null && this.animations !== null) {
+      this.#effects = this.animations.map((a) =>
+        builder.build(a.keyframes, animationOptions(a.timing)),
+      );
+      return true;
+    }
     return false;
+  }
+
+  /** Run what the commit needs and is not done yet: the stage tree and the keyframes. */
+  complete(): { tree: VNode; animations: readonly MotionKeyframes[] } {
+    while (this.animations === null && this.advance());
+    return { tree: this.tree as VNode, animations: this.animations ?? [] };
+  }
+
+  /** What animation `i` is given to play: its prepared effect, once, else `el.animate`. */
+  target(i: number, el: Element): Animatable {
+    const builder = this.#builder;
+    const effect = this.#effects?.[i];
+    if (builder === null || effect === undefined) return animatable(el);
+    let used = false;
+    return {
+      animate: (keyframes, options) => {
+        if (used) return el.animate(keyframes as Keyframe[], options);
+        used = true;
+        return builder.play(effect, el);
+      },
+    };
   }
 }
 
 export function createSvgRenderer(options: SvgRendererOptions): SvgRenderer {
   const { document: doc, host } = options;
+  const effects = options.effects === undefined ? documentEffects(doc) : options.effects;
   let scene: SceneOptions = {
     ...(options.prefix === undefined ? {} : { prefix: options.prefix }),
     ...(options.scale === undefined ? {} : { scale: options.scale }),
@@ -117,20 +203,32 @@ export function createSvgRenderer(options: SvgRendererOptions): SvgRenderer {
       draw(sceneTree(frame, scene));
     },
     prepare(transition: StepTransition): PreparedStage {
-      return new SvgPrepared(transition, scene);
+      return new SvgPrepared(transition, scene, effects);
     },
     stage(transition: StepTransition, prepared?: PreparedStage): readonly MotionSpec[] {
       // A preparation made elsewhere or for other options (a scale or label change) is not used.
+      // On demand, effects are not built: that is the work `el.animate` does anyway.
       const work =
         prepared instanceof SvgPrepared &&
         prepared.transition === transition &&
         prepared.options === scene
           ? prepared
-          : new SvgPrepared(transition, scene);
-      while (work.advance());
-      const targets = new Map<string, Animatable>();
-      for (const [id, el] of draw(work.tree as VNode)) targets.set(id, animatable(el));
-      return bindMotion(work.animations ?? [], targets);
+          : new SvgPrepared(transition, scene, null);
+      const { tree, animations } = work.complete();
+      const drawn = draw(tree);
+      const specs: MotionSpec[] = [];
+      animations.forEach((a, i) => {
+        const el = drawn.get(a.id);
+        // An animation whose element is not drawn is dropped (bindMotion).
+        if (el === undefined) return;
+        specs.push({
+          intent: a.intent,
+          target: work.target(i, el),
+          keyframes: a.keyframes,
+          timing: a.timing,
+        });
+      });
+      return specs;
     },
     setScale(scale: number): void {
       if (scale === scene.scale) return;
