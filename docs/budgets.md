@@ -48,7 +48,7 @@ The player's own limits (`SVG_ELEMENTS_MAX` and `ANIMATING_MAX`) must equal the 
 
 - **Frame rate:** 60 fps.
 - **Frame work at 4x CPU throttle:** the absolute 16 ms, for the toy lesson, B1, A1 and A2, measured with `pnpm budget:perf:frame` on that machine. CI judges 4x on the ratchet only, because a shared hosted runner moves the 4x figure by up to 47% within one job.
-- **Frame work at 1x:** the absolute 8 ms, for the toy lesson, B1, A1 and A2, on that machine, while each lesson's row is on the ratchet (see Ratchet). It is a known open failure for A2: 13.6 to 18.3 ms on the hosted runner, a garbage-collector sweep after the step change to step 16 that main has too ([#234](https://github.com/william-atienza/system-design/issues/234)).
+- **Frame work at 1x:** the absolute 8 ms, for the toy lesson, B1, A1 and A2, on that machine, while each lesson's row is on the ratchet (see Ratchet). It is a known open failure for A2: 13.6 to 18.3 ms on the hosted runner, a garbage-collector sweep after the step change to step 16 that main has too ([#234](https://github.com/william-atienza/system-design/issues/234)), tracked in [#250](https://github.com/william-atienza/system-design/issues/250).
 
 **First render** is the build's own prerender.
 
@@ -61,25 +61,25 @@ Both are run by `node --test tools/budget/perf.test.mjs`, and both must fail.
 
 ### Ratchet
 
-Batch 10 ruling 1 on [#198](https://github.com/william-atienza/system-design/pull/198), as amended the same day, judges the frame rows against a stored baseline and not against their limit. The baseline is in `tools/budget/frame-baseline.json`. It is the highest of six hosted `budget-perf-frame` medians on the same code, so that a run as slow as the slowest of the six passes and a run 20% slower than it fails. The file names each run. [#234](https://github.com/william-atienza/system-design/issues/234) (batch 12 lane B) re-recorded every row downward at 4138774, run 48922979367 attempts 2 to 7 (attempt 1 failed to install its browser and measured nothing), and batch 12 ruling 8 added A1 and A2 from the same runs.
+Batch 10 ruling 1 on [#198](https://github.com/william-atienza/system-design/pull/198), as amended the same day, judges the frame rows against a stored baseline and not against their limit. The baseline is in `tools/budget/frame-baseline.json`. It is the highest of six hosted `budget-perf-frame` medians on the same code, so that a run as slow as the slowest of the six passes and a run 20% slower than it fails. The file names each run. [#234](https://github.com/william-atienza/system-design/issues/234) (batch 12 lane B) re-recorded every row downward at 4138774, run 48922979367 attempts 2 to 7 (attempt 1 failed to install its browser and measured nothing), and batch 12 ruling 8 added A1 and A2 from the same runs. A1 at 4x failed its first ratchet on the next run (20.63 ms at 6933a19, run 48933429492), so lead ruling 1 on #234 re-recorded it as a first record from seven hosted runs: those six and that one, highest median. It is not a rise against main, which never measured A1. The row names its seven runs.
 
-| Row       | Six hosted medians, ms                   | Baseline, ms | Fails above, ms | Absolute verdict, owner                                     |
-| --------- | ---------------------------------------- | ------------ | --------------- | ----------------------------------------------------------- |
-| toy at 1x | 4.44, 4.02, 3.96, 4.12, 3.98, 4.54       | 4.54         | 5.45            | within 8 ms; spread over 20% on one of six; #234            |
-| B1 at 1x  | 6.83, 5.23, 5.82, 6.22, 5.41, 6.94       | 6.94         | 8.33            | within 8 ms; 6.5 ms or less on four of six; #234            |
-| A1 at 1x  | 3.60, 2.70, 4.00, 3.33, 3.56, 3.55       | 4.00         | 4.80            | within 8 ms; spread over 20% on two of six; #234            |
-| A2 at 1x  | 14.42, 13.59, 17.39, 14.17, 17.52, 18.34 | 18.34        | 22.01           | over 8 ms: collector sweep after step 16, on main too; #234 |
-| toy at 4x | 18.10, 19.24, 17.33, 18.50, 16.72, 21.49 | 21.49        | 25.79           | over 16 ms; #234                                            |
-| B1 at 4x  | 31.24, 22.25, 27.19, 32.36, 24.61, 39.17 | 39.17        | 47.00           | over 16 ms; #234                                            |
-| A1 at 4x  | 14.44, 11.62, 13.81, 15.46, 14.18, 16.22 | 16.22        | 19.46           | over 16 ms on one of six; #234                              |
-| A2 at 4x  | 31.22, 30.98, 36.33, 36.82, 35.60, 32.71 | 36.82        | 44.18           | over 16 ms; #234                                            |
+| Row       | Hosted medians, ms                              | Baseline, ms | Fails above, ms | Absolute verdict, owner                                      |
+| --------- | ----------------------------------------------- | ------------ | --------------- | ------------------------------------------------------------ |
+| toy at 1x | 4.44, 4.02, 3.96, 4.12, 3.98, 4.54              | 4.54         | 5.45            | within 8 ms; spread over 20% on one of six; #234             |
+| B1 at 1x  | 6.83, 5.23, 5.82, 6.22, 5.41, 6.94              | 6.94         | 8.33            | within 8 ms; 6.5 ms or less on four of six; #234             |
+| A1 at 1x  | 3.60, 2.70, 4.00, 3.33, 3.56, 3.55              | 4.00         | 4.80            | within 8 ms; spread over 20% on two of six; #234             |
+| A2 at 1x  | 14.42, 13.59, 17.39, 14.17, 17.52, 18.34        | 18.34        | 22.01           | over 8 ms: collector sweep after step 16, on main too; #250  |
+| toy at 4x | 18.10, 19.24, 17.33, 18.50, 16.72, 21.49        | 21.49        | 25.79           | over 16 ms; #234                                             |
+| B1 at 4x  | 31.24, 22.25, 27.19, 32.36, 24.61, 39.17        | 39.17        | 47.00           | over 16 ms; #234                                             |
+| A1 at 4x  | 14.44, 11.62, 13.81, 15.46, 14.18, 16.22, 20.63 | 20.63        | 24.76           | over 16 ms on two of seven; first record of seven runs; #234 |
+| A2 at 4x  | 31.22, 30.98, 36.33, 36.82, 35.60, 32.71        | 36.82        | 44.18           | over 16 ms; #234                                             |
 
 - **The rule.** A ratchet row fails when its median is more than 20% worse than its baseline. A frame row not in the file is judged absolutely: its limit, with the spread rule of Variance.
 - **The absolute verdict stays.** Each ratchet row prints `ok` or `OVER` against its limit in budgets.json, then a `ratchet` line with the change on the baseline and the owner of an over-limit row. The job summary shows both.
 - **The spread.** On a ratchet row the spread is printed and does not gate. The baseline holds the runner's run-to-run variance, which is the "baseline relative to a reference run" option of Variance.
 - **No retries and no averaging.** A ratchet row that fails is a failure, like any other. Do not re-run the job to get a pass, do not average runs or jobs, and do not raise a baseline to get a pass. Lower a baseline, with the runs that show it, when the code gets faster. P0-41 slice 4 (#201) may not raise one.
 - **A workload change re-records.** A change to a lesson's event workload re-records that lesson's rows in the same change, from six hosted runs at its head, and names those runs in the rows' own `runs`. This is the only way a baseline goes up. A lesson the job did not measure before gets its first rows the same way.
-- **Each lesson at 1x becomes absolute** when P0-41 slice 4 brings its worst frame to 6.5 ms or less on the hosted runner. Its row then leaves the file and is judged on 8 ms. P1-18.B1 is not Done until B1's row has left. At 4138774 the toy lesson and A1 qualify on their medians, but an absolute row is also gated by the spread rule of Variance, which a collector sweep in one run breaks on a 3 to 5 ms figure (toy 72% on one of six runs, A1 37% and 32% on two). So both stay on the ratchet until the lead rules on the spread rule for these rows (#234). B1 is at or under 6.5 ms on four of six runs, not five, so it stays as well.
+- **Each lesson at 1x becomes absolute** when P0-41 slice 4 brings its worst frame to 6.5 ms or less on the hosted runner. Its row then leaves the file and is judged on 8 ms. P1-18.B1 is not Done until B1's row has left. At 4138774 the toy lesson and A1 qualify on their medians, but an absolute row is also gated by the spread rule of Variance, which a collector sweep in one run breaks on a 3 to 5 ms figure (toy 72% on one of six runs, A1 37% and 32% on two). So both stay on the ratchet, by lead ruling 2 on #234, which does not change how the spread rule judges stability. B1 is at or under 6.5 ms on four of six runs, not five, so it stays as well.
 - **4x stays on the ratchet in CI.** The absolute 16 ms at 4x is the manual release check above.
 
 ### Variance

@@ -45,7 +45,7 @@
       "toy-request-response": {
         "baseline": 4.54,
         "medians": [4.44, 4.02, 3.96, 4.12, 3.98, 4.54],
-        "owner": "#234 (P0-41, batch 12 lane B); 6.5 ms or less on all six, kept on the ratchet because the absolute spread rule would have failed one of the six (72%, a collector sweep); the switch to absolute waits for a lead ruling (#234)"
+        "owner": "#234 (P0-41, batch 12 lane B); 6.5 ms or less on all six, kept on the ratchet because the absolute spread rule would have failed one of the six (72%, a collector sweep); lead ruling 2 on #234 keeps it on the ratchet"
       },
       "b1-idempotency-keys": {
         "baseline": 6.94,
@@ -55,13 +55,13 @@
       "a1-anatomy-of-a-payment-request": {
         "baseline": 4,
         "medians": [3.6, 2.7, 4, 3.33, 3.56, 3.55],
-        "owner": "#234 (P0-41, batch 12 lane B); first record (batch 12 ruling 8). Within 8 ms on all six, but the absolute spread rule would have failed two of the six (37%, 32%)"
+        "owner": "#234 (P0-41, batch 12 lane B); first record (batch 12 ruling 8). Within 8 ms on all six, but the absolute spread rule would have failed two of the six (37%, 32%); lead ruling 2 on #234 keeps it on the ratchet"
       },
       "a2-timeouts-retries-unknown-outcome": {
         "baseline": 18.34,
         "medians": [14.42, 13.59, 17.39, 14.17, 17.52, 18.34],
-        "owner": "#234 (P0-41, batch 12 lane B); first record (batch 12 ruling 8). Unowned until the lead assigns the step-16 collector sweep (#234)",
-        "knownFailure": "over the 8 ms limit on all six (13.59 to 18.34 ms) and on main: a garbage-collector sweep of 13 to 23 ms in the frames after the step change to step 16, measured on main as well (#234). The absolute 8 ms is a manual release check until the row leaves the file"
+        "owner": "#250 (the step-16 collector sweep, lead ruling 3 on #234); first record by #234 (P0-41, batch 12 lane B, batch 12 ruling 8)",
+        "knownFailure": "over the 8 ms limit on all six (13.59 to 18.34 ms) and on main: a garbage-collector sweep of 13 to 23 ms in the frames after the step change to step 16, measured on main as well (#234), tracked in #250. The absolute 8 ms is a manual release check until the row leaves the file"
       }
     },
     "frameWork4x": {
@@ -76,9 +76,53 @@
         "owner": "#234 (P0-41, batch 12 lane B); absolute 16 ms is a manual release check"
       },
       "a1-anatomy-of-a-payment-request": {
-        "baseline": 16.22,
-        "medians": [14.44, 11.62, 13.81, 15.46, 14.18, 16.22],
-        "owner": "#234 (P0-41, batch 12 lane B); first record (batch 12 ruling 8); absolute 16 ms is a manual release check"
+        "baseline": 20.63,
+        "medians": [14.44, 11.62, 13.81, 15.46, 14.18, 16.22, 20.63],
+        "runs": [
+          {
+            "sha": "4138774",
+            "run": 48922979367,
+            "attempt": 2,
+            "job": 150468120563
+          },
+          {
+            "sha": "4138774",
+            "run": 48922979367,
+            "attempt": 3,
+            "job": 150473578959
+          },
+          {
+            "sha": "4138774",
+            "run": 48922979367,
+            "attempt": 4,
+            "job": 150478464582
+          },
+          {
+            "sha": "4138774",
+            "run": 48922979367,
+            "attempt": 5,
+            "job": 150483512093
+          },
+          {
+            "sha": "4138774",
+            "run": 48922979367,
+            "attempt": 6,
+            "job": 150488344527
+          },
+          {
+            "sha": "4138774",
+            "run": 48922979367,
+            "attempt": 7,
+            "job": 150494650641
+          },
+          {
+            "sha": "6933a19",
+            "run": 48933429492,
+            "attempt": 1,
+            "job": 150501050414
+          }
+        ],
+        "owner": "#234 (P0-41, batch 12 lane B); first record (batch 12 ruling 8), re-recorded by lead ruling 1 on #234 from seven hosted runs: the six of the file and the PR's first CI run at 6933a19, the highest median. It is A1's first record, not a rise against main, which never measured A1; absolute 16 ms is a manual release check"
       },
       "a2-timeouts-retries-unknown-outcome": {
         "baseline": 36.82,

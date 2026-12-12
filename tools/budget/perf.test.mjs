@@ -269,13 +269,16 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
     rows.sort(),
     ['frameWork1x', 'frameWork4x'].flatMap((k) => lessons.map((l) => `${k} ${l}`)),
   );
+  const a14 = frameBaseline.rows.frameWork4x['a1-anatomy-of-a-payment-request'];
   for (const ls of Object.values(frameBaseline.rows)) {
     for (const row of Object.values(ls)) {
       // A row names its own runs (a re-record) or uses the file's.
+      // Six, or seven for A1 at 4x (lead ruling 1 on #234).
       const runs = row.runs ?? frameBaseline.runs;
-      assert.equal(runs.length, 6, 'six hosted runs are named');
+      const n = row === a14 ? 7 : 6;
+      assert.equal(runs.length, n, `${String(n)} hosted runs are named`);
       for (const r of runs) assert.ok(r.sha && r.run > 0 && r.job > 0);
-      assert.equal(new Set(runs.map((r) => r.job)).size, 6, 'six different jobs');
+      assert.equal(new Set(runs.map((r) => r.job)).size, n, `${String(n)} different jobs`);
       assert.equal(row.medians.length, runs.length);
       assert.ok(row.baseline === Math.max(...row.medians), 'the baseline is the highest median');
       assert.ok(row.owner.length > 0);
@@ -285,6 +288,11 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
   assert.ok(frameBaseline.runs.every((r) => r.sha === '4138774' && r.run === 48922979367));
   assert.equal(frameBaseline.rows.frameWork1x['b1-idempotency-keys'].baseline, 6.94);
   assert.equal(frameBaseline.rows.frameWork1x['toy-request-response'].baseline, 4.54);
+  // Lead ruling 1 on #234: A1 at 4x is a first record from the six runs and the PR's first CI run.
+  assert.equal(a14.baseline, 20.63);
+  assert.deepEqual(a14.runs.slice(0, 6), frameBaseline.runs);
+  assert.equal(a14.runs[6].job, 150501050414);
+  assert.equal(frameBaseline.rows.frameWork1x['a1-anatomy-of-a-payment-request'].baseline, 4);
   assert.match(
     frameBaseline.rows.frameWork1x['a2-timeouts-retries-unknown-outcome'].knownFailure,
     /step 16/,
