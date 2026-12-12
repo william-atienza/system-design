@@ -270,12 +270,13 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
     ['frameWork1x', 'frameWork4x'].flatMap((k) => lessons.map((l) => `${k} ${l}`)),
   );
   const a14 = frameBaseline.rows.frameWork4x['a1-anatomy-of-a-payment-request'];
+  const b11 = frameBaseline.rows.frameWork1x['b1-idempotency-keys'];
   for (const ls of Object.values(frameBaseline.rows)) {
     for (const row of Object.values(ls)) {
       // A row names its own runs (a re-record) or uses the file's.
-      // Six, or seven for A1 at 4x (lead ruling 1 on #234).
+      // Six, seven for A1 at 4x (lead ruling 1 on #234), eight for B1 at 1x (lead ruling on #248).
       const runs = row.runs ?? frameBaseline.runs;
-      const n = row === a14 ? 7 : 6;
+      const n = row === a14 ? 7 : row === b11 ? 8 : 6;
       assert.equal(runs.length, n, `${String(n)} hosted runs are named`);
       for (const r of runs) assert.ok(r.sha && r.run > 0 && r.job > 0);
       assert.equal(new Set(runs.map((r) => r.job)).size, n, `${String(n)} different jobs`);
@@ -286,7 +287,13 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
   }
   // #234 re-recorded downward at 4138774, run 48922979367 attempts 2 to 7.
   assert.ok(frameBaseline.runs.every((r) => r.sha === '4138774' && r.run === 48922979367));
-  assert.equal(frameBaseline.rows.frameWork1x['b1-idempotency-keys'].baseline, 6.94);
+  // Lead ruling on #248 at 69f1080: B1 at 1x is the highest of eight hosted runs, below main's 9.13.
+  assert.equal(b11.baseline, 8.83);
+  assert.deepEqual(b11.runs.slice(0, 6), frameBaseline.runs);
+  assert.deepEqual(
+    b11.runs.slice(6).map((r) => r.job),
+    [150501050414, 150508639244],
+  );
   assert.equal(frameBaseline.rows.frameWork1x['toy-request-response'].baseline, 4.54);
   // Lead ruling 1 on #234: A1 at 4x is a first record from the six runs and the PR's first CI run.
   assert.equal(a14.baseline, 20.63);

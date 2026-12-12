@@ -48,9 +48,59 @@
         "owner": "#234 (P0-41, batch 12 lane B); 6.5 ms or less on all six, kept on the ratchet because the absolute spread rule would have failed one of the six (72%, a collector sweep); lead ruling 2 on #234 keeps it on the ratchet"
       },
       "b1-idempotency-keys": {
-        "baseline": 6.94,
-        "medians": [6.83, 5.23, 5.82, 6.22, 5.41, 6.94],
-        "owner": "#234 (P0-41, batch 12 lane B); at or under 6.5 ms on four of six, not five: stays on the ratchet. The residual is the timeline's rebuild two frames after a scenario switch (#234)"
+        "baseline": 8.83,
+        "medians": [6.83, 5.23, 5.82, 6.22, 5.41, 6.94, 5.66, 8.83],
+        "owner": "#234 (P0-41, batch 12 lane B); re-recorded by the lead ruling on PR #248 at 69f1080 from eight hosted runs on this player code: the six of the file, the run at 6933a19 and the run at 69f1080, highest median. The 8.83 ms run is the timeline rebuild two frames after a scenario switch plus a collector sweep, tracked in #250. Still below main (9.13 ms), so a lowering, not a rise; the 8 ms absolute limit is unchanged and is a manual release check until the row leaves the file",
+        "runs": [
+          {
+            "sha": "4138774",
+            "run": 48922979367,
+            "attempt": 2,
+            "job": 150468120563
+          },
+          {
+            "sha": "4138774",
+            "run": 48922979367,
+            "attempt": 3,
+            "job": 150473578959
+          },
+          {
+            "sha": "4138774",
+            "run": 48922979367,
+            "attempt": 4,
+            "job": 150478464582
+          },
+          {
+            "sha": "4138774",
+            "run": 48922979367,
+            "attempt": 5,
+            "job": 150483512093
+          },
+          {
+            "sha": "4138774",
+            "run": 48922979367,
+            "attempt": 6,
+            "job": 150488344527
+          },
+          {
+            "sha": "4138774",
+            "run": 48922979367,
+            "attempt": 7,
+            "job": 150494650641
+          },
+          {
+            "sha": "6933a19",
+            "run": 48933429492,
+            "attempt": 1,
+            "job": 150501050414
+          },
+          {
+            "sha": "69f1080",
+            "run": 48935762601,
+            "attempt": 1,
+            "job": 150508639244
+          }
+        ]
       },
       "a1-anatomy-of-a-payment-request": {
         "baseline": 4,
