@@ -48,6 +48,18 @@ export interface LessonProse {
   readonly steps: Readonly<Record<string, StepProse>>;
 }
 
+/** One predict question, as the site reads it (schema 1.2; P1-143): texts and step positions. */
+export interface SitePredict {
+  /** The 0-based index of the predict step, and of its reveal step (a later one). */
+  readonly step: number;
+  readonly reveal: number;
+  readonly question: string;
+  /** The options in the order the lesson lists them. */
+  readonly options: readonly { readonly id: string; readonly text: string }[];
+  readonly answer: string;
+  readonly reason: string;
+}
+
 /** The fields of a compiled lesson the site reads. */
 export type SiteLesson = Pick<
   LessonJson,
@@ -65,6 +77,8 @@ export type SiteLesson = Pick<
   readonly outcomes: readonly SiteOutcome[];
   /** The lesson's run values: name to the literal the cards and the app screens show (P1-144). */
   readonly runValues: Readonly<Record<string, string>>;
+  /** The predict questions in step order (schema 1.2, at most three; P1-143). */
+  readonly predicts: readonly SitePredict[];
   /**
    * The scenario whose trace the lesson page loads as its default: the build's
    * `default_scenario` (the fix part's, else the break part's, else the first by id). Always a
@@ -292,6 +306,65 @@ function checkApp(
   });
 }
 
+/** The most predict steps a lesson has, and the longest texts (design PRD-1, PRD-2). */
+const MAX_PREDICTS = 3;
+const QUESTION_MAX = 140;
+const OPTION_MAX = 80;
+// The authoring limit is 40 words; the compiled text is bounded by characters, as sdc does.
+const REASON_MAX = 320;
+
+/**
+ * Reads the predict questions of a lesson (schema 1.2): the structure on each step and the plain
+ * texts in `predict_texts`. A question whose texts are missing, or whose answer is not one of its
+ * options, or whose reveal is not a later step, fails the build (PRD-1 to PRD-3).
+ */
+function checkPredicts(steps: readonly Step[], texts: Json, where: string): readonly SitePredict[] {
+  const out: SitePredict[] = [];
+  steps.forEach((step, i) => {
+    const w = `${where}.steps[${String(i)}].predict`;
+    const p = (step as unknown as Json).predict;
+    if (p === undefined) return;
+    const predict = object(p, w);
+    const ids = array(predict.options, `${w}.options`).map((o, j) =>
+      text(o, `${w}.options[${String(j)}]`),
+    );
+    if (ids.length < 2 || ids.length > 5)
+      fail(`${w}.options`, 'a question has two to five options');
+    const answer = text(predict.answer, `${w}.answer`);
+    if (!ids.includes(answer)) fail(`${w}.answer`, 'not one of the options');
+    const reveal = steps.findIndex((st) => st.id === text(predict.reveal, `${w}.reveal`));
+    if (reveal <= i) fail(`${w}.reveal`, 'not a later step of the lesson');
+    const t = Object.hasOwn(texts, step.id)
+      ? object(texts[step.id], `${where}.predict_texts.${step.id}`)
+      : undefined;
+    if (t === undefined) fail(`${where}.predict_texts.${LESSON_LANGUAGE}.${step.id}`, 'missing');
+    const named = object(t.options, `${where}.predict_texts.${step.id}.options`);
+    out.push({
+      step: i,
+      reveal,
+      question: plain(t.question, QUESTION_MAX, `${where}.predict_texts.${step.id}.question`),
+      options: ids.map((id) => ({
+        id,
+        text: plain(named[id], OPTION_MAX, `${where}.predict_texts.${step.id}.options.${id}`),
+      })),
+      answer,
+      reason: plain(t.reason, REASON_MAX, `${where}.predict_texts.${step.id}.reason`),
+    });
+  });
+  if (out.length > MAX_PREDICTS)
+    fail(`${where}.steps`, `more than ${String(MAX_PREDICTS)} predict steps`);
+  // PRD-25: one question is in view at a time, so the span of one holds no other predict step.
+  out.forEach((q, n) => {
+    const next = out[n + 1];
+    if (next !== undefined && next.step <= q.reveal)
+      fail(
+        `${where}.steps[${String(next.step)}].predict`,
+        'sits between another question and its reveal step',
+      );
+  });
+  return out;
+}
+
 /** Checks a parsed lesson.json and returns the fields the site reads. */
 export function checkLesson(value: unknown, where: string): SiteLesson {
   const raw = object(value, where);
@@ -378,6 +451,7 @@ export function checkLesson(value: unknown, where: string): SiteLesson {
       ? []
       : [{ id, step, text: plain(t, 160, `${where}.outcome_texts.${LESSON_LANGUAGE}.${id}`) }];
   });
+  const predicts = checkPredicts(steps, byLang(raw.predict_texts, `${where}.predict_texts`), where);
   const first = steps[0] === undefined ? undefined : proseSteps[steps[0].id]?.body[0];
   const summary = first?.kind === 'paragraph' ? inlineText(first.children).trim() : '';
   return {
@@ -393,6 +467,7 @@ export function checkLesson(value: unknown, where: string): SiteLesson {
     prose: { summary, steps: proseSteps },
     outcomes,
     runValues,
+    predicts,
     scenario,
   };
 }

@@ -1,0 +1,185 @@
+# The fixture of the predict card (P1-143): the toy lesson as schema 1.2 with two predict questions,
+# one whose reveal step is the third step after it (`first-attempt`, answered in `retry-sent`, with
+# two steps between) and one whose reveal is the next step (`key-found`, answered in
+# `replayed-reply`), and an `app` view on some steps so the companion row holds the pane and the
+# card together. The site builds a page from it only for the predict spec (tools/preview/
+# build-site.sh). Refresh the compiled copy beside it with packages/site/fixtures/predict/README.md.
+# `payment-ref` stands in for an amount, as in the pane fixture.
+schema_version = "1.2"
+id = "pred"
+slug = "predict-card"
+title = "Fixture: predict before advance"
+kind = "design"
+status = "unreviewed"
+duration_minutes = 5
+difficulty = "introductory"
+supported_faults = ["drop", "delay", "duplicate"]
+
+# Positions are node centres on a 1200-wide scene: the store centre stays in x 200-1000 and y 552 or less
+# (the scene lint ranges), and the client and service share one centre line so their routes separate.
+[scene]
+actors = [
+  { id = "client", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 96 },
+  { id = "service", name = "Payments API", icon = "payments-service", zone = "services", x = 168, y = 336 },
+  { id = "store", name = "Key store", icon = "database", zone = "data", x = 1000, y = 552 },
+]
+edges = [
+  { id = "client-to-service", from = "client", to = "service", style = "sync" },
+  { id = "service-to-client", from = "service", to = "client", style = "sync" },
+]
+
+[[scenarios]]
+id = "happy-path"
+model = "request-response"
+seed = "42"
+params = { variant = "fixed", amount = { minor = "12000", currency = "EUR" } }
+
+[[scenarios]]
+id = "naive-reply-lost"
+model = "request-response"
+seed = "42"
+params = { variant = "naive", amount = { minor = "12000", currency = "EUR" } }
+faults = [{ id = "lose-reply", kind = "drop", target = "service-to-client" }]
+
+[[scenarios]]
+id = "fixed-reply-lost"
+model = "request-response"
+seed = "42"
+params = { variant = "fixed", amount = { minor = "12000", currency = "EUR" } }
+faults = [{ id = "lose-reply", kind = "drop", target = "service-to-client" }]
+
+[[run_values]]
+name = "payment-ref"
+literal = "tr-1"
+scenario = "fixed-reply-lost"
+marker = "start"
+field = "ref"
+
+[[invariants]]
+id = "charged-once"
+label = "Customer charged exactly once"
+
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+
+[parts.naive]
+scenario = "naive-reply-lost"
+
+[parts.break]
+scenario = "naive-reply-lost"
+
+[parts.fix]
+scenario = "fixed-reply-lost"
+
+[parts.alternatives]
+designs = [
+  { id = "naive", scenario = "naive-reply-lost" },
+  { id = "keyed", scenario = "fixed-reply-lost" },
+]
+
+[parts.trade-offs]
+
+[parts.when-not]
+
+[parts.compliance]
+controls = ["audit-trail"]
+
+[parts.decide]
+questions = [
+  { id = "retry-safe", options = ["key", "none"], answer = "key" },
+  { id = "key-scope", options = ["per-merchant", "global"], answer = "per-merchant" },
+  { id = "key-expiry", options = ["hours", "days", "never"], answer = "days" },
+]
+
+# Each step binds to the trace of the scenario its part plays: naive and break play
+# `naive-reply-lost`, every other part plays the fix scenario, `fixed-reply-lost`.
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "start"
+
+[[steps]]
+id = "first-attempt"
+part = "naive"
+card = "situation"
+marker = "start"
+app = { screen = "sending", amounts = ["payment-ref"] }
+predict = { options = ["resend", "wait", "give-up"], answer = "resend", reveal = "retry-sent" }
+
+[[steps]]
+id = "reply-lost"
+part = "break"
+card = "failure"
+marker = "charged"
+app = { screen = "unknown" }
+
+[[steps]]
+id = "timeout-fires"
+part = "break"
+card = "failure"
+marker = "timeout"
+app = { screen = "pending", amounts = ["payment-ref"] }
+
+[[steps]]
+id = "retry-sent"
+part = "break"
+card = "failure"
+marker = "retry"
+app = { screen = "statement", amounts = ["payment-ref", "payment-ref"] }
+
+[[steps]]
+id = "key-found"
+part = "fix"
+card = "mechanism"
+marker = "charged"
+predict = { options = ["charge-again", "replay-reply", "refuse"], answer = "replay-reply", reveal = "replayed-reply" }
+
+[[steps]]
+id = "replayed-reply"
+part = "fix"
+card = "mechanism"
+marker = "replayed"
+app = { screen = "done", amounts = ["payment-ref"] }
+
+[[steps]]
+id = "compare"
+part = "alternatives"
+card = "decision"
+marker = "done"
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "done"
+
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "done"
+
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "done"
+
+[[steps]]
+id = "decide"
+part = "decide"
+card = "decision"
+marker = "done"
+
+[[outcomes]]
+id = "name-the-risk"
+step = "retry-sent"
+
+[[outcomes]]
+id = "use-a-key"
+step = "replayed-reply"
+
+[[outcomes]]
+id = "choose-scope"
+step = "decide"
