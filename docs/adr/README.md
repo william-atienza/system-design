@@ -18,13 +18,14 @@ Each ADR records one decision that engineers build against. ADRs are short and d
 
 ## Index
 
-| ADR                                                     | Title                                     | Status   | Task  |
-| ------------------------------------------------------- | ----------------------------------------- | -------- | ----- |
-| [ADR-001](ADR-001-stack.md)                             | Technology stack                          | Accepted | P0-04 |
-| [ADR-002](ADR-002-trace-contract-and-wasm-abi.md)       | Trace contract and WASM ABI               | Accepted | P0-04 |
-| [ADR-003](ADR-003-content-formats.md)                   | Content formats                           | Accepted | P0-04 |
-| [ADR-004](ADR-004-deterministic-graph.md)               | Deterministic knowledge graph             | Accepted | P0-04 |
-| [ADR-005](ADR-005-security-architecture.md)             | Security architecture                     | Accepted | P0-46 |
-| [ADR-006](ADR-006-technology-list-and-lab-languages.md) | Initial technology list and lab languages | Proposed | P2-02 |
-| [ADR-007](ADR-007-adopted-owner-defaults.md)            | Owner-decision defaults of 2026-12-01     | Accepted | none  |
-| [ADR-008](ADR-008-swift-for-ios-client-labs.md)         | Swift for iOS mobile client labs          | Proposed | none  |
+| ADR                                                     | Title                                                       | Status   | Task  |
+| ------------------------------------------------------- | ----------------------------------------------------------- | -------- | ----- |
+| [ADR-001](ADR-001-stack.md)                             | Technology stack                                            | Accepted | P0-04 |
+| [ADR-002](ADR-002-trace-contract-and-wasm-abi.md)       | Trace contract and WASM ABI                                 | Accepted | P0-04 |
+| [ADR-003](ADR-003-content-formats.md)                   | Content formats                                             | Accepted | P0-04 |
+| [ADR-004](ADR-004-deterministic-graph.md)               | Deterministic knowledge graph                               | Accepted | P0-04 |
+| [ADR-005](ADR-005-security-architecture.md)             | Security architecture                                       | Accepted | P0-46 |
+| [ADR-006](ADR-006-technology-list-and-lab-languages.md) | Initial technology list and lab languages                   | Proposed | P2-02 |
+| [ADR-007](ADR-007-adopted-owner-defaults.md)            | Owner-decision defaults of 2026-12-01                       | Accepted | none  |
+| [ADR-008](ADR-008-swift-for-ios-client-labs.md)         | Swift for iOS mobile client labs                            | Proposed | none  |
+| [ADR-009](ADR-009-visual-stack.md)                      | Visual stack: scene camera, motion accents and paper tokens | Accepted | none  |
