@@ -217,6 +217,9 @@ pub struct Section {
     pub line: usize,
     /// The blocks of the section.
     pub blocks: Vec<Block>,
+    /// The line, from 1, of each list item in the section, in document order: an item comes
+    /// before the items of its nested lists. Diagnostics about one item point here.
+    pub item_lines: Vec<usize>,
 }
 
 /// Markdown that has no node: where it is, and what it is.
@@ -263,9 +266,23 @@ struct Builder<'a> {
     /// Depth inside a refused container, whose content is not read.
     skipping: usize,
     seen_title: bool,
+    /// The last offset [`Builder::line_at`] resolved, and its line, so that resolving the
+    /// line of each list item in order reads the source once.
+    line_cache: (usize, usize),
 }
 
 impl Builder<'_> {
+    /// The line, from 1, of `offset`. Offsets met in increasing order cost one pass in all.
+    fn line_at(&mut self, offset: usize) -> usize {
+        let (at, line) = self.line_cache;
+        let line = match self.src.get(at..offset) {
+            Some(between) if offset >= at => line.saturating_add(between.matches('\n').count()),
+            _ => line_col(self.src, offset).0,
+        };
+        self.line_cache = (offset, line);
+        line
+    }
+
     fn problem(&mut self, offset: usize, what: impl Into<String>) {
         let (line, column) = line_col(self.src, offset);
         self.doc.problems.push(Problem {
@@ -346,7 +363,13 @@ impl Builder<'_> {
                 }
                 self.stack.push(Open::List(first, Vec::new()));
             }
-            Tag::Item => self.stack.push(Open::Item(Vec::new(), Vec::new())),
+            Tag::Item => {
+                let line = self.line_at(offset);
+                if let Some(section) = self.doc.sections.last_mut() {
+                    section.item_lines.push(line);
+                }
+                self.stack.push(Open::Item(Vec::new(), Vec::new()));
+            }
             Tag::Table(_) => self.stack.push(Open::Table(Vec::new(), Vec::new())),
             Tag::TableHead => self.stack.push(Open::Row(Vec::new(), true)),
             Tag::TableRow => self.stack.push(Open::Row(Vec::new(), false)),
@@ -421,6 +444,7 @@ impl Builder<'_> {
                     heading: c,
                     line: line_col(self.src, start).0,
                     blocks: Vec::new(),
+                    item_lines: Vec::new(),
                 });
             }
             Open::Heading(level, children, _) => {
@@ -509,6 +533,7 @@ pub fn parse(src: &str) -> Doc {
         stack: Vec::new(),
         skipping: 0,
         seen_title: false,
+        line_cache: (0, 1),
     };
     for (event, range) in Parser::new_ext(src, prose_options()).into_offset_iter() {
         b.event(event, range.start);

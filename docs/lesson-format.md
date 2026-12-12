@@ -28,6 +28,7 @@ A lesson is a folder `lessons/<lesson-id>-<slug>/` with `lesson.toml` (structure
 | `stage-coverage`    | some playing steps have a stage and others do not (1.2)                                           | no                      |
 | `lens-control`      | a `scope` or `audit` lens note names no `control`, or an `attacker` note names one (1.2)          | no                      |
 | `app-amounts`       | an app view names more or fewer amounts than its screen shows (1.2)                               | no                      |
+| `lens-order`        | a step has two lens notes of one kind, or notes out of the order attacker, scope, audit (1.2)     | no                      |
 
 Content rules that need the prose are not types. `lesson_schema::limits` carries their constants, and `sdc check` (P0-19) enforces them. They are: 60 words per step card, no raw HTML, and 20 KB of gzipped lesson data. The limit of 25 words per sentence is a Vale warning, not an `sdc` rule.
 
@@ -178,7 +179,7 @@ predict = { options = ["retry", "wait"], answer = "retry", reveal = "charged-twi
 app = { screen = "unknown" }    # closed set, below
 lens = [
   { kind = "attacker", id = "replayed-request" },
-  { kind = "audit", id = "key-log", control = "audit-trail" },
+  { kind = "audit", id = "key-log", control = "ledger-reconciliation" },
 ]
 
 [[steps]]
@@ -195,7 +196,7 @@ app = { screen = "statement", amounts = ["charged-amount", "charged-amount"] }  
 | `stage`   | one of `request`, `authorise`, `record`, `ledger-write`, `reply`, `timeout`, `retry`, `inquiry`, `reverse`, `settle`, `reconcile` (at most twelve; the list of P1-141 on [#259](https://github.com/william-atienza/system-design/issues/259)). If any **playing step** has a stage, every playing step needs one (`stage-coverage`). A playing step is the first step of the lesson to bind its marker in the scenario it plays; a later step on the same scenario and marker shows the same moment and plays nothing new, and may have a stage or none. |
 | `predict` | `options` (2 to 5 unique option ids), `answer` (one of them) and `reveal`: the step that shows the answer, a later playing step of the same scenario (`predict-reveal`). At most three steps of a lesson have one (`predict-count`). The question is never recorded and never blocks (ruling 3).                                                                                                                                                                                                                                                         |
 | `app`     | `screen`, one of `idle`, `sending`, `pending`, `done`, `failed`, `unknown`, `statement`; and `amounts`, names of `[[run_values]]` entries in screen order, never a written amount (ruling 4). `statement` shows 1 to 3 amounts, one line each, and a name may repeat; every other screen shows 0 or 1 (`app-amounts`). A screen has no text of its own.                                                                                                                                                                                                  |
-| `lens`    | at most 4 notes, each `kind` (`attacker`, `scope` or `audit`), `id` (unique in the step) and, for `scope` and `audit` only, `control`: a `kb/` control note id (`lens-control`). One id may appear on several steps as the same note, with the same kind and control (`duplicate-id` otherwise). Attacker notes give defences and effects only.                                                                                                                                                                                                          |
+| `lens`    | at most 3 notes, at most one of each kind, in the order `attacker`, `scope`, `audit` (`lens-order`; design LNS-4). Each has `kind`, `id` (unique in the step) and, for `scope` and `audit` only, `control`: the id of a note in `kb/controls/` (`lens-control`; `sdc check` reports a control with no note there as SDC105). One id may appear on several steps as the same note, with the same kind and control (`duplicate-id` otherwise). Attacker notes give defences and effects only.                                                              |
 
 The texts go in two sections of each `steps.<lang>.md`, as plain text:
 
@@ -205,6 +206,7 @@ The texts go in two sections of each `steps.<lang>.md`, as plain text:
 - reply-lost: What should the app do when no reply comes?
   - retry: Send the same payment again.
   - wait: Wait for the reply.
+  - Reason: The key makes the second request safe, so the app retries.
 
 ## Lens
 
@@ -212,10 +214,13 @@ The texts go in two sections of each `steps.<lang>.md`, as plain text:
 - key-log: The key table records each payment once, with its stored reply.
 ```
 
-- **Predict.** One item per predict step, `<step-id>: <question>` (at most 160 characters), with a nested item per option, `<option-id>: <text>` (at most 80 characters). Every predict step and option needs a text in every steps file, and every text needs a predict step and option (SDC106).
-- **Lens.** One item per lens note id, `<note-id>: <text>` (at most 240 characters), in both directions (SDC107).
+- **Predict.** One item per predict step, `<step-id>: <question>` (at most 140 characters), with a nested item per option, `<option-id>: <text>` (at most 80 characters), and one nested `Reason: <text>` item (at most 40 words): why the answer is right, shown once the answer is revealed, as a part 9 question's justification. `Reason` starts with a capital, so no option id can take it. Every predict step and option needs a text in every steps file, every predict item needs a reason, and every text needs a predict step and option (SDC106).
+- **Lens.** One item per lens note id, `<note-id>: <text>` (at most 50 words), in both directions (SDC107).
+- Neither heading takes text after it: `## Predict: questions` is an error. A diagnostic about one item points at the item's line.
 
-`sdc build` writes the four fields into `lesson.json` on each step as in `lesson.toml`, and for a 1.2 lesson `predict_texts.<lang>.<step-id>` (`question`, and `options` by option id) and `lens_texts.<lang>.<note-id>`, as plain strings; both maps are present, perhaps empty, in every 1.2 lesson and absent before it. The codes are in [`docs/sdc-errors.md`](sdc-errors.md#lesson-schema-12-step-companions).
+`sdc build` writes the four fields into `lesson.json` on each step as in `lesson.toml`, and for a 1.2 lesson `predict_texts.<lang>.<step-id>` (`question`, `options` by option id, and `reason`) and `lens_texts.<lang>.<note-id>`, as plain strings; both maps are present, perhaps empty, in every 1.2 lesson and absent before it. The codes are in [`docs/sdc-errors.md`](sdc-errors.md#lesson-schema-12-step-companions).
+
+These strings are text, never markup. Character references in the Markdown decode, so `&lt;script&gt;` in a steps file is the string `<script>`. Every consumer (the predict card, the lens, the no-script step list) must insert them with `textContent` or a text node, never `innerHTML`, as for card titles.
 
 ## Build outputs
 

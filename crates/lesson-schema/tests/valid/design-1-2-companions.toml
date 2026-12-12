@@ -142,7 +142,7 @@ part = "fix"
 card = "mechanism"
 marker = "key-found"
 stage = "ledger-write"
-lens = [{ kind = "attacker", id = "replayed-request" }, { kind = "audit", id = "key-log", control = "audit-trail" }]
+lens = [{ kind = "attacker", id = "replayed-request" }, { kind = "audit", id = "key-log", control = "ledger-reconciliation" }]
 
 [[steps]]
 id = "compare"
@@ -167,7 +167,7 @@ id = "audit"
 part = "compliance"
 card = "evidence"
 marker = "key-found"
-lens = [{ kind = "audit", id = "key-log", control = "audit-trail" }, { kind = "scope", id = "key-data", control = "audit-trail" }]
+lens = [{ kind = "scope", id = "key-data", control = "maker-checker" }, { kind = "audit", id = "key-log", control = "ledger-reconciliation" }]
 
 [[steps]]
 id = "decide"

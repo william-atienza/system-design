@@ -47,6 +47,7 @@ Pick a key scope and an expiry for your own API.
 - first-attempt: What should the app do when no reply comes?
   - retry: Send the same payment again.
   - wait: Wait for the reply.
+  - Reason: The key makes the second request safe, so the app retries.
 
 ## Lens
 

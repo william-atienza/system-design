@@ -144,9 +144,10 @@ How each piece connects:
 | Steps                           | 64                    | SDC013                      |
 | Card title / outcome text       | 80 / 160 characters   | SDC087, SDC088              |
 | Predict questions (schema 1.2)  | three steps           | SDC102                      |
-| Predict question / option text  | 160 / 80 characters   | SDC106                      |
-| Lens notes on one step          | 4                     | SDC013                      |
-| Lens note text                  | 240 characters        | SDC107                      |
+| Predict question / option text  | 140 / 80 characters   | SDC106                      |
+| Predict reason                  | 40 words              | SDC106                      |
+| Lens notes on one step          | 3, one of each kind   | SDC013, SDC109              |
+| Lens note text                  | 50 words              | SDC107                      |
 | Amounts on one app screen       | 1 (statement: 3)      | SDC108                      |
 | Compiled `lesson.json`, gzipped | 20 KB                 | SDC075                      |
 | Actor name (shown on the node)  | 20 characters         | none: the player cuts at 20 |
@@ -292,11 +293,11 @@ Write each text as something a reader can do at work, starting with a verb: "Exp
 Lesson schema 1.2 (P0-83) adds four optional companions to a step. They need `schema_version = "1.2"`; a 1.0 or 1.1 lesson stays as it is. The fields and closed lists are in [`docs/lesson-format.md`](lesson-format.md#schema-12-step-companions), the look in `docs/design/lesson-companions.md` (P1-141).
 
 - **Stage.** Tag each step with where it is in the payment's life: `stage = "ledger-write"` reads "STEP 2 / 5 · LEDGER WRITE". Give every playing step a stage, or none (SDC104). A playing step is the first step to show its marker in its scenario; the steps after the run has ended, such as trade-offs and decide, usually show the last marker again and need no stage. Use the word that says what the step shows, not what the lesson is about: a lost reply is `reply`, its resend is `retry`.
-- **Predict.** Ask the reader to guess what happens next on the two or three steps where the lesson turns, at most three (SDC102). Write `options`, the `answer`, and the `reveal` step: a later step of the same scenario that plays the answer (SDC103). Put the question and the option texts in the `## Predict` section. Nothing is stored; a wrong guess costs nothing, so make the wrong options ones a reader would pick.
+- **Predict.** Ask the reader to guess what happens next on the two or three steps where the lesson turns, at most three (SDC102). Write `options`, the `answer`, and the `reveal` step: a later step of the same scenario that plays the answer (SDC103). Put the question, the option texts and a `Reason:` in the `## Predict` section; the reason says why the answer is right and shows once it is revealed. Nothing is stored; a wrong guess costs nothing, so make the wrong options ones a reader would pick.
 - **App view.** Show what the customer sees: `app = { screen = "pending" }`. A screen has no text of its own. Any amount is a run value name (`amounts = ["charged-amount"]`), never a written amount, so the screen shows what the run decided. To show a double charge, use `statement` with the same amount twice.
-- **Lens.** Add notes for the attacker view (`attacker`), the regulated scope (`scope`) or the audit trail (`audit`). Scope and audit notes name a `kb/` control note in `control` (SDC105). Write defences and effects only, never a working technique, and "commonly mapped to" for any control. Put each note's text in the `## Lens` section; one note can sit on several steps under one id.
+- **Lens.** Add notes for the attacker view (`attacker`), the regulated scope (`scope`) or the audit trail (`audit`). A step has at most one note of each kind, in the order attacker, scope, audit (SDC109). Scope and audit notes name a note that exists in `kb/controls/` in `control` (SDC105). Write defences and effects only, never a working technique, and "commonly mapped to" for any control. Put each note's text in the `## Lens` section; one note can sit on several steps under one id.
 
-The texts are plain text, like card titles: no emphasis, code, links or HTML (SDC106, SDC107).
+The texts are plain text, like card titles: no emphasis, code, links or HTML (SDC106, SDC107). The `## Predict` and `## Lens` headings take nothing after them.
 
 ### Which scenario a step plays
 

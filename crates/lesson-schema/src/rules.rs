@@ -54,6 +54,9 @@ pub enum Rule {
     LensControl,
     /// An app view names more or fewer amounts than its screen shows (schema 1.2).
     AppAmounts,
+    /// A step has two lens notes of one kind, or its notes are not in the order attacker,
+    /// scope, audit (schema 1.2; design LNS-4).
+    LensOrder,
 }
 
 impl Rule {
@@ -78,6 +81,7 @@ impl Rule {
             Self::StageCoverage => "stage-coverage",
             Self::LensControl => "lens-control",
             Self::AppAmounts => "app-amounts",
+            Self::LensOrder => "lens-order",
         }
     }
 
@@ -572,8 +576,10 @@ impl Lesson {
     /// Schema 1.2: the step companions. Each is allowed only from 1.2. A predict question has
     /// unique options, an answer among them, and a later step of the same scenario that shows the
     /// answer; at most three steps carry one. Stages cover every playing step or none. A lens
-    /// note of kind scope or audit names a control, and one id means one note. App amounts name
-    /// declared run values.
+    /// note of kind scope or audit names a control, one id means one note, and a step holds at
+    /// most one note of each kind, in the order attacker, scope, audit. App amounts name
+    /// declared run values. Whether a control names a kb note is checked by `sdc check`, which
+    /// reads `kb/controls/`.
     fn check_companions(&self, out: &mut Out) {
         let v12 = self.schema_version.has_companions();
         let later = "needs schema_version = \"1.2\"";
@@ -677,13 +683,33 @@ impl Lesson {
                 .enumerate()
                 .map(|(m, l)| (format!("steps[{n}].lens[{m}].id"), l.id.as_str())),
         );
+        for (m, pair) in s.lens.as_slice().windows(2).enumerate() {
+            if let [prev, l] = pair
+                && prev.kind >= l.kind
+            {
+                let m = m.saturating_add(1);
+                let why = if prev.kind == l.kind {
+                    format!("a second note of kind `{}`", l.kind)
+                } else {
+                    format!("a `{}` note after a `{}` note", l.kind, prev.kind)
+                };
+                out.push(
+                    Rule::LensOrder,
+                    format!("steps[{n}].lens[{m}]"),
+                    format!(
+                        "lens note `{}` on step `{}` is {why}: a step has at most one note of each kind, in the order attacker, scope, audit",
+                        l.id, s.id
+                    ),
+                );
+            }
+        }
         for (m, l) in s.lens.iter().enumerate() {
             match (l.kind.needs_control(), &l.control) {
                 (true, None) => out.push(
                     Rule::LensControl,
                     format!("steps[{n}].lens[{m}]"),
                     format!(
-                        "lens note `{}` is of kind `{}`: name its kb control note, such as control = \"audit-trail\"",
+                        "lens note `{}` is of kind `{}`: name its kb control note, such as control = \"maker-checker\"",
                         l.id, l.kind
                     ),
                 ),

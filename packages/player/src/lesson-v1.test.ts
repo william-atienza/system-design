@@ -46,14 +46,23 @@ void test('a 1.2 step with every companion type-checks', () => {
     app: { screen: 'statement', amounts: ['charged', 'charged'] },
     lens: [
       { kind: 'attacker', id: 'replayed-request' },
-      { kind: 'audit', id: 'key-log', control: 'audit-trail' },
+      { kind: 'audit', id: 'key-log', control: 'ledger-reconciliation' },
     ],
   };
   const texts: LessonJson['predict_texts'] = {
-    en: { 'reply-lost': { question: 'What next?', options: { retry: 'Retry', wait: 'Wait' } } },
+    en: {
+      'reply-lost': {
+        question: 'What next?',
+        options: { retry: 'Retry', wait: 'Wait' },
+        reason: 'The key makes the retry safe.',
+      },
+    },
   };
-  assert.equal(step.lens?.[1]?.control, 'audit-trail');
-  assert.equal(texts.en?.['reply-lost']?.options.retry, 'Retry');
+  assert.equal(step.lens?.[1]?.control, 'ledger-reconciliation');
+  const question = texts.en?.['reply-lost'];
+  assert.ok(question);
+  assert.equal(question.options.retry, 'Retry');
+  assert.equal(question.reason, 'The key makes the retry safe.');
 });
 
 void test('a lesson literal type-checks against the generated types', () => {

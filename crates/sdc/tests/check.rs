@@ -76,6 +76,20 @@ const CASES: &[(&str, &[Expected])] = &[
     ("ten-nodes", &[("SDC013", LESSON, "actors = [")]),
     ("missing-part", &[("SDC020", LESSON, "[parts.stakes]")]),
     ("fault-target", &[("SDC024", LESSON, "api-to-ledger")]),
+    // Schema 1.2 (P0-83): the toy lesson with every step companion, and the same lesson whose
+    // audit notes name a control that has no note in kb/controls/.
+    ("companions", &[]),
+    (
+        "unknown-control",
+        &[
+            (
+                "SDC105",
+                TOY,
+                "id = \"replayed-request\" }, { kind = \"audit\"",
+            ),
+            ("SDC105", TOY, "lens = [{ kind = \"audit\""),
+        ],
+    ),
     (
         "folder-mismatch",
         &[(

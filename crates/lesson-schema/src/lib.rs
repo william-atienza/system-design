@@ -188,16 +188,25 @@ pub mod limits {
     pub const MAX_STAGES: usize = 12;
     /// Most steps with a predict question in one lesson (schema 1.2; ruling 3).
     pub const MAX_PREDICTS: usize = 3;
-    /// Longest predict question, in characters (schema 1.2; `sdc check`).
-    pub const MAX_PREDICT_QUESTION_LEN: usize = 160;
-    /// Longest predict option text, in characters (schema 1.2; `sdc check`).
-    pub const MAX_PREDICT_OPTION_LEN: usize = MAX_TITLE_LEN;
+    /// Longest predict question, in characters (schema 1.2; `sdc check`; design PRD-2).
+    pub const MAX_PREDICT_QUESTION_LEN: usize = 140;
+    /// Longest predict option text, in characters (schema 1.2; `sdc check`; design PRD-2).
+    pub const MAX_PREDICT_OPTION_LEN: usize = 80;
+    /// Most words in a predict question's reason, the text shown when the answer is revealed
+    /// (schema 1.2; `sdc check`; design PRD-2).
+    pub const MAX_PREDICT_REASON_WORDS: usize = 40;
+    /// Longest predict reason, in characters: a backstop that bounds the compiled text; the
+    /// authoring limit is [`MAX_PREDICT_REASON_WORDS`].
+    pub const MAX_PREDICT_REASON_LEN: usize = 320;
     /// Most run-value amounts on one app screen: three statement lines (schema 1.2; P1-141).
     pub const MAX_APP_AMOUNTS: usize = 3;
-    /// Most lens notes on one step (schema 1.2).
-    pub const MAX_LENS_NOTES: usize = 4;
-    /// Longest lens note text, in characters (schema 1.2; `sdc check`).
-    pub const MAX_LENS_NOTE_LEN: usize = 240;
+    /// Most lens notes on one step: one of each kind (schema 1.2; design LNS-4).
+    pub const MAX_LENS_NOTES: usize = 3;
+    /// Most words in a lens note text (schema 1.2; `sdc check`; design LNS-4).
+    pub const MAX_LENS_NOTE_WORDS: usize = 50;
+    /// Longest lens note text, in characters: a backstop that bounds the compiled text; the
+    /// authoring limit is [`MAX_LENS_NOTE_WORDS`].
+    pub const MAX_LENS_NOTE_LEN: usize = 400;
     /// Most run values one lesson declares (P0-82, #173).
     pub const MAX_RUN_VALUES: usize = 8;
     /// Fewest characters in a run value literal: a shorter one would match ordinary words.

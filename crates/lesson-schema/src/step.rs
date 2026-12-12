@@ -111,9 +111,10 @@ impl Stage {
 const _: () = assert!(Stage::ALL.len() <= crate::limits::MAX_STAGES);
 
 /// A predict question on a step (schema 1.2): option ids and the answer, as a part 9
-/// [`crate::Question`] has, and the later step that shows the answer. The question and option
-/// texts are plain text in the `## Predict` section of each `steps.<lang>.md`. The question never
-/// blocks and is never recorded (ruling 3).
+/// [`crate::Question`] has, and the later step that shows the answer. The question, option and
+/// reason texts are plain text in the `## Predict` section of each `steps.<lang>.md`; the reason
+/// plays the part of a `Question`'s justification and is shown when the answer is revealed. The
+/// question never blocks and is never recorded (ruling 3).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Predict {

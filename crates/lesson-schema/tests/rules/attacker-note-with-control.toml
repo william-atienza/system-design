@@ -131,7 +131,7 @@ id = "key-found"
 part = "fix"
 card = "mechanism"
 marker = "key-found"
-lens = [{ kind = "attacker", id = "replay", control = "audit-trail" }]
+lens = [{ kind = "attacker", id = "replay", control = "ledger-reconciliation" }]
 
 [[steps]]
 id = "compare"

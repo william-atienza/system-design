@@ -148,12 +148,16 @@ pub enum Code {
     PredictReveal,
     /// Some playing steps have a stage and others do not (schema 1.2).
     StageCoverage,
-    /// A scope or audit lens note names no control, or an attacker note names one.
+    /// A scope or audit lens note names no control, or a control with no note in
+    /// `kb/controls/`, or an attacker note names one.
     LensControl,
     /// An app view names more or fewer amounts than its screen shows (schema 1.2).
     AppAmounts,
-    /// A predict question or option has no text, a text names no predict question or option,
-    /// or the text is malformed, too long or not plain (schema 1.2).
+    /// A step has two lens notes of one kind, or notes out of the order attacker, scope, audit
+    /// (schema 1.2).
+    LensOrder,
+    /// A predict question, option or reason has no text, a text names no predict question or
+    /// option, or the text is malformed, too long or not plain (schema 1.2).
     PredictText,
     /// A lens note has no text, a text names no lens note, or the text is malformed, too long
     /// or not plain (schema 1.2).
@@ -261,6 +265,7 @@ impl Code {
             Self::PredictText => "SDC106",
             Self::LensText => "SDC107",
             Self::AppAmounts => "SDC108",
+            Self::LensOrder => "SDC109",
             Self::GraphUnresolved => "SDC080",
             Self::GraphTargetType => "SDC081",
             Self::GraphOneWay => "SDC082",
@@ -367,7 +372,7 @@ impl Code {
         }
     }
 
-    /// The hints for the schema 1.2 codes (SDC102 to SDC108).
+    /// The hints for the schema 1.2 codes (SDC102 to SDC109).
     fn companion_hint(self) -> Option<&'static str> {
         Some(match self {
             Self::PredictCount => {
@@ -378,16 +383,19 @@ impl Code {
             }
             Self::StageCoverage => "give every playing step a stage, or remove the stages",
             Self::LensControl => {
-                "give scope and audit notes control = \"<kb control note id>\"; attacker notes name none"
+                "give scope and audit notes control = \"<id of a note in kb/controls/>\"; attacker notes name none"
+            }
+            Self::LensOrder => {
+                "keep at most one lens note of each kind on a step, in the order attacker, scope, audit"
             }
             Self::AppAmounts => {
                 "name one to three amounts on a statement screen and at most one on any other screen"
             }
             Self::PredictText => {
-                "write \"- <step-id>: <question>\" with a nested \"- <option-id>: <text>\" per option in \"## Predict\", plain text"
+                "write \"- <step-id>: <question>\" with a nested \"- <option-id>: <text>\" per option and \"- Reason: <text>\" in \"## Predict\", plain text"
             }
             Self::LensText => {
-                "write one \"- <note-id>: <text>\" item per lens note in \"## Lens\", plain text of 1 to 240 characters"
+                "write one \"- <note-id>: <text>\" item per lens note in \"## Lens\", plain text of 50 words at most"
             }
             _ => return None,
         })

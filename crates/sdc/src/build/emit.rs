@@ -361,7 +361,7 @@ pub fn trace_json(t: &Trace) -> String {
 /// (with `outcomes` when a 1.1 lesson declares them); under `prose`, the steps of each language
 /// as typed nodes, by step id; for a 1.1 or later lesson, `titles.<lang>.<step-id>` and
 /// `outcome_texts.<lang>.<outcome-id>` as plain strings (ruling on #103); for a 1.2 lesson,
-/// `predict_texts.<lang>.<step-id>` (`question`, and `options` by option id) and
+/// `predict_texts.<lang>.<step-id>` (`question`, `options` by option id, and `reason`) and
 /// `lens_texts.<lang>.<note-id>` as plain strings (P0-83); and `traces`, which
 /// maps each scenario id to its default trace file, relative to the output folder, so the
 /// player needs no naming rule of its own. It also resolves, once, which scenario each step
@@ -409,6 +409,7 @@ pub fn lesson_json(loaded: &LoadedLesson, trace_files: &[(String, String)]) -> S
                 let mut o = Map::new();
                 o.insert("question".into(), Json::String(p.question));
                 o.insert("options".into(), strings(p.options));
+                o.insert("reason".into(), Json::String(p.reason));
                 (step, Json::Object(o))
             })
             .collect();

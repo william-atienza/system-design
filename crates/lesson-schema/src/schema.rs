@@ -20,9 +20,9 @@ use crate::limits::{
     MAX_DURATION_MINUTES, MAX_EDGES, MAX_FAULT_PARAMS, MAX_FAULTS, MAX_INVARIANT_LABEL_LEN,
     MAX_INVARIANTS, MAX_LENS_NOTE_LEN, MAX_LENS_NOTES, MAX_LESSON_ID_LEN, MAX_LINKS,
     MAX_MINOR_DIGITS, MAX_NODES, MAX_OPTIONS, MAX_OUTCOME_LEN, MAX_OUTCOMES, MAX_PARAMS,
-    MAX_PREDICT_OPTION_LEN, MAX_PREDICT_QUESTION_LEN, MAX_PREDICTS, MAX_QUESTIONS,
-    MAX_RATE_FRACTION_DIGITS, MAX_RUN_LITERAL_LEN, MAX_RUN_VALUES, MAX_SCENARIOS, MAX_SLUG_LEN,
-    MAX_STEP_TITLE_LEN, MAX_STEPS, MAX_TEXT_LEN, MAX_TITLE_LEN, MIN_ALTERNATIVES,
+    MAX_PREDICT_OPTION_LEN, MAX_PREDICT_QUESTION_LEN, MAX_PREDICT_REASON_LEN, MAX_PREDICTS,
+    MAX_QUESTIONS, MAX_RATE_FRACTION_DIGITS, MAX_RUN_LITERAL_LEN, MAX_RUN_VALUES, MAX_SCENARIOS,
+    MAX_SLUG_LEN, MAX_STEP_TITLE_LEN, MAX_STEPS, MAX_TEXT_LEN, MAX_TITLE_LEN, MIN_ALTERNATIVES,
     MIN_DURATION_MINUTES, MIN_INVARIANTS, MIN_OPTIONS, MIN_QUESTIONS, MIN_RUN_LITERAL_LEN,
 };
 use crate::note::{
@@ -292,7 +292,7 @@ pub fn json_schema() -> Value {
             "predict_texts".into(),
             json!({
                 "type": "object",
-                "description": "Predict question texts by language code, such as en: the id of the step that asks it to its question and option texts, plain text, never Markdown or HTML. Schema 1.2 only.",
+                "description": "Predict question texts by language code, such as en: the id of the step that asks it to its question, option and reason texts, plain text, never Markdown or HTML. Schema 1.2 only.",
                 "propertyNames": { "type": "string", "pattern": "^[a-z]{2}$" },
                 "additionalProperties": {
                     "type": "object",
@@ -561,7 +561,7 @@ pub fn json_schema() -> Value {
                 "enum": names(&Stage::ALL),
             },
             "predict": object(
-                "A predict question on a step (schema 1.2): option ids, the answer, and the later step of the same scenario that shows it. The question and option texts are in the Predict section of steps.<lang>.md.",
+                "A predict question on a step (schema 1.2): option ids, the answer, and the later step of the same scenario that shows it. The question, option and reason texts are in the Predict section of steps.<lang>.md.",
                 json!({
                     "options": list(r("slug"), MIN_OPTIONS, MAX_OPTIONS, true),
                     "answer": r("slug"),
@@ -591,9 +591,10 @@ pub fn json_schema() -> Value {
                 &["kind", "id"],
             ),
             "predictText": object(
-                "The texts of one predict question, plain text: the question, and option id to option text.",
+                "The texts of one predict question, plain text: the question, option id to option text, and the reason, which the card shows once the answer is revealed.",
                 json!({
                     "question": text(MAX_PREDICT_QUESTION_LEN),
+                    "reason": text(MAX_PREDICT_REASON_LEN),
                     "options": {
                         "type": "object",
                         "propertyNames": r("slug"),
@@ -601,7 +602,7 @@ pub fn json_schema() -> Value {
                         "maxProperties": MAX_OPTIONS,
                     },
                 }),
-                &["question", "options"],
+                &["question", "options", "reason"],
             ),
             "outcome": object(
                 "A \"you will be able to\" item of the learning checklist (schema 1.1), ticked when the step that teaches it completes. Its text is prose in the Outcomes section of steps.<lang>.md, keyed by this id.",

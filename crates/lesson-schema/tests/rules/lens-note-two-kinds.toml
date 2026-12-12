@@ -156,7 +156,7 @@ id = "audit"
 part = "compliance"
 card = "evidence"
 marker = "key-found"
-lens = [{ kind = "audit", id = "key-log", control = "audit-trail" }]
+lens = [{ kind = "audit", id = "key-log", control = "ledger-reconciliation" }]
 
 [[steps]]
 id = "decide"
