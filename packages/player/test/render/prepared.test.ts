@@ -19,6 +19,10 @@ import type { PatchDocument } from '../../src/render/svg/patch.ts';
 import type { MotionSpec } from '../../src/render/renderer.ts';
 import { FakeDocument, FakeElement } from './fake-dom.ts';
 import { cases, frameAt, transitionAt } from './cases.ts';
+import { createWaapiDriver } from '../../src/anim/waapi-driver.ts';
+import { createReducedDriver, REDUCED_MAX_MS } from '../../src/a11y/reduced-driver.ts';
+import type { AnimationDriver } from '../../src/anim/driver.ts';
+import { FakeTimeline } from '../helpers.ts';
 
 interface Mount {
   readonly renderer: SvgRenderer;
@@ -209,4 +213,125 @@ void test('with an effect builder a preparation has three units; on demand nothi
 
 void test('documentEffects needs the Web Animations API: none in Node', () => {
   assert.equal(documentEffects(new FakeDocument() as unknown as PatchDocument), null);
+});
+
+/** Every animation each element was given, by element id, in order; the record is then cleared. */
+function playedBy(host: FakeElement): string[] {
+  const played: string[] = [];
+  const walk = (el: FakeElement): void => {
+    for (const p of el.played) played.push(`${el.getAttribute('id') ?? '?'} ${JSON.stringify(p)}`);
+    el.played.length = 0;
+    for (const k of el.kids) walk(k);
+  };
+  walk(host);
+  return played;
+}
+
+/**
+ * Stage every step of every case twice, prepared with effects and on demand, and play both
+ * through `driverFor()`, as the player does in continuous play. Returns how many prepared
+ * effects were played and every animation the prepared side's elements were given.
+ */
+function playThrough(
+  motion: 'full' | 'reduce',
+  driverFor: () => AnimationDriver,
+  rate = 1,
+): { effectsPlayed: number; animations: number; played: string[] } {
+  let effectsPlayed = 0;
+  let animations = 0;
+  const all: string[] = [];
+  for (const c of cases(motion)) {
+    const direct = mount();
+    const effects = fakeEffects();
+    const ahead = mount(effects);
+    const driver = driverFor();
+    direct.renderer.render(frameAt(c.timeline, 0));
+    ahead.renderer.render(frameAt(c.timeline, 0));
+    for (let i = 0; i < c.timeline.steps.length; i++) {
+      const tr = transitionAt(c.timeline, i);
+      const prepared = ahead.renderer.prepare?.(tr);
+      assert.ok(prepared);
+      while (prepared.advance());
+      driver.play(direct.renderer.stage(tr), 1000, rate);
+      const specs = ahead.renderer.stage(tr, prepared);
+      animations += specs.length;
+      driver.play(specs, 1000, rate);
+      const a = playedBy(direct.host);
+      const b = playedBy(ahead.host);
+      assert.deepEqual(b, a, `${c.name} step ${String(i)}: prepared plays what on-demand plays`);
+      all.push(...b);
+      direct.renderer.render(frameAt(c.timeline, i + 1));
+      ahead.renderer.render(frameAt(c.timeline, i + 1));
+    }
+    effectsPlayed += effects.played;
+  }
+  return { effectsPlayed, animations, played: all };
+}
+
+void test("reduced motion: a prepared step plays the reduced driver's keyframes and timing, not its effects", () => {
+  for (const rate of [1, 0.5, 2]) {
+    const { effectsPlayed, played } = playThrough(
+      'reduce',
+      () => createReducedDriver(createWaapiDriver({ clock: new FakeTimeline().clock })),
+      rate,
+    );
+    assert.ok(played.length > 0, 'some step animates in reduced motion');
+    // A11Y-1 and A11Y-2: only opacity, linear, at most 120 ms of real time.
+    for (const line of played) {
+      const { keyframes, options } = JSON.parse(line.slice(line.indexOf(' ') + 1)) as {
+        keyframes: MotionKeyframe[];
+        options: MotionAnimationOptions;
+      };
+      assert.ok(
+        keyframes.every((k) =>
+          Object.keys(k).every((key) => key === 'opacity' || key === 'offset'),
+        ),
+        `opacity only: ${line}`,
+      );
+      assert.ok(options.duration <= REDUCED_MAX_MS * rate, `at most 120 ms: ${line}`);
+      assert.equal(options.easing, 'linear', line);
+    }
+    // The effects were built from the full keyframes, so none of them is played.
+    assert.equal(effectsPlayed, 0);
+  }
+});
+
+void test('full motion: the WAAPI driver plays every prepared effect (the commit-frame gain is kept)', () => {
+  const { effectsPlayed, animations } = playThrough('full', () =>
+    createWaapiDriver({ clock: new FakeTimeline().clock }),
+  );
+  assert.ok(animations > 0);
+  assert.equal(effectsPlayed, animations);
+});
+
+void test('a prepared effect is played only for the keyframes and options it was built from', () => {
+  const b1 = cases().find((c) => c.name === 'b1');
+  assert.ok(b1);
+  const probe = mount();
+  const at = b1.timeline.steps.findIndex((_, i) => {
+    probe.renderer.render(frameAt(b1.timeline, i));
+    return probe.renderer.stage(transitionAt(b1.timeline, i)).length > 0;
+  });
+  assert.ok(at >= 0);
+  const effects = fakeEffects();
+  const m = mount(effects);
+  m.renderer.render(frameAt(b1.timeline, at));
+  const tr = transitionAt(b1.timeline, at);
+  const prepared = m.renderer.prepare?.(tr);
+  assert.ok(prepared);
+  while (prepared.advance());
+  const [first] = m.renderer.stage(tr, prepared);
+  assert.ok(first);
+  const options = { ...first.timing, fill: 'both' as const };
+  // Another duration, easing or keyframe list: el.animate with what was asked.
+  first.target.animate([...first.keyframes], { ...options, duration: options.duration + 1 });
+  first.target.animate([...first.keyframes], { ...options, easing: 'steps(2)' });
+  first.target.animate([{ opacity: 0 }, { opacity: 1 }], options);
+  assert.equal(effects.played, 0);
+  // The same values in new objects: the effect.
+  first.target.animate(
+    first.keyframes.map((k) => ({ ...k })),
+    options,
+  );
+  assert.equal(effects.played, 1);
 });

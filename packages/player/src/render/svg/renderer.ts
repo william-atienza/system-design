@@ -39,7 +39,8 @@ export interface SvgRendererOptions extends SceneOptions {
  * no target, during the hold before the step; `play` gives it its element and plays it, in the
  * commit frame. Together they do what `el.animate(keyframes, options)` does, with the same
  * keyframes and options, so the frames drawn are the same; the commit only skips the work of
- * reading the keyframes.
+ * reading the keyframes. An effect is played only when the driver asks for exactly the keyframes
+ * and options it was built from (SvgPrepared.target).
  */
 export interface EffectBuilder {
   build(keyframes: readonly MotionKeyframe[], options: MotionAnimationOptions): unknown;
@@ -100,6 +101,39 @@ function animationOptions(timing: MotionKeyframes['timing']): MotionAnimationOpt
   return { delay: timing.delay, duration: timing.duration, easing: timing.easing, fill: 'both' };
 }
 
+/** Whether keyframes hold the same values, key by key: the driver passes copies, never the same objects. */
+function sameKeyframes(a: readonly MotionKeyframe[], b: readonly MotionKeyframe[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i] as MotionKeyframe;
+    const y = b[i] as MotionKeyframe;
+    if (
+      x.transform !== y.transform ||
+      x.opacity !== y.opacity ||
+      x.offset !== y.offset ||
+      x.easing !== y.easing ||
+      Object.keys(x).length !== Object.keys(y).length
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Whether the driver asks for what an animation's effect was built from (animationOptions). */
+function builtFrom(
+  a: MotionKeyframes,
+  keyframes: readonly MotionKeyframe[],
+  options: MotionAnimationOptions,
+): boolean {
+  return (
+    options.delay === a.timing.delay &&
+    options.duration === a.timing.duration &&
+    options.easing === a.timing.easing &&
+    sameKeyframes(keyframes, a.keyframes)
+  );
+}
+
 /**
  * The pure half of a step's staging, in units: the stage tree, then the keyframes by element id,
  * then, with an effect builder, each animation's effect with no target (#234). It is made for one
@@ -114,7 +148,10 @@ class SvgPrepared implements PreparedStage {
   tree: VNode | null = null;
   #segments: ReturnType<typeof stageTree>['segments'] | null = null;
   animations: MotionKeyframes[] | null = null;
-  /** One effect per animation, by index; an effect leaves the list once it is played. */
+  /**
+   * One effect per animation, by index, built from that animation's keyframes and options. An
+   * effect is played at most once: its slot is cleared when it is played.
+   */
   #effects: unknown[] | null = null;
 
   constructor(transition: StepTransition, options: SceneOptions, builder: EffectBuilder | null) {
@@ -155,16 +192,26 @@ class SvgPrepared implements PreparedStage {
     return { tree: this.tree as VNode, animations: this.animations ?? [] };
   }
 
-  /** What animation `i` is given to play: its prepared effect, once, else `el.animate`. */
+  /**
+   * What animation `i` is given to play: its prepared effect, once, when the driver asks for
+   * exactly the keyframes and options the effect was built from; otherwise `el.animate` with what
+   * the driver asks for. The reduced-motion driver rewrites every spec (opacity only, at most
+   * 120 ms, linear; a11y/reduced-driver.ts), so in reduced motion the effect is never played.
+   */
   target(i: number, el: Element): Animatable {
     const builder = this.#builder;
-    const effect = this.#effects?.[i];
-    if (builder === null || effect === undefined) return animatable(el);
-    let used = false;
+    const effects = this.#effects;
+    const built = this.animations?.[i];
+    if (builder === null || effects === null || built === undefined || effects[i] === undefined) {
+      return animatable(el);
+    }
     return {
       animate: (keyframes, options) => {
-        if (used) return el.animate(keyframes as Keyframe[], options);
-        used = true;
+        const effect = effects[i];
+        if (effect === undefined || !builtFrom(built, keyframes, options)) {
+          return el.animate(keyframes as Keyframe[], options);
+        }
+        effects[i] = undefined;
         return builder.play(effect, el);
       },
     };
