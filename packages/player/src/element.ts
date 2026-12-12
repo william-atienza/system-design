@@ -20,6 +20,7 @@ import { mountA11y, type A11yLayer } from './a11y/layer.ts';
 import { createReducedDriver } from './a11y/reduced-driver.ts';
 import type { AnimationDriver } from './anim/driver.ts';
 import type { Lesson, Trace } from './types/index.ts';
+import type { Compare } from './compare/mode.ts';
 
 export const ELEMENT_NAME = 'sd-player';
 
@@ -57,6 +58,10 @@ export interface SdPlayerElement extends HTMLElement {
   singleKeyShortcuts: boolean;
   /** What the key `F` does, set by the page (P1-23): true when it opened or closed the deck. */
   onFaultsKey: (() => boolean) | null;
+  /** What the key `C` does, set by compare mode (P1-24): true when it turned it on or off. */
+  onCompareKey: (() => boolean) | null;
+  /** Compare mode, once the page mounted it (`mountCompare`, P1-24). */
+  compare: Compare | null;
   /** The compiled prose of the lesson: card titles and bodies, and the checklist items. */
   loadContent(content: CardContent | undefined): void;
   setRenderer(renderer: Renderer): void;
@@ -68,7 +73,7 @@ const REDUCE_QUERY = '(prefers-reduced-motion: reduce)';
  * Motion for the element (A11Y-1): the learner's setting wins, from the shell as
  * `motion="reduce"` or `motion="full"`; with none, the system's `prefers-reduced-motion`.
  */
-function motionOf(el: HTMLElement): MotionMode {
+export function motionOf(el: HTMLElement): MotionMode {
   const set = el.getAttribute('motion');
   if (set === 'reduce' || set === 'full') return set;
   const query = typeof matchMedia === 'function' ? matchMedia(REDUCE_QUERY) : null;
@@ -76,7 +81,7 @@ function motionOf(el: HTMLElement): MotionMode {
 }
 
 /** Reduced motion swaps the driver for the reduced one; it does not shorten the same animations. */
-function driverFor(motion: MotionMode): AnimationDriver {
+export function driverFor(motion: MotionMode): AnimationDriver {
   const base = hasWaapi() ? createWaapiDriver() : nullDriver;
   return motion === 'reduce' ? createReducedDriver(base) : base;
 }
@@ -101,6 +106,8 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     readonly player: Player;
     readonly settings = new PlayerSettings();
     onFaultsKey: (() => boolean) | null = null;
+    onCompareKey: (() => boolean) | null = null;
+    compare: Compare | null = null;
 
     constructor() {
       super();
@@ -175,6 +182,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
           player: this.player,
           settings: this.settings,
           onFaults: () => this.onFaultsKey?.() ?? false,
+          onCompare: () => this.onCompareKey?.() ?? false,
           ...(this.#hasTranscript() ? { onTranscript: this.#openTranscript } : {}),
           ...(typeof this.requestFullscreen === 'function'
             ? {
@@ -230,6 +238,8 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       this.#reflectMotion();
       const motion = motionOf(this);
       this.player.setMotion(motion, driverFor(motion));
+      // Compare mode's side B follows the same setting (P1-24).
+      this.compare?.side?.setMotion(motion, driverFor(motion));
     }
 
     /** Follow the system setting while it changes; the listener is on the query, not the page. */

@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { stepScenarios } from '../../../player/src/scheduler/scenarios.ts';
+import { compareDesigns } from '../../../player/src/compare/designs.ts';
 import type { Lesson } from '../../../player/src/generated/lesson-v1.ts';
 import type { SiteLesson } from '../lib/lessons.ts';
 
@@ -20,6 +21,8 @@ export interface MountData {
    * when every step plays the default trace.
    */
   readonly scenarios: string | undefined;
+  /** With `parts`: the lesson has two designs or more, so the page offers compare mode (P1-24). */
+  readonly compare: boolean;
 }
 
 /** JSON text without the formatter's whitespace. Throws on text that is not JSON. */
@@ -56,8 +59,12 @@ export function mountData(
   };
   const lessonFile = join(lessonsDir, lesson.id, 'lesson.json');
   const lessonText = compact(readFileSync(lessonFile, 'utf8'), lessonFile);
+  const parsed = JSON.parse(lessonText) as Lesson;
+  // Compare mode (P1-24) pairs the naive, the fixed and each alternative design, so the page also
+  // carries an alternative's run that no step plays.
+  const designs = compareDesigns(parsed).map((d) => d.scenario);
   const others = parts
-    ? [...new Set(stepScenarios(JSON.parse(lessonText) as Lesson))].filter(
+    ? [...new Set([...stepScenarios(parsed), ...designs])].filter(
         (id): id is string => id !== null && id !== scenario,
       )
     : [];
@@ -65,6 +72,7 @@ export function mountData(
     lesson: lessonText,
     trace: traceText(scenario),
     scenarios: others.length === 0 ? undefined : `[${others.map(traceText).join(',')}]`,
+    compare: parts && designs.length >= 2,
   };
 }
 

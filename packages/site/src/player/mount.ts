@@ -20,6 +20,8 @@
 //   parsed by the player's strict parser, checked against the lesson, and never reaches the DOM
 //   except as fixed sentences. A lesson with no module reference has no re-run: its control is
 //   disabled with the reason, and its authored traces play.
+// - Compare mode (P1-24): a lesson with two designs or more (`data-compare`, data.ts) gets compare
+//   mode, its toggle button and key C (wireCompare).
 // - Ready only when everything loaded (#143): the card text is built and the player loaded before
 //   the mount says `ready`. On any failure the mount says `failed`, the player and its controls
 //   are hidden (site.css) and the "could not load" line shows; the static steps below the player
@@ -30,6 +32,7 @@ import {
   rerunLesson,
   WasmLoader,
   type CompiledLesson,
+  mountCompare,
   mountFaultDeck,
   type FaultDeck,
   type SdPlayerElement,
@@ -328,6 +331,23 @@ function wireSeed(
   });
 }
 
+/**
+ * Compare mode (P1-24) on a lesson with two designs or more: the page's toggle button and key C,
+ * which works while the player has focus. The button says whether it is on (`aria-pressed`).
+ */
+function wireCompare(root: HTMLElement, element: SdPlayerElement): void {
+  const compare = mountCompare(element);
+  const button = root.querySelector<HTMLButtonElement>('[data-compare-toggle]');
+  if (!button) return;
+  button.disabled = false;
+  button.addEventListener('click', () => {
+    compare.toggle();
+  });
+  element.addEventListener('sd-compare', () => {
+    button.setAttribute('aria-pressed', String(compare.on));
+  });
+}
+
 /** Loads one mount's lesson and traces into its <sd-player>. */
 export function mountPlayer(root: HTMLElement): SdPlayerElement {
   const player = root.querySelector<SdPlayerElement>('sd-player');
@@ -348,6 +368,7 @@ export function mountPlayer(root: HTMLElement): SdPlayerElement {
   const rerun = rerunOf(root, player, lesson, trace, scenarios);
   root.dispatchEvent(new CustomEvent(READY_EVENT, { bubbles: true, detail: { player, rerun } }));
   wireSeed(root, player, lesson, rerun, root.dataset.scenario);
+  if (root.dataset.compare !== undefined) wireCompare(root, player);
   return player;
 }
 

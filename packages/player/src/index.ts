@@ -47,3 +47,15 @@ import { defineSdPlayer } from './element.ts';
 defineSdPlayer();
 export { mountFaultDeck } from './fault-deck/deck.ts';
 export type { DeckLabels, DeckOptions, FaultDeck } from './fault-deck/deck.ts';
+export {
+  compareDesigns,
+  defaultPair,
+  linkClock,
+  mountCompare,
+  stripRows,
+  tally,
+  type Compare,
+  type CompareDesign,
+  type StripRow,
+  type Tally,
+} from './compare/index.ts';

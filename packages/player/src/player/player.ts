@@ -107,6 +107,11 @@ export class Player {
   #interrupted: Promise<'interrupted'> = this.#nextInterrupt();
   /** Step p + 1, prepared while step p plays (P0-41 slice 4). Only that step is ever queued. */
   readonly #prefetch: PrefetchQueue;
+  /**
+   * Compare mode's one clock (P1-24): in play, before step `index` begins, the loop waits for the
+   * promise this returns, if any. A pause, seek or load ends the wait. Null: no wait.
+   */
+  gate: ((index: number) => Promise<void> | undefined) | null = null;
 
   constructor(options: PlayerOptions = {}) {
     this.#renderer = options.renderer ?? nullRenderer;
@@ -150,6 +155,10 @@ export class Player {
   }
   get lesson(): Lesson | undefined {
     return this.#lesson;
+  }
+  /** The default trace, then the scenario traces, as loaded. */
+  get traces(): readonly Trace[] {
+    return this.#trace ? [this.#trace, ...this.#scenarios] : [];
   }
   /**
    * The run's value for each run value the lesson declares (P0-82, #173): the literal its cards
@@ -510,6 +519,13 @@ export class Player {
           this.#status = 'finished';
           this.#emitter.emit('finish', { position: this.#position });
           return;
+        }
+        const wait = this.gate?.(this.#position);
+        if (wait) {
+          // The other side is not ready: show this step's end while waiting (#188 kept it undrawn).
+          this.#drawEndFrame();
+          await Promise.race([wait, this.#interrupted]);
+          if (generation !== this.#generation) return;
         }
         active = this.#beginStep(this.#position);
         if (!active) return;

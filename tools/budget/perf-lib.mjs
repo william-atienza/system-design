@@ -83,6 +83,26 @@ export function markedFrames(events, prefix) {
   return out;
 }
 
+/**
+ * Compare mode (P1-24, the per-step hold of #234): the steps whose commit marks of side A
+ * (`<a><i>`) and side B (`<b><i>`) both fall in one frame. Returns `{ steps, shared }`: how many
+ * steps both sides marked, and the step indices committed in one frame, which must be none.
+ */
+export function sharedCommits(events, a, b) {
+  const marks = markedFrames(events, a);
+  let steps = 0;
+  const shared = [];
+  for (const [name, k] of marks) {
+    if (name.startsWith(b)) continue;
+    const i = name.slice(a.length);
+    const other = marks.get(`${b}${i}`);
+    if (other === undefined) continue;
+    steps += 1;
+    if (other === k) shared.push(Number(i));
+  }
+  return { steps, shared: shared.sort((x, y) => x - y) };
+}
+
 /** Where a main-thread task was posted from, for a task of the garbage collector (#234). */
 const GC_POST = /heap|cppgc|Sweeper|GCTask|MemoryReducer/;
 
@@ -195,6 +215,21 @@ export function judge(results, budgets, baseline = undefined) {
   };
   frame('frameWork1x', perf.frameWork1x.limit, 'frame work at 1x CPU');
   frame('frameWork4x', perf.frameWork4x.limit, 'frame work at 4x CPU throttle');
+  // Compare mode (P1-24): the step commits of the two sides that fell in one frame, summed over
+  // the runs. Any is a failure: the frame budget holds only with the two commits apart (#234).
+  for (const [label, perRun] of Object.entries(results.compareCommit ?? {})) {
+    const shared = perRun.reduce((t, n) => t + n, 0);
+    rows.push({
+      name: `compare commits in one frame, ${label}`,
+      value: shared,
+      limit: 0,
+      unit: 'steps',
+      ok: shared === 0,
+      spread: 0,
+      stable: true,
+      detail: `per run: ${perRun.join(', ')}`,
+    });
+  }
   if (results.heap) add('JS heap after ten replays', results.heap.runs, perf.heap.limit, 'B');
   if (results.simRun) {
     for (const [scenario, runs] of Object.entries(results.simRun.runs)) {

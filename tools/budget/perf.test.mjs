@@ -26,6 +26,7 @@ import {
   ratchet,
   regionOfClient,
   regionOfDetached,
+  sharedCommits,
   spread,
 } from './perf-lib.mjs';
 
@@ -93,6 +94,43 @@ test('marked frames: a mark falls in the frame of the task that holds it', () =>
       ['sda-step-0', 0],
       ['sda-step-1', 4],
     ],
+  );
+});
+
+test('shared commits: the steps both sides of compare mode commit in one frame (P1-24)', () => {
+  const mark = (name, ms) => ({ ph: 'R', name, pid: 1, tid: 2, ts: 1000 + ms * 1000 });
+  const events = [
+    thread,
+    task(0, 12),
+    task(20, 3),
+    mark('sda-step-0', 21), // frame 1: index 0
+    task(40, 3),
+    mark('sda-step-b0', 41), // frame 2: one frame after side A
+    task(95, 4),
+    mark('sda-step-1', 96), // frame 5: index 4
+    mark('sda-step-b1', 98), // the same task: one frame, a failure
+    mark('sda-step-2', 97), // side B never marked step 2: not counted
+  ];
+  assert.deepEqual(sharedCommits(events, 'sda-step-', 'sda-step-b'), { steps: 2, shared: [1] });
+  assert.deepEqual(sharedCommits([thread, task(0, 1)], 'sda-step-', 'sda-step-b'), {
+    steps: 0,
+    shared: [],
+  });
+});
+
+test('judge: a compare step committed on both sides in one frame fails its row (P1-24)', () => {
+  const rows = judge(
+    { compareCommit: { 'b1-compare at 1x': [0, 0, 0], 'b1-compare at 4x': [0, 2, 0] } },
+    budgets,
+  );
+  const by = Object.fromEntries(rows.map((r) => [r.name, r]));
+  const one = by['compare commits in one frame, b1-compare at 1x'];
+  assert.ok(one.ok && one.pass);
+  const four = by['compare commits in one frame, b1-compare at 4x'];
+  assert.ok(!four.ok && !four.pass, 'two steps in one frame fail the run');
+  assert.equal(
+    formatRow(four),
+    'OVER compare commits in one frame, b1-compare at 4x: 2 steps  limit 0 steps  [per run: 0, 2, 0]',
   );
 });
 

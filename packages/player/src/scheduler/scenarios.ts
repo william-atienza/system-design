@@ -37,3 +37,9 @@ export function designName(lesson: Lesson | undefined, scenario: string): string
   if (alternative) return `the ${alternative.id.replaceAll('-', ' ')} design`;
   return 'the naive design';
 }
+
+/** A design's name as a heading or a side of compare mode (P1-24): "Fixed design". */
+export function sideName(lesson: Lesson | undefined, scenario: string): string {
+  const name = designName(lesson, scenario).slice(4);
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
