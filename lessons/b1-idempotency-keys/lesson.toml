@@ -7,7 +7,12 @@
 # The scene is the ready-to-paste block of docs/design/scenes/b1-idempotency-keys.md; the model,
 # parameter and marker names are those of the idempotency model (P1-02, #158).
 # Schema 1.1: the card titles and the outcome texts are in steps.en.md.
-schema_version = "1.1"
+# Schema 1.2 (P1-146): every playing step has a stage; two or three steps ask a predict question,
+# whose texts are in the `## Predict` section of steps.en.md; `app` says what the customer's app
+# shows where it changes. App screens carry no amount until a run value can hold money (#267), so
+# a double charge reads as one "Paid" on the phone while the scene and the bar show two debits
+# (PANE-7). No lens notes: P1-145 has not run.
+schema_version = "1.2"
 id = "b1"
 slug = "idempotency-keys"
 title = "Idempotency keys"
@@ -133,6 +138,8 @@ id = "stakes"
 part = "stakes"
 card = "situation"
 marker = "start"
+stage = "request"
+app = { screen = "idle" }
 
 # 2. Naive design, on a good day (naive-happy)
 [[steps]]
@@ -140,12 +147,16 @@ id = "one-tap"
 part = "naive"
 card = "situation"
 marker = "forwarded"
+stage = "request"
+app = { screen = "sending" }
 
 [[steps]]
 id = "good-day"
 part = "naive"
 card = "situation"
 marker = "charged"
+stage = "reply"
+app = { screen = "done" }
 
 # 3. Break it (naive-reply-lost)
 [[steps]]
@@ -153,12 +164,17 @@ id = "reply-lost"
 part = "break"
 card = "failure"
 marker = "app-timeout"
+stage = "reply"
+predict = { options = ["second-payment", "find-first", "refuse"], answer = "second-payment", reveal = "charged-twice" }
+app = { screen = "sending" }
 
 [[steps]]
 id = "charged-twice"
 part = "break"
 card = "failure"
 marker = "app-retry"
+stage = "retry"
+app = { screen = "done" }
 
 # 4. The fix (keyed-reply-lost)
 [[steps]]
@@ -166,24 +182,32 @@ id = "key-sent"
 part = "fix"
 card = "mechanism"
 marker = "start"
+stage = "request"
+predict = { options = ["debit-first", "insert-first", "ask-core"], answer = "insert-first", reveal = "key-inserted" }
+app = { screen = "sending" }
 
 [[steps]]
 id = "key-inserted"
 part = "fix"
 card = "mechanism"
 marker = "key-inserted"
+stage = "record"
 
 [[steps]]
 id = "reply-stored"
 part = "fix"
 card = "mechanism"
 marker = "debit-sent"
+stage = "ledger-write"
+predict = { options = ["debit-again", "refuse", "stored-reply"], answer = "stored-reply", reveal = "replayed" }
 
 [[steps]]
 id = "replayed"
 part = "fix"
 card = "mechanism"
 marker = "app-retry"
+stage = "retry"
+app = { screen = "done" }
 
 # 5. Alternatives: bound to the app's resend, which the fix and both alternatives share, so the
 # two sides of compare mode meet at the same moment.
@@ -192,12 +216,15 @@ id = "alt-unique-reference"
 part = "alternatives"
 card = "decision"
 marker = "app-retry"
+stage = "retry"
+app = { screen = "unknown" }
 
 [[steps]]
 id = "alt-dedupe-window"
 part = "alternatives"
 card = "decision"
 marker = "app-retry"
+stage = "retry"
 
 # 6. Trade-offs
 [[steps]]

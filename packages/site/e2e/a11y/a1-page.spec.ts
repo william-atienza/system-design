@@ -8,6 +8,7 @@
 // The bar's quantity wording belongs to the invariant bar's own tests, not to this page.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { companionTests } from '../support/companions.ts';
 import { expect, test } from '../support/fixtures.ts';
 
 const PAGE = '/en/lessons/a1-anatomy-of-a-payment-request/';
@@ -168,3 +169,89 @@ for (const width of WIDTHS) {
     }
   }
 }
+
+/**
+ * The stage of each step, in lesson order (schema 1.2, P1-146): every playing step has one, and a
+ * step that shows an earlier moment again has none, except the second alternative, which is
+ * tagged as its twin is.
+ */
+const STAGES: readonly (readonly [id: string, stage: string | null])[] = [
+  ['stakes', 'Request'],
+  ['front-door', 'Request'],
+  ['recorded', 'Record'],
+  ['debit-sent', 'Request'],
+  ['money-moves', 'Ledger write'],
+  ['captured', 'Reply'],
+  ['budget', 'Reply'],
+  ['alt-nested-timeouts', null],
+  ['alt-flat-timeouts', null],
+  ['costs', null],
+  ['when-not', null],
+  ['audit', null],
+  ['book-of-record', null],
+  ['decide-source', null],
+  ['decide-timeouts', null],
+  ['decide-new-hop', null],
+];
+
+test('every playing step says its stage, in the static steps and on the card', async ({ page }) => {
+  await open(page);
+  const total = String(STAGES.length);
+  const said = STAGES.map(([, stage], i) =>
+    stage === null
+      ? `Step ${String(i + 1)} of ${total}`
+      : `Step ${String(i + 1)} of ${total}, stage: ${stage}`,
+  );
+  // The static step list (STG-13): the label's accessible text, one per step.
+  expect(
+    await page.locator('.lesson-steps .step-label .visually-hidden').allTextContents(),
+  ).toEqual(said);
+  // The card of the player says the same at every step.
+  for (const [i, text] of said.entries()) {
+    await seek(page, i + 1);
+    await expect(page.locator('sd-player .ls-card-step .ls-sr-only')).toHaveText(text);
+  }
+});
+
+companionTests({
+  page: PAGE,
+  steps: 16,
+  questions: [
+    {
+      step: 2,
+      reveal: 3,
+      question:
+        'Row p-1 says pending, and no money has moved. What does the payments service do next?',
+      answer: 'It asks core banking to debit the account.',
+      other: "It lowers the customer's balance in its own table.",
+      reason: "The service's table is working memory",
+    },
+    {
+      step: 4,
+      reveal: 5,
+      question:
+        'The journal entry is posted, and row p-1 still says pending. When does the service mark it captured?',
+      answer: "When core banking's answer reaches the service.",
+      other: 'At once: the journal entry updates the row as it posts.',
+      reason: "The row is the service's own record.",
+    },
+  ],
+  screens: [
+    'idle',
+    'sending',
+    'sending',
+    'sending',
+    'sending',
+    'sending',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+  ],
+});

@@ -83,3 +83,16 @@ A fraud check joins the path between the gateway and the payments service, addin
 - add-up-the-budget: Add up the hop times of a payment path and compare the total with its latency budget.
 - nest-the-timeouts: Set each caller's timeout longer than everything it calls, and explain what a flat timeout costs.
 - name-the-evidence: Name the records an auditor uses to follow one payment from the tap to the journal entry.
+
+## Predict
+
+- recorded: Row p-1 says pending, and no money has moved. What does the payments service do next?
+  - own-table: It lowers the customer's balance in its own table.
+  - ask-core: It asks core banking to debit the account.
+  - reply-paid: It answers "paid" to the gateway.
+  - Reason: The service's table is working memory, not the book of record. Core banking holds the account, so the service can only ask it to debit, and wait.
+- money-moves: The journal entry is posted, and row p-1 still says pending. When does the service mark it captured?
+  - with-entry: At once: the journal entry updates the row as it posts.
+  - on-app: When the app shows "paid".
+  - on-answer: When core banking's answer reaches the service.
+  - Reason: The row is the service's own record. It changes only when the service hears the news, so it trails the journal by the time the answer takes to travel.

@@ -484,6 +484,37 @@ test('a re-run ends the question: the hold is released and the card is gone', as
   await expect(page.locator('[data-predict-card]:visible')).toHaveCount(0);
 });
 
+test('a question asked again after a re-run starts clean: no radio checked, no hint', async ({
+  page,
+}) => {
+  await open(page);
+  let q = await ask(page);
+  // Leave a radio checked and the hint showing, then re-run.
+  await q.getByRole('button', { name: 'Check' }).click();
+  await expect(q.locator('[data-hint]')).toBeVisible();
+  await q.getByRole('radio').nth(1).check();
+  // A card that holds focus stays until focus leaves it (PRD-26).
+  await page.evaluate(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    const player = (
+      document.querySelector('sd-player') as unknown as {
+        player: Player & { loadTrace(t: unknown): void; traces: unknown[] };
+      }
+    ).player;
+    player.loadTrace(player.traces[0]);
+  });
+  await expect(q).toBeHidden();
+  q = await ask(page);
+  expect(
+    await q
+      .getByRole('radio')
+      .evaluateAll((r) => r.filter((x) => (x as HTMLInputElement).checked).length),
+  ).toBe(0);
+  await expect(q.locator('[data-hint]')).toBeHidden();
+  await q.getByRole('button', { name: 'Check' }).click();
+  await expect(q.locator('[data-hint]')).toBeVisible();
+});
+
 test('nothing is stored or sent: no request, no storage, no cookie, no URL change', async ({
   page,
   external,

@@ -10,6 +10,9 @@
     }
   ],
   "kind": "design",
+  "lens_texts": {
+    "en": {}
+  },
   "mitigates": ["mf-01", "mf-02", "mf-07", "mf-08", "mf-13"],
   "notes": ["idempotency-keys"],
   "outcome_texts": {
@@ -112,6 +115,37 @@
     },
     "trade-offs": {},
     "when-not": {}
+  },
+  "predict_texts": {
+    "en": {
+      "key-sent": {
+        "options": {
+          "ask-core": "It asks core banking whether it has seen the key.",
+          "debit-first": "It asks core banking to debit, then stores the key.",
+          "insert-first": "It inserts the key as in progress, before any money moves."
+        },
+        "question": "The request arrives with its key. What does the service do first?",
+        "reason": "The insert is the guard. With the key written first under a unique rule, a second request with the same key finds the row and cannot start a second debit."
+      },
+      "reply-lost": {
+        "options": {
+          "find-first": "It finds the first payment and replies \"paid\".",
+          "refuse": "It refuses the resend as a duplicate.",
+          "second-payment": "It records a second payment and debits again."
+        },
+        "question": "The app resends the payment, and this design has no key. What does the service do with the resend?",
+        "reason": "This design checks nothing that could match the two requests. With no key and no rule on the reference, the service takes the resend as a new payment and asks core banking for a new debit."
+      },
+      "reply-stored": {
+        "options": {
+          "debit-again": "A new \"paid\", after it debits a second time.",
+          "refuse": "A \"duplicate\" error with no result.",
+          "stored-reply": "The stored \"paid\", without calling core banking."
+        },
+        "question": "The app resends with the same key. What does the service return?",
+        "reason": "The key row is completed and holds the first reply. The service returns it, so the app gets the answer it missed and no money moves again."
+      }
+    }
   },
   "prerequisites": ["a2"],
   "prose": {
@@ -671,86 +705,136 @@
       }
     ]
   },
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "slug": "idempotency-keys",
   "status": "unreviewed",
   "steps": [
     {
+      "app": {
+        "screen": "idle"
+      },
       "card": "situation",
       "id": "stakes",
       "marker": "start",
       "part": "stakes",
-      "scenario": "naive-happy"
+      "scenario": "naive-happy",
+      "stage": "request"
     },
     {
+      "app": {
+        "screen": "sending"
+      },
       "card": "situation",
       "id": "one-tap",
       "marker": "forwarded",
       "part": "naive",
-      "scenario": "naive-happy"
+      "scenario": "naive-happy",
+      "stage": "request"
     },
     {
+      "app": {
+        "screen": "done"
+      },
       "card": "situation",
       "id": "good-day",
       "marker": "charged",
       "part": "naive",
-      "scenario": "naive-happy"
+      "scenario": "naive-happy",
+      "stage": "reply"
     },
     {
+      "app": {
+        "screen": "sending"
+      },
       "card": "failure",
       "id": "reply-lost",
       "marker": "app-timeout",
       "part": "break",
-      "scenario": "naive-reply-lost"
+      "predict": {
+        "answer": "second-payment",
+        "options": ["second-payment", "find-first", "refuse"],
+        "reveal": "charged-twice"
+      },
+      "scenario": "naive-reply-lost",
+      "stage": "reply"
     },
     {
+      "app": {
+        "screen": "done"
+      },
       "card": "failure",
       "id": "charged-twice",
       "marker": "app-retry",
       "part": "break",
-      "scenario": "naive-reply-lost"
+      "scenario": "naive-reply-lost",
+      "stage": "retry"
     },
     {
+      "app": {
+        "screen": "sending"
+      },
       "card": "mechanism",
       "id": "key-sent",
       "marker": "start",
       "part": "fix",
-      "scenario": "keyed-reply-lost"
+      "predict": {
+        "answer": "insert-first",
+        "options": ["debit-first", "insert-first", "ask-core"],
+        "reveal": "key-inserted"
+      },
+      "scenario": "keyed-reply-lost",
+      "stage": "request"
     },
     {
       "card": "mechanism",
       "id": "key-inserted",
       "marker": "key-inserted",
       "part": "fix",
-      "scenario": "keyed-reply-lost"
+      "scenario": "keyed-reply-lost",
+      "stage": "record"
     },
     {
       "card": "mechanism",
       "id": "reply-stored",
       "marker": "debit-sent",
       "part": "fix",
-      "scenario": "keyed-reply-lost"
+      "predict": {
+        "answer": "stored-reply",
+        "options": ["debit-again", "refuse", "stored-reply"],
+        "reveal": "replayed"
+      },
+      "scenario": "keyed-reply-lost",
+      "stage": "ledger-write"
     },
     {
+      "app": {
+        "screen": "done"
+      },
       "card": "mechanism",
       "id": "replayed",
       "marker": "app-retry",
       "part": "fix",
-      "scenario": "keyed-reply-lost"
+      "scenario": "keyed-reply-lost",
+      "stage": "retry"
     },
     {
+      "app": {
+        "screen": "unknown"
+      },
       "card": "decision",
       "id": "alt-unique-reference",
       "marker": "app-retry",
       "part": "alternatives",
-      "scenario": "unique-reference-reply-lost"
+      "scenario": "unique-reference-reply-lost",
+      "stage": "retry"
     },
     {
       "card": "decision",
       "id": "alt-dedupe-window",
       "marker": "app-retry",
       "part": "alternatives",
-      "scenario": "unique-reference-reply-lost"
+      "scenario": "unique-reference-reply-lost",
+      "stage": "retry"
     },
     {
       "card": "trade-off",

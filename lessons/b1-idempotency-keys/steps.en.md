@@ -96,3 +96,21 @@ Two requests with one key arrive at the same moment. Check for the key and then 
 - weigh-costs: Name what a key table costs in latency, storage, operations and failure behaviour.
 - name-the-evidence: Name the evidence a key table gives an auditor, and what it must not store.
 - choose-scope-and-retention: Choose a key scope, a retention period and a race-safe insert for your own payment API.
+
+## Predict
+
+- reply-lost: The app resends the payment, and this design has no key. What does the service do with the resend?
+  - second-payment: It records a second payment and debits again.
+  - find-first: It finds the first payment and replies "paid".
+  - refuse: It refuses the resend as a duplicate.
+  - Reason: This design checks nothing that could match the two requests. With no key and no rule on the reference, the service takes the resend as a new payment and asks core banking for a new debit.
+- key-sent: The request arrives with its key. What does the service do first?
+  - debit-first: It asks core banking to debit, then stores the key.
+  - insert-first: It inserts the key as in progress, before any money moves.
+  - ask-core: It asks core banking whether it has seen the key.
+  - Reason: The insert is the guard. With the key written first under a unique rule, a second request with the same key finds the row and cannot start a second debit.
+- reply-stored: The app resends with the same key. What does the service return?
+  - debit-again: A new "paid", after it debits a second time.
+  - refuse: A "duplicate" error with no result.
+  - stored-reply: The stored "paid", without calling core banking.
+  - Reason: The key row is completed and holds the first reply. The service returns it, so the app gets the answer it missed and no money moves again.

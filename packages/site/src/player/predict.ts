@@ -105,6 +105,12 @@ if (el && status && qs.length > 0) {
     } else render();
   };
 
+  // A question asked again starts clean: no radio checked, no hint showing.
+  const reset = (q: Q): void => {
+    for (const i of q.c.querySelectorAll<HTMLInputElement>('input')) i.checked = false;
+    const hint = part(q, 'hint');
+    if (hint) hint.hidden = true;
+  };
   const free = (): Q | null => {
     const q = held;
     held = null;
@@ -144,6 +150,7 @@ if (el && status && qs.length > 0) {
   on('step-complete', (d) => {
     const ask = qs.find((q) => q.from === d.index && !q.st);
     if (ask && !compare()) {
+      reset(ask);
       ask.st = 'asked';
       ask.msg = ask.c.dataset['waits'] ?? '';
       held = ask;
@@ -178,6 +185,7 @@ if (el && status && qs.length > 0) {
         q.pick = null;
         q.nag = false;
         q.msg = '';
+        reset(q);
       }
       go(p.position - 1, true);
     });

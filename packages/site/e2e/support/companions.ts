@@ -1,0 +1,180 @@
+// Shared assertions for the companions of a lesson page (P1-146): the predict questions at their
+// steps, the reveal steps, Skip, the customer's-app pane at every step. (The stage labels are asserted in each page spec.) The
+// three page specs (A1, A2, B1) call `companionTests` with their lesson's own expectations, written
+// out by hand so that a change to the lesson file that moves a question or a screen fails here.
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
+
+export interface Question {
+  /** Zero-based index of the step that asks. */
+  step: number;
+  /** Zero-based index of the step that shows the answer. */
+  reveal: number;
+  question: string;
+  answer: string;
+  /** A wrong option, to see the cross. */
+  other: string;
+  /** The first words of the reason. */
+  reason: string;
+}
+
+/** What the pane's sentence for a screen starts with, after "The customer's app shows: ". */
+export const SCREEN_WORDS = {
+  idle: 'Ready to pay.',
+  sending: 'Sending',
+  done: 'Paid',
+  unknown: 'Checking your payment.',
+} as const;
+
+export interface Companions {
+  page: string;
+  /** Number of steps in the lesson. */
+  steps: number;
+  /**
+   * The screen the pane shows at each step, by hand. A step with no screen of its own carries the
+   * nearest earlier one that plays the same scenario (PANE-10), so B1 goes back to Paid after its
+   * unique-reference alternative, which plays another scenario.
+   */
+  screens: readonly (keyof typeof SCREEN_WORDS)[];
+  questions: readonly Question[];
+}
+
+type Player = {
+  seek(n: number): void;
+  step(): Promise<void>;
+  status: string;
+  position: number;
+};
+
+async function open(page: Page, url: string): Promise<void> {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(url);
+  await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+  await expect(page.locator('[data-predict-text]').first()).toBeHidden();
+}
+
+const seek = (page: Page, position: number): Promise<void> =>
+  page.evaluate((p) => {
+    (document.querySelector('sd-player') as unknown as { player: Player }).player.seek(p);
+  }, position);
+const pos = (page: Page): Promise<number> =>
+  page.evaluate(
+    () => (document.querySelector('sd-player') as unknown as { player: Player }).player.position,
+  );
+const card = (page: Page, n: number): Locator => page.locator('[data-predict-card]').nth(n);
+
+/** Show the end of the step before the question's step, then play the question's step. */
+async function ask(page: Page, c: Companions, n: number): Promise<Locator> {
+  const q = c.questions[n] as Question;
+  await seek(page, q.step);
+  await page.locator('[data-control="next"]').click();
+  const el = card(page, n);
+  await expect(el).toHaveAttribute('data-state', 'asked');
+  await expect(el).toBeVisible();
+  return el;
+}
+
+export function companionTests(c: Companions): void {
+  test(`${String(c.questions.length)} predict questions, each shown at its step and nowhere else`, async ({
+    page,
+  }) => {
+    await open(page, c.page);
+    await expect(page.locator('[data-predict-card]')).toHaveCount(c.questions.length);
+    // Nothing shows before the first question's step completes.
+    await seek(page, 0);
+    await expect(page.locator('[data-predict-card]:visible')).toHaveCount(0);
+    for (const [n, q] of c.questions.entries()) {
+      const el = await ask(page, c, n);
+      await expect(page.locator('[data-predict-card]:visible')).toHaveCount(1);
+      await expect(el.getByRole('group', { name: q.question })).toBeVisible();
+      await expect(el.getByRole('radio')).toHaveCount(3);
+      await expect(el.getByRole('button')).toHaveText(['Check', 'Skip']);
+      await expect(el.locator('.predict-head')).toContainText(
+        `Predict · answer in step ${String(q.reveal + 1)}`,
+      );
+      // The question does not give the answer away.
+      await expect(el).not.toContainText(q.reason, { useInnerText: true });
+    }
+    // Far from any question, no card shows.
+    await seek(page, c.steps);
+    await expect(page.locator('[data-predict-card]:visible')).toHaveCount(0);
+  });
+
+  test('a right answer is revealed at its reveal step with the answer and the reason', async ({
+    page,
+  }) => {
+    await open(page, c.page);
+    for (const [n, q] of c.questions.entries()) {
+      const el = await ask(page, c, n);
+      await el.getByRole('radio', { name: q.answer }).check();
+      await el.getByRole('button', { name: 'Check' }).click();
+      await expect(el).toHaveAttribute('data-state', 'answered');
+      await expect(el).not.toContainText(q.reason, { useInnerText: true });
+      // Play to the reveal step, one step at a time.
+      while ((await pos(page)) < q.reveal + 1) {
+        await page.evaluate(() =>
+          (document.querySelector('sd-player') as unknown as { player: Player }).player.step(),
+        );
+        await expect.poll(() => pos(page)).toBeGreaterThan(0);
+        await page.waitForFunction(
+          () =>
+            (document.querySelector('sd-player') as unknown as { player: Player }).player.status !==
+            'playing',
+        );
+      }
+      await expect(el).toHaveAttribute('data-state', 'revealed');
+      await expect(el.locator('[data-verdict]:visible')).toHaveText('You predicted this.');
+      await expect(el.locator('[data-what]')).toHaveText(`What happens: ${q.answer}`);
+      await expect(el).toContainText(q.reason);
+      await expect(el.getByRole('button')).toHaveText([`Replay step ${String(q.reveal + 1)}`]);
+    }
+  });
+
+  test('another answer is revealed with the cross, the answer and the reason', async ({ page }) => {
+    await open(page, c.page);
+    const q = c.questions[0] as Question;
+    const el = await ask(page, c, 0);
+    await el.getByRole('radio', { name: q.other }).check();
+    await el.getByRole('button', { name: 'Check' }).click();
+    await page.evaluate(() =>
+      (document.querySelector('sd-player') as unknown as { player: Player }).player.step(),
+    );
+    await expect(el).toHaveAttribute('data-state', 'revealed');
+    await expect(el.locator('[data-verdict]:visible')).toHaveText('The system did something else.');
+    await expect(el.locator('[data-what]')).toHaveText(`What happens: ${q.answer}`);
+    await expect(el).toContainText(q.reason);
+  });
+
+  test('Skip shows the answer and the reason at once, for every question', async ({ page }) => {
+    await open(page, c.page);
+    for (const [n, q] of c.questions.entries()) {
+      const el = await ask(page, c, n);
+      await el.getByRole('button', { name: 'Skip' }).click();
+      await expect(el).toHaveAttribute('data-state', 'skipped');
+      await expect(el.locator('[data-skipped]')).toHaveText('Question skipped.');
+      await expect(el.locator('[data-what]')).toHaveText(`What happens: ${q.answer}`);
+      await expect(el).toContainText(q.reason);
+      await expect(el.locator('input:visible, button:visible')).toHaveCount(0);
+    }
+  });
+
+  test('the customer’s app shows its screen at every step, and keeps it where a step has none', async ({
+    page,
+  }) => {
+    await open(page, c.page);
+    const pane = page.locator('[data-app-pane]');
+    await expect(pane).toBeVisible();
+    expect(c.screens).toHaveLength(c.steps);
+    for (const [step, screen] of c.screens.entries()) {
+      await seek(page, step + 1);
+      const text = await page.evaluate(() =>
+        (document.querySelector('.app-view[data-on]')?.textContent ?? '').trim(),
+      );
+      expect(text, `step ${String(step + 1)}`).toContain(SCREEN_WORDS[screen]);
+    }
+    // No screen carries an amount before a run value can hold money (#267), and nothing in the
+    // pane is a control.
+    expect(await pane.evaluate((el) => el.querySelectorAll('.app-amount').length)).toBe(0);
+  });
+}
