@@ -92,6 +92,8 @@ Caches never hold our own build outputs, so a stale cache cannot hide a failure.
 
 Two workflows build the site with one script, `tools/preview/build-site.sh`, so a preview and a deployment share every input. The script runs `sdc build` first: the site reads the compiled lessons in `target/sdc/lessons` (the toy fixture only when that folder is missing), so a lesson that is published (status `unreviewed` or higher, such as B1) gets its page only from a build that compiled it.
 
+In `preview` mode the script also builds each `packages/site/fixtures/<name>/lessons` folder as a site of its own into `dist/_fixtures/<name>/` (a compiled lesson that uses a feature no published lesson uses yet, such as the schema 1.2 app pane of P1-144), so the e2e job can drive it. The deployment never carries them, and `pnpm csp:check` is run on the main build (`pnpm --filter site build`), not on a preview folder that holds fixture sites.
+
 | Flow    | Workflow and trigger                       | Base path                                                                                 | Output                                            |
 | ------- | ------------------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | Preview | `ci.yml` job `preview`, every pull request | `/` (so it serves from any local port)                                                    | workflow artefact `site-preview`, kept for 7 days |

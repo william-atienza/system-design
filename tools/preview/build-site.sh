@@ -58,6 +58,25 @@ rustup show active-toolchain >/dev/null || rustup toolchain install
 cargo run --quiet --locked -p sdc -- build
 SITE_URL="$site_url" BASE_PATH="$base_path" pnpm --filter site build
 
+# Fixture sites (preview only, never the deploy): each packages/site/fixtures/<name>/lessons folder
+# is a compiled lesson that uses a feature no published lesson uses yet (schema 1.2 companions,
+# P1-144). It is built as a site of its own, under the base path <base>_fixtures/<name>/, and placed
+# in dist/_fixtures/<name>/, so the e2e job, which has the artefact and no Rust, can drive the
+# feature on a real page. The Pages deployment never carries them.
+if [[ "$mode" == preview ]]; then
+  for lessons in packages/site/fixtures/*/lessons; do
+    [[ -d "$lessons" ]] || continue
+    name="$(basename "$(dirname "$lessons")")"
+    [[ "$name" =~ ^[a-z][a-z0-9-]*$ ]] || { echo "error: fixture name '$name' is not a slug" >&2; exit 1; }
+    wasm="$(mktemp -d)"
+    fixture_base="${base_path}_fixtures/$name/"
+    ASTRO_TELEMETRY_DISABLED=1 SDA_LESSONS_DIR="$PWD/$lessons/" SDA_WASM_DIR="$wasm" SITE_URL="$site_url" BASE_PATH="$fixture_base" \
+      pnpm --filter site exec astro build --outDir "$PWD/packages/site/dist/_fixtures/$name"
+    BASE_PATH="$fixture_base" node tools/csp-check/check.mjs "$PWD/packages/site/dist/_fixtures/$name"
+    rm -rf "$wasm"
+  done
+fi
+
 # The CSP step writes _headers for hosts that can set headers; Pages ignores it. Fail if it is missing.
 for f in build.json _headers index.html; do
   [[ -f "packages/site/dist/$f" ]] || { echo "error: dist/$f is missing" >&2; exit 1; }

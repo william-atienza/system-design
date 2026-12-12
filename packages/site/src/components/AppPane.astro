@@ -1,0 +1,83 @@
+---
+// The customer-app pane (P1-144; design: docs/design/lesson-companions.md, PANE-1 to PANE-19):
+// a phone outline, under the player, that shows what the customer's app says at the current step.
+// It is an illustration of what the app tells the customer, which may be wrong (PANE-7).
+//
+// Every view is static HTML built from the lesson JSON (ruling 1): one element per distinct
+// screen, and the script (AppScript.astro, src/player/app-pane.ts) only chooses which one shows.
+// The whole pane is `hidden` until that script runs, so without script the page carries no live
+// pane and each step's text form reads in its item of the step list instead (PANE-14).
+//
+//   <AppPane lang={lang} model={appPane(lesson, lang)} />
+//
+// A view's accessible text is its sentence of PANE-14, as visually hidden text beside the styled
+// words, which are `aria-hidden` (COM-13): no aria-label on a span or a div. The pane is a group
+// named by its heading and its tag with aria-labelledby (PANE-12). Nothing in it is a control
+// (PANE-8), so it adds no tab stop. `data-map` holds, for each step, the view the pane shows (an
+// index into the views, empty for "nothing has changed yet", PANE-10).
+import { strings, type Locale } from '../i18n/index.ts';
+import type { AppPaneModel } from '../lib/app-pane.ts';
+import Glyph from './Glyph.astro';
+// The pane's style sheet is linked from here, not imported as a module: a module import puts its
+// rules on every page that imports this component, and only a page that renders a pane needs them.
+import paneStyles from '../styles/app-pane.css?url';
+
+interface Props {
+  lang: Locale;
+  model: AppPaneModel;
+}
+const { lang, model } = Astro.props;
+const s = strings(lang);
+const map = model.shown.map((v) => (v === undefined ? '' : String(v))).join(',');
+---
+
+<link rel="stylesheet" href={paneStyles} />
+<div
+  class="app-pane"
+  role="group"
+  aria-labelledby="app-pane-title app-pane-tag"
+  data-app-pane
+  data-map={map}
+  hidden
+>
+  <div class="app-pane-head">
+    <h2 class="app-pane-title" id="app-pane-title">{s('app.heading')}</h2>
+    <span class="app-pane-tag" id="app-pane-tag">{s('app.tag')}</span>
+  </div>
+  <div class="app-phone">
+    <p class="app-phone-title" aria-hidden="true">{s('app.title')}</p>
+    <div class="app-screens">
+      {
+        model.views.map((view, i) => (
+          <div class="app-view" data-v={String(i)} data-role={view.role} data-live={view.live}>
+            <span class="visually-hidden">{view.text}</span>
+            <span class="app-screen" aria-hidden="true">
+              {view.glyph && <Glyph name={view.glyph} />}
+              <span class="app-word">{view.word}</span>
+              {view.screen === 'statement' ? (
+                <span class="app-lines">
+                  {view.amounts.map((amount) => (
+                    <span class="app-line">
+                      <span class="app-line-label">{s('app.line.taken')}</span>
+                      <span class="app-amount">{amount}</span>
+                    </span>
+                  ))}
+                </span>
+              ) : (
+                view.amounts.map((amount) => <span class="app-amount">{amount}</span>)
+              )}
+            </span>
+          </div>
+        ))
+      }
+      <div class="app-view app-note" data-v="none" data-live={s('app.none')}>
+        {s('app.none')}
+      </div>
+      <div class="app-view app-note" data-v="off" data-live={s('app.off')}>
+        {s('app.off')}
+      </div>
+    </div>
+  </div>
+  <p class="app-pane-note">{s('app.sentence')}</p>
+  <p class="visually-hidden" role="status" aria-live="polite" data-app-live></p>
+</div>

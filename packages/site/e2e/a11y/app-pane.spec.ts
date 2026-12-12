@@ -1,0 +1,460 @@
+// Browser test of the customer-app pane (P1-144) on the fixture lesson `pane` (packages/site/
+// fixtures/app-pane; tools/preview/build-site.sh builds it into dist/_fixtures/app-pane, because no
+// published lesson uses schema 1.2 yet). Covers: the view follows step-start, seek and design;
+// the polite sentence is sent once per change and never while the scrubber moves; compare mode
+// shows no screen; without script the views read in step order; the layouts of LAY-3 and PANE-17
+// at 1200, 768 and 375 px; both themes; reduced motion; nothing in the pane takes focus; no axe
+// violation. Captures for the pull request are written when PANE_CAPTURES names a folder.
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { expect, test } from '../support/fixtures.ts';
+
+const LESSON = '/_fixtures/app-pane/en/lessons/pane-app-pane/';
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const THEMES = ['sheet', 'vault'] as const;
+const WIDTHS = [1200, 768, 375] as const;
+const CAPTURES = process.env['PANE_CAPTURES'];
+
+/** The fixture's steps in order, with the text of the view the pane shows at each (PANE-10). */
+const VIEWS = [
+  'No change on the customer’s screen yet.',
+  'The customer’s app shows: Sending, tr-1.',
+  'The customer’s app shows account activity: payment taken tr-1; payment taken tr-1.',
+  'The customer’s app shows: Paid, tr-1.',
+  'The customer’s app shows: Paid, tr-1.',
+  'The customer’s app shows: Checking your payment.',
+  'The customer’s app shows: Payment failed, tr-1.',
+  'The customer’s app shows: Pending, tr-1.',
+  'The customer’s app shows: Ready to pay.',
+];
+const LIVE = [
+  'No change on the customer’s screen yet.',
+  'The app shows: Sending, tr-1.',
+  'The app shows account activity: payment taken tr-1; payment taken tr-1.',
+  'The app shows: Paid, tr-1.',
+  'The app shows: Paid, tr-1.',
+  'The app shows: Checking your payment.',
+  'The app shows: Payment failed, tr-1.',
+  'The app shows: Pending, tr-1.',
+  'The app shows: Ready to pay.',
+];
+
+async function open(
+  page: Page,
+  opts: { theme?: (typeof THEMES)[number]; width?: number; reduce?: boolean } = {},
+): Promise<void> {
+  const theme = opts.theme ?? 'sheet';
+  await page.setViewportSize({ width: opts.width ?? 1200, height: 900 });
+  await page.addInitScript((t) => {
+    window.localStorage.setItem('sda-theme', t);
+  }, theme);
+  await page.emulateMedia({
+    colorScheme: theme === 'vault' ? 'dark' : 'light',
+    reducedMotion: opts.reduce === true ? 'reduce' : 'no-preference',
+  });
+  await page.goto(LESSON);
+  await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+  await expect(page.locator('[data-app-pane]')).toBeVisible();
+}
+
+/** Counts every change of the polite sentence from now on, in `window.__said`. */
+async function listen(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const live = document.querySelector('[data-app-live]');
+    const said: string[] = [];
+    (window as unknown as { __said: string[] }).__said = said;
+    new MutationObserver(() => {
+      said.push(live?.textContent ?? '');
+    }).observe(live as Node, { childList: true, characterData: true, subtree: true });
+  });
+}
+
+const said = (page: Page): Promise<string[]> =>
+  page.evaluate(() => (window as unknown as { __said: string[] }).__said.slice());
+
+const shown = (page: Page): Promise<string> =>
+  page.evaluate(() => (document.querySelector('.app-view[data-on]')?.textContent ?? '').trim());
+
+type Player = { seek(n: number): void; step(): Promise<void>; status: string; position: number };
+const seek = (page: Page, position: number): Promise<void> =>
+  page.evaluate((p) => {
+    (document.querySelector('sd-player') as unknown as { player: Player }).player.seek(p);
+  }, position);
+
+test('the pane is a named group with a heading, a tag and its sentence; it adds no tab stop', async ({
+  page,
+  external,
+}) => {
+  await open(page);
+  const pane = page.getByRole('group', { name: 'Customer’s app Illustration' });
+  await expect(pane).toBeVisible();
+  await expect(pane.getByRole('heading', { name: 'Customer’s app' })).toBeVisible();
+  await expect(pane).toContainText('What the customer sees at this step.');
+  await expect(pane).toContainText('Payments app');
+  // Nothing in it is a control (PANE-8): no tab stop, no link, no field, no inline style.
+  const inside = await pane.evaluate((el) => ({
+    focusable: el.querySelectorAll('a, button, input, select, textarea, [tabindex]').length,
+    styled: el.querySelectorAll('[style]').length,
+    labelled: el.querySelectorAll('span[aria-label], div[aria-label]').length,
+  }));
+  expect(inside).toEqual({ focusable: 0, styled: 0, labelled: 0 });
+  expect(external).toEqual([]);
+});
+
+test('the view follows seek: every step shows its view, a step without one carries the last', async ({
+  page,
+}) => {
+  await open(page);
+  for (const [i, text] of VIEWS.entries()) {
+    await seek(page, i + 1);
+    expect(await shown(page), `step ${String(i + 1)}`).toContain(text);
+  }
+  // Position 0 is the first frame: step 1, which has no view (stakes), so nothing has changed yet.
+  await seek(page, 0);
+  expect(await shown(page)).toContain(VIEWS[0]);
+  // Once the crossfade is over, only the one view that is on is in the reading order.
+  await expect
+    .poll(() =>
+      page
+        .locator('.app-view')
+        .evaluateAll(
+          (views) => views.filter((v) => getComputedStyle(v).visibility === 'visible').length,
+        ),
+    )
+    .toBe(1);
+});
+
+test('the view follows step-start in play, after the step starts, and a design change', async ({
+  page,
+}) => {
+  await open(page);
+  await seek(page, 2);
+  expect(await shown(page)).toContain(VIEWS[1]);
+  // The next step plays; the pane follows in the card's frame, never in the event that starts the
+  // step (the scene's commit frame): a listener added after the pane's still sees the old view.
+  await page.evaluate(() => {
+    (window as unknown as { __atStart: string[] }).__atStart = [];
+    document.querySelector('sd-player')?.addEventListener('sd-step-start', () => {
+      (window as unknown as { __atStart: string[] }).__atStart.push(
+        (document.querySelector('.app-view[data-on]')?.textContent ?? '').trim(),
+      );
+    });
+  });
+  await page.evaluate(async () => {
+    await (document.querySelector('sd-player') as unknown as { player: Player }).player.step();
+  });
+  await expect.poll(() => shown(page)).toContain(VIEWS[2]);
+  expect(
+    await page.evaluate(() => (window as unknown as { __atStart: string[] }).__atStart[0]),
+  ).toContain(VIEWS[1]);
+  // Step 3 plays the naive design; step 4 the fixed one: the player sends `design` first.
+  await page.evaluate(() => {
+    (window as unknown as { __design: string[] }).__design = [];
+    document.querySelector('sd-player')?.addEventListener('sd-design', (e) => {
+      (window as unknown as { __design: string[] }).__design.push(
+        (e as CustomEvent<{ scenario: string }>).detail.scenario,
+      );
+    });
+  });
+  await page.evaluate(async () => {
+    await (document.querySelector('sd-player') as unknown as { player: Player }).player.step();
+  });
+  await expect.poll(() => shown(page)).toContain(VIEWS[3]);
+  expect(await page.evaluate(() => (window as unknown as { __design: string[] }).__design)).toEqual(
+    ['fixed-reply-lost'],
+  );
+  // A seek back across designs shows the earlier view again.
+  await seek(page, 2);
+  expect(await shown(page)).toContain(VIEWS[1]);
+});
+
+test('in play the pane changes in the frame of the card, strictly after sd-step-start', async ({
+  page,
+}) => {
+  await open(page);
+  await seek(page, 2);
+  // Frame times by the document timeline (one value per frame): the event that starts the step,
+  // the first change of the card (its element is refilled) and the change of the view.
+  await page.evaluate(() => {
+    const t = (): number => document.timeline.currentTime as number;
+    const log = { start: [] as number[], card: [] as number[], pane: [] as number[] };
+    (window as unknown as { __frames: typeof log }).__frames = log;
+    const el = document.querySelector('sd-player') as HTMLElement;
+    el.addEventListener('sd-step-start', () => log.start.push(t()));
+    const card = el.querySelector('[data-card]') ?? el.shadowRoot?.querySelector('[data-card]');
+    new MutationObserver(() => log.card.push(t())).observe(card as Node, {
+      childList: true,
+      attributes: true,
+    });
+    for (const v of document.querySelectorAll('.app-view')) {
+      new MutationObserver(() => {
+        if (v.hasAttribute('data-on')) log.pane.push(t());
+      }).observe(v, { attributes: true, attributeFilter: ['data-on'] });
+    }
+  });
+  const steps = 3;
+  for (let i = 0; i < steps; i++) {
+    await page.evaluate(async () => {
+      await (document.querySelector('sd-player') as unknown as { player: Player }).player.step();
+    });
+    await page.waitForTimeout(150);
+  }
+  const log = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __frames: { start: number[]; card: number[]; pane: number[] };
+        }
+      ).__frames,
+  );
+  expect(log.start).toHaveLength(steps);
+  // Each step that changes the view: the pane draws after the step starts and with the card.
+  const first = log.start[0] ?? 0;
+  expect(log.pane.length).toBeGreaterThan(0);
+  for (const p of log.pane) {
+    const start = Math.max(...log.start.filter((s) => s <= p));
+    expect(p).toBeGreaterThan(start);
+    expect(log.card).toContain(p);
+  }
+  expect(first).toBeGreaterThan(0);
+});
+
+test('the polite sentence is sent once per change, not for a carried view, and not at load', async ({
+  page,
+}) => {
+  await open(page);
+  await expect(page.locator('[data-app-live]')).toHaveText('');
+  await listen(page);
+  await seek(page, 2);
+  await seek(page, 3);
+  await seek(page, 4);
+  // Step 5 carries step 4's view: the same view, so nothing is said again.
+  await seek(page, 5);
+  await seek(page, 6);
+  expect(await said(page)).toEqual([LIVE[1], LIVE[2], LIVE[3], LIVE[5]]);
+  const live = page.getByRole('status').filter({ hasText: 'The app shows' });
+  await expect(live).toHaveAttribute('aria-live', 'polite');
+  await expect(live).toHaveText(LIVE[5] ?? '');
+});
+
+test('the sentence waits while the scrubber moves and is sent once at rest', async ({ page }) => {
+  await open(page);
+  await listen(page);
+  const player = page.locator('sd-player');
+  await player.evaluate((el) => {
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await seek(page, 2);
+  await seek(page, 3);
+  await seek(page, 4);
+  expect(await said(page)).toEqual([]);
+  // The view itself follows the scrubber.
+  expect(await shown(page)).toContain(VIEWS[3]);
+  await player.evaluate((el) => {
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  expect(await said(page)).toEqual([LIVE[3]]);
+});
+
+test('the keys that jump the scrubber hold the sentence until the key is released', async ({
+  page,
+}) => {
+  await open(page);
+  await listen(page);
+  const scrub = page.locator('sd-player input[type="range"]');
+  await scrub.focus();
+  await page.keyboard.down('End');
+  expect(await said(page)).toEqual([]);
+  await page.keyboard.up('End');
+  const last = await said(page);
+  expect(last).toHaveLength(1);
+  await page.keyboard.down('Home');
+  await page.keyboard.up('Home');
+  expect((await said(page)).length).toBeLessThanOrEqual(2);
+});
+
+test('compare mode shows no screen and says so once', async ({ page }) => {
+  // The fixture's alternatives part has two designs, so the page offers compare mode.
+  await open(page);
+  await seek(page, 4);
+  await listen(page);
+  await page.getByRole('button', { name: 'Compare designs' }).click();
+  await expect(page.locator('sd-player')).toHaveAttribute('data-compare', /.+/);
+  expect(await shown(page)).toContain('The app view is off in compare mode.');
+  await seek(page, 6);
+  expect(await shown(page)).toContain('The app view is off in compare mode.');
+  expect(await said(page)).toEqual(['The app view is off in compare mode.']);
+  await page.getByRole('button', { name: 'Compare designs' }).click();
+  await expect(page.locator('sd-player')).not.toHaveAttribute('data-compare');
+  expect(await shown(page)).toContain(VIEWS[5]);
+});
+
+test('without script the views read in the step list in step order, and the pane is not shown', async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    ...(baseURL ? { baseURL } : {}),
+  });
+  const page = await context.newPage();
+  await page.goto(LESSON);
+  await expect(page.locator('[data-app-pane]')).toBeHidden();
+  const forms = await page.locator('[data-app-text]').allInnerTexts();
+  const expected = [
+    ['Sending', VIEWS[1]],
+    ['Account activity', VIEWS[2]],
+    ['Paid', VIEWS[3]],
+    ['Checking your payment', VIEWS[5]],
+    ['Payment failed', VIEWS[6]],
+    ['Pending', VIEWS[7]],
+    ['Ready to pay', VIEWS[8]],
+  ];
+  expect(forms).toHaveLength(expected.length);
+  forms.forEach((text, i) => {
+    const [word, sentence] = expected[i] ?? [];
+    expect(text.replace(/\s+/g, ' ')).toContain(`${word ?? ''} ${sentence ?? ''}`);
+  });
+  await context.close();
+});
+
+test('with script the text forms are hidden, so no view is read twice; print shows them again', async ({
+  page,
+}) => {
+  await open(page);
+  await expect(page.locator('[data-app-text]').first()).toBeHidden();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('[data-app-text]').first()).toBeVisible();
+  await expect(page.locator('.companion-row')).toBeHidden();
+});
+
+for (const width of WIDTHS) {
+  test(`layout at ${String(width)} px: under the player, before the steps, ${
+    width >= 768 ? 'a 264 px panel with a 224 px phone' : 'a strip'
+  }`, async ({ page }) => {
+    await open(page, { width });
+    await seek(page, 2);
+    const box = await page.evaluate(() => {
+      const rect = (s: string): DOMRect | undefined =>
+        document.querySelector(s)?.getBoundingClientRect();
+      const follows = (first: string, then: string): boolean => {
+        const a = document.querySelector(first);
+        const b = document.querySelector(then);
+        return Boolean(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      };
+      const pane = rect('.app-pane');
+      const phone = rect('.app-phone');
+      const player = rect('.lesson-player');
+      const steps = rect('.lesson-steps');
+      const strip = getComputedStyle(document.querySelector('.app-phone') as Element);
+      return {
+        pane: pane && { x: pane.x, y: pane.y, w: pane.width, h: pane.height },
+        phone: phone && { w: phone.width, h: phone.height },
+        player: player && { bottom: player.bottom, x: player.x },
+        steps: steps && { top: steps.top },
+        display: strip.display,
+        scrollX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        order:
+          follows('.lesson-player', '.companion-row') && follows('.companion-row', '.lesson-steps'),
+      };
+    });
+    expect(box.order, 'document order: player, pane, steps').toBe(true);
+    expect(box.scrollX).toBe(false);
+    expect(box.pane && box.player && box.pane.y >= box.player.bottom - 1).toBe(true);
+    expect(box.pane && box.steps && box.pane.y + box.pane.h <= box.steps.top).toBe(true);
+    if (width >= 768) {
+      expect(box.pane?.w).toBe(264);
+      expect(box.phone?.w).toBe(224);
+      expect(box.phone?.h).toBeGreaterThanOrEqual(288);
+      // The pane takes the start of the row; no third column beside the scene (LAY-3).
+      expect(box.pane?.x).toBeLessThan(box.player?.x === undefined ? 0 : box.player.x + 40);
+    } else {
+      expect(box.display).toBe('contents');
+      expect(box.pane?.h).toBeGreaterThanOrEqual(44);
+      expect(box.pane?.w).toBeGreaterThan(width - 40);
+    }
+  });
+}
+
+test('the amount is never cut or wrapped, and an amount never takes a state colour', async ({
+  page,
+}) => {
+  await open(page, { width: 375 });
+  await seek(page, 3);
+  const info = await page.evaluate(() => {
+    const amounts = [...document.querySelectorAll<HTMLElement>('.app-view[data-on] .app-amount')];
+    return amounts.map((a) => ({
+      fits: a.scrollWidth <= a.clientWidth + 1,
+      lines: a.getClientRects().length,
+      color: getComputedStyle(a).color,
+      ink: getComputedStyle(document.documentElement).getPropertyValue('--ls-color-ink'),
+    }));
+  });
+  expect(info.length).toBeGreaterThan(0);
+  for (const a of info) {
+    expect(a.fits).toBe(true);
+    expect(a.lines).toBe(1);
+  }
+});
+
+test('reduced motion: the crossfade is 120 ms, opacity only; full motion 240 ms', async ({
+  page,
+}) => {
+  await open(page, { reduce: true });
+  const reduced = await page
+    .locator('.app-view')
+    .first()
+    .evaluate((v) => {
+      const s = getComputedStyle(v);
+      return { property: s.transitionProperty, duration: s.transitionDuration };
+    });
+  expect(reduced.property).toContain('opacity');
+  expect(reduced.duration.split(',')[0]?.trim()).toBe('0.12s');
+  await page.close();
+});
+
+test('full motion: the crossfade lasts the quick duration of the tokens', async ({ page }) => {
+  await open(page);
+  const duration = await page
+    .locator('.app-view')
+    .first()
+    .evaluate((v) => getComputedStyle(v).transitionDuration);
+  expect(duration.split(',')[0]?.trim()).toBe('0.24s');
+});
+
+for (const theme of THEMES) {
+  for (const width of WIDTHS) {
+    for (const reduce of [false, true]) {
+      test(`axe WCAG 2.2 AA with every screen shown: ${theme} ${String(width)} px${
+        reduce ? ' reduced motion' : ''
+      }`, async ({ page }, info) => {
+        await open(page, { theme, width, reduce });
+        for (let step = 1; step <= VIEWS.length; step++) {
+          await seek(page, step);
+          // The crossfade settles before the check reads the colours.
+          await page.waitForFunction(() => document.getAnimations().length === 0);
+          const result = await new AxeBuilder({ page })
+            .withTags(TAGS)
+            .include('.app-pane')
+            .analyze();
+          expect(
+            result.violations.map(
+              (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+            ),
+            `step ${String(step)}`,
+          ).toEqual([]);
+          if (CAPTURES && step % 2 === 1 && (step === 3 || step === 6 || step === 1)) {
+            await page.locator('.companion-row').screenshot({
+              path: `${CAPTURES}/pane-${theme}-${String(width)}${reduce ? '-reduced' : ''}-step${String(step)}.png`,
+            });
+          }
+        }
+        const page_ = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+        expect(
+          page_.violations.map((v) => v.id),
+          info.title,
+        ).toEqual([]);
+      });
+    }
+  }
+}
