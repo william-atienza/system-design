@@ -84,7 +84,7 @@ Goal: nine deterministic models in `sim-models` that prove each R1 failure and e
 
 #### P1-03 · Double-entry ledger model (B2)
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 3.6
 - **Depends on:** P0-14
 - **Goal:** A ledger model with accounts, balanced postings and derived balances. It supplies the "debits equal credits" invariant that every later lesson monitors.
@@ -755,9 +755,10 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-24 · Compare mode
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M1  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 5.1
 - **Depends on:** P0-27, P1-22, P0-41
+- **Status note (batch 12):** Under testing, not Done: the compare frame rows are on the 20% ratchet (1x 7.65 ms, 4x 33.73 ms), owned by #234. Side B commits two frames after side A. Non-blocking review follow-ups are collected in the batch 12 follow-ups issue.
 - **Goal:** Two designs run in lock-step on the same inputs, faults and seed. One clock, one transport bar and a compare strip make the difference visible.
 - **Context:** "Compare mode", "The invariant bar", "Motion principles" (`scene` token), "Responsive behaviour", "Reduced motion, keyboard and screen readers", "Performance budget", "Risks" (compare mode on small screens). Player architecture from P0-23.
 - **Scope:** In: dual-scene scheduler, shared transport, compare strip, side selectors, three responsive variants, accessibility, tests. Out: the race explorer (P1-68), threat overlay (P1-49), embed build (P1-28).

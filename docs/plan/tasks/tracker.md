@@ -119,7 +119,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 |---|---|---|---|---|---|---|---|---|
 | P1-01 | Payment request path model (A1, A2) | M1 | Product Engineer | Sonnet 5.5 | high | 7.5 h | 4.1 | Under testing |
 | P1-02 | Idempotency store model (B1) | M1 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 4.6 | Under testing |
-| P1-03 | Double-entry ledger model (B2) | M2 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.6 | Pending |
+| P1-03 | Double-entry ledger model (B2) | M2 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 3.6 | Under testing |
 | P1-04 | Isolation behaviours model (B3) | M2 | Principal Software Engineer | Opus 5.5 | max | 34.5 h | 5.3 | Pending |
 | P1-05 | Dual write versus outbox model (D1) | M2 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 4.2 | Pending |
 | P1-06 | Transfer saga model (D3) | M2 | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 5 | Pending |
@@ -140,7 +140,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-21 | Decide-section questions for R1 | M2 | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 6.2 | Pending |
 | P1-22 | Invariant bar | M1 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 3.4 | Under testing |
 | P1-23 | Fault deck, seed control and URL state | M1 | Senior Front-End Developer | Sonnet 5.5 | high | 18.8 h | 5.2 | Under testing |
-| P1-24 | Compare mode | M1 | Senior Front-End Developer | Opus 5.5 | xhigh | 17.2 h | 5.1 | Pending |
+| P1-24 | Compare mode | M1 | Senior Front-End Developer | Opus 5.5 | xhigh | 17.2 h | 5.1 | Under testing |
 | P1-25 | Money glyph renderers | M1 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 3.2 | Under testing |
 | P1-26 | Trade-off table, "when not to use" and compliance note components | M1 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 4.7 | Pending |
 | P1-27 | Quiz component | M1 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 4.7 | Pending |

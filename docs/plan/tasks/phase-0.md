@@ -1959,6 +1959,7 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 - **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.4
 - **Depends on:** P0-39, P0-29
+- **Status note (batch 12):** Under testing. No 1x frame row is absolute: B1 (8.83 ms), toy, A1, A2 and compare all stay on the 20% ratchet. A2 1x is a known failure (#250); compare ratchet rows are 1x 7.65 ms and 4x 33.73 ms. The remainder is #234.
 - **Status note (batch 11):** Under testing. Slice 4 (#232) merged as groundwork (#201 stays open). B1 at 1x is NOT an absolute check: its commit frame measured 6.68 ms and 8.13 ms in two jobs on the same code, against the 6.5 ms target, and all four frame rows (toy 1x, B1 1x, toy 4x, B1 4x) stay on the 20% ratchet at the baselines on `main`. The remainder (commit frame to 6.5 ms, B1 1x variance, the B1 4x non-step worst frame, toy 1x to absolute, six-run downward re-record) is #234. Previous-step prefetch is #231.
 - **Goal:** Fail the build when a budget is exceeded: bundle sizes, scene complexity, idle CPU, heap, and main-thread work per frame measured from a scripted trace.
 - **Context:** "Performance budget" (the full table); "Motion principles" (no decoration; main-thread paint budget); "Quality strategy" (Performance row); risks "WASM size creeps past budget" and "SVG animation stutters on larger scenes"; "Tooling" (`wasm-opt`, `twiggy`, Playwright).
