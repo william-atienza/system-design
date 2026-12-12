@@ -1,145 +1,89 @@
 {
   "schema": 1,
-  "source": "Batch 10 ruling 1 (Fable lead, 2026-12-05) on #198, as amended the same day: the frame rows below are a ratchet. Each is judged against its baseline and fails when its median is more than `tolerance` worse. Every frame row is listed, so none is judged absolutely in CI; the absolute limits of budgets.json still print and are manual release checks (docs/budgets.md). A row's baseline is the highest of six hosted budget-perf-frame medians of #198 on the same code: the runs of the row's own `runs`, or else the top-level `runs` (fb150c9; 7e28fbc changes docs only). The toy rows were re-recorded at 3116b6c because #192 changed the toy lesson's event workload; the B1 rows keep their runs. Lower a baseline when the code gets faster; never raise one to make a run pass, and #201 may not raise one. A change to a lesson's event workload re-records that lesson's rows in the same change. Remove a row when it passes its absolute limit (docs/budgets.md, Ratchet).",
+  "source": "Batch 10 ruling 1 (Fable lead, 2026-12-05) on #198, as amended the same day: the frame rows below are a ratchet. Each is judged against its baseline and fails when its median is more than `tolerance` worse. The absolute limits of budgets.json still print and are manual release checks (docs/budgets.md). Re-recorded downward by #234 (P0-41, batch 12 lane B) at 4138774, and A1 and A2 added by batch 12 ruling 8: a row's baseline is the highest of six hosted budget-perf-frame medians of the top-level `runs` (run 48922979367 attempts 2 to 7; attempt 1 failed to install its browser and measured nothing). Lower a baseline when the code gets faster; never raise one to make a run pass. A change to a lesson's event workload re-records that lesson's rows in the same change. Remove a row when it passes its absolute limit (docs/budgets.md, Ratchet).",
   "tolerance": 0.2,
   "runs": [
     {
-      "sha": "fb150c9",
-      "run": 47538585304,
-      "attempt": 1,
-      "job": 145731542406
-    },
-    {
-      "sha": "fb150c9",
-      "run": 47538585304,
+      "sha": "4138774",
+      "run": 48922979367,
       "attempt": 2,
-      "job": 145735088370
+      "job": 150468120563
     },
     {
-      "sha": "fb150c9",
-      "run": 47538585304,
+      "sha": "4138774",
+      "run": 48922979367,
       "attempt": 3,
-      "job": 145737964349
+      "job": 150473578959
     },
     {
-      "sha": "fb150c9",
-      "run": 47538585304,
+      "sha": "4138774",
+      "run": 48922979367,
       "attempt": 4,
-      "job": 145741112953
+      "job": 150478464582
     },
     {
-      "sha": "fb150c9",
-      "run": 47538585304,
+      "sha": "4138774",
+      "run": 48922979367,
       "attempt": 5,
-      "job": 145744205212
+      "job": 150483512093
     },
     {
-      "sha": "7e28fbc",
-      "run": 47543713888,
-      "attempt": 1,
-      "job": 145747548062
+      "sha": "4138774",
+      "run": 48922979367,
+      "attempt": 6,
+      "job": 150488344527
+    },
+    {
+      "sha": "4138774",
+      "run": 48922979367,
+      "attempt": 7,
+      "job": 150494650641
     }
   ],
   "rows": {
     "frameWork1x": {
       "toy-request-response": {
-        "baseline": 7.89,
-        "medians": [7.86, 6.69, 6.72, 7.89, 6.44, 7.16],
-        "runs": [
-          {
-            "sha": "3116b6c",
-            "run": 47563380599,
-            "attempt": 1,
-            "job": 145809584389
-          },
-          {
-            "sha": "3116b6c",
-            "run": 47563380599,
-            "attempt": 2,
-            "job": 145813148845
-          },
-          {
-            "sha": "3116b6c",
-            "run": 47563380599,
-            "attempt": 3,
-            "job": 145816737855
-          },
-          {
-            "sha": "3116b6c",
-            "run": 47563380599,
-            "attempt": 4,
-            "job": 145849704175
-          },
-          {
-            "sha": "3116b6c",
-            "run": 47563380599,
-            "attempt": 5,
-            "job": 145853952810
-          },
-          {
-            "sha": "3116b6c",
-            "run": 47563380599,
-            "attempt": 6,
-            "job": 145857390484
-          }
-        ],
-        "owner": "#201 (P0-41 slice 4); absolute once its worst frame is 6.5 ms or less",
-        "knownFailure": "8.31 ms over the 8 ms limit on #198 at 90beda4 (run 47557000036, after #192 changed the toy workload); owed by #201. The absolute 8 ms is a manual release check until the row leaves the file"
+        "baseline": 4.54,
+        "medians": [4.44, 4.02, 3.96, 4.12, 3.98, 4.54],
+        "owner": "#234 (P0-41, batch 12 lane B); 6.5 ms or less on all six, kept on the ratchet because the absolute spread rule would have failed one of the six (72%, a collector sweep); the switch to absolute waits for a lead ruling (#234)"
       },
       "b1-idempotency-keys": {
-        "baseline": 9.13,
-        "medians": [9.13, 7.72, 9.07, 7.77, 7.55, 7.64],
-        "owner": "#201 (P0-41 slice 4); absolute once its worst frame is 6.5 ms or less"
+        "baseline": 6.94,
+        "medians": [6.83, 5.23, 5.82, 6.22, 5.41, 6.94],
+        "owner": "#234 (P0-41, batch 12 lane B); at or under 6.5 ms on four of six, not five: stays on the ratchet. The residual is the timeline's rebuild two frames after a scenario switch (#234)"
+      },
+      "a1-anatomy-of-a-payment-request": {
+        "baseline": 4,
+        "medians": [3.6, 2.7, 4, 3.33, 3.56, 3.55],
+        "owner": "#234 (P0-41, batch 12 lane B); first record (batch 12 ruling 8). Within 8 ms on all six, but the absolute spread rule would have failed two of the six (37%, 32%)"
+      },
+      "a2-timeouts-retries-unknown-outcome": {
+        "baseline": 18.34,
+        "medians": [14.42, 13.59, 17.39, 14.17, 17.52, 18.34],
+        "owner": "#234 (P0-41, batch 12 lane B); first record (batch 12 ruling 8). Unowned until the lead assigns the step-16 collector sweep (#234)",
+        "knownFailure": "over the 8 ms limit on all six (13.59 to 18.34 ms) and on main: a garbage-collector sweep of 13 to 23 ms in the frames after the step change to step 16, measured on main as well (#234). The absolute 8 ms is a manual release check until the row leaves the file"
       }
     },
     "frameWork4x": {
       "toy-request-response": {
-        "baseline": 36.95,
-        "medians": [36.95, 25.44, 25.01, 36.13, 30.22, 29.83],
-        "runs": [
-          {
-            "sha": "3116b6c",
-            "run": 47563380599,
-            "attempt": 1,
-            "job": 145809584389
-          },
-          {
-            "sha": "3116b6c",
-            "run": 47563380599,
-            "attempt": 2,
-            "job": 145813148845
-          },
-          {
-            "sha": "3116b6c",
-            "run": 47563380599,
-            "attempt": 3,
-            "job": 145816737855
-          },
-          {
-            "sha": "3116b6c",
-            "run": 47563380599,
-            "attempt": 4,
-            "job": 145849704175
-          },
-          {
-            "sha": "3116b6c",
-            "run": 47563380599,
-            "attempt": 5,
-            "job": 145853952810
-          },
-          {
-            "sha": "3116b6c",
-            "run": 47563380599,
-            "attempt": 6,
-            "job": 145857390484
-          }
-        ],
-        "owner": "#201 (P0-41 slice 4); absolute 16 ms is a manual release check"
+        "baseline": 21.49,
+        "medians": [18.1, 19.24, 17.33, 18.5, 16.72, 21.49],
+        "owner": "#234 (P0-41, batch 12 lane B); absolute 16 ms is a manual release check"
       },
       "b1-idempotency-keys": {
-        "baseline": 41.89,
-        "medians": [37.66, 33.75, 41.89, 30.89, 31.1, 30.08],
-        "owner": "#201 (P0-41 slice 4); absolute 16 ms is a manual release check"
+        "baseline": 39.17,
+        "medians": [31.24, 22.25, 27.19, 32.36, 24.61, 39.17],
+        "owner": "#234 (P0-41, batch 12 lane B); absolute 16 ms is a manual release check"
+      },
+      "a1-anatomy-of-a-payment-request": {
+        "baseline": 16.22,
+        "medians": [14.44, 11.62, 13.81, 15.46, 14.18, 16.22],
+        "owner": "#234 (P0-41, batch 12 lane B); first record (batch 12 ruling 8); absolute 16 ms is a manual release check"
+      },
+      "a2-timeouts-retries-unknown-outcome": {
+        "baseline": 36.82,
+        "medians": [31.22, 30.98, 36.33, 36.82, 35.6, 32.71],
+        "owner": "#234 (P0-41, batch 12 lane B); first record (batch 12 ruling 8); absolute 16 ms is a manual release check"
       }
     }
   }
