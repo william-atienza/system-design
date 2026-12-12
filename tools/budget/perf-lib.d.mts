@@ -56,6 +56,8 @@ export interface Results {
   frameWork1x?: Record<string, { worst: number[]; p95: number[] }>;
   frameWork4x?: Record<string, { worst: number[]; p95: number[] }>;
   heap?: { runs: number[] };
+  /** Compare mode (P1-24): B1, naive against fixed. */
+  heapCompare?: { runs: number[] };
   simRun?: { runs: Record<string, number[]> };
   idle?: { runs: Record<string, string[][]> };
   /** Compare mode (P1-24): per row label, the steps committed in one frame, one count per run. */

@@ -134,6 +134,17 @@ test('judge: a compare step committed on both sides in one frame fails its row (
   );
 });
 
+test('judge: the heap in compare mode is a row of its own on the heap limit (P1-24)', () => {
+  const rows = judge(
+    { heap: { runs: [1, 1, 1] }, heapCompare: { runs: [60e6, 60e6, 60e6] } },
+    budgets,
+  );
+  assert.equal(rows.length, 2);
+  assert.equal(rows[1].name, 'JS heap after ten replays, B1 in compare mode');
+  assert.equal(rows[1].limit, budgets.perf.heap.limit);
+  assert.ok(rows[0].pass && !rows[1].pass);
+});
+
 test('gc frames: the collector tasks of each frame, by where they were posted (#234)', () => {
   const posted = (ms, dur, src_file, src_func) => ({
     ...task(ms, dur),

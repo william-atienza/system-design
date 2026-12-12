@@ -231,6 +231,13 @@ export function judge(results, budgets, baseline = undefined) {
     });
   }
   if (results.heap) add('JS heap after ten replays', results.heap.runs, perf.heap.limit, 'B');
+  if (results.heapCompare)
+    add(
+      'JS heap after ten replays, B1 in compare mode',
+      results.heapCompare.runs,
+      perf.heap.limit,
+      'B',
+    );
   if (results.simRun) {
     for (const [scenario, runs] of Object.entries(results.simRun.runs)) {
       add(`simulation run, ${scenario}`, runs, perf.simRun.limit, 'ms', '', 'limit');
