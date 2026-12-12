@@ -1,0 +1,20 @@
+---
+source: crates/sim-models/tests/ledger.rs
+expression: "render(&run(SINGLE, &[crash_after(1)]).run.trace)"
+---
+   0     0ms post-entry ledger [opening] {entry-e1} PostEntry(PostEntryPayload { entry: Slug("e1"), transfer: Text("opening"), account: Slug("settlement-bank"), side: Dr, amount: "50000" EUR })
+   1     0ms post-entry ledger {entry-e1} PostEntry(PostEntryPayload { entry: Slug("e1"), transfer: Text("opening"), account: Slug("wallet-a"), side: Cr, amount: "50000" EUR })
+   2     0ms row-insert ledger RowInsert(RowInsertPayload { table: Slug("balances"), key: Text("wallet-a"), row: Fields({Slug("balance"): Money("50000" EUR)}) })
+   3     0ms row-insert ledger RowInsert(RowInsertPayload { table: Slug("balances"), key: Text("wallet-b"), row: Fields({Slug("balance"): Money("0" EUR)}) })
+   4     0ms row-insert ledger RowInsert(RowInsertPayload { table: Slug("balances"), key: Text("fee-income"), row: Fields({Slug("balance"): Money("0" EUR)}) })
+   5     0ms state app State(StatePayload { from: Slug("idle"), to: Slug("waiting"), caused_by_fault: false, reference: None, key: None })
+   6     0ms send app via app-to-transfers [start] Send(SendPayload { msg: MsgId(Slug("m1")), op: Slug("transfer"), reference: Some(Text("tr-1")), key: None, amount: Some("12000" EUR), attempt: None, injected: false, duplicate_of: None })
+   7     0ms invariant - Invariant(InvariantPayload { id: Slug("debits-equal-credits"), status: Holds, measured: "50000" EUR, expected: "50000" EUR, discrepancy: "0" EUR })
+   8     0ms invariant - Invariant(InvariantPayload { id: Slug("total-conserved"), status: Holds, measured: "50000" EUR, expected: "50000" EUR, discrepancy: "0" EUR })
+   9    20ms receive transfers via app-to-transfers Receive(ReceivePayload { msg: MsgId(Slug("m1")), delayed_by: None, duplicate: false, reordered: false })
+  10    20ms row-update ledger [debit-written] RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-a"), changes: [Change { field: Slug("balance"), from: Money("50000" EUR), to: Money("38000" EUR) }] })
+  11    20ms post-entry ledger PostEntry(PostEntryPayload { entry: Slug("e2"), transfer: Text("tr-1"), account: Slug("wallet-a"), side: Dr, amount: "12000" EUR })
+  12    20ms state transfers State(StatePayload { from: Slug("up"), to: Slug("crashed"), caused_by_fault: true, reference: None, key: None })
+  13    20ms marker - [service-crashed] Marker
+  14    20ms invariant - Invariant(InvariantPayload { id: Slug("debits-equal-credits"), status: Violated, measured: "62000" EUR, expected: "50000" EUR, discrepancy: "12000" EUR })
+  15    20ms invariant - Invariant(InvariantPayload { id: Slug("total-conserved"), status: Violated, measured: "38000" EUR, expected: "50000" EUR, discrepancy: "-12000" EUR })
