@@ -312,6 +312,7 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
     'a1-anatomy-of-a-payment-request',
     'a2-timeouts-retries-unknown-outcome',
     'b1-idempotency-keys',
+    'b1-idempotency-keys-compare',
     'toy-request-response',
   ];
   assert.deepEqual(
@@ -353,6 +354,15 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
     frameBaseline.rows.frameWork1x['a2-timeouts-retries-unknown-outcome'].knownFailure,
     /step 16/,
   );
+  // P1-24 (#226): compare mode's first record, six hosted runs at b0d0242; batch 12 ruling 2 caps
+  // the 1x baseline at B1's.
+  const c1 = frameBaseline.rows.frameWork1x['b1-idempotency-keys-compare'];
+  const c4 = frameBaseline.rows.frameWork4x['b1-idempotency-keys-compare'];
+  assert.ok(c1.baseline <= b11.baseline, 'no higher than B1 at 1x');
+  assert.equal(c1.baseline, 7.65);
+  assert.equal(c4.baseline, 33.73);
+  for (const row of [c1, c4])
+    assert.ok(row.runs.every((r) => r.sha === 'b0d0242' && r.run === 48954217215));
   assert.equal(budgets.perf.frameWork1x.limit, 8, 'the 8 ms limit does not move');
   assert.equal(budgets.perf.frameWork4x.limit, 16, 'the 16 ms limit does not move');
 });
