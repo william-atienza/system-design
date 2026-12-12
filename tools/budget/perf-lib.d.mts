@@ -10,7 +10,13 @@ export interface TraceEvent {
   tid?: number;
   ts?: number;
   dur?: number;
-  args?: { name?: string; client?: string; data?: Record<string, unknown> };
+  args?: {
+    name?: string;
+    client?: string;
+    data?: Record<string, unknown>;
+    src_file?: string;
+    src_func?: string;
+  };
 }
 export function frameWork(events: readonly TraceEvent[]): {
   frames: number[];
@@ -19,6 +25,12 @@ export function frameWork(events: readonly TraceEvent[]): {
 };
 /** The frame index, in frameWork's `frames`, of each user-timing mark named `prefix`... */
 export function markedFrames(events: readonly TraceEvent[], prefix: string): Map<string, number>;
+export function gcFrames(events: readonly TraceEvent[]): Map<number, number>;
+export function afterStepChange(
+  marks: ReadonlyMap<string, number>,
+  k: number,
+  prefix: string,
+): { step: string; frames: number } | null;
 export interface IdleSeen {
   timeouts: number;
   intervals: number;
@@ -75,7 +87,11 @@ export function ratchet(
   owner?: string,
 ): Ratchet;
 /** Each baseline of `head` above `main`'s, each row new to the ratchet, a wider tolerance. */
-export function baselineRises(main: FrameBaseline, head: FrameBaseline): string[];
+export function baselineRises(
+  main: FrameBaseline,
+  head: FrameBaseline,
+  measured?: readonly string[],
+): string[];
 export function formatRow(row: Row): string;
 export const PROFILE_FRAMES: number;
 export const PROFILE_CATEGORIES: string[];

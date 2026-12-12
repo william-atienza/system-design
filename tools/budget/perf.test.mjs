@@ -10,10 +10,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   FRAME_US,
+  afterStepChange,
   baselineRises,
   formatProfileFrame,
   frameProfile,
   frameWork,
+  gcFrames,
   idleProblems,
   judge,
   kindOf,
@@ -92,6 +94,38 @@ test('marked frames: a mark falls in the frame of the task that holds it', () =>
       ['sda-step-1', 4],
     ],
   );
+});
+
+test('gc frames: the collector tasks of each frame, by where they were posted (#234)', () => {
+  const posted = (ms, dur, src_file, src_func) => ({
+    ...task(ms, dur),
+    args: { src_file, src_func },
+  });
+  const events = [
+    thread,
+    task(0, 12),
+    posted(20, 5, 'v8/src/heap/cppgc-internal/sweeper.cc', 'IncrementalSweepTask::Post'),
+    posted(26, 5, 'v8/src/heap/cppgc-internal/sweeper.cc', 'IncrementalSweepTask::Post'),
+    posted(28, 2, 'cc/trees/proxy_impl.cc', 'ScheduledActionSendBeginMainFrame'),
+    posted(60, 3, 'v8/src/heap/memory-reducer.cc', 'MemoryReducer::TimerTask'),
+  ];
+  assert.deepEqual(
+    [...gcFrames(events)],
+    [
+      [0, 10],
+      [2, 3],
+    ],
+  );
+});
+
+test('after a step change: the change at or before a frame, and how many frames after it', () => {
+  const marks = new Map([
+    ['sda-step-0', 3],
+    ['sda-step-1', 20],
+  ]);
+  assert.equal(afterStepChange(marks, 2, 'sda-step-'), null);
+  assert.deepEqual(afterStepChange(marks, 3, 'sda-step-'), { step: '0', frames: 0 });
+  assert.deepEqual(afterStepChange(marks, 22, 'sda-step-'), { step: '1', frames: 2 });
 });
 
 test('frame work refuses a trace it cannot read', () => {
@@ -224,31 +258,54 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
   const rows = Object.entries(frameBaseline.rows).flatMap(([k, ls]) =>
     Object.keys(ls).map((l) => `${k} ${l}`),
   );
-  assert.deepEqual(rows.sort(), [
-    'frameWork1x b1-idempotency-keys',
-    'frameWork1x toy-request-response',
-    'frameWork4x b1-idempotency-keys',
-    'frameWork4x toy-request-response',
-  ]);
+  // Batch 12 ruling 8 adds A1 and A2; #234 kept every row on the ratchet (docs/budgets.md).
+  const lessons = [
+    'a1-anatomy-of-a-payment-request',
+    'a2-timeouts-retries-unknown-outcome',
+    'b1-idempotency-keys',
+    'toy-request-response',
+  ];
+  assert.deepEqual(
+    rows.sort(),
+    ['frameWork1x', 'frameWork4x'].flatMap((k) => lessons.map((l) => `${k} ${l}`)),
+  );
+  const a14 = frameBaseline.rows.frameWork4x['a1-anatomy-of-a-payment-request'];
+  const b11 = frameBaseline.rows.frameWork1x['b1-idempotency-keys'];
   for (const ls of Object.values(frameBaseline.rows)) {
     for (const row of Object.values(ls)) {
       // A row names its own runs (a re-record) or uses the file's.
+      // Six, seven for A1 at 4x (lead ruling 1 on #234), eight for B1 at 1x (lead ruling on #248).
       const runs = row.runs ?? frameBaseline.runs;
-      assert.equal(runs.length, 6, 'six hosted runs of #198 are named');
+      const n = row === a14 ? 7 : row === b11 ? 8 : 6;
+      assert.equal(runs.length, n, `${String(n)} hosted runs are named`);
       for (const r of runs) assert.ok(r.sha && r.run > 0 && r.job > 0);
-      assert.equal(new Set(runs.map((r) => r.job)).size, 6, 'six different jobs');
+      assert.equal(new Set(runs.map((r) => r.job)).size, n, `${String(n)} different jobs`);
       assert.equal(row.medians.length, runs.length);
       assert.ok(row.baseline === Math.max(...row.medians), 'the baseline is the highest median');
       assert.ok(row.owner.length > 0);
     }
   }
-  // Ruling 1 as amended: the toy rows were re-recorded at 3116b6c, after #192.
-  const toy1 = frameBaseline.rows.frameWork1x['toy-request-response'];
-  assert.equal(toy1.baseline, 7.89);
-  assert.ok(toy1.runs.every((r) => r.sha === '3116b6c' && r.run === 47563380599));
-  assert.match(toy1.knownFailure, /8\.31 ms/);
-  assert.equal(frameBaseline.rows.frameWork4x['toy-request-response'].baseline, 36.95);
+  // #234 re-recorded downward at 4138774, run 48922979367 attempts 2 to 7.
+  assert.ok(frameBaseline.runs.every((r) => r.sha === '4138774' && r.run === 48922979367));
+  // Lead ruling on #248 at 69f1080: B1 at 1x is the highest of eight hosted runs, below main's 9.13.
+  assert.equal(b11.baseline, 8.83);
+  assert.deepEqual(b11.runs.slice(0, 6), frameBaseline.runs);
+  assert.deepEqual(
+    b11.runs.slice(6).map((r) => r.job),
+    [150501050414, 150508639244],
+  );
+  assert.equal(frameBaseline.rows.frameWork1x['toy-request-response'].baseline, 4.54);
+  // Lead ruling 1 on #234: A1 at 4x is a first record from the six runs and the PR's first CI run.
+  assert.equal(a14.baseline, 20.63);
+  assert.deepEqual(a14.runs.slice(0, 6), frameBaseline.runs);
+  assert.equal(a14.runs[6].job, 150501050414);
+  assert.equal(frameBaseline.rows.frameWork1x['a1-anatomy-of-a-payment-request'].baseline, 4);
+  assert.match(
+    frameBaseline.rows.frameWork1x['a2-timeouts-retries-unknown-outcome'].knownFailure,
+    /step 16/,
+  );
   assert.equal(budgets.perf.frameWork1x.limit, 8, 'the 8 ms limit does not move');
+  assert.equal(budgets.perf.frameWork4x.limit, 16, 'the 16 ms limit does not move');
 });
 
 test('baseline rises: a higher baseline, a new row or a wider tolerance; a removed row is not', () => {
@@ -260,20 +317,32 @@ test('baseline rises: a higher baseline, a new row or a wider tolerance; a remov
   const lower = { tolerance: 0.2, rows: { frameWork1x: { b1: { baseline: 8 } } } };
   assert.deepEqual(baselineRises(main, lower), [], 'lower, and toy left the file: no rise');
   const up = { tolerance: 0.3, rows: { frameWork1x: { b1: { baseline: 9.14 } }, x: { y: {} } } };
-  assert.deepEqual(baselineRises(main, up), [
+  assert.deepEqual(baselineRises(main, up, ['toy', 'b1', 'y']), [
     'tolerance 0.2 -> 0.3',
     'frameWork1x b1: 9.13 -> 9.14 ms',
     'x y: new to the ratchet',
   ]);
+  // A lesson main never measured gets its first baseline (batch 12 ruling 8); a measured one
+  // whose row left the file and comes back is a rise.
+  const firsts = {
+    tolerance: 0.2,
+    rows: { frameWork4x: { a1: { baseline: 30 }, toy: { baseline: 1 } } },
+  };
+  assert.deepEqual(baselineRises(main, firsts, ['toy', 'b1']), [
+    'frameWork4x toy: new to the ratchet',
+  ]);
+  assert.deepEqual(baselineRises(main, firsts, ['toy', 'b1', 'a1']), [
+    'frameWork4x a1: new to the ratchet',
+    'frameWork4x toy: new to the ratchet',
+  ]);
 });
 
 /**
- * `main`'s frame-baseline.json: from `origin/main`, else fetched. CI checks out one commit with no
+ * A file as it is on `main`: from `origin/main`, else fetched. CI checks out one commit with no
  * `origin/main` (ci.yml, actions/checkout at depth 1), so the test fetches main's tip, which needs
  * no credentials. A check that cannot run is a failure.
  */
-function mainBaseline() {
-  const path = 'tools/budget/frame-baseline.json';
+function mainFile(path) {
   const git = (args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' });
   let shown = git(['show', `origin/main:${path}`]);
   if (shown.status !== 0) {
@@ -282,12 +351,26 @@ function mainBaseline() {
     shown = git(['show', `FETCH_HEAD:${path}`]);
   }
   assert.equal(shown.status, 0, `cannot read main's ${path}: ${shown.stderr}`);
-  return JSON.parse(shown.stdout);
+  return shown.stdout;
+}
+
+function mainBaseline() {
+  return JSON.parse(mainFile('tools/budget/frame-baseline.json'));
+}
+
+/** The lessons whose frame rows `main` measures: the keys of FRAME_LESSONS in its support.ts. */
+function mainMeasured() {
+  const source = mainFile('packages/site/e2e/perf/support.ts');
+  const block = /export const FRAME_LESSONS = \{([^}]*)\}/.exec(source);
+  assert.ok(block, "main's support.ts has no FRAME_LESSONS");
+  const lessons = [...block[1].matchAll(/^\s*'([a-z0-9-]+)':/gm)].map((m) => m[1]);
+  assert.ok(lessons.length > 0, "main's FRAME_LESSONS names no lesson");
+  return lessons;
 }
 
 test('no baseline rises against main (batch 11 ruling 4)', () => {
   // Lower a baseline when the code gets faster; never raise one (docs/budgets.md, Ratchet).
-  assert.deepEqual(baselineRises(mainBaseline(), frameBaseline), []);
+  assert.deepEqual(baselineRises(mainBaseline(), frameBaseline, mainMeasured()), []);
 });
 
 test('profile: kinds of work and regions of display items', () => {

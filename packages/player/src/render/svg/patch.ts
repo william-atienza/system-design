@@ -2,6 +2,12 @@
 // (createElementNS, setAttribute, textContent). Elements are matched by tag and `data-id`, so an
 // element that persists between frames keeps its identity and can be animated. Only what changed
 // since the last patch is written, found in script from the last tree each element received.
+//
+// The diff allocates as little as it can (#234): it runs in the commit frame, and its garbage was
+// the largest share of the player's, which brings the collector into the frames of a long run.
+// Attribute lists are short, so they are compared by scanning, not through maps; children whose
+// keys are where they were are matched in place; and an element's record is updated, not
+// replaced.
 import { SVG_NS, attr, type VNode } from './vtree.ts';
 
 /** The DOM surface the patcher uses. A browser Document satisfies it. */
@@ -11,6 +17,27 @@ export interface PatchDocument {
 
 function keyOf(node: VNode): string {
   return `${node.tag}#${attr(node, 'data-id') ?? ''}`;
+}
+
+/** The value of attribute `name` in a list, by scanning it: lists hold a handful of entries. */
+function valueIn(attrs: VNode['attrs'], name: string): string | undefined {
+  for (let i = 0; i < attrs.length; i++) {
+    const entry = attrs[i];
+    if (entry !== undefined && entry[0] === name) return entry[1];
+  }
+  return undefined;
+}
+
+/** Whether every node of `now` has the key (tag and `data-id`) of the node of `was` at its index. */
+function sameKeys(was: readonly VNode[], now: readonly VNode[]): boolean {
+  if (was.length !== now.length) return false;
+  for (let i = 0; i < now.length; i++) {
+    const a = was[i];
+    const b = now[i];
+    if (a === undefined || b === undefined || a.tag !== b.tag) return false;
+    if (valueIn(a.attrs, 'data-id') !== valueIn(b.attrs, 'data-id')) return false;
+  }
+  return true;
 }
 
 function keyOfElement(el: Element): string {
@@ -26,18 +53,40 @@ function keyOfElement(el: Element): string {
  * read from the DOM as before.
  */
 interface Applied {
-  readonly node: VNode;
-  readonly children: readonly Element[];
+  node: VNode;
+  children: readonly Element[];
 }
 const applied = new WeakMap<Element, Applied>();
+const NO_CHILDREN: readonly Element[] = Object.freeze([]);
+
+/** Record what was written into `el`: in its record, if it has one. */
+function record(
+  el: Element,
+  prior: Applied | undefined,
+  node: VNode,
+  children: readonly Element[],
+) {
+  if (prior === undefined) {
+    applied.set(el, { node, children });
+    return;
+  }
+  prior.node = node;
+  prior.children = children;
+}
 
 function syncAttrs(el: Element, node: VNode, last: VNode | undefined): void {
   if (last !== undefined) {
-    const was = new Map(last.attrs);
-    const wanted = new Set(node.attrs.map(([name]) => name));
-    for (const [name] of last.attrs) if (!wanted.has(name)) el.removeAttribute(name);
-    for (const [name, value] of node.attrs) {
-      if (was.get(name) !== value) el.setAttribute(name, value);
+    const was = last.attrs;
+    const now = node.attrs;
+    if (was === now) return;
+    for (let i = 0; i < was.length; i++) {
+      const name = was[i]?.[0];
+      if (name !== undefined && valueIn(now, name) === undefined) el.removeAttribute(name);
+    }
+    for (let i = 0; i < now.length; i++) {
+      const entry = now[i];
+      if (entry !== undefined && valueIn(was, entry[0]) !== entry[1])
+        el.setAttribute(entry[0], entry[1]);
     }
     return;
   }
@@ -53,7 +102,10 @@ function syncAttrs(el: Element, node: VNode, last: VNode | undefined): void {
 function create(doc: PatchDocument, node: VNode, ids: Map<string, Element>): Element {
   const el = doc.createElementNS(SVG_NS, node.tag);
   // A new element is empty: no need to read it.
-  applied.set(el, { node: { tag: node.tag, attrs: [], children: [], text: null }, children: [] });
+  applied.set(el, {
+    node: { tag: node.tag, attrs: [], children: [], text: null },
+    children: NO_CHILDREN,
+  });
   update(doc, el, node, ids);
   return el;
 }
@@ -72,13 +124,24 @@ function update(doc: PatchDocument, el: Element, node: VNode, ids: Map<string, E
         ? last.node.text !== node.text || last.children.length > 0
         : el.textContent !== node.text || el.children.length > 0;
     if (stale) el.textContent = node.text;
-    applied.set(el, { node, children: [] });
+    record(el, prior, node, NO_CHILDREN);
     return;
   }
   const existing = last !== undefined ? last.children : [...el.children];
   if (existing.length === 0) {
     const text = last !== undefined ? (last.node.text ?? '') : el.textContent;
     if (text !== '') el.textContent = '';
+  }
+  // The usual case: every child is where it was. Match them in place, with no pool, nothing to
+  // remove and nothing to move; the general match below would give the same elements.
+  if (last !== undefined && sameKeys(last.node.children, node.children)) {
+    for (let i = 0; i < node.children.length; i++) {
+      const child = existing[i];
+      const childNode = node.children[i];
+      if (child !== undefined && childNode !== undefined) update(doc, child, childNode, ids);
+    }
+    record(el, prior, node, existing);
+    return;
   }
   const pool = new Map<string, Element[]>();
   existing.forEach((child, i) => {
@@ -109,7 +172,7 @@ function update(doc: PatchDocument, el: Element, node: VNode, ids: Map<string, E
       if (el.children[i] !== child) el.insertBefore(child, el.children[i] ?? null);
     });
   }
-  applied.set(el, { node, children: kept });
+  record(el, prior, node, kept);
 }
 
 /**

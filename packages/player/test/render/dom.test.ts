@@ -290,3 +290,22 @@ void test('an attribute the next frame does not have is removed from the live el
   assert.equal(word.attrs.has('lengthAdjust'), false, 'lengthAdjust removed');
   assert.equal(normalise(html(root)), normalise(serialize(after)));
 });
+
+void test('children in place are matched in place; moved, added or removed ones by key (#234)', () => {
+  const doc = new FakeDocument();
+  const g = (children: ReturnType<typeof h>[]) => h('g', { 'data-id': 'root' }, ...children);
+  const kid = (id: string, fill: string) => h('rect', { 'data-id': id, fill });
+  const { root, ids } = build(dom(doc), g([kid('a', 'red'), kid('b', 'red'), h('line', {})]));
+  const a = ids.get('a');
+  const b = ids.get('b');
+  // The same keys in the same places: same elements, only the changed attribute written.
+  const same = patch(dom(doc), root, g([kid('a', 'blue'), kid('b', 'red'), h('line', {})]));
+  assert.equal(same.get('a'), a);
+  assert.equal(same.get('b'), b);
+  assert.equal(a?.getAttribute('fill'), 'blue');
+  // Swapped, one added and one removed: elements follow their keys.
+  const moved = patch(dom(doc), root, g([kid('b', 'red'), kid('c', 'red'), kid('a', 'blue')]));
+  assert.equal(moved.get('a'), a);
+  assert.equal(moved.get('b'), b);
+  assert.equal(html(root), serialize(g([kid('b', 'red'), kid('c', 'red'), kid('a', 'blue')])));
+});

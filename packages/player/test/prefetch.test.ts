@@ -1,7 +1,8 @@
 // The next step, prepared while a step plays (P0-41 slice 4, #201): the queue runs one unit per
 // frame after the regions' frames, holds at most two entries with one unit in flight, drops a
 // stale unit whole, and requests nothing once paused. The player queues step p + 1 and only that
-// step, stages on demand after a seek, and draws exactly what direct staging draws.
+// step, stages on demand after a seek, and draws exactly what direct staging draws. A step that
+// switches scenario draws no frame in its commit: the staging draws over it (#234).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createWaapiDriver } from '../src/anim/waapi-driver.ts';
@@ -146,6 +147,8 @@ interface Rig {
   readonly prepared: number[];
   /** For every step staged: its index and whether it came prepared. */
   readonly staged: string[];
+  /** For every frame drawn (render): the position of the player when it was drawn. */
+  readonly drawn: number[];
 }
 
 const site = new URL('../../site/fixtures/', import.meta.url);
@@ -192,6 +195,12 @@ function rig(
     staged.push(`${String(index(tr))}${p ? ' prepared' : ''}`);
     return stage(tr, p);
   };
+  const drawn: number[] = [];
+  const render = renderer.render.bind(renderer);
+  renderer.render = (frame) => {
+    drawn.push(player.position);
+    render(frame);
+  };
   const player = new Player({
     renderer,
     driver: createWaapiDriver({ clock: clock.clock }),
@@ -199,7 +208,7 @@ function rig(
     motion,
   });
   player.load(load);
-  return { player, host, clock, prepared, staged };
+  return { player, host, clock, prepared, staged, drawn };
 }
 
 /** Let step `i` of `r` end, and any A11Y-6 hold after it. */
@@ -288,4 +297,57 @@ void test('paused, nothing is staged; a seek stages on demand; Previous is uncha
     r.prepared.every((p, n) => n === 0 || p > (r.prepared[n - 1] ?? 0)),
     'never a step before',
   );
+});
+
+for (const motion of ['full', 'reduce'] as const) {
+  void test(`a step that switches scenario draws no frame in its commit (#234, ${motion} motion)`, async () => {
+    const load = LOADS['toy over its scenarios'];
+    assert.ok(load);
+    const r = rig(new ManualFrames(), load(), motion);
+    const designs: number[] = [];
+    r.player.on('design', ({ position }) => designs.push(position));
+    const starts: number[] = [];
+    r.player.on('step-start', ({ index }) => starts.push(index));
+    r.drawn.length = 0;
+    const done = r.player.play();
+    await flush();
+    for (let i = 0; i < r.player.stepCount; i++) await finishStep(r, starts, i);
+    await done;
+    assert.ok(designs.length > 0, 'the run crosses to another scenario');
+    const steps = r.player.stepCount;
+    // Full motion: only the last end frame is drawn; the staging draws everything else. Reduced
+    // motion draws every step's end frame (A11Y-1), and still no frame at a switch.
+    assert.deepEqual(
+      r.drawn,
+      motion === 'full' ? [steps] : [...Array(steps).keys()].map((k) => k + 1),
+    );
+  });
+}
+
+void test('a staging that fails at a switch still draws the frame it switched to', async () => {
+  const load = LOADS['toy over its scenarios'];
+  assert.ok(load);
+  const r = rig(null, load());
+  const first = [...Array(r.player.stepCount).keys()].find(
+    (i) => i > 0 && r.player.timelineAt(i) !== r.player.timelineAt(i - 1),
+  );
+  assert.ok(first !== undefined, 'the toy lesson switches scenario');
+  r.player.seek(first);
+  const errors: string[] = [];
+  r.player.on('error', ({ error }) => errors.push(error.message));
+  // Make the staging fail: the driver refuses the step.
+  r.player.setMotion('full', {
+    play: () => {
+      throw new Error('refused');
+    },
+    hold: () => {
+      throw new Error('refused');
+    },
+  });
+  r.drawn.length = 0;
+  await r.player.step();
+  await flush();
+  assert.deepEqual(errors, ['refused']);
+  assert.equal(r.player.timeline, r.player.timelineAt(first), 'on the switched-to timeline');
+  assert.deepEqual(r.drawn.at(-1), first, 'the frame at the switch is drawn');
 });

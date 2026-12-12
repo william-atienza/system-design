@@ -3,7 +3,8 @@
 // the last step ends. The player now asks the renderer to `prepare` step p + 1 once step p has
 // started, and this queue runs that preparation one unit per frame, on the same FrameSource as the
 // region queue (frames.ts): no timer and no idle callback (MOT-7). The commit frame then only
-// patches and binds (`stage(transition, prepared)`).
+// patches and binds (`stage(transition, prepared)`); with the SVG renderer in a browser, a last
+// unit also builds the animations' effects, so the commit only plays them (#234).
 //
 // Bounds: at most PREFETCH_ENTRIES entries, and one unit in flight (one frame request at a time).
 // Latest wins (#209): an entry carries the player's generation when it was queued, and a unit whose

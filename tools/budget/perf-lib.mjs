@@ -83,6 +83,40 @@ export function markedFrames(events, prefix) {
   return out;
 }
 
+/** Where a main-thread task was posted from, for a task of the garbage collector (#234). */
+const GC_POST = /heap|cppgc|Sweeper|GCTask|MemoryReducer/;
+
+/**
+ * The garbage collector's share of each frame (#234): for each index of frameWork's `frames`, the
+ * ms of the renderer main thread's tasks in it that the collector posted, as `toplevel` traces
+ * name them (`src_file`, `src_func`; for example Oilpan's incremental sweep, which runs in steps of
+ * up to 5 ms). Frames with none are left out. Reported, never gated.
+ */
+export function gcFrames(events) {
+  const { tasks, start } = mainTasks(events);
+  const out = new Map();
+  for (const t of tasks) {
+    const from = `${t.args?.src_file ?? ''} ${t.args?.src_func ?? ''}`;
+    if (!GC_POST.test(from)) continue;
+    const k = Math.floor((t.ts - start) / FRAME_US) - 1;
+    if (k >= 0) out.set(k, (out.get(k) ?? 0) + t.dur / 1000);
+  }
+  return out;
+}
+
+/**
+ * Where a frame of frameWork's `frames` falls against the step changes (#234): the step change at
+ * or before it, from `markedFrames`, and how many frames after it the frame is. Null before the
+ * first step change.
+ */
+export function afterStepChange(marks, k, prefix) {
+  let best = null;
+  for (const [name, at] of marks) {
+    if (at <= k && (best === null || at > best.at)) best = { step: name.slice(prefix.length), at };
+  }
+  return best === null ? null : { step: best.step, frames: k - best.at };
+}
+
 /**
  * The idle verdict for one observation of a paused page. `seen` counts what the page did during
  * the window: `timeouts`, `intervals` and `frames` are calls made, `fired` and `framesFired` are
@@ -207,16 +241,25 @@ export function ratchet(value, baseline, tolerance, owner = '') {
  * 4): one message per baseline that rose, per row new to the file (a frame row taken off its
  * absolute limit) and for a wider tolerance. A row that left the file is judged on its limit, so
  * it is not a rise. Empty when nothing rose.
+ *
+ * `measured` lists the lessons whose frame rows `main` measures (FRAME_LESSONS of
+ * e2e/perf/support.ts on main). A row of a lesson that `main` neither measures nor lists in its
+ * file was never judged on its limit, so its first baseline is not a rise (batch 12 ruling 8: the
+ * A1 and A2 rows). Any other new row is.
  */
-export function baselineRises(main, head) {
+export function baselineRises(main, head, measured = []) {
   const rises = [];
   if (head.tolerance > main.tolerance)
     rises.push(`tolerance ${String(main.tolerance)} -> ${String(head.tolerance)}`);
+  const known = new Set(measured);
+  for (const lessons of Object.values(main.rows ?? {}))
+    for (const lesson of Object.keys(lessons)) known.add(lesson);
   for (const [key, lessons] of Object.entries(head.rows ?? {})) {
     for (const [lesson, row] of Object.entries(lessons)) {
       const was = main.rows?.[key]?.[lesson];
-      if (was === undefined) rises.push(`${key} ${lesson}: new to the ratchet`);
-      else if (row.baseline > was.baseline)
+      if (was === undefined) {
+        if (known.has(lesson)) rises.push(`${key} ${lesson}: new to the ratchet`);
+      } else if (row.baseline > was.baseline)
         rises.push(`${key} ${lesson}: ${String(was.baseline)} -> ${String(row.baseline)} ms`);
     }
   }

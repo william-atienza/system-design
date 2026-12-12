@@ -19,11 +19,18 @@ export const OUT = process.env['PERF_OUT'] ?? join(ROOT, 'target', 'perf');
 
 /** The lesson the playback metrics run on: the toy lesson, nine steps, three scenarios. */
 export const LESSON = '/en/lessons/toy-request-response/';
-/** The lessons the frame rows measure (issue #188): the toy lesson and B1, the heaviest scene. */
+/**
+ * The lessons the frame rows measure: the toy lesson and B1, the heaviest scene (issue #188), and
+ * the published A1 and A2 (batch 12 ruling 8).
+ */
 export const FRAME_LESSONS = {
   'toy-request-response': LESSON,
   'b1-idempotency-keys': '/en/lessons/b1-idempotency-keys/',
+  'a1-anatomy-of-a-payment-request': '/en/lessons/a1-anatomy-of-a-payment-request/',
+  'a2-timeouts-retries-unknown-outcome': '/en/lessons/a2-timeouts-retries-unknown-outcome/',
 } as const;
+/** The lessons the frame profile traces (reported): the toy lesson and B1. */
+export const PROFILE_LESSONS = ['toy-request-response', 'b1-idempotency-keys'] as const;
 
 const budgets = JSON.parse(
   readFileSync(join(ROOT, 'tools', 'budget', 'budgets.json'), 'utf8'),
