@@ -29,6 +29,13 @@ export const FRAME_LESSONS = {
   'a1-anatomy-of-a-payment-request': '/en/lessons/a1-anatomy-of-a-payment-request/',
   'a2-timeouts-retries-unknown-outcome': '/en/lessons/a2-timeouts-retries-unknown-outcome/',
 } as const;
+/**
+ * Compare mode (P1-24): B1 naive against fixed, both scenes on the page, judged as frame rows of
+ * their own (batch 12 ruling 2: on the ratchet, baseline no higher than B1's at 1x).
+ */
+export const COMPARE_LESSONS = {
+  'b1-idempotency-keys-compare': '/en/lessons/b1-idempotency-keys/',
+} as const;
 /** The lessons the frame profile traces (reported): the toy lesson and B1. */
 export const PROFILE_LESSONS = ['toy-request-response', 'b1-idempotency-keys'] as const;
 
@@ -70,13 +77,26 @@ export async function open(page: Page, path: string = LESSON): Promise<void> {
   await page.waitForTimeout(500);
 }
 
-/** Play the whole lesson from the first frame, at `speed`, and resolve when it has finished. */
+/**
+ * Play the whole lesson from the first frame, at `speed`, and resolve when it has finished: in
+ * compare mode, when side B has finished too.
+ */
 export async function playThrough(page: Page, speed: 1 | 2): Promise<void> {
   await page.evaluate(async (s) => {
-    const el = document.querySelector('sd-player') as unknown as { player: PagePlayer };
+    const el = document.querySelector('sd-player') as unknown as {
+      player: PagePlayer;
+      compare?: { side: { status: string; on(t: 'finish', f: () => void): () => void } | null };
+    };
     el.player.setSpeed(s);
     el.player.seek(0);
+    const side = el.compare?.side;
+    const both = side
+      ? new Promise<void>((resolve) => {
+          side.on('finish', resolve);
+        })
+      : Promise.resolve();
     await el.player.play();
+    await both;
   }, speed);
 }
 

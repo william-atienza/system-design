@@ -38,7 +38,7 @@ The app resends with the same key. The service finds the completed row, checks t
 
 ## alt-unique-reference: Alternative: a unique payment reference
 
-The app sends its own payment reference, and the payment records table refuses a second row with it. Like the key table, the resend moves no money. Unlike it, the app gets a "duplicate" answer, not "paid", so its run ends rejected, and it must ask for the result.
+The app sends its own payment reference, and the payment records table refuses a second row with it. Like the key table, the resend moves no money. Unlike it, the app gets a "duplicate" answer, not "paid", so its run ends rejected, and it must ask for the result. The first payment stands.
 
 ## alt-dedupe-window: Alternative: a duplicate window on the server
 

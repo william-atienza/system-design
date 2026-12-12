@@ -26,6 +26,7 @@ import {
   ratchet,
   regionOfClient,
   regionOfDetached,
+  sharedCommits,
   spread,
 } from './perf-lib.mjs';
 
@@ -94,6 +95,54 @@ test('marked frames: a mark falls in the frame of the task that holds it', () =>
       ['sda-step-1', 4],
     ],
   );
+});
+
+test('shared commits: the steps both sides of compare mode commit in one frame (P1-24)', () => {
+  const mark = (name, ms) => ({ ph: 'R', name, pid: 1, tid: 2, ts: 1000 + ms * 1000 });
+  const events = [
+    thread,
+    task(0, 12),
+    task(20, 3),
+    mark('sda-step-0', 21), // frame 1: index 0
+    task(40, 3),
+    mark('sda-step-b0', 41), // frame 2: one frame after side A
+    task(95, 4),
+    mark('sda-step-1', 96), // frame 5: index 4
+    mark('sda-step-b1', 98), // the same task: one frame, a failure
+    mark('sda-step-2', 97), // side B never marked step 2: not counted
+  ];
+  assert.deepEqual(sharedCommits(events, 'sda-step-', 'sda-step-b'), { steps: 2, shared: [1] });
+  assert.deepEqual(sharedCommits([thread, task(0, 1)], 'sda-step-', 'sda-step-b'), {
+    steps: 0,
+    shared: [],
+  });
+});
+
+test('judge: a compare step committed on both sides in one frame fails its row (P1-24)', () => {
+  const rows = judge(
+    { compareCommit: { 'b1-compare at 1x': [0, 0, 0], 'b1-compare at 4x': [0, 2, 0] } },
+    budgets,
+  );
+  const by = Object.fromEntries(rows.map((r) => [r.name, r]));
+  const one = by['compare commits in one frame, b1-compare at 1x'];
+  assert.ok(one.ok && one.pass);
+  const four = by['compare commits in one frame, b1-compare at 4x'];
+  assert.ok(!four.ok && !four.pass, 'two steps in one frame fail the run');
+  assert.equal(
+    formatRow(four),
+    'OVER compare commits in one frame, b1-compare at 4x: 2 steps  limit 0 steps  [per run: 0, 2, 0]',
+  );
+});
+
+test('judge: the heap in compare mode is a row of its own on the heap limit (P1-24)', () => {
+  const rows = judge(
+    { heap: { runs: [1, 1, 1] }, heapCompare: { runs: [60e6, 60e6, 60e6] } },
+    budgets,
+  );
+  assert.equal(rows.length, 2);
+  assert.equal(rows[1].name, 'JS heap after ten replays, B1 in compare mode');
+  assert.equal(rows[1].limit, budgets.perf.heap.limit);
+  assert.ok(rows[0].pass && !rows[1].pass);
 });
 
 test('gc frames: the collector tasks of each frame, by where they were posted (#234)', () => {
@@ -263,6 +312,7 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
     'a1-anatomy-of-a-payment-request',
     'a2-timeouts-retries-unknown-outcome',
     'b1-idempotency-keys',
+    'b1-idempotency-keys-compare',
     'toy-request-response',
   ];
   assert.deepEqual(
@@ -304,6 +354,15 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
     frameBaseline.rows.frameWork1x['a2-timeouts-retries-unknown-outcome'].knownFailure,
     /step 16/,
   );
+  // P1-24 (#226): compare mode's first record, six hosted runs at b0d0242; batch 12 ruling 2 caps
+  // the 1x baseline at B1's.
+  const c1 = frameBaseline.rows.frameWork1x['b1-idempotency-keys-compare'];
+  const c4 = frameBaseline.rows.frameWork4x['b1-idempotency-keys-compare'];
+  assert.ok(c1.baseline <= b11.baseline, 'no higher than B1 at 1x');
+  assert.equal(c1.baseline, 7.65);
+  assert.equal(c4.baseline, 33.73);
+  for (const row of [c1, c4])
+    assert.ok(row.runs.every((r) => r.sha === 'b0d0242' && r.run === 48954217215));
   assert.equal(budgets.perf.frameWork1x.limit, 8, 'the 8 ms limit does not move');
   assert.equal(budgets.perf.frameWork4x.limit, 16, 'the 16 ms limit does not move');
 });

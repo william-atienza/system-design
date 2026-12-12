@@ -197,7 +197,7 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 - Keys are heard on the element itself (`keydown` on the host), never on `document` or `window`, and never take focus on load. A text field, a button's own Space and Enter, and the scrubber's own arrows, Home and End win over the map (A11Y-21, A11Y-23). While the key list is open the other keys are quiet.
 - The setting "single-key shortcuts" (`PlayerSettings.singleKeyShortcuts`, element property `singleKeyShortcuts`, attribute `single-key-shortcuts="off"`) turns the whole map off. It lives in memory; the shell persists it. Controls keep working.
 - `1` to `9` show the scene after that many steps, clamped to the step count. Space on a finished run replays from the first step.
-- `F`, `C` and `/` are registered and have no handler: the fault deck and compare mode arrive in Phase 1 and search belongs to the shell. `T` calls the handler the accessibility layer supplies (P0-28).
+- `F` calls the element's `onFaultsKey` (the page's fault deck, P1-23) and `C` its `onCompareKey` (compare mode, P1-24); `/` has no handler, since search belongs to the shell. `T` calls the handler the accessibility layer supplies (P0-28).
 
 ### Key map
 
@@ -254,6 +254,45 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 - **One announcement.** The bar has no live region. The assertive region of the accessibility layer already says each violation once and arms it again when the learner goes back before it, so the bar adds nothing to repeat.
 - **Keyboard.** A violated row has a `Show on timeline` button. It calls `Timeline.focusMark("flag:<seq>")`, which moves focus to the flag without a seek (to the strip button, else the region, under 768 px; to the toggle when the track is collapsed). Selecting the flag (Enter or Space) seeks past its step as before and the element then calls `InvariantBar.focusViolation(seq)`, which focuses the button of the violation the flag belongs to.
 - **Compare mode.** The bar is a factory with its own `aria-label` option and ids, so P1-24 mounts one for each design.
+
+## Compare mode
+
+P1-24. Code: `packages/player/src/compare/` (`designs.ts`, `strip.ts`, `clock.ts`, `mode.ts`), exported from `@sda/player`. Compare mode shows two designs of the lesson side by side on one clock, one transport bar and one card (CMP-1 to CMP-11).
+
+- **Designs.** `compareDesigns(lesson)`: the break part's scenario (the naive design), the fix part's and each of `parts.alternatives.designs`, named as the live text names them ("Naive design", "Fixed design", "Unique reference design"). By "one story, one seed" they share inputs, faults and seed. A design is offered only when its run is loaded: `sdc build` output is embedded by the site, which adds the alternatives' runs that no step plays (`data.ts`). `defaultPair(lesson, designs, index)`: naive against fixed, except at the k-th step of part 5, which pairs the fix with the k-th alternative.
+- **Steps.** Each side plays its design's run over the lesson's own steps (`load({ lesson, trace })`, no part scenarios), so both timelines have the same steps and each step opens at the same marker on both. A side whose run lacks the marker holds no events in that step: it holds still while the other plays. The card, the transport and the timeline follow side A.
+- **One clock** (`linkClock(a, b)`). Side A is the element's player; side B a second `Player` core. A seek, a pause and a speed change on A reach B at once. In play, `Player.gate` holds both step clocks: B's step i begins `LAG` (2) frames after A's commit of step i (`FrameQueue.later(LAG)` keyed to A's `step-start`, the per-step hold of #234; with one frame, a commit that ran mid-frame and the next frame's task could start in one 1/60 s window, the frame the budget counts), and A's step i + 1 waits until B has finished step i, plus one frame. So the two scenes never commit in one frame, the lag stays two frames, and no step is cut short. A single step ends with both sides at the next boundary. No timer and no animation frame: frames come from the frame queue's document-timeline source.
+- **Strip** (`stripRows(a, b, position)`): latency (simulated ms of the last event played), messages (`send` events), storage writes (`row-insert`, `row-update`, `post-entry`) and invariant status (lesson invariants violated), after the same number of steps on both sides. Each row has the label, A, B and the difference of B against A with its sign and unit ("+2 messages", "-60 ms" with a minus sign) or "Same". No colour says better or worse (CMP-7). The test computes the same counts from the B1 goldens.
+- **Layout** (`data-compare` on the element, `styles/compare.css`). `wide` from 1200 px: two columns (selector, bar and scene each), the strip under both; `stacked` from 768 px: side A, the strip, side B; `tabs` below 768 px: a summary with the strip and both bars, two buttons (`aria-pressed`) and one scene at a time. The parts are moved in the document, never by styling alone (CMP-11), and focus stays where it was. Side B's scene uses side A's scale; both scroll sideways in their column (the crop of CMP-5 is not built). Entering fades side B in over `--ls-motion-scene` (120 ms in reduced motion).
+- **Accessibility.** Each side is a region named after its design; its bar is named `Invariants: <design>` (#164) and its scene area `Scene area: <design>`. A polite status says `Compare mode on. Compare: Naive design and Fixed design.` or `Compare mode off.`. The step is said once, by side A; a violation on either side is said once, beginning with the side's design (`Naive design: Customer charged exactly once: violated. ...`, CMP-9): the live layer prefixes it while `data-compare` is set, and side B has its own assertive region (none with `a11y="off"`). Each selector is a labelled `select` (`Design A`, `Design B`), where `C` is a typed key and does nothing.
+- **Motion.** Side B gets the driver of the element's motion (`driverFor`), so reduced motion plays the reduced driver on both sides and the prepared-animation guard of the renderer holds for both. A change of the `motion` attribute reaches side B through the element.
+
+**Public API.**
+
+```ts
+// @sda/player
+mountCompare(element: SdPlayerElement): Compare;
+interface Compare {
+  readonly on: boolean;
+  readonly side: Player | null;            // side B while on
+  toggle(on?: boolean): boolean;           // true when it changed
+  choose(k: 0 | 1, scenario: string): void; // the other side's design swaps in (CMP-1)
+}
+compareDesigns(lesson); defaultPair(lesson, designs, index); stripRows(a, b, p); tally(t, p); linkClock(a, b)
+
+// <sd-player>
+onCompareKey: (() => boolean) | null; // what C does; mountCompare sets it
+compare: Compare | null;              // set by mountCompare
+// event `sd-compare` (bubbles) after each change; attribute `data-compare` = wide | stacked | tabs while on
+
+// Player
+gate: ((index: number) => Promise<void> | undefined) | null; // in play, a step waits for it
+get traces(): readonly Trace[];                              // the default trace, then the scenarios
+```
+
+`mountCompare` takes the lesson and the runs from the player as loaded, so both sides always share the seed of the last load. A load it did not make (a re-run at another seed) ends compare mode and leaves the new runs on side A. Leaving restores the page's runs at the same position.
+
+**Size.** The page loads compare mode with the player (one chunk): a separate chunk would cost the shared-chunk split on every page, more than compare itself. Compare adds about 2.5 KB gzipped to every page's player JavaScript (`pnpm budget:size`).
 
 ## Accessibility layer
 

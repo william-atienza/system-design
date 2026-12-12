@@ -1,0 +1,248 @@
+// Browser test of compare mode (P1-24) on the built B1 page: key C turns it on only while the
+// player has focus; naive and fixed play in lock-step from one transport bar, side B committing
+// two frames after side A on every step; the strip matches both traces; the layout follows CMP-2 at
+// 1280, 900 and 375 px with the document order of each; each bar has its own name and a side's
+// violation is announced with its design's name; both themes and reduced motion, no axe violation.
+// Captures for the PR are written when CMP_CAPTURES names a folder.
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { expect, test } from '../support/fixtures.ts';
+
+const B1 = '/en/lessons/b1-idempotency-keys/';
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const THEMES = ['sheet', 'vault'] as const;
+const WIDTHS = { wide: 1280, stacked: 900, tabs: 375 } as const;
+const CAPTURES = process.env['CMP_CAPTURES'];
+
+async function open(page: Page, theme: (typeof THEMES)[number], width: number): Promise<void> {
+  await page.setViewportSize({ width, height: 900 });
+  await page.addInitScript((t) => {
+    window.localStorage.setItem('sda-theme', t);
+  }, theme);
+  await page.emulateMedia({ colorScheme: theme === 'vault' ? 'dark' : 'light' });
+  await page.goto(B1);
+  await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+}
+
+/** Play the player from where it is to the end, and wait until both sides are still. */
+async function playToEnd(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const el = document.querySelector('sd-player') as unknown as {
+      player: { setSpeed(s: number): void; play(): Promise<void> };
+    };
+    el.player.setSpeed(2);
+    await el.player.play();
+  });
+  await page.waitForFunction(() => {
+    const el = document.querySelector('sd-player') as unknown as {
+      compare: { side: { status: string } | null };
+    };
+    return el.compare.side?.status === 'finished';
+  });
+}
+
+test('C turns compare mode on only with the player focused; the toggle button says its state', async ({
+  page,
+}) => {
+  await open(page, 'sheet', WIDTHS.wide);
+  const player = page.locator('sd-player');
+  await page.locator('body').press('c');
+  await expect(player).not.toHaveAttribute('data-compare');
+  await page.getByRole('button', { name: 'Next', exact: true }).focus();
+  await page.keyboard.press('c');
+  await expect(player).toHaveAttribute('data-compare', 'wide');
+  const button = page.getByRole('button', { name: 'Compare designs' });
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('status').filter({ hasText: 'Compare mode on' })).toHaveText(
+    'Compare mode on. Compare: Naive design and Fixed design.',
+  );
+  // The selector is a field: C there does not leave compare mode.
+  await page.getByRole('combobox', { name: 'Design A' }).focus();
+  await page.keyboard.press('c');
+  await expect(player).toHaveAttribute('data-compare', 'wide');
+  await button.click();
+  await expect(player).not.toHaveAttribute('data-compare');
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+});
+
+for (const motion of ['no-preference', 'reduce'] as const) {
+  test(`naive and fixed play in lock-step: B commits after A, never in the same frame: ${motion}`, async ({
+    page,
+  }) => {
+    // Reduced motion holds each step 2 s of active playback (A11Y-6), 19 steps at speed 2.
+    test.setTimeout(120_000);
+    await page.emulateMedia({ reducedMotion: motion });
+    await open(page, 'sheet', WIDTHS.wide);
+    const result = await page.evaluate(async () => {
+      type P = {
+        position: number;
+        stepCount: number;
+        on(t: string, f: (d: { index: number }) => void): () => void;
+        play(): Promise<void>;
+        setSpeed(s: number): void;
+      };
+      const el = document.querySelector('sd-player') as unknown as {
+        player: P;
+        compare: { toggle(on?: boolean): boolean; side: (P & { status: string }) | null };
+      };
+      el.compare.toggle(true);
+      const side = el.compare.side;
+      if (!side) throw new Error('no side B');
+      // Frames counted by the document timeline, as the clock's frame queue counts them.
+      let frame = 0;
+      const count = (): void => {
+        frame += 1;
+        requestAnimationFrame(count);
+      };
+      requestAnimationFrame(count);
+      const at = { a: [] as number[], b: [] as number[] };
+      el.player.on('step-start', ({ index }) => (at.a[index] = frame));
+      side.on('step-start', ({ index }) => (at.b[index] = frame));
+      el.player.setSpeed(2);
+      await el.player.play();
+      while (side.status !== 'finished') await new Promise((r) => requestAnimationFrame(r));
+      return { at, steps: el.player.stepCount, a: el.player.position, b: side.position };
+    });
+    expect(result.a).toBe(result.steps);
+    expect(result.b).toBe(result.steps);
+    for (let i = 0; i < result.steps; i++) {
+      const a = result.at.a[i] ?? -1;
+      const b = result.at.b[i] ?? -1;
+      expect(a, `A starts step ${String(i)}`).toBeGreaterThanOrEqual(0);
+      expect(b, `B starts step ${String(i)} in a later frame than A`).toBeGreaterThan(a);
+    }
+  });
+}
+
+test('the strip matches both traces at the end of the run', async ({ page }) => {
+  await open(page, 'sheet', WIDTHS.wide);
+  await page.evaluate(() => {
+    (
+      document.querySelector('sd-player') as unknown as { compare: { toggle(): void } }
+    ).compare.toggle();
+  });
+  await playToEnd(page);
+  const strip = page.getByRole('table', { name: /Compare: Naive design and Fixed design/ });
+  await expect(strip.getByRole('row', { name: /Latency/ })).toContainText(
+    /2\s110 ms.*2\s050 ms.*60 ms/,
+  );
+  await expect(strip.getByRole('row', { name: /Messages/ })).toContainText(
+    '12 messages10 messages',
+  );
+  await expect(strip.getByRole('row', { name: /Storage writes/ })).toContainText(
+    '8 writes6 writes',
+  );
+  await expect(strip.getByRole('row', { name: /Invariants/ })).toContainText('1 violatedHolds');
+  // Each bar has its own name (#164), and the naive side's violation is said with its name.
+  await expect(page.getByRole('region', { name: 'Invariants: Naive design' })).toContainText(
+    'violated. 240.00 EUR',
+  );
+  await expect(page.getByRole('region', { name: 'Invariants: Fixed design' })).toContainText(
+    'Holds',
+  );
+  await expect(page.getByRole('alert').filter({ hasText: 'Naive design: ' })).toHaveCount(1);
+});
+
+for (const theme of THEMES) {
+  for (const motion of ['no-preference', 'reduce'] as const) {
+    for (const [layout, width] of Object.entries(WIDTHS)) {
+      test(`layout ${layout} at ${String(width)} px: order, names, axe: ${theme} ${motion}`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ reducedMotion: motion });
+        await open(page, theme, width);
+        await page.getByRole('button', { name: 'Compare designs' }).click();
+        const player = page.locator('sd-player');
+        await expect(player).toHaveAttribute('data-compare', layout);
+        // CMP-11: the document order is the visual order of the layout.
+        const order = await player.evaluate((el) =>
+          [...el.children]
+            .map((c) =>
+              c.matches('.ls-cmp-side')
+                ? `side-${c.getAttribute('data-side') ?? ''}`
+                : c.matches('.ls-cmp-strip')
+                  ? 'strip'
+                  : c.matches('.ls-cmp-summary')
+                    ? 'summary'
+                    : c.matches('.ls-cmp-tabs')
+                      ? 'tabs'
+                      : '',
+            )
+            .filter(Boolean),
+        );
+        expect(order).toEqual(
+          layout === 'wide'
+            ? ['side-a', 'side-b', 'strip']
+            : layout === 'stacked'
+              ? ['side-a', 'strip', 'side-b']
+              : ['summary', 'tabs', 'side-a', 'side-b'],
+        );
+        await expect(page.getByRole('region', { name: 'Naive design', exact: true })).toBeVisible();
+        if (layout === 'tabs') {
+          // One scene at a time under the summary, which holds the strip and both bars.
+          await expect(
+            page.getByRole('region', { name: 'Fixed design', exact: true }),
+          ).toBeHidden();
+          await expect(page.locator('.ls-cmp-summary .ls-inv-bar')).toHaveCount(2);
+          await page.getByRole('button', { name: 'Fixed design', exact: true }).click();
+          await expect(
+            page.getByRole('region', { name: 'Fixed design', exact: true }),
+          ).toBeVisible();
+          await expect(
+            page.getByRole('region', { name: 'Naive design', exact: true }),
+          ).toBeHidden();
+        } else {
+          await expect(
+            page.getByRole('region', { name: 'Fixed design', exact: true }),
+          ).toBeVisible();
+        }
+        await page.evaluate(() => {
+          const el = document.querySelector('sd-player') as unknown as {
+            player: { stepCount: number; seek(p: number): void };
+          };
+          el.player.seek(el.player.stepCount);
+        });
+        await page.waitForFunction(() =>
+          document.getAnimations().every((a) => a.playState !== 'running'),
+        );
+        if (CAPTURES && layout !== 'tabs' ? true : CAPTURES !== undefined) {
+          await page.screenshot({
+            path: `${String(CAPTURES)}/compare-${layout}-${String(width)}-${theme}-${motion}.png`,
+            fullPage: true,
+          });
+        }
+        const axe = await new AxeBuilder({ page }).withTags(TAGS).include('sd-player').analyze();
+        expect(axe.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+      });
+    }
+  }
+}
+
+test('a selector picks another design; picking the other side’s design swaps the sides', async ({
+  page,
+}) => {
+  await open(page, 'sheet', WIDTHS.wide);
+  await page.getByRole('button', { name: 'Compare designs' }).click();
+  await page
+    .getByRole('combobox', { name: 'Design B' })
+    .selectOption('unique-reference-reply-lost');
+  await expect(
+    page.getByRole('region', { name: 'Unique reference design', exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole('combobox', { name: 'Design A' })
+    .selectOption('unique-reference-reply-lost');
+  await expect(page.getByRole('combobox', { name: 'Design A' })).toHaveValue(
+    'unique-reference-reply-lost',
+  );
+  await expect(page.getByRole('combobox', { name: 'Design B' })).toHaveValue('naive-reply-lost');
+  // Leaving restores the lesson's own runs at the same step.
+  await page.getByRole('button', { name: 'Compare designs' }).click();
+  const scenarios = await page.evaluate(() => {
+    const el = document.querySelector('sd-player') as unknown as {
+      player: { traces: { scenario: string }[] };
+    };
+    return el.player.traces.length;
+  });
+  expect(scenarios).toBeGreaterThan(2);
+});

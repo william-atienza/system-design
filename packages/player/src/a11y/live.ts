@@ -5,6 +5,7 @@
 // the scrubber is being moved, announcements wait until it rests (A11Y-19). When the step that is
 // announced plays on another design than the last one announced (#146, part scenarios), the
 // sentence starts with "Now showing the fixed design.": once per change, however it was crossed.
+// In compare mode (P1-24, `data-compare` on the host) a violation begins with its side's design.
 import { formatWireAmount, parseMoney } from '../money.ts';
 import { quantitySentence } from '../invariant-bar/quantity.ts';
 import { violationText } from '../invariant-bar/state.ts';
@@ -12,7 +13,7 @@ import { proseOf } from '../card/missing.ts';
 import { CARD_STYLES, type CardContent } from '../card/types.ts';
 import type { Player } from '../player/player.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
-import { designName } from '../scheduler/scenarios.ts';
+import { designName, sideName } from '../scheduler/scenarios.ts';
 
 export interface LiveRegions {
   readonly polite: HTMLElement;
@@ -165,7 +166,12 @@ export function mountLive(options: LiveOptions): LiveRegions {
         fresh.push(v.text);
       }
     }
-    if (fresh.length > 0) say(assertive, fresh.join(' '));
+    // In compare mode a violation concerns one side: the sentence begins with its design (CMP-9).
+    const side =
+      host.hasAttribute('data-compare') && player.scenario !== null
+        ? `${sideName(player.lesson, player.scenario)}: `
+        : '';
+    if (fresh.length > 0) say(assertive, side + fresh.join(' '));
     // A seek back before a violation that was said takes its alert away (#187): it is not stale text.
     else if (rearmed) clearAlert();
   };

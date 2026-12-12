@@ -25,6 +25,11 @@ export function frameWork(events: readonly TraceEvent[]): {
 };
 /** The frame index, in frameWork's `frames`, of each user-timing mark named `prefix`... */
 export function markedFrames(events: readonly TraceEvent[], prefix: string): Map<string, number>;
+export function sharedCommits(
+  events: readonly TraceEvent[],
+  a: string,
+  b: string,
+): { steps: number; shared: number[] };
 export function gcFrames(events: readonly TraceEvent[]): Map<number, number>;
 export function afterStepChange(
   marks: ReadonlyMap<string, number>,
@@ -51,8 +56,12 @@ export interface Results {
   frameWork1x?: Record<string, { worst: number[]; p95: number[] }>;
   frameWork4x?: Record<string, { worst: number[]; p95: number[] }>;
   heap?: { runs: number[] };
+  /** Compare mode (P1-24): B1, naive against fixed. */
+  heapCompare?: { runs: number[] };
   simRun?: { runs: Record<string, number[]> };
   idle?: { runs: Record<string, string[][]> };
+  /** Compare mode (P1-24): per row label, the steps committed in one frame, one count per run. */
+  compareCommit?: Record<string, number[]>;
 }
 export interface Row {
   name: string;

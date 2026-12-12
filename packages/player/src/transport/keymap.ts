@@ -10,7 +10,10 @@ export type KeyAction =
   | { readonly type: 'jump'; readonly step: number }
   | { readonly type: 'transcript' }
   | { readonly type: 'keys' }
-  /** Reserved until Phase 1 (fault deck, compare) or owned by the shell (search): no handler. */
+  /**
+   * Handled by the page, not the player: the fault deck (`onFaults`, P1-23) and compare mode
+   * (`onCompare`, P1-24); search belongs to the shell and has no handler.
+   */
   | { readonly type: 'reserved'; readonly name: 'faults' | 'compare' | 'search' };
 
 export interface KeyRow {

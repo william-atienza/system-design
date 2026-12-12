@@ -3,13 +3,15 @@
 // resting state (loaded and never played, paused in the middle of a step, finished) the spec
 // watches the page for 1.5 s and then asserts: no timer or animation frame was requested, no
 // callback ran, no interval is still set and `document.getAnimations()` has nothing running.
+// Compare mode (P1-24) is watched the same way on B1 (COMPARE_LESSONS): just entered, paused in
+// the middle of a step with both scenes on the page, and finished.
 //
 // The negative test (docs/budgets.md): with PERF_NEGATIVE=interval the spec starts a
 // `setInterval` right after the pause. The check must then fail; `tools/budget/perf.test.mjs`
 // runs it that way and requires the failure.
 import { test, type Page } from '@playwright/test';
 import { idleProblems, type IdleSeen } from '../../../../tools/budget/perf-lib.mjs';
-import { LESSON, check, playThrough } from './support.ts';
+import { COMPARE_LESSONS, LESSON, check, playThrough } from './support.ts';
 
 const WINDOW_MS = 1500;
 const NEGATIVE = process.env['PERF_NEGATIVE'] === 'interval';
@@ -127,6 +129,34 @@ test('no timers and no animation frames while paused', async ({ page }) => {
 
   await playThrough(page, 2);
   runs['finished'] = [idleProblems(await observe(page))];
+
+  // Compare mode (P1-24): both scenes, one clock.
+  await page.goto(COMPARE_LESSONS['b1-idempotency-keys-compare']);
+  await page.waitForSelector('[data-player-mount][data-state="ready"]');
+  await page.waitForTimeout(500);
+  await page.evaluate(() => {
+    const el = document.querySelector('sd-player') as unknown as {
+      compare: { toggle(on: boolean): boolean };
+    };
+    if (!el.compare.toggle(true)) throw new Error('no compare mode');
+  });
+  // Let the entrance (the scene token) end.
+  await page.waitForTimeout(1000);
+  runs['compare mode, entered'] = [idleProblems(await observe(page))];
+  await page.evaluate(() => {
+    const el = document.querySelector('sd-player') as unknown as { player: { play(): unknown } };
+    void el.player.play();
+  });
+  await page.waitForTimeout(1200);
+  await page.locator('sd-player button', { hasText: /^Pause$/ }).click();
+  await page.waitForFunction(
+    () =>
+      (document.querySelector('sd-player') as unknown as { player: { status: string } }).player
+        .status === 'paused',
+  );
+  runs['compare mode, paused mid-step'] = [idleProblems(await observe(page))];
+  await playThrough(page, 2);
+  runs['compare mode, finished'] = [idleProblems(await observe(page))];
 
   check('idle', { idle: { runs } });
 });

@@ -35,6 +35,7 @@ import '@sda/player/styles/invariant-bar.css';
 import '@sda/player/styles/transport.css';
 import '@sda/player/styles/timeline.css';
 import '@sda/player/styles/a11y.css';
+import '@sda/player/styles/compare.css';
 
 interface Props {
   lang: Locale;
@@ -101,6 +102,7 @@ const reason = wasm ? s('lesson.seed.wait') : s('lesson.seed.reason.lesson');
 <div
   class:list={['player-mount', Astro.props.class]}
   data-player-mount
+  data-compare={data.compare ? '' : undefined}
   data-lang={lang}
   data-scenario={scenario}
   data-lesson={data.lesson}
@@ -202,9 +204,20 @@ const reason = wasm ? s('lesson.seed.wait') : s('lesson.seed.reason.lesson');
       </section>
     )
   }
+  {
+    data.compare && (
+      <div class="fault-deck compare-control">
+        <button class="button" type="button" data-compare-toggle aria-pressed="false" aria-describedby={`compare-${lesson.id}-note`} disabled>
+          {s('lesson.compare.button')}
+        </button>
+        <p class="deck-note" id={`compare-${lesson.id}-note`}>{s('lesson.compare.help')}</p>
+      </div>
+    )
+  }
   {(wasm || seed === true) && <p class="player-notice" data-player-notice role="status" aria-live="polite" />}
 </div>
 
 <script>
   import '../player/mount.ts';
 </script>
+

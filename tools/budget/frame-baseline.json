@@ -112,6 +112,49 @@
         "medians": [14.42, 13.59, 17.39, 14.17, 17.52, 18.34],
         "owner": "#250 (the step-16 collector sweep, lead ruling 3 on #234); first record by #234 (P0-41, batch 12 lane B, batch 12 ruling 8)",
         "knownFailure": "over the 8 ms limit on all six (13.59 to 18.34 ms) and on main: a garbage-collector sweep of 13 to 23 ms in the frames after the step change to step 16, measured on main as well (#234), tracked in #250. The absolute 8 ms is a manual release check until the row leaves the file"
+      },
+      "b1-idempotency-keys-compare": {
+        "baseline": 7.65,
+        "medians": [4.93, 6.25, 5.8, 7.52, 5.83, 7.65],
+        "owner": "#226 (P1-24, batch 12 lane C); first record, B1 naive against fixed in compare mode with both scenes on the page. Batch 12 ruling 2 caps it at B1's 1x baseline (8.83 ms); the highest of six hosted medians is 7.65 ms, within the 8 ms limit on all six. Run 48954217215 attempts 2 to 7 at b0d0242 (attempt 1 failed to install its browser)",
+        "runs": [
+          {
+            "sha": "b0d0242",
+            "run": 48954217215,
+            "attempt": 2,
+            "job": 150571168810
+          },
+          {
+            "sha": "b0d0242",
+            "run": 48954217215,
+            "attempt": 3,
+            "job": 150577045586
+          },
+          {
+            "sha": "b0d0242",
+            "run": 48954217215,
+            "attempt": 4,
+            "job": 150582551224
+          },
+          {
+            "sha": "b0d0242",
+            "run": 48954217215,
+            "attempt": 5,
+            "job": 150587759304
+          },
+          {
+            "sha": "b0d0242",
+            "run": 48954217215,
+            "attempt": 6,
+            "job": 150593130371
+          },
+          {
+            "sha": "b0d0242",
+            "run": 48954217215,
+            "attempt": 7,
+            "job": 150598713474
+          }
+        ]
       }
     },
     "frameWork4x": {
@@ -178,6 +221,49 @@
         "baseline": 36.82,
         "medians": [31.22, 30.98, 36.33, 36.82, 35.6, 32.71],
         "owner": "#234 (P0-41, batch 12 lane B); first record (batch 12 ruling 8); absolute 16 ms is a manual release check"
+      },
+      "b1-idempotency-keys-compare": {
+        "baseline": 33.73,
+        "medians": [20.99, 24.51, 24.96, 31.5, 22.89, 33.73],
+        "owner": "#226 (P1-24, batch 12 lane C); first record, from the same six runs as the 1x row; below B1's own 4x baseline (39.17 ms); absolute 16 ms is a manual release check",
+        "runs": [
+          {
+            "sha": "b0d0242",
+            "run": 48954217215,
+            "attempt": 2,
+            "job": 150571168810
+          },
+          {
+            "sha": "b0d0242",
+            "run": 48954217215,
+            "attempt": 3,
+            "job": 150577045586
+          },
+          {
+            "sha": "b0d0242",
+            "run": 48954217215,
+            "attempt": 4,
+            "job": 150582551224
+          },
+          {
+            "sha": "b0d0242",
+            "run": 48954217215,
+            "attempt": 5,
+            "job": 150587759304
+          },
+          {
+            "sha": "b0d0242",
+            "run": 48954217215,
+            "attempt": 6,
+            "job": 150593130371
+          },
+          {
+            "sha": "b0d0242",
+            "run": 48954217215,
+            "attempt": 7,
+            "job": 150598713474
+          }
+        ]
       }
     }
   }

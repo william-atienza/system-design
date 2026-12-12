@@ -25,6 +25,8 @@ export interface TransportOptions {
   readonly onTranscript?: () => void;
   /** `F`, while the player has focus: the page's fault deck opens or closes (P1-23). */
   readonly onFaults?: () => boolean;
+  /** `C`, while the player has focus: the page's compare mode turns on or off (P1-24). */
+  readonly onCompare?: () => boolean;
   /** The Full screen button. Escape leaves fullscreen natively, so there is no trap (A11Y-24). */
   readonly onFullscreen?: () => void;
   /** The id prefix of the player (the renderer's default is `ls-`). */
@@ -135,7 +137,13 @@ export function mountTransport(options: TransportOptions): Transport {
   const run = (action: KeyAction, from?: HTMLElement | null): boolean => {
     switch (action.type) {
       case 'reserved':
-        return action.name === 'faults' && options.onFaults ? options.onFaults() : false;
+        return (
+          (action.name === 'faults'
+            ? options.onFaults
+            : action.name === 'compare'
+              ? options.onCompare
+              : undefined)?.() ?? false
+        );
       case 'keys':
         keyDialog.toggle(from ?? keys);
         return true;

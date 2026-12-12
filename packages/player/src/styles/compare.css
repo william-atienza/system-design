@@ -1,0 +1,148 @@
+/*
+ * Compare mode (P1-24, CMP-2, CMP-11). compare/mode.ts puts the parts in the document order of
+ * each layout and names it in `data-compare`: `wide` from 1200 px (two columns, the strip under
+ * both), `stacked` from 768 to 1199 px (the strip between the designs), `tabs` below 768 px (a
+ * summary with the strip and both bars, over tabs). Token variables only; no fixed heights.
+ */
+
+sd-player[data-compare='wide'] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    'a b'
+    'strip strip'
+    'transport transport'
+    'card card'
+    'timeline timeline';
+}
+
+sd-player[data-compare='stacked'] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'a' 'strip' 'b' 'transport' 'card' 'timeline';
+}
+
+sd-player[data-compare='tabs'] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'summary' 'tabs' 'a' 'b' 'transport' 'card' 'timeline';
+}
+
+sd-player > .ls-cmp-side[data-side='a'] {
+  grid-area: a;
+}
+
+sd-player > .ls-cmp-side[data-side='b'] {
+  grid-area: b;
+}
+
+sd-player > .ls-cmp-strip {
+  grid-area: strip;
+}
+
+sd-player > .ls-cmp-summary {
+  grid-area: summary;
+}
+
+sd-player > .ls-cmp-tabs {
+  grid-area: tabs;
+}
+
+.ls-cmp-side,
+.ls-cmp-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ls-space-8);
+  min-inline-size: 0;
+}
+
+.ls-cmp-side[hidden] {
+  display: none;
+}
+
+/* CMP-8: entering compare mode uses the scene token (120 ms, a crossfade, in reduced motion). */
+.ls-cmp-side[data-side='b'] {
+  animation: ls-cmp-enter var(--ls-motion-scene) var(--ls-ease-arrive);
+}
+
+@keyframes ls-cmp-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+.ls-cmp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ls-space-8);
+  font-family: var(--ls-font-sans);
+  font-size: var(--ls-text-14);
+  color: var(--ls-color-ink);
+}
+
+.ls-cmp-label {
+  font-weight: var(--ls-weight-strong);
+}
+
+.ls-cmp-select,
+.ls-cmp-tab {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding-inline: var(--ls-space-12);
+  font: inherit;
+  color: var(--ls-color-ink);
+  background: var(--ls-color-card);
+  border: 1px solid var(--ls-color-ink);
+  border-radius: 4px;
+}
+
+.ls-cmp-select:focus-visible,
+.ls-cmp-tab:focus-visible {
+  outline: 2px solid var(--ls-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ls-cmp-tabs {
+  display: flex;
+  gap: var(--ls-space-8);
+  font-family: var(--ls-font-sans);
+  font-size: var(--ls-text-14);
+}
+
+.ls-cmp-tab {
+  flex: 1 1 0;
+}
+
+/* The shown tab: a heavier edge and weight as well as its state; never colour alone. */
+.ls-cmp-tab[aria-pressed='true'] {
+  border-width: 3px;
+  font-weight: var(--ls-weight-strong);
+}
+
+/* The strip: label, A, B and the difference, in the amount type role (tabular numerals). */
+.ls-cmp-strip {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-family: var(--ls-font-sans);
+  font-size: var(--ls-text-14);
+  font-variant-numeric: tabular-nums;
+  color: var(--ls-color-ink);
+}
+
+.ls-cmp-strip caption {
+  text-align: start;
+  font-weight: var(--ls-weight-strong);
+  padding-block-end: var(--ls-space-4);
+}
+
+.ls-cmp-strip th,
+.ls-cmp-strip td {
+  padding: var(--ls-space-4) var(--ls-space-8);
+  text-align: start;
+  border-block-end: 1px solid var(--ls-color-rule);
+  overflow-wrap: break-word;
+}
+
+/* Below 768 px both bars sit in the summary, away from their scenes: each shows its name. */
+.ls-cmp-summary > .ls-inv-bar::before {
+  content: attr(aria-label);
+  font-weight: var(--ls-weight-strong);
+}

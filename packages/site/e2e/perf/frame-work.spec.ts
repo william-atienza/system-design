@@ -12,6 +12,10 @@
 // the prefetch units from PREFETCH_DELAY on; a long commit can push each a frame later), and how
 // much of it the garbage collector's own tasks are. Reported, never gated.
 //
+// Compare mode (P1-24, COMPARE_LESSONS): B1 naive against fixed, both scenes playing, gives frame
+// rows of its own. Side B's commits are marked too, and a run in which any step has both sides'
+// commits in one frame fails (`compareCommit`, the per-step hold of #234).
+//
 // Then profile runs, reported and never gated (issue #188; perf-lib.mjs, frameProfile): per lesson
 // of PROFILE_LESSONS (the toy lesson and B1; A1 and A2 are gated only, to keep the job in time),
 // one run at each rate traced with the timeline categories splits each frame over the limit into
@@ -31,9 +35,11 @@ import {
   profileNodeIds,
   regionInPage,
   regionOfDetached,
+  sharedCommits,
   type TraceEvent,
 } from '../../../../tools/budget/perf-lib.mjs';
 import {
+  COMPARE_LESSONS,
   FRAME_LESSONS,
   PROFILE_LESSONS,
   RUNS,
@@ -46,7 +52,7 @@ import { PREFETCH_DELAY } from '../../../player/src/player/prefetch.ts';
 
 const RATES = [1, 4] as const;
 const LIMIT = { 1: 8, 4: 16 } as const;
-/** The user-timing mark of each step change (the commit frame). */
+/** The user-timing mark of each step change (the commit frame); `sda-step-b<i>` for side B. */
 const STEP_MARK = 'sda-step-';
 
 /**
@@ -87,16 +93,29 @@ async function traced(
   rate: number,
   categories: string[],
   after?: (cdp: CDPSession, events: TraceEvent[]) => Promise<void>,
+  compare = false,
 ): Promise<TraceEvent[]> {
   const context = await browser.newContext();
   const page = await context.newPage();
   await open(page, path);
-  await page.evaluate((prefix) => {
-    const el = document.querySelector('sd-player') as unknown as {
-      player: { on(type: 'step-start', listener: (d: { index: number }) => void): void };
-    };
-    el.player.on('step-start', ({ index }) => performance.mark(`${prefix}${String(index)}`));
-  }, STEP_MARK);
+  await page.evaluate(
+    ([prefix, both]) => {
+      type Marked = { on(type: 'step-start', listener: (d: { index: number }) => void): void };
+      const el = document.querySelector('sd-player') as unknown as {
+        player: Marked;
+        compare?: { toggle(on: boolean): boolean; side: Marked | null };
+      };
+      // Compare mode (P1-24): side B's commits are marked `sda-step-b<i>`.
+      if (both && el.compare?.toggle(true) !== true) throw new Error('no compare mode');
+      el.player.on('step-start', ({ index }) => performance.mark(`${prefix}${String(index)}`));
+      el.compare?.side?.on('step-start', ({ index }) =>
+        performance.mark(`${prefix}b${String(index)}`),
+      );
+    },
+    [STEP_MARK, compare] as const,
+  );
+  // Let compare mode's entrance (the scene token) end before the trace starts.
+  if (compare) await page.waitForTimeout(1000);
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate });
   await browser.startTracing(page, { categories });
@@ -134,25 +153,52 @@ async function regionsOf(cdp: CDPSession, events: TraceEvent[]): Promise<Map<num
 }
 
 test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
-  // Twenty-four gated runs and six profile runs play in real time: B1 alone plays for about 44 s,
-  // A2 for about 30 s.
-  test.setTimeout(20 * 60_000);
+  // Thirty gated runs and six profile runs play in real time: B1 alone plays for about 44 s,
+  // A2 for about 30 s, B1 in compare mode for about 25 s.
+  test.setTimeout(26 * 60_000);
   type Rows = Record<string, { worst: number[]; p95: number[] }>;
-  const results: { frameWork1x: Rows; frameWork4x: Rows } = { frameWork1x: {}, frameWork4x: {} };
+  const results: {
+    frameWork1x: Rows;
+    frameWork4x: Rows;
+    compareCommit: Record<string, number[]>;
+  } = { frameWork1x: {}, frameWork4x: {}, compareCommit: {} };
   const profiles: Record<string, Record<string, ReturnType<typeof frameProfile>>> = {};
-  for (const [lesson, path] of Object.entries(FRAME_LESSONS)) {
+  const measured = [
+    ...Object.entries(FRAME_LESSONS).map(([l, p]) => [l, p, false] as const),
+    ...Object.entries(COMPARE_LESSONS).map(([l, p]) => [l, p, true] as const),
+  ];
+  for (const [lesson, path, compare] of measured) {
     for (const rate of RATES) {
       const key = rate === 1 ? 'frameWork1x' : 'frameWork4x';
       const row = (results[key][lesson] = { worst: [] as number[], p95: [] as number[] });
+      const shared: number[] = [];
       for (let run = 0; run < RUNS; run++) {
-        const events = await traced(browser, path, rate, ['toplevel', 'blink.user_timing']);
+        const events = await traced(
+          browser,
+          path,
+          rate,
+          ['toplevel', 'blink.user_timing'],
+          undefined,
+          compare,
+        );
         const { worst, p95 } = frameWork(events);
         console.log(
           worstFrameLine(`${lesson} at ${String(rate)}x, run ${String(run + 1)}`, events),
         );
         row.worst.push(worst);
         row.p95.push(p95);
+        if (compare) {
+          // The per-step hold (#234): side B never commits in side A's frame.
+          const both = sharedCommits(events, STEP_MARK, `${STEP_MARK}b`);
+          console.log(
+            `compare commits: ${lesson} at ${String(rate)}x, run ${String(run + 1)}: ` +
+              `${String(both.steps)} steps marked on both sides, ${String(both.shared.length)} ` +
+              `in one frame${both.shared.length > 0 ? ` (steps ${both.shared.join(', ')})` : ''}`,
+          );
+          shared.push(both.shared.length);
+        }
       }
+      if (compare) results.compareCommit[`${lesson} at ${String(rate)}x`] = shared;
     }
   }
   for (const lesson of PROFILE_LESSONS) {

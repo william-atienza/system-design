@@ -103,6 +103,8 @@ test('the page shows the unreviewed badge, the player and the steps', async ({
   // Build-time traces only: no module reference, no .wasm, no request off the site (ruling 4).
   const mount = page.locator('[data-player-mount]');
   expect(await mount.evaluate((el) => Object.keys(el.dataset).sort())).toEqual([
+    // The lesson has two designs or more: compare mode (P1-24).
+    'compare',
     'lang',
     'lesson',
     'playerMount',
