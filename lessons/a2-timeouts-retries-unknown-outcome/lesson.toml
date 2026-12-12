@@ -7,8 +7,8 @@
 # becomes `sme-reviewed` only after the SME gate (docs/plan, "Content status").
 # The model, parameter and marker names are those of the payment path model (P1-01,
 # crates/sim-models/src/payment_path.rs). The goldens say trace version 1.2: the model measures
-# `reply-in-budget` in milliseconds with the at-most bound, though this lesson declares only
-# `charged-once`, so the bar shows one row.
+# `reply-in-budget` in milliseconds with the at-most bound. The lesson declares it, as A1 does
+# (P1-18, #241), so the bar shows two rows and the state diff lists a declared invariant.
 # Schema 1.1: the card titles and the outcome texts are in steps.en.md.
 schema_version = "1.1"
 id = "a2"
@@ -88,6 +88,12 @@ faults = [{ id = "lose-answer", kind = "drop", target = "core-to-payments" }]
 [[invariants]]
 id = "charged-once"
 label = "Customer charged exactly once"
+
+# A quantity in milliseconds with the "at-most" bound (contract 1.2): it holds while the app's wait
+# is within the 500 ms budget. Declared as in A1; its label is A1's.
+[[invariants]]
+id = "reply-in-budget"
+label = "Customer answered within the budget"
 
 # The stakes card plays the happy path of the naive design (#161), so the `held-unknown` card of
 # the fix owns the first events of its own run.
