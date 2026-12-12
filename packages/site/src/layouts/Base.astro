@@ -78,5 +78,11 @@ const pageTitle = title === s('site.name') ? title : `${title} · ${s('site.name
         </div>
       </div>
     </footer>
+    <script>
+      // The one module script of the page shell (P0-84): theme switch, offline indicator, update
+      // prompt and service worker registration (src/scripts/shell.ts). csp:check finds its chunk by
+      // content and pins its variable fetch() and new URL() calls (src/security/check.ts SHELL_*).
+      import '../scripts/shell.ts';
+    </script>
   </body>
 </html>

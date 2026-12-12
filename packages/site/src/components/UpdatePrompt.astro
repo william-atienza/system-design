@@ -25,10 +25,3 @@ const scope = withBase(base, '');
   <button type="button" data-update-confirm>{s('update.button')}</button>
 </div>
 
-<script>
-  // The script of the whole shell, not only of this prompt: ThemeSwitch, OfflineIndicator and this
-  // component are on every page, and one script is smaller than three. It lives here because
-  // csp:check lets only the UpdatePrompt script and the ui chunk pass a variable to fetch()
-  // (src/security/check.ts LENIENT_FILES), and the worker registration is in it.
-  import '../scripts/shell.ts';
-</script>

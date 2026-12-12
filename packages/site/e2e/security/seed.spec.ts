@@ -282,6 +282,28 @@ test('B1 has no module reference: the control is disabled with its reason, the a
   expect(axe.violations).toEqual([]);
 });
 
+// S3 of P0-84 (decision 1 of PR #264): a page with no module loads a stub, not the fragment
+// parser, so any `#v=` link, valid or not, shows the one "cannot be re-run" sentence, never the
+// invalid link's own sentence. Each case is a link the toy page answers with another sentence.
+const NO_RERUN =
+  'This lesson cannot be re-run, so the link’s run is not shown. The default run is shown.';
+for (const hash of [
+  '#v=2&seed=43',
+  '#v=1&seed=abc',
+  '#v=1&seed=1&s=naive-reply-lost&f=nope',
+  '#v=1&x=1',
+]) {
+  test(`B1, invalid link ${hash}: the "cannot be re-run" sentence, nothing else`, async ({
+    page,
+  }) => {
+    await open(page, `${B1}${hash}`);
+    await expect(page.locator('[data-wasm-src]')).toHaveCount(0);
+    await expect(notice(page)).toHaveText(NO_RERUN);
+    expect(await runs(page)).toEqual([]);
+    expect(await page.evaluate(() => (window as unknown as Seen).__csp)).toEqual([]);
+  });
+}
+
 test('with no WebAssembly the control is disabled with its reason and the authored run plays', async ({
   page,
 }) => {

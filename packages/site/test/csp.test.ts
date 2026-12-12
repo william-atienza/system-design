@@ -16,6 +16,7 @@ import {
   checkScript,
   checkSvgFile,
   isLoaderChunk,
+  isShellChunk,
 } from '../src/security/check.ts';
 
 const JS = new TextEncoder().encode('console.log(1);\n');
@@ -235,13 +236,22 @@ void test('_headers has a narrow block for the worker script', () => {
   assert.match(text, /^\/sda\/sw\.js\n {2}Content-Security-Policy: default-src 'self'\n/m);
 });
 
-void test('fetch() and new URL() with variables pass only in the worker and the registering script', () => {
+void test('fetch() and new URL() with any number of variables pass only in the worker', () => {
   const variable = 'fetch(request);new URL(request.url);';
   assert.deepEqual(checkScript(variable, 'sw.js', manifest, '/'), []);
-  assert.deepEqual(checkScript(variable, '_astro/UpdatePrompt.astro_x.AbC.js', manifest, '/'), []);
+  // The page script that registers the worker has no file-name exemption any more (P0-84).
+  for (const file of [
+    '_astro/UpdatePrompt.astro_x.AbC.js',
+    '_astro/Base.astro_astro_type_script_index_0_lang.AbC.js',
+    '_astro/ui.AbC.js',
+    '_astro/sw.js',
+    'x/sw.js',
+  ]) {
+    assert.ok(checkScript(variable, file, manifest, '/').length > 0, file);
+  }
   assert.ok(checkScript('fetch(url)', '_astro/other.js', manifest, '/').length > 0);
   assert.ok(checkScript('new URL(u)', 'x.js', manifest, '/').length > 0);
-  // A literal off the site still fails in the lenient files.
+  // A literal off the site still fails in the worker.
   assert.ok(checkScript('fetch("https://example.com/a")', 'sw.js', manifest, '/').length > 0);
 });
 
@@ -254,17 +264,19 @@ void test('serviceWorker.register(variable) passes only when sw.js is in the man
 
 // ---- #145: the verified module load ----
 
-void test('LENIENT_FILES and LENIENT are unchanged: their source text is pinned', () => {
+void test('LENIENT_FILES names sw.js only, and LENIENT is unchanged: their source text is pinned', () => {
   const source = readFileSync(new URL('../src/security/check.ts', import.meta.url), 'utf8');
   const lines = source.split('\n');
+  assert.ok(lines.includes('const LENIENT_FILES = /^sw\\.js$/;'));
+  assert.ok(lines.includes("const LENIENT = new Set(['fetch', 'new URL']);"));
   assert.ok(
     lines.includes(
-      'const LENIENT_FILES = /^sw\\.js$|^_astro\\/(UpdatePrompt\\.[\\w.-]*|ui\\.[\\w-]+)\\.js$/;',
+      "const SHELL_CALLS: Readonly<Record<string, number>> = { 'new URL': 3, fetch: 1 };",
     ),
   );
-  assert.ok(lines.includes("const LENIENT = new Set(['fetch', 'new URL']);"));
   assert.equal(source.match(/LENIENT_FILES =/g)?.length, 1);
   assert.equal(source.match(/LENIENT =/g)?.length, 1);
+  assert.equal(source.match(/const SHELL_CALLS\b/g)?.length, 1);
 });
 
 const BUNDLE = new TextEncoder().encode('\0asm bundle bytes');
@@ -407,5 +419,106 @@ void test('checkDist: a built lesson page with its bundle passes; tampering or a
     assert.ok(checkDist(dist).some((p) => p.includes("loader's signature")));
   } finally {
     rmSync(dist, { recursive: true, force: true });
+  }
+});
+
+// ---- P0-84: the shell script, which registers the worker, recognised by content ----
+
+// The theme switch, as the bundler writes it into the shell chunk (src/scripts/theme-switch.ts).
+const THEME_PART =
+  'var e=`sda-theme`;for(let e of document.querySelectorAll(`form[data-theme-switch]`)){e.hidden=!1}';
+// The worker registration of the built shell chunk (src/sw/ui.ts, register.ts and the sda-sw
+// guard of trusted-types.ts): one variable fetch() and three variable new URL().
+const SW_PART =
+  'var i=`sda-sw`;function a(e,t){let n=new URL(e,t).href;return e=>{if(new URL(e,t).href!==n)' +
+  'throw TypeError(`${i}: ${e} is not the service worker URL`);return e}}' +
+  'async function c(e,t){try{let n=await e(t,{cache:`no-store`});return n.ok}catch{return!1}}' +
+  'async function l(e,t,n){for(let t of await e())new URL(t.scope,`https://site.invalid`).pathname===n&&await t.unregister()}' +
+  'async function u(e,t,n,r){let i=await e.register(t,{scope:n});e.addEventListener(`controllerchange`,()=>{r.reload()});' +
+  'i.addEventListener(`updatefound`,()=>{})}' +
+  'async function m(e,t){await c((t,n)=>e.fetch(t,n),t.dataset.swVersion)}' +
+  'for(let e of document.querySelectorAll(`[data-update-prompt]`))m(window,e);';
+const SHELL_CHUNK = THEME_PART + SW_PART;
+const SHELL_FILE = '_astro/Base.astro_astro_type_script_index_0_lang.AbCd1234.js';
+
+void test('the shell chunk, recognised by content, passes with exactly its pinned calls', () => {
+  assert.ok(isShellChunk(SHELL_CHUNK));
+  assert.ok(!isShellChunk(THEME_PART));
+  assert.ok(!isLoaderChunk(SHELL_CHUNK));
+  assert.deepEqual(checkScript(SHELL_CHUNK, SHELL_FILE, manifest, '/'), []);
+  // Under any other name too: recognition is by content, never by name.
+  assert.deepEqual(checkScript(SHELL_CHUNK, '_astro/player.Zz99.js', manifest, '/'), []);
+});
+
+void test('a variable fetch added to the theme switch fails csp:check (AppSec #264)', () => {
+  // The probe of the review: `void fetch(String(location.hash))` in theme-switch.ts.
+  const probe = THEME_PART.replace(
+    'var e=`sda-theme`;',
+    'var e=`sda-theme`;fetch(String(location.hash));',
+  );
+  // Bundled into the shell chunk, it is one fetch over the pin.
+  const problems = checkScript(probe + SW_PART, SHELL_FILE, manifest, '/');
+  assert.ok(
+    problems.some((p) => p.includes('over 1')),
+    problems.join('\n'),
+  );
+  // In a chunk of its own (as on main), the strict rule fails it.
+  assert.ok(checkScript(probe, '_astro/ThemeSwitch.astro_x.AbC.js', manifest, '/').length > 0);
+  // In a file named like the old exemption, it fails too.
+  assert.ok(checkScript(probe, '_astro/UpdatePrompt.astro_x.AbC.js', manifest, '/').length > 0);
+});
+
+// [name, script]. Each fails csp:check on its own.
+const SHELL_NEGATIVES: [string, string][] = [
+  ['one extra variable fetch in the shell chunk', `${SHELL_CHUNK}fetch(e);`],
+  ['one extra variable new URL in the shell chunk', `${SHELL_CHUNK}new URL(e);`],
+  ['one variable fetch fewer in the shell chunk', SHELL_CHUNK.replace('e.fetch(t,n)', 'e(t,n)')],
+  [
+    'one variable new URL fewer in the shell chunk',
+    SHELL_CHUNK.replace('new URL(e,t).href;', 'e;'),
+  ],
+  ['a variable import() in the shell chunk', `${SHELL_CHUNK}import(e);`],
+  ['a variable worker in the shell chunk', `${SHELL_CHUNK}new Worker(e);`],
+  ['a literal off-site fetch in the shell chunk', `${SHELL_CHUNK}fetch("https://x.test/");`],
+  ['a literal same-site fetch not in the manifest', `${SHELL_CHUNK}fetch("/version.json");`],
+  ['a chunk with part of the shell signature', `"controllerchange";"updatefound";fetch(e);`],
+  ['a chunk with both signatures', `${SHELL_CHUNK}${LOADER_CHUNK}`],
+];
+for (const [name, js] of SHELL_NEGATIVES) {
+  void test(`csp:check fails on ${name}`, () => {
+    assert.ok(checkScript(js, SHELL_FILE, withBundle, '/').length > 0, name);
+  });
+}
+
+void test('checkDist: a second chunk with the shell signature fails', () => {
+  const dist = mkdtempSync(join(tmpdir(), 'csp-shell-'));
+  try {
+    mkdirSync(join(dist, '_astro'));
+    mkdirSync(join(dist, 'en'));
+    writeFileSync(join(dist, '_astro', 'a.js'), SHELL_CHUNK);
+    writeFileSync(join(dist, '_astro', 'a.css'), CSS);
+    writeFileSync(
+      join(dist, 'en/index.html'),
+      secure(RAW, 'en/index.html', '/', (p) => readFileSync(join(dist, p))),
+    );
+    writeFileSync(join(dist, '_headers'), headersFile([{ url: '/en/', type: 'static' }]));
+    const write = (): void => {
+      writeFileSync(join(dist, MANIFEST_NAME), JSON.stringify(buildManifest(dist)));
+    };
+    write();
+    assert.deepEqual(checkDist(dist), []);
+    writeFileSync(join(dist, '_astro', 'copy.js'), SHELL_CHUNK);
+    write();
+    assert.ok(checkDist(dist).some((p) => p.includes("shell's signature")));
+  } finally {
+    rmSync(dist, { recursive: true, force: true });
+  }
+});
+
+void test('the shell signature strings are in the sources the shell chunk is built from', () => {
+  const src = (p: string): string => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const sources = src('../src/sw/register.ts') + src('../src/security/trusted-types.ts');
+  for (const s of ['is not the service worker URL', 'controllerchange', 'updatefound']) {
+    assert.ok(sources.includes(s), s);
   }
 });

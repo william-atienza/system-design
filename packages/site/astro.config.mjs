@@ -68,9 +68,9 @@ export default defineConfig({
   },
   devToolbar: { enabled: false },
   vite: {
-    // Production error text is codes only (P0-84, packages/player/src/errors.ts): no page reads an
-    // error's message, and the sentences are part of the player's size. Node and the tests do not
-    // see this define, so they keep every message.
+    // The site's error text is codes only (P0-84, packages/player/src/errors.ts), in `astro build`
+    // and `astro dev` alike: no page reads an error's message, and the sentences are part of the
+    // player's size. Node and the tests do not see this define, so they keep every message.
     define: { __SDA_ERROR_CODES_ONLY__: 'true' },
     build: {
       // One shared chunk for everything two or more scripts of a page import: the core and the
