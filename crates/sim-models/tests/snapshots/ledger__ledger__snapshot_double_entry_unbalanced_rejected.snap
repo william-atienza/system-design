@@ -1,0 +1,15 @@
+---
+source: crates/sim-models/tests/ledger.rs
+expression: "render(&run_with(DOUBLE, &[], &fee_leg_missing()).run.trace)"
+---
+   0     0ms post-entry ledger [opening] {entry-e1} PostEntry(PostEntryPayload { entry: Slug("e1"), transfer: Text("opening"), account: Slug("settlement-bank"), side: Dr, amount: "50000" EUR })
+   1     0ms post-entry ledger {entry-e1} PostEntry(PostEntryPayload { entry: Slug("e1"), transfer: Text("opening"), account: Slug("wallet-a"), side: Cr, amount: "50000" EUR })
+   2     0ms state app State(StatePayload { from: Slug("idle"), to: Slug("waiting"), caused_by_fault: false, reference: None, key: None })
+   3     0ms send app via app-to-transfers [start] Send(SendPayload { msg: MsgId(Slug("m1")), op: Slug("transfer"), reference: Some(Text("tr-1")), key: None, amount: Some("12000" EUR), attempt: None, injected: false, duplicate_of: None })
+   4     0ms invariant - Invariant(InvariantPayload { id: Slug("debits-equal-credits"), status: Holds, measured: "50000" EUR, expected: "50000" EUR, discrepancy: "0" EUR })
+   5     0ms invariant - Invariant(InvariantPayload { id: Slug("total-conserved"), status: Holds, measured: "50000" EUR, expected: "50000" EUR, discrepancy: "0" EUR })
+   6    20ms receive transfers via app-to-transfers Receive(ReceivePayload { msg: MsgId(Slug("m1")), delayed_by: None, duplicate: false, reordered: false })
+   7    20ms state transfers [rejected] State(StatePayload { from: Slug("idle"), to: Slug("rejected"), caused_by_fault: false, reference: None, key: None })
+   8    20ms send transfers via transfers-to-app Send(SendPayload { msg: MsgId(Slug("m2")), op: Slug("rejected"), reference: Some(Text("tr-1")), key: None, amount: Some("12000" EUR), attempt: None, injected: false, duplicate_of: None })
+   9    40ms receive app via transfers-to-app Receive(ReceivePayload { msg: MsgId(Slug("m2")), delayed_by: None, duplicate: false, reordered: false })
+  10    40ms state app [app-rejected] State(StatePayload { from: Slug("waiting"), to: Slug("rejected"), caused_by_fault: false, reference: None, key: None })
