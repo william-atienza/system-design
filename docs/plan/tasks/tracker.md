@@ -1,6 +1,6 @@
 # Task tracker
 
-Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 2,939 agent-hours, about 16 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
+Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 3,018 agent-hours, about 16 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
 
 
 ## Phase 0: foundation
@@ -54,6 +54,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-70 | `guide` content type | M3a | Solution Architect | Opus 5.5 | high | 8.6 h | 2.8 | Under testing |
 | P0-71 | Extension note types | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 3.2 | Pending |
 | P0-82 | Lesson schema 1.1: step card text and checklist outcomes | M0 | Solution Architect | Opus 5.5 | high | 8.6 h | 4.3 | Under testing |
+| P0-83 | Lesson schema 1.2: stage, predict, app view and lens fields | M2 | Solution Architect | Opus 5.5 | high | 8.6 h | 4.7 | Pending |
 
 ### Sub-phase 0d Player and shell
 
@@ -72,6 +73,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-33 | Service worker: precache, offline indicator, update flow | M0 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 4.6 | Under testing |
 | P0-72 | Browser Markdown export library | M3a | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 4.7 | Pending |
 | P0-77 | Guide route and page template | M3a | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 4.7 | Pending |
+| P0-84 | Player JavaScript split by page and feature | M2 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 5.4 | Pending |
 
 ### Sub-phase 0e Knowledge pipeline
 
@@ -145,6 +147,15 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-26 | Trade-off table, "when not to use" and compliance note components | M1 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 4.7 | Pending |
 | P1-27 | Quiz component | M1 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 4.7 | Pending |
 | P1-28 | Embeddable player build and embedding guide | M2 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 5.2 | Pending |
+| P1-146 | Companion content for A1, A2 and B1 | M2 | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 6.8 | Pending |
+| P1-141 | Design of the lesson companions: stage tag, predict card, app pane, lens | M2 | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 6.1 | Pending |
+| P1-142 | Stage tag, replay and autoplay keys, simplified-model label | M2 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 6.3 | Pending |
+| P1-143 | Predict before advance | M2 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 6.6 | Pending |
+| P1-144 | Customer-app pane | M2 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 6.4 | Pending |
+| P1-145 | Threat and compliance lens, text form | M2 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 6.3 | Pending |
+| P1-147 | Scene camera: focus, pan, zoom, fit, narrow-screen follow | M2 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 6.4 | Pending |
+| P1-148 | Motion accents: travelling chevrons, arrival ring, drop mark | M2 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 6.3 | Pending |
+| P1-149 | Paper tokens and CSS view transitions | M2 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 6.3 | Pending |
 
 ### Sub-phase 1b Failure catalogue and Release 1 hardening
 

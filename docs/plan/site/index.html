@@ -44,7 +44,7 @@ pre{overflow-x:auto;background:var(--panel);padding:12px}pre code{background:non
 </style></head><body>
 <header class="top"><span class="tab">Full plan</span><h1>System-Design
 Animator: Full
-Plan</h1><p>Consolidated plan after the Fable 5.2 review: 324 tasks, 78 lessons, phases 0 to 5.</p>
+Plan</h1><p>Consolidated plan after the Fable 5.2 review: 335 tasks, 78 lessons, phases 0 to 5.</p>
 <nav class="pages"><a href="index.html" class="on">Full plan</a> <a href="tracker.html">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html">Open questions</a> <a href="review.html">Review</a></nav></header>
 <div class="wrap"><nav id="TOC"><ul>
 <li><a href="#system-design-animator-full-plan"
@@ -433,7 +433,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Tasks</td>
-<td>324</td>
+<td>335</td>
 </tr>
 <tr class="odd">
 <td>Owner decisions</td>
@@ -441,7 +441,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Estimated effort</td>
-<td>2,939 agent-hours, including 25% contingency</td>
+<td>3,018 agent-hours, including 25% contingency</td>
 </tr>
 <tr class="odd">
 <td>Estimated time to complete</td>
@@ -460,11 +460,11 @@ definition of done per phase.</li>
 <tbody>
 <tr class="odd">
 <td>Phase 0: foundation</td>
-<td>74</td>
+<td>76</td>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
-<td>135</td>
+<td>144</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
@@ -484,12 +484,12 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>324</strong></td>
+<td><strong>335</strong></td>
 </tr>
 </tbody>
 </table>
 <p>Rows are rounded to the nearest hour; every total in this plan is the
-rounded exact sum (2,939.2 hours), so rows may not add exactly.</p>
+rounded exact sum (3,018.4 hours), so rows may not add exactly.</p>
 <table>
 <thead>
 <tr class="header">
@@ -500,11 +500,11 @@ rounded exact sum (2,939.2 hours), so rows may not add exactly.</p>
 <tbody>
 <tr class="odd">
 <td>Phase 0: foundation</td>
-<td>530</td>
+<td>546</td>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
-<td>1,422</td>
+<td>1,485</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
@@ -524,11 +524,11 @@ rounded exact sum (2,939.2 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>2,939</strong></td>
+<td><strong>3,018</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort split: 3 max, 36 xhigh, 187 high, 92 medium, 6 low. Every task
+<p>Effort split: 3 max, 36 xhigh, 193 high, 97 medium, 6 low. Every task
 starts in status Pending.</p>
 <h3 id="identifier-scheme">Identifier scheme</h3>
 <p>Every identifier has one meaning. Agents must never guess from a bare
@@ -4146,13 +4146,13 @@ label.</li>
 <td>Phase 0: foundation</td>
 <td>6</td>
 <td>9</td>
-<td>74</td>
+<td>76</td>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
 <td>6</td>
 <td>13</td>
-<td>135</td>
+<td>144</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
@@ -4182,7 +4182,7 @@ label.</li>
 <td><strong>Total</strong></td>
 <td><strong>31</strong></td>
 <td><strong>46</strong></td>
-<td><strong>324</strong></td>
+<td><strong>335</strong></td>
 </tr>
 </tbody>
 </table>
@@ -4204,7 +4204,7 @@ label.</li>
 </tr>
 <tr class="odd">
 <td>M2</td>
-<td>44</td>
+<td>55</td>
 </tr>
 <tr class="even">
 <td>M3a</td>
@@ -4240,12 +4240,12 @@ label.</li>
 </tr>
 <tr class="even">
 <td><strong>Total</strong></td>
-<td><strong>324</strong></td>
+<td><strong>335</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort: 3 max, 36 xhigh, 187 high, 92 medium, 6 low. Models: 60 Fable
-5.2, 90 Opus 5.5, 168 Sonnet 5.5, 6 Haiku 5.5. The three
+<p>Effort: 3 max, 36 xhigh, 193 high, 97 medium, 6 low. Models: 62 Fable
+5.2, 91 Opus 5.5, 176 Sonnet 5.5, 6 Haiku 5.5. The three
 <code>max</code> tasks are P0-05, P0-10 and P1-04.</p>
 <h3 id="phase-0-foundation-1">Phase 0: foundation</h3>
 <h4 id="sub-phase-0a-governance-and-repository">Sub-phase 0a Governance
@@ -4749,6 +4749,20 @@ the site loader with the emitted shape and test the pair in CI. Closes
 <td>8.6 h</td>
 <td>Pending</td>
 </tr>
+<tr class="even">
+<td>P0-83</td>
+<td>Lesson schema 1.2: optional <code>stage</code>,
+<code>predict</code>, <code>app</code> and <code>lens</code> fields on a
+step, with <code>sdc check</code> rules; texts stay in
+<code>steps.&lt;lang&gt;.md</code>.</td>
+<td>Solution Architect</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P0-82</td>
+<td>M2</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
 </tbody>
 </table>
 <h4 id="sub-phase-0d-player-and-shell">Sub-phase 0d Player and
@@ -4854,6 +4868,19 @@ unavailable.</td>
 <td>3.8 h</td>
 <td>Pending</td>
 </tr>
+<tr class="even">
+<td>P0-84</td>
+<td>Split player JavaScript by page and feature so each page loads only
+what it uses: hero entry, per-page re-run and compare scripts, stubs,
+production error codes and one shell script.</td>
+<td>Senior Front-End Developer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P0-30, P1-24, P1-140</td>
+<td>M2</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
 </tbody>
 </table>
 <p><strong>E0.6 App shell.</strong> Accountable: Senior Front-End
@@ -4900,7 +4927,8 @@ import as a file; no network calls.</td>
 <tr class="odd">
 <td>P0-32</td>
 <td>Static search with Pagefind, built from site output, and a command
-palette; both loaded on demand.</td>
+palette; both loaded on demand; concept search (S8: find a concept by
+name or synonym).</td>
 <td>Product Engineer</td>
 <td>Sonnet 5.5</td>
 <td>medium</td>
@@ -5628,6 +5656,19 @@ lessons.</td>
 <td>4.7 h</td>
 <td>Pending</td>
 </tr>
+<tr class="even">
+<td>P1-146</td>
+<td>Move A1, A2 and B1 to schema 1.2: stages on every playing step, two
+or three predict questions, app views, and (if P1-145 is done) lens
+notes.</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>P0-83, P1-142 to P1-144, P1-13, P1-11</td>
+<td>M2</td>
+<td>4.7 h</td>
+<td>Pending</td>
+</tr>
 </tbody>
 </table>
 <p><strong>E1.3 Player features for teaching.</strong> Accountable:
@@ -5727,6 +5768,111 @@ embedding guide that states the host CSP needed.</td>
 <td>Sonnet 5.5</td>
 <td>medium</td>
 <td>P1-24</td>
+<td>M2</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-141</td>
+<td>Design the lesson companions (stage tag, predict card, customer-app
+pane, threat and compliance lens) and amend the design language for the
+ADR-009 relaxations.</td>
+<td>Motion and Visual Designer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>P0-05, P1-12</td>
+<td>M2</td>
+<td>9.4 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-142</td>
+<td>The step label reads "STEP n / N · STAGE"; keys <code>R</code>
+(replay step) and <code>P</code> (play through and pause); a fixed
+"Simplified model" label on every lesson page.</td>
+<td>Senior Front-End Developer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P0-83, P0-84, P1-141, P0-25</td>
+<td>M2</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-143</td>
+<td>A predict question before the next step plays: site script
+(<code>Predict.astro</code>, <code>src/player/predict.ts</code>) plus a
+hold hook of at most 0.5 KB in the player; never blocks, never
+recorded.</td>
+<td>Senior Front-End Developer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P0-83, P0-84, P1-141, P1-142</td>
+<td>M2</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-144</td>
+<td>A customer-app pane beside the diagram: static HTML per step built
+from lesson JSON, shown by a small site script; 1.5 KB allowance.</td>
+<td>Senior Front-End Developer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P0-83, P0-84, P1-141, P0-30</td>
+<td>M2</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-145</td>
+<td>A static, zero-JavaScript disclosure per step with attacker view,
+scope and audit-trail notes; the text precursor of the drawn threat
+overlay (P1-49).</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P0-83, P1-141, P0-30</td>
+<td>M2</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-147</td>
+<td>A scene camera under ADR-009: one WAAPI transform on the scene box
+inside a clipped viewport, with visible zoom, pan and fit controls, keys
+and narrow-screen follow.</td>
+<td>Senior Front-End Developer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P0-84, P1-141, P0-43</td>
+<td>M2</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-148</td>
+<td>Motion accents under ADR-009: chevrons travel with the packet, one
+arrival ring, one drop mark; transform and opacity only, finite, at most
+12 animating.</td>
+<td>Senior Front-End Developer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P0-84, P1-141, P0-43</td>
+<td>M2</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-149</td>
+<td>Retune the colour tokens (warmer Sheet, a prose Paper surface, one
+elevation token for HTML chrome) and add CSS view transitions, with the
+<code>@view-transition</code> rule only in the external token
+stylesheet.</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P1-141, P0-06, P0-43</td>
 <td>M2</td>
 <td>3.8 h</td>
 <td>Pending</td>
@@ -6414,7 +6560,7 @@ markers, approval stamp.</td>
 <tr class="odd">
 <td>P1-49</td>
 <td>Threat overlay in the player: boundaries, threat markers on edges,
-transcript support.</td>
+transcript support; P1-145 is its text precursor.</td>
 <td>Senior Front-End Developer</td>
 <td>Sonnet 5.5</td>
 <td>high</td>
@@ -13198,7 +13344,7 @@ not professional advice" note on every page, and a public "report an
 error" link that opens an issue</td>
 </tr>
 <tr class="even">
-<td>The plan is large: 324 tasks and 78 lessons</td>
+<td>The plan is large: 335 tasks and 78 lessons</td>
 <td>Later milestones slip or thin out</td>
 <td>M3 split into three gated parts; Release 1 fixed at ten lessons;
 leads re-rank after each milestone</td>
@@ -13292,7 +13438,7 @@ in parallel. P0-79 counts six reviews, one per milestone exit.</p>
 <tbody>
 <tr class="odd">
 <td>Total effort</td>
-<td>2,939 agent-hours</td>
+<td>3,018 agent-hours</td>
 </tr>
 <tr class="even">
 <td>Critical path (unlimited agents)</td>
@@ -13375,7 +13521,7 @@ digest; feedback becomes new tasks.</td>
 </tr>
 <tr class="odd">
 <td>M2 Release 1 (public)</td>
-<td>44</td>
+<td>55</td>
 <td>All ten R1 lessons, offline support, search, progress, failure
 catalogue with break-it mode, embeddable player, security notes,
 contributor docs.</td>
@@ -13384,7 +13530,7 @@ the catalogue and the embed. Performance budgets met. Threat model
 current. Scorecard target of 7 met. Signed release with SBOM. Disclosure
 policy live. Rollback rehearsed. Decisions 3, 6 and 13 closed or
 defaulted.</td>
-<td>371 h; days 0.5 to 7.8</td>
+<td>439 h; days 0.5 to 7.8</td>
 </tr>
 <tr class="even">
 <td>M3a Core curriculum</td>
@@ -13453,7 +13599,7 @@ Accessibility, security and SME gates are signed.</td>
 <p>Seven tasks sit outside that table. P4-15, P4-16 and the mobile
 client labs (P4-60 to P4-63) continue lab expansion after M5 and gate
 nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total).
-The six expansion tasks add 68 h. That makes 324 tasks and 2,939
+The six expansion tasks add 68 h. That makes 335 tasks and 3,018
 agent-hours. The mobile client labs run from day 15.6 to about day 16.8;
 the 16-day baseline covers M0 to M6. P0-00, the one-time owner
 bootstrap, is a checklist for the owner and is not counted.</p>

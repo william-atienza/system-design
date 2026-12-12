@@ -1,6 +1,6 @@
 # Phase 0: foundation (part 1 of 2)
 
-Covers sub-phases 0a, 0b and 0c: 34 tasks in epics E0.1 to E0.4. Source of truth: `full-plan.md`. Part 2 covers 0d, 0e and 0f.
+Covers sub-phases 0a, 0b and 0c: 35 tasks in epics E0.1 to E0.4. Source of truth: `full-plan.md`. Part 2 covers 0d, 0e and 0f.
 
 **Status lifecycle.** Every task moves Pending -> In progress -> Under testing -> Done, as defined in "Agent implementation guide > Task status workflow". Pending leaves only when every dependency is Done and every named owner decision is closed. In progress needs branch `task/<ID>-<slug>` and a linked draft pull request. Under testing starts when the pull request is marked ready. Done is set by automation after the merge queue merges and post-merge checks pass. "Blocked" is not a status; use a `needs:*` label. Agents update the **Status** line in this file and the GitHub `status:*` label together; after issues exist, GitHub is the source of truth.
 
@@ -1165,9 +1165,46 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
 - **Escalate if:** a relation name collides with the P0-34 vocabulary -> Product and Team Lead, `needs:lead`. The Rust schema work exceeds the author's reach -> Solution Architect, `needs:arch`, to pair a Product Engineer.
 - **Open questions:** The plan does not list each type's properties in full. Assumed: the properties above, derived from the extension sections, confirmed at SME review.
 
+#### P0-83 · Lesson schema 1.2: stage, predict, app view and lens fields
+
+- **Status:** Pending
+- **Milestone:** M2  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 4.7
+- **Depends on:** P0-82
+- **Goal:** A lesson can say which stage each step belongs to, ask a predict question on a step, show the customer app screen of a step and attach threat and compliance lens notes to a step, all as optional additive fields of lesson schema 1.2. Nothing else in the lesson format changes, and no existing lesson changes until it declares 1.2.
+- **Context:** Batch 13 plan (findings 1 and 2; rulings 2, 3, 4, 10); P0-82 (schema 1.1 and its additive pattern); P0-18, P0-20; ADR-003; "Lesson anatomy"; P1-27 (the decide-part quiz stays separate); P1-48 and P1-49 (the drawn threat overlay stays at M3b). Today the step type carries `id`, `part`, `card` and `marker` only (`crates/lesson-schema/src/step.rs`).
+- **Scope:**
+  - In: `stage` on a step, from a closed list of twelve at most (starts from REQUEST, AUTH, LEDGER WRITE, REPLY, RETRY, INQUIRY, SETTLE and RECONCILE; labels come from i18n); `predict` on a step (option ids and the answer, as `Question` does today); `app` on a step (a screen id from a closed set such as idle, sending, pending, done, failed, unknown; amounts only as run-value references); `lens` on a step (a list of kind and id, kinds attacker, scope and audit); texts for all four in `steps.<lang>.md`, plain text; `sdc check` rules; JSON Schema, generated TypeScript types, the error list and the player lesson types.
+  - Out: Any rendering (P1-142 to P1-145); content (P1-146); a change to the trace contract or the WASM ABI; the drawn threat overlay (P1-48, P1-49); storing predict answers (never recorded, ruling 3); S6 records touched and S7 decision card.
+- **Deliverables:**
+  - `crates/lesson-schema`: schema version 1.2 accepted beside 1.0 and 1.1; the four optional step fields; unit tests; `valid/` and `invalid/` fixtures.
+  - `crates/sdc`: `sdc check` rules and new codes in `docs/sdc-errors.md`; `sdc build` emits the new fields; snapshots for the new fixtures only.
+  - The closed stage list and the closed app screen set, posted on the P0-83 issue within two hours of the P1-141 start, from the P1-141 design note.
+  - JSON Schema and generated TypeScript types regenerated; the player's lesson types updated.
+  - `docs/lesson-format.md` and `docs/authoring-guide.md` updated; a dated ADR-003 amendment note stating that 1.0 and 1.1 files stay valid and build unchanged.
+- **Implementation notes:**
+  - Additive only. A 1.0 or 1.1 lesson may not use the new fields (a check error). The reader accepts 1.0, 1.1 and 1.2.
+  - A lesson with at most three predict steps (ruling 3). A predict step's answer must be shown by a later step of the same scenario.
+  - A stage on some playing steps but not all is an error. A lens note of kind scope or audit names a control slug that exists.
+  - App amounts are run-value references, never literal numbers; the trace stays the only source of truth (ruling 4).
+  - Texts are plain text: no raw HTML or Markdown, with length limits stated in the error list.
+  - If a `Cargo.toml` or `docs/adr` file changes, the AppSec second key applies.
+- **Acceptance checks:**
+  - `cargo test -p lesson-schema && cargo test -p sdc`: pass; the invalid fixtures fail for the stated reason (1.1 file with a 1.2 field, four predict steps, answer never shown, partial stages, unknown control slug).
+  - `sdc build` output for the four existing lessons is byte-identical, shown by a test.
+  - `cargo insta test --workspace --check`: goldens untouched; the trace contract untouched.
+  - `pnpm -r typecheck`: passes with the regenerated types.
+  - `make verify` passes.
+- **Definition of done:**
+  - [ ] Schema 1.2, compiler rules, fixtures, error list and documentation merged.
+  - [ ] ADR-003 carries the dated amendment note.
+  - [ ] Peer review by the Principal Software Engineer (`sda-engine-bot`); QA gate passed.
+  - [ ] Architecture gate countersigned by the Product and Team Lead.
+  - [ ] Closed stage and screen lists on the issue.
+- **Escalate if:** the change cannot be additive: stop and raise a major-version proposal with the Fable lead. A stage or screen needs a new icon, role or word the design note does not list: Product and Team Lead, `needs:lead`. A rule needs a content-policy decision: `needs:lead`.
+
 # Phase 0: foundation (part 2 of 2)
 
-Covers sub-phases 0d, 0e and 0f: 41 task specs. Source of truth is the full plan; this file adds no task IDs and changes no model, effort, dependency or milestone.
+Covers sub-phases 0d, 0e and 0f: 42 task specs. Source of truth is the full plan; this file adds no task IDs and changes no model, effort, dependency or milestone.
 
 **Status lifecycle.** Every task moves Pending -> In progress -> Under testing -> Done, as defined in "Task status workflow" in the Agent implementation guide. Pending leaves only when every dependency is Done, named owner decisions are closed and an agent of the owner persona has assigned itself. In progress needs branch `task/<ID>-<slug>` and a linked draft pull request. Under testing starts when the pull request is marked ready and ends when CI is green, peer review is approved, every `gate:*` label is passed and the merge queue has merged. Done is set by automation on merge. Agents update the **Status:** line in this file and the GitHub `status:*` label together; a task carries exactly one `status:*` label. "Blocked" is not a status; it is a `needs:*` label.
 
@@ -1431,6 +1468,42 @@ Goal: a framework-free, accessible SVG player that plays a precomputed trace wit
   - [ ] Loader behaviour documented in `docs/player-architecture.md`.
 - **Escalate if:** the ABI from P0-16 needs a change to return errors or lengths safely -> `needs:arch`. Any sign that hostile input can crash or hang `run` -> stop, `needs:security`.
 
+#### P0-84 · Player JavaScript split by page and feature
+
+- **Status:** Pending
+- **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5.4
+- **Depends on:** P0-30, P1-24, P1-140
+- **Goal:** Player JavaScript per page falls to what the page uses, so the companion features of batch 13 fit under the 60,000 B limit. Compare (P1-24, #254) left the home page at 59,966 B and each lesson page at 59,236 B. No behaviour changes.
+- **Context:** `plan/batch13-size-ruling.md` (Solution Architect, 2026-12-12); batch 13 plan amendment "player size"; `tools/budget/lib.mjs` (how the gate counts: every `<script>` and `modulepreload` plus imports, a literal dynamic `import()` is followed, gzip -9 per file); `docs/budgets.md`. Rule from the ruling: a dynamic import never counts as a saving; only a separate `<script>` that the page emits when it uses the feature does.
+- **Scope:**
+  - In: S1 hero entry: `sideEffects` in `packages/player/package.json` for the module that calls `defineSdPlayer`, deep imports in place of barrel imports, home loads a core mount plus `hero.ts`. S2 feature scripts per page: re-run plus fault deck in one script emitted only when the page names a module; compare in one script emitted only for `data-compare`; each a plain `<script>` from a component rendered on that condition. S3 seed control and fragment code move with re-run, with a stub of 300 B or less that shows the disabled control's reason and the existing "This lesson cannot be re-run" notice. S4 error text becomes codes in the production build (a build-time constant through `vite.define`; node tests keep the messages), only where no UI or event reads `error.message`. S5 one shell module script for ThemeSwitch, OfflineIndicator, UpdatePrompt and ui; `theme-init` stays a classic head script.
+  - Out: Any change to `budgets.json` or `tools/budget/`; dynamic `import()`; new dependencies; new features; changing the 60 KB limit; the companion features themselves (P1-142 to P1-144).
+- **Deliverables:**
+  - `packages/player/package.json` (sideEffects, subpath exports); `packages/site/src/player/{mount,hero}.ts` and new `rerun.ts` and `compare.ts`.
+  - `components/LessonPlayer.astro` plus two script-only components; `pages/[lang]/index.astro`, `pages/[lang]/lessons/[id].astro`, `layouts/Base.astro`.
+  - The player's throw sites (S4) and `astro.config.mjs` (`define` only).
+  - Tests for each emitted script and for the stub; a table of `budget:size` per page in the pull request.
+- **Implementation notes:**
+  - Measured projection after S1 to S5: home about 49.9 K, A1 and A2 about 50.8 K, B1 about 53.9 K, toy about 57.5 K. Savings by step: S1 home -8,817; S2 A1 and A2 -5,776, B1 -2,659, toy +271; S3 about -1,400 on A1, A2 and B1 (estimate); S4 up to -971 core and -1,703 toy (count on 70%); S5 -308 on every page.
+  - S1 alone would cost lesson pages +1,110 B; S2 absorbs it.
+  - S4 precondition: no UI or event reads `error.message` (check `rerun.ts` `detail` and `timeline.ts`). If one does, that throw keeps its message.
+  - `packages/player/package.json` is a sensitive path: two keys.
+  - Must merge before P1-142, P1-143 and P1-144 build.
+  - UI changes: real-Chromium captures at 1280, 768 and 375 px in both themes and in reduced motion, saved under the batch capture folder and listed in the pull request.
+- **Acceptance checks:**
+  - `pnpm budget:size` per page: home at most 50,500 B, A1 and A2 at most 51,500 B, B1 at most 54,500 B, toy at most 58,000 B (savings of at least 9,400, 7,700, 4,700 and 1,200 B).
+  - No dynamic `import()` is added; `budgets.json` and `tools/budget/` are untouched.
+  - No behaviour change: captures byte-identical at 1280, 768 and 375 px, both themes and reduced motion.
+  - The every-step, seed, fault-deck, compare, re-run and zero-network e2e specs pass; the idle and heap checks are clean; frame rows within their ratchet.
+  - `pnpm csp:check` and the SRI check pass; the `scene` lint is unchanged.
+- **Definition of done:**
+  - [ ] Split merged; every page at or under its figure above.
+  - [ ] Two-key approval for `packages/player/package.json`.
+  - [ ] Peer review by the Principal Software Engineer (`sda-engine-bot`).
+  - [ ] QA and accessibility gates passed.
+  - [ ] Figures per page recorded in the pull request.
+- **Escalate if:** S3 or S4 cannot be done without a behaviour change: drop it and report the figures. B1 ends above 54,500 B, so the allowances of P1-142 to P1-144 shrink: `needs:arch`. A figure cannot be met without editing a budget: `needs:lead`.
+
 ### E0.6 App shell
 
 Goal: a static Astro site with themes, routes, local progress, search and offline support, with no backend and no third-party origin. Accountable: Senior Front-End Developer. Label: `epic:E0.6`.
@@ -1519,6 +1592,7 @@ Goal: a static Astro site with themes, routes, local progress, search and offlin
 - **Scope:**
   - In: Pagefind index step after the site build; a search page; a command palette (lessons, catalogue, theme, transcript, key list) opened by `/` or a header button; lazy loading of Pagefind and palette code; indexing attributes on lesson prose; result rendering with highlighted excerpts.
   - Out: CI wiring of the Pagefind step (P0-39 adds the job; this task supplies the script); fit-lens search facets (Phase 2); search inside embed mode.
+  - Scope note (batch 13, S8, concept search): the search page and the palette also find a concept by its name or a glossary synonym and land on the lesson step that teaches it. It uses the same Pagefind index and the same on-demand loading, with no new index, no new task and no extra hours; nothing about it loads before the learner opens search. Result grouping is for the implementer to propose in the issue.
 - **Deliverables:**
   - `packages/site/package.json` scripts: `search:index` run after `build`
   - `packages/site/src/pages/[lang]/search.astro`, `src/components/CommandPalette`, `src/lib/search/`
