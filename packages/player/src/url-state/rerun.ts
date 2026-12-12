@@ -4,7 +4,7 @@
 // verified loader (`run`), never around it, and the result replaces the default trace and every
 // extra trace the steps use. If any run fails, none of them replaces anything: the page plays its
 // build-time traces, each part on its own scenario (#167), with the loader's notice.
-import { PlayerError } from '../errors.ts';
+import { ERROR_TEXT, PlayerError } from '../errors.ts';
 import { stepScenarios } from '../scheduler/scenarios.ts';
 import type { CompiledLesson, Trace } from '../types/index.ts';
 import { NOTICES, reasonOf, type FallbackReason } from '../wasm/fallback.ts';
@@ -73,7 +73,8 @@ export function requestOf(
   faultsOn?: readonly string[],
 ): RunRequest {
   const s = lesson.scenarios.find((x) => x.id === scenario);
-  if (s === undefined) throw new PlayerError('invalid-call', `no scenario ${scenario}`);
+  if (s === undefined)
+    throw new PlayerError('invalid-call', ERROR_TEXT ? `no scenario ${scenario}` : '');
   const faults = (s.faults ?? [])
     .filter((f) => faultsOn === undefined || faultsOn.includes(f.id))
     .map(({ params, ...fault }) =>
@@ -120,7 +121,8 @@ export async function rerunLesson(options: {
     };
   }
   const main = traces.get(scenario);
-  if (main === undefined) throw new PlayerError('invalid-call', 'no run of the default scenario');
+  if (main === undefined)
+    throw new PlayerError('invalid-call', ERROR_TEXT ? 'no run of the default scenario' : '');
   return {
     source: 'wasm',
     trace: main.trace,

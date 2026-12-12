@@ -1,0 +1,10 @@
+---
+// Re-run, seed, fragment and fault deck (P0-84): the script of a mount whose lesson names a module bundle.
+// No markup: LessonPlayer.astro renders it only where the page uses the feature, so no other page
+// loads the code (the size budget counts the scripts a page emits; a dynamic import() is followed
+// by it and would count everywhere).
+---
+
+<script>
+  import '../player/rerun.ts';
+</script>

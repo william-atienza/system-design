@@ -1,6 +1,6 @@
 // The static scene: zones, nodes, edges and invariants, fixed for a whole run. It is derived
 // from the lesson's [scene] when there is a lesson, and from the trace alone otherwise.
-import { PlayerError, idText } from '../errors.ts';
+import { ERROR_TEXT, PlayerError, idText } from '../errors.ts';
 import { EDGES_MAX, NODES_MAX, SCENE_WIDTH } from '../scheduler/motion.ts';
 import type { CheckedTrace } from '../scheduler/trace-check.ts';
 import type { EdgeStyle, Icon, Lesson, Zone } from '../types/index.ts';
@@ -121,15 +121,15 @@ function checkScale(nodes: number, edges: number, base: '' | '/scene'): void {
   if (nodes > NODES_MAX) {
     throw new PlayerError(
       'scale-limit',
-      `a scene has at most ${String(NODES_MAX)} nodes, not ${String(nodes)}`,
-      `${base}/actors`,
+      ERROR_TEXT ? `a scene has at most ${String(NODES_MAX)} nodes, not ${String(nodes)}` : '',
+      ERROR_TEXT ? `${base}/actors` : '',
     );
   }
   if (edges > EDGES_MAX) {
     throw new PlayerError(
       'scale-limit',
-      `a scene has at most ${String(EDGES_MAX)} edges, not ${String(edges)}`,
-      `${base}/edges`,
+      ERROR_TEXT ? `a scene has at most ${String(EDGES_MAX)} edges, not ${String(edges)}` : '',
+      ERROR_TEXT ? `${base}/edges` : '',
     );
   }
 }
@@ -146,7 +146,7 @@ function fromLesson(lesson: Lesson, checked: CheckedTrace, use: Usage): SceneSpe
     if (!lessonActors.has(a.id)) {
       throw new PlayerError(
         'scene-mismatch',
-        `trace actor ${idText(a.id)} is not in the lesson's scene`,
+        ERROR_TEXT ? `trace actor ${idText(a.id)} is not in the lesson's scene` : '',
         '/actors',
       );
     }
@@ -158,7 +158,7 @@ function fromLesson(lesson: Lesson, checked: CheckedTrace, use: Usage): SceneSpe
     if (l?.from !== e.from || l.to !== e.to) {
       throw new PlayerError(
         'scene-mismatch',
-        `trace edge ${idText(e.id)} is not an edge of the lesson's scene`,
+        ERROR_TEXT ? `trace edge ${idText(e.id)} is not an edge of the lesson's scene` : '',
         '/edges',
       );
     }
@@ -169,8 +169,8 @@ function fromLesson(lesson: Lesson, checked: CheckedTrace, use: Usage): SceneSpe
     if (typeof name !== 'string') {
       throw new PlayerError(
         'invalid-lesson',
-        `actor ${idText(a.id)} needs a name`,
-        `/scene/actors/${String(i)}/name`,
+        ERROR_TEXT ? `actor ${idText(a.id)} needs a name` : '',
+        ERROR_TEXT ? `/scene/actors/${String(i)}/name` : '',
       );
     }
   }

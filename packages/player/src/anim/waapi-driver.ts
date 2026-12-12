@@ -3,7 +3,7 @@
 // step lasts its scheduled duration even when no element moves. The step ends when every
 // animation's `finished` promise settles. No timer and no animation frame callback is used:
 // pausing pauses every animation, and a paused or finished batch leaves nothing running.
-import { PlayerError } from '../errors.ts';
+import { ERROR_TEXT, PlayerError } from '../errors.ts';
 import type { MotionSpec } from '../render/renderer.ts';
 import { ANIMATING_MAX } from '../scheduler/motion.ts';
 import { INTENTS_PER_STEP_MAX } from '../scheduler/budgets.ts';
@@ -96,14 +96,16 @@ export function createWaapiDriver(options: WaapiDriverOptions = {}): AnimationDr
       if (specs.length > 2 * INTENTS_PER_STEP_MAX) {
         throw new PlayerError(
           'scale-limit',
-          `a step plays at most ${String(2 * INTENTS_PER_STEP_MAX)} animations, not ${String(specs.length)}`,
+          ERROR_TEXT
+            ? `a step plays at most ${String(2 * INTENTS_PER_STEP_MAX)} animations, not ${String(specs.length)}`
+            : '',
         );
       }
       const bad = animatedPropertyError(specs);
       if (bad !== null) {
         throw new PlayerError(
           'animated-property',
-          `only transform and opacity may be animated, not ${bad}`,
+          ERROR_TEXT ? `only transform and opacity may be animated, not ${bad}` : '',
         );
       }
       // MOT-13 counts elements: an element's opacity and transform animations count once.
@@ -124,7 +126,9 @@ export function createWaapiDriver(options: WaapiDriverOptions = {}): AnimationDr
       if (overlap > ANIMATING_MAX) {
         throw new PlayerError(
           'scale-limit',
-          `at most ${String(ANIMATING_MAX)} elements may animate at once, not ${String(overlap)}`,
+          ERROR_TEXT
+            ? `at most ${String(ANIMATING_MAX)} elements may animate at once, not ${String(overlap)}`
+            : '',
         );
       }
       const handles: AnimationHandle[] = [clock(duration)];

@@ -3,7 +3,7 @@
 // requested. Under reduced motion it does nothing: the visitor presses Play, and the static
 // sequence beside the player shows the same flow without motion. The transport bar's Play control
 // turns into Pause while the flow runs, so the pause control is always visible (WCAG 2.2.2).
-import type { SdPlayerElement } from '@sda/player';
+import type { SdPlayerElement } from '@sda/player/element';
 
 /** The event LessonPlayer's mount dispatches once the first frame shows (player/mount.ts). */
 export const READY_EVENT = 'sda-player-ready';

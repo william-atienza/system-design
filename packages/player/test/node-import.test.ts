@@ -35,3 +35,36 @@ void test('@sda/player loads in Node and registers no element', () => {
   `);
   assert.equal(out, '@sda/player false');
 });
+
+void test('the deep imports the site mounts use resolve, and none of them registers the element', () => {
+  const out = run(`
+    const element = await import('@sda/player/element');
+    const card = await import('@sda/player/card');
+    const compare = await import('@sda/player/compare');
+    const deck = await import('@sda/player/fault-deck');
+    console.log(typeof element.defineSdPlayer, typeof card.cardContent, typeof compare.mountCompare, typeof deck.mountFaultDeck);
+  `);
+  assert.equal(out, 'function function function function');
+});
+
+void test('error text: Node keeps every message, and an empty message is the code (P0-84)', () => {
+  const out = run(`
+    const { ERROR_TEXT, PlayerError } = await import('@sda/player/core');
+    const full = new PlayerError('invalid-trace', 'a sentence', '/events/1');
+    const coded = new PlayerError('invalid-trace', '');
+    console.log(ERROR_TEXT, full.message, coded.message, coded.path);
+  `);
+  assert.equal(out, 'true a sentence invalid-trace undefined');
+});
+
+void test('the package marks only the element registration and the style sheets as side effects (P0-84)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const json = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
+    sideEffects: string[];
+    exports: Record<string, string>;
+  };
+  assert.deepEqual(json.sideEffects, ['./src/index.ts', './src/styles/*']);
+  for (const key of ['.', './core', './element', './card', './compare', './fault-deck']) {
+    assert.ok(json.exports[key], key);
+  }
+});

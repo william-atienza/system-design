@@ -29,6 +29,11 @@ import { strings, type Locale } from '../i18n/index.ts';
 import type { SiteLesson } from '../lib/lessons.ts';
 import { lessonsDir, mountData } from '../player/data.ts';
 import { moduleRef } from '../player/wasm.ts';
+import { NOTICE_OF } from '@sda/player/core';
+import CompareScript from './CompareScript.astro';
+import MountScript from './MountScript.astro';
+import NoRerunScript from './NoRerunScript.astro';
+import RerunScript from './RerunScript.astro';
 import '@sda/player/styles/player.css';
 import '@sda/player/styles/card.css';
 import '@sda/player/styles/invariant-bar.css';
@@ -214,10 +219,20 @@ const reason = wasm ? s('lesson.seed.wait') : s('lesson.seed.reason.lesson');
       </div>
     )
   }
-  {(wasm || seed === true) && <p class="player-notice" data-player-notice role="status" aria-live="polite" />}
+  {
+    (wasm || seed === true) && (
+      <p
+        class="player-notice"
+        data-player-notice
+        data-msg-no-rerun={wasm ? undefined : NOTICE_OF['no-rerun']}
+        role="status"
+        aria-live="polite"
+      />
+    )
+  }
 </div>
-
-<script>
-  import '../player/mount.ts';
-</script>
-
+{/* The core script first, then the scripts of what this mount uses (P0-84): each a plain script of its own, emitted only here. Scripts run in document order, so the first frame never waits for a feature. */}
+<MountScript />
+{wasm && <RerunScript />}
+{seed === true && !wasm && <NoRerunScript />}
+{data.compare && <CompareScript />}

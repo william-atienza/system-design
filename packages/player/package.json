@@ -5,9 +5,17 @@
   "version": "0.0.0",
   "description": "Framework-free <sd-player>: plays a trace as an animated scene (P0-23).",
   "type": "module",
+  "sideEffects": [
+    "./src/index.ts",
+    "./src/styles/*"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./core": "./src/core.ts",
+    "./element": "./src/element.ts",
+    "./card": "./src/card/content.ts",
+    "./compare": "./src/compare/index.ts",
+    "./fault-deck": "./src/fault-deck/deck.ts",
     "./styles/*": "./src/styles/*"
   },
   "scripts": {

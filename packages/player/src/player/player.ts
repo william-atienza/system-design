@@ -15,7 +15,7 @@
 // hold events (TimelineInput.plays). The current timeline is the one of the step the scene shows:
 // step p - 1 at position p, step 0 at position 0. A seek or a step that crosses to another
 // scenario cuts to that timeline's frame and emits `design` first.
-import { PlayerError } from '../errors.ts';
+import { ERROR_TEXT, PlayerError } from '../errors.ts';
 import { nullDriver } from '../anim/null-driver.ts';
 import type { AnimationBatch, AnimationDriver, BatchOutcome } from '../anim/driver.ts';
 import {
@@ -233,7 +233,9 @@ export class Player {
     if (!Number.isInteger(position) || position < 0 || position > timeline.steps.length) {
       throw new PlayerError(
         'invalid-call',
-        `seek position must be an integer from 0 to ${String(timeline.steps.length)}`,
+        ERROR_TEXT
+          ? `seek position must be an integer from 0 to ${String(timeline.steps.length)}`
+          : '',
       );
     }
     this.#stopActive();
@@ -248,7 +250,7 @@ export class Player {
   seekMarker(marker: string): void {
     const step = this.#require().markers.get(marker);
     if (step === undefined)
-      throw new PlayerError('invalid-call', `no marker ${marker} in the trace`);
+      throw new PlayerError('invalid-call', ERROR_TEXT ? `no marker ${marker} in the trace` : '');
     this.seek(step);
   }
 
@@ -274,7 +276,10 @@ export class Player {
 
   setSpeed(speed: number): void {
     if (!isSpeed(speed)) {
-      throw new PlayerError('invalid-call', `speed must be one of ${SPEEDS.join(', ')}`);
+      throw new PlayerError(
+        'invalid-call',
+        ERROR_TEXT ? `speed must be one of ${SPEEDS.join(', ')}` : '',
+      );
     }
     this.#speed = speed;
     // A running A11Y-6 hold is active playback time and keeps rate 1.
@@ -300,7 +305,8 @@ export class Player {
   // ---- internals ----
 
   #require(): Timeline {
-    if (!this.#timeline) throw new PlayerError('invalid-call', 'no trace is loaded');
+    if (!this.#timeline)
+      throw new PlayerError('invalid-call', ERROR_TEXT ? 'no trace is loaded' : '');
     return this.#timeline;
   }
 
@@ -380,7 +386,8 @@ export class Player {
   #frame(position: number): SceneState {
     const timeline = this.#require();
     const scene = timeline.frames[position];
-    if (!scene) throw new PlayerError('invalid-call', `no frame ${String(position)}`);
+    if (!scene)
+      throw new PlayerError('invalid-call', ERROR_TEXT ? `no frame ${String(position)}` : '');
     return scene;
   }
 

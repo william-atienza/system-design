@@ -11,7 +11,7 @@
 // - The result is untrusted: see `output.ts`.
 // - The loader keeps one promise per module, so a failed load is not retried in a loop: a failure
 //   is remembered until `reset()`.
-import { PlayerError } from '../errors.ts';
+import { ERROR_TEXT, PlayerError } from '../errors.ts';
 import { Engine, type WasmApi, type WasmModule } from './abi.ts';
 import { WasmUnavailable, type FallbackReason } from './fallback.ts';
 import { checkOutput, type CheckedRun } from './output.ts';
@@ -90,6 +90,9 @@ function base64(bytes: Uint8Array): string {
   return out;
 }
 
+// Three of its sentences are not dropped from the production build: `LOADER_SIGNATURE` in
+// src/security/check.ts finds this chunk by them, and csp:check pins the loader's variable
+// targets to that chunk (P0-84).
 function unavailable(reason: FallbackReason, message: string): WasmUnavailable {
   return new WasmUnavailable(reason, message);
 }
@@ -155,7 +158,10 @@ export class WasmLoader {
     try {
       resolved = new URL(this.#url(module), this.#origin);
     } catch {
-      throw unavailable('cross-origin', 'the simulation module has no valid address');
+      throw unavailable(
+        'cross-origin',
+        ERROR_TEXT ? 'the simulation module has no valid address' : '',
+      );
     }
     if (
       (resolved.protocol !== 'https:' && resolved.protocol !== 'http:') ||
@@ -168,9 +174,11 @@ export class WasmLoader {
 
   async #load(module: string): Promise<Engine> {
     const api = this.#webAssembly();
-    if (api === undefined) throw unavailable('unsupported', 'WebAssembly is not available');
+    if (api === undefined)
+      throw unavailable('unsupported', ERROR_TEXT ? 'WebAssembly is not available' : '');
     const doFetch = this.#fetch();
-    if (doFetch === undefined) throw unavailable('fetch-failed', 'fetch is not available');
+    if (doFetch === undefined)
+      throw unavailable('fetch-failed', ERROR_TEXT ? 'fetch is not available' : '');
     const url = this.#address(module);
     const expected = this.#digest(module);
     if (!DIGEST.test(expected)) {
@@ -179,7 +187,7 @@ export class WasmLoader {
     // No digest function (an insecure origin): nothing is fetched, since nothing could be checked.
     const subtle = this.#subtle();
     if (subtle === undefined) {
-      throw unavailable('unsupported', 'the simulation module cannot be checked');
+      throw unavailable('unsupported', ERROR_TEXT ? 'the simulation module cannot be checked' : '');
     }
     let bytes: Uint8Array<ArrayBuffer>;
     try {
@@ -197,13 +205,16 @@ export class WasmLoader {
       }
       bytes = new Uint8Array(buffer);
     } catch {
-      throw unavailable('fetch-failed', 'the simulation module could not be fetched');
+      throw unavailable(
+        'fetch-failed',
+        ERROR_TEXT ? 'the simulation module could not be fetched' : '',
+      );
     }
     let actual: string;
     try {
       actual = `sha384-${base64(new Uint8Array(await subtle.digest('SHA-384', bytes)))}`;
     } catch {
-      throw unavailable('unsupported', 'the simulation module cannot be checked');
+      throw unavailable('unsupported', ERROR_TEXT ? 'the simulation module cannot be checked' : '');
     }
     if (actual !== expected) {
       throw unavailable('bad-module', 'the simulation module does not match its digest');
@@ -213,8 +224,14 @@ export class WasmLoader {
       compiled = await api.compile(bytes);
     } catch (error) {
       throw isBlockedByPolicy(error)
-        ? unavailable('blocked', 'the page does not allow WebAssembly to be compiled')
-        : unavailable('instantiate-failed', 'the simulation module did not compile');
+        ? unavailable(
+            'blocked',
+            ERROR_TEXT ? 'the page does not allow WebAssembly to be compiled' : '',
+          )
+        : unavailable(
+            'instantiate-failed',
+            ERROR_TEXT ? 'the simulation module did not compile' : '',
+          );
     }
     try {
       return await Engine.open(api, compiled);
@@ -223,15 +240,18 @@ export class WasmLoader {
         throw unavailable('bad-module', error.message);
       }
       throw isBlockedByPolicy(error)
-        ? unavailable('blocked', 'the page does not allow WebAssembly to run')
-        : unavailable('instantiate-failed', 'the simulation module did not start');
+        ? unavailable('blocked', ERROR_TEXT ? 'the page does not allow WebAssembly to run' : '')
+        : unavailable(
+            'instantiate-failed',
+            ERROR_TEXT ? 'the simulation module did not start' : '',
+          );
     }
   }
 
   /** After a trap or an ABI break: never reuse that instance. The failure is remembered. */
   #retire(module: string): void {
     const failure = Promise.reject(
-      unavailable('bad-module', 'the simulation module failed and was stopped'),
+      unavailable('bad-module', ERROR_TEXT ? 'the simulation module failed and was stopped' : ''),
     );
     failure.catch(() => undefined);
     this.#engines.set(module, failure);

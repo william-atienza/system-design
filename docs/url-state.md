@@ -1,6 +1,6 @@
 # URL state of a shared run
 
-Owner: P1-23 (Senior Front-End Developer). Code: `packages/player/src/url-state/` (`fragment.ts`, `rerun.ts`), exported from `@sda/player/core`; the page side is `packages/site/src/player/seed.ts` and `mount.ts`. Related: [player architecture](player-architecture.md), "Simulation loader" and "Site mount"; the [fragment as hostile input](#the-fragment-is-hostile-input) below answers "S7. Threat model of the product" in the plan.
+Owner: P1-23 (Senior Front-End Developer). Code: `packages/player/src/url-state/` (`fragment.ts`, `rerun.ts`), exported from `@sda/player/core`; the page side is `packages/site/src/player/seed.ts` and `rerun.ts` (the re-run script, emitted only on a page whose lesson names a module; a page that cannot re-run gets `no-rerun.ts`, which shows the one "cannot be re-run" notice for any `#v=` link). Related: [player architecture](player-architecture.md), "Simulation loader" and "Site mount"; the [fragment as hostile input](#the-fragment-is-hostile-input) below answers "S7. Threat model of the product" in the plan.
 
 A lesson page can show its run at another seed. The learner changes the seed in the seed control and shares the page's address: whoever opens it sees the same run, byte for byte. The state lives in the URL **fragment**, the part after `#`. It is never the query string: a fragment is not sent to any server, and the page reads `location.hash` only.
 
@@ -71,7 +71,7 @@ The control reads the fragment once at load and again on `hashchange`, so a link
 
 ## The fault deck
 
-Code: `packages/player/src/fault-deck/` (`faults.ts` is the DOM-free model, exported from `@sda/player/core`; `deck.ts` fills the section), wired in `packages/site/src/player/mount.ts` (`wireDeck`). The page renders a "Fault deck" disclosure button (below the seed control) with a panel that holds one toggle button per fault (FLT-2, FLT-3).
+Code: `packages/player/src/fault-deck/` (`faults.ts` is the DOM-free model, exported from `@sda/player/core`; `deck.ts` fills the section), wired in `packages/site/src/player/rerun.ts` (`wireDeck`). The page renders a "Fault deck" disclosure button (below the seed control) with a panel that holds one toggle button per fault (FLT-2, FLT-3).
 
 - **Only declared faults.** The list is the faults that `lesson.toml` declares for the scenario of the step in view, in file order, built from the compiled lesson and set with `textContent`. Nothing from the fragment is listed.
 - **Each toggle is labelled and 44 px.** The label is the fault kind in words ("Drop", "Crash before commit", FLT-4), with "on target" added only when two faults of the scenario share a kind. A toggle is a button with `aria-pressed` and an ink fill when on, at least 44 px high and wide; it is `aria-disabled` (and keeps focus) while a re-run runs. Items are updated in place when the step changes, so focus stays on the toggle; the list is rebuilt only when the scenario in view changes while the deck is open, and focus returns to the same fault only while the scenario is unchanged; otherwise it goes to the deck button, because a fault id can recur in another scenario with another pressed state (after a re-run the player returns to the first step). The fieldset keeps its legend. Below 768 px the panel is a bottom sheet (FLT-11); Escape closes it.

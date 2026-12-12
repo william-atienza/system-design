@@ -12,7 +12,7 @@
 // - A fragment that does not start with `v=` is not ours (a step anchor such as `#step-reply`) and
 //   is left alone.
 // - Never the query string: the format has no `?` and the page reads `location.hash` only.
-import { PlayerError } from '../errors.ts';
+import { ERROR_TEXT, PlayerError } from '../errors.ts';
 
 /** The one version this reader accepts. A change of grammar is a new version, never a quiet one. */
 export const FRAGMENT_VERSION = '1';
@@ -153,7 +153,9 @@ export function formatFragment(state: UrlState): string {
   if (back.kind !== 'ok') {
     throw new PlayerError(
       'invalid-call',
-      `not a shareable state: ${back.kind === 'invalid' ? back.problem : back.kind}`,
+      ERROR_TEXT
+        ? `not a shareable state: ${back.kind === 'invalid' ? back.problem : back.kind}`
+        : '',
     );
   }
   return text;

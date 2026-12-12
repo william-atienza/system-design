@@ -12,7 +12,7 @@ import {
   type CompiledLesson,
   type LessonRerun,
   type UrlState,
-} from '@sda/player';
+} from '@sda/player/core';
 
 /** What the page does with its fragment at load or on a change. */
 export type Startup =

@@ -23,7 +23,7 @@ interface Seen {
     ((seed?: string) => Promise<{ source: string; text?: string; reason?: string }>) | undefined;
 }
 
-/** Records every CSP violation and keeps the mount's `rerun` from its ready event. */
+/** Records every CSP violation and keeps the mount's `rerun` from the event of the re-run script. */
 async function watch(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const w = window as unknown as Seen;
@@ -31,7 +31,7 @@ async function watch(page: Page): Promise<void> {
     document.addEventListener('securitypolicyviolation', (e) => {
       w.__csp.push(`${e.violatedDirective} ${e.blockedURI}`);
     });
-    document.addEventListener('sda-player-ready', (e) => {
+    document.addEventListener('sda-player-rerun-ready', (e) => {
       w.__rerun = (e as CustomEvent<{ rerun: Seen['__rerun'] }>).detail.rerun;
     });
   });
@@ -89,7 +89,12 @@ async function openLesson(page: Page): Promise<void> {
 /** One re-run through the mount, at `seed`. */
 function rerun(page: Page, seed: string) {
   return page.evaluate(async (s) => {
-    const run = (window as unknown as Seen).__rerun;
+    // The re-run script runs after the mount is ready, so the re-run may come a moment later.
+    const w = window as unknown as Seen;
+    for (let i = 0; i < 100 && w.__rerun === undefined; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    const run = w.__rerun;
     if (run === undefined) throw new Error('the mount gave no rerun');
     const r = await run(s);
     return { source: r.source, text: r.text ?? null, reason: r.reason ?? null };

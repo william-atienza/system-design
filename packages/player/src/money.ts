@@ -4,6 +4,8 @@
 // its ISO 4217 currency. The engine does the money maths in Rust; the player only parses,
 // compares and formats.
 
+import { ERROR_TEXT } from './errors.ts';
+
 declare const minorUnitsBrand: unique symbol;
 
 /** A whole number of minor units as a canonical decimal string, for example "-1050". */
@@ -200,7 +202,9 @@ const MAX_LENGTH = 40;
 export function parseMinorUnits(text: string): MinorUnits {
   if (text.length > MAX_LENGTH || !CANONICAL.test(text) || text === '-0') {
     throw new RangeError(
-      `not a canonical minor-unit amount: ${JSON.stringify(text.slice(0, MAX_LENGTH))}`,
+      ERROR_TEXT
+        ? `not a canonical minor-unit amount: ${JSON.stringify(text.slice(0, MAX_LENGTH))}`
+        : '',
     );
   }
   // eslint-disable-next-line no-restricted-syntax -- the one validated constructor of MinorUnits
@@ -214,7 +218,9 @@ function isCurrencyCode(code: string): code is CurrencyCode {
 /** Parse a wire value `{ minor, currency }`. Unknown currencies are rejected. */
 export function parseMoney(minor: string, currency: string): Money {
   if (!isCurrencyCode(currency)) {
-    throw new RangeError(`unsupported currency: ${JSON.stringify(currency.slice(0, 8))}`);
+    throw new RangeError(
+      ERROR_TEXT ? `unsupported currency: ${JSON.stringify(currency.slice(0, 8))}` : '',
+    );
   }
   return { minor: parseMinorUnits(minor), currency };
 }

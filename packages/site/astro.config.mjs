@@ -68,7 +68,18 @@ export default defineConfig({
   },
   devToolbar: { enabled: false },
   vite: {
+    // Production error text is codes only (P0-84, packages/player/src/errors.ts): no page reads an
+    // error's message, and the sentences are part of the player's size. Node and the tests do not
+    // see this define, so they keep every message.
+    define: { __SDA_ERROR_CODES_ONLY__: 'true' },
     build: {
+      // One shared chunk for everything two or more scripts of a page import: the core and the
+      // modules the feature scripts share with it. Without this the bundler cuts the shared code
+      // into several chunks, and the size budget (which gzips each file on its own) pays about
+      // 650 B for the extra boundaries on every page (P0-84).
+      rolldownOptions: {
+        output: { advancedChunks: { groups: [{ name: 'player', minShareCount: 2 }] } },
+      },
       // 0 keeps every script and stylesheet an external file, however small.
       assetsInlineLimit: 0,
     },
