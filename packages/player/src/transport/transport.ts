@@ -64,6 +64,9 @@ export function mountTransport(options: TransportOptions): Transport {
   const back = button(doc, 'Back', 'back');
   const play = button(doc, 'Play', 'play');
   const next = button(doc, 'Next', 'next');
+  // The visible control of the R key. It shows only in a lesson with stages, so a lesson without
+  // them keeps its transport as it is (P1-142).
+  const replay = button(doc, 'Replay step', 'replay');
 
   const scrub = doc.createElement('input');
   scrub.setAttribute('type', 'range');
@@ -90,7 +93,7 @@ export function mountTransport(options: TransportOptions): Transport {
   const transcript = options.onTranscript ? button(doc, 'Transcript', 'transcript') : null;
   const fullscreen = options.onFullscreen ? button(doc, 'Full screen', 'fullscreen') : null;
 
-  for (const el of [restart, back, play, next, scrub, speedGroup]) bar.appendChild(el);
+  for (const el of [restart, back, play, next, replay, scrub, speedGroup]) bar.appendChild(el);
   if (transcript) bar.appendChild(transcript);
   if (fullscreen) bar.appendChild(fullscreen);
   bar.appendChild(keys);
@@ -115,6 +118,9 @@ export function mountTransport(options: TransportOptions): Transport {
     aria(restart, !loaded() || position === 0);
     aria(back, !loaded() || position === 0);
     aria(next, !loaded() || position >= count);
+    aria(replay, !loaded());
+    if (player.lesson?.steps.some((s) => s.stage !== undefined)) replay.removeAttribute('hidden');
+    else replay.setAttribute('hidden', '');
     aria(play, !loaded());
     scrub.setAttribute('max', String(count));
     scrub.value = String(position);
@@ -180,6 +186,13 @@ export function mountTransport(options: TransportOptions): Transport {
           });
         }
         return true;
+      case 'replay':
+        // The current step is the one the scene shows: back to before it, then play that step.
+        guard(() => {
+          player.seek(Math.max(0, position - 1));
+          return player.step();
+        });
+        return true;
       case 'restart':
         guard(() => {
           player.seek(0);
@@ -211,7 +224,10 @@ export function mountTransport(options: TransportOptions): Transport {
     // A held key must not toggle, restart or open again and again.
     if (
       e.repeat &&
-      (action.type === 'toggle' || action.type === 'restart' || action.type === 'transcript')
+      (action.type === 'toggle' ||
+        action.type === 'restart' ||
+        action.type === 'replay' ||
+        action.type === 'transcript')
     ) {
       if (e.key === ' ') e.preventDefault();
       return;
@@ -228,6 +244,7 @@ export function mountTransport(options: TransportOptions): Transport {
     [back, () => run({ type: 'previous' })],
     [next, () => run({ type: 'next' })],
     [play, () => run({ type: 'toggle' })],
+    [replay, () => run({ type: 'replay' })],
     [keys, () => run({ type: 'keys' })],
     ...speedButtons.map((b): [HTMLElement, () => void] => [
       b.element,

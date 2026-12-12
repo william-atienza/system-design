@@ -12,6 +12,7 @@ import StatusBadge from '../../../components/StatusBadge.astro';
 import { LOCALES, strings, type Locale, type StringKey } from '../../../i18n/index.ts';
 import { buildLessons, lessonSegment, type SiteLesson } from '../../../lib/lessons.ts';
 import { cataloguePath } from '../../../lib/paths.ts';
+import { stepLabel } from '../../../lib/step-label.ts';
 import { mayRerun } from '../../../player/wasm.ts';
 
 export function getStaticPaths() {
@@ -67,6 +68,10 @@ lesson.steps.forEach((step, index) => {
   else groups.push({ part: step.part, steps: [{ index, step }] });
 });
 const count = String(lesson.steps.length);
+// STG-6: a lesson uses stages or it does not; only then does every step show the label.
+const staged = lesson.steps.some((st) => st.stage !== undefined);
+const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
+  stepLabel(s, index, lesson.steps.length, stage);
 ---
 
 <Base lang={lang} title={lesson.title} description={lesson.prose.summary === '' ? lesson.title : lesson.prose.summary}>
@@ -83,7 +88,9 @@ const count = String(lesson.steps.length);
         <span>{s(DIFFICULTY[lesson.difficulty])}</span>
         <span>{s('catalogue.minutes', { minutes: String(lesson.duration_minutes) })}</span>
         <StatusBadge lang={lang} status={lesson.status} />
+        <span class="model-label">{s('model.label')}</span>
       </p>
+      <p class="model-note">{s('model.sentence')}</p>
     </header>
 
     <section class="lesson-player" aria-labelledby="player-heading">
@@ -115,10 +122,24 @@ const count = String(lesson.steps.length);
                 return (
                   prose && (
                     <li class="card step" id={`step-${step.id}`} data-card={step.card}>
+                      {staged ? (
+                        <p class="step-label">
+                          <span class="visually-hidden">{label(index, step.stage).said}</span>
+                          <span aria-hidden="true">
+                            <span class="step-count">{label(index, step.stage).count}</span>
+                            {step.stage !== undefined && ` \u00b7 `}
+                            {step.stage !== undefined && (
+                              <span class="step-stage">{label(index, step.stage).stage}</span>
+                            )}
+                          </span>
+                        </p>
+                      ) : null}
                       <p class="card-type">
-                        <span class="visually-hidden">
-                          {s('lesson.step', { number: String(index + 1), count })}
-                        </span>
+                        {!staged && (
+                          <span class="visually-hidden">
+                            {s('lesson.step', { number: String(index + 1), count })}
+                          </span>
+                        )}
                         {s(CARD[step.card])}
                       </p>
                       <h3>{prose.title ?? s('lesson.step', { number: String(index + 1), count })}</h3>

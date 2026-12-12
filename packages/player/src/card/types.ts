@@ -10,6 +10,11 @@ export type { Block, CardType };
 export interface StepProse {
   readonly title: string;
   readonly body: readonly Block[];
+  /**
+   * The stage tag (schema 1.2, STG-6): undefined in a lesson with no stages, so no step label
+   * shows; null for a step with no stage in a lesson that has them; else the label text.
+   */
+  readonly stage?: string | null;
 }
 
 /** One "you will be able to" item, ticked when the step that teaches it completes. */

@@ -118,6 +118,7 @@ export function createTranscript(options: TranscriptOptions): Transcript {
           ? ''
           : `Now showing ${designName(player.lesson, scenario)}. `,
         `Step ${String(step.index + 1)} of ${String(timeline.steps.length)}.`,
+        prose?.stage ? ` ${prose.stage}.` : '',
         step.card === null ? '' : ` ${cardWord(CARD_STYLES[step.card].label)}.`,
         prose ? ` ${prose.title}` : '',
       ].join('');

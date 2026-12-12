@@ -43,8 +43,10 @@ export function stepAnnouncement(
   if (!step) return '';
   const label = step.card === null ? '' : CARD_STYLES[step.card].label;
   const word = label === '' ? '' : ` ${label.charAt(0)}${label.slice(1).toLowerCase()}.`;
-  const title = proseOf(timeline, step, content)?.title;
-  return `Step ${String(index + 1)} of ${String(timeline.steps.length)}.${word}${title ? ` ${title}` : ''}`;
+  const prose = proseOf(timeline, step, content);
+  const stage = prose?.stage ? ` ${prose.stage}.` : '';
+  const title = prose?.title;
+  return `Step ${String(index + 1)} of ${String(timeline.steps.length)}.${stage}${word}${title ? ` ${title}` : ''}`;
 }
 
 /** True when the invariant `id` was already violated at its last check before `seq`. */

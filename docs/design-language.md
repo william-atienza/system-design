@@ -573,6 +573,8 @@ Target conformance is WCAG 2.2 level AA. It is a release gate.
 | Home               | Restart: first step, paused                                      | Player focused              |
 | End                | Last step, paused                                                | Player focused              |
 | 1 to 9             | Jump to that step                                                | Player focused              |
+| R                  | Replay the current step from its start                           | Player focused              |
+| P                  | Play or pause, as Space does                                     | Player focused              |
 | F                  | Open or close the fault deck                                     | Player focused              |
 | C                  | Turn compare mode on or off                                      | Player focused              |
 | T                  | Open or close the transcript                                     | Player focused              |
@@ -587,14 +589,12 @@ Target conformance is WCAG 2.2 level AA. It is a release gate.
 
 Keys specified and not built yet. Each row moves into the key map above, and into the player's key list, in the pull request of its task.
 
-| Pending key        | Action                                            | Scope          | Visible control           | Task   |
-| ------------------ | ------------------------------------------------- | -------------- | ------------------------- | ------ |
-| R                  | Replay the current step from its start            | Player focused | "Replay step" button      | P1-142 |
-| P                  | Play or pause, as Space does                      | Player focused | The play and pause button | P1-142 |
-| 0                  | Fit view: camera zoom 1 (**CAM-3**)               | Player focused | "Fit view" button         | P1-147 |
-| + or =             | Zoom in one level                                 | Player focused | "Zoom in" button          | P1-147 |
-| -                  | Zoom out one level                                | Player focused | "Zoom out" button         | P1-147 |
-| Shift + arrow keys | Pan the camera by a quarter of the scene viewport | Player focused | Four pan buttons          | P1-147 |
+| Pending key        | Action                                            | Scope          | Visible control   | Task   |
+| ------------------ | ------------------------------------------------- | -------------- | ----------------- | ------ |
+| 0                  | Fit view: camera zoom 1 (**CAM-3**)               | Player focused | "Fit view" button | P1-147 |
+| + or =             | Zoom in one level                                 | Player focused | "Zoom in" button  | P1-147 |
+| -                  | Zoom out one level                                | Player focused | "Zoom out" button | P1-147 |
+| Shift + arrow keys | Pan the camera by a quarter of the scene viewport | Player focused | Four pan buttons  | P1-147 |
 
 - **A11Y-20** The player must implement exactly this key map, and each pending key from the merge of its task on. Every action in it must also be reachable from a visible control.
 - **A11Y-21** A single-key shortcut must act only while focus is inside the player, and never while focus is in a text field. A setting must turn all single-key shortcuts off. A shortcut must never act while Control, Alt or the Command key is held: Control or Command with `R`, `P`, `0`, `+` or `-` reloads, prints or zooms the page, and those must keep working (WCAG 1.4.4). From P1-142 on, `R` and `P` must not repeat while the key is held down.

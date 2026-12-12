@@ -25,6 +25,33 @@ export function renderStepCard(
   root.setAttribute('data-card', view.type);
   root.setAttribute('data-rule', style.rule);
 
+  // STG-1 to STG-6, STG-13: the step label, only in a lesson with stages. Its accessible text is
+  // visually hidden text and the styled text beside it is aria-hidden (COM-13).
+  const stage = view.prose.stage;
+  if (stage !== undefined) {
+    const line = doc.createElement('p');
+    line.setAttribute('class', 'ls-card-step');
+    const said = doc.createElement('span');
+    said.setAttribute('class', 'ls-sr-only');
+    said.textContent = `Step ${String(view.number)} of ${String(view.count)}${stage === null ? '' : `, stage: ${stage}`}`;
+    const seen = doc.createElement('span');
+    seen.setAttribute('aria-hidden', 'true');
+    const n = doc.createElement('span');
+    n.setAttribute('class', 'ls-card-count');
+    n.textContent = `Step ${String(view.number)} / ${String(view.count)}`;
+    seen.appendChild(n);
+    if (stage !== null) {
+      seen.appendChild(doc.createTextNode(' \u00b7 '));
+      const s = doc.createElement('span');
+      s.setAttribute('class', 'ls-card-stage');
+      s.textContent = stage;
+      seen.appendChild(s);
+    }
+    line.appendChild(said);
+    line.appendChild(seen);
+    root.appendChild(line);
+  }
+
   const label = doc.createElement('p');
   label.setAttribute('class', 'ls-card-label');
   if (style.glyph !== null) label.appendChild(glyphNode(doc, style.glyph, spritePrefix));
