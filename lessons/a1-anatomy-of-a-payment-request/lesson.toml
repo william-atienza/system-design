@@ -10,7 +10,12 @@
 # only after the SME gate (docs/plan, "Content status"). The model, parameter and marker names are
 # those of the payment path model (P1-01, crates/sim-models/src/payment_path.rs).
 # Schema 1.1: the card titles and the outcome texts are in steps.en.md.
-schema_version = "1.1"
+# Schema 1.2 (P1-146): every playing step has a stage; two or three steps ask a predict question,
+# whose texts are in the `## Predict` section of steps.en.md; `app` says what the customer's app
+# shows where it changes. App screens carry no amount until a run value can hold money (#267).
+# The app is never told "pending" in this run, so no step shows that screen: the pending row is
+# the service's, not the customer's. No lens notes: P1-145 has not run.
+schema_version = "1.2"
 id = "a1"
 slug = "anatomy-of-a-payment-request"
 title = "Anatomy of a payment request"
@@ -118,6 +123,8 @@ id = "stakes"
 part = "stakes"
 card = "situation"
 marker = "start"
+stage = "request"
+app = { screen = "idle" }
 
 # 2. The happy-path walk (happy-path): one hop or one change per step.
 [[steps]]
@@ -125,36 +132,46 @@ id = "front-door"
 part = "naive"
 card = "situation"
 marker = "forwarded"
+stage = "request"
+app = { screen = "sending" }
 
 [[steps]]
 id = "recorded"
 part = "naive"
 card = "situation"
 marker = "recorded"
+stage = "record"
+predict = { options = ["own-table", "ask-core", "reply-paid"], answer = "ask-core", reveal = "debit-sent" }
 
 [[steps]]
 id = "debit-sent"
 part = "naive"
 card = "situation"
 marker = "debit-sent"
+stage = "request"
 
 [[steps]]
 id = "money-moves"
 part = "naive"
 card = "situation"
 marker = "charged"
+stage = "ledger-write"
+predict = { options = ["with-entry", "on-app", "on-answer"], answer = "on-answer", reveal = "captured" }
 
 [[steps]]
 id = "captured"
 part = "naive"
 card = "situation"
 marker = "captured"
+stage = "reply"
 
 [[steps]]
 id = "budget"
 part = "naive"
 card = "situation"
 marker = "done"
+stage = "reply"
+app = { screen = "done" }
 
 # 5. Alternatives: bound to the charge, which the happy path and both alternatives share, so the
 # two sides of compare mode meet at the moment the money moves.

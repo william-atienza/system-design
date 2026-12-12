@@ -2,9 +2,11 @@
 # FNV-1a 64 of each file, its size in bytes, and its path under the output folder.
 # crates/sdc/tests/identity.rs builds the repository and compares. A lesson change on purpose
 # (lane P1-146 moving A1, A2 and B1 to 1.2) updates this file and says why in its pull request.
-8f6051c2de934539  19942 lessons/a1/lesson.json
-d1717fa355795ede  22557 lessons/a2/lesson.json
-85949e96b7df640b  23575 lessons/b1/lesson.json
+# P1-146 did so: the three `lesson.json` lines of A1, A2 and B1 are their schema 1.2 builds (stage,
+# predict and app fields, predict texts). The toy lesson and every trace are as before 1.2.
+fa4626356b15d070  21838 lessons/a1/lesson.json
+ceacae2dd747f41c  24849 lessons/a2/lesson.json
+cb5076cfab7b5022  26630 lessons/b1/lesson.json
 9cf6e28e931c490f   8499 lessons/toy/lesson.json
 61c39738b48f5a25   4242 traces/a1/happy-path.json
 422b7a58fb58ad71   4623 traces/a1/slow-core-flat-timeouts.json

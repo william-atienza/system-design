@@ -10,7 +10,12 @@
 # `reply-in-budget` in milliseconds with the at-most bound. The lesson declares it, as A1 does
 # (P1-18, #241), so the bar shows two rows and the state diff lists a declared invariant.
 # Schema 1.1: the card titles and the outcome texts are in steps.en.md.
-schema_version = "1.1"
+# Schema 1.2 (P1-146): every playing step has a stage; two or three steps ask a predict question,
+# whose texts are in the `## Predict` section of steps.en.md; `app` says what the customer's app
+# shows where it changes. App screens carry no amount until a run value can hold money (#267), so
+# a double charge reads as one "Paid" on the phone while the scene and the bar show two debits
+# (PANE-7). No lens notes: P1-145 has not run.
+schema_version = "1.2"
 id = "a2"
 slug = "timeouts-retries-unknown-outcome"
 title = "Timeouts, retries and the unknown outcome"
@@ -143,6 +148,8 @@ id = "stakes"
 part = "stakes"
 card = "situation"
 marker = "start"
+stage = "request"
+app = { screen = "idle" }
 
 # 2. Naive design, on a good day (naive-happy)
 [[steps]]
@@ -150,12 +157,16 @@ id = "timer-rule"
 part = "naive"
 card = "situation"
 marker = "forwarded"
+stage = "request"
+app = { screen = "sending" }
 
 [[steps]]
 id = "good-day"
 part = "naive"
 card = "situation"
 marker = "charged"
+stage = "reply"
+app = { screen = "done" }
 
 # 3. Break it (blind-answer-lost)
 [[steps]]
@@ -163,12 +174,17 @@ id = "answer-lost"
 part = "break"
 card = "failure"
 marker = "timeout"
+stage = "reply"
+predict = { options = ["new-debit", "hold-unknown", "tell-failed"], answer = "new-debit", reveal = "charged-twice" }
+app = { screen = "sending" }
 
 [[steps]]
 id = "charged-twice"
 part = "break"
 card = "failure"
 marker = "retry"
+stage = "retry"
+app = { screen = "done" }
 
 # 4. The fix (unknown-aware-answer-lost)
 [[steps]]
@@ -176,24 +192,31 @@ id = "held-unknown"
 part = "fix"
 card = "mechanism"
 marker = "held-unknown"
+stage = "timeout"
+predict = { options = ["same-debit", "inquiry", "reply-failed"], answer = "inquiry", reveal = "inquire" }
+app = { screen = "unknown" }
 
 [[steps]]
 id = "inquire"
 part = "fix"
 card = "mechanism"
 marker = "inquiry"
+stage = "inquiry"
 
 [[steps]]
 id = "found"
 part = "fix"
 card = "mechanism"
 marker = "found"
+stage = "reply"
 
 [[steps]]
 id = "paid-once"
 part = "fix"
 card = "mechanism"
 marker = "done"
+stage = "reply"
+app = { screen = "done" }
 
 # 5. Alternatives: bound to the service's timeout, which the fix and both alternatives share, so
 # the two sides of compare mode meet at the same moment.
@@ -202,12 +225,15 @@ id = "alt-give-up"
 part = "alternatives"
 card = "decision"
 marker = "timeout"
+stage = "timeout"
+app = { screen = "unknown" }
 
 [[steps]]
 id = "alt-long-timeout"
 part = "alternatives"
 card = "decision"
 marker = "timeout"
+stage = "timeout"
 
 # 6 to 9 hold the last frame of the fix run (ST-28): bound to `done`, which `paid-once` claims.
 # 6. Trade-offs
@@ -216,6 +242,7 @@ id = "costs"
 part = "trade-offs"
 card = "trade-off"
 marker = "done"
+app = { screen = "done" }
 
 # 7. When not to use
 [[steps]]

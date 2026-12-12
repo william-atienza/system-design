@@ -93,3 +93,16 @@ Your service has used its inquiries, and the last answer was "not found". Tell t
 - compare-alternatives: Compare holding as unknown with giving up on the timeout and with a longer timeout.
 - weigh-costs: Name what the unknown state costs in latency, operations and failure behaviour.
 - never-reverse-on-timeout: Explain why a payment is never reversed on a timeout, only on a definite reject.
+
+## Predict
+
+- answer-lost: The timer fires with no answer from core banking. What does this service do?
+  - new-debit: It sends a new debit with a new reference.
+  - hold-unknown: It marks the payment unknown and sends nothing.
+  - tell-failed: It tells the app "failed" and stops.
+  - Reason: Its rule reads silence as failure, so it tries again. Core banking sees a new reference, cannot tell that it repeats the first debit, and debits a second time.
+- held-unknown: The payment is held as unknown. What does the service send to core banking next?
+  - same-debit: The same debit again, at once.
+  - inquiry: An inquiry about reference p-1.
+  - reply-failed: Nothing: it answers "failed" to the app.
+  - Reason: The money may already have moved. An inquiry only reads, so it is safe to send, and its answer tells the service whether to finish or to resend with the same reference.
