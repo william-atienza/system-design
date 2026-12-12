@@ -5,11 +5,15 @@
 // plays its own scenario (#146), and until the player has loaded (or without script) its fallback
 // text shows.
 import Base from '../../../layouts/Base.astro';
+import AppPane from '../../../components/AppPane.astro';
+import AppScript from '../../../components/AppScript.astro';
 import Glyph from '../../../components/Glyph.astro';
 import LessonPlayer from '../../../components/LessonPlayer.astro';
+import Predict from '../../../components/Predict.astro';
 import Prose from '../../../components/Prose.astro';
 import StatusBadge from '../../../components/StatusBadge.astro';
 import { LOCALES, strings, type Locale, type StringKey } from '../../../i18n/index.ts';
+import { appPane } from '../../../lib/app-pane.ts';
 import { buildLessons, lessonSegment, type SiteLesson } from '../../../lib/lessons.ts';
 import { cataloguePath } from '../../../lib/paths.ts';
 import { stepLabel } from '../../../lib/step-label.ts';
@@ -68,6 +72,14 @@ lesson.steps.forEach((step, index) => {
   else groups.push({ part: step.part, steps: [{ index, step }] });
 });
 const count = String(lesson.steps.length);
+// The customer-app pane (P1-144) is present only on a lesson with an app view (PANE-19). Without
+// script its text forms read in the step list, in step order (PANE-14).
+const pane = appPane(lesson, lang);
+// The predict card (P1-143) is present only on a lesson with a predict step. Without script each
+// question and its answer read as static prose in its step's item (PRD-24).
+const predicts = lesson.predicts;
+const predictAt = new Map(predicts.map((q) => [q.step, q]));
+const predictScenarios = predicts.map((q) => lesson.steps[q.step]?.scenario ?? '');
 // STG-6: a lesson uses stages or it does not; only then does every step show the label.
 const staged = lesson.steps.some((st) => st.stage !== undefined);
 const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
@@ -108,6 +120,19 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
       />
     </section>
 
+    {predicts.length > 0 && <p class="visually-hidden" role="status" data-predict-status />}
+    {
+      (pane || predicts.length > 0) && (
+        <div class="companion-row" data-companions>
+          {pane && <AppPane lang={lang} model={pane} />}
+          {predicts.length > 0 && (
+            <Predict lang={lang} predicts={predicts} scenarios={predictScenarios} />
+          )}
+        </div>
+      )
+    }
+    {pane && <AppScript />}
+
     <section class="lesson-steps" aria-labelledby="steps-heading">
       <h2 id="steps-heading" class="visually-hidden">{s('lesson.steps')}</h2>
       {
@@ -119,6 +144,10 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
             <ol class="step-list">
               {group.steps.map(({ index, step }) => {
                 const prose = lesson.prose.steps[step.id];
+                const own = pane?.own[index];
+                const app = own === undefined ? undefined : pane?.views[own];
+                const predict = predictAt.get(index);
+                const answer = predict?.options.find((o) => o.id === predict.answer);
                 return (
                   prose && (
                     <li class="card step" id={`step-${step.id}`} data-card={step.card}>
@@ -146,6 +175,27 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
                       <div class="prose">
                         <Prose blocks={prose.body} />
                       </div>
+                      {predict && (
+                        <div class="predict-text" data-predict-text>
+                          <p>
+                            {s('predict.prose', { reveal: String(predict.reveal + 1) })} {predict.question}
+                          </p>
+                          <ul>{predict.options.map((o) => <li>{o.text}</li>)}</ul>
+                          <p>
+                            {s('predict.what')} {answer?.text}
+                          </p>
+                          <p>{predict.reason}</p>
+                        </div>
+                      )}
+                      {app && (
+                        <p class="app-text" data-app-text>
+                          {app.glyph && <Glyph name={app.glyph} />}
+                          <span class="app-text-word" aria-hidden="true">
+                            {app.word}
+                          </span>
+                          <span>{app.text}</span>
+                        </p>
+                      )}
                     </li>
                   )
                 );

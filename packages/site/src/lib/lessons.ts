@@ -48,6 +48,18 @@ export interface LessonProse {
   readonly steps: Readonly<Record<string, StepProse>>;
 }
 
+/** One predict question, as the site reads it (schema 1.2; P1-143): texts and step positions. */
+export interface SitePredict {
+  /** The 0-based index of the predict step, and of its reveal step (a later one). */
+  readonly step: number;
+  readonly reveal: number;
+  readonly question: string;
+  /** The options in the order the lesson lists them. */
+  readonly options: readonly { readonly id: string; readonly text: string }[];
+  readonly answer: string;
+  readonly reason: string;
+}
+
 /** The fields of a compiled lesson the site reads. */
 export type SiteLesson = Pick<
   LessonJson,
@@ -63,6 +75,10 @@ export type SiteLesson = Pick<
 > & {
   readonly prose: LessonProse;
   readonly outcomes: readonly SiteOutcome[];
+  /** The lesson's run values: name to the literal the cards and the app screens show (P1-144). */
+  readonly runValues: Readonly<Record<string, string>>;
+  /** The predict questions in step order (schema 1.2, at most three; P1-143). */
+  readonly predicts: readonly SitePredict[];
   /**
    * The scenario whose trace the lesson page loads as its default: the build's
    * `default_scenario` (the fix part's, else the break part's, else the first by id). Always a
@@ -87,6 +103,16 @@ const PARTS = [
   'when-not',
   'compliance',
   'decide',
+] as const;
+/** The screens of the customer-app pane (schema 1.2; ruling 4): a closed set. */
+export const APP_SCREENS = [
+  'idle',
+  'sending',
+  'pending',
+  'done',
+  'failed',
+  'unknown',
+  'statement',
 ] as const;
 const CARDS = ['situation', 'failure', 'mechanism', 'trade-off', 'decision', 'evidence'] as const;
 const SLUG = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
@@ -250,6 +276,95 @@ export function checkBlock(value: unknown, where: string): Block {
   return node as Block;
 }
 
+/** The most characters an amount may have on a screen: what the phone holds on a line (PANE-6). */
+export const APP_AMOUNT_MAX = 22;
+
+/**
+ * Checks the `app` view of a step (schema 1.2): a screen of the closed set, and amounts that each
+ * name a run value, so the pane shows only what the build proved (PANE-3, PANE-6).
+ */
+function checkApp(
+  value: unknown,
+  where: string,
+  runValues: Readonly<Record<string, string>>,
+): void {
+  const app = object(value, where);
+  const screen = oneOf(app.screen, APP_SCREENS, `${where}.screen`);
+  const amounts = app.amounts === undefined ? [] : array(app.amounts, `${where}.amounts`);
+  const most = screen === 'statement' ? 3 : 1;
+  if (amounts.length > most) {
+    fail(`${where}.amounts`, `a ${screen} screen shows at most ${String(most)}`);
+  }
+  amounts.forEach((a, i) => {
+    const w = `${where}.amounts[${String(i)}]`;
+    const name = text(a, w);
+    const literal = Object.hasOwn(runValues, name) ? runValues[name] : undefined;
+    if (literal === undefined) fail(w, `${name} is not a run value`);
+    if (literal.length > APP_AMOUNT_MAX) {
+      fail(w, `${name} is longer than ${String(APP_AMOUNT_MAX)} characters`);
+    }
+  });
+}
+
+/** The most predict steps a lesson has, and the longest texts (design PRD-1, PRD-2). */
+const MAX_PREDICTS = 3;
+const QUESTION_MAX = 140;
+const OPTION_MAX = 80;
+// The authoring limit is 40 words; the compiled text is bounded by characters, as sdc does.
+const REASON_MAX = 320;
+
+/**
+ * Reads the predict questions of a lesson (schema 1.2): the structure on each step and the plain
+ * texts in `predict_texts`. A question whose texts are missing, or whose answer is not one of its
+ * options, or whose reveal is not a later step, fails the build (PRD-1 to PRD-3).
+ */
+function checkPredicts(steps: readonly Step[], texts: Json, where: string): readonly SitePredict[] {
+  const out: SitePredict[] = [];
+  steps.forEach((step, i) => {
+    const w = `${where}.steps[${String(i)}].predict`;
+    const p = (step as unknown as Json).predict;
+    if (p === undefined) return;
+    const predict = object(p, w);
+    const ids = array(predict.options, `${w}.options`).map((o, j) =>
+      text(o, `${w}.options[${String(j)}]`),
+    );
+    if (ids.length < 2 || ids.length > 5)
+      fail(`${w}.options`, 'a question has two to five options');
+    const answer = text(predict.answer, `${w}.answer`);
+    if (!ids.includes(answer)) fail(`${w}.answer`, 'not one of the options');
+    const reveal = steps.findIndex((st) => st.id === text(predict.reveal, `${w}.reveal`));
+    if (reveal <= i) fail(`${w}.reveal`, 'not a later step of the lesson');
+    const t = Object.hasOwn(texts, step.id)
+      ? object(texts[step.id], `${where}.predict_texts.${step.id}`)
+      : undefined;
+    if (t === undefined) fail(`${where}.predict_texts.${LESSON_LANGUAGE}.${step.id}`, 'missing');
+    const named = object(t.options, `${where}.predict_texts.${step.id}.options`);
+    out.push({
+      step: i,
+      reveal,
+      question: plain(t.question, QUESTION_MAX, `${where}.predict_texts.${step.id}.question`),
+      options: ids.map((id) => ({
+        id,
+        text: plain(named[id], OPTION_MAX, `${where}.predict_texts.${step.id}.options.${id}`),
+      })),
+      answer,
+      reason: plain(t.reason, REASON_MAX, `${where}.predict_texts.${step.id}.reason`),
+    });
+  });
+  if (out.length > MAX_PREDICTS)
+    fail(`${where}.steps`, `more than ${String(MAX_PREDICTS)} predict steps`);
+  // PRD-25: one question is in view at a time, so the span of one holds no other predict step.
+  out.forEach((q, n) => {
+    const next = out[n + 1];
+    if (next !== undefined && next.step <= q.reveal)
+      fail(
+        `${where}.steps[${String(next.step)}].predict`,
+        'sits between another question and its reveal step',
+      );
+  });
+  return out;
+}
+
 /** Checks a parsed lesson.json and returns the fields the site reads. */
 export function checkLesson(value: unknown, where: string): SiteLesson {
   const raw = object(value, where);
@@ -261,11 +376,20 @@ export function checkLesson(value: unknown, where: string): SiteLesson {
   if (typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes < 1) {
     fail(`${where}.duration_minutes`, 'not a positive whole number');
   }
+  const runValues: Record<string, string> = {};
+  (raw.run_values === undefined ? [] : array(raw.run_values, `${where}.run_values`)).forEach(
+    (v, i) => {
+      const w = `${where}.run_values[${String(i)}]`;
+      const item = object(v, w);
+      runValues[text(item.name, `${w}.name`)] = text(item.literal, `${w}.literal`);
+    },
+  );
   const steps = array(raw.steps, `${where}.steps`).map((s, i): Step => {
     const step = object(s, `${where}.steps[${String(i)}]`);
     text(step.id, `${where}.steps[${String(i)}].id`);
     oneOf(step.part, PARTS, `${where}.steps[${String(i)}].part`);
     oneOf(step.card, CARDS, `${where}.steps[${String(i)}].card`);
+    if (step.app !== undefined) checkApp(step.app, `${where}.steps[${String(i)}].app`, runValues);
     // STG-9: a stage is on the closed list.
     if (step.stage !== undefined) oneOf(step.stage, STAGES, `${where}.steps[${String(i)}].stage`);
     return step as unknown as Step;
@@ -327,6 +451,7 @@ export function checkLesson(value: unknown, where: string): SiteLesson {
       ? []
       : [{ id, step, text: plain(t, 160, `${where}.outcome_texts.${LESSON_LANGUAGE}.${id}`) }];
   });
+  const predicts = checkPredicts(steps, byLang(raw.predict_texts, `${where}.predict_texts`), where);
   const first = steps[0] === undefined ? undefined : proseSteps[steps[0].id]?.body[0];
   const summary = first?.kind === 'paragraph' ? inlineText(first.children).trim() : '';
   return {
@@ -341,6 +466,8 @@ export function checkLesson(value: unknown, where: string): SiteLesson {
     traces: traces as Readonly<Record<string, string>>,
     prose: { summary, steps: proseSteps },
     outcomes,
+    runValues,
+    predicts,
     scenario,
   };
 }
