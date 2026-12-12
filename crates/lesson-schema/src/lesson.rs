@@ -89,6 +89,41 @@ impl Lesson {
     pub fn folder_name(&self) -> String {
         format!("{}-{}", self.id, self.slug)
     }
+
+    /// The scenario of a part with none of its own: the fix scenario, else the break scenario,
+    /// else the lesson's first scenario by id (a `concept` lesson has no fix part). `lesson.json`
+    /// keys `traces` by scenario id, sorted, so this is also the first trace.
+    #[must_use]
+    pub fn default_scenario(&self) -> Option<&Slug> {
+        self.parts
+            .scenario(PartName::Fix)
+            .or_else(|| self.parts.scenario(PartName::Break))
+            .or_else(|| self.scenarios.iter().map(|s| &s.id).min())
+    }
+
+    /// The scenario a step of `part` plays: the part's own scenario (`parts.<part>.scenario`),
+    /// else [`Self::default_scenario`]. This is the one place the rule lives: `sdc build` writes
+    /// the answer into `lesson.json` as `steps[].scenario`, and the site and the player read it
+    /// from there (#146, #161, #166).
+    #[must_use]
+    pub fn played_scenario(&self, part: PartName) -> Option<&Slug> {
+        self.parts
+            .scenario(part)
+            .or_else(|| self.default_scenario())
+    }
+
+    /// For each step, in order, whether it is a playing step (schema 1.2): the first step of the
+    /// lesson to bind its marker in the scenario it plays. A later step on the same scenario and
+    /// marker shows the same moment and plays nothing new (the player's timeline gives such a
+    /// step no events), so it needs no stage of its own.
+    #[must_use]
+    pub fn playing_steps(&self) -> Vec<bool> {
+        let mut seen = std::collections::BTreeSet::new();
+        self.steps
+            .iter()
+            .map(|s| seen.insert((self.played_scenario(s.part), s.marker.as_str())))
+            .collect()
+    }
 }
 
 /// The three lesson kinds ("Lesson anatomy").

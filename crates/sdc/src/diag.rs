@@ -50,7 +50,9 @@ pub enum Code {
     StepOrder,
     /// A lesson rule this version of `sdc` has no dedicated code for.
     OtherRule,
-    /// A schema 1.1 addition (outcomes, a card title, outcome texts) in a 1.0 lesson.
+    /// A schema 1.1 addition (outcomes, a card title, outcome texts) in a 1.0 lesson, or a schema
+    /// 1.2 addition (a step's stage, predict, app or lens; predict or lens texts) in a 1.0 or 1.1
+    /// lesson.
     SchemaVersion,
     /// An outcome names a step the lesson does not declare.
     OutcomeStep,
@@ -140,6 +142,22 @@ pub enum Code {
     RunValueLiteral,
     /// A card cites a declared run value in a spelling other than its literal.
     RunValueSpelling,
+    /// More than three steps carry a predict question (schema 1.2).
+    PredictCount,
+    /// A predict question's reveal step is not a later playing step of the same scenario.
+    PredictReveal,
+    /// Some playing steps have a stage and others do not (schema 1.2).
+    StageCoverage,
+    /// A scope or audit lens note names no control, or an attacker note names one.
+    LensControl,
+    /// An app view names more or fewer amounts than its screen shows (schema 1.2).
+    AppAmounts,
+    /// A predict question or option has no text, a text names no predict question or option,
+    /// or the text is malformed, too long or not plain (schema 1.2).
+    PredictText,
+    /// A lens note has no text, a text names no lens note, or the text is malformed, too long
+    /// or not plain (schema 1.2).
+    LensText,
     /// `sdc graph`: a link in note frontmatter names no note.
     GraphUnresolved,
     /// `sdc graph`: a link points at a note type the relation does not allow.
@@ -236,6 +254,13 @@ impl Code {
             Self::HiddenCharacter => "SDC089",
             Self::RunValueLiteral => "SDC100",
             Self::RunValueSpelling => "SDC101",
+            Self::PredictCount => "SDC102",
+            Self::PredictReveal => "SDC103",
+            Self::StageCoverage => "SDC104",
+            Self::LensControl => "SDC105",
+            Self::PredictText => "SDC106",
+            Self::LensText => "SDC107",
+            Self::AppAmounts => "SDC108",
             Self::GraphUnresolved => "SDC080",
             Self::GraphTargetType => "SDC081",
             Self::GraphOneWay => "SDC082",
@@ -299,7 +324,7 @@ impl Code {
             }
             Self::OtherRule => "see the message; docs/lesson-format.md lists the rules",
             Self::SchemaVersion => {
-                "set schema_version = \"1.1\" in lesson.toml, or remove the 1.1 addition"
+                "raise schema_version in lesson.toml to the version the message names, or remove the addition"
             }
             Self::OutcomeStep => "name a step id from [[steps]] in the outcome's step",
             Self::DuplicateOutcome => "give each outcome its own id",
@@ -336,8 +361,36 @@ impl Code {
             Self::FrontmatterMoney => {
                 "write money as { minor: \"12000\", currency: \"EUR\" }: minor units in a string"
             }
-            other => other.note_or_guide_hint(),
+            other => other
+                .companion_hint()
+                .unwrap_or_else(|| other.note_or_guide_hint()),
         }
+    }
+
+    /// The hints for the schema 1.2 codes (SDC102 to SDC108).
+    fn companion_hint(self) -> Option<&'static str> {
+        Some(match self {
+            Self::PredictCount => {
+                "keep predict questions on three steps at most: the steps where the lesson turns"
+            }
+            Self::PredictReveal => {
+                "set reveal to a later step that plays the same scenario and a marker no earlier step shows"
+            }
+            Self::StageCoverage => "give every playing step a stage, or remove the stages",
+            Self::LensControl => {
+                "give scope and audit notes control = \"<kb control note id>\"; attacker notes name none"
+            }
+            Self::AppAmounts => {
+                "name one to three amounts on a statement screen and at most one on any other screen"
+            }
+            Self::PredictText => {
+                "write \"- <step-id>: <question>\" with a nested \"- <option-id>: <text>\" per option in \"## Predict\", plain text"
+            }
+            Self::LensText => {
+                "write one \"- <note-id>: <text>\" item per lens note in \"## Lens\", plain text of 1 to 240 characters"
+            }
+            _ => return None,
+        })
     }
 
     /// The hints for the note codes (SDC042 to SDC051) and the guide codes (SDC060 to SDC070).

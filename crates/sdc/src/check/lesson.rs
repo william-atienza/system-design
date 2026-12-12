@@ -259,6 +259,101 @@ fn check_card_text(
             ));
         }
     }
+    check_companion_text(file, lang, &card, lesson, (toml_rel, src, table), out);
+}
+
+/// Schema 1.2: the match between the predict and lens texts of one steps file and the step
+/// companions of `lesson.toml`, in both directions, as for outcomes. A text whose own diagnostic
+/// refused it is not also reported as missing.
+fn check_companion_text(
+    file: &str,
+    lang: &str,
+    card: &super::card::CardText,
+    lesson: &Lesson,
+    (toml_rel, src, table): (&str, &str, &Spanned<DeTable<'_>>),
+    out: &mut Vec<Diag>,
+) {
+    let at = |path: &str| locate(table, path).map_or((1, 1), |s| line_col(src, s.start));
+    let mut notes = BTreeSet::new();
+    for (n, step) in lesson.steps.iter().enumerate() {
+        let id = step.id.as_str();
+        if let Some(p) = &step.predict {
+            match card.predicts.get(id) {
+                None if !card.predict_refused.contains(id) => out.push(Diag::at(
+                    toml_rel,
+                    at(&format!("steps[{n}].predict")),
+                    Code::PredictText,
+                    format!("the predict question of step `{id}` has no text in {lang}"),
+                )),
+                None => {}
+                Some(text) => {
+                    for (m, o) in p.options.iter().enumerate() {
+                        let refused = card.predict_refused.contains(&format!("{id}.{o}"));
+                        if !text.options.contains_key(o.as_str()) && !refused {
+                            out.push(Diag::at(
+                                toml_rel,
+                                at(&format!("steps[{n}].predict.options[{m}]")),
+                                Code::PredictText,
+                                format!(
+                                    "option `{o}` of the predict question of step `{id}` has no text in {lang}"
+                                ),
+                            ));
+                        }
+                    }
+                    for o in text.options.keys() {
+                        if !p.options.iter().any(|x| x.as_str() == o) {
+                            out.push(Diag::at(
+                                file,
+                                (card.predict_line.unwrap_or(1), 1),
+                                Code::PredictText,
+                                format!(
+                                    "option `{o}` is not an option of the predict question of step `{id}` in lesson.toml"
+                                ),
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        for (m, l) in step.lens.iter().enumerate() {
+            let note = l.id.as_str();
+            if notes.insert(note)
+                && !card.lens.contains_key(note)
+                && !card.lens_refused.contains(note)
+            {
+                out.push(Diag::at(
+                    toml_rel,
+                    at(&format!("steps[{n}].lens[{m}].id")),
+                    Code::LensText,
+                    format!("lens note `{note}` has no text in {lang}"),
+                ));
+            }
+        }
+    }
+    for id in card.predicts.keys() {
+        if !lesson
+            .steps
+            .iter()
+            .any(|s| s.id.as_str() == id && s.predict.is_some())
+        {
+            out.push(Diag::at(
+                file,
+                (card.predict_line.unwrap_or(1), 1),
+                Code::PredictText,
+                format!("`{id}` is not a step with a predict question in lesson.toml"),
+            ));
+        }
+    }
+    for id in card.lens.keys() {
+        if !notes.contains(id.as_str()) {
+            out.push(Diag::at(
+                file,
+                (card.lens_line.unwrap_or(1), 1),
+                Code::LensText,
+                format!("lens note `{id}` is on no step in lesson.toml"),
+            ));
+        }
+    }
 }
 
 /// The language of a steps file path: `en` for `lessons/x/steps.en.md`.
@@ -372,6 +467,11 @@ fn rule_code(rule: Rule) -> Code {
         Rule::SchemaVersion => Code::SchemaVersion,
         Rule::OutcomeStep => Code::OutcomeStep,
         Rule::DuplicateOutcome => Code::DuplicateOutcome,
+        Rule::PredictCount => Code::PredictCount,
+        Rule::PredictReveal => Code::PredictReveal,
+        Rule::StageCoverage => Code::StageCoverage,
+        Rule::LensControl => Code::LensControl,
+        Rule::AppAmounts => Code::AppAmounts,
         _ => Code::OtherRule,
     }
 }

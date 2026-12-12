@@ -1,0 +1,24 @@
+# The `sdc build` output of the four lessons on main before schema 1.2 (P0-83, at b77f86f):
+# FNV-1a 64 of each file, its size in bytes, and its path under the output folder.
+# crates/sdc/tests/identity.rs builds the repository and compares. A lesson change on purpose
+# (lane P1-146 moving A1, A2 and B1 to 1.2) updates this file and says why in its pull request.
+8f6051c2de934539  19942 lessons/a1/lesson.json
+d1717fa355795ede  22557 lessons/a2/lesson.json
+85949e96b7df640b  23575 lessons/b1/lesson.json
+9cf6e28e931c490f   8499 lessons/toy/lesson.json
+61c39738b48f5a25   4242 traces/a1/happy-path.json
+422b7a58fb58ad71   4623 traces/a1/slow-core-flat-timeouts.json
+75c7ee1320ecaaf6   4505 traces/a1/slow-core-nested-timeouts.json
+ce403ec302f74a44   6182 traces/a2/blind-answer-lost.json
+1cf615fb3b364575   4536 traces/a2/give-up-answer-lost.json
+08a45dd2b0c81610   6553 traces/a2/long-timeout-answer-lost.json
+5c27dde480489be9   4243 traces/a2/naive-happy.json
+81c6fa596743a013   5243 traces/a2/unknown-aware-answer-lost.json
+ffad8663314dbb3a   5437 traces/b1/dedupe-window-reply-lost.json
+83b11ec7cc2fb445   5893 traces/b1/keyed-reply-lost.json
+39b0c370bf79996a   3995 traces/b1/naive-happy.json
+180a75a52902a35f   6841 traces/b1/naive-reply-lost.json
+6b3128b0ea476d52   5450 traces/b1/unique-reference-reply-lost.json
+fcbb6f8263d935d6   3093 traces/toy/fixed-reply-lost.json
+f7a20218e0b956ba   2314 traces/toy/happy-path.json
+2137b0586941f198   3351 traces/toy/naive-reply-lost.json

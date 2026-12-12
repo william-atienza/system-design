@@ -167,6 +167,19 @@ impl Block {
 /// (schema 1.1, ruling on #103). No step id can take it: a step id is lower case.
 pub const OUTCOMES_HEADING: &str = "Outcomes";
 
+/// The heading of the section that holds a lesson's predict question texts (schema 1.2, P0-83).
+pub const PREDICT_HEADING: &str = "Predict";
+
+/// The heading of the section that holds a lesson's lens note texts (schema 1.2, P0-83).
+pub const LENS_HEADING: &str = "Lens";
+
+/// Whether a section's id (the heading before any colon) is one of the sections that belong to
+/// no step: the outcome, predict and lens texts.
+#[must_use]
+pub fn is_text_section(id: &str) -> bool {
+    [OUTCOMES_HEADING, PREDICT_HEADING, LENS_HEADING].contains(&id)
+}
+
 /// A lesson section heading, `<step-id>` or `<step-id>: <card title>` (schema 1.1): the step
 /// id, and the title when there is a colon. A step id never holds a colon.
 #[must_use]

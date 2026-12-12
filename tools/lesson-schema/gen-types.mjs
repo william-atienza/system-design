@@ -139,6 +139,9 @@ const TARGETS = [
       icon: 'ICONS',
       lessonKind: 'LESSON_KINDS',
       reviewState: 'REVIEW_STATES',
+      stage: 'STAGES',
+      appScreen: 'APP_SCREENS',
+      lensKind: 'LENS_KINDS',
     },
   },
   {

@@ -4,8 +4,9 @@
 //! The trace writer follows the key order of `docs/contracts/trace-v1.schema.json` and writes
 //! compact JSON, so one trace has one spelling. Integers are plain, and 64-bit and money
 //! amounts are strings, as the contract says. The lesson file holds the parsed `lesson.toml`
-//! (sorted keys), the step prose as typed nodes, never Markdown or HTML text, and for a 1.1
-//! lesson the card titles and outcome texts as plain strings (P0-82).
+//! (sorted keys), the step prose as typed nodes, never Markdown or HTML text, for a 1.1 or later
+//! lesson the card titles and outcome texts as plain strings (P0-82), and for a 1.2 lesson the
+//! predict and lens texts as plain strings (P0-83).
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -19,7 +20,7 @@ use sim_core::trace::{
 
 use super::bind;
 use crate::check::{LoadedLesson, card};
-use crate::tree::{self, OUTCOMES_HEADING, blocks_json};
+use crate::tree::{self, blocks_json};
 
 /// Most gzipped bytes of one lesson's data, traces excluded ("Performance budget").
 pub const LESSON_BUDGET_BYTES: usize = 20 * 1024;
@@ -358,8 +359,10 @@ pub fn trace_json(t: &Trace) -> String {
 
 /// The compiled lesson (`$defs/lessonJson` of the lesson schema): the `lesson.toml` fields
 /// (with `outcomes` when a 1.1 lesson declares them); under `prose`, the steps of each language
-/// as typed nodes, by step id; for a 1.1 lesson, `titles.<lang>.<step-id>` and
-/// `outcome_texts.<lang>.<outcome-id>` as plain strings (ruling on #103); and `traces`, which
+/// as typed nodes, by step id; for a 1.1 or later lesson, `titles.<lang>.<step-id>` and
+/// `outcome_texts.<lang>.<outcome-id>` as plain strings (ruling on #103); for a 1.2 lesson,
+/// `predict_texts.<lang>.<step-id>` (`question`, and `options` by option id) and
+/// `lens_texts.<lang>.<note-id>` as plain strings (P0-83); and `traces`, which
 /// maps each scenario id to its default trace file, relative to the output folder, so the
 /// player needs no naming rule of its own. It also resolves, once, which scenario each step
 /// plays (`steps[].scenario`) and which one the page loads by default (`default_scenario`), so
@@ -379,12 +382,14 @@ pub fn lesson_json(loaded: &LoadedLesson, trace_files: &[(String, String)]) -> S
     let mut prose = Map::new();
     let mut titles = Map::new();
     let mut outcome_texts = Map::new();
+    let mut predict_texts = Map::new();
+    let mut lens_texts = Map::new();
     for (lang, file, text) in &loaded.prose {
         let tree = tree::parse(text);
         let steps: Map<String, Json> = tree
             .sections
             .iter()
-            .filter(|s| tree::split_heading(&s.id).0 != OUTCOMES_HEADING)
+            .filter(|s| !tree::is_text_section(tree::split_heading(&s.id).0))
             .map(|s| {
                 (
                     tree::split_heading(&s.id).0.to_owned(),
@@ -397,6 +402,18 @@ pub fn lesson_json(loaded: &LoadedLesson, trace_files: &[(String, String)]) -> S
         let card = card::read(file, &tree, &loaded.lesson, &mut Vec::new());
         titles.insert(lang.clone(), strings(card.titles));
         outcome_texts.insert(lang.clone(), strings(card.outcomes));
+        let predicts: Map<String, Json> = card
+            .predicts
+            .into_iter()
+            .map(|(step, p)| {
+                let mut o = Map::new();
+                o.insert("question".into(), Json::String(p.question));
+                o.insert("options".into(), strings(p.options));
+                (step, Json::Object(o))
+            })
+            .collect();
+        predict_texts.insert(lang.clone(), Json::Object(predicts));
+        lens_texts.insert(lang.clone(), strings(card.lens));
     }
     doc.insert("prose".into(), Json::Object(prose));
     // The build is the one place that knows which scenario each step plays (P0-82, #161, #166).
@@ -415,6 +432,12 @@ pub fn lesson_json(loaded: &LoadedLesson, trace_files: &[(String, String)]) -> S
     if loaded.lesson.schema_version.has_step_text() {
         doc.insert("titles".into(), Json::Object(titles));
         doc.insert("outcome_texts".into(), Json::Object(outcome_texts));
+    }
+    // Schema 1.2 (P0-83): the companions' texts. A 1.0 or 1.1 lesson has none, and its
+    // lesson.json keeps its bytes.
+    if loaded.lesson.schema_version.has_companions() {
+        doc.insert("predict_texts".into(), Json::Object(predict_texts));
+        doc.insert("lens_texts".into(), Json::Object(lens_texts));
     }
     let traces: Map<String, Json> = trace_files
         .iter()

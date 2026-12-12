@@ -105,19 +105,24 @@ pub use run_value::{RunLiteral, RunValue, is_word_char, normalized as normalized
 pub use scenario::{Fault, FaultKind, Params, Quantity, Rate, Scenario, Seed, Value};
 pub use scene::{Actor, Coord, Edge, EdgeStyle, GridX, GridY, Icon, Scene, Zone};
 pub use status::{ReviewState, SchemaVersion};
-pub use step::{CardType, Outcome, PartName, Step};
+pub use step::{
+    AppScreen, AppView, CardType, LensKind, LensNote, Outcome, PartName, Predict, Stage, Step,
+};
 
 /// The latest lesson schema version, written as `schema_version` in a new `lesson.toml`.
 ///
 /// It is separate from the trace contract version (`docs/trace-contract.md`). Additive changes
 /// raise the minor number; a breaking change raises the major number and ships an `sdc`
 /// migration in the same pull request (ADR-003, Compatibility). 1.1 (P0-82, ruling on #103) adds
-/// the optional `[[outcomes]]` table, and step titles and outcome texts in `steps.<lang>.md`.
-pub const SCHEMA_VERSION: &str = "1.1";
+/// the optional `[[outcomes]]` table, and step titles and outcome texts in `steps.<lang>.md`. 1.2
+/// (P0-83) adds the optional step companions `stage`, `predict`, `app` and `lens`, and the
+/// predict and lens texts in `steps.<lang>.md`.
+pub const SCHEMA_VERSION: &str = "1.2";
 
-/// Every lesson schema version this reader accepts, oldest first. A 1.0 lesson stays valid and
-/// compiles as before; it has no outcomes and no step titles.
-pub const LESSON_SCHEMA_VERSIONS: &[&str] = &["1.0", SCHEMA_VERSION];
+/// Every lesson schema version this reader accepts, oldest first. A 1.0 or 1.1 lesson stays
+/// valid and compiles as before: a 1.0 lesson has no outcomes and no step titles, and neither
+/// has a step companion.
+pub const LESSON_SCHEMA_VERSIONS: &[&str] = &["1.0", "1.1", SCHEMA_VERSION];
 
 /// Limits from the plan. The types enforce the structural ones; `sdc` enforces the rest.
 pub mod limits {
@@ -179,6 +184,20 @@ pub mod limits {
     pub const MAX_OUTCOME_LEN: usize = 160;
     /// Most "you will be able to" items in one lesson (schema 1.1).
     pub const MAX_OUTCOMES: usize = 8;
+    /// Most stage tags in the closed list (schema 1.2; batch 13 ruling 2).
+    pub const MAX_STAGES: usize = 12;
+    /// Most steps with a predict question in one lesson (schema 1.2; ruling 3).
+    pub const MAX_PREDICTS: usize = 3;
+    /// Longest predict question, in characters (schema 1.2; `sdc check`).
+    pub const MAX_PREDICT_QUESTION_LEN: usize = 160;
+    /// Longest predict option text, in characters (schema 1.2; `sdc check`).
+    pub const MAX_PREDICT_OPTION_LEN: usize = MAX_TITLE_LEN;
+    /// Most run-value amounts on one app screen: three statement lines (schema 1.2; P1-141).
+    pub const MAX_APP_AMOUNTS: usize = 3;
+    /// Most lens notes on one step (schema 1.2).
+    pub const MAX_LENS_NOTES: usize = 4;
+    /// Longest lens note text, in characters (schema 1.2; `sdc check`).
+    pub const MAX_LENS_NOTE_LEN: usize = 240;
     /// Most run values one lesson declares (P0-82, #173).
     pub const MAX_RUN_VALUES: usize = 8;
     /// Fewest characters in a run value literal: a shorter one would match ordinary words.
