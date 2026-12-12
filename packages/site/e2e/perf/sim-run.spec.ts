@@ -63,7 +63,7 @@ test('simulation run in the browser', async ({ browser }) => {
     const context = await browser.newContext();
     const page = await context.newPage();
     await page.addInitScript(() => {
-      document.addEventListener('sda-player-ready', (e) => {
+      document.addEventListener('sda-player-rerun-ready', (e) => {
         (window as unknown as { __rerun?: unknown }).__rerun = (
           e as CustomEvent<{ rerun: unknown }>
         ).detail.rerun;
@@ -71,6 +71,10 @@ test('simulation run in the browser', async ({ browser }) => {
     });
     await page.goto(LESSON);
     await page.waitForSelector('[data-player-mount][data-state="ready"]');
+    // The re-run script runs after the mount is ready.
+    await page.waitForFunction(
+      () => (window as unknown as { __rerun?: unknown }).__rerun !== undefined,
+    );
     // The page's own re-run, through the loader: the first call fetches and compiles the bundle.
     const timedRerun = await page.evaluate(async (replays) => {
       const rerun = (

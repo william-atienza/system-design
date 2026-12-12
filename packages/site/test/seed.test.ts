@@ -66,7 +66,13 @@ void test('only the toy lesson may re-run (batch 9 ruling 4)', () => {
 });
 
 void test('the seed control and the mount load nothing, build no URL and have no HTML sink', () => {
-  for (const file of ['../src/player/seed.ts', '../src/player/mount.ts']) {
+  for (const file of [
+    '../src/player/seed.ts',
+    '../src/player/mount.ts',
+    '../src/player/rerun.ts',
+    '../src/player/compare.ts',
+    '../src/player/no-rerun.ts',
+  ]) {
     const source = read(file).replace(/^\s*\/\/.*$/gm, '');
     for (const banned of [
       /\bfetch\s*\(/,

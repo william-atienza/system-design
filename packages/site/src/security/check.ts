@@ -6,7 +6,8 @@
 //  - SRI on every script, stylesheet and modulepreload tag, equal to the manifest digest;
 //  - the manifest: every file in dist/ listed with a matching hash, nothing listed that is missing;
 //  - WASM fetches, dynamic imports and workers in built scripts, each with a literal target that
-//    is in the manifest, except the pinned variable calls of the simulation loader's chunk (#145);
+//    is in the manifest, except the pinned variable calls of the simulation loader's chunk (#145)
+//    and of the shell script's chunk, which registers the service worker (P0-84);
 //  - every module reference (data-wasm-src): same-site, a .wasm file in the manifest, with the
 //    manifest's digest, on a page type that may compile WASM (#145);
 //  - the generated `_headers` file.
@@ -216,16 +217,17 @@ export function checkSvgFile(svg: string, base: string): string[] {
 
 // A load by a built script. Strict loaders (dynamic import, worker, streaming WASM) must name a
 // string literal that is in the manifest. A service worker registration may name a variable, since
-// its URL comes from the base path, but then the worker file must be in the manifest. In the files
-// of LENIENT_FILES, fetch() and new URL() also take variables, and a literal fails only when it
+// its URL comes from the base path, but then the worker file must be in the manifest. In sw.js
+// (LENIENT_FILES), fetch() and new URL() also take variables, and a literal fails only when it
 // names another origin or a file that is not in the manifest.
 const LOADERS =
   /\b(import|new\s+Worker|new\s+SharedWorker|instantiateStreaming|serviceWorker\.register|fetch|new\s+URL)\s*\(\s*([^,)]*)/g;
 const LENIENT = new Set(['fetch', 'new URL']);
-// Only the worker and the page scripts that register it (UpdatePrompt and its ui chunk) may pass variables to fetch() and
-// new URL(): the worker handles requests, and the page script reads version.json from the base path.
+// Only the worker may pass any number of variables to fetch() and new URL(): it handles requests.
+// It is the one file the worker integration writes at the root of dist/, never a bundler chunk.
+// The page script that registers it is matched by content (SHELL_SIGNATURE), never by file name.
 // Everywhere else the strict rule applies. connect-src 'self' is the runtime backstop.
-const LENIENT_FILES = /^sw\.js$|^_astro\/(UpdatePrompt\.[\w.-]*|ui\.[\w-]+)\.js$/;
+const LENIENT_FILES = /^sw\.js$/;
 const SAME_SITE = /^(?![a-z][a-z0-9+.-]*:|\/\/)/i;
 
 // The simulation loader (packages/player/src/wasm/loader.ts, #145) takes the bundle's address
@@ -245,6 +247,28 @@ const LOADER_SIGNATURE: readonly string[] = [
 ];
 const LOADER_CALLS: Readonly<Record<string, number>> = { 'new URL': 2, fetch: 0 };
 
+// The shell script (src/scripts/shell.ts, P0-84) registers the service worker: it reads
+// version.json from the base path, resolves the worker URL against the page in the sda-sw guard
+// and compares registration scopes, so its fetch() and new URL() have variable targets. Like the
+// loader, its chunk is recognised by content, never by file name: every string of SHELL_SIGNATURE
+// must be in it (they come from src/sw/register.ts and src/security/trusted-types.ts), and only
+// one chunk of the build may carry them. In that chunk the variable targets must number exactly
+// SHELL_CALLS of each kind: one fetch() (version.json, src/sw/ui.ts) and three new URL() (the
+// two of swScriptUrlGuard and the one of retire()). One more fails, so a variable load added to
+// the theme switch or the offline indicator, which share the chunk, fails; one fewer fails too,
+// so the pin is reviewed whenever the shell changes. Literal targets keep the strict rule.
+const SHELL_SIGNATURE: readonly string[] = [
+  'is not the service worker URL',
+  'controllerchange',
+  'updatefound',
+];
+const SHELL_CALLS: Readonly<Record<string, number>> = { 'new URL': 3, fetch: 1 };
+
+/** Whether a built script is the chunk of the shell script, which registers the worker. */
+export function isShellChunk(js: string): boolean {
+  return SHELL_SIGNATURE.every((s) => js.includes(s));
+}
+
 /** Whether a built script is the simulation loader's chunk, by its content. */
 export function isLoaderChunk(js: string): boolean {
   return LOADER_SIGNATURE.every((s) => js.includes(s));
@@ -261,6 +285,10 @@ export function checkScript(js: string, file: string, manifest: Manifest, base: 
   const out: string[] = [];
   const lenient = LENIENT_FILES.test(file);
   const loader = isLoaderChunk(js);
+  const shell = isShellChunk(js);
+  if (loader && shell) out.push("carries both the loader's and the shell's signature");
+  const pins = loader ? LOADER_CALLS : shell ? SHELL_CALLS : undefined;
+  const role = loader ? 'the loader' : 'the shell';
   const used = new Map<string, number>();
   for (const m of js.matchAll(LOADERS)) {
     const kind = (m[1] ?? '').replace(/\s+/g, ' ');
@@ -268,13 +296,13 @@ export function checkScript(js: string, file: string, manifest: Manifest, base: 
     const literal = /^(["'`])([^"'`$]*)\1$/.exec(arg)?.[2];
     if (literal === undefined) {
       if (lenient && LENIENT.has(kind)) continue;
-      const pinned = loader ? LOADER_CALLS[kind] : undefined;
+      const pinned = pins?.[kind];
       if (pinned !== undefined) {
         const count = (used.get(kind) ?? 0) + 1;
         used.set(kind, count);
         if (count <= pinned) continue;
         out.push(
-          `${kind}(${arg}) is variable target ${String(count)} in the loader, over ${String(pinned)}`,
+          `${kind}(${arg}) is variable target ${String(count)} in ${role}, over ${String(pinned)}`,
         );
         continue;
       }
@@ -292,6 +320,17 @@ export function checkScript(js: string, file: string, manifest: Manifest, base: 
     const target = url.origin === ORIGIN ? distPathOf(url.pathname, base) : null;
     if (target === null || manifest.files[target] === undefined) {
       out.push(`${kind}(${literal}) loads something not in the manifest`);
+    }
+  }
+  // The shell's pin is exact: a missing call means the shell changed, and the pin with it.
+  if (shell && !loader) {
+    for (const [kind, pinned] of Object.entries(SHELL_CALLS)) {
+      const count = used.get(kind) ?? 0;
+      if (count < pinned) {
+        out.push(
+          `${kind}() has ${String(count)} variable targets in the shell, expected ${String(pinned)}`,
+        );
+      }
     }
   }
   return out;
@@ -322,6 +361,12 @@ export function checkDist(dist: string, base = '/'): string[] {
   );
   if (loaders.length > 1) {
     out.push(`${loaders.join(', ')}: more than one chunk carries the loader's signature`);
+  }
+  const shells = files.filter(
+    (p) => p.endsWith('.js') && isShellChunk(readFileSync(join(dist, p), 'utf8')),
+  );
+  if (shells.length > 1) {
+    out.push(`${shells.join(', ')}: more than one chunk carries the shell's signature`);
   }
   for (const path of files) {
     const text = (): string => readFileSync(join(dist, path), 'utf8');

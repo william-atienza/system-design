@@ -3,6 +3,7 @@
 // calls to `postEntry`, in `seq` order, and the scheduler paces them `--ls-motion-gap` apart
 // (MON-15); nothing here keeps a timer. Amounts come from minor-unit strings (`formatAmount`,
 // BigInt, never a number). The drawing reuses the scene's table classes, so it needs no new CSS.
+import { ERROR_TEXT } from '../errors.ts';
 import { formatAmount, parseMoney, type Money } from '../money.ts';
 import { STORE_ROWS_MAX } from '../scene/spec.ts';
 import { STORE_ROW_HEIGHT, STORE_WIDTH } from '../render/svg/constants.ts';
@@ -31,7 +32,7 @@ export function postEntry(state: TAccountState, payload: PostEntryPayload): TAcc
   // The contract types the side, but a payload is JSON: check it again at the boundary.
   const side: string = payload.side;
   if (side !== 'Dr' && side !== 'Cr') {
-    throw new RangeError('a leg is posted on Dr or Cr');
+    throw new RangeError(ERROR_TEXT ? 'a leg is posted on Dr or Cr' : '');
   }
   const leg: Leg = {
     entry: payload.entry,

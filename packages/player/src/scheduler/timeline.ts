@@ -17,7 +17,7 @@ import {
   thaw,
   type SceneIndex,
 } from '../scene/reducer.ts';
-import { PlayerError } from '../errors.ts';
+import { ERROR_TEXT, PlayerError } from '../errors.ts';
 import { INTENTS_PER_STEP_MAX, STEPS_MAX } from './budgets.ts';
 import type { PacketPlace, SceneSpec, SceneState } from '../scene/types.ts';
 import {
@@ -152,7 +152,7 @@ function partition(
   if (lesson && lesson.steps.length > STEPS_MAX) {
     throw new PlayerError(
       'scale-limit',
-      `a timeline has at most ${String(STEPS_MAX)} steps`,
+      ERROR_TEXT ? `a timeline has at most ${String(STEPS_MAX)} steps` : '',
       '/steps',
     );
   }
@@ -195,8 +195,10 @@ function partition(
         if (bounds.length >= STEPS_MAX) {
           throw new PlayerError(
             'scale-limit',
-            `a timeline has at most ${String(STEPS_MAX)} steps; each marker opens one`,
-            `/events/${String(e.seq)}/marker`,
+            ERROR_TEXT
+              ? `a timeline has at most ${String(STEPS_MAX)} steps; each marker opens one`
+              : '',
+            ERROR_TEXT ? `/events/${String(e.seq)}/marker` : '',
           );
         }
         bounds.push({ id: null, card: null, marker: e.marker, bound: true, first: e.seq, end: -1 });
@@ -456,8 +458,8 @@ function scheduleStep(
     if (intents.length > INTENTS_PER_STEP_MAX) {
       throw new PlayerError(
         'scale-limit',
-        `a step has at most ${String(INTENTS_PER_STEP_MAX)} animation intents`,
-        `/events/${String(event.seq)}`,
+        ERROR_TEXT ? `a step has at most ${String(INTENTS_PER_STEP_MAX)} animation intents` : '',
+        ERROR_TEXT ? `/events/${String(event.seq)}` : '',
       );
     }
   }
@@ -491,7 +493,7 @@ export function buildTimeline(input: TimelineInput): Timeline {
     const detail = e instanceof Error ? e.message.slice(0, 200) : 'unreadable trace';
     throw new PlayerError(
       'invalid-trace',
-      `the trace cannot be read: ${detail}`,
+      ERROR_TEXT ? `the trace cannot be read: ${detail}` : '',
       progress.seq >= 0 ? `/events/${String(progress.seq)}` : '',
     );
   }

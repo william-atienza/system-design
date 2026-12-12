@@ -1,0 +1,320 @@
+// The player's JavaScript is split by page and feature (P0-84, docs/budgets.md). The size itself
+// is `pnpm budget:size` on the built site; these tests pin the structure that makes it small:
+// the core mount knows nothing of the features, each feature is a plain script that a component
+// emits only where the page uses it, and nothing is loaded with `import()`.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const read = (path: string): string =>
+  readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
+const code = (path: string): string => read(path).replace(/^\s*\/\/.*$/gm, '');
+
+void test('the core mount imports no feature: no re-run, seed, fragment, deck or compare', () => {
+  const source = code('../src/player/mount.ts');
+  for (const name of [
+    'rerunLesson',
+    'WasmLoader',
+    'mountCompare',
+    'mountFaultDeck',
+    'parseFragment',
+    'formatFragment',
+    'mountSeedControl',
+    './seed.ts',
+    './rerun.ts',
+    './compare.ts',
+  ]) {
+    assert.ok(!source.includes(name), name);
+  }
+  // Deep imports only: no barrel, so the package's one side effect is not pulled in by accident.
+  for (const [, from] of source.matchAll(/from '(@sda\/player[^']*)'/g)) {
+    assert.ok(['@sda/player/element', '@sda/player/card', '@sda/player/core'].includes(from ?? ''));
+  }
+  assert.ok(!/from '@sda\/player'/.test(source));
+  for (const file of ['hero.ts', 'seed.ts', 'rerun.ts', 'compare.ts']) {
+    assert.ok(!/from '@sda\/player'/.test(code(`../src/player/${file}`)), file);
+  }
+});
+
+void test('no page script and no component loads code with import()', () => {
+  for (const file of [
+    '../src/player/mount.ts',
+    '../src/player/rerun.ts',
+    '../src/player/compare.ts',
+    '../src/player/no-rerun.ts',
+    '../src/player/hero.ts',
+    '../src/scripts/shell.ts',
+    '../src/components/RerunScript.astro',
+    '../src/components/CompareScript.astro',
+    '../src/components/NoRerunScript.astro',
+    '../src/components/MountScript.astro',
+    '../src/components/LessonPlayer.astro',
+    '../src/layouts/Base.astro',
+  ]) {
+    assert.doesNotMatch(code(file), /\bimport\s*\(/, file);
+  }
+});
+
+void test('each feature script is emitted only where the page uses the feature', () => {
+  const page = read('../src/components/LessonPlayer.astro');
+  // The core script comes first: scripts run in document order, so no feature delays the first frame.
+  assert.match(page, /<MountScript \/>\n\{wasm && <RerunScript \/>\}/);
+  assert.match(read('../src/components/MountScript.astro'), /import '..\/player\/mount\.ts';/);
+  assert.doesNotMatch(page, /<script/);
+  assert.match(page, /\{wasm && <RerunScript \/>\}/);
+  assert.match(page, /\{seed === true && !wasm && <NoRerunScript \/>\}/);
+  assert.match(page, /\{data\.compare && <CompareScript \/>\}/);
+  const scripts: readonly (readonly [string, string])[] = [
+    ['RerunScript', 'rerun'],
+    ['CompareScript', 'compare'],
+    ['NoRerunScript', 'no-rerun'],
+  ];
+  for (const [component, script] of scripts) {
+    const source = read(`../src/components/${component}.astro`);
+    assert.match(source, new RegExp(`<script>\\s+import '../player/${script}\\.ts';\\s+</script>`));
+    assert.ok(!source.includes('<div') && !source.includes('<p'), `${component} has no markup`);
+  }
+});
+
+void test('the shell is one module script, and the theme init stays a classic head script', () => {
+  const base = read('../src/layouts/Base.astro');
+  assert.match(base, /<script is:inline src=\{themeInit\}><\/script>/);
+  const shell = code('../src/scripts/shell.ts');
+  for (const part of ["'./theme-switch.ts'", 'watchOnline', 'startServiceWorker']) {
+    assert.ok(shell.includes(part), part);
+  }
+  for (const name of ['ThemeSwitch', 'OfflineIndicator']) {
+    assert.ok(!read(`../src/components/${name}.astro`).toLowerCase().includes('<script'), name);
+  }
+  // The shell script sits in the layout, not in UpdatePrompt: csp:check finds its chunk by content
+  // (src/security/check.ts SHELL_SIGNATURE), so no file name carries an exemption.
+  assert.ok(!read('../src/components/UpdatePrompt.astro').toLowerCase().includes('<script'));
+  const blocks = scriptBlocks(base);
+  assert.equal(blocks.length, 1);
+  assert.deepEqual(importsOf(blocks[0] ?? ''), ['../scripts/shell.ts']);
+});
+
+/**
+ * The bodies of the `<script>` blocks that Astro bundles (no attributes; `is:inline` and the like
+ * stay as written). Plain string search on the lower-cased text, so `<SCRIPT>` counts too.
+ */
+function scriptBlocks(source: string): string[] {
+  const lower = source.toLowerCase();
+  const out: string[] = [];
+  for (let at = lower.indexOf('<script>'); at >= 0; at = lower.indexOf('<script>', at + 1)) {
+    const end = lower.indexOf('</script', at);
+    assert.ok(end > at, 'an unclosed <script>');
+    out.push(source.slice(at + '<script>'.length, end));
+  }
+  return out;
+}
+
+/** The modules a page script imports, one `import '...';` statement per line. */
+function importsOf(body: string): string[] {
+  return body
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith('import '))
+    .map((line) => /^import '([^']+)';$/.exec(line)?.[1] ?? line);
+}
+
+// ---- The shared chunk of astro.config.mjs (advancedChunks, minShareCount 2) ----
+
+const SITE = fileURLToPath(new URL('..', import.meta.url));
+const REPO = join(SITE, '../..');
+
+/** Every page script the site emits: the one import of each `<script>` block in a component. */
+function pageScripts(): Record<string, string> {
+  const input: Record<string, string> = {};
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (entry.name.endsWith('.astro')) {
+        for (const body of scriptBlocks(readFileSync(path, 'utf8'))) {
+          const imports = importsOf(body);
+          assert.equal(imports.length, 1, `${path}: one import per page script`);
+          const target = join(dirname(path), imports[0] ?? '');
+          input[relative(SITE, path).replace(/\W+/g, '_')] = target;
+        }
+      }
+    }
+  };
+  walk(join(SITE, 'src'));
+  return input;
+}
+
+interface Chunk {
+  readonly type: string;
+  readonly name: string;
+  readonly isEntry: boolean;
+  readonly moduleIds: readonly string[];
+  readonly facadeModuleId: string | null;
+}
+type ViteBuild = (
+  config: object,
+) => Promise<{ output: readonly Chunk[] } | { output: readonly Chunk[] }[]>;
+
+// The modules the bundler puts in the shared `player` chunk. A change to this list is a review
+// point: a module that moves in or out changes what every page loads (the size budget), and the
+// shell's modules must stay out, since csp:check pins the shell chunk's loads by its content.
+const SHARED: readonly string[] = [
+  'packages/player/src/a11y/layer.ts',
+  'packages/player/src/a11y/live.ts',
+  'packages/player/src/a11y/reduced-driver.ts',
+  'packages/player/src/a11y/sentences.ts',
+  'packages/player/src/a11y/transcript.ts',
+  'packages/player/src/anim/driver.ts',
+  'packages/player/src/anim/null-driver.ts',
+  'packages/player/src/anim/waapi-driver.ts',
+  'packages/player/src/card/checklist.ts',
+  'packages/player/src/card/glyph.ts',
+  'packages/player/src/card/missing.ts',
+  'packages/player/src/card/panel.ts',
+  'packages/player/src/card/prose.ts',
+  'packages/player/src/card/state-diff.ts',
+  'packages/player/src/card/step-card.ts',
+  'packages/player/src/card/types.ts',
+  'packages/player/src/element.ts',
+  'packages/player/src/errors.ts',
+  'packages/player/src/generated/lesson-v1.ts',
+  'packages/player/src/generated/trace-v1.ts',
+  'packages/player/src/glyphs/key-tag.ts',
+  'packages/player/src/glyphs/stamps.ts',
+  'packages/player/src/invariant-bar/bar.ts',
+  'packages/player/src/invariant-bar/quantity.ts',
+  'packages/player/src/invariant-bar/state.ts',
+  'packages/player/src/money.ts',
+  'packages/player/src/player/events.ts',
+  'packages/player/src/player/frames.ts',
+  'packages/player/src/player/player.ts',
+  'packages/player/src/player/prefetch.ts',
+  'packages/player/src/render/renderer.ts',
+  'packages/player/src/render/svg/chip.ts',
+  'packages/player/src/render/svg/constants.ts',
+  'packages/player/src/render/svg/context.ts',
+  'packages/player/src/render/svg/edge-router.ts',
+  'packages/player/src/render/svg/edge.ts',
+  'packages/player/src/render/svg/glyphs.ts',
+  'packages/player/src/render/svg/mon7.ts',
+  'packages/player/src/render/svg/motion.ts',
+  'packages/player/src/render/svg/node.ts',
+  'packages/player/src/render/svg/packet.ts',
+  'packages/player/src/render/svg/patch.ts',
+  'packages/player/src/render/svg/renderer.ts',
+  'packages/player/src/render/svg/rest.ts',
+  'packages/player/src/render/svg/scene.ts',
+  'packages/player/src/render/svg/store-table.ts',
+  'packages/player/src/render/svg/vtree.ts',
+  'packages/player/src/render/svg/zones.ts',
+  'packages/player/src/run-values.ts',
+  'packages/player/src/scene/reducer.ts',
+  'packages/player/src/scene/spec.ts',
+  'packages/player/src/scene/vocabulary.ts',
+  'packages/player/src/scheduler/budgets.ts',
+  'packages/player/src/scheduler/motion.ts',
+  'packages/player/src/scheduler/scenarios.ts',
+  'packages/player/src/scheduler/text-rule.ts',
+  'packages/player/src/scheduler/timeline.ts',
+  'packages/player/src/scheduler/trace-check.ts',
+  'packages/player/src/settings.ts',
+  'packages/player/src/timeline/layout.ts',
+  'packages/player/src/timeline/track.ts',
+  'packages/player/src/timeline/view.ts',
+  'packages/player/src/transport/key-dialog.ts',
+  'packages/player/src/transport/keymap.ts',
+  'packages/player/src/transport/transport.ts',
+];
+
+void test('the shared chunk holds exactly the pinned modules, and the shell shares nothing', async () => {
+  // Vite is Astro's own copy (no new dependency); the groups are read from astro.config.mjs.
+  const require = createRequire(import.meta.url);
+  const vitePath = createRequire(require.resolve('astro')).resolve('vite');
+  const { build } = (await import(pathToFileURL(vitePath).href)) as { build: ViteBuild };
+  const config = (await import(new URL('../astro.config.mjs', import.meta.url).href)) as {
+    default: { vite: { define: object; build: { rolldownOptions: { output: object } } } };
+  };
+  const input = pageScripts();
+  const result = await build({
+    configFile: false,
+    root: SITE,
+    logLevel: 'silent',
+    define: config.default.vite.define,
+    build: {
+      write: false,
+      rolldownOptions: { input, output: config.default.vite.build.rolldownOptions.output },
+    },
+  });
+  const chunks = (Array.isArray(result) ? result : [result])
+    .flatMap((r) => r.output)
+    .filter((c) => c.type === 'chunk');
+  const ids = (c: Chunk): string[] =>
+    c.moduleIds
+      .filter((id) => !id.startsWith('\0'))
+      .map((id) => relative(REPO, id.replace(/\?.*$/, '')))
+      .sort();
+  const shared = chunks.filter((c) => !c.isEntry);
+  assert.deepEqual(
+    shared.map((c) => c.name),
+    ['player'],
+  );
+  const player = shared[0];
+  assert.ok(player !== undefined);
+  assert.deepEqual(
+    ids(player).filter((id) => id.endsWith('.ts')),
+    [...SHARED].sort(),
+  );
+  const shell = chunks.find((c) => c.facadeModuleId?.endsWith('src/scripts/shell.ts'));
+  assert.ok(shell !== undefined);
+  assert.deepEqual(ids(shell), [
+    'packages/site/src/lib/theme.ts',
+    'packages/site/src/scripts/shell.ts',
+    'packages/site/src/scripts/theme-switch.ts',
+    'packages/site/src/security/trusted-types.ts',
+    'packages/site/src/sw/register.ts',
+    'packages/site/src/sw/ui.ts',
+  ]);
+});
+
+/** Runs no-rerun.ts against fake globals, once per case (a query string makes a fresh module). */
+async function runStub(hash: string, ready: boolean) {
+  const listeners: (() => void)[] = [];
+  const note = {
+    textContent: '',
+    dataset: { msgNoRerun: 'This lesson cannot be re-run.' },
+  };
+  const g = globalThis as Record<string, unknown>;
+  const saved = {
+    document: g['document'],
+    location: g['location'],
+    addEventListener: g['addEventListener'],
+  };
+  g['document'] = {
+    querySelector: (selector: string) =>
+      ready && selector === '[data-state="ready"] > [data-player-notice]' ? note : null,
+  };
+  g['location'] = { hash };
+  g['addEventListener'] = (_type: string, listener: () => void) => listeners.push(listener);
+  try {
+    await import(`../src/player/no-rerun.ts?case=${hash}-${String(ready)}`);
+  } finally {
+    Object.assign(g, saved);
+  }
+  return { note, listeners };
+}
+
+void test('a page that cannot re-run says so for a link that carries a run, and only then', async () => {
+  assert.equal(
+    (await runStub('#v=1&seed=43', true)).note.textContent,
+    'This lesson cannot be re-run.',
+  );
+  assert.equal((await runStub('#step-reply', true)).note.textContent, '');
+  assert.equal((await runStub('', true)).note.textContent, '');
+  // A mount that failed to load shows nothing.
+  assert.equal((await runStub('#v=1&seed=43', false)).note.textContent, '');
+  // And it listens for a link pasted into the same tab.
+  assert.equal((await runStub('#v=1', true)).listeners.length, 1);
+});

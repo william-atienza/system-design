@@ -1,7 +1,7 @@
 // A small virtual SVG tree. The renderer builds one tree per frame; `serialize.ts` turns it into
 // a string (Node, the P0-21 prerender) and `patch.ts` applies it to the DOM (the browser), so a
 // prerendered frame and a live frame cannot drift. No attribute may set a style (PERF-5).
-import { PlayerError } from '../../errors.ts';
+import { ERROR_TEXT, PlayerError } from '../../errors.ts';
 
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -61,7 +61,10 @@ export function h(
   const list: [string, string][] = [];
   for (const [name, value] of Object.entries(attrs)) {
     if (BANNED_ATTRS.has(name) || name.startsWith('on')) {
-      throw new PlayerError('invalid-call', `attribute ${name} is not allowed in a scene`);
+      throw new PlayerError(
+        'invalid-call',
+        ERROR_TEXT ? `attribute ${name} is not allowed in a scene` : '',
+      );
     }
     if (value === null || value === undefined || value === false) continue;
     if (typeof value === 'number') list.push([name, num(value)]);

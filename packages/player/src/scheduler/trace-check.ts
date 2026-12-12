@@ -3,7 +3,7 @@
 // the subset whose failure would make the timeline or the scene wrong, each reported as a typed
 // PlayerError instead of a crash. It also indexes each message's send and end.
 import { forbiddenCharIn } from './text-rule.ts';
-import { PlayerError, idText, pointerToken } from '../errors.ts';
+import { ERROR_TEXT, PlayerError, idText, pointerToken } from '../errors.ts';
 import { parseMoney, type Money } from '../money.ts';
 import {
   ACTORS_MAX,
@@ -71,7 +71,7 @@ export const CHANGES_MAX = 32;
 
 function slug(value: unknown, path: string): string {
   if (typeof value !== 'string' || value.length > SLUG_MAX || !SLUG.test(value)) {
-    throw fail('invalid-trace', `${idText(value)} is not a slug`, path);
+    throw fail('invalid-trace', ERROR_TEXT ? `${idText(value)} is not a slug` : '', path);
   }
   return value;
 }
@@ -98,13 +98,17 @@ function text(value: unknown, path: string): string {
   if (typeof value !== 'string' || longerThan(value, TEXT_MAX)) {
     throw fail(
       'invalid-trace',
-      `text must be a string of at most ${String(TEXT_MAX)} code points`,
+      ERROR_TEXT ? `text must be a string of at most ${String(TEXT_MAX)} code points` : '',
       path,
     );
   }
   const hidden = forbiddenCharIn(value);
   if (hidden !== undefined) {
-    throw fail('invalid-trace', `text contains a forbidden character (U+${hidden})`, path);
+    throw fail(
+      'invalid-trace',
+      ERROR_TEXT ? `text contains a forbidden character (U+${hidden})` : '',
+      path,
+    );
   }
   return value;
 }
@@ -119,12 +123,16 @@ function fail(code: ConstructorParameters<typeof PlayerError>[0], message: strin
 
 function money(value: unknown, path: string): Money {
   if (typeof value !== 'object' || value === null) {
-    throw fail('invalid-money', 'an amount must be { minor, currency }', path);
+    throw fail('invalid-money', ERROR_TEXT ? 'an amount must be { minor, currency }' : '', path);
   }
   const minor: unknown = Reflect.get(value, 'minor');
   const currency: unknown = Reflect.get(value, 'currency');
   if (typeof minor !== 'string' || typeof currency !== 'string') {
-    throw fail('invalid-money', 'an amount must be { minor: string, currency: string }', path);
+    throw fail(
+      'invalid-money',
+      ERROR_TEXT ? 'an amount must be { minor: string, currency: string }' : '',
+      path,
+    );
   }
   try {
     return parseMoney(minor, currency);
@@ -156,7 +164,11 @@ function invariantAmounts(payload: object, path: string, minorVersion: number): 
     if (isRecord(value) && !Object.hasOwn(value, 'minor')) {
       const { qty, unit } = value;
       if (typeof qty !== 'string' || qty.length > INT_STRING_MAX || !INT_STRING.test(qty)) {
-        throw fail('invalid-trace', 'a quantity must be { qty: integer string, unit }', at);
+        throw fail(
+          'invalid-trace',
+          ERROR_TEXT ? 'a quantity must be { qty: integer string, unit }' : '',
+          at,
+        );
       }
       units.add(slug(unit, `${at}/unit`));
       values.push(BigInt(qty));
@@ -169,35 +181,45 @@ function invariantAmounts(payload: object, path: string, minorVersion: number): 
     }
   }
   if (kinds === 3) {
-    throw fail('invalid-trace', 'invariant amounts must be all money or all quantities', path);
+    throw fail(
+      'invalid-trace',
+      ERROR_TEXT ? 'invariant amounts must be all money or all quantities' : '',
+      path,
+    );
   }
   if (units.size > 1) {
-    throw fail('invalid-trace', 'invariant quantities must share one unit', path);
+    throw fail('invalid-trace', ERROR_TEXT ? 'invariant quantities must share one unit' : '', path);
   }
   if (kinds === 2 && minorVersion < QUANTITY_AMOUNTS_MINOR) {
     throw fail(
       'invalid-trace',
-      `quantity amounts need trace version 1.${String(QUANTITY_AMOUNTS_MINOR)} or later`,
+      ERROR_TEXT
+        ? `quantity amounts need trace version 1.${String(QUANTITY_AMOUNTS_MINOR)} or later`
+        : '',
       path,
     );
   }
   const bound: unknown = Reflect.get(payload, 'bound');
   if (bound !== undefined) {
     if (bound !== 'exact' && bound !== 'at-most') {
-      throw fail('invalid-trace', 'bound must be "exact" or "at-most"', `${path}/payload/bound`);
+      throw fail(
+        'invalid-trace',
+        ERROR_TEXT ? 'bound must be "exact" or "at-most"' : '',
+        ERROR_TEXT ? `${path}/payload/bound` : '',
+      );
     }
     if (minorVersion < AT_MOST_BOUND_MINOR) {
       throw fail(
         'invalid-trace',
-        `bound needs trace version 1.${String(AT_MOST_BOUND_MINOR)} or later`,
-        `${path}/payload/bound`,
+        ERROR_TEXT ? `bound needs trace version 1.${String(AT_MOST_BOUND_MINOR)} or later` : '',
+        ERROR_TEXT ? `${path}/payload/bound` : '',
       );
     }
     if (bound === 'at-most' && kinds !== 2) {
       throw fail(
         'invalid-trace',
-        'bound "at-most" applies to quantity amounts only',
-        `${path}/payload/bound`,
+        ERROR_TEXT ? 'bound "at-most" applies to quantity amounts only' : '',
+        ERROR_TEXT ? `${path}/payload/bound` : '',
       );
     }
   }
@@ -207,21 +229,27 @@ function invariantAmounts(payload: object, path: string, minorVersion: number): 
   if (discrepancy !== want) {
     throw fail(
       'invalid-trace',
-      bound === 'at-most'
-        ? 'under bound "at-most", discrepancy must be the overrun of measured over expected'
-        : 'discrepancy must equal measured minus expected',
-      `${path}/payload/discrepancy`,
+      ERROR_TEXT
+        ? bound === 'at-most'
+          ? 'under bound "at-most", discrepancy must be the overrun of measured over expected'
+          : 'discrepancy must equal measured minus expected'
+        : '',
+      ERROR_TEXT ? `${path}/payload/discrepancy` : '',
     );
   }
   const status: unknown = Reflect.get(payload, 'status');
   if (status !== 'holds' && status !== 'violated') {
-    throw fail('invalid-trace', 'status must be "holds" or "violated"', `${path}/payload/status`);
+    throw fail(
+      'invalid-trace',
+      ERROR_TEXT ? 'status must be "holds" or "violated"' : '',
+      ERROR_TEXT ? `${path}/payload/status` : '',
+    );
   }
   if ((status === 'holds') !== (discrepancy === 0n)) {
     throw fail(
       'invalid-trace',
-      `status ${status} disagrees with discrepancy ${discrepancy.toString()}`,
-      `${path}/payload/status`,
+      ERROR_TEXT ? `status ${status} disagrees with discrepancy ${discrepancy.toString()}` : '',
+      ERROR_TEXT ? `${path}/payload/status` : '',
     );
   }
 }
@@ -243,8 +271,8 @@ function checkLiveMessages(messages: ReadonlyMap<string, MessageIndex>, events: 
     if (live > LIVE_MESSAGES_MAX) {
       throw fail(
         'scale-limit',
-        `at most ${String(LIVE_MESSAGES_MAX)} messages may be live at once`,
-        `/events/${String(seq)}`,
+        ERROR_TEXT ? `at most ${String(LIVE_MESSAGES_MAX)} messages may be live at once` : '',
+        ERROR_TEXT ? `/events/${String(seq)}` : '',
       );
     }
   }
@@ -259,13 +287,20 @@ export function wireMoney(value: unknown, path: string): Money {
 export function parseVersion(version: unknown): { major: number; minorVersion: number } {
   const m =
     typeof version === 'string' ? /^(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})$/.exec(version) : null;
-  if (!m) throw fail('invalid-version', 'schema_version must be "major.minor"', '/schema_version');
+  if (!m)
+    throw fail(
+      'invalid-version',
+      ERROR_TEXT ? 'schema_version must be "major.minor"' : '',
+      '/schema_version',
+    );
   const major = Number(m[1]);
   const minorVersion = Number(m[2]);
   if (major !== TRACE_SCHEMA_MAJOR) {
     throw fail(
       'unsupported-version',
-      `trace major version ${String(major)} is not supported (this player reads ${String(TRACE_SCHEMA_MAJOR)}.x)`,
+      ERROR_TEXT
+        ? `trace major version ${String(major)} is not supported (this player reads ${String(TRACE_SCHEMA_MAJOR)}.x)`
+        : '',
       '/schema_version',
     );
   }
@@ -279,31 +314,55 @@ export function parseVersion(version: unknown): { major: number; minorVersion: n
  */
 export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTrace {
   if (typeof trace !== 'object' || (trace as unknown) === null) {
-    throw fail('invalid-call', 'a trace must be an object', '');
+    throw fail('invalid-call', ERROR_TEXT ? 'a trace must be an object' : '', '');
   }
   const version = parseVersion(trace.schema_version);
   const tolerant = version.minorVersion > TRACE_SCHEMA_MINOR;
   const lists: readonly unknown[] = [trace.actors, trace.edges, trace.events];
   if (!lists.every((list) => Array.isArray(list))) {
-    throw fail('invalid-call', 'a trace needs actors, edges and events arrays', '');
+    throw fail(
+      'invalid-call',
+      ERROR_TEXT ? 'a trace needs actors, edges and events arrays' : '',
+      '',
+    );
   }
   if (trace.actors.length > ACTORS_MAX) {
-    throw fail('scale-limit', `a trace has at most ${String(ACTORS_MAX)} actors`, '/actors');
+    throw fail(
+      'scale-limit',
+      ERROR_TEXT ? `a trace has at most ${String(ACTORS_MAX)} actors` : '',
+      '/actors',
+    );
   }
   if (trace.edges.length > EDGES_TRACE_MAX) {
-    throw fail('scale-limit', `a trace has at most ${String(EDGES_TRACE_MAX)} edges`, '/edges');
+    throw fail(
+      'scale-limit',
+      ERROR_TEXT ? `a trace has at most ${String(EDGES_TRACE_MAX)} edges` : '',
+      '/edges',
+    );
   }
   if (trace.events.length > EVENTS_MAX) {
-    throw fail('scale-limit', `a trace has at most ${String(EVENTS_MAX)} events`, '/events');
+    throw fail(
+      'scale-limit',
+      ERROR_TEXT ? `a trace has at most ${String(EVENTS_MAX)} events` : '',
+      '/events',
+    );
   }
   for (const [i, a] of trace.actors.entries()) {
     if (!isRecord(a))
-      throw fail('invalid-trace', 'an actor must be an object', `/actors/${String(i)}`);
+      throw fail(
+        'invalid-trace',
+        ERROR_TEXT ? 'an actor must be an object' : '',
+        ERROR_TEXT ? `/actors/${String(i)}` : '',
+      );
     slug(a.id, `/actors/${String(i)}/id`);
   }
   for (const [i, e] of trace.edges.entries()) {
     if (!isRecord(e))
-      throw fail('invalid-trace', 'an edge must be an object', `/edges/${String(i)}`);
+      throw fail(
+        'invalid-trace',
+        ERROR_TEXT ? 'an edge must be an object' : '',
+        ERROR_TEXT ? `/edges/${String(i)}` : '',
+      );
     for (const f of ['id', 'from', 'to'] as const) slug(e[f], `/edges/${String(i)}/${f}`);
   }
   const actors = new Set(trace.actors.map((a) => a.id));
@@ -312,8 +371,8 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
     if (!actors.has(e.from) || !actors.has(e.to)) {
       throw fail(
         'unknown-reference',
-        `edge ${idText(e.id)} joins an undeclared actor`,
-        `/edges/${String(i)}`,
+        ERROR_TEXT ? `edge ${idText(e.id)} joins an undeclared actor` : '',
+        ERROR_TEXT ? `/edges/${String(i)}` : '',
       );
     }
   }
@@ -342,19 +401,27 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
     const path = `/events/${String(i)}`;
     const shape: unknown = raw;
     if (typeof shape !== 'object' || shape === null || Array.isArray(shape)) {
-      throw fail('invalid-trace', 'an event must be an object', path);
+      throw fail('invalid-trace', ERROR_TEXT ? 'an event must be an object' : '', path);
     }
     if (typeof Reflect.get(shape, 'kind') !== 'string') {
-      throw fail('invalid-trace', 'an event kind must be a string', `${path}/kind`);
+      throw fail(
+        'invalid-trace',
+        ERROR_TEXT ? 'an event kind must be a string' : '',
+        ERROR_TEXT ? `${path}/kind` : '',
+      );
     }
     const event: TraceEvent = raw;
     if (event.seq !== i)
-      throw fail('event-order', `seq ${String(event.seq)}, expected ${String(i)}`, `${path}/seq`);
+      throw fail(
+        'event-order',
+        ERROR_TEXT ? `seq ${String(event.seq)}, expected ${String(i)}` : '',
+        ERROR_TEXT ? `${path}/seq` : '',
+      );
     if (!Number.isSafeInteger(event.t) || event.t < lastT) {
       throw fail(
         'event-order',
-        `t ${String(event.t)} goes backwards or is not an integer`,
-        `${path}/t`,
+        ERROR_TEXT ? `t ${String(event.t)} goes backwards or is not an integer` : '',
+        ERROR_TEXT ? `${path}/t` : '',
       );
     }
     lastT = event.t;
@@ -363,8 +430,8 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
       if (!tolerant) {
         throw fail(
           'unknown-event-kind',
-          `unknown event kind ${idText(kind)} in a ${trace.schema_version} trace`,
-          `${path}/kind`,
+          ERROR_TEXT ? `unknown event kind ${idText(kind)} in a ${trace.schema_version} trace` : '',
+          ERROR_TEXT ? `${path}/kind` : '',
         );
       }
       unknown.push(true);
@@ -373,7 +440,11 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
     unknown.push(false);
     const payload: unknown = Reflect.get(event, 'payload');
     if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
-      throw fail('invalid-trace', 'an event payload must be an object', `${path}/payload`);
+      throw fail(
+        'invalid-trace',
+        ERROR_TEXT ? 'an event payload must be an object' : '',
+        ERROR_TEXT ? `${path}/payload` : '',
+      );
     }
     const actor: string | undefined = 'actor' in event ? event.actor : undefined;
     if (actor !== undefined) slug(actor, `${path}/actor`);
@@ -390,24 +461,32 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
       slug(event.payload.msg, `${path}/payload/msg`);
     }
     if (actor !== undefined && !actors.has(actor)) {
-      throw fail('unknown-reference', `unknown actor ${idText(actor)}`, `${path}/actor`);
+      throw fail(
+        'unknown-reference',
+        ERROR_TEXT ? `unknown actor ${idText(actor)}` : '',
+        ERROR_TEXT ? `${path}/actor` : '',
+      );
     }
     switch (event.kind) {
       case 'send': {
         const edge = edges.get(event.edge);
         if (!edge)
-          throw fail('unknown-reference', `unknown edge ${idText(event.edge)}`, `${path}/edge`);
+          throw fail(
+            'unknown-reference',
+            ERROR_TEXT ? `unknown edge ${idText(event.edge)}` : '',
+            ERROR_TEXT ? `${path}/edge` : '',
+          );
         if (edge.from !== event.actor) {
           throw fail(
             'unknown-reference',
-            `send on ${idText(edge.id)} must start at ${idText(edge.from)}`,
+            ERROR_TEXT ? `send on ${idText(edge.id)} must start at ${idText(edge.from)}` : '',
             path,
           );
         }
         if (messages.has(event.payload.msg)) {
           throw fail(
             'unknown-reference',
-            `message ${idText(event.payload.msg)} is sent twice`,
+            ERROR_TEXT ? `message ${idText(event.payload.msg)} is sent twice` : '',
             path,
           );
         }
@@ -432,7 +511,9 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
         if (!sent || sent.edge !== event.edge) {
           throw fail(
             'unknown-reference',
-            `message ${idText(event.payload.msg)} was not sent on ${idText(event.edge)}`,
+            ERROR_TEXT
+              ? `message ${idText(event.payload.msg)} was not sent on ${idText(event.edge)}`
+              : '',
             path,
           );
         }
@@ -441,7 +522,9 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
           if (edge?.to !== event.actor) {
             throw fail(
               'unknown-reference',
-              `receive on ${idText(event.edge)} must end at ${idText(edge?.to ?? '?')}`,
+              ERROR_TEXT
+                ? `receive on ${idText(event.edge)} must end at ${idText(edge?.to ?? '?')}`
+                : '',
               path,
             );
           }
@@ -470,7 +553,7 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
         if (!messages.has(event.payload.msg)) {
           throw fail(
             'unknown-reference',
-            `timeout for unsent message ${idText(event.payload.msg)}`,
+            ERROR_TEXT ? `timeout for unsent message ${idText(event.payload.msg)}` : '',
             path,
           );
         }
@@ -481,13 +564,17 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
         text(event.payload.key, `${path}/payload/key`);
         const row: unknown = event.payload.row;
         if (!isRecord(row))
-          throw fail('invalid-trace', 'a row must be an object', `${path}/payload/row`);
+          throw fail(
+            'invalid-trace',
+            ERROR_TEXT ? 'a row must be an object' : '',
+            ERROR_TEXT ? `${path}/payload/row` : '',
+          );
         const fields = Object.keys(row);
         if (fields.length > ROW_FIELDS_MAX) {
           throw fail(
             'scale-limit',
-            `a row has at most ${String(ROW_FIELDS_MAX)} fields`,
-            `${path}/payload/row`,
+            ERROR_TEXT ? `a row has at most ${String(ROW_FIELDS_MAX)} fields` : '',
+            ERROR_TEXT ? `${path}/payload/row` : '',
           );
         }
         for (const field of fields) slug(field, `${path}/payload/row/${pointerToken(field)}`);
@@ -506,15 +593,15 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
         if (!Array.isArray(changes) || changes.length === 0) {
           throw fail(
             'invalid-trace',
-            'a row-update needs 1 or more changes',
-            `${path}/payload/changes`,
+            ERROR_TEXT ? 'a row-update needs 1 or more changes' : '',
+            ERROR_TEXT ? `${path}/payload/changes` : '',
           );
         }
         if (changes.length > CHANGES_MAX) {
           throw fail(
             'scale-limit',
-            `a row-update changes at most ${String(CHANGES_MAX)} fields`,
-            `${path}/payload/changes`,
+            ERROR_TEXT ? `a row-update changes at most ${String(CHANGES_MAX)} fields` : '',
+            ERROR_TEXT ? `${path}/payload/changes` : '',
           );
         }
         const id = rowOf(event.actor, event.payload.table, event.payload.key);
@@ -524,8 +611,8 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
           if (!isRecord(change)) {
             throw fail(
               'invalid-trace',
-              'a change must be an object',
-              `${path}/payload/changes/${String(n)}`,
+              ERROR_TEXT ? 'a change must be an object' : '',
+              ERROR_TEXT ? `${path}/payload/changes/${String(n)}` : '',
             );
           }
           slug(change.field, `${path}/payload/changes/${String(n)}/field`);
@@ -533,8 +620,8 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
           if (fields.size > ROW_FIELDS_MAX) {
             throw fail(
               'scale-limit',
-              `a row has at most ${String(ROW_FIELDS_MAX)} distinct fields`,
-              `${path}/payload/changes/${String(n)}/field`,
+              ERROR_TEXT ? `a row has at most ${String(ROW_FIELDS_MAX)} distinct fields` : '',
+              ERROR_TEXT ? `${path}/payload/changes/${String(n)}/field` : '',
             );
           }
           for (const side of ['from', 'to'] as const) {
@@ -555,8 +642,8 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
         if (invariants.size > INVARIANTS_MAX) {
           throw fail(
             'scale-limit',
-            `a trace has at most ${String(INVARIANTS_MAX)} invariants`,
-            `${path}/payload/id`,
+            ERROR_TEXT ? `a trace has at most ${String(INVARIANTS_MAX)} invariants` : '',
+            ERROR_TEXT ? `${path}/payload/id` : '',
           );
         }
         invariantAmounts(event.payload, path, version.minorVersion);

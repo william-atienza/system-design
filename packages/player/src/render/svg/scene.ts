@@ -1,7 +1,7 @@
 // Assemble one frame's virtual SVG tree, in the layer order of ID-4: pattern definitions, zones,
 // edges with their badges, nodes, packets with their tags, order badges. Enforces the scale
 // limits (NEP-31, PERF-1) as typed errors.
-import { PlayerError } from '../../errors.ts';
+import { ERROR_TEXT, PlayerError } from '../../errors.ts';
 import {
   EDGES_MAX,
   NODES_MAX,
@@ -445,13 +445,17 @@ export function checkScale(frame: Frame): void {
   if (frame.spec.nodes.length > NODES_MAX) {
     throw new PlayerError(
       'scale-limit',
-      `a scene has at most ${String(NODES_MAX)} nodes, not ${String(frame.spec.nodes.length)}`,
+      ERROR_TEXT
+        ? `a scene has at most ${String(NODES_MAX)} nodes, not ${String(frame.spec.nodes.length)}`
+        : '',
     );
   }
   if (frame.spec.edges.length > EDGES_MAX) {
     throw new PlayerError(
       'scale-limit',
-      `a scene has at most ${String(EDGES_MAX)} edges, not ${String(frame.spec.edges.length)}`,
+      ERROR_TEXT
+        ? `a scene has at most ${String(EDGES_MAX)} edges, not ${String(frame.spec.edges.length)}`
+        : '',
     );
   }
 }
@@ -552,7 +556,9 @@ export function checkElementCount(tree: VNode): VNode {
   if (count > SVG_ELEMENTS_MAX) {
     throw new PlayerError(
       'scale-limit',
-      `a scene has at most ${String(SVG_ELEMENTS_MAX)} SVG elements, not ${String(count)}`,
+      ERROR_TEXT
+        ? `a scene has at most ${String(SVG_ELEMENTS_MAX)} SVG elements, not ${String(count)}`
+        : '',
     );
   }
   return tree;

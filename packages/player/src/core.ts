@@ -2,7 +2,7 @@
 // because the build-time prerender (P0-21) runs the same code, and it type-checks with no DOM
 // library (`tsconfig.core.json`). The WAAPI driver needs the DOM, so it is exported from
 // `@sda/player` only.
-export { PlayerError, isPlayerError, type PlayerErrorCode } from './errors.ts';
+export { ERROR_TEXT, PlayerError, isPlayerError, type PlayerErrorCode } from './errors.ts';
 export {
   CURRENCY_EXPONENT,
   compareMinorUnits,

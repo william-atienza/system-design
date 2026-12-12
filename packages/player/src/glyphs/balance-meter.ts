@@ -2,6 +2,7 @@
 // balance replaces the old by a crossfade of `--ls-motion-quick` (240 ms), done by a CSS animation
 // on two layers: the old digits never count, no timer runs here, and the bar changes in one step
 // at the midpoint. Amounts are minor-unit strings; the bar's length is exact BigInt maths.
+import { ERROR_TEXT } from '../errors.ts';
 import { addMinorUnits, formatAmount, parseMinorUnits, parseMoney, type Money } from '../money.ts';
 import { dataText } from '../render/svg/glyphs.ts';
 import { h, num, type VNode } from '../render/svg/vtree.ts';
@@ -34,7 +35,8 @@ function greater(a: Money, b: Money): Money {
 }
 
 function same(a: Money, b: Money): void {
-  if (a.currency !== b.currency) throw new RangeError('a meter holds one currency');
+  if (a.currency !== b.currency)
+    throw new RangeError(ERROR_TEXT ? 'a meter holds one currency' : '');
 }
 
 /** The next balance. The old one stays as `previous` for the crossfade. */
@@ -54,7 +56,8 @@ export function applyPostEntry(
 ): BalanceMeterState {
   // The contract types the side, but a payload is JSON: check it again at the boundary.
   const side: string = payload.side;
-  if (side !== 'Dr' && side !== 'Cr') throw new RangeError('a leg is on Dr or Cr');
+  if (side !== 'Dr' && side !== 'Cr')
+    throw new RangeError(ERROR_TEXT ? 'a leg is on Dr or Cr' : '');
   const leg = parseMoney(payload.amount.minor, payload.amount.currency);
   same(state.balance, leg);
   const delta =

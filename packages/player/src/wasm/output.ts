@@ -6,7 +6,7 @@
 //
 // A duplicate key is not detectable after `JSON.parse` (the last value wins); the module's own
 // writer never writes one, and `tools/wasm/parity.mjs` runs the contract checker on its output.
-import { PlayerError } from '../errors.ts';
+import { ERROR_TEXT, PlayerError } from '../errors.ts';
 import { checkTrace } from '../scheduler/trace-check.ts';
 import { forbiddenCharIn } from '../scheduler/text-rule.ts';
 import type { Trace } from '../types/index.ts';
@@ -45,27 +45,29 @@ function plainNumbers(text: string): boolean {
 
 /** Walk a parsed document: depth, integers, own `__proto__`, hidden characters. */
 function scan(value: unknown, depth: number, path: string): void {
-  if (depth > DEPTH_MAX) throw bad('nesting is deeper than 10', path);
+  if (depth > DEPTH_MAX) throw bad(ERROR_TEXT ? 'nesting is deeper than 10' : '', path);
   if (typeof value === 'string') {
     const hidden = forbiddenCharIn(value);
-    if (hidden !== undefined) throw bad(`a string has a forbidden character (U+${hidden})`, path);
+    if (hidden !== undefined)
+      throw bad(ERROR_TEXT ? `a string has a forbidden character (U+${hidden})` : '', path);
   } else if (typeof value === 'number') {
     if (!Number.isSafeInteger(value) || Object.is(value, -0)) {
-      throw bad('a number is not a plain integer', path);
+      throw bad(ERROR_TEXT ? 'a number is not a plain integer' : '', path);
     }
   } else if (Array.isArray(value)) {
     value.forEach((item, n) => {
       scan(item, depth + 1, `${path}/${String(n)}`);
     });
   } else if (typeof value === 'object' && value !== null) {
-    if (Object.hasOwn(value, '__proto__')) throw bad('a __proto__ key', path);
+    if (Object.hasOwn(value, '__proto__')) throw bad(ERROR_TEXT ? 'a __proto__ key' : '', path);
     for (const [key, item] of Object.entries(value)) {
       const hidden = forbiddenCharIn(key);
-      if (hidden !== undefined) throw bad(`a key has a forbidden character (U+${hidden})`, path);
+      if (hidden !== undefined)
+        throw bad(ERROR_TEXT ? `a key has a forbidden character (U+${hidden})` : '', path);
       scan(item, depth + 1, `${path}/${key}`);
     }
   } else if (typeof value !== 'boolean' && value !== null) {
-    throw bad('not a JSON value', path);
+    throw bad(ERROR_TEXT ? 'not a JSON value' : '', path);
   }
 }
 
@@ -96,19 +98,20 @@ export function checkOutput(
   bytes: Uint8Array,
   expect: { model: string; seed: string },
 ): CheckedRun {
-  if (bytes.length > RESULT_MAX_BYTES) throw bad('the result is larger than 16 MiB');
+  if (bytes.length > RESULT_MAX_BYTES)
+    throw bad(ERROR_TEXT ? 'the result is larger than 16 MiB' : '');
   let text: string;
   let doc: unknown;
   try {
     text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     doc = JSON.parse(text);
   } catch {
-    throw bad('the result is not valid UTF-8 JSON');
+    throw bad(ERROR_TEXT ? 'the result is not valid UTF-8 JSON' : '');
   }
   if (typeof doc !== 'object' || doc === null || Array.isArray(doc)) {
-    throw bad('the result is not a JSON object');
+    throw bad(ERROR_TEXT ? 'the result is not a JSON object' : '');
   }
-  if (!plainNumbers(text)) throw bad('a number is not a plain integer');
+  if (!plainNumbers(text)) throw bad(ERROR_TEXT ? 'a number is not a plain integer' : '');
   scan(doc, 1, '');
   const record = doc as Record<string, unknown>;
   if (Object.hasOwn(record, 'error')) throw refusal(record);
@@ -121,10 +124,10 @@ export function checkOutput(
     if (error instanceof PlayerError) {
       throw new PlayerError('wasm-bad-output', error.message, error.path);
     }
-    throw bad('the result is not a trace');
+    throw bad(ERROR_TEXT ? 'the result is not a trace' : '');
   }
   if (trace.model !== expect.model || trace.seed !== expect.seed) {
-    throw bad('the result is not the run that was asked for');
+    throw bad(ERROR_TEXT ? 'the result is not the run that was asked for' : '');
   }
   return { trace, text };
 }

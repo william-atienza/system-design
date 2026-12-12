@@ -4,7 +4,7 @@
 // string with a known currency. A JavaScript number is never accepted as an amount or as any
 // other value (the contract has no numbers in a request), so a float cannot reach the engine.
 // Keys are written in the contract's order, so one request has one spelling.
-import { PlayerError } from '../errors.ts';
+import { ERROR_TEXT, PlayerError } from '../errors.ts';
 import { parseMoney } from '../money.ts';
 import { TEXT_MAX, longerThan } from '../scheduler/trace-check.ts';
 import { forbiddenCharIn } from '../scheduler/text-rule.ts';
@@ -54,22 +54,23 @@ function bad(
 
 function slug(value: unknown, path: string): string {
   if (typeof value !== 'string' || value.length > 64 || !SLUG.test(value)) {
-    throw bad('not a slug', path);
+    throw bad(ERROR_TEXT ? 'not a slug' : '', path);
   }
   return value;
 }
 
 function textValue(value: string, path: string): string {
   if (longerThan(value, TEXT_MAX))
-    throw bad(`text is longer than ${String(TEXT_MAX)} characters`, path);
+    throw bad(ERROR_TEXT ? `text is longer than ${String(TEXT_MAX)} characters` : '', path);
   const hidden = forbiddenCharIn(value);
-  if (hidden !== undefined) throw bad(`text contains a forbidden character (U+${hidden})`, path);
+  if (hidden !== undefined)
+    throw bad(ERROR_TEXT ? `text contains a forbidden character (U+${hidden})` : '', path);
   return value;
 }
 
 function intString(value: unknown, path: string): string {
   if (typeof value !== 'string' || value.length > 40 || !INT_STRING.test(value)) {
-    throw bad('not an integer string', path);
+    throw bad(ERROR_TEXT ? 'not an integer string' : '', path);
   }
   return value;
 }
@@ -82,32 +83,42 @@ function paramValue(value: unknown, path: string): unknown {
   if (typeof value === 'number' || typeof value === 'bigint') {
     // Numbers have no place in a request: amounts, quantities and rates are strings.
     throw bad(
-      'a number is not accepted here: write an amount as { minor: "12000", currency: "EUR" }',
+      ERROR_TEXT
+        ? 'a number is not accepted here: write an amount as { minor: "12000", currency: "EUR" }'
+        : '',
       path,
       'invalid-money',
     );
   }
   if (value === null || typeof value === 'boolean') return value;
   if (typeof value === 'string') return textValue(value, path);
-  if (!isRecord(value)) throw bad('not a parameter value', path);
+  if (!isRecord(value)) throw bad(ERROR_TEXT ? 'not a parameter value' : '', path);
   const keys = Object.keys(value).sort().join();
   if (keys === 'currency,minor') {
     const minor = value['minor'];
     const currency = value['currency'];
     if (typeof minor !== 'string' || typeof currency !== 'string') {
-      throw bad('money needs a minor-unit string and a currency code', path, 'invalid-money');
+      throw bad(
+        ERROR_TEXT ? 'money needs a minor-unit string and a currency code' : '',
+        path,
+        'invalid-money',
+      );
     }
     try {
       parseMoney(minor, currency);
     } catch {
-      throw bad('not a canonical amount in a supported currency', path, 'invalid-money');
+      throw bad(
+        ERROR_TEXT ? 'not a canonical amount in a supported currency' : '',
+        path,
+        'invalid-money',
+      );
     }
     return { minor, currency };
   }
   if (keys === 'rate') {
     const rate = value['rate'];
     if (typeof rate !== 'string' || rate.length > 40 || !RATE.test(rate) || rate.startsWith('-0')) {
-      throw bad('not a decimal rate string', path);
+      throw bad(ERROR_TEXT ? 'not a decimal rate string' : '', path);
     }
     return { rate };
   }
@@ -117,13 +128,14 @@ function paramValue(value: unknown, path: string): unknown {
       unit: slug(value['unit'], `${path}/unit`),
     };
   }
-  throw bad('not a money, rate or quantity value', path);
+  throw bad(ERROR_TEXT ? 'not a money, rate or quantity value' : '', path);
 }
 
 function fields(value: unknown, path: string): Record<string, unknown> {
-  if (!isRecord(value)) throw bad('expected an object', path);
+  if (!isRecord(value)) throw bad(ERROR_TEXT ? 'expected an object' : '', path);
   const keys = Object.keys(value);
-  if (keys.length > FIELDS_MAX) throw bad(`at most ${String(FIELDS_MAX)} fields`, path);
+  if (keys.length > FIELDS_MAX)
+    throw bad(ERROR_TEXT ? `at most ${String(FIELDS_MAX)} fields` : '', path);
   const out: Record<string, unknown> = {};
   for (const key of keys) {
     out[slug(key, `${path}/${key}`)] = paramValue(value[key], `${path}/${key}`);
@@ -135,11 +147,14 @@ function seedString(seed: unknown): string {
   const text = typeof seed === 'bigint' ? seed.toString() : seed;
   if (typeof text !== 'string' || text.length > 20 || !/^(0|[1-9][0-9]*)$/.test(text)) {
     throw bad(
-      'the seed must be an unsigned 64-bit integer string or bigint, not a number',
+      ERROR_TEXT
+        ? 'the seed must be an unsigned 64-bit integer string or bigint, not a number'
+        : '',
       '/seed',
     );
   }
-  if (BigInt(text) > U64_MAX) throw bad('the seed is larger than 64 bits', '/seed');
+  if (BigInt(text) > U64_MAX)
+    throw bad(ERROR_TEXT ? 'the seed is larger than 64 bits' : '', '/seed');
   return text;
 }
 
@@ -163,9 +178,10 @@ export function encodeRequest(request: RunRequest): Uint8Array {
     }),
   };
   if (doc.faults.length > FAULTS_MAX) {
-    throw bad(`at most ${String(FAULTS_MAX)} faults`, '/faults');
+    throw bad(ERROR_TEXT ? `at most ${String(FAULTS_MAX)} faults` : '', '/faults');
   }
   const bytes = new TextEncoder().encode(JSON.stringify(doc));
-  if (bytes.length > REQUEST_MAX_BYTES) throw bad('the request is larger than 64 KiB', '');
+  if (bytes.length > REQUEST_MAX_BYTES)
+    throw bad(ERROR_TEXT ? 'the request is larger than 64 KiB' : '', '');
   return bytes;
 }

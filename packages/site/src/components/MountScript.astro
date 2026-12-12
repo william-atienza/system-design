@@ -1,0 +1,10 @@
+---
+// The core script of every player mount (P0-84): the mount itself, with none of the features.
+// A component of its own, so that it comes before the feature scripts in the page: scripts run in
+// document order, and Astro emits the scripts of the components a component renders before the
+// component's own. LessonPlayer.astro renders this one first.
+---
+
+<script>
+  import '../player/mount.ts';
+</script>

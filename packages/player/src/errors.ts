@@ -37,6 +37,23 @@ export type PlayerErrorCode =
   /** The engine answered with an error object: it refused the request. `message` and `path` come from it. */
   | 'run-refused';
 
+declare const __SDA_ERROR_CODES_ONLY__: boolean | undefined;
+
+/**
+ * Whether error messages are written out. True everywhere but in the site, whose Vite config
+ * defines `__SDA_ERROR_CODES_ONLY__` (astro.config.mjs) for `astro build` and `astro dev` alike:
+ * there a PlayerError's message is its code, because no page reads a message (the card, the
+ * notices and the fallbacks use the code, and the console shows the error and its `code`), and the
+ * sentences would be about 1.7 KB of the player's gzip size (P0-84). Node and the tests keep every
+ * sentence; to read them in the browser, debug the player through its tests.
+ *
+ * A message (and a computed `path`) is written `ERROR_TEXT ? \`...\` : ''` so the minifier drops
+ * the whole sentence with the dead branch. An empty message means "the code". Three sentences of
+ * the WASM loader stay, because the CSP check finds that chunk by them (wasm/loader.ts).
+ */
+export const ERROR_TEXT: boolean =
+  typeof __SDA_ERROR_CODES_ONLY__ === 'undefined' || !__SDA_ERROR_CODES_ONLY__;
+
 export class PlayerError extends Error {
   readonly code: PlayerErrorCode;
   /**
@@ -46,7 +63,7 @@ export class PlayerError extends Error {
   readonly path: string | undefined;
 
   constructor(code: PlayerErrorCode, message: string, path?: string) {
-    super(message);
+    super(message === '' ? code : message);
     this.name = 'PlayerError';
     this.code = code;
     this.path = path;
