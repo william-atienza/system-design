@@ -4928,6 +4928,10 @@ Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 4.4</li>
 <li><strong>Depends on:</strong> P0-39, P0-29</li>
+<li><strong>Status note (batch 12):</strong> Under testing. No 1x frame
+row is absolute: B1 (8.83 ms), toy, A1, A2 and compare all stay on the
+20% ratchet. A2 1x is a known failure (#250); compare ratchet rows are
+1x 7.65 ms and 4x 33.73 ms. The remainder is #234.</li>
 <li><strong>Status note (batch 11):</strong> Under testing. Slice 4
 (#232) merged as groundwork (#201 stays open). B1 at 1x is NOT an
 absolute check: its commit frame measured 6.68 ms and 8.13 ms in two
