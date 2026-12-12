@@ -168,6 +168,57 @@ test('the view follows step-start in play, after the step starts, and a design c
   expect(await shown(page)).toContain(VIEWS[1]);
 });
 
+test('in play the pane changes in the frame of the card, strictly after sd-step-start', async ({
+  page,
+}) => {
+  await open(page);
+  await seek(page, 2);
+  // Frame times by the document timeline (one value per frame): the event that starts the step,
+  // the first change of the card (its element is refilled) and the change of the view.
+  await page.evaluate(() => {
+    const t = (): number => document.timeline.currentTime as number;
+    const log = { start: [] as number[], card: [] as number[], pane: [] as number[] };
+    (window as unknown as { __frames: typeof log }).__frames = log;
+    const el = document.querySelector('sd-player') as HTMLElement;
+    el.addEventListener('sd-step-start', () => log.start.push(t()));
+    const card = el.querySelector('[data-card]') ?? el.shadowRoot?.querySelector('[data-card]');
+    new MutationObserver(() => log.card.push(t())).observe(card as Node, {
+      childList: true,
+      attributes: true,
+    });
+    for (const v of document.querySelectorAll('.app-view')) {
+      new MutationObserver(() => {
+        if (v.hasAttribute('data-on')) log.pane.push(t());
+      }).observe(v, { attributes: true, attributeFilter: ['data-on'] });
+    }
+  });
+  const steps = 3;
+  for (let i = 0; i < steps; i++) {
+    await page.evaluate(async () => {
+      await (document.querySelector('sd-player') as unknown as { player: Player }).player.step();
+    });
+    await page.waitForTimeout(150);
+  }
+  const log = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __frames: { start: number[]; card: number[]; pane: number[] };
+        }
+      ).__frames,
+  );
+  expect(log.start).toHaveLength(steps);
+  // Each step that changes the view: the pane draws after the step starts and with the card.
+  const first = log.start[0] ?? 0;
+  expect(log.pane.length).toBeGreaterThan(0);
+  for (const p of log.pane) {
+    const start = Math.max(...log.start.filter((s) => s <= p));
+    expect(p).toBeGreaterThan(start);
+    expect(log.card).toContain(p);
+  }
+  expect(first).toBeGreaterThan(0);
+});
+
 test('the polite sentence is sent once per change, not for a carried view, and not at load', async ({
   page,
 }) => {
@@ -203,6 +254,23 @@ test('the sentence waits while the scrubber moves and is sent once at rest', asy
     el.dispatchEvent(new Event('change', { bubbles: true }));
   });
   expect(await said(page)).toEqual([LIVE[3]]);
+});
+
+test('the keys that jump the scrubber hold the sentence until the key is released', async ({
+  page,
+}) => {
+  await open(page);
+  await listen(page);
+  const scrub = page.locator('sd-player input[type="range"]');
+  await scrub.focus();
+  await page.keyboard.down('End');
+  expect(await said(page)).toEqual([]);
+  await page.keyboard.up('End');
+  const last = await said(page);
+  expect(last).toHaveLength(1);
+  await page.keyboard.down('Home');
+  await page.keyboard.up('Home');
+  expect((await said(page)).length).toBeLessThanOrEqual(2);
 });
 
 test('compare mode shows no screen and says so once', async ({ page }) => {
