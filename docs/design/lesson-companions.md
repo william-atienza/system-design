@@ -5,7 +5,7 @@ Owner: P1-141 (Motion and Visual Designer). Status: normative for P1-142 to P1-1
 A scene shows what the system does. Four companions help a learner follow it:
 
 - the **step label** says where the step sits in the payment's life: "STEP 2 / 5 · LEDGER WRITE";
-- the **predict card** asks what happens next, before the next step shows it;
+- the **predict card** asks what happens next, before a later step shows it;
 - the **customer-app pane** shows what the customer sees on the phone at this step;
 - the **lens** adds notes on attack, regulated scope and audit to a step.
 
@@ -26,7 +26,7 @@ Who builds what:
 | ---------------------- | ------------------------------------------------- | -------- | ------------------------------------ |
 | Step label, stage tag  | `<sd-player>` (card, transcript), static prose    | P1-142   | **STG-1** to **STG-13**              |
 | Simplified-model label | Site, lesson header                               | P1-142   | **SMP-1** to **SMP-4**               |
-| Predict card           | Site script and static HTML; a hold in the player | P1-143   | **PRD-1** to **PRD-24**              |
+| Predict card           | Site script and static HTML; a hold in the player | P1-143   | **PRD-1** to **PRD-26**              |
 | Customer-app pane      | Site script and static HTML                       | P1-144   | **PANE-1** to **PANE-19**            |
 | Lens                   | Site, static HTML, no script                      | P1-145   | **LNS-1** to **LNS-14**              |
 | Schema fields          | `lesson.toml`, `steps.<lang>.md`                  | P0-83    | The closed lists                     |
@@ -46,6 +46,7 @@ Who builds what:
 - **COM-10** A companion must stay readable at 200% text size and under the text spacing of **TYP-8**. No box of a companion has a fixed block size that could clip text.
 - **COM-11** In forced-colours mode a companion must keep its outlines and glyphs, drawn in the system colours, and must lose nothing but colour.
 - **COM-12** Companions are for lesson pages. The home page's hero player and an embedded player (P1-28) show the step label only.
+- **COM-13** Where a companion's accessible name differs from its visible text, the name must be built from text in the document: the wording for assistive technology is visually hidden text, and the styled visible text beside it carries `aria-hidden="true"`. `aria-label` must not be used on a `span`, a `div` or a `summary`: it is not exposed reliably on plain text, and on a `summary` it replaces the visible words (WCAG 2.5.3). A group is named with `aria-labelledby` that points at its visible heading.
 
 ## Step label and stage tag
 
@@ -76,25 +77,26 @@ The label is the card's first line. It counts the steps and, when the step has a
 
 - **STG-9** A stage must be one of this list. A lesson holds the slug; the label comes from i18n as `stage.<slug>`. No lesson, no author and no translation may add a stage or change what one means.
 
-| Order | Slug           | Label          | A step has this stage when it shows                                                                                               |
-| ----- | -------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | `request`      | `REQUEST`      | An instruction to pay leaves its sender and reaches the service that will act on it                                               |
-| 2     | `authorise`    | `AUTHORISE`    | A party decides whether the payment may go ahead: who is asking, limits, funds, fraud or rate rules. A hold on funds belongs here |
-| 3     | `record`       | `RECORD`       | A service writes its own durable row: a payment status, an idempotency key, an outbox row. No money moves on the books            |
-| 4     | `ledger-write` | `LEDGER WRITE` | The book of record posts the entry, debits and credits. Money moves on the books                                                  |
-| 5     | `reply`        | `REPLY`        | An answer travels back toward the sender, or is lost on the way                                                                   |
-| 6     | `timeout`      | `TIMEOUT`      | A deadline passes with no answer. The outcome is unknown, not failed                                                              |
-| 7     | `retry`        | `RETRY`        | The same instruction is sent again                                                                                                |
-| 8     | `inquiry`      | `INQUIRY`      | A read-only question about an earlier instruction. It moves no money                                                              |
-| 9     | `reverse`      | `REVERSE`      | A posted payment is undone by a new, opposite entry: a reversal, a refund or a compensation                                       |
-| 10    | `settle`       | `SETTLE`       | Institutions pay each other what the cleared payments add up to                                                                   |
-| 11    | `reconcile`    | `RECONCILE`    | Two records of the same payments are compared and the differences are resolved                                                    |
+| Order | Slug           | Label          | A step has this stage when it shows                                                                                                                   |
+| ----- | -------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | `request`      | `REQUEST`      | An instruction to pay leaves its sender and reaches the service that will act on it                                                                   |
+| 2     | `authorise`    | `AUTHORISE`    | A party decides whether the payment may go ahead: who is asking, limits, funds, fraud or rate rules. A hold on funds belongs here                     |
+| 3     | `record`       | `RECORD`       | A service writes its own durable row: a payment status, an idempotency key, an outbox row. No money moves on the books                                |
+| 4     | `ledger-write` | `LEDGER WRITE` | The book of record posts the entry, debits and credits. Money moves on the books                                                                      |
+| 5     | `reply`        | `REPLY`        | An answer travels back toward the sender, or is lost on the way                                                                                       |
+| 6     | `timeout`      | `TIMEOUT`      | A deadline passes with no answer. The outcome is unknown, not failed                                                                                  |
+| 7     | `retry`        | `RETRY`        | The same instruction is sent again                                                                                                                    |
+| 8     | `inquiry`      | `INQUIRY`      | A read-only question about an earlier instruction. It moves no money                                                                                  |
+| 9     | `reverse`      | `REVERSE`      | A posted payment is undone by a new, opposite entry: a reversal, a refund or a compensation. Releasing a hold that never posted also takes this stage |
+| 10    | `settle`       | `SETTLE`       | Money moves between institutions' settlement accounts to pay what they owe for cleared payments, one by one (gross) or as a net amount per cycle      |
+| 11    | `reconcile`    | `RECONCILE`    | Two records of the same payments are compared and the differences are resolved                                                                        |
 
 Notes on the list:
 
-- Ruling 2 allows twelve. Eleven are used. The twelfth place is kept for the first lesson that needs it; the known candidate is a publish stage for the outbox lesson (D1).
-- The starting list had `AUTH`. In payments "auth" is read as authentication by some teams and as authorisation by others, so the tag is the whole word. Checking who is asking is part of deciding whether the payment may go ahead, so it has no stage of its own.
+- Ruling 2 allows twelve. Eleven are used. The twelfth place is kept for the first lesson that needs it. The known candidates are a publish stage for the outbox lesson (D1), and a `clear` stage (`CLEAR`: institutions exchange the payment messages and work out what each owes) for the first interbank lesson. `settle` speaks of cleared payments; until a lesson needs `clear`, clearing has no stage of its own.
+- The starting list had `AUTH`. In payments "auth" is read as authentication by some teams and as authorisation by others, so the tag is the whole word. Authentication (proving who is asking, for example strong customer authentication or 3-D Secure) is a separate check whose result the authorise step uses. This simplified list folds it into `authorise`, so it has no stage of its own.
 - `record`, `timeout` and `reverse` are added to the starting list. A1, A2 and B1 turn on the service's own row and on the deadline; the saga lesson (D3) turns on the reversal.
+- `reverse` covers every undo: the opposite entry for a posted payment, and the release of a hold that never posted, which is the undo of `authorise`. A chargeback is a reverse that the payer's bank starts; it waits for a later lesson and gets no stage of its own.
 - The order is the usual order in a payment's life. It is for reading the list. A lesson may show stages in any order and may repeat one.
 
 - **STG-10** A stage's label must be 14 characters or fewer in English and 24 or fewer in any other language, and must fit **STG-5**.
@@ -108,12 +110,12 @@ Notes on the list:
 | Where                          | Without a stage                              | With a stage                                                   |
 | ------------------------------ | -------------------------------------------- | -------------------------------------------------------------- |
 | Card, visible                  | No label (**STG-6**), or `STEP 4 / 18`       | `STEP 4 / 18 · REPLY`                                          |
-| Card, accessible name of label | "Step 4 of 18"                               | "Step 4 of 18, stage: Reply"                                   |
+| Card, accessible text of label | "Step 4 of 18"                               | "Step 4 of 18, stage: Reply"                                   |
 | Polite announcement (A11Y-16)  | "Step 4 of 18. Failure. The answer is lost." | "Step 4 of 18. Reply. Failure. The answer is lost."            |
 | Transcript heading             | "Step 4 of 18. Failure. The answer is lost." | "Step 4 of 18. Reply. Failure. The answer is lost."            |
-| Static step list               | "Step 4 of 18" (hidden from sight, as today) | `STEP 4 / 18 · REPLY`, visible, with the accessible name above |
+| Static step list               | "Step 4 of 18" (hidden from sight, as today) | `STEP 4 / 18 · REPLY`, visible, with the accessible text above |
 
-The visible label is upper case by style only. The text in the document is sentence case, so a screen reader does not spell it out. The slash is read as "of": the label carries the accessible name of the table, and its visible text is hidden from assistive technology.
+The visible label is upper case by style only. The text in the document is sentence case, so a screen reader does not spell it out. The slash is read as "of". The label is plain text and takes no `aria-label` (**COM-13**): it holds the accessible text of the table as visually hidden text, and its styled visible text carries `aria-hidden="true"`.
 
 Focus: the label is text. It is not focusable and adds no tab stop.
 
@@ -126,11 +128,11 @@ Focus: the label is text. It is not focusable and adds no tab stop.
 
 ## Predict card
 
-A predict step ends with a question. The learner answers or skips, and the next step is the proof. Nothing is stored and nothing is sent (ruling 3, owner decision 6).
+A predict step ends with a question. The learner answers or skips, and a later step, the question's **reveal step**, is the proof. Nothing is stored and nothing is sent (ruling 3, owner decision 6).
 
 ```text
 ┌────────────────────────────────────────────────────┐
-│ PREDICT · BEFORE STEP 5                            │  chip role, muted
+│ PREDICT · ANSWER IN STEP 5                         │  chip role, muted
 │ The answer is lost and the timer fires.            │  card-title role: the question
 │ What does the service do?                          │
 │                                                    │
@@ -142,52 +144,59 @@ A predict step ends with a question. The learner answers or skips, and the next 
 └────────────────────────────────────────────────────┘
 ```
 
+In the examples of this section the predict step is step 4 and its reveal step is step 5. The reveal step may be further on: with the reveal on step 7, every "5" below reads "7".
+
 ### What a question is
 
 - **PRD-1** A lesson must have at most three predict steps (ruling 3). A question has two to five options and exactly one answer. The question, each option and the reason are plain text in `steps.<lang>.md`.
-- **PRD-2** The question must be 140 characters or fewer, each option 80 or fewer, and the reason 40 words or fewer. An option must be a thing the system does, never "all of the above" or "none of these".
-- **PRD-3** The proof of a question is the step after the predict step. That step must show the answer in the scene and say it in its card. A question whose answer no step shows must not be asked.
+- **PRD-2** The question must be 140 characters or fewer, each option 80 or fewer, and the reason 40 words or fewer. The reason is a short explanation of why the system does what the answer says. It is shown only with the answer: in the Revealed and Skipped states and in the static prose (**PRD-24**). An option must be a thing the system does, never "all of the above" or "none of these".
+- **PRD-3** The proof of a question is its **reveal step**: the step the question names in the `reveal` field of schema 1.2, a later playing step of the same scenario (rule `predict-reveal`). It is often the step after the predict step, and it need not be. The reveal step must show the answer in the scene and say it in its card. A question whose answer no step shows must not be asked. Every step number in the card's texts must be the number of the reveal step, and never the number of the predict step or of the step after it.
 - **PRD-4** The predict card and the "Decide" quiz of part 9 (P1-27) are two things. A predict question must not be scored, counted, stored in the progress store, written to the URL or sent anywhere. Its state lives in page memory and ends with the page or with a re-run (**FLT-7**).
 
 ### The four states
 
-- **PRD-5** A question must be in exactly one of four states, and each state must show what this table gives.
+- **PRD-5** A question must be in exactly one of four states, and each state must show what this table gives. Before its predict step first completes, a question has no state and no card.
 
-| State    | Entered when                                                                 | The card shows                                                                                                                                         | The player                                                  |
-| -------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| Asked    | The predict step completes, in a visit where the question has no answer yet  | The question, the options as a radio group with none chosen, "Check" and "Skip"                                                                        | Held (**PRD-10**)                                           |
-| Answered | The learner presses "Check" with an option chosen                            | "Your prediction:" and the chosen option's text, then "Step 5 shows what happens."                                                                     | Released. The proof step plays                              |
-| Revealed | The proof step completes after an answer, or the learner leaves it by a seek | The prediction, then the verdict as a glyph and a sentence, then "What happens:" and the answer's text, then the reason, then a "Replay step 5" button | As the learner left it                                      |
-| Skipped  | The learner presses "Skip", or leaves the held step in any other way         | "Question skipped.", then "What happens:" and the answer's text, then the reason                                                                       | Released. It goes back to what it was doing before the hold |
+| State    | Entered when                                                                                   | The card shows                                                                                                                                         | The player                                                  |
+| -------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| Asked    | The predict step completes, in a visit where the question has no state yet                     | The question, the options as a radio group with none chosen, "Check" and "Skip"                                                                        | Held (**PRD-10**)                                           |
+| Answered | The learner presses "Check" with an option chosen                                              | "Your prediction:" and the chosen option's text, then "Step 5 shows what happens."                                                                     | Released (**PRD-13**)                                       |
+| Revealed | After an answer: the reveal step completes, or the learner seeks to the reveal step or past it | The prediction, then the verdict as a glyph and a sentence, then "What happens:" and the answer's text, then the reason, then a "Replay step 5" button | As the learner left it                                      |
+| Skipped  | The learner presses "Skip", or leaves the held step in any other way                           | "Question skipped.", then "What happens:" and the answer's text, then the reason                                                                       | Released. It goes back to what it was doing before the hold |
 
-- **PRD-6** The verdict must be a 16 px glyph and a sentence in the body type role, both in `--ls-color-ink`. A match is the tick and "You predicted this." A miss is the cross and "The system did something else." The verdict must not use a state colour: a prediction is not a state of the money (**CARD-3**). It must not blame the learner, score the answer or use an alarm word (**CARD-4**).
+- **PRD-6** The verdict must be a 16 px glyph and a sentence in the body type role, both in `--ls-color-ink`. A match is the tick and "You predicted this." A miss is the cross and "The system did something else." The glyph is decorative (`aria-hidden="true"`) and the sentence is the accessible text. The verdict must not use a state colour: a prediction is not a state of the money (**CARD-3**). It must not blame the learner, score the answer or use an alarm word (**CARD-4**).
 - **PRD-7** "Check" pressed with no option chosen must not change the state. It must show the hint "Choose an answer, or skip." under the group in the control type role and `--ls-color-muted`, tie the hint to the group with `aria-describedby`, and move focus to the first option. "Check" must not be disabled, so it stays reachable and says why it did nothing.
-- **PRD-8** A question must hold the player at most once in a page visit. When the learner comes back to the predict step, the card shows the state the question ended in, Revealed or Skipped, and the player is not held.
-- **PRD-9** A change of state must be a crossfade of `--ls-motion-quick` on the card's content. The card must not slide, grow by animation, shake or flash. The proof step must never be shown in any colour, mark or motion that depends on the learner's answer: the scene is the same for every learner.
+- **PRD-8** A question must hold the player at most once in a page visit. When the learner comes back to a step where the question is in view (**PRD-25**), the card shows the state the question is in, Answered, Revealed or Skipped, and the player is not held.
+- **PRD-9** A change of state must be a crossfade of `--ls-motion-quick` on the card's content. The card must not slide, grow by animation, shake or flash. The reveal step, and every step between the question and it, must never be shown in any colour, mark or motion that depends on the learner's answer: the scene is the same for every learner.
+
+### From the question to the reveal
+
+- **PRD-25** A question is **in view** when all of these hold: it has a state; the player plays the question's scenario and is not in compare mode; and the current step is the predict step, the reveal step or a step between the two. The card must be shown while its question is in view, in the question's state, and at no other time, except as **PRD-26** keeps it. So an Answered card stays, with "Step 5 shows what happens.", on every step up to the reveal step and while the reveal step plays; a Revealed or Skipped card stays up to and on the reveal step. On a step before the predict step or after the reveal step, the card's column is empty (**LAY-5**). One question is in view at a time: a predict step must not sit between another question's predict step and its reveal step, and must not be that reveal step.
 
 ### The hold
 
 - **PRD-10** While a question is Asked, the player must not advance by itself. Continuous play pauses at the end of the predict step (ruling 3: "autoplay pauses there"), and the play button shows the paused state.
 - **PRD-11** While a question is Asked, a request for the next step or for play (the next button, the play button, Right arrow, Space, `P`) must not advance. It must move focus to the question's first option, or to the chosen option, and the card's status line must say "Answer or skip the question to go on." once. No other focus move is made for the learner.
 - **PRD-12** A question must never block (ruling 3). "Skip" is always shown while a question is Asked. Every other way out works at once and counts as a skip: the previous step, the scrubber, a jump key, Home, End, a scenario or seed change, compare mode, the fault deck. No dialog asks the learner to confirm.
-- **PRD-13** "Check" releases the hold and plays the proof step once. If continuous play was on before the hold, it goes on after the proof step. "Skip" releases the hold and changes nothing else: a paused player stays paused, and continuous play goes on.
-- **PRD-14** In compare mode no question is asked and the player is never held. A question that is Asked when compare mode turns on becomes Skipped.
+- **PRD-13** "Check" releases the hold, and play goes on as it was before the hold. If continuous play was on, it goes on through the steps between, through the reveal step and past it; it does not pause at the reveal step. If the player was paused, it plays the next step once and pauses again; the learner steps on to the reveal step as on any other step. Only an Asked question holds the player: an Answered one never does. "Skip" releases the hold and changes nothing else: a paused player stays paused, and continuous play goes on.
+- **PRD-14** In compare mode no question is asked, no card is shown and the player is never held. When compare mode turns on, a question that is Asked becomes Skipped and one that is Answered becomes Revealed.
 - **PRD-15** The hold is the only thing the predict card adds to `<sd-player>` (size amendment: 0.5 KB). The card itself is a site script and static HTML, present only on a lesson with a predict step.
 
 ### Controls, focus and names
 
 - **PRD-16** The options must be native radio inputs in a `fieldset` whose `legend` is the question. Each option's row is at least 44 px high, and the whole row is its label (**A11Y-27**). The group is one tab stop; Up and Down move between options, as the key map says for a group.
 - **PRD-17** "Check" and "Skip" must be native buttons at least 44 px high, "Check" first. "Check" is drawn as a toggle that is on in **FLT-3**: a solid `--ls-color-ink` fill with its label in `--ls-color-canvas`. "Skip" is drawn as one that is off: a 1 px `--ls-color-ink` outline on `--ls-color-card`. "Replay step 5" is drawn as "Skip" is.
-- **PRD-18** The card must be a group named by its heading line: "Predict, before step 5". The heading line is in the chip type role and `--ls-color-muted`. The question uses the card-title type role, the options and the reason the body type role.
+- **PRD-18** The card must be a group named by its heading line with `aria-labelledby` (**COM-13**). The heading reads `PREDICT · ANSWER IN STEP 5`, and its accessible text is "Predict, answer in step 5". The number is the reveal step's (**PRD-3**), in every state. The heading line is in the chip type role and `--ls-color-muted`. The question uses the card-title type role, the options and the reason the body type role.
 - **PRD-19** The focus order inside the card must be: the radio group, "Check", "Skip". In the Answered, Revealed and Skipped states the card has no form control; Revealed has the one button "Replay step 5".
-- **PRD-20** When "Check" or "Skip" is pressed, the button leaves the page, so focus must move to the card's result line ("Your prediction: ..." or "Question skipped."), which takes focus by script only (`tabindex="-1"`) and shows the focus ring of **A11Y-25**. Focus must never be left on a removed element or sent to the top of the page.
-- **PRD-21** The card must have one status line with `role="status"`. It announces, politely and once each: that a question waits ("A question waits before step 5."), the line of **PRD-11**, and the verdict with the answer when the question is Revealed. It must not announce while the scrubber moves (**A11Y-19**), and it must not repeat the player's own step announcement (**A11Y-16**).
-- **PRD-22** "Replay step 5" must replay the proof step from its start, as the `R` key does while that step is current. `R` stays a key of the player: it works while focus is in the player, not in the card (**A11Y-21**).
+- **PRD-20** When "Check" or "Skip" is pressed, the button leaves the page, so focus must move to the card's result line ("Your prediction: ..." or "Question skipped."), which takes focus by script only (`tabindex="-1"`) and shows the focus ring of **A11Y-25**. The "Your prediction: ..." line must be one element in the Answered and Revealed states: the verdict is added under it and the line is not replaced, so it keeps focus when the reveal comes. Focus must never be left on a removed element or sent to the top of the page.
+- **PRD-26** The card must never be removed, hidden or emptied while focus is inside it. When its question leaves view (**PRD-25**) while the card holds focus, the card must stay as it is, with its texts and its button, until focus leaves it; it is removed as soon as focus is outside it. This covers continuous play that runs past the reveal step after "Check" or after "Replay step 5", a seek, and compare mode turning on. The player is never held for it. If another question becomes Asked while a card is kept in this way, the new question takes the card, and focus must move to the new card's heading line, which takes focus by script only (`tabindex="-1"`); the status line then says that a question waits. No change of state, step, scenario or mode may leave focus on a removed element or send it to the top of the page.
+- **PRD-21** The card must have one status line with `role="status"`. It announces, politely and once each: that a question waits ("A question waits. Step 5 shows the answer."), the line of **PRD-11**, and the verdict with the answer when the question is Revealed. It must not announce while the scrubber moves (**A11Y-19**), and it must not repeat the player's own step announcement (**A11Y-16**).
+- **PRD-22** "Replay step 5" must go to the reveal step and replay it from its start, as the `R` key does while that step is current. When the reveal step is already the current step, it replays in place. `R` stays a key of the player: it works while focus is in the player, not in the card (**A11Y-21**).
 
 ### Reduced motion, no script and text forms
 
-- **PRD-23** In reduced motion a change of state is an opacity crossfade of 120 ms and nothing changes position by animation (**A11Y-2**). The proof step plays in its reduced form (**A11Y-1**), and continuous play holds it for at least 2 seconds (**A11Y-6**). The states, the hold and the texts are the same.
-- **PRD-24** With script off, and in print, the question must read as static prose in its step's item of the step list: "Question before step 5:" and the question, the options as a plain list, "What happens:" and the answer's text, then the reason. No radio, no button and no hidden answer is shown. The player's transcript says the stage and the card as before; the question's text form is this prose.
+- **PRD-23** In reduced motion a change of state is an opacity crossfade of 120 ms and nothing changes position by animation (**A11Y-2**). The reveal step plays in its reduced form (**A11Y-1**), and continuous play holds it for at least 2 seconds (**A11Y-6**). The states, the hold and the texts are the same.
+- **PRD-24** With script off, and in print, the question must read as static prose in the predict step's item of the step list: "Question (answer in step 5):" and the question, the options as a plain list, "What happens:" and the answer's text, then the reason. No radio, no button and no hidden answer is shown. The player's transcript says the stage and the card as before; the question's text form is this prose. With script on, the site script must set the `hidden` attribute on this prose when it starts, so the answer is not on the screen or in the accessibility tree under a question that still waits; the print style sheet shows it again.
 
 ## Customer-app pane
 
@@ -225,7 +234,7 @@ The pane shows what the customer sees while the system works. It is an illustrat
 | `statement` | Account activity      | None; ink              | One to three lines, one amount each | The customer looks at the account: what was taken, line by line |
 
 - **PANE-4** A status screen (the first six) must show, centred: the role's glyph at 16 px in the role's colour, the word in the card-title type role and `--ls-color-ink`, and the amount, when there is one, in the amount type role and `--ls-color-ink`. The glyph and the word carry the state; the colour only repeats it (**PAL-1**). The Unknown role takes `--ls-color-muted` and its question mark, as **K-25** gives it.
-- **PANE-5** The `statement` screen must show its word as a heading and then one row per line: the fixed label "Payment taken" in the control type role, and the amount in the amount type role, right-aligned on the decimal point (**TYP-5**). It is how "paid twice" is shown: two rows. It must not show a total, a balance or a sign.
+- **PANE-5** The `statement` screen must show its word as a heading and then one row per line: a fixed label in the control type role, and the amount in the amount type role, right-aligned on the decimal point (**TYP-5**). The label is "Payment taken" for a posted line and "Pending" for a held one that has not posted. A line is posted unless the lesson marks it pending; how the lesson marks it is P0-83's field. It is how "paid twice" is shown: two "Payment taken" rows. One hold and one posting, which a customer can also read as "charged twice", is a "Pending" row and a "Payment taken" row. The label's word carries the difference; no row takes a colour. The screen must not show a total, a balance or a sign.
 - **PANE-6** An amount on a screen must be a run value, shown exactly as the string the build proved (**COM-3**, **TYP-10** to **TYP-13**). An amount must never take a state colour (**MON-3**) and must never be cut, shortened or wrapped inside. The phone holds 22 characters of the amount type role on a line; a longer amount is an authoring error.
 - **PANE-7** A screen says what the app tells the customer, which may be wrong. When the app shows "Paid" once and the ledger holds two debits, the pane shows `done` and the scene and the invariant bar show the truth. The pane must never correct the app, and the step's card must say the difference in words.
 - **PANE-8** Nothing in the pane is a control. No part of a screen may look like a button, a field or a link, and nothing in the pane is focusable or answers a click.
@@ -235,9 +244,9 @@ The pane shows what the customer sees while the system works. It is an illustrat
 
 - **PANE-10** With script on, the pane shows one view: the view of the current step. A step without an app view shows the view of the nearest earlier step that has one and plays the same scenario. Where there is none, the phone shows the sentence "No change on the customer's screen yet." in the control type role and `--ls-color-muted`.
 - **PANE-11** The view must change on the player's `step-start`, `seek` and `design` events, by a crossfade of `--ls-motion-quick` inside the phone outline, as a card changes (**CARD-5**). The outline and the pane's box must not move or resize. A view that stays the same does not fade.
-- **PANE-12** The pane must be a group with the accessible name "Customer's app, illustration". Each view's accessible text is its sentence of **PANE-14**; the glyph is decorative there.
-- **PANE-13** The pane must have one polite live sentence, sent only when the shown view changes and never while the scrubber moves (**A11Y-19**): "The app shows: Pending, 120.00 EUR." A carried view (**PANE-10**) is not announced again.
-- **PANE-14** The text form of a view is one sentence: "The customer's app shows: Pending, 120.00 EUR." For `statement`: "The customer's app shows account activity: payment taken 120.00 EUR; payment taken 120.00 EUR." With script off, and in print, each step that has an app view shows this sentence in its item of the step list, with the screen's glyph and word before it, and the live pane is not shown.
+- **PANE-12** The pane must be a group named by its heading and its `ILLUSTRATION` word with `aria-labelledby` (**COM-13**), so that it reads "Customer's app, illustration". Each view's accessible text is its sentence of **PANE-14**; the glyph is decorative there.
+- **PANE-13** The pane must have one polite live sentence, sent only when the shown view changes and never while the scrubber moves (**A11Y-19**): "The app shows: Pending, 120.00 EUR." A screen with no amount drops the comma and the amount: "The app shows: Ready to pay." A carried view (**PANE-10**) is not announced again.
+- **PANE-14** The text form of a view is one sentence: "The customer's app shows: Pending, 120.00 EUR." A screen with no amount reads "The customer's app shows: Ready to pay." For `statement`: "The customer's app shows account activity: payment taken 120.00 EUR; payment taken 120.00 EUR."; a held line reads "pending 120.00 EUR". With script off, and in print, each step that has an app view shows this sentence in its item of the step list, with the screen's glyph and word before it, and the live pane is not shown. With script on, the site script must set the `hidden` attribute on these sentences when it starts, so no app view is read twice; the print style sheet shows them again.
 - **PANE-15** In reduced motion the crossfade is 120 ms, opacity only (**A11Y-1**, the card row). Nothing else differs.
 
 ### Place
@@ -281,14 +290,14 @@ The lens is a set of short notes on a step, seen through three questions: what c
 ### Content frame
 
 - **LNS-5** An `attacker` note must state defences and effects only (plan finding 6). It must not give a method, a sequence of actions, a payload, a tool or a value that would make an attack work. It names what the design refuses and what the customer or the bank would lose without it.
-- **LNS-6** A `scope` or `audit` note must name one control by its slug. The page shows it after the note as "Commonly mapped to:" and the control's name. No note may say that a design complies with, satisfies or meets a rule.
+- **LNS-6** A `scope` or `audit` note must name one control or requirement by its slug: a regulated scope is a boundary that a requirement draws, not a control. The page shows it after the note as "Commonly mapped to:" and the name of the control or requirement. No note may say that a design complies with, satisfies or meets a rule.
 - **LNS-7** A lens that holds a `scope` or `audit` note must end with the disclaimer of [`docs/disclaimer.md`](../disclaimer.md), word for word, in the control type role and `--ls-color-muted`.
-- **LNS-8** The control's name is the one link a companion may hold. It goes to the control's note in the knowledge base and is underlined, so it does not rely on colour.
+- **LNS-8** The name of the control or requirement is the one link a companion may hold. It goes to its note in the knowledge base and is underlined, so it does not rely on colour.
 
 ### Disclosure, focus and names
 
 - **LNS-9** The lens of a step must be a native `details` element at the end of the step's item in the step list. It needs no script and must not be given one. It is closed by default.
-- **LNS-10** The `summary` must read "Security and compliance notes (n)" in the control type role, be at least 44 px high, and show the focus ring of **A11Y-25**. Its accessible name adds the step: "Security and compliance notes for step 7, 2 notes".
+- **LNS-10** The `summary` must read "Security and compliance notes (n)" in the control type role, be at least 44 px high, and show the focus ring of **A11Y-25**. Its accessible name adds the step: "Security and compliance notes for step 7, 2 notes". The name is built from the summary's own text, never from `aria-label` (**COM-13**): the words "Security and compliance notes" are visible, " for step 7, 2 notes" is visually hidden text, and the visible "(2)" carries `aria-hidden="true"`.
 - **LNS-11** The focus order is the summary, then each control link in note order. A note is text and takes no focus.
 - **LNS-12** Opening and closing must not animate, in full or reduced motion. The browser's own disclosure triangle is the only indicator.
 - **LNS-13** In print every lens must be open, with its notes, links and disclaimer.
@@ -304,7 +313,7 @@ The predict card and the pane sit in one **companion row**, directly under the p
  ┌────────────────────── <sd-player> ───────────────────────┐
  │ invariant bar, scene viewport, card, transport, timeline │
  └──────────────────────────────────────────────────────────┘
- ┌─ pane: 240 px ─┐  ┌─ predict card: the rest, to 70ch ────┐
+ ┌─ pane: 264 px ─┐  ┌─ predict card: the rest, to 70ch ────┐
  │ phone outline  │  │ shown while a question is in view    │
  └────────────────┘  └──────────────────────────────────────┘
  step list ...
@@ -320,49 +329,50 @@ Below 768 px
 
 - **LAY-1** No companion may be placed over the scene viewport, at any width or zoom (**CAM-13**). A companion is HTML at device size: the camera never moves or scales it, and it takes no pointer or key event from the scene.
 - **LAY-2** The companion row must come directly after the player in the document and before the step list. Inside it the pane comes first and the predict card second, at every width. The visual order must match the document order, and styling alone must not reorder them (**CMP-11**).
-- **LAY-3** At 768 px and wider the row must have two columns with a `--ls-space-16` gutter: the pane in a column of 240 px at the start, and the predict card in the rest, to at most `--ls-measure-prose`. At 1200 px the scene is already at its smallest scale (**ID-5**: 864 px), so the pane must not take a third column from the player.
+- **LAY-3** At 768 px and wider the row must have two columns with a `--ls-space-16` gutter: the pane in a column of 264 px at the start, and the predict card in the rest, to at most `--ls-measure-prose`. The 264 px are the pane's whole box (**LAY-8**): a 1 px outline and `--ls-space-16` of padding on each side leave a content box of 230 px, and the 224 px phone of **PANE-1** is centred in it. At 1200 px the scene is already at its smallest scale (**ID-5**: 864 px), so the pane must not take a third column from the player.
 - **LAY-4** Below 768 px the row must be one column: the pane as a strip (**PANE-17**), then the predict card at full width.
-- **LAY-5** When no question is in view, the predict card's column is empty and the pane keeps its place and size. When a lesson has no app view, the predict card starts at the row's start. When a lesson has neither, the row is not in the document.
-- **LAY-6** The row's block size may change only when the predict card changes state. That change is a cut with the crossfade of **PRD-9**; the row must not animate its size (**MOT-8**).
+- **LAY-5** When no question is in view (**PRD-25**) and no card is kept for focus (**PRD-26**), the predict card's column is empty and the pane keeps its place and size. When a lesson has no app view, the predict card starts at the row's start. When a lesson has neither, the row is not in the document.
+- **LAY-6** The row's block size may change only when the predict card changes state, comes into view or leaves it. That change is a cut with the crossfade of **PRD-9**; the row must not animate its size (**MOT-8**).
 - **LAY-7** Below 768 px the bottom sheet must never cover a focused control of the predict card (**A11Y-26**): the page keeps the scroll padding the sheet already needs.
-- **LAY-8** The predict card and the pane are drawn as panels: a `--ls-color-card` fill, `--ls-radius-card`, `--ls-space-16` of padding and a 1 px outline in `--ls-color-rule`; the phone keeps its own ink outline inside the pane. Once **ID-24** takes effect (P1-149) both may add `--ls-elevation-chrome`, and they keep their outline.
+- **LAY-8** The predict card and the pane are drawn as panels: a `--ls-color-card` fill, `--ls-radius-card`, `--ls-space-16` of padding and a 1 px outline in `--ls-color-rule`, with the outline and the padding inside the panel's width (`box-sizing: border-box`); the phone keeps its own ink outline inside the pane. Once **ID-24** takes effect (P1-149) both may add `--ls-elevation-chrome`, and they keep their outline.
 - **LAY-9** In compare mode the row keeps its place under the player at every width. The pane shows the sentence of **PANE-18** and no question is asked (**PRD-14**).
 - **LAY-10** In print the companion row is not printed. The step list carries every text form (**COM-5**).
 
-Focus order on a lesson page, top to bottom: the header links, the player's controls and nodes, the predict card's controls when a question is Asked or Revealed, then the step list with its lens summaries and control links. The pane adds no tab stop.
+Focus order on a lesson page, top to bottom: the header links, the player's controls and nodes, the predict card's controls when a question is in view and Asked or Revealed (or its card is kept by **PRD-26**), then the step list with its lens summaries and control links. The pane adds no tab stop.
 
 ## Fixed strings
 
 English text for i18n. A lesson never holds these. The key names are for P1-142 to P1-145 to settle; the words are fixed here.
 
-| Use                         | Text                                                                                                                        |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Step label                  | `Step {number} / {count}`; with a stage `Step {number} / {count} · {stage}`                                                 |
-| Step label, accessible name | `Step {number} of {count}`; with a stage `Step {number} of {count}, stage: {stage}`                                         |
-| Stage labels                | Request, Authorise, Record, Ledger write, Reply, Timeout, Retry, Inquiry, Reverse, Settle, Reconcile                        |
-| Simplified model            | Simplified model                                                                                                            |
-| Simplified model, sentence  | This lesson plays a simplified model of a payment system. Real systems have more parties, more states and more rules.       |
-| Predict heading             | `Predict · before step {number}`; accessible name `Predict, before step {number}`                                           |
-| Predict buttons             | Check; Skip; `Replay step {number}`                                                                                         |
-| Predict hint                | Choose an answer, or skip.                                                                                                  |
-| Predict status              | `A question waits before step {number}.`; Answer or skip the question to go on.                                             |
-| Predict result lines        | `Your prediction: {option}`; `Step {number} shows what happens.`; Question skipped.; `What happens: {answer}`               |
-| Predict verdicts            | You predicted this.; The system did something else.                                                                         |
-| Predict, static prose       | `Question before step {number}:`                                                                                            |
-| Pane heading and tag        | Customer's app; Illustration                                                                                                |
-| Pane sentence               | What the customer sees at this step.                                                                                        |
-| Pane title on the phone     | Payments app                                                                                                                |
-| Screen words                | Ready to pay; Sending; Pending; Paid; Payment failed; Checking your payment; Account activity                               |
-| Statement row label         | Payment taken                                                                                                               |
-| Pane, no view yet           | No change on the customer's screen yet.                                                                                     |
-| Pane, compare mode          | The app view is off in compare mode.                                                                                        |
-| Pane live sentence          | `The app shows: {word}, {amount}.`                                                                                          |
-| Pane text form              | `The customer's app shows: {word}, {amount}.`                                                                               |
-| Lens summary                | `Security and compliance notes ({count})`; accessible name `Security and compliance notes for step {number}, {count} notes` |
-| Lens labels                 | Attacker view; Scope; Audit trail                                                                                           |
-| Lens control line           | `Commonly mapped to: {control}`                                                                                             |
+| Use                         | Text                                                                                                                            |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Step label                  | `Step {number} / {count}`; with a stage `Step {number} / {count} · {stage}`                                                     |
+| Step label, accessible name | `Step {number} of {count}`; with a stage `Step {number} of {count}, stage: {stage}`                                             |
+| Stage labels                | Request, Authorise, Record, Ledger write, Reply, Timeout, Retry, Inquiry, Reverse, Settle, Reconcile                            |
+| Simplified model            | Simplified model                                                                                                                |
+| Simplified model, sentence  | This lesson plays a simplified model of a payment system. Real systems have more parties, more states and more rules.           |
+| Predict heading             | `Predict · answer in step {reveal}`; accessible text `Predict, answer in step {reveal}`                                         |
+| Predict buttons             | Check; Skip; `Replay step {reveal}`                                                                                             |
+| Predict hint                | Choose an answer, or skip.                                                                                                      |
+| Predict status              | `A question waits. Step {reveal} shows the answer.`; Answer or skip the question to go on.                                      |
+| Predict result lines        | `Your prediction: {option}`; `Step {reveal} shows what happens.`; Question skipped.; `What happens: {answer}`                   |
+| Predict verdicts            | You predicted this.; The system did something else.                                                                             |
+| Predict, static prose       | `Question (answer in step {reveal}):`                                                                                           |
+| Pane heading and tag        | Customer's app; Illustration                                                                                                    |
+| Pane sentence               | What the customer sees at this step.                                                                                            |
+| Pane title on the phone     | Payments app                                                                                                                    |
+| Screen words                | Ready to pay; Sending; Pending; Paid; Payment failed; Checking your payment; Account activity                                   |
+| Statement row labels        | Payment taken; Pending                                                                                                          |
+| Pane, no view yet           | No change on the customer's screen yet.                                                                                         |
+| Pane, compare mode          | The app view is off in compare mode.                                                                                            |
+| Pane live sentence          | `The app shows: {word}, {amount}.`; with no amount `The app shows: {word}.`                                                     |
+| Pane text form              | `The customer's app shows: {word}, {amount}.`; with no amount `The customer's app shows: {word}.`                               |
+| Pane text form, statement   | `The customer's app shows account activity: {lines}.`; a line is `payment taken {amount}` or `pending {amount}`, joined by `; ` |
+| Lens summary                | `Security and compliance notes ({count})`; accessible name `Security and compliance notes for step {number}, {count} notes`     |
+| Lens labels                 | Attacker view; Scope; Audit trail                                                                                               |
+| Lens control line           | `Commonly mapped to: {control}`                                                                                                 |
 
-Upper case is a style (**TYP-7**), never the stored text.
+Upper case is a style (**TYP-7**), never the stored text. `{reveal}` is the number of the question's reveal step (**PRD-3**); no predict string carries any other step number.
 
 ## Tokens and roles in use
 
@@ -380,55 +390,60 @@ Contrast, from the measured tables of `tokens.md`, in both themes: Ink and Muted
 
 Indicative only. P1-146 owns the content, and the Fintech SME Reviewer checks it there. It shows how the lists read on the break and the fix of A2, "Timeouts, retries and the unknown outcome".
 
-| Step            | Card      | Stage          | App view                 | Predict                                                     |
-| --------------- | --------- | -------------- | ------------------------ | ----------------------------------------------------------- |
-| `timer-rule`    | SITUATION | `request`      | `sending`, one amount    | None                                                        |
-| `good-day`      | SITUATION | `ledger-write` | `done`, one amount       | None                                                        |
-| `answer-lost`   | FAILURE   | `reply`        | `sending`, one amount    | "The timer fires with no answer. What does the service do?" |
-| `charged-twice` | FAILURE   | `retry`        | `statement`, two amounts | None: it is the proof                                       |
-| `held-unknown`  | MECHANISM | `timeout`      | `pending`, one amount    | None                                                        |
-| `inquire`       | MECHANISM | `inquiry`      | Carried: `pending`       | None                                                        |
-| `found`         | MECHANISM | `reply`        | Carried: `pending`       | None                                                        |
-| `paid-once`     | MECHANISM | `reply`        | `done`, one amount       | None                                                        |
+| n   | Step            | Card      | Stage     | App view                 | Predict                                                                             |
+| --- | --------------- | --------- | --------- | ------------------------ | ----------------------------------------------------------------------------------- |
+| 1   | `stakes`        | SITUATION | `request` | `idle`, one amount       | None                                                                                |
+| 2   | `timer-rule`    | SITUATION | `request` | `sending`, one amount    | None                                                                                |
+| 3   | `good-day`      | SITUATION | `reply`   | `done`, one amount       | None                                                                                |
+| 4   | `answer-lost`   | FAILURE   | `reply`   | `sending`, one amount    | "The timer fires with no answer. What does the service do?" Reveal: `charged-twice` |
+| 5   | `charged-twice` | FAILURE   | `retry`   | `statement`, two amounts | None: it is the reveal step                                                         |
+| 6   | `held-unknown`  | MECHANISM | `timeout` | `unknown`, one amount    | None                                                                                |
+| 7   | `inquire`       | MECHANISM | `inquiry` | Carried: `unknown`       | None                                                                                |
+| 8   | `found`         | MECHANISM | `reply`   | Carried: `unknown`       | None                                                                                |
+| 9   | `paid-once`     | MECHANISM | `reply`   | `done`, one amount       | None                                                                                |
 
-The label of step 4 reads `STEP 4 / 18 · REPLY`, and the announcement "Step 4 of 18. Reply. Failure. The money moved, but the answer is lost."
+The app shows `done` only on a step where an answer has reached it: `good-day` shows the answer coming back, so its stage is `reply`. At `held-unknown` the app does not know the outcome and says so, which is what the `unknown` screen is for; it stays until `paid-once`.
+
+The label of step 4 reads `STEP 4 / 18 · REPLY`, and the announcement "Step 4 of 18. Reply. Failure. The money moved, but the answer is lost." Its question's heading reads `PREDICT · ANSWER IN STEP 5`.
 
 ## Conformance
 
 The design gate and the accessibility gate check these on each building pull request, with captures at 1280, 768 and 375 px in both themes and in reduced motion.
 
-| #   | Check                                                                                                            | Rules                            | Method  |
-| --- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------- | ------- |
-| L1  | A lesson without stages has byte-identical captures. A lesson with stages shows the label on every card          | STG-6                            | Test    |
-| L2  | The stage is plain text with no box and no state colour; the label wraps only at the dot at 288 px               | STG-2, STG-3, STG-5              | Inspect |
-| L3  | The card, the announcement, the transcript and the static list give the stage in the forms of the table          | STG-13                           | Test    |
-| L4  | Every stage in a lesson is on the closed list                                                                    | STG-9                            | Test    |
-| L5  | "Simplified model" and its sentence are on every lesson page, as text                                            | SMP-1 to SMP-3                   | Test    |
-| L6  | Each of the four predict states shows its row of the table, in both themes                                       | PRD-5, PRD-6                     | Inspect |
-| L7  | Skip, and every other way out, works at once; nothing is stored or sent                                          | PRD-4, PRD-12                    | Test    |
-| L8  | A request to advance while a question waits moves focus to the group and speaks once                             | PRD-11, PRD-21                   | Test    |
-| L9  | Focus is never lost when "Check" or "Skip" leaves the page                                                       | PRD-20                           | Test    |
-| L10 | With script off the question, the answer and the reason read as prose; no control shows                          | PRD-24                           | Test    |
-| L11 | The pane shows only screens of the closed set, and every amount is a run value                                   | PANE-3, PANE-6, COM-3            | Test    |
-| L12 | Each screen shows its glyph and word; nothing in the pane takes focus or looks like a control                    | PANE-4, PANE-8                   | Inspect |
-| L13 | The pane's live sentence is sent once per change and never while the scrubber moves                              | PANE-13                          | Test    |
-| L14 | The pane is a phone from 768 px and a strip below; it shows no screen in compare mode                            | PANE-16 to PANE-18, LAY-3, LAY-4 | Inspect |
-| L15 | Each lens note shows its label and its mark; no kind differs by colour                                           | LNS-1, LNS-2                     | Inspect |
-| L16 | A scope or audit note links one control with "Commonly mapped to:", and the lens ends with the disclaimer        | LNS-6, LNS-7                     | Test    |
-| L17 | An attacker note states defences and effects only                                                                | LNS-5                            | Review  |
-| L18 | No companion sits over the scene viewport; document order matches visual order at 1280, 768 and 375 px           | LAY-1, LAY-2                     | Inspect |
-| L19 | No axe violation in either theme; every control is 44 px or more; the idle check is clean while a question waits | COM-7, PRD-16, PRD-17, LNS-10    | Test    |
-| L20 | In reduced motion every change is an opacity crossfade of 120 ms or a cut                                        | STG-7, PRD-23, PANE-15, LNS-12   | Test    |
+| #   | Check                                                                                                                                                                                                                       | Rules                            | Method  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ------- |
+| L1  | A lesson without stages has byte-identical captures. A lesson with stages shows the label on every card                                                                                                                     | STG-6                            | Test    |
+| L2  | The stage is plain text with no box and no state colour; the label wraps only at the dot at 288 px                                                                                                                          | STG-2, STG-3, STG-5              | Inspect |
+| L3  | The card, the announcement, the transcript and the static list give the stage in the forms of the table                                                                                                                     | STG-13                           | Test    |
+| L4  | Every stage in a lesson is on the closed list                                                                                                                                                                               | STG-9                            | Test    |
+| L5  | "Simplified model" and its sentence are on every lesson page, as text                                                                                                                                                       | SMP-1 to SMP-3                   | Test    |
+| L6  | Each of the four predict states shows its row of the table, in both themes. With a reveal two or more steps on, the card stays Answered on the steps between and every number in it is the reveal step's                    | PRD-3, PRD-5, PRD-6, PRD-25      | Test    |
+| L7  | Skip, and every other way out, works at once; nothing is stored or sent                                                                                                                                                     | PRD-4, PRD-12                    | Test    |
+| L8  | A request to advance while a question waits moves focus to the group and speaks once                                                                                                                                        | PRD-11, PRD-21                   | Test    |
+| L9  | Focus is never lost: when "Check" or "Skip" leaves the page; when the verdict is added; and when play runs past the reveal step, or the question leaves view, with focus in the card (the card stays until focus leaves it) | PRD-20, PRD-26                   | Test    |
+| L10 | With script off the question, the answer and the reason read as prose; no control shows. With script on that prose is `hidden`                                                                                              | PRD-24                           | Test    |
+| L11 | The pane shows only screens of the closed set, and every amount is a run value                                                                                                                                              | PANE-3, PANE-6, COM-3            | Test    |
+| L12 | Each screen shows its glyph and word; nothing in the pane takes focus or looks like a control                                                                                                                               | PANE-4, PANE-8                   | Inspect |
+| L13 | The pane's live sentence is sent once per change and never while the scrubber moves                                                                                                                                         | PANE-13                          | Test    |
+| L14 | The pane is a phone from 768 px and a strip below; it shows no screen in compare mode                                                                                                                                       | PANE-16 to PANE-18, LAY-3, LAY-4 | Inspect |
+| L15 | Each lens note shows its label and its mark; no kind differs by colour                                                                                                                                                      | LNS-1, LNS-2                     | Inspect |
+| L16 | A scope or audit note links one control with "Commonly mapped to:", and the lens ends with the disclaimer                                                                                                                   | LNS-6, LNS-7                     | Test    |
+| L17 | An attacker note states defences and effects only                                                                                                                                                                           | LNS-5                            | Review  |
+| L18 | No companion sits over the scene viewport; document order matches visual order at 1280, 768 and 375 px                                                                                                                      | LAY-1, LAY-2                     | Inspect |
+| L19 | No axe violation in either theme; every control is 44 px or more; the idle check is clean while a question waits                                                                                                            | COM-7, PRD-16, PRD-17, LNS-10    | Test    |
+| L20 | In reduced motion every change is an opacity crossfade of 120 ms or a cut                                                                                                                                                   | STG-7, PRD-23, PANE-15, LNS-12   | Test    |
 
 ## Open points
 
-These go to the Product and Team Lead with the design gate. None blocks P0-83 or P1-142.
+The Product and Team Lead answered these at the design gate (review of 3fb67c6 on pull request 262). None blocks P0-83 or P1-142.
 
-1. **The pane is under the player, not beside the scene.** At 1200 px the scene is at its smallest scale, and the page shell is 1232 px wide, so there is no third column (**LAY-3**). On a 1280 by 720 screen the pane is below the fold while the scene plays. A place beside the scene needs a slot in the player's card column, which is outside ruling 1 and the files of P1-144. Recommendation: ship the row now and decide on a slot with the camera (P1-147), when the scene viewport can give up width without shrinking text.
-2. **The attacker note has no glyph of its own.** It reuses the fault tag's broken box (**LNS-1**, **LNS-3**). A drawn glyph would be a new icon and waits for the threat grammar (P1-48).
-3. **The proof step is the next step** (**PRD-3**). The schema rule of P0-83 says "a later step of the same scenario". If a later step may be the proof, the card must name that step, and the reveal waits for it. The design asks P0-83 to keep the proof on the next step.
-4. **The twelfth stage** is open (**STG-9**).
-5. **Screens not in the set:** declined and refunded. They wait for a lesson that needs them, such as B5 or D3.
+1. **The pane is under the player, not beside the scene.** Accepted. At 1200 px the scene is at its smallest scale, and the page shell is 1232 px wide, so there is no third column (**LAY-3**). On a 1280 by 720 screen the pane is below the fold while the scene plays. A place beside the scene needs a slot in the player's card column, which is outside ruling 1 and the files of P1-144. A slot can be decided with the camera (P1-147), when the scene viewport can give up width without shrinking text.
+2. **The attacker note has no glyph of its own.** Accepted. It reuses the fault tag's broken box (**LNS-1**, **LNS-3**). A drawn glyph would be a new icon and waits for the threat grammar (P1-48).
+3. **The proof is the reveal step.** Closed. Schema 1.2 gives each question a `reveal` field: a later playing step of the same scenario. The first draft of this page asked to keep the proof on the next step; the decision went the other way. **PRD-3**, **PRD-5**, **PRD-13**, **PRD-22**, **PRD-25** and the strings now speak of the reveal step and carry its number.
+4. **The twelfth stage** stays open (**STG-9**). The candidates are `publish` and `clear`.
+5. **Screens not in the set:** declined, refunded, and a strong-customer-authentication challenge ("Confirm it's you"). They wait for a lesson that needs them, such as B5 or D3.
+
+Still to check on the first captures of the building tasks: that the cross of a missed prediction (**PRD-6**) is not read as "the system failed"; that the 12 px hatch swatch of **LNS-1** reads as the scope hatch; and the order of the polite sentences at a step change, the player's first, then the pane's, then the predict card's.
 
 ## Not in this task
 

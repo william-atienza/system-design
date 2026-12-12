@@ -93,7 +93,7 @@ ADR-009 point 5 lets the Sheet theme move toward warm paper. These three rules n
 
 - **ID-22** The Sheet value of `--ls-color-canvas` must move to a warm off-white: its red channel is greater than its blue channel by 4 to 12 of 255, and its relative luminance is 0.90 or more. `--ls-color-card` must stay `#FFFFFF`. Every row of the Sheet contrast tables must still pass, and `dim`, `ghost`, `zone-rule`, `band`, `rule` and `hatch` must be derived again from the new canvas at their present mixing shares. Vault must not change. The starting value for P1-149 is `#F7F5F0`: Committed is 4.80:1 on it, the lowest text pair, and `dim` derived again is 4.63:1.
 - **ID-23** A new token, `--ls-color-paper`, must be the surface behind long prose on site pages: the lesson's step list, a note, a guide. It must not be used inside a scene, a player, a card or a dialog. Ink, Muted and the five state colours must reach 4.5:1 on it. In Vault it takes the value of `--ls-color-canvas`. The starting Sheet value for P1-149 is `#F8F3EA` (Committed 4.73:1). The reference sites' paper, `#F4EBE0`, is too dark for this palette: Committed is 4.44:1 on it, so it must not be used.
-- **ID-24** A new token, `--ls-elevation-chrome`, must be the only shadow in the product. It may be used on HTML chrome only: the step card, the customer-app pane, a dialog, a bottom sheet. It must never be used inside a scene (**ID-1**, **PERF-7**), on a node, or on anything drawn in SVG. It must never be the only sign of an edge: the element keeps its 1 px outline or rule. Its offsets and blur are the same in both themes and only its colour changes (**ID-21**). In forced-colours mode it is not drawn. No texture image or grain may be added to any surface.
+- **ID-24** A new token, `--ls-elevation-chrome`, must be the only shadow in the product. It may be used on HTML chrome only: the step card, the customer-app pane, the predict card, a dialog, a bottom sheet. It must never be used inside a scene (**ID-1**, **PERF-7**), on a node, or on anything drawn in SVG. It must never be the only sign of an edge: the element keeps its 1 px outline or rule. Its offsets and blur are the same in both themes and only its colour changes (**ID-21**). In forced-colours mode it is not drawn. No texture image or grain may be added to any surface.
 
 ## Palette roles
 
@@ -518,22 +518,22 @@ Target conformance is WCAG 2.2 level AA. It is a release gate.
 
 - **A11Y-1** When `prefers-reduced-motion: reduce` is set, or the learner turns on the player's "Reduce motion" setting, every motion must use its equivalent from this table.
 
-| Motion                            | Equivalent in reduced motion                                                                               |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Packet travel                     | No travel. The route is lit, an order badge appears, and the packet is shown at rest at its end (A11Y-33)  |
-| Dropped packet                    | The packet is shown at rest at the route midpoint, in its failed form                                      |
-| Chip, tick, invariant cell        | Unchanged: a crossfade of 120 ms                                                                           |
-| Row insert, value change, card    | A crossfade of 120 ms                                                                                      |
-| Layout change between steps       | A cut, with a crossfade of 120 ms                                                                          |
-| Pan of a cropped scene            | A cut to the new crop                                                                                      |
-| Entering compare mode, sub-scene  | A cut, with a crossfade of 120 ms                                                                          |
-| Regulated scope change            | Unchanged: it is already two states                                                                        |
-| Concurrent packets                | Each route is lit with the same order number on both badges                                                |
-| Travelling chevrons (NEP-22a)     | No travel. The three chevrons are static and centred on the lit route (A11Y-4)                             |
-| Arrival ring (MOT-16)             | No ring. The packet at rest at the route's end, the chip and the row show the arrival                      |
-| Drop mark (MOT-17)                | No ring. The packet in its failed form at the midpoint and the cross badge show the drop                   |
-| Camera move to a new step target  | Narrower than 864 px: a cut. At 864 px and wider: no move, unless the learner turned Follow on; then a cut |
-| Camera zoom or pan by the learner | A cut                                                                                                      |
+| Motion                            | Equivalent in reduced motion                                                                              |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Packet travel                     | No travel. The route is lit, an order badge appears, and the packet is shown at rest at its end (A11Y-33) |
+| Dropped packet                    | The packet is shown at rest at the route midpoint, in its failed form                                     |
+| Chip, tick, invariant cell        | Unchanged: a crossfade of 120 ms                                                                          |
+| Row insert, value change, card    | A crossfade of 120 ms                                                                                     |
+| Layout change between steps       | A cut, with a crossfade of 120 ms                                                                         |
+| Pan of a cropped scene            | A cut to the new crop                                                                                     |
+| Entering compare mode, sub-scene  | A cut, with a crossfade of 120 ms                                                                         |
+| Regulated scope change            | Unchanged: it is already two states                                                                       |
+| Concurrent packets                | Each route is lit with the same order number on both badges                                               |
+| Travelling chevrons (NEP-22a)     | No travel. The three chevrons are static and centred on the lit route (A11Y-4)                            |
+| Arrival ring (MOT-16)             | No ring. The packet at rest at the route's end, the chip and the row show the arrival                     |
+| Drop mark (MOT-17)                | No ring. The packet in its failed form at the midpoint and the cross badge show the drop                  |
+| Camera move to a new step target  | Narrower than 864 px: a cut. At 864 px and wider: no move, with Follow on or off (**CAM-10**)             |
+| Camera zoom or pan by the learner | A cut                                                                                                     |
 
 - **A11Y-2** In reduced motion nothing may change position on screen. The only animated property is opacity, and no animation may last longer than 120 ms.
 - **A11Y-3** In reduced motion, each message of the current step must show an order badge at the `from` end of its route. Badges are numbered from 1 in each step, in trace order; concurrent messages share a number. The badge sits within about 20 px of its own line at the `from` end, or on its own packet's tag row; its one exception is named in **A11Y-33**.
@@ -587,14 +587,14 @@ Target conformance is WCAG 2.2 level AA. It is a release gate.
 
 Keys specified and not built yet. Each row moves into the key map above, and into the player's key list, in the pull request of its task.
 
-| Pending key        | Action                                            | Scope          | Visible control             | Task   |
-| ------------------ | ------------------------------------------------- | -------------- | --------------------------- | ------ |
-| R                  | Replay the current step from its start            | Player focused | "Replay step" button        | P1-142 |
-| P                  | Play or pause, as Space does                      | Player focused | The play and pause button   | P1-142 |
-| 0                  | Fit view: camera zoom 1 (**CAM-3**)               | Player focused | "Fit view" button           | P1-147 |
-| + or =             | Zoom in one level                                 | Player focused | "Zoom in" button            | P1-147 |
-| -                  | Zoom out one level                                | Player focused | "Zoom out" button           | P1-147 |
-| Shift + arrow keys | Pan the camera by a quarter of the scene viewport | Player focused | Four pan buttons, or a drag | P1-147 |
+| Pending key        | Action                                            | Scope          | Visible control           | Task   |
+| ------------------ | ------------------------------------------------- | -------------- | ------------------------- | ------ |
+| R                  | Replay the current step from its start            | Player focused | "Replay step" button      | P1-142 |
+| P                  | Play or pause, as Space does                      | Player focused | The play and pause button | P1-142 |
+| 0                  | Fit view: camera zoom 1 (**CAM-3**)               | Player focused | "Fit view" button         | P1-147 |
+| + or =             | Zoom in one level                                 | Player focused | "Zoom in" button          | P1-147 |
+| -                  | Zoom out one level                                | Player focused | "Zoom out" button         | P1-147 |
+| Shift + arrow keys | Pan the camera by a quarter of the scene viewport | Player focused | Four pan buttons          | P1-147 |
 
 - **A11Y-20** The player must implement exactly this key map, and each pending key from the merge of its task on. Every action in it must also be reachable from a visible control.
 - **A11Y-21** A single-key shortcut must act only while focus is inside the player, and never while focus is in a text field. A setting must turn all single-key shortcuts off. A shortcut must never act while Control, Alt or the Command key is held: Control or Command with `R`, `P`, `0`, `+` or `-` reloads, prints or zooms the page, and those must keep working (WCAG 1.4.4). From P1-142 on, `R` and `P` must not repeat while the key is held down.
@@ -650,7 +650,7 @@ Pending P1-147, under ADR-009 point 2. The camera is how a learner looks at a sc
 - **CAM-7** A camera move must use `--ls-motion-settle` and `--ls-ease-travel`, must animate `transform` only, and counts as one element toward **MOT-13**. It must start in the card's frame and never in the scene's commit frame. With the camera at rest, no timer and no animation frame may run (**MOT-7**), and the scene must be drawn sharp at the resting zoom.
 - **CAM-8** Every camera action must work without a pointer and without a drag: the pending keys of the [key map](#key-map), and a visible button for each (**A11Y-20**, **A11Y-28**). A drag pans. A pinch zooms, and so does the wheel with Control or Command held. A plain wheel must scroll the page and must never zoom or pan the scene. A double click fits the view. A camera button is at least 44 by 44 px (**A11Y-27**) and sits outside the scene viewport, so it covers no node.
 - **CAM-9** A node that receives focus must be brought inside the window (**A11Y-26**), by the smallest pan that shows the whole node. This holds at every zoom and with Follow off.
-- **CAM-10** In reduced motion every camera change is a cut (**A11Y-1**). At 864 px and wider the camera must not change by itself, unless the learner turned Follow on.
+- **CAM-10** In reduced motion every camera change is a cut (**A11Y-1**). At 864 px and wider the camera must not change by itself, with Follow on or off (ADR-009: "no automatic camera move above 864 px"). The Follow setting is kept and has no effect while reduced motion is on; its button stays in place with `aria-disabled="true"` and reads "Follow, off in reduced motion". A change the learner makes still acts, as a cut: a zoom, a pan, "Fit view", and the pan that brings a focused node into the window (**CAM-9**).
 - **CAM-11** Camera changes must be silent: no live region announces a pan or a zoom. The zoom buttons expose the level in their names, as "Zoom in, now 1.25 times". At zoom 1.5 "Zoom in" is disabled with `aria-disabled`, and at zoom 1 "Zoom out" is; neither is removed.
 - **CAM-12** In compare mode the two scenes share one camera: the same zoom and the same window at all times (**CMP-5**). The automatic target is the smallest region that holds both focal regions.
 - **CAM-13** HTML chrome must never be placed over the scene viewport, apart from the bottom sheet of **RSP-9**. The predict card and the customer-app pane sit outside the viewport at every width and are not moved or scaled by the camera ([`design/lesson-companions.md`](design/lesson-companions.md), **LAY-1** to **LAY-10**).
