@@ -115,6 +115,13 @@
     fill: Canvas;
   }
 
+  /* The stamp's ring takes the system canvas too, or its CanvasText number sits on the card fill
+     (white on white under a dark palette with the Sheet theme). */
+  .ls-stamp__ring {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+
   .ls-node__name,
   .ls-node__hidden,
   .ls-zone__label,

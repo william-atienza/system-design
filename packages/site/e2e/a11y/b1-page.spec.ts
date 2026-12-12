@@ -161,6 +161,41 @@ test('the alternatives name their own design and show the refusal on Payments se
   await expect(page.locator('sd-player [data-id="chip:payments"]')).toContainText('REJECTED');
 });
 
+// Forced colours: a stamp's number is CanvasText, so its ring must be Canvas, whatever the theme and
+// the colour scheme (white on white with a dark palette and the Sheet theme).
+for (const theme of THEMES) {
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`stamp numbers are readable on their ring in forced colours: ${theme} ${scheme}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active' });
+      await open(page, theme);
+      await page.emulateMedia({ colorScheme: scheme });
+      await seek(page, at('reply-lost'));
+      const paint = await page.evaluate(() => {
+        const fill = (sel: string): string[] =>
+          [...document.querySelectorAll(`sd-player ${sel}`)].map((e) => getComputedStyle(e).fill);
+        return { text: fill('.ls-stamp__text'), ring: fill('.ls-stamp__ring') };
+      });
+      expect(paint.text.length).toBeGreaterThan(0);
+      expect(paint.ring).toHaveLength(paint.text.length);
+      paint.text.forEach((text, i) => {
+        expect(paint.ring[i], `stamp ${String(i)}`).not.toBe(text);
+      });
+      // Canvas, as the page's forced palette resolves it (the probe is a plain element's colour).
+      const canvas = await page.evaluate(() => {
+        const probe = document.createElement('canvas').getContext('2d');
+        if (!probe) return 'no 2d context';
+        probe.fillStyle = 'Canvas';
+        probe.fillRect(0, 0, 1, 1);
+        const [r = 0, g = 0, b = 0] = probe.getImageData(0, 0, 1, 1).data;
+        return `rgb(${String(r)}, ${String(g)}, ${String(b)})`;
+      });
+      expect(new Set(paint.ring)).toEqual(new Set([canvas]));
+    });
+  }
+}
+
 for (const theme of THEMES) {
   for (const motion of MOTION) {
     test(`the bar turns red at the break and holds at the fix: ${theme} ${motion}`, async ({
