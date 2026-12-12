@@ -7,6 +7,7 @@
 // request and loads no module.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { companionTests } from '../support/companions.ts';
 import { expect, test } from '../support/fixtures.ts';
 
 const PAGE = '/en/lessons/b1-idempotency-keys/';
@@ -339,4 +340,57 @@ test('every playing step says its stage, in the static steps and on the card', a
     await seek(page, i + 1);
     await expect(page.locator('sd-player .ls-card-step .ls-sr-only')).toHaveText(text);
   }
+});
+
+companionTests({
+  page: PAGE,
+  steps: 19,
+  questions: [
+    {
+      step: 3,
+      reveal: 4,
+      question:
+        'The app resends the payment, and this design has no key. What does the service do with the resend?',
+      answer: 'It records a second payment and debits again.',
+      other: 'It refuses the resend as a duplicate.',
+      reason: 'This design checks nothing',
+    },
+    {
+      step: 5,
+      reveal: 6,
+      question: 'The request arrives with its key. What does the service do first?',
+      answer: 'It inserts the key as in progress, before any money moves.',
+      other: 'It asks core banking to debit, then stores the key.',
+      reason: 'The insert is the guard.',
+    },
+    {
+      step: 7,
+      reveal: 8,
+      question: 'The app resends with the same key. What does the service return?',
+      answer: 'The stored "paid", without calling core banking.',
+      other: 'A new "paid", after it debits a second time.',
+      reason: 'The key row is completed',
+    },
+  ],
+  screens: [
+    'idle',
+    'sending',
+    'done',
+    'sending',
+    'done',
+    'sending',
+    'sending',
+    'sending',
+    'done',
+    'unknown',
+    'unknown',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+  ],
 });

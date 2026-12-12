@@ -8,6 +8,7 @@
 // The bar's quantity wording belongs to the invariant bar's own tests, not to this page.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { companionTests } from '../support/companions.ts';
 import { expect, test } from '../support/fixtures.ts';
 
 const PAGE = '/en/lessons/a1-anatomy-of-a-payment-request/';
@@ -210,4 +211,47 @@ test('every playing step says its stage, in the static steps and on the card', a
     await seek(page, i + 1);
     await expect(page.locator('sd-player .ls-card-step .ls-sr-only')).toHaveText(text);
   }
+});
+
+companionTests({
+  page: PAGE,
+  steps: 16,
+  questions: [
+    {
+      step: 2,
+      reveal: 3,
+      question:
+        'Row p-1 says pending, and no money has moved. What does the payments service do next?',
+      answer: 'It asks core banking to debit the account.',
+      other: "It lowers the customer's balance in its own table.",
+      reason: "The service's table is working memory",
+    },
+    {
+      step: 4,
+      reveal: 5,
+      question:
+        'The journal entry is posted, and row p-1 still says pending. When does the service mark it captured?',
+      answer: "When core banking's answer reaches the service.",
+      other: 'At once: the journal entry updates the row as it posts.',
+      reason: "The row is the service's own record.",
+    },
+  ],
+  screens: [
+    'idle',
+    'sending',
+    'sending',
+    'sending',
+    'sending',
+    'sending',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+  ],
 });

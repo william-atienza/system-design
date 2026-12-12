@@ -119,6 +119,7 @@ async function playThrough(
           stepCount: number;
           setSpeed(speed: number): void;
           seek(position: number): void;
+          status: string;
           play(): Promise<void>;
         };
       };
@@ -126,7 +127,44 @@ async function playThrough(
       el.player.setSpeed(1);
       el.player.seek(0);
       await el.player.play();
-      if (el.player.position !== el.player.stepCount) throw new Error('the lesson did not finish');
+      // A lesson with predict questions holds play at each one (PRD-10); the run skips them, which
+      // lets play go on as it was (PRD-13), until the last step.
+      const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+      const open = (): HTMLButtonElement | null =>
+        document.querySelector<HTMLButtonElement>(
+          '[data-predict-card][data-state="asked"]:not([hidden]) [data-skip]',
+        );
+      for (let held = 0; held < 20 && el.player.position < el.player.stepCount; held++) {
+        // The card shows in the frame after the step completes.
+        for (let t = 0; t < 40 && !open(); t++) await wait(50);
+        const skip = open();
+        if (!skip)
+          throw new Error(
+            'the lesson did not finish at ' +
+              String(el.player.position) +
+              ' ' +
+              (document
+                .querySelector('[data-predict-card]:not([hidden])')
+                ?.getAttribute('data-state') ?? 'nocard'),
+          );
+        skip.click();
+        await wait(300);
+        // Skip lets play go on as it was; where it did not, Play is pressed.
+        if (el.player.status === 'paused') void el.player.play();
+        for (let t = 0; t < 1600; t++) {
+          await wait(50);
+          if (el.player.position >= el.player.stepCount || open()) break;
+        }
+      }
+      if (el.player.position !== el.player.stepCount)
+        throw new Error(
+          'the lesson did not finish at ' +
+            String(el.player.position) +
+            ' ' +
+            (document
+              .querySelector('[data-predict-card]:not([hidden])')
+              ?.getAttribute('data-state') ?? 'nocard'),
+        );
       const recorder = window.__sdaAnimations as Recorder;
       return {
         built: recorder.built,

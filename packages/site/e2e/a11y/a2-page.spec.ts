@@ -9,6 +9,7 @@
 import { mkdirSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { companionTests } from '../support/companions.ts';
 import { expect, test } from '../support/fixtures.ts';
 
 const PAGE = '/en/lessons/a2-timeouts-retries-unknown-outcome/';
@@ -353,4 +354,47 @@ test('every playing step says its stage, in the static steps and on the card', a
     await seek(page, i + 1);
     await expect(page.locator('sd-player .ls-card-step .ls-sr-only')).toHaveText(text);
   }
+});
+
+companionTests({
+  page: PAGE,
+  steps: 18,
+  questions: [
+    {
+      step: 3,
+      reveal: 4,
+      question: 'The timer fires with no answer from core banking. What does this service do?',
+      answer: 'It sends a new debit with a new reference.',
+      other: 'It marks the payment unknown and sends nothing.',
+      reason: 'Its rule reads silence as failure',
+    },
+    {
+      step: 5,
+      reveal: 6,
+      question: 'The payment is held as unknown. What does the service send to core banking next?',
+      answer: 'An inquiry about reference p-1.',
+      other: 'The same debit again, at once.',
+      reason: 'The money may already have moved.',
+    },
+  ],
+  screens: [
+    'idle',
+    'sending',
+    'done',
+    'sending',
+    'done',
+    'unknown',
+    'unknown',
+    'unknown',
+    'done',
+    'unknown',
+    'unknown',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+    'done',
+  ],
 });
