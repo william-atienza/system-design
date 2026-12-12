@@ -10,7 +10,11 @@ import {
   type EffectBuilder,
   type SvgRenderer,
 } from '../../src/render/svg/renderer.ts';
-import type { MotionAnimationOptions, MotionKeyframe } from '../../src/anim/driver.ts';
+import type {
+  AnimationHandle,
+  MotionAnimationOptions,
+  MotionKeyframe,
+} from '../../src/anim/driver.ts';
 import type { PatchDocument } from '../../src/render/svg/patch.ts';
 import type { MotionSpec } from '../../src/render/renderer.ts';
 import { FakeDocument, FakeElement } from './fake-dom.ts';
@@ -52,7 +56,8 @@ function fakeEffects(): EffectBuilder & { built: number; played: number } {
     play(effect: unknown, el: Element) {
       builder.played += 1;
       const e = effect as FakeEffect;
-      return (el as unknown as FakeElement).animate([...e.keyframes], { ...e.options });
+      const handle = (el as unknown as FakeElement).animate([...e.keyframes], { ...e.options });
+      return handle as unknown as AnimationHandle;
     },
   };
   return builder;
