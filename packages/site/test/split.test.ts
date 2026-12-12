@@ -87,14 +87,39 @@ void test('the shell is one module script, and the theme init stays a classic he
     assert.ok(shell.includes(part), part);
   }
   for (const name of ['ThemeSwitch', 'OfflineIndicator']) {
-    assert.doesNotMatch(read(`../src/components/${name}.astro`), /<script/, name);
+    assert.ok(!read(`../src/components/${name}.astro`).toLowerCase().includes('<script'), name);
   }
   // The shell script sits in the layout, not in UpdatePrompt: csp:check finds its chunk by content
   // (src/security/check.ts SHELL_SIGNATURE), so no file name carries an exemption.
-  assert.doesNotMatch(read('../src/components/UpdatePrompt.astro'), /<script/);
-  assert.equal([...base.matchAll(/<script>/g)].length, 1);
-  assert.match(base, /<script>\s+(?:\/\/.*\s+)*import '..\/scripts\/shell\.ts';\s+<\/script>/);
+  assert.ok(!read('../src/components/UpdatePrompt.astro').toLowerCase().includes('<script'));
+  const blocks = scriptBlocks(base);
+  assert.equal(blocks.length, 1);
+  assert.deepEqual(importsOf(blocks[0] ?? ''), ['../scripts/shell.ts']);
 });
+
+/**
+ * The bodies of the `<script>` blocks that Astro bundles (no attributes; `is:inline` and the like
+ * stay as written). Plain string search on the lower-cased text, so `<SCRIPT>` counts too.
+ */
+function scriptBlocks(source: string): string[] {
+  const lower = source.toLowerCase();
+  const out: string[] = [];
+  for (let at = lower.indexOf('<script>'); at >= 0; at = lower.indexOf('<script>', at + 1)) {
+    const end = lower.indexOf('</script', at);
+    assert.ok(end > at, 'an unclosed <script>');
+    out.push(source.slice(at + '<script>'.length, end));
+  }
+  return out;
+}
+
+/** The modules a page script imports, one `import '...';` statement per line. */
+function importsOf(body: string): string[] {
+  return body
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith('import '))
+    .map((line) => /^import '([^']+)';$/.exec(line)?.[1] ?? line);
+}
 
 // ---- The shared chunk of astro.config.mjs (advancedChunks, minShareCount 2) ----
 
@@ -109,12 +134,10 @@ function pageScripts(): Record<string, string> {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) walk(path);
       else if (entry.name.endsWith('.astro')) {
-        for (const [, body] of readFileSync(path, 'utf8').matchAll(
-          /<script>([\s\S]*?)<\/script>/g,
-        )) {
-          const imports = [...(body ?? '').matchAll(/^\s*import '([^']+)';/gm)];
+        for (const body of scriptBlocks(readFileSync(path, 'utf8'))) {
+          const imports = importsOf(body);
           assert.equal(imports.length, 1, `${path}: one import per page script`);
-          const target = join(dirname(path), imports[0]?.[1] ?? '');
+          const target = join(dirname(path), imports[0] ?? '');
           input[relative(SITE, path).replace(/\W+/g, '_')] = target;
         }
       }
