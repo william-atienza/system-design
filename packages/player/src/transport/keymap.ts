@@ -6,6 +6,7 @@ export type KeyAction =
   | { readonly type: 'previous' }
   | { readonly type: 'toggle' }
   | { readonly type: 'restart' }
+  | { readonly type: 'replay' }
   | { readonly type: 'last' }
   | { readonly type: 'jump'; readonly step: number }
   | { readonly type: 'transcript' }
@@ -30,6 +31,8 @@ export const KEY_LIST: readonly KeyRow[] = [
   { key: 'Home', action: 'Restart: first step, paused', scope: 'Player focused' },
   { key: 'End', action: 'Last step, paused', scope: 'Player focused' },
   { key: '1 to 9', action: 'Jump to that step', scope: 'Player focused' },
+  { key: 'R', action: 'Replay the current step from its start', scope: 'Player focused' },
+  { key: 'P', action: 'Play or pause, as Space does', scope: 'Player focused' },
   { key: 'F', action: 'Open or close the fault deck', scope: 'Player focused' },
   { key: 'C', action: 'Turn compare mode on or off', scope: 'Player focused' },
   { key: 'T', action: 'Open or close the transcript', scope: 'Player focused' },
@@ -68,6 +71,12 @@ export function actionForKey(event: KeyLike): KeyAction | null {
       return shift ? null : { type: 'next' };
     case 'ArrowLeft':
       return shift ? null : { type: 'previous' };
+    case 'p':
+    case 'P':
+      return { type: 'toggle' };
+    case 'r':
+    case 'R':
+      return { type: 'replay' };
     case ' ':
       return shift ? null : { type: 'toggle' };
     case 'Home':

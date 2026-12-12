@@ -119,7 +119,7 @@ export function swapRunValues(
   if (content === undefined || table.size === 0) return content;
   const steps: Record<string, StepProse> = {};
   for (const [id, s] of Object.entries(content.steps)) {
-    steps[id] = { title: swapText(s.title, table), body: s.body.map((b) => block(b, table)) };
+    steps[id] = { ...s, title: swapText(s.title, table), body: s.body.map((b) => block(b, table)) };
   }
   const outcomes: Outcome[] | undefined = content.outcomes?.map((o) => ({
     ...o,

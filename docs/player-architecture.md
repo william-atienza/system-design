@@ -209,6 +209,8 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 | Home               | Restart: first step, paused                                      | Player focused              |
 | End                | Last step, paused                                                | Player focused              |
 | 1 to 9             | Jump to that step                                                | Player focused              |
+| R                  | Replay the current step from its start                           | Player focused              |
+| P                  | Play or pause, as Space does                                     | Player focused              |
 | F                  | Open or close the fault deck                                     | Player focused              |
 | C                  | Turn compare mode on or off                                      | Player focused              |
 | T                  | Open or close the transcript                                     | Player focused              |

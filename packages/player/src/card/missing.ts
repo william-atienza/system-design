@@ -24,7 +24,9 @@ export function proseOf(
   content: CardContent | undefined,
 ): StepProse | undefined {
   if (stepMissing(timeline, step)) {
+    const stage = step.id === null ? undefined : content?.steps[step.id]?.stage;
     return {
+      ...(stage !== undefined && { stage }),
       title: `Step ${String(step.index + 1)}`,
       body: [{ kind: 'paragraph', children: [{ kind: 'text', text: MISSING_STEP_SENTENCE }] }],
     };

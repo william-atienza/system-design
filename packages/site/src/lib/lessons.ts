@@ -13,6 +13,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Block, Inline } from '../../../player/src/generated/guide-v1.ts';
+import { STAGES } from '../../../player/src/generated/lesson-v1.ts';
 import type {
   LessonJson,
   ReviewState,
@@ -265,6 +266,8 @@ export function checkLesson(value: unknown, where: string): SiteLesson {
     text(step.id, `${where}.steps[${String(i)}].id`);
     oneOf(step.part, PARTS, `${where}.steps[${String(i)}].part`);
     oneOf(step.card, CARDS, `${where}.steps[${String(i)}].card`);
+    // STG-9: a stage is on the closed list.
+    if (step.stage !== undefined) oneOf(step.stage, STAGES, `${where}.steps[${String(i)}].stage`);
     return step as unknown as Step;
   });
   const traces = object(raw.traces, `${where}.traces`);
