@@ -1167,7 +1167,7 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
 
 #### P0-83 · Lesson schema 1.2: stage, predict, app view and lens fields
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 4.7
 - **Depends on:** P0-82
 - **Goal:** A lesson can say which stage each step belongs to, ask a predict question on a step, show the customer app screen of a step and attach threat and compliance lens notes to a step, all as optional additive fields of lesson schema 1.2. Nothing else in the lesson format changes, and no existing lesson changes until it declares 1.2.
@@ -1470,7 +1470,7 @@ Goal: a framework-free, accessible SVG player that plays a precomputed trace wit
 
 #### P0-84 · Player JavaScript split by page and feature
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5.4
 - **Depends on:** P0-30, P1-24, P1-140
 - **Goal:** Player JavaScript per page falls to what the page uses, so the companion features of batch 13 fit under the 60,000 B limit. Compare (P1-24, #254) left the home page at 59,966 B and each lesson page at 59,236 B. No behaviour changes.

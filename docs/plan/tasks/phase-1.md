@@ -686,7 +686,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 
 #### P1-146 · Companion content for A1, A2 and B1
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 6.8
 - **Depends on:** P0-83, P1-142 to P1-144, P1-13, P1-11
 - **Goal:** The three published lessons show the four adopted ideas: a stage on every playing step, predict questions where the lesson turns, and the customer's screen where it changes.
@@ -949,7 +949,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-141 · Design of the lesson companions: stage tag, predict card, app pane, lens
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 6.1
 - **Depends on:** P0-05, P1-12
 - **Goal:** One design spec, with numbered rules, for the four companions, plus the narrow design-language relaxations that ADR-009 allows, so that P1-142 to P1-145 and P1-147 to P1-149 build against one source.
@@ -982,7 +982,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-142 · Stage tag, replay and autoplay keys, simplified-model label
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 6.3
 - **Depends on:** P0-83, P0-84, P1-141, P0-25
 - **Goal:** Every step of a lesson with stages shows where it sits in the flow, a learner can replay the current step with `R` and play through with `P`, and every lesson page says that the model is simplified.
@@ -1012,13 +1012,13 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-143 · Predict before advance
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 6.6
 - **Depends on:** P0-83, P0-84, P1-141, P1-142
-- **Goal:** On a predict step the card asks the question before the next step plays, the learner answers or skips, and the next step then plays as the proof. Nothing is stored or sent.
+- **Goal:** On a predict step the card asks the question before the next step plays, the learner answers or skips, and the reveal step (schema 1.2 `predict.reveal`, design PRD-3) then plays as the proof. Nothing is stored or sent.
 - **Context:** Batch 13 plan (rulings 1, 3, 9) as amended by the player-size ruling: the predict UI is a site script and the player gets one hold hook; P0-83 (predict field); P1-141 (predict card design); P1-27 (the decide-part quiz stays separate); `packages/player/src/transport/transport.ts`, `a11y/`.
 - **Scope:**
-  - In: `packages/site/src/components/Predict.astro` (static HTML from the lesson JSON, emitted only on lessons with predict steps) and `packages/site/src/player/predict.ts` (the script); a player hold hook that holds before the next step plays and resumes it, 0.5 KB at most; native radio group with "Check" and "Skip", feedback as glyph and text, then the next step plays as the proof and `R` replays it; autoplay pauses at the question.
+  - In: `packages/site/src/components/Predict.astro` (static HTML from the lesson JSON, emitted only on lessons with predict steps) and `packages/site/src/player/predict.ts` (the script); a player hold hook that holds before the next step plays and resumes it, 0.5 KB at most; native radio group with "Check" and "Skip", feedback as glyph and text, then the reveal step (schema 1.2 `predict.reveal`, design PRD-3) plays as the proof and `R` replays it; autoplay pauses at the question.
   - Out: Storing or sending answers (ruling 3: never recorded, no progress store); a new player module `packages/player/src/predict/` (dropped by the ruling); the decide quiz (P1-27); content (P1-146).
 - **Deliverables:**
   - `Predict.astro`, `src/player/predict.ts`, a hold hook in `transport/`, `a11y/` announcements.
@@ -1045,7 +1045,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-144 · Customer-app pane
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 6.4
 - **Depends on:** P0-83, P0-84, P1-141, P0-30
 - **Goal:** Beside the diagram, a phone outline shows what the customer sees at each step ("pending", "paid twice", "unknown"), so the learner connects the system to the customer's screen.
