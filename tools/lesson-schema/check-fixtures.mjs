@@ -106,39 +106,48 @@ for (const id of emitted) {
 }
 for (const b of builds) rmSync(b, { recursive: true, force: true });
 
-// The compiled lesson (P0-82): `sdc build` on the repository's lessons must emit lesson.json
-// files that the schema's lessonJson definition accepts, and emit the same bytes twice.
+// The compiled lesson (P0-82): `sdc build` on the repository's lessons, and on the schema 1.2
+// fixture tree (P0-83, every step companion), must emit lesson.json files that the schema's
+// lessonJson definition accepts, and emit the same bytes twice.
 const lessons = lessonSchema();
 const validateLessonJson = ajv.compile({ $ref: `${lessons.$id}#/$defs/lessonJson` });
-const lessonBuilds = [1, 2].map((n) => {
-  const out = mkdtempSync(join(tmpdir(), `sdc-lessons-${n}-`));
-  execFileSync(
-    'cargo',
-    [...['run', '--quiet', '--locked', '-p', 'sdc', '--', 'build', '--root', root, '--out', out]],
-    { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] },
-  );
-  return out;
-});
-const lessonIds = readdirSync(join(lessonBuilds[0], 'lessons')).sort();
-if (lessonIds.length === 0) {
-  failures += 1;
-  console.log('FAIL sdc build emitted no lesson.json for the repository');
-}
-for (const id of lessonIds) {
-  const [first, second] = lessonBuilds.map((b) =>
-    readFileSync(join(b, 'lessons', id, 'lesson.json'), 'utf8'),
-  );
-  const rel = `sdc build: lessons/${id}/lesson.json`;
-  if (first !== second) {
+for (const [label, lessonRoot] of [
+  ['sdc build', root],
+  ['sdc build (1.2 fixture)', join(root, 'crates/sdc/tests/fixtures/companions')],
+]) {
+  const lessonBuilds = [1, 2].map((n) => {
+    const out = mkdtempSync(join(tmpdir(), `sdc-lessons-${n}-`));
+    execFileSync(
+      'cargo',
+      [
+        ...['run', '--quiet', '--locked', '-p', 'sdc', '--', 'build'],
+        ...['--root', lessonRoot, '--out', out],
+      ],
+      { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] },
+    );
+    return out;
+  });
+  const lessonIds = readdirSync(join(lessonBuilds[0], 'lessons')).sort();
+  if (lessonIds.length === 0) {
     failures += 1;
-    console.log(`FAIL ${rel}: two builds gave different bytes`);
-  } else if (!validateLessonJson(JSON.parse(first))) {
-    failures += 1;
-    console.log(`FAIL ${rel}: ${ajv.errorsText(validateLessonJson.errors ?? [])}`);
-  } else console.log(`ok   ${rel}`);
-  files.push(rel);
+    console.log(`FAIL ${label} emitted no lesson.json`);
+  }
+  for (const id of lessonIds) {
+    const [first, second] = lessonBuilds.map((b) =>
+      readFileSync(join(b, 'lessons', id, 'lesson.json'), 'utf8'),
+    );
+    const rel = `${label}: lessons/${id}/lesson.json`;
+    if (first !== second) {
+      failures += 1;
+      console.log(`FAIL ${rel}: two builds gave different bytes`);
+    } else if (!validateLessonJson(JSON.parse(first))) {
+      failures += 1;
+      console.log(`FAIL ${rel}: ${ajv.errorsText(validateLessonJson.errors ?? [])}`);
+    } else console.log(`ok   ${rel}`);
+    files.push(rel);
+  }
+  for (const b of lessonBuilds) rmSync(b, { recursive: true, force: true });
 }
-for (const b of lessonBuilds) rmSync(b, { recursive: true, force: true });
 
 // The graph (P0-36): `sdc graph` on the seed vault must emit graph.json and fit-matrix.json that
 // the graph schema accepts, and emit the same bytes twice.

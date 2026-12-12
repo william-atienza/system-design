@@ -16,13 +16,14 @@ use crate::fit::{FitLevel, OpsCost};
 use crate::guide::{GUIDE_SCHEMA_VERSION, GuidePart, GuideSet, MAX_FIGURES};
 use crate::lesson::{Difficulty, LessonKind};
 use crate::limits::{
-    GRID_HEIGHT, GRID_STEP, GRID_WIDTH, MAX_ACTOR_NAME_LEN, MAX_ALTERNATIVES, MAX_DURATION_MINUTES,
-    MAX_EDGES, MAX_FAULT_PARAMS, MAX_FAULTS, MAX_INVARIANT_LABEL_LEN, MAX_INVARIANTS,
-    MAX_LESSON_ID_LEN, MAX_LINKS, MAX_MINOR_DIGITS, MAX_NODES, MAX_OPTIONS, MAX_OUTCOME_LEN,
-    MAX_OUTCOMES, MAX_PARAMS, MAX_QUESTIONS, MAX_RATE_FRACTION_DIGITS, MAX_RUN_LITERAL_LEN,
-    MAX_RUN_VALUES, MAX_SCENARIOS, MAX_SLUG_LEN, MAX_STEP_TITLE_LEN, MAX_STEPS, MAX_TEXT_LEN,
-    MAX_TITLE_LEN, MIN_ALTERNATIVES, MIN_DURATION_MINUTES, MIN_INVARIANTS, MIN_OPTIONS,
-    MIN_QUESTIONS, MIN_RUN_LITERAL_LEN,
+    GRID_HEIGHT, GRID_STEP, GRID_WIDTH, MAX_ACTOR_NAME_LEN, MAX_ALTERNATIVES, MAX_APP_AMOUNTS,
+    MAX_DURATION_MINUTES, MAX_EDGES, MAX_FAULT_PARAMS, MAX_FAULTS, MAX_INVARIANT_LABEL_LEN,
+    MAX_INVARIANTS, MAX_LENS_NOTE_LEN, MAX_LENS_NOTES, MAX_LESSON_ID_LEN, MAX_LINKS,
+    MAX_MINOR_DIGITS, MAX_NODES, MAX_OPTIONS, MAX_OUTCOME_LEN, MAX_OUTCOMES, MAX_PARAMS,
+    MAX_PREDICT_OPTION_LEN, MAX_PREDICT_QUESTION_LEN, MAX_PREDICT_REASON_LEN, MAX_PREDICTS,
+    MAX_QUESTIONS, MAX_RATE_FRACTION_DIGITS, MAX_RUN_LITERAL_LEN, MAX_RUN_VALUES, MAX_SCENARIOS,
+    MAX_SLUG_LEN, MAX_STEP_TITLE_LEN, MAX_STEPS, MAX_TEXT_LEN, MAX_TITLE_LEN, MIN_ALTERNATIVES,
+    MIN_DURATION_MINUTES, MIN_INVARIANTS, MIN_OPTIONS, MIN_QUESTIONS, MIN_RUN_LITERAL_LEN,
 };
 use crate::note::{
     Category, MAX_NOTE_TITLE_LEN, MAX_POINT_LEN, MAX_POINTS, MAX_SUMMARY_LEN, MAX_WHY_LEN, Need,
@@ -32,7 +33,7 @@ use crate::relation::Relation;
 use crate::scenario::FaultKind;
 use crate::scene::{EdgeStyle, Icon, Zone};
 use crate::status::ReviewState;
-use crate::step::{CardType, PartName};
+use crate::step::{AppScreen, CardType, LensKind, PartName, Stage};
 
 /// The `$id` of the emitted schema.
 pub const SCHEMA_ID: &str =
@@ -238,6 +239,7 @@ pub fn json_schema() -> Value {
                 },
             },
         },
+        outcomes_rule(),
         version_rule(),
     ]);
     let with_rules = |mut v: Value| {
@@ -286,11 +288,35 @@ pub fn json_schema() -> Value {
         let texts = by_language("Outcome texts", MAX_OUTCOME_LEN, MAX_OUTCOMES);
         o.insert("titles".into(), titles);
         o.insert("outcome_texts".into(), texts);
+        o.insert(
+            "predict_texts".into(),
+            json!({
+                "type": "object",
+                "description": "Predict question texts by language code, such as en: the id of the step that asks it to its question, option and reason texts, plain text, never Markdown or HTML. Schema 1.2 only.",
+                "propertyNames": { "type": "string", "pattern": "^[a-z]{2}$" },
+                "additionalProperties": {
+                    "type": "object",
+                    "propertyNames": r("slug"),
+                    "additionalProperties": r("predictText"),
+                    "maxProperties": MAX_PREDICTS,
+                },
+                "maxProperties": 32,
+            }),
+        );
+        let lens = by_language(
+            "Lens note texts",
+            MAX_LENS_NOTE_LEN,
+            MAX_STEPS.saturating_mul(MAX_LENS_NOTES),
+        );
+        o.insert(
+            "lens_texts".into(),
+            replace_tail(lens, "Schema 1.1 only.", "Schema 1.2 only."),
+        );
     }
     let mut emitted_required = required.to_vec();
     emitted_required.extend(["traces", "prose", "default_scenario"]);
     let mut lesson_json = with_rules(object(
-        "What sdc build emits for one lesson: lessons/<id>/lesson.json. The lesson.toml fields, with the scenario each step plays added to the step (steps[].scenario: its part's own scenario, else default_scenario); default_scenario, the fix part's scenario, else the break part's, else the first scenario by id, which the lesson page loads as its default trace; the default trace of each scenario; the step prose of every language as typed nodes; and, for a 1.1 lesson, the step titles and outcome texts of every language.",
+        "What sdc build emits for one lesson: lessons/<id>/lesson.json. The lesson.toml fields, with the scenario each step plays added to the step (steps[].scenario: its part's own scenario, else default_scenario); default_scenario, the fix part's scenario, else the break part's, else the first scenario by id, which the lesson page loads as its default trace; the default trace of each scenario; the step prose of every language as typed nodes; for a 1.1 or later lesson, the step titles and outcome texts of every language; and, for a 1.2 lesson, the predict and lens texts of every language.",
         emitted,
         &emitted_required,
     ));
@@ -309,6 +335,18 @@ pub fn json_schema() -> Value {
                 "type": "object",
                 "properties": { "titles": true, "outcome_texts": true },
                 "required": ["titles", "outcome_texts"],
+            },
+        }));
+        all.push(json!({
+            "if": before_1_2(),
+            "then": {
+                "type": "object",
+                "properties": { "predict_texts": false, "lens_texts": false },
+            },
+            "else": {
+                "type": "object",
+                "properties": { "predict_texts": true, "lens_texts": true },
+                "required": ["predict_texts", "lens_texts"],
             },
         }));
     }
@@ -333,6 +371,21 @@ pub fn json_schema() -> Value {
         )
     };
 
+    let step_fields = json!({
+        "id": r("slug"),
+        "part": r("partName"),
+        "card": r("cardType"),
+        "marker": r("slug"),
+        "stage": r("stage"),
+        "predict": r("predict"),
+        "app": r("appView"),
+        "lens": list(r("lensNote"), 0, MAX_LENS_NOTES, false),
+    });
+    let mut step_json_fields = step_fields.clone();
+    if let Some(o) = step_json_fields.as_object_mut() {
+        o.insert("scenario".into(), r("slug"));
+    }
+
     let versions: Vec<String> = crate::LESSON_SCHEMA_VERSIONS
         .iter()
         .map(|v| v.replace('.', "\\."))
@@ -341,11 +394,11 @@ pub fn json_schema() -> Value {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": SCHEMA_ID,
         "title": format!("Lesson schema v{}", crate::SCHEMA_VERSION),
-        "description": "Emitted by crates/lesson-schema (P0-18, P0-82, ADR-003). The root is lesson.toml read as JSON; $defs/lessonJson is the compiled lesson. Normative types: the Rust crate. Rules across fields that a schema cannot state are in Lesson::validate.",
+        "description": "Emitted by crates/lesson-schema (P0-18, P0-82, P0-83, ADR-003). The root is lesson.toml read as JSON; $defs/lessonJson is the compiled lesson. Normative types: the Rust crate. Rules across fields that a schema cannot state are in Lesson::validate.",
         "$ref": "#/$defs/lesson",
         "$defs": {
             "schemaVersion": {
-                "description": "major.minor of the lesson schema; separate from the trace contract version. This reader accepts 1.0 and 1.1; 1.1 adds [[outcomes]], and step titles and outcome texts in steps.<lang>.md.",
+                "description": "major.minor of the lesson schema; separate from the trace contract version. This reader accepts 1.0, 1.1 and 1.2; 1.1 adds [[outcomes]], and step titles and outcome texts in steps.<lang>.md; 1.2 adds the step companions stage, predict, app and lens, and the predict and lens texts in steps.<lang>.md.",
                 "type": "string",
                 "pattern": format!("^({})$", versions.join("|")),
             },
@@ -494,20 +547,62 @@ pub fn json_schema() -> Value {
             },
             "partName": { "description": "An anatomy part, in order.", "enum": names(&PartName::ALL) },
             "step": object(
-                "A step: its id is also the section id in steps.<lang>.md, which holds the card title (schema 1.1) and body.",
-                json!({ "id": r("slug"), "part": r("partName"), "card": r("cardType"), "marker": r("slug") }),
+                "A step: its id is also the section id in steps.<lang>.md, which holds the card title (schema 1.1) and body. Schema 1.2 adds the optional companions stage, predict, app and lens.",
+                step_fields.clone(),
                 &["id", "part", "card", "marker"],
             ),
             "stepJson": object(
                 "A step of the compiled lesson: the step, and the scenario its part plays, as resolved by sdc build.",
-                json!({
-                    "id": r("slug"),
-                    "part": r("partName"),
-                    "card": r("cardType"),
-                    "marker": r("slug"),
-                    "scenario": r("slug"),
-                }),
+                step_json_fields,
                 &["id", "part", "card", "marker", "scenario"],
+            ),
+            "stage": {
+                "description": "A stage tag (schema 1.2): where the step is in the flow. A closed list of at most twelve (P1-141, issue #259); the site's i18n holds the labels.",
+                "enum": names(&Stage::ALL),
+            },
+            "predict": object(
+                "A predict question on a step (schema 1.2): option ids, the answer, and the later step of the same scenario that shows it. The question, option and reason texts are in the Predict section of steps.<lang>.md.",
+                json!({
+                    "options": list(r("slug"), MIN_OPTIONS, MAX_OPTIONS, true),
+                    "answer": r("slug"),
+                    "reveal": r("slug"),
+                }),
+                &["options", "answer", "reveal"],
+            ),
+            "appScreen": {
+                "description": "A screen of the customer-app pane (schema 1.2), from a closed set (P1-141, issue #259); its words are fixed per screen in the site's i18n. statement shows one to three amounts, every other screen none or one (a rule of Lesson::validate).",
+                "enum": names(&AppScreen::ALL),
+            },
+            "appView": object(
+                "What the customer's app shows at a step (schema 1.2): a screen, and any amounts on it as names of the lesson's run values (a name may repeat), never as written amounts.",
+                json!({
+                    "screen": r("appScreen"),
+                    "amounts": list(r("slug"), 0, MAX_APP_AMOUNTS, false),
+                }),
+                &["screen"],
+            ),
+            "lensKind": {
+                "description": "The kind of a lens note: attacker (defences and effects only), scope or audit.",
+                "enum": names(&LensKind::ALL),
+            },
+            "lensNote": object(
+                "A note of the threat and compliance lens on a step (schema 1.2). Its text is in the Lens section of steps.<lang>.md, keyed by id. A scope or audit note names a kb control note in control; an attacker note names none (a rule of Lesson::validate).",
+                json!({ "kind": r("lensKind"), "id": r("slug"), "control": r("slug") }),
+                &["kind", "id"],
+            ),
+            "predictText": object(
+                "The texts of one predict question, plain text: the question, option id to option text, and the reason, which the card shows once the answer is revealed.",
+                json!({
+                    "question": text(MAX_PREDICT_QUESTION_LEN),
+                    "reason": text(MAX_PREDICT_REASON_LEN),
+                    "options": {
+                        "type": "object",
+                        "propertyNames": r("slug"),
+                        "additionalProperties": text(MAX_PREDICT_OPTION_LEN),
+                        "maxProperties": MAX_OPTIONS,
+                    },
+                }),
+                &["question", "options", "reason"],
             ),
             "outcome": object(
                 "A \"you will be able to\" item of the learning checklist (schema 1.1), ticked when the step that teaches it completes. Its text is prose in the Outcomes section of steps.<lang>.md, keyed by this id.",
@@ -629,9 +724,43 @@ pub fn json_schema() -> Value {
     schema
 }
 
-/// The rule between the schema version and the 1.1 additions (`Rule::SchemaVersion`): a 1.0
-/// lesson has no outcome.
+/// The `if` that matches a lesson of a version before 1.2: 1.0 or 1.1.
+fn before_1_2() -> Value {
+    json!({
+        "type": "object",
+        "properties": { "schema_version": { "enum": ["1.0", "1.1"] } },
+        "required": ["schema_version"],
+    })
+}
+
+/// The rules between the schema version and its additions (`Rule::SchemaVersion`): a 1.0 lesson
+/// has no outcome, and no step of a 1.0 or 1.1 lesson has a stage, predict question, app view or
+/// lens note.
 fn version_rule() -> Value {
+    json!({
+        "if": before_1_2(),
+        "then": {
+            "type": "object",
+            "properties": {
+                "steps": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "stage": false,
+                            "predict": false,
+                            "app": false,
+                            "lens": { "type": "array", "maxItems": 0 },
+                        },
+                    },
+                },
+            },
+        },
+    })
+}
+
+/// The rule that a 1.0 lesson has no outcome (schema 1.1).
+fn outcomes_rule() -> Value {
     json!({
         "if": {
             "type": "object",
@@ -643,6 +772,14 @@ fn version_rule() -> Value {
             "properties": { "outcomes": { "type": "array", "maxItems": 0 } },
         },
     })
+}
+
+/// `v` with the end of its description changed from `from` to `to`.
+fn replace_tail(mut v: Value, from: &str, to: &str) -> Value {
+    if let Some(Value::String(d)) = v.get_mut("description") {
+        *d = d.replace(from, to);
+    }
+    v
 }
 
 /// The `$id` of the emitted note schema.

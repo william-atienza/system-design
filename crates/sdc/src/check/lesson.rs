@@ -33,11 +33,12 @@ pub(super) fn check_all(root: &Path, budget: &mut usize, out: &mut Vec<Diag>) ->
     if !super::top_dir(root, "lessons", out) {
         return loaded;
     }
+    let controls = control_ids(root, budget, out);
     let mut ids: BTreeMap<String, String> = BTreeMap::new();
     for entry in list_dir(root, "lessons", budget, out) {
         if entry.is_dir {
             let dir = format!("lessons/{}", entry.name);
-            if let Some(found) = check_lesson(root, &dir, &entry.name, budget, out) {
+            if let Some(found) = check_lesson(root, &dir, &entry.name, &controls, budget, out) {
                 let id = found.lesson.id.as_str().to_owned();
                 loaded.push(found);
                 if let Some(first) = ids.get(&id) {
@@ -53,6 +54,54 @@ pub(super) fn check_all(root: &Path, budget: &mut usize, out: &mut Vec<Diag>) ->
         }
     }
     loaded
+}
+
+/// The ids of the notes in `kb/controls/`: their file names without `.md` (a note's id, as the
+/// note checks define it). A lens note's control must be one of them (schema 1.2, P0-83). With
+/// no such folder there are none, so every control is unknown.
+fn control_ids(root: &Path, budget: &mut usize, out: &mut Vec<Diag>) -> BTreeSet<String> {
+    const DIR: &str = "kb/controls";
+    let is_dir = std::fs::symlink_metadata(root.join(DIR)).is_ok_and(|m| m.is_dir());
+    if !super::top_dir(root, "kb", &mut Vec::new()) || !is_dir {
+        return BTreeSet::new();
+    }
+    list_dir(root, DIR, budget, out)
+        .into_iter()
+        .filter(|e| !e.is_dir && super::is_markdown(&e.name) && e.name != "README.md")
+        .filter_map(|e| e.name.rsplit_once('.').map(|(id, _)| id.to_owned()))
+        .collect()
+}
+
+/// Schema 1.2: every lens note's control names a note in `kb/controls/` (P0-83). The note is
+/// the one link a lens note may hold on the lesson page (design LNS-8), so an unknown control
+/// would be a broken link.
+fn check_controls(
+    lesson: &Lesson,
+    controls: &BTreeSet<String>,
+    (toml_rel, src, table): (&str, &str, &Spanned<DeTable<'_>>),
+    out: &mut Vec<Diag>,
+) {
+    for (n, step) in lesson.steps.iter().enumerate() {
+        for (m, note) in step.lens.iter().enumerate() {
+            // An attacker note that names a control is reported by the lens-control rule.
+            let (true, Some(control)) = (note.kind.needs_control(), &note.control) else {
+                continue;
+            };
+            if !controls.contains(control.as_str()) {
+                let path = format!("steps[{n}].lens[{m}].control");
+                let at = locate(table, &path).map_or((1, 1), |s| line_col(src, s.start));
+                out.push(Diag::at(
+                    toml_rel,
+                    at,
+                    Code::LensControl,
+                    format!(
+                        "{path}: lens note `{}` names control `{control}`, which has no note in kb/controls/",
+                        note.id
+                    ),
+                ));
+            }
+        }
+    }
 }
 
 /// Whether a folder name has the form `<lesson-id>-<slug>`.
@@ -78,6 +127,7 @@ fn check_lesson(
     root: &Path,
     dir: &str,
     name: &str,
+    controls: &BTreeSet<String>,
     budget: &mut usize,
     out: &mut Vec<Diag>,
 ) -> Option<Loaded> {
@@ -153,6 +203,7 @@ fn check_lesson(
             out.push(rule_diag(&toml_rel, &src, &table, &v));
         }
     }
+    check_controls(&lesson, controls, (&toml_rel, &src, &table), out);
     check_folder_matches(name, &lesson, &toml_rel, &src, &table, out);
     super::scene::check(&toml_rel, &src, &table, &lesson, out);
     for (file, text) in &prose_files {
@@ -256,6 +307,101 @@ fn check_card_text(
                 (line, 1),
                 Code::TextWithoutOutcome,
                 format!("outcome `{id}` is not declared in [[outcomes]] in lesson.toml"),
+            ));
+        }
+    }
+    check_companion_text(file, lang, &card, lesson, (toml_rel, src, table), out);
+}
+
+/// Schema 1.2: the match between the predict and lens texts of one steps file and the step
+/// companions of `lesson.toml`, in both directions, as for outcomes. A text whose own diagnostic
+/// refused it is not also reported as missing.
+fn check_companion_text(
+    file: &str,
+    lang: &str,
+    card: &super::card::CardText,
+    lesson: &Lesson,
+    (toml_rel, src, table): (&str, &str, &Spanned<DeTable<'_>>),
+    out: &mut Vec<Diag>,
+) {
+    let at = |path: &str| locate(table, path).map_or((1, 1), |s| line_col(src, s.start));
+    let mut notes = BTreeSet::new();
+    for (n, step) in lesson.steps.iter().enumerate() {
+        let id = step.id.as_str();
+        if let Some(p) = &step.predict {
+            match card.predicts.get(id) {
+                None if !card.predict_refused.contains(id) => out.push(Diag::at(
+                    toml_rel,
+                    at(&format!("steps[{n}].predict")),
+                    Code::PredictText,
+                    format!("the predict question of step `{id}` has no text in {lang}"),
+                )),
+                None => {}
+                Some(text) => {
+                    for (m, o) in p.options.iter().enumerate() {
+                        let refused = card.predict_refused.contains(&format!("{id}.{o}"));
+                        if !text.options.contains_key(o.as_str()) && !refused {
+                            out.push(Diag::at(
+                                toml_rel,
+                                at(&format!("steps[{n}].predict.options[{m}]")),
+                                Code::PredictText,
+                                format!(
+                                    "option `{o}` of the predict question of step `{id}` has no text in {lang}"
+                                ),
+                            ));
+                        }
+                    }
+                    for o in text.options.keys() {
+                        if !p.options.iter().any(|x| x.as_str() == o) {
+                            out.push(Diag::at(
+                                file,
+                                (card.predict_line.unwrap_or(1), 1),
+                                Code::PredictText,
+                                format!(
+                                    "option `{o}` is not an option of the predict question of step `{id}` in lesson.toml"
+                                ),
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        for (m, l) in step.lens.iter().enumerate() {
+            let note = l.id.as_str();
+            if notes.insert(note)
+                && !card.lens.contains_key(note)
+                && !card.lens_refused.contains(note)
+            {
+                out.push(Diag::at(
+                    toml_rel,
+                    at(&format!("steps[{n}].lens[{m}].id")),
+                    Code::LensText,
+                    format!("lens note `{note}` has no text in {lang}"),
+                ));
+            }
+        }
+    }
+    for id in card.predicts.keys() {
+        if !lesson
+            .steps
+            .iter()
+            .any(|s| s.id.as_str() == id && s.predict.is_some())
+        {
+            out.push(Diag::at(
+                file,
+                (card.predict_line.unwrap_or(1), 1),
+                Code::PredictText,
+                format!("`{id}` is not a step with a predict question in lesson.toml"),
+            ));
+        }
+    }
+    for id in card.lens.keys() {
+        if !notes.contains(id.as_str()) {
+            out.push(Diag::at(
+                file,
+                (card.lens_line.unwrap_or(1), 1),
+                Code::LensText,
+                format!("lens note `{id}` is on no step in lesson.toml"),
             ));
         }
     }
@@ -372,6 +518,12 @@ fn rule_code(rule: Rule) -> Code {
         Rule::SchemaVersion => Code::SchemaVersion,
         Rule::OutcomeStep => Code::OutcomeStep,
         Rule::DuplicateOutcome => Code::DuplicateOutcome,
+        Rule::PredictCount => Code::PredictCount,
+        Rule::PredictReveal => Code::PredictReveal,
+        Rule::StageCoverage => Code::StageCoverage,
+        Rule::LensControl => Code::LensControl,
+        Rule::AppAmounts => Code::AppAmounts,
+        Rule::LensOrder => Code::LensOrder,
         _ => Code::OtherRule,
     }
 }

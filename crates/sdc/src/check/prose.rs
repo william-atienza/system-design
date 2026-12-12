@@ -89,9 +89,10 @@ pub(crate) fn sections(src: &str) -> Vec<Section> {
                 if let Some((level, start, text)) = heading.take()
                     && level == HeadingLevel::H2
                 {
-                    // The section of outcome texts belongs to no step (schema 1.1).
+                    // The sections of outcome (schema 1.1), predict and lens texts (schema 1.2)
+                    // belong to no step.
                     let (id, _) = crate::tree::split_heading(&text);
-                    if id == crate::tree::OUTCOMES_HEADING {
+                    if crate::tree::is_text_section(id) {
                         continue;
                     }
                     in_section = true;
@@ -352,9 +353,9 @@ mod tests {
     }
 
     #[test]
-    fn titles_and_outcomes_count_for_no_step() {
+    fn titles_and_text_sections_count_for_no_step() {
         let s = sections(
-            "# T\n\n## a: A short title\n\none two\n\n## Outcomes\n\n- x: three four five\n\n## b\n\nsix\n",
+            "# T\n\n## a: A short title\n\none two\n\n## Outcomes\n\n- x: three four five\n\n## b\n\nsix\n\n## Predict\n\n- b: seven?\n  - c: eight\n\n## Lens\n\n- d: nine ten\n",
         );
         let got: Vec<(&str, usize)> = s.iter().map(|x| (x.id.as_str(), x.words)).collect();
         assert_eq!(got, [("a", 2), ("b", 1)]);

@@ -1,5 +1,6 @@
-//! Schema 1.1 card text in `steps.<lang>.md` (P0-82, ruling on #103): the step card titles and
-//! the outcome texts of the learning checklist.
+//! Card text in `steps.<lang>.md`: the step card titles and the outcome texts of the learning
+//! checklist (schema 1.1; P0-82, ruling on #103), and the predict and lens texts (schema 1.2;
+//! P0-83).
 //!
 //! A step section's heading is `## <step-id>: <card title>`; without a colon the step has no
 //! title and the card shows "Step n". The outcome texts are one section, `## Outcomes`, holding
@@ -7,14 +8,43 @@
 //! file ([`tree::parse`], the same parser and options as every Markdown check), and both must
 //! be plain text: emphasis, code, links or raw HTML in them is an error, and the compiled
 //! output carries them as plain strings that consumers set with `textContent`.
+//!
+//! Schema 1.2 adds two more sections of the same form. `## Predict` holds one bulleted list
+//! with one `<step-id>: <question>` item per predict step, each with a nested bulleted list of
+//! `<option-id>: <option text>` items and one `Reason: <text>` item. `## Lens` holds one
+//! bulleted list of `<note-id>: <note text>` items, one per lens note id. Neither heading takes
+//! text after a colon. A diagnostic about one item points at the item's line.
+//!
+//! Character references decode, as everywhere in the Markdown: `&lt;b&gt;` becomes the text
+//! `<b>`. These strings are text, never markup, so every consumer must set them with
+//! `textContent` (or an equivalent text node), never `innerHTML`.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use lesson_schema::Lesson;
-use lesson_schema::limits::{MAX_OUTCOME_LEN, MAX_STEP_TITLE_LEN};
+use lesson_schema::limits::{
+    MAX_LENS_NOTE_LEN, MAX_LENS_NOTE_WORDS, MAX_OUTCOME_LEN, MAX_PREDICT_OPTION_LEN,
+    MAX_PREDICT_QUESTION_LEN, MAX_PREDICT_REASON_LEN, MAX_PREDICT_REASON_WORDS, MAX_STEP_TITLE_LEN,
+};
+
+use super::prose::word_count;
 
 use crate::diag::{Code, Diag};
-use crate::tree::{self, Block, Doc, OUTCOMES_HEADING};
+use crate::tree::{
+    self, Block, Doc, Inline, LENS_HEADING, OUTCOMES_HEADING, PREDICT_HEADING, Section,
+};
+
+/// The texts of one predict question (schema 1.2).
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct PredictText {
+    /// The question.
+    pub question: String,
+    /// Option id to option text.
+    pub options: BTreeMap<String, String>,
+    /// Why the answer is right, shown once it is revealed: the part a `Question`'s
+    /// justification plays.
+    pub reason: String,
+}
 
 /// The card text of one steps file.
 #[derive(Debug, Default)]
@@ -28,6 +58,18 @@ pub struct CardText {
     /// Outcome ids that have an item whose text was refused (too long, not plain). Their own
     /// diagnostic says what is wrong, so the outcome is not also reported as having no text.
     pub refused: BTreeSet<String>,
+    /// Schema 1.2: step id to the texts of its predict question.
+    pub predicts: BTreeMap<String, PredictText>,
+    /// The line of the `## Predict` heading, when the file has one.
+    pub predict_line: Option<usize>,
+    /// Step ids, and `<step-id>.<option-id>` for options, whose text was refused, as `refused`.
+    pub predict_refused: BTreeSet<String>,
+    /// Schema 1.2: lens note id to its text.
+    pub lens: BTreeMap<String, String>,
+    /// The line of the `## Lens` heading, when the file has one.
+    pub lens_line: Option<usize>,
+    /// Lens note ids whose text was refused, as `refused`.
+    pub lens_refused: BTreeSet<String>,
 }
 
 fn is_slug(s: &str) -> bool {
@@ -69,6 +111,10 @@ pub fn read(file: &str, doc: &Doc, lesson: &Lesson, out: &mut Vec<Diag>) -> Card
                 card.outcomes_line = Some(section.line);
                 outcome_items(file, section.line, &section.blocks, &mut card, out);
             }
+            continue;
+        }
+        if id == PREDICT_HEADING || id == LENS_HEADING {
+            companion_section(file, section, (id, title), lesson, &mut card, out);
             continue;
         }
         let Some(title) = title else { continue };
@@ -177,6 +223,358 @@ fn outcome_items(
             .is_some()
         {
             bad(out, format!("outcome `{id}` is listed twice"));
+        }
+    }
+}
+
+/// A `## Predict` or `## Lens` section (schema 1.2): `id` is the heading before any colon, and
+/// `title` what follows the colon, which the section must not have.
+fn companion_section(
+    file: &str,
+    section: &Section,
+    (id, title): (&str, Option<&str>),
+    lesson: &Lesson,
+    card: &mut CardText,
+    out: &mut Vec<Diag>,
+) {
+    let at = (section.line, 1);
+    let predict = id == PREDICT_HEADING;
+    let code = if predict {
+        Code::PredictText
+    } else {
+        Code::LensText
+    };
+    let seen = if predict {
+        card.predict_line
+    } else {
+        card.lens_line
+    };
+    if !lesson.schema_version.has_companions() {
+        out.push(Diag::at(
+            file,
+            at,
+            Code::SchemaVersion,
+            format!("a `## {id}` section needs schema_version = \"1.2\" in lesson.toml"),
+        ));
+        return;
+    }
+    if seen.is_some() {
+        out.push(Diag::at(
+            file,
+            at,
+            code,
+            format!("a second `## {id}` section: keep one"),
+        ));
+        return;
+    }
+    if title.is_some() {
+        out.push(Diag::at(
+            file,
+            at,
+            code,
+            format!(
+                "write the heading as `## {id}`, with nothing after it: the section has no title"
+            ),
+        ));
+    }
+    if predict {
+        card.predict_line = Some(section.line);
+        predict_items(file, section, card, out);
+    } else {
+        card.lens_line = Some(section.line);
+        lens_items(file, section, card, out);
+    }
+}
+
+/// One `<id>: <text>` list item that is one paragraph: the id and text, or why it is not one.
+/// `what` names the item in messages, such as "a lens item".
+fn id_item<'a>(
+    inlines: &'a [Inline],
+    what: &str,
+) -> Result<(String, String, &'a [Inline]), String> {
+    let text = tree::plain_text(inlines);
+    let Some((id, text)) = text.split_once(':').map(|(i, t)| (i.trim(), t.trim())) else {
+        return Err(format!("{what} `{text}` has no `<id>:`"));
+    };
+    if !is_slug(id) {
+        return Err(format!("`{id}` in {what} is not an id"));
+    }
+    Ok((id.to_owned(), text.to_owned(), inlines))
+}
+
+/// The length limit of a text: characters, or words with a character backstop that bounds the
+/// compiled text.
+#[derive(Clone, Copy)]
+enum Limit {
+    Chars(usize),
+    Words(usize, usize),
+}
+
+/// Why a text is refused: not plain, empty or over its limit. `what` names it.
+fn text_problem(inlines: &[Inline], text: &str, limit: Limit, what: &str) -> Option<String> {
+    let n = text.chars().count();
+    if !tree::is_plain(inlines) {
+        return Some(format!(
+            "{what} is plain text only: no emphasis, code, link or HTML"
+        ));
+    }
+    if n == 0 {
+        return Some(format!("{what} is empty"));
+    }
+    let max_chars = match limit {
+        Limit::Words(max, _) if word_count(text) > max => {
+            return Some(format!(
+                "{what} has {} words; the limit is {max}",
+                word_count(text)
+            ));
+        }
+        Limit::Chars(max) | Limit::Words(_, max) => max,
+    };
+    (n > max_chars).then(|| format!("{what} has {n} characters; the limit is {max_chars}"))
+}
+
+/// How many list items `blocks` hold, at any depth: the entries they take in
+/// [`tree::Section::item_lines`].
+fn items_in(blocks: &[Block]) -> usize {
+    blocks
+        .iter()
+        .map(|b| match b {
+            Block::List { items, .. } => items
+                .iter()
+                .map(|i| items_in(i).saturating_add(1))
+                .fold(0, usize::saturating_add),
+            _ => 0,
+        })
+        .fold(0, usize::saturating_add)
+}
+
+/// The label of the reason item in a predict question's nested list. It starts with a capital,
+/// so no option id (lower case) can take it.
+pub const REASON_LABEL: &str = "Reason";
+
+/// The items of the `## Predict` section (schema 1.2). Each diagnostic about one item points at
+/// the item's line.
+fn predict_items(file: &str, section: &Section, card: &mut CardText, out: &mut Vec<Diag>) {
+    let line_of = |n: usize| section.item_lines.get(n).copied().unwrap_or(section.line);
+    let bad = |out: &mut Vec<Diag>, line: usize, what: String| {
+        out.push(Diag::at(file, (line, 1), Code::PredictText, what));
+    };
+    let form = format!(
+        "the `## {PREDICT_HEADING}` section holds one bulleted list of `<step-id>: <question>` items, each with a bulleted list of `<option-id>: <option text>` items and one `{REASON_LABEL}: <text>` item, and nothing else"
+    );
+    let [
+        Block::List {
+            ordered: false,
+            items,
+            ..
+        },
+    ] = section.blocks.as_slice()
+    else {
+        bad(out, section.line, form);
+        return;
+    };
+    let mut next = 0usize;
+    for item in items {
+        let start = next;
+        next = next.saturating_add(1).saturating_add(items_in(item));
+        let line = line_of(start);
+        let [
+            Block::Paragraph(inlines),
+            Block::List {
+                ordered: false,
+                items: options,
+                ..
+            },
+        ] = item.as_slice()
+        else {
+            bad(out, line, form.clone());
+            continue;
+        };
+        let (step, question, inl) = match id_item(inlines, "a predict item") {
+            Ok(x) => x,
+            Err(e) => {
+                bad(out, line, e);
+                continue;
+            }
+        };
+        if card.predicts.contains_key(&step) {
+            bad(
+                out,
+                line,
+                format!("the predict question of step `{step}` is listed twice"),
+            );
+            continue;
+        }
+        let mut text = PredictText::default();
+        if let Some(p) = text_problem(
+            inl,
+            &question,
+            Limit::Chars(MAX_PREDICT_QUESTION_LEN),
+            &format!("the predict question of step `{step}`"),
+        ) {
+            bad(out, line, p);
+            card.predict_refused.insert(step.clone());
+        } else {
+            text.question = question;
+        }
+        let reason_seen = predict_options(
+            file,
+            (&step, options),
+            &line_of,
+            start,
+            &mut text,
+            card,
+            out,
+        );
+        if !reason_seen {
+            bad(
+                out,
+                line,
+                format!(
+                    "the predict question of step `{step}` has no reason: add a `{REASON_LABEL}: <text>` item to its list, which the card shows once the answer is revealed"
+                ),
+            );
+        }
+        card.predicts.insert(step, text);
+    }
+}
+
+/// The nested items of the predict question of `step`: its options and its reason, into
+/// `text`. `start` is the question item's entry in the section's item lines. Returns whether a
+/// reason item was found.
+fn predict_options(
+    file: &str,
+    (step, options): (&str, &[Vec<Block>]),
+    line_of: &dyn Fn(usize) -> usize,
+    start: usize,
+    text: &mut PredictText,
+    card: &mut CardText,
+    out: &mut Vec<Diag>,
+) -> bool {
+    let bad = |out: &mut Vec<Diag>, line: usize, what: String| {
+        out.push(Diag::at(file, (line, 1), Code::PredictText, what));
+    };
+    let mut reason_seen = false;
+    let mut o = start.saturating_add(1);
+    for option in options {
+        let option_line = line_of(o);
+        o = o.saturating_add(1).saturating_add(items_in(option));
+        let [Block::Paragraph(inlines)] = option.as_slice() else {
+            bad(
+                out,
+                option_line,
+                format!(
+                    "an option or the reason of the predict question of step `{step}` is one line of plain text"
+                ),
+            );
+            continue;
+        };
+        if let Some(reason) = tree::plain_text(inlines)
+            .trim_start()
+            .strip_prefix(REASON_LABEL)
+            .and_then(|r| r.trim_start().strip_prefix(':'))
+        {
+            let reason = reason.trim().to_owned();
+            if reason_seen {
+                bad(
+                    out,
+                    option_line,
+                    format!(
+                        "the predict question of step `{step}` has a second `{REASON_LABEL}:` item: keep one"
+                    ),
+                );
+            } else if let Some(p) = text_problem(
+                inlines,
+                &reason,
+                Limit::Words(MAX_PREDICT_REASON_WORDS, MAX_PREDICT_REASON_LEN),
+                &format!("the reason of the predict question of step `{step}`"),
+            ) {
+                bad(out, option_line, p);
+            } else {
+                text.reason = reason;
+            }
+            reason_seen = true;
+            continue;
+        }
+        let (id, t, inl) = match id_item(inlines, "a predict option") {
+            Ok(x) => x,
+            Err(e) => {
+                bad(out, option_line, e);
+                continue;
+            }
+        };
+        if let Some(p) = text_problem(
+            inl,
+            &t,
+            Limit::Chars(MAX_PREDICT_OPTION_LEN),
+            &format!("option `{id}` of the predict question of step `{step}`"),
+        ) {
+            bad(out, option_line, p);
+            card.predict_refused.insert(format!("{step}.{id}"));
+        } else if text.options.insert(id.clone(), t).is_some() {
+            bad(
+                out,
+                option_line,
+                format!("option `{id}` of the predict question of step `{step}` is listed twice"),
+            );
+        }
+    }
+    reason_seen
+}
+
+/// The items of the `## Lens` section (schema 1.2). Each diagnostic about one item points at the
+/// item's line.
+fn lens_items(file: &str, section: &Section, card: &mut CardText, out: &mut Vec<Diag>) {
+    let line_of = |n: usize| section.item_lines.get(n).copied().unwrap_or(section.line);
+    let bad = |out: &mut Vec<Diag>, line: usize, what: String| {
+        out.push(Diag::at(file, (line, 1), Code::LensText, what));
+    };
+    let [
+        Block::List {
+            ordered: false,
+            items,
+            ..
+        },
+    ] = section.blocks.as_slice()
+    else {
+        bad(
+            out,
+            section.line,
+            format!(
+                "the `## {LENS_HEADING}` section holds one bulleted list of `<note-id>: <text>` items and nothing else"
+            ),
+        );
+        return;
+    };
+    let mut next = 0usize;
+    for item in items {
+        let line = line_of(next);
+        next = next.saturating_add(1).saturating_add(items_in(item));
+        let [Block::Paragraph(inlines)] = item.as_slice() else {
+            bad(
+                out,
+                line,
+                "a lens item is one line of plain text".to_owned(),
+            );
+            continue;
+        };
+        let (id, text, inl) = match id_item(inlines, "a lens item") {
+            Ok(x) => x,
+            Err(e) => {
+                bad(out, line, e);
+                continue;
+            }
+        };
+        if let Some(p) = text_problem(
+            inl,
+            &text,
+            Limit::Words(MAX_LENS_NOTE_WORDS, MAX_LENS_NOTE_LEN),
+            &format!("the text of lens note `{id}`"),
+        ) {
+            bad(out, line, p);
+            card.lens_refused.insert(id);
+        } else if card.lens.insert(id.clone(), text).is_some() {
+            bad(out, line, format!("lens note `{id}` is listed twice"));
         }
     }
 }

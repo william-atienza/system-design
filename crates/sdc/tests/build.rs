@@ -33,6 +33,14 @@ fn root(name: &str, edit: impl Fn(&str, &str) -> (String, String)) -> PathBuf {
     let (toml, steps) = edit(&toml, &steps);
     std::fs::write(lesson.join("lesson.toml"), toml).unwrap();
     std::fs::write(lesson.join("steps.en.md"), steps).unwrap();
+    // The repository's control notes, which a schema 1.2 lens note's control must name.
+    let controls = dir.join("kb/controls");
+    std::fs::create_dir_all(&controls).unwrap();
+    let repo_controls = repo_toy().join("../../kb/controls");
+    for e in std::fs::read_dir(repo_controls).unwrap() {
+        let p = e.unwrap().path();
+        std::fs::copy(&p, controls.join(p.file_name().unwrap())).unwrap();
+    }
     dir
 }
 
@@ -814,4 +822,564 @@ fn a_worst_case_lesson_stays_under_the_budget() {
     let doc: serde_json::Value = serde_json::from_str(&lesson).unwrap();
     assert_eq!(doc["titles"]["en"].as_object().unwrap().len(), 64);
     assert_eq!(doc["outcome_texts"]["en"].as_object().unwrap().len(), 8);
+}
+
+/// The toy lesson as schema 1.2 (P0-83), with every step companion: a stage on every playing
+/// step, a predict question, app views and lens notes, and their texts in the steps file.
+fn as_1_2(t: &str, s: &str) -> (String, String) {
+    let add = |t: String, step: &str, lines: &str| {
+        let at = format!("id = \"{step}\"\n");
+        let start = t.find(&at).unwrap();
+        let end = t[start..]
+            .find("\n\n")
+            .map_or(t.len(), |n| start.saturating_add(n));
+        format!("{}\n{lines}{}", &t[..end], &t[end..])
+    };
+    let mut t = t.replace("schema_version = \"1.1\"", "schema_version = \"1.2\"");
+    t = add(
+        t,
+        "stakes",
+        "stage = \"request\"\napp = { screen = \"idle\" }",
+    );
+    t = add(
+        t,
+        "first-attempt",
+        "stage = \"request\"\npredict = { options = [\"retry\", \"wait\"], answer = \"retry\", reveal = \"reply-lost\" }\napp = { screen = \"sending\" }",
+    );
+    t = add(
+        t,
+        "reply-lost",
+        "stage = \"reply\"\napp = { screen = \"unknown\" }",
+    );
+    t = add(
+        t,
+        "key-found",
+        "stage = \"retry\"\nlens = [{ kind = \"attacker\", id = \"replayed-request\" }, { kind = \"audit\", id = \"key-log\", control = \"ledger-reconciliation\" }]",
+    );
+    t = add(t, "compare", "stage = \"reply\"");
+    t = add(
+        t,
+        "audit",
+        "lens = [{ kind = \"audit\", id = \"key-log\", control = \"ledger-reconciliation\" }]",
+    );
+    let s = format!(
+        "{s}\n## Predict\n\n- first-attempt: What should the app do when no reply comes?\n  - retry: Send the same payment again.\n  - wait: Wait for the reply.\n  - Reason: The key makes the second request safe, so the app retries.\n\n## Lens\n\n- replayed-request: A copied request sent again finds the stored reply, so it charges nothing.\n- key-log: The key table records each payment once, with its stored reply.\n"
+    );
+    (t, s)
+}
+
+#[test]
+fn a_1_2_lesson_builds_its_companions_and_their_texts() {
+    let root = root("v1-2", as_1_2);
+    let out = root.join("out");
+    let result = build(&root, &out);
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+    let text = std::fs::read_to_string(out.join("lessons/toy/lesson.json")).unwrap();
+    let doc: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(doc["schema_version"], "1.2");
+    let steps = &doc["steps"];
+    assert_eq!(steps[0]["stage"], "request");
+    assert_eq!(steps[0]["app"]["screen"], "idle");
+    assert_eq!(steps[1]["predict"]["reveal"], "reply-lost");
+    assert_eq!(steps[1]["predict"]["options"][1], "wait");
+    assert_eq!(steps[3]["lens"][1]["control"], "ledger-reconciliation");
+    // A step without a companion carries none of the keys.
+    let costs = steps[5].as_object().unwrap();
+    for k in ["stage", "predict", "app", "lens"] {
+        assert!(!costs.contains_key(k), "{k} on a step without it");
+    }
+    let q = &doc["predict_texts"]["en"]["first-attempt"];
+    assert_eq!(q["question"], "What should the app do when no reply comes?");
+    assert_eq!(q["options"]["retry"], "Send the same payment again.");
+    assert_eq!(
+        q["reason"],
+        "The key makes the second request safe, so the app retries."
+    );
+    assert_eq!(
+        doc["lens_texts"]["en"]["key-log"],
+        "The key table records each payment once, with its stored reply."
+    );
+    // The text sections are no step's prose.
+    let prose = doc["prose"]["en"].as_object().unwrap();
+    assert!(!prose.contains_key("Predict") && !prose.contains_key("Lens"));
+    assert_eq!(prose.len(), 9);
+    // The 1.1 parts are still there.
+    assert!(doc["titles"]["en"]["stakes"].is_string());
+}
+
+#[test]
+fn a_1_2_lesson_without_companions_has_empty_text_maps() {
+    let root = root("v1-2-bare", |t, s| {
+        (
+            t.replace("schema_version = \"1.1\"", "schema_version = \"1.2\""),
+            s.to_owned(),
+        )
+    });
+    let out = root.join("out");
+    let result = build(&root, &out);
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+    let text = std::fs::read_to_string(out.join("lessons/toy/lesson.json")).unwrap();
+    let doc: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(doc["predict_texts"], serde_json::json!({ "en": {} }));
+    assert_eq!(doc["lens_texts"], serde_json::json!({ "en": {} }));
+}
+
+#[test]
+fn a_1_2_addition_in_a_1_1_lesson_is_refused() {
+    let text = fails("v1-1-stage", |t, s| {
+        let (t, _) = as_1_2(t, s);
+        (
+            t.replace("schema_version = \"1.2\"", "schema_version = \"1.1\""),
+            s.to_owned(),
+        )
+    });
+    assert!(text.contains("error[SDC077]"), "{text}");
+    assert!(text.contains("`stage` on step `stakes`"), "{text}");
+    let text = fails("v1-1-predict-text", |t, s| {
+        let (_, s) = as_1_2(t, s);
+        (t.to_owned(), s)
+    });
+    assert!(text.contains("error[SDC077]"), "{text}");
+    assert!(text.contains("`## Predict` section"), "{text}");
+    assert!(text.contains("`## Lens` section"), "{text}");
+    assert!(!text.contains("SDC031"), "{text}");
+}
+
+#[test]
+fn companion_rules_have_their_codes() {
+    let case = |name: &str, from: &str, to: &str, code: &str| {
+        let text = fails(name, |t, s| {
+            let (t, s) = as_1_2(t, s);
+            assert!(t.contains(from), "{name}: {from}");
+            (t.replacen(from, to, 1), s)
+        });
+        assert!(text.contains(&format!("error[{code}]")), "{name}: {text}");
+    };
+    case(
+        "reveal-earlier",
+        "reveal = \"reply-lost\"",
+        "reveal = \"stakes\"",
+        "SDC103",
+    );
+    case(
+        "reveal-other-scenario",
+        "reveal = \"reply-lost\"",
+        "reveal = \"key-found\"",
+        "SDC103",
+    );
+    case(
+        "stage-missing",
+        "stage = \"reply\"\napp = { screen = \"unknown\" }",
+        "app = { screen = \"unknown\" }",
+        "SDC104",
+    );
+    case(
+        "scope-without-control",
+        "{ kind = \"attacker\", id = \"replayed-request\" }",
+        "{ kind = \"scope\", id = \"replayed-request\" }",
+        "SDC105",
+    );
+    case(
+        "two-amounts-on-idle",
+        "app = { screen = \"idle\" }",
+        "app = { screen = \"idle\", amounts = [\"a\", \"b\"] }",
+        "SDC108",
+    );
+    case(
+        "answer-not-an-option",
+        "answer = \"retry\"",
+        "answer = \"refund\"",
+        "SDC024",
+    );
+    let text = fails("four-predicts", |t, s| {
+        let (mut t, s) = as_1_2(t, s);
+        for (step, marker) in [
+            ("stakes", "start"),
+            ("reply-lost", "charged"),
+            ("key-found", "charged"),
+        ] {
+            let _ = marker;
+            t = t.replacen(
+                &format!("id = \"{step}\"\n"),
+                &format!(
+                    "id = \"{step}\"\npredict = {{ options = [\"a\", \"b\"], answer = \"a\", reveal = \"compare\" }}\n"
+                ),
+                1,
+            );
+        }
+        (t, s)
+    });
+    assert!(text.contains("error[SDC102]"), "{text}");
+}
+
+#[test]
+fn predict_and_lens_texts_are_checked_in_both_directions() {
+    let case = |name: &str, from: &str, to: &str, code: &str, says: &str| {
+        let text = fails(name, |t, s| {
+            let (t, s) = as_1_2(t, s);
+            assert!(s.contains(from), "{name}: {from}");
+            (t, s.replacen(from, to, 1))
+        });
+        assert!(text.contains(&format!("error[{code}]")), "{name}: {text}");
+        assert!(text.contains(says), "{name}: {text}");
+    };
+    case(
+        "no-question",
+        "- first-attempt: What should the app do when no reply comes?\n  - retry: Send the same payment again.\n  - wait: Wait for the reply.\n  - Reason: The key makes the second request safe, so the app retries.\n",
+        "",
+        "SDC106",
+        "the predict question of step `first-attempt` has no text in steps.en.md",
+    );
+    case(
+        "no-option-text",
+        "  - wait: Wait for the reply.\n",
+        "",
+        "SDC106",
+        "option `wait` of the predict question of step `first-attempt` has no text in steps.en.md",
+    );
+    case(
+        "text-for-no-predict",
+        "- first-attempt:",
+        "- stakes:",
+        "SDC106",
+        "`stakes` is not a step with a predict question",
+    );
+    case(
+        "extra-option",
+        "  - wait: Wait for the reply.\n",
+        "  - wait: Wait for the reply.\n  - refund: Refund it.\n",
+        "SDC106",
+        "option `refund` is not an option",
+    );
+    case(
+        "question-with-emphasis",
+        "when no reply comes?",
+        "when *no* reply comes?",
+        "SDC106",
+        "plain text only",
+    );
+    case(
+        "question-too-long",
+        "What should the app do when no reply comes?",
+        &"long ".repeat(29),
+        "SDC106",
+        "has 144 characters; the limit is 140",
+    );
+    case(
+        "option-without-list",
+        "  - retry: Send the same payment again.\n  - wait: Wait for the reply.\n  - Reason: The key makes the second request safe, so the app retries.\n",
+        "",
+        "SDC106",
+        "each with a bulleted list",
+    );
+    case(
+        "no-lens-text",
+        "- key-log: The key table records each payment once, with its stored reply.\n",
+        "",
+        "SDC107",
+        "lens note `key-log` has no text in steps.en.md",
+    );
+    case(
+        "lens-text-for-no-note",
+        "- key-log:",
+        "- key-book:",
+        "SDC107",
+        "lens note `key-book` is on no step",
+    );
+    case(
+        "lens-text-with-link",
+        "records each payment once, with its stored reply.",
+        "records each payment once, with [its stored reply](https://example.org).",
+        "SDC107",
+        "plain text only",
+    );
+    case(
+        "lens-twice",
+        "## Lens\n",
+        "## Lens\n\n- key-log: Once.\n\n## Lens\n",
+        "SDC107",
+        "a second `## Lens` section",
+    );
+}
+
+/// Bounds (the parser lessons: every new list is capped, and a lesson at the caps is refused
+/// cleanly or built, never half read). A list over its cap is a shape error with its path.
+#[test]
+fn companion_lists_over_their_caps_are_refused_with_the_field() {
+    let text = fails("four-lens-notes", |t, s| {
+        let (t, s) = as_1_2(t, s);
+        let four = (0..4)
+            .map(|n| format!("{{ kind = \"attacker\", id = \"n{n}\" }}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        (
+            t.replacen(
+                "lens = [{ kind = \"audit\", id = \"key-log\", control = \"ledger-reconciliation\" }]",
+                &format!("lens = [{four}]"),
+                1,
+            ),
+            s,
+        )
+    });
+    assert!(text.contains("error[SDC013]"), "{text}");
+    assert!(text.contains("steps[7].lens"), "{text}");
+    let text = fails("six-options", |t, s| {
+        let (t, s) = as_1_2(t, s);
+        (
+            t.replacen(
+                "options = [\"retry\", \"wait\"]",
+                "options = [\"a\", \"b\", \"c\", \"d\", \"e\", \"f\"]",
+                1,
+            ),
+            s,
+        )
+    });
+    assert!(text.contains("error[SDC013]"), "{text}");
+    assert!(text.contains("steps[1].predict.options"), "{text}");
+}
+
+/// Three predict questions of five options and twelve lens notes (one of each kind on four
+/// steps), every text at its limit, still build under the lesson data budget.
+#[test]
+fn a_1_2_lesson_at_the_text_limits_stays_under_the_budget() {
+    let root = root("v1-2-limits", |t, s| {
+        let mut seed = 11;
+        let (mut t, s) = as_1_2(t, s);
+        let mut s = s.split("\n## Predict").next().unwrap().to_owned();
+        let options = "options = [\"o1\", \"o2\", \"o3\", \"o4\", \"o5\"]";
+        t = t.replacen("options = [\"retry\", \"wait\"]", options, 1);
+        t = t.replacen("answer = \"retry\"", "answer = \"o1\"", 1);
+        // Two more predict steps on the fix run: stakes (start) revealed by key-found (charged),
+        // and key-found revealed by compare (done).
+        t = t.replacen(
+            "id = \"stakes\"\n",
+            &format!("id = \"stakes\"\npredict = {{ {options}, answer = \"o2\", reveal = \"key-found\" }}\n"),
+            1,
+        );
+        t = t.replacen(
+            "id = \"key-found\"\n",
+            &format!("id = \"key-found\"\npredict = {{ {options}, answer = \"o3\", reveal = \"compare\" }}\n"),
+            1,
+        );
+        let mut notes = Vec::new();
+        for step in ["stakes", "first-attempt", "reply-lost", "compare"] {
+            let ids: Vec<String> = (0..3).map(|n| format!("{step}-note-{n}")).collect();
+            let lens = format!(
+                "{{ kind = \"attacker\", id = \"{}\" }}, {{ kind = \"scope\", id = \"{}\", control = \"maker-checker\" }}, {{ kind = \"audit\", id = \"{}\", control = \"ledger-reconciliation\" }}",
+                ids[0], ids[1], ids[2]
+            );
+            t = t.replacen(
+                &format!("id = \"{step}\"\n"),
+                &format!("id = \"{step}\"\nlens = [{lens}]\n"),
+                1,
+            );
+            notes.extend(ids);
+        }
+        notes.extend(["replayed-request".to_owned(), "key-log".to_owned()]);
+        // `chars` characters at most, or `n` words when that is shorter.
+        let mut text = |chars: usize, n: usize| {
+            let mut w = words(&mut seed, n);
+            w.truncate(chars);
+            w.trim_end().to_owned()
+        };
+        s.push_str("\n## Predict\n\n");
+        for step in ["stakes", "first-attempt", "key-found"] {
+            writeln!(s, "- {step}: {}", text(140, 140)).unwrap();
+            for o in 1..=5 {
+                writeln!(s, "  - o{o}: {}", text(80, 80)).unwrap();
+            }
+            writeln!(s, "  - Reason: {}", text(320, 40)).unwrap();
+        }
+        s.push_str("\n## Lens\n\n");
+        for id in &notes {
+            writeln!(s, "- {id}: {}", text(400, 50)).unwrap();
+        }
+        (t, s)
+    });
+    let out = root.join("out");
+    let result = build(&root, &out);
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+    let doc: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(out.join("lessons/toy/lesson.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(doc["predict_texts"]["en"].as_object().unwrap().len(), 3);
+    assert_eq!(doc["lens_texts"]["en"].as_object().unwrap().len(), 14);
+}
+
+/// The line of the first line of `s` that contains `needle`, from 1.
+fn line_in(s: &str, needle: &str) -> usize {
+    s.lines()
+        .position(|l| l.contains(needle))
+        .unwrap()
+        .saturating_add(1)
+}
+
+/// Review of #263: each predict question has a reason, the lens and predict limits are the
+/// design's (LNS-4, PRD-2), a text section's heading takes no text after a colon, and a
+/// diagnostic about one item points at that item's line.
+#[test]
+fn predict_reasons_lens_limits_and_item_lines() {
+    let case = |name: &str, from: &str, to: &str, code: &str, says: &str| {
+        let text = fails(name, |t, s| {
+            let (t, s) = as_1_2(t, s);
+            assert!(s.contains(from), "{name}: {from}");
+            (t, s.replacen(from, to, 1))
+        });
+        assert!(text.contains(&format!("error[{code}]")), "{name}: {text}");
+        assert!(text.contains(says), "{name}: {text}");
+        text
+    };
+    let reason = "  - Reason: The key makes the second request safe, so the app retries.\n";
+    let text = case(
+        "no-reason",
+        reason,
+        "",
+        "SDC106",
+        "the predict question of step `first-attempt` has no reason",
+    );
+    // On the question's own line, not the section heading's.
+    let (_, s) = as_1_2(
+        &std::fs::read_to_string(repo_toy().join("lesson.toml")).unwrap(),
+        &std::fs::read_to_string(repo_toy().join("steps.en.md")).unwrap(),
+    );
+    let item = line_in(&s, "- first-attempt:");
+    assert!(
+        text.contains(&format!("steps.en.md:{item}:1: error[SDC106]")),
+        "{text}"
+    );
+    case(
+        "reason-too-long",
+        reason,
+        &format!("  - Reason: {}\n", "word ".repeat(41)),
+        "SDC106",
+        "the reason of the predict question of step `first-attempt` has 41 words; the limit is 40",
+    );
+    case(
+        "two-reasons",
+        reason,
+        &format!("{reason}{reason}"),
+        "SDC106",
+        "a second `Reason:` item",
+    );
+    case(
+        "reason-with-code",
+        "so the app retries.",
+        "so the app `retries`.",
+        "SDC106",
+        "plain text only",
+    );
+    let text = case(
+        "lens-too-long",
+        "- key-log: The key table records each payment once, with its stored reply.",
+        &format!("- key-log: {}", "word ".repeat(51)),
+        "SDC107",
+        "the text of lens note `key-log` has 51 words; the limit is 50",
+    );
+    let item = line_in(&s, "- key-log:");
+    assert!(
+        text.contains(&format!("steps.en.md:{item}:1: error[SDC107]")),
+        "{text}"
+    );
+    case(
+        "predict-heading-text",
+        "## Predict\n",
+        "## Predict: questions\n",
+        "SDC106",
+        "write the heading as `## Predict`, with nothing after it",
+    );
+    case(
+        "lens-heading-text",
+        "## Lens\n",
+        "## Lens: notes\n",
+        "SDC107",
+        "write the heading as `## Lens`, with nothing after it",
+    );
+}
+
+#[test]
+fn lens_notes_are_one_of_each_kind_in_order_and_name_a_kb_control() {
+    let case = |name: &str, from: &str, to: &str, code: &str, says: &str| {
+        let text = fails(name, |t, s| {
+            let (t, s) = as_1_2(t, s);
+            assert!(t.contains(from), "{name}: {from}");
+            (t.replacen(from, to, 1), s)
+        });
+        assert!(text.contains(&format!("error[{code}]")), "{name}: {text}");
+        assert!(text.contains(says), "{name}: {text}");
+    };
+    let key_found = "lens = [{ kind = \"attacker\", id = \"replayed-request\" }, { kind = \"audit\", id = \"key-log\", control = \"ledger-reconciliation\" }]";
+    case(
+        "lens-out-of-order",
+        key_found,
+        "lens = [{ kind = \"audit\", id = \"key-log\", control = \"ledger-reconciliation\" }, { kind = \"attacker\", id = \"replayed-request\" }]",
+        "SDC109",
+        "lens note `replayed-request` on step `key-found` is a `attacker` note after a `audit` note",
+    );
+    case(
+        "lens-two-of-a-kind",
+        key_found,
+        "lens = [{ kind = \"attacker\", id = \"replayed-request\" }, { kind = \"attacker\", id = \"key-log\" }]",
+        "SDC109",
+        "is a second note of kind `attacker`",
+    );
+    case(
+        "unknown-control",
+        "\"ledger-reconciliation\" }]\n\n",
+        "\"audit-trail\" }]\n\n",
+        "SDC105",
+        "names control `audit-trail`, which has no note in kb/controls/",
+    );
+    // One note of each kind, in order, builds.
+    let root = root("lens-all-kinds", |t, s| {
+        let (t, s) = as_1_2(t, s);
+        (
+            t.replacen(
+                key_found,
+                "lens = [{ kind = \"attacker\", id = \"replayed-request\" }, { kind = \"scope\", id = \"key-data\", control = \"maker-checker\" }, { kind = \"audit\", id = \"key-log\", control = \"ledger-reconciliation\" }]",
+                1,
+            ),
+            s.replacen(
+                "- key-log:",
+                "- key-data: The key table holds no card data, only the key and the reply.\n- key-log:",
+                1,
+            ),
+        )
+    });
+    let out = root.join("out");
+    let result = build(&root, &out);
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+}
+
+/// Character references decode into the plain strings, so `&lt;script&gt;` is the text
+/// `<script>`. The strings are text: consumers set them with `textContent` (docs/lesson-format.md).
+#[test]
+fn character_references_in_companion_texts_decode_to_plain_text() {
+    let root = root("v1-2-entities", |t, s| {
+        let (t, s) = as_1_2(t, s);
+        (
+            t,
+            s.replacen(
+                "- key-log: The key table records each payment once, with its stored reply.",
+                "- key-log: The key table records each payment once, with its &lt;script&gt; reply &amp; key.",
+                1,
+            )
+            .replacen("Wait for the reply.", "Wait for the &quot;reply&quot;.", 1),
+        )
+    });
+    let out = root.join("out");
+    let result = build(&root, &out);
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+    let doc: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(out.join("lessons/toy/lesson.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        doc["lens_texts"]["en"]["key-log"],
+        "The key table records each payment once, with its <script> reply & key."
+    );
+    assert_eq!(
+        doc["predict_texts"]["en"]["first-attempt"]["options"]["wait"],
+        "Wait for the \"reply\"."
+    );
 }

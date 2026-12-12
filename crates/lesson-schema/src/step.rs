@@ -1,12 +1,18 @@
 //! Steps: one card type, one anatomy part, one trace marker ("Step card typology"); and the
 //! "you will be able to" outcomes the learning checklist ticks as steps complete (schema 1.1).
 //! A step's card title and body, and an outcome's text, are prose in `steps.<lang>.md`.
+//!
+//! Schema 1.2 (P0-83) adds four optional companions to a step: a [`Stage`] tag, a [`Predict`]
+//! question, an [`AppView`] (the customer's screen) and [`LensNote`]s (the threat and compliance
+//! lens). Each is structure only: the predict question, its option texts and the lens note texts
+//! are plain text in `steps.<lang>.md`, and stage and screen labels come from the site's i18n.
 
 use core::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::ident::Slug;
+use crate::ident::{List, Slug};
+use crate::limits::{MAX_APP_AMOUNTS, MAX_LENS_NOTES, MAX_OPTIONS, MIN_OPTIONS};
 
 /// One narration step.
 ///
@@ -25,6 +31,235 @@ pub struct Step {
     /// scenario the step's part plays (the part's own, else the fix scenario). The build writes
     /// that scenario into `lesson.json` as `steps[].scenario`.
     pub marker: Slug,
+    /// Schema 1.2: where the step is in the flow ("STEP 2 / 5 · LEDGER WRITE"). If any playing
+    /// step has one, every playing step needs one (`Rule::StageCoverage`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stage: Option<Stage>,
+    /// Schema 1.2: a question asked before the step after it plays. Never recorded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub predict: Option<Predict>,
+    /// Schema 1.2: what the customer's app shows at this step.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppView>,
+    /// Schema 1.2: the threat and compliance notes that apply at this step.
+    #[serde(default, skip_serializing_if = "List::is_empty")]
+    pub lens: List<LensNote, 0, MAX_LENS_NOTES>,
+}
+
+impl Step {
+    /// Whether the step carries any schema 1.2 field.
+    #[must_use]
+    pub fn has_companions(&self) -> bool {
+        self.stage.is_some()
+            || self.predict.is_some()
+            || self.app.is_some()
+            || !self.lens.is_empty()
+    }
+}
+
+/// The stage tags (schema 1.2; plan batch 13, ruling 2): a closed list of at most twelve
+/// ([`crate::limits::MAX_STAGES`]), so a tag means the same in every lesson. The site's i18n holds
+/// the label of each (`stage.<word>`). The list is the one P1-141 (lesson companions design)
+/// posted on issue #259; the Fintech SME Reviewer gates it on the P1-141 pull request. Adding a
+/// stage is additive; renaming or removing one after a lesson uses it is a breaking change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Stage {
+    /// An instruction to pay leaves its sender and reaches the service that will act on it.
+    Request,
+    /// A party decides whether the payment may go ahead: who is asking, limits, funds, fraud or
+    /// rate rules. A hold on funds belongs here.
+    Authorise,
+    /// A service writes its own durable row (a status, an idempotency key, an outbox row); no
+    /// money moves on the books.
+    Record,
+    /// The book of record posts the entry; money moves on the books.
+    LedgerWrite,
+    /// An answer travels back toward the sender, or is lost on the way.
+    Reply,
+    /// A deadline passes with no answer: the outcome is unknown, not failed.
+    Timeout,
+    /// The same instruction is sent again.
+    Retry,
+    /// A read-only question about an earlier instruction; it moves no money.
+    Inquiry,
+    /// A posted payment is undone by a new, opposite entry.
+    Reverse,
+    /// Institutions pay each other what the cleared payments add up to.
+    Settle,
+    /// Two records of the same payments are compared and the differences resolved.
+    Reconcile,
+}
+
+impl Stage {
+    /// Every stage, in life-cycle order; the JSON Schema enum lists the same words.
+    pub const ALL: [Self; 11] = [
+        Self::Request,
+        Self::Authorise,
+        Self::Record,
+        Self::LedgerWrite,
+        Self::Reply,
+        Self::Timeout,
+        Self::Retry,
+        Self::Inquiry,
+        Self::Reverse,
+        Self::Settle,
+        Self::Reconcile,
+    ];
+}
+
+const _: () = assert!(Stage::ALL.len() <= crate::limits::MAX_STAGES);
+
+/// A predict question on a step (schema 1.2): option ids and the answer, as a part 9
+/// [`crate::Question`] has, and the later step that shows the answer. The question, option and
+/// reason texts are plain text in the `## Predict` section of each `steps.<lang>.md`; the reason
+/// plays the part of a `Question`'s justification and is shown when the answer is revealed. The
+/// question never blocks and is never recorded (ruling 3).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Predict {
+    /// Option ids, two to five, unique.
+    pub options: List<Slug, MIN_OPTIONS, MAX_OPTIONS>,
+    /// The option id of the answer.
+    pub answer: Slug,
+    /// The id of the step that shows the answer: a later playing step (see
+    /// [`crate::Lesson::playing_steps`]) of the same scenario (`Rule::PredictReveal`).
+    pub reveal: Slug,
+}
+
+/// The screens of the customer-app pane (schema 1.2; ruling 4): a closed set, so a screen means
+/// the same in every lesson. A screen carries no free text: its words are fixed per screen in the
+/// site's i18n. The set is the one P1-141 posted on issue #259, gated as [`Stage`] is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AppScreen {
+    /// Ready to pay.
+    Idle,
+    /// Sending: before any answer.
+    Sending,
+    /// Pending: the service accepted the payment, which is not final yet.
+    Pending,
+    /// Paid.
+    Done,
+    /// The payment failed.
+    Failed,
+    /// The app is checking: it cannot tell whether the payment went through.
+    Unknown,
+    /// Account activity: one to three lines, one amount each. Two lines of the same amount show
+    /// a customer paid twice; the pane does no arithmetic and shows no total.
+    Statement,
+}
+
+impl AppScreen {
+    /// Every screen; the JSON Schema enum lists the same words.
+    pub const ALL: [Self; 7] = [
+        Self::Idle,
+        Self::Sending,
+        Self::Pending,
+        Self::Done,
+        Self::Failed,
+        Self::Unknown,
+        Self::Statement,
+    ];
+
+    /// The word as written in `lesson.toml`.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Idle => "idle",
+            Self::Sending => "sending",
+            Self::Pending => "pending",
+            Self::Done => "done",
+            Self::Failed => "failed",
+            Self::Unknown => "unknown",
+            Self::Statement => "statement",
+        }
+    }
+
+    /// How many amounts the screen shows, fewest and most (`Rule::AppAmounts`): one to three
+    /// statement lines, otherwise none or one.
+    #[must_use]
+    pub fn amounts(self) -> (usize, usize) {
+        match self {
+            Self::Statement => (1, crate::limits::MAX_APP_AMOUNTS),
+            _ => (0, 1),
+        }
+    }
+}
+
+impl fmt::Display for AppScreen {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// What the customer's app shows at a step (schema 1.2). An amount on the screen is never
+/// written here: it is a run value, so it is what the run decided (ruling 4; the trace stays the
+/// only source of truth).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppView {
+    /// The screen, from the closed set.
+    pub screen: AppScreen,
+    /// The amounts the screen shows, as names of the lesson's `[[run_values]]`, in screen order.
+    /// A name may repeat: a statement of two equal lines shows a double charge.
+    #[serde(default, skip_serializing_if = "List::is_empty")]
+    pub amounts: List<Slug, 0, MAX_APP_AMOUNTS>,
+}
+
+/// The three kinds of lens note (schema 1.2; plan finding 6 and lane G).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum LensKind {
+    /// What an attacker could try here, written as defences and effects only.
+    Attacker,
+    /// A compliance scope this step touches, such as card data; names a control.
+    Scope,
+    /// What the audit trail records here; names a control.
+    Audit,
+}
+
+impl LensKind {
+    /// Every kind; the JSON Schema enum lists the same words.
+    pub const ALL: [Self; 3] = [Self::Attacker, Self::Scope, Self::Audit];
+
+    /// Whether a note of this kind names a control (`Rule::LensControl`).
+    #[must_use]
+    pub fn needs_control(self) -> bool {
+        matches!(self, Self::Scope | Self::Audit)
+    }
+
+    /// The word as written in `lesson.toml`.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Attacker => "attacker",
+            Self::Scope => "scope",
+            Self::Audit => "audit",
+        }
+    }
+}
+
+impl fmt::Display for LensKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// One note of the threat and compliance lens on a step (schema 1.2). Its text is plain text in
+/// the `## Lens` section of each `steps.<lang>.md`, keyed by `id`. One note may apply at several
+/// steps: each names the same id, with the same kind and control.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LensNote {
+    /// The kind of note.
+    pub kind: LensKind,
+    /// Stable id of the note, unique in the step; the key of its text.
+    pub id: Slug,
+    /// The `kb/` control note the note links to: required for `scope` and `audit`, refused for
+    /// `attacker` (`Rule::LensControl`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub control: Option<Slug>,
 }
 
 /// One "you will be able to" item of the learning checklist (schema 1.1). The checklist ticks

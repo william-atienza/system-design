@@ -1,6 +1,8 @@
 // The wire types the player reads. They are generated from the contracts and never copied by
 // hand: the trace types from docs/contracts/trace-v1.schema.json (P0-10, `pnpm contracts:types`)
-// and the lesson types from crates/lesson-schema (P0-18, `pnpm lesson:types`).
+// and the lesson types from crates/lesson-schema (P0-18, `pnpm lesson:types`). Schema 1.2 (P0-83)
+// adds the step companions: `Stage`, `Predict` with its `PredictText`, `AppView` with its
+// `AppScreen`, and `LensNote` with its `LensKind`.
 export {
   EVENT_KINDS,
   TRACE_SCHEMA_MAJOR,
@@ -27,6 +29,13 @@ export {
 } from '../generated/trace-v1.ts';
 export type {
   Actor as LessonActor,
+  AppScreen,
+  AppView,
+  LensKind,
+  LensNote,
+  Predict,
+  PredictText,
+  Stage,
   Edge as LessonEdge,
   EdgeStyle,
   Icon,

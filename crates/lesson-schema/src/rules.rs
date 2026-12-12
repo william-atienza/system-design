@@ -1,11 +1,12 @@
 //! Layer 2: rules across fields ([`Lesson::validate`]).
 
 use core::fmt;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::lesson::{Lesson, LessonKind};
+use crate::limits::MAX_PREDICTS;
 use crate::status::ReviewState;
-use crate::step::PartName;
+use crate::step::{AppView, LensNote, PartName, Predict, Step};
 
 /// A rule a lesson broke. Each has a stable code that `sdc` reports.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -33,12 +34,29 @@ pub enum Rule {
     EmptyPart,
     /// A step comes before a step of an earlier part.
     StepOrder,
-    /// A 1.0 lesson uses a 1.1 field (`[[outcomes]]`). Also stated in the JSON Schema.
+    /// A lesson uses a field of a later schema version: a 1.0 lesson `[[outcomes]]` (1.1), or a
+    /// 1.0 or 1.1 lesson a step's `stage`, `predict`, `app` or `lens` (1.2). Also stated in the
+    /// JSON Schema.
     SchemaVersion,
     /// An outcome names a step the lesson does not declare.
     OutcomeStep,
     /// Two outcomes share an id.
     DuplicateOutcome,
+    /// More than three steps carry a predict question (schema 1.2).
+    PredictCount,
+    /// A predict question's reveal step is not a later playing step of the same scenario
+    /// (schema 1.2).
+    PredictReveal,
+    /// Some playing steps have a stage and others do not (schema 1.2).
+    StageCoverage,
+    /// A lens note of kind `scope` or `audit` names no control, or one of kind `attacker` names
+    /// one (schema 1.2).
+    LensControl,
+    /// An app view names more or fewer amounts than its screen shows (schema 1.2).
+    AppAmounts,
+    /// A step has two lens notes of one kind, or its notes are not in the order attacker,
+    /// scope, audit (schema 1.2; design LNS-4).
+    LensOrder,
 }
 
 impl Rule {
@@ -58,6 +76,12 @@ impl Rule {
             Self::SchemaVersion => "schema-version",
             Self::OutcomeStep => "outcome-step",
             Self::DuplicateOutcome => "duplicate-outcome",
+            Self::PredictCount => "predict-count",
+            Self::PredictReveal => "predict-reveal",
+            Self::StageCoverage => "stage-coverage",
+            Self::LensControl => "lens-control",
+            Self::AppAmounts => "app-amounts",
+            Self::LensOrder => "lens-order",
         }
     }
 
@@ -139,6 +163,7 @@ impl Lesson {
         self.check_steps(&mut out);
         self.check_step_text(&mut out);
         self.check_run_values(&mut out);
+        self.check_companions(&mut out);
         if out.0.is_empty() { Ok(()) } else { Err(out.0) }
     }
 
@@ -542,6 +567,276 @@ impl Lesson {
                     format!(
                         "outcome `{}` names step `{}`, which [[steps]] does not declare",
                         o.id, o.step
+                    ),
+                );
+            }
+        }
+    }
+
+    /// Schema 1.2: the step companions. Each is allowed only from 1.2. A predict question has
+    /// unique options, an answer among them, and a later step of the same scenario that shows the
+    /// answer; at most three steps carry one. Stages cover every playing step or none. A lens
+    /// note of kind scope or audit names a control, one id means one note, and a step holds at
+    /// most one note of each kind, in the order attacker, scope, audit. App amounts name
+    /// declared run values. Whether a control names a kb note is checked by `sdc check`, which
+    /// reads `kb/controls/`.
+    fn check_companions(&self, out: &mut Out) {
+        let v12 = self.schema_version.has_companions();
+        let later = "needs schema_version = \"1.2\"";
+        let index: BTreeMap<&str, usize> = self
+            .steps
+            .iter()
+            .enumerate()
+            .map(|(n, s)| (s.id.as_str(), n))
+            .rev()
+            .collect();
+        let run_values: BTreeSet<&str> = self.run_values.iter().map(|v| v.name.as_str()).collect();
+        let mut predicts = 0usize;
+        let mut notes: BTreeMap<&str, (usize, &LensNote)> = BTreeMap::new();
+        for (n, s) in self.steps.iter().enumerate() {
+            if !v12 {
+                for (field, used) in [
+                    ("stage", s.stage.is_some()),
+                    ("predict", s.predict.is_some()),
+                    ("app", s.app.is_some()),
+                    ("lens", !s.lens.is_empty()),
+                ] {
+                    if used {
+                        out.push(
+                            Rule::SchemaVersion,
+                            format!("steps[{n}].{field}"),
+                            format!("`{field}` on step `{}` {later}", s.id),
+                        );
+                    }
+                }
+            }
+            if let Some(p) = &s.predict {
+                predicts = predicts.saturating_add(1);
+                if predicts > MAX_PREDICTS {
+                    out.push(
+                        Rule::PredictCount,
+                        format!("steps[{n}].predict"),
+                        format!(
+                            "step `{}` is predict question {predicts}; a lesson has at most {MAX_PREDICTS}",
+                            s.id
+                        ),
+                    );
+                }
+                self.check_predict(n, p, &index, out);
+            }
+            if let Some(app) = &s.app {
+                Self::check_app(n, s, app, &run_values, out);
+            }
+            self.check_lens(n, s, &mut notes, out);
+        }
+        // A lesson before 1.2 has its one report per field above; coverage would repeat it.
+        if v12 {
+            self.check_stages(out);
+        }
+    }
+
+    /// The app view of step `n`: as many amounts as its screen shows, each a declared run value.
+    fn check_app(n: usize, s: &Step, app: &AppView, run_values: &BTreeSet<&str>, out: &mut Out) {
+        let (fewest, most) = app.screen.amounts();
+        let count = app.amounts.len();
+        if !(fewest..=most).contains(&count) {
+            let want = if fewest == 0 {
+                format!("at most {most}")
+            } else {
+                format!("{fewest} to {most}")
+            };
+            out.push(
+                Rule::AppAmounts,
+                format!("steps[{n}].app.amounts"),
+                format!(
+                    "screen `{}` on step `{}` shows {want} amounts; this one names {count}",
+                    app.screen, s.id
+                ),
+            );
+        }
+        for (m, a) in app.amounts.iter().enumerate() {
+            if !run_values.contains(a.as_str()) {
+                out.push(
+                    Rule::UnknownReference,
+                    format!("steps[{n}].app.amounts[{m}]"),
+                    format!(
+                        "app amount `{a}` on step `{}` is not a [[run_values]] name: an amount on the screen is always a run value",
+                        s.id
+                    ),
+                );
+            }
+        }
+    }
+
+    /// The lens notes of step `n`. `notes` holds the first note of each id met so far.
+    fn check_lens<'a>(
+        &'a self,
+        n: usize,
+        s: &'a Step,
+        notes: &mut BTreeMap<&'a str, (usize, &'a LensNote)>,
+        out: &mut Out,
+    ) {
+        out.unique(
+            "lens note",
+            s.lens
+                .iter()
+                .enumerate()
+                .map(|(m, l)| (format!("steps[{n}].lens[{m}].id"), l.id.as_str())),
+        );
+        for (m, pair) in s.lens.as_slice().windows(2).enumerate() {
+            if let [prev, l] = pair
+                && prev.kind >= l.kind
+            {
+                let m = m.saturating_add(1);
+                let why = if prev.kind == l.kind {
+                    format!("a second note of kind `{}`", l.kind)
+                } else {
+                    format!("a `{}` note after a `{}` note", l.kind, prev.kind)
+                };
+                out.push(
+                    Rule::LensOrder,
+                    format!("steps[{n}].lens[{m}]"),
+                    format!(
+                        "lens note `{}` on step `{}` is {why}: a step has at most one note of each kind, in the order attacker, scope, audit",
+                        l.id, s.id
+                    ),
+                );
+            }
+        }
+        for (m, l) in s.lens.iter().enumerate() {
+            match (l.kind.needs_control(), &l.control) {
+                (true, None) => out.push(
+                    Rule::LensControl,
+                    format!("steps[{n}].lens[{m}]"),
+                    format!(
+                        "lens note `{}` is of kind `{}`: name its kb control note, such as control = \"maker-checker\"",
+                        l.id, l.kind
+                    ),
+                ),
+                (false, Some(_)) => out.push(
+                    Rule::LensControl,
+                    format!("steps[{n}].lens[{m}].control"),
+                    format!(
+                        "lens note `{}` is of kind `{}`, which names no control: only scope and audit notes do",
+                        l.id, l.kind
+                    ),
+                ),
+                _ => {}
+            }
+            match notes.get(l.id.as_str()) {
+                Some((first, prev)) if prev.kind != l.kind || prev.control != l.control => {
+                    out.push(
+                        Rule::DuplicateId,
+                        format!("steps[{n}].lens[{m}].id"),
+                        format!(
+                            "lens note `{}` differs from the note of that id on step `{}`: one id is one note, with one kind and control",
+                            l.id,
+                            self.steps.as_slice().get(*first).map_or("", |x| x.id.as_str())
+                        ),
+                    );
+                }
+                Some(_) => {}
+                None => {
+                    notes.insert(l.id.as_str(), (n, l));
+                }
+            }
+        }
+    }
+
+    /// One predict question, on step `n`: its options, answer and reveal step.
+    fn check_predict(&self, n: usize, p: &Predict, index: &BTreeMap<&str, usize>, out: &mut Out) {
+        let Some(step) = self.steps.as_slice().get(n) else {
+            return;
+        };
+        out.unique(
+            "predict option",
+            p.options
+                .iter()
+                .enumerate()
+                .map(|(m, o)| (format!("steps[{n}].predict.options[{m}]"), o.as_str())),
+        );
+        if !p.options.iter().any(|o| *o == p.answer) {
+            out.push(
+                Rule::UnknownReference,
+                format!("steps[{n}].predict.answer"),
+                format!(
+                    "answer `{}` is not one of the options of the predict question on step `{}`",
+                    p.answer, step.id
+                ),
+            );
+        }
+        let path = format!("steps[{n}].predict.reveal");
+        let Some(&at) = index.get(p.reveal.as_str()) else {
+            out.push(
+                Rule::UnknownReference,
+                path,
+                format!(
+                    "reveal step `{}` of the predict question on step `{}` is not declared in [[steps]]",
+                    p.reveal, step.id
+                ),
+            );
+            return;
+        };
+        let here = self.played_scenario(step.part);
+        let there = self
+            .steps
+            .as_slice()
+            .get(at)
+            .and_then(|r| self.played_scenario(r.part));
+        if at <= n {
+            out.push(
+                Rule::PredictReveal,
+                path,
+                format!(
+                    "reveal step `{}` comes before or at step `{}`: the answer is shown by a later step",
+                    p.reveal, step.id
+                ),
+            );
+        } else if !self.playing_steps().get(at).copied().unwrap_or(false) {
+            out.push(
+                Rule::PredictReveal,
+                path,
+                format!(
+                    "reveal step `{}` plays nothing new: an earlier step already shows its marker in its scenario, so it cannot show the answer",
+                    p.reveal
+                ),
+            );
+        } else if here != there {
+            out.push(
+                Rule::PredictReveal,
+                path,
+                format!(
+                    "reveal step `{}` plays scenario `{}`, but step `{}` plays `{}`: the answer is shown in the same scenario",
+                    p.reveal,
+                    there.map_or("", |s| s.as_str()),
+                    step.id,
+                    here.map_or("", |s| s.as_str())
+                ),
+            );
+        }
+    }
+
+    /// Stages cover every playing step or none ([`Lesson::playing_steps`]).
+    fn check_stages(&self, out: &mut Out) {
+        let playing = self.playing_steps();
+        let staged = || {
+            self.steps
+                .iter()
+                .zip(&playing)
+                .filter(|(_, p)| **p)
+                .map(|(s, _)| s)
+        };
+        let Some(first) = staged().find(|s| s.stage.is_some()) else {
+            return;
+        };
+        for (n, (s, p)) in self.steps.iter().zip(&playing).enumerate() {
+            if *p && s.stage.is_none() {
+                out.push(
+                    Rule::StageCoverage,
+                    format!("steps[{n}].id"),
+                    format!(
+                        "playing step `{}` has no stage, but step `{}` has one: give every playing step a stage, or none",
+                        s.id, first.id
                     ),
                 );
             }

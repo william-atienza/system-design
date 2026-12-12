@@ -23,27 +23,21 @@ fn markers(trace: &Trace) -> BTreeSet<&str> {
         .collect()
 }
 
-/// The scenario of a part with none of its own: the fix scenario, else the break scenario,
-/// else the lesson's first scenario by id (a `concept` lesson has no fix part). `lesson.json`
-/// keys `traces` by scenario id, sorted, so this is also the first trace.
+/// The scenario of a part with none of its own: [`Lesson::default_scenario`], where the rule
+/// lives since schema 1.2 (P0-83), so the lesson rules and the build share it.
 #[must_use]
 pub fn default_scenario(lesson: &Lesson) -> Option<&str> {
-    let own = |part| lesson.parts.scenario(part).map(lesson_schema::Slug::as_str);
-    own(PartName::Fix)
-        .or_else(|| own(PartName::Break))
-        .or_else(|| lesson.scenarios.iter().map(|s| s.id.as_str()).min())
+    lesson.default_scenario().map(lesson_schema::Slug::as_str)
 }
 
-/// The scenario a step of `part` plays: the part's own scenario (`parts.<part>.scenario`),
-/// else [`default_scenario`]. This is the one place the rule lives. `sdc build` writes the answer
-/// into `lesson.json` as `steps[].scenario`, and the site and the player read it from there.
+/// The scenario a step of `part` plays: [`Lesson::played_scenario`]. `sdc build` writes the
+/// answer into `lesson.json` as `steps[].scenario`, and the site and the player read it from
+/// there.
 #[must_use]
 pub fn played_scenario(lesson: &Lesson, part: PartName) -> Option<&str> {
     lesson
-        .parts
-        .scenario(part)
+        .played_scenario(part)
         .map(lesson_schema::Slug::as_str)
-        .or_else(|| default_scenario(lesson))
 }
 
 /// One diagnostic for each step whose marker is missing from the trace of the scenario its
