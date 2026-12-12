@@ -1,0 +1,9 @@
+---
+// The script of the customer-app pane (P1-144): no markup. The lesson page renders it only where a
+// step has an app view (PANE-19), after the player's own scripts, so no other page loads the code
+// and the size budget counts it only where it is used (a dynamic import() would count everywhere).
+---
+
+<script>
+  import '../player/app-pane.ts';
+</script>

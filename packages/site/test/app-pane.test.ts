@@ -1,0 +1,229 @@
+// The customer-app pane (P1-144): the model built at build time, the checks that refuse a bad
+// `app` view, the fixture lesson that uses schema 1.2 (no published lesson does yet), and the
+// structure that keeps the script out of every page without an app view.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { appPane } from '../src/lib/app-pane.ts';
+import { checkLesson, loadLessons } from '../src/lib/lessons.ts';
+
+const repo = fileURLToPath(new URL('../../../', import.meta.url));
+const fixtures = fileURLToPath(new URL('../fixtures/', import.meta.url));
+const paneDir = join(fixtures, 'app-pane');
+const read = (path: string): string =>
+  readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
+
+const [pane] = loadLessons(join(paneDir, 'lessons'));
+const [toy] = loadLessons(join(fixtures, 'lessons'));
+const raw = JSON.parse(readFileSync(join(paneDir, 'lessons/pane/lesson.json'), 'utf8')) as Record<
+  string,
+  unknown
+>;
+
+void test('a lesson with no app view has no pane', () => {
+  assert.ok(toy);
+  assert.equal(appPane(toy, 'en'), null);
+});
+
+void test('the fixture builds one view per distinct screen, in the closed set', () => {
+  assert.ok(pane);
+  const model = appPane(pane, 'en');
+  assert.ok(model);
+  assert.deepEqual(
+    model.views.map((v) => v.screen),
+    ['sending', 'statement', 'done', 'unknown', 'failed', 'pending', 'idle'],
+  );
+  assert.deepEqual(
+    model.views.map((v) => v.word),
+    [
+      'Sending',
+      'Account activity',
+      'Paid',
+      'Checking your payment',
+      'Payment failed',
+      'Pending',
+      'Ready to pay',
+    ],
+  );
+});
+
+void test('an amount is the literal of its run value, as a string, and the text forms follow PANE-14', () => {
+  assert.ok(pane);
+  const model = appPane(pane, 'en');
+  assert.ok(model);
+  const text = model.views.map((v) => v.text);
+  assert.deepEqual(text, [
+    'The customer’s app shows: Sending, tr-1.',
+    'The customer’s app shows account activity: payment taken tr-1; payment taken tr-1.',
+    'The customer’s app shows: Paid, tr-1.',
+    'The customer’s app shows: Checking your payment.',
+    'The customer’s app shows: Payment failed, tr-1.',
+    'The customer’s app shows: Pending, tr-1.',
+    'The customer’s app shows: Ready to pay.',
+  ]);
+  // The live sentence is the same sentence without "customer’s" (PANE-13).
+  assert.deepEqual(
+    model.views.map((v) => v.live),
+    text.map((t) => t.replace('customer’s ', '')),
+  );
+  assert.deepEqual(model.views[1]?.amounts, ['tr-1', 'tr-1']);
+});
+
+void test('a step with no view shows the nearest earlier view of the same scenario, else none (PANE-10)', () => {
+  assert.ok(pane);
+  const model = appPane(pane, 'en');
+  assert.ok(model);
+  // stakes: no view and nothing earlier; compare carries key-found's; the rest name their own.
+  assert.deepEqual(model.own, [undefined, 0, 1, 2, undefined, 3, 4, 5, 6]);
+  assert.deepEqual(model.shown, [undefined, 0, 1, 2, 2, 3, 4, 5, 6]);
+  // A view never crosses scenarios: the first fixed step after the naive ones starts with its own.
+  const scenarios = pane.steps.map((s) => s.scenario);
+  assert.equal(scenarios[3], 'fixed-reply-lost');
+  assert.equal(scenarios[2], 'naive-reply-lost');
+});
+
+void test('two steps that show the same thing share one view, so it neither fades nor is said again', () => {
+  assert.ok(pane);
+  const twice = structuredClone(raw) as { steps: { id: string; app?: unknown }[] };
+  const step = twice.steps.find((s) => s.id === 'compare');
+  assert.ok(step);
+  step.app = { screen: 'done', amounts: ['payment-ref'] };
+  const model = appPane(checkLesson(twice, 't'), 'en');
+  assert.ok(model);
+  assert.equal(model.own[3], model.own[4]);
+  assert.equal(model.views.length, 7);
+});
+
+void test('a bad app view fails the build, never the page', () => {
+  const edit = (change: (steps: { id: string; app?: unknown }[]) => void): unknown => {
+    const lesson = structuredClone(raw) as { steps: { id: string; app?: unknown }[] };
+    change(lesson.steps);
+    return lesson;
+  };
+  const on = (
+    id: string,
+    steps: { id: string; app?: unknown }[],
+  ): { id: string; app?: unknown } => {
+    const step = steps.find((s) => s.id === id);
+    assert.ok(step);
+    return step;
+  };
+  assert.throws(
+    () =>
+      checkLesson(
+        edit((s) => (on('decide', s).app = { screen: 'refunded' })),
+        't',
+      ),
+    /app\.screen: must be one of idle, sending, pending, done, failed, unknown, statement/,
+  );
+  assert.throws(
+    () =>
+      checkLesson(
+        edit((s) => (on('decide', s).app = { screen: 'idle', amounts: ['nowhere'] })),
+        't',
+      ),
+    /nowhere is not a run value/,
+  );
+  assert.throws(
+    () =>
+      checkLesson(
+        edit(
+          (s) =>
+            (on('decide', s).app = { screen: 'done', amounts: ['payment-ref', 'payment-ref'] }),
+        ),
+        't',
+      ),
+    /a done screen shows at most 1/,
+  );
+  assert.throws(
+    () =>
+      checkLesson(
+        edit(
+          (s) =>
+            (on('reply-lost', s).app = {
+              screen: 'statement',
+              amounts: Array<string>(4).fill('payment-ref'),
+            }),
+        ),
+        't',
+      ),
+    /a statement screen shows at most 3/,
+  );
+  // PANE-6: the phone holds 22 characters of the amount role on a line.
+  const long = structuredClone(raw) as { run_values: { literal: string }[] };
+  const [value] = long.run_values;
+  assert.ok(value);
+  value.literal = 'a'.repeat(23);
+  assert.throws(() => checkLesson(long, 't'), /longer than 22 characters/);
+});
+
+void test('the script is emitted only on a lesson with an app view, and sets no HTML and no style', () => {
+  const page = read('../src/pages/[lang]/lessons/[id].astro');
+  assert.match(page, /\{pane && <AppScript \/>\}/);
+  assert.match(page, /pane &&[\s\S]*<AppPane lang=\{lang\} model=\{pane\} \/>/);
+  assert.match(
+    read('../src/components/AppScript.astro'),
+    /<script>\s+import '..\/player\/app-pane\.ts';\s+<\/script>/,
+  );
+  const script = read('../src/player/app-pane.ts').replace(/^\s*\/\/.*$/gm, '');
+  for (const sink of [
+    'innerHTML',
+    'outerHTML',
+    'insertAdjacentHTML',
+    'document.write',
+    '.style',
+    "setAttribute('style'",
+    'import(',
+  ]) {
+    assert.ok(!script.includes(sink), sink);
+  }
+  assert.ok(!/from '@sda\/player'/.test(script));
+  // Type imports only: the script pulls no player code into its own file.
+  assert.deepEqual(
+    [...script.matchAll(/^import (.*)$/gm)].map((m) => m[1]),
+    ["type { SdPlayerElement } from '@sda/player/element';"],
+  );
+  // The pane is hidden until the script runs, and nothing in it can take focus.
+  const markup = read('../src/components/AppPane.astro');
+  assert.match(markup, /data-app-pane[\s\S]*\bhidden\b\s*>/);
+  assert.doesNotMatch(markup, /<(a|button|input|select|textarea)\b|tabindex|aria-label=/);
+});
+
+void test('the committed fixture holds what sdc build writes from its source', () => {
+  const out = mkdtempSync(join(tmpdir(), 'sdc-pane-'));
+  try {
+    execFileSync(
+      'cargo',
+      [
+        'run',
+        '--quiet',
+        '--locked',
+        '-p',
+        'sdc',
+        '--',
+        'build',
+        '--root',
+        join(paneDir, 'src'),
+        '--out',
+        out,
+      ],
+      { cwd: repo, stdio: ['ignore', 'ignore', 'inherit'] },
+    );
+    const same = (file: string): void => {
+      assert.deepEqual(
+        JSON.parse(readFileSync(join(out, file), 'utf8')),
+        JSON.parse(readFileSync(join(paneDir, file), 'utf8')),
+        `packages/site/fixtures/app-pane/${file} differs from sdc build: refresh it (fixtures/app-pane/README.md)`,
+      );
+    };
+    same('lessons/pane/lesson.json');
+    for (const scenario of ['happy-path', 'naive-reply-lost', 'fixed-reply-lost'])
+      same(`traces/pane/${scenario}.json`);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});

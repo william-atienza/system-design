@@ -1,0 +1,169 @@
+# The fixture of the customer-app pane (P1-144): the toy lesson as schema 1.2 with an `app` view on
+# eight of its nine steps, covering every screen of the closed set, a carried view (compare) and a
+# step with no view yet (stakes). The site builds a page from it only for the pane's e2e spec
+# (packages/site/e2e/support/fixture-site.ts). Refresh the compiled copy beside it with
+# packages/site/fixtures/app-pane/README.md. `payment-ref` stands in for an amount: a run value
+# holds text of letters, digits, hyphens and underscores only, so it cannot hold `120.00 EUR` yet.
+schema_version = "1.2"
+id = "pane"
+slug = "app-pane"
+title = "Fixture: the customer's app"
+kind = "design"
+status = "unreviewed"
+duration_minutes = 5
+difficulty = "introductory"
+supported_faults = ["drop", "delay", "duplicate"]
+
+# Positions are node centres on a 1200-wide scene: the store centre stays in x 200-1000 and y 552 or less
+# (the scene lint ranges), and the client and service share one centre line so their routes separate.
+[scene]
+actors = [
+  { id = "client", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 96 },
+  { id = "service", name = "Payments API", icon = "payments-service", zone = "services", x = 168, y = 336 },
+  { id = "store", name = "Key store", icon = "database", zone = "data", x = 1000, y = 552 },
+]
+edges = [
+  { id = "client-to-service", from = "client", to = "service", style = "sync" },
+  { id = "service-to-client", from = "service", to = "client", style = "sync" },
+]
+
+[[scenarios]]
+id = "happy-path"
+model = "request-response"
+seed = "42"
+params = { variant = "fixed", amount = { minor = "12000", currency = "EUR" } }
+
+[[scenarios]]
+id = "naive-reply-lost"
+model = "request-response"
+seed = "42"
+params = { variant = "naive", amount = { minor = "12000", currency = "EUR" } }
+faults = [{ id = "lose-reply", kind = "drop", target = "service-to-client" }]
+
+[[scenarios]]
+id = "fixed-reply-lost"
+model = "request-response"
+seed = "42"
+params = { variant = "fixed", amount = { minor = "12000", currency = "EUR" } }
+faults = [{ id = "lose-reply", kind = "drop", target = "service-to-client" }]
+
+[[run_values]]
+name = "payment-ref"
+literal = "tr-1"
+scenario = "fixed-reply-lost"
+marker = "start"
+field = "ref"
+
+[[invariants]]
+id = "charged-once"
+label = "Customer charged exactly once"
+
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+
+[parts.naive]
+scenario = "naive-reply-lost"
+
+[parts.break]
+scenario = "naive-reply-lost"
+
+[parts.fix]
+scenario = "fixed-reply-lost"
+
+[parts.alternatives]
+designs = [
+  { id = "naive", scenario = "naive-reply-lost" },
+  { id = "keyed", scenario = "fixed-reply-lost" },
+]
+
+[parts.trade-offs]
+
+[parts.when-not]
+
+[parts.compliance]
+controls = ["audit-trail"]
+
+[parts.decide]
+questions = [
+  { id = "retry-safe", options = ["key", "none"], answer = "key" },
+  { id = "key-scope", options = ["per-merchant", "global"], answer = "per-merchant" },
+  { id = "key-expiry", options = ["hours", "days", "never"], answer = "days" },
+]
+
+# Each step binds to the trace of the scenario its part plays: naive and break play
+# `naive-reply-lost`, every other part plays the fix scenario, `fixed-reply-lost`. The fix step binds `charged`, not
+# `done`, so it plays the retry and the key replay and not only the end of the run.
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "start"
+
+[[steps]]
+id = "first-attempt"
+part = "naive"
+card = "situation"
+marker = "start"
+app = { screen = "sending", amounts = ["payment-ref"] }
+
+[[steps]]
+id = "reply-lost"
+part = "break"
+card = "failure"
+marker = "charged"
+app = { screen = "statement", amounts = ["payment-ref", "payment-ref"] }
+
+[[steps]]
+id = "key-found"
+part = "fix"
+card = "mechanism"
+marker = "charged"
+app = { screen = "done", amounts = ["payment-ref"] }
+
+[[steps]]
+id = "compare"
+part = "alternatives"
+card = "decision"
+marker = "done"
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "done"
+app = { screen = "unknown" }
+
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "done"
+app = { screen = "failed", amounts = ["payment-ref"] }
+
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "done"
+app = { screen = "pending", amounts = ["payment-ref"] }
+
+[[steps]]
+id = "decide"
+part = "decide"
+card = "decision"
+marker = "done"
+app = { screen = "idle" }
+
+# The "you will be able to" checklist (schema 1.1). Each item ticks when its step completes.
+# The ids are stable: stored progress keys on them. The texts are in steps.en.md.
+[[outcomes]]
+id = "name-the-risk"
+step = "reply-lost"
+
+[[outcomes]]
+id = "use-a-key"
+step = "key-found"
+
+[[outcomes]]
+id = "choose-scope"
+step = "decide"

@@ -62,6 +62,8 @@ export type SiteLesson = Pick<
 > & {
   readonly prose: LessonProse;
   readonly outcomes: readonly SiteOutcome[];
+  /** The lesson's run values: name to the literal the cards and the app screens show (P1-144). */
+  readonly runValues: Readonly<Record<string, string>>;
   /**
    * The scenario whose trace the lesson page loads as its default: the build's
    * `default_scenario` (the fix part's, else the break part's, else the first by id). Always a
@@ -86,6 +88,16 @@ const PARTS = [
   'when-not',
   'compliance',
   'decide',
+] as const;
+/** The screens of the customer-app pane (schema 1.2; ruling 4): a closed set. */
+export const APP_SCREENS = [
+  'idle',
+  'sending',
+  'pending',
+  'done',
+  'failed',
+  'unknown',
+  'statement',
 ] as const;
 const CARDS = ['situation', 'failure', 'mechanism', 'trade-off', 'decision', 'evidence'] as const;
 const SLUG = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
@@ -249,6 +261,36 @@ export function checkBlock(value: unknown, where: string): Block {
   return node as Block;
 }
 
+/** The most characters an amount may have on a screen: what the phone holds on a line (PANE-6). */
+export const APP_AMOUNT_MAX = 22;
+
+/**
+ * Checks the `app` view of a step (schema 1.2): a screen of the closed set, and amounts that each
+ * name a run value, so the pane shows only what the build proved (PANE-3, PANE-6).
+ */
+function checkApp(
+  value: unknown,
+  where: string,
+  runValues: Readonly<Record<string, string>>,
+): void {
+  const app = object(value, where);
+  const screen = oneOf(app.screen, APP_SCREENS, `${where}.screen`);
+  const amounts = app.amounts === undefined ? [] : array(app.amounts, `${where}.amounts`);
+  const most = screen === 'statement' ? 3 : 1;
+  if (amounts.length > most) {
+    fail(`${where}.amounts`, `a ${screen} screen shows at most ${String(most)}`);
+  }
+  amounts.forEach((a, i) => {
+    const w = `${where}.amounts[${String(i)}]`;
+    const name = text(a, w);
+    const literal = Object.hasOwn(runValues, name) ? runValues[name] : undefined;
+    if (literal === undefined) fail(w, `${name} is not a run value`);
+    if (literal.length > APP_AMOUNT_MAX) {
+      fail(w, `${name} is longer than ${String(APP_AMOUNT_MAX)} characters`);
+    }
+  });
+}
+
 /** Checks a parsed lesson.json and returns the fields the site reads. */
 export function checkLesson(value: unknown, where: string): SiteLesson {
   const raw = object(value, where);
@@ -260,11 +302,20 @@ export function checkLesson(value: unknown, where: string): SiteLesson {
   if (typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes < 1) {
     fail(`${where}.duration_minutes`, 'not a positive whole number');
   }
+  const runValues: Record<string, string> = {};
+  (raw.run_values === undefined ? [] : array(raw.run_values, `${where}.run_values`)).forEach(
+    (v, i) => {
+      const w = `${where}.run_values[${String(i)}]`;
+      const item = object(v, w);
+      runValues[text(item.name, `${w}.name`)] = text(item.literal, `${w}.literal`);
+    },
+  );
   const steps = array(raw.steps, `${where}.steps`).map((s, i): Step => {
     const step = object(s, `${where}.steps[${String(i)}]`);
     text(step.id, `${where}.steps[${String(i)}].id`);
     oneOf(step.part, PARTS, `${where}.steps[${String(i)}].part`);
     oneOf(step.card, CARDS, `${where}.steps[${String(i)}].card`);
+    if (step.app !== undefined) checkApp(step.app, `${where}.steps[${String(i)}].app`, runValues);
     return step as unknown as Step;
   });
   const traces = object(raw.traces, `${where}.traces`);
@@ -338,6 +389,7 @@ export function checkLesson(value: unknown, where: string): SiteLesson {
     traces: traces as Readonly<Record<string, string>>,
     prose: { summary, steps: proseSteps },
     outcomes,
+    runValues,
     scenario,
   };
 }

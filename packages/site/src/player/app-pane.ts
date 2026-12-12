@@ -1,0 +1,112 @@
+// The customer-app pane (P1-144, PANE-10 to PANE-13, PANE-18; markup: components/AppPane.astro).
+// Every view is already in the page. This shows the one of the current step on the player's
+// `step-start`, `seek` and `design` events, and says it politely once per change.
+//
+// - In the card's frame: a step that changes in play waits for the next animation frame, where the
+//   card draws, and never runs in the commit frame of the scene (#188). Any other event shows at
+//   once. A later event of the same frame wins, so a `design` ahead of its `step-start` shows once.
+// - Not while the scrubber moves (A11Y-19): the view follows, the sentence waits for rest.
+// - Compare mode shows no screen (PANE-18): its own sentence, said once.
+// - The sentence is set with textContent and a view is chosen with one attribute. No HTML sink and
+//   no style write. With script off the pane stays `hidden` and the step list holds the text forms.
+import type { SdPlayerElement } from '@sda/player/element';
+
+const pane = document.querySelector<HTMLElement>('[data-app-pane]');
+const el = document.querySelector<SdPlayerElement>(
+  '[data-player-mount][data-state="ready"] sd-player',
+);
+const live = pane?.querySelector('[data-app-live]');
+
+if (pane && el && live) {
+  const map = (pane.dataset['map'] ?? '').split(',');
+  const view = (key: string): HTMLElement | null => pane.querySelector(`[data-v="${key}"]`);
+  let on: HTMLElement | null = null;
+  let said: HTMLElement | null = null;
+  let at = 0;
+  let scrub = false;
+  let held = false;
+  let frame = 0;
+
+  const say = (): void => {
+    if (!scrub && on && on !== said) {
+      said = on;
+      live.textContent = on.dataset['live'] ?? '';
+    }
+  };
+  const show = (step: number): void => {
+    at = Math.max(step, 0);
+    const next = view(el.hasAttribute('data-compare') ? 'off' : (map[at] ?? '') || 'none');
+    if (!next || next === on) return;
+    on?.removeAttribute('data-on');
+    next.setAttribute('data-on', '');
+    on = next;
+    say();
+  };
+  const go = (step: number): void => {
+    cancelAnimationFrame(frame);
+    if (el.player.status === 'playing')
+      frame = requestAnimationFrame(() => {
+        show(step);
+      });
+    else show(step);
+  };
+  const on_ = (type: string, fn: (d: { index: number; position: number }) => void): void => {
+    el.addEventListener(`sd-${type}`, (e) => {
+      fn((e as CustomEvent<{ index: number; position: number }>).detail);
+    });
+  };
+  on_('step-start', (d) => {
+    go(d.index);
+  });
+  on_('seek', (d) => {
+    go(d.position - 1);
+  });
+  on_('design', (d) => {
+    go(d.position - 1);
+  });
+  el.addEventListener('sd-compare', () => {
+    show(at);
+  });
+
+  // The scrubber: `input` runs ahead of its `seek`, and the keys that jump have no `input`.
+  const rest = (): void => {
+    scrub = false;
+    say();
+  };
+  el.addEventListener(
+    'input',
+    () => {
+      scrub = true;
+    },
+    true,
+  );
+  el.addEventListener(
+    'keydown',
+    (e) => {
+      held = true;
+      if (
+        ['PageUp', 'PageDown', 'Home', 'End'].includes(e.key) &&
+        (e.target as HTMLInputElement).type === 'range'
+      )
+        scrub = true;
+    },
+    true,
+  );
+  el.addEventListener('keyup', () => {
+    held = false;
+    rest();
+  });
+  el.addEventListener('change', () => {
+    if (!held) rest();
+  });
+  el.addEventListener('pointerup', rest);
+  el.addEventListener('pointercancel', rest);
+
+  // The first view is shown, not said: the page has just loaded.
+  scrub = true;
+  show(el.player.position - 1);
+  scrub = false;
+  said = on;
+  pane.hidden = false;
+  for (const text of document.querySelectorAll<HTMLElement>('[data-app-text]')) text.hidden = true;
+}

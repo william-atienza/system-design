@@ -5,11 +5,14 @@
 // plays its own scenario (#146), and until the player has loaded (or without script) its fallback
 // text shows.
 import Base from '../../../layouts/Base.astro';
+import AppPane from '../../../components/AppPane.astro';
+import AppScript from '../../../components/AppScript.astro';
 import Glyph from '../../../components/Glyph.astro';
 import LessonPlayer from '../../../components/LessonPlayer.astro';
 import Prose from '../../../components/Prose.astro';
 import StatusBadge from '../../../components/StatusBadge.astro';
 import { LOCALES, strings, type Locale, type StringKey } from '../../../i18n/index.ts';
+import { appPane } from '../../../lib/app-pane.ts';
 import { buildLessons, lessonSegment, type SiteLesson } from '../../../lib/lessons.ts';
 import { cataloguePath } from '../../../lib/paths.ts';
 import { mayRerun } from '../../../player/wasm.ts';
@@ -67,6 +70,9 @@ lesson.steps.forEach((step, index) => {
   else groups.push({ part: step.part, steps: [{ index, step }] });
 });
 const count = String(lesson.steps.length);
+// The customer-app pane (P1-144) is present only on a lesson with an app view (PANE-19). Without
+// script its text forms read in the step list, in step order (PANE-14).
+const pane = appPane(lesson, lang);
 ---
 
 <Base lang={lang} title={lesson.title} description={lesson.prose.summary === '' ? lesson.title : lesson.prose.summary}>
@@ -101,6 +107,15 @@ const count = String(lesson.steps.length);
       />
     </section>
 
+    {
+      pane && (
+        <div class="companion-row" data-companions>
+          <AppPane lang={lang} model={pane} />
+        </div>
+      )
+    }
+    {pane && <AppScript />}
+
     <section class="lesson-steps" aria-labelledby="steps-heading">
       <h2 id="steps-heading" class="visually-hidden">{s('lesson.steps')}</h2>
       {
@@ -112,6 +127,8 @@ const count = String(lesson.steps.length);
             <ol class="step-list">
               {group.steps.map(({ index, step }) => {
                 const prose = lesson.prose.steps[step.id];
+                const own = pane?.own[index];
+                const app = own === undefined ? undefined : pane?.views[own];
                 return (
                   prose && (
                     <li class="card step" id={`step-${step.id}`} data-card={step.card}>
@@ -125,6 +142,15 @@ const count = String(lesson.steps.length);
                       <div class="prose">
                         <Prose blocks={prose.body} />
                       </div>
+                      {app && (
+                        <p class="app-text" data-app-text>
+                          {app.glyph && <Glyph name={app.glyph} />}
+                          <span class="app-text-word" aria-hidden="true">
+                            {app.word}
+                          </span>
+                          <span>{app.text}</span>
+                        </p>
+                      )}
                     </li>
                   )
                 );

@@ -1,0 +1,270 @@
+/*
+ * The customer-app pane (P1-144), built only from Ledger Sheet tokens. A style sheet of its own,
+ * imported by components/AppPane.astro, so that a page without an app view carries none of it.
+ */
+
+/* The customer-app pane (P1-144; design: lesson-companions.md, PANE-1 to PANE-19, LAY-2 to LAY-8).
+   The companion row sits directly under the player, before the step list. From 768 px the pane is
+   a 264 px panel with a 224 px phone in it (1 px outline and 16 px padding each side leave 230 px);
+   below, it is a one-row strip. The pane is `hidden` until its script runs, and the row then has
+   nothing in it. No shadow, no gradient, nothing animates but the crossfade of one view into
+   another (PANE-9, PANE-11). Only the 264, 224 and 288 px of the design are px values. */
+.companion-row {
+  display: grid;
+  gap: var(--ls-space-16);
+  align-items: start;
+}
+
+.companion-row:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.app-pane {
+  display: grid;
+  gap: var(--ls-space-8);
+  min-width: 0;
+  padding: var(--ls-space-16);
+  background: var(--ls-color-card);
+  border: var(--ls-stroke-hair) solid var(--ls-color-rule);
+  border-radius: var(--ls-radius-card);
+}
+
+.app-pane[hidden] {
+  display: none;
+}
+
+.app-pane-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ls-space-8);
+}
+
+/* Node name role. */
+.app-pane-title {
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+  font-weight: var(--ls-weight-strong);
+}
+
+/* Chip role: upper case by style only; the text in the page is sentence case (TYP-7). */
+.app-pane-tag {
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+  letter-spacing: var(--ls-tracking-caps);
+  text-transform: uppercase;
+  color: var(--ls-color-muted);
+}
+
+.app-phone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ls-space-8);
+  box-sizing: border-box;
+  width: 224px;
+  min-height: 288px;
+  margin-inline: auto;
+  padding: var(--ls-space-16);
+  background: var(--ls-color-card);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-card);
+}
+
+/* Control role. */
+.app-phone-title,
+.app-pane-note,
+.app-note,
+.app-line-label {
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+  font-weight: var(--ls-weight-regular);
+  color: var(--ls-color-muted);
+}
+
+.app-screens {
+  display: grid;
+  flex: 1;
+  align-items: center;
+  justify-items: center;
+  text-align: center;
+}
+
+/* Every view sits in the one cell; the one that is on fades in over the one that goes (PANE-11).
+   `visibility` takes the others out of the reading order and out of the tab order. */
+.app-view {
+  grid-area: 1 / 1;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--ls-motion-quick) var(--ls-ease-fade),
+    visibility 0s linear var(--ls-motion-quick);
+}
+
+.app-view[data-on] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--ls-motion-quick) var(--ls-ease-fade);
+}
+
+.app-screen {
+  display: grid;
+  justify-items: center;
+  gap: var(--ls-space-8);
+  width: 100%;
+}
+
+.app-screen .glyph {
+  color: var(--ls-color-ink);
+}
+
+.app-view[data-role='waiting'] .glyph {
+  color: var(--ls-color-waiting);
+}
+
+.app-view[data-role='committed'] .glyph {
+  color: var(--ls-color-committed);
+}
+
+.app-view[data-role='failed'] .glyph {
+  color: var(--ls-color-failed);
+}
+
+.app-view[data-role='unknown'] .glyph {
+  color: var(--ls-color-muted);
+}
+
+/* Card title role. */
+.app-word {
+  font-size: var(--ls-text-20);
+  line-height: var(--ls-leading-20);
+  font-weight: var(--ls-weight-strong);
+  color: var(--ls-color-ink);
+}
+
+/* Amount role: tabular, never cut or wrapped (PANE-6), never a state colour (MON-3). */
+.app-amount {
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ls-color-ink);
+}
+
+.app-lines {
+  display: grid;
+  gap: var(--ls-space-8);
+  width: 100%;
+}
+
+.app-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--ls-space-8);
+}
+
+.app-line .app-amount {
+  text-align: right;
+}
+
+/* The text form of a view in the step list: shown without script and in print, `hidden` by the
+   script otherwise, so no view is read twice (PANE-14). */
+.app-text {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ls-space-8);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+  color: var(--ls-color-muted);
+}
+
+.app-text[hidden] {
+  display: none;
+}
+
+.app-text .glyph {
+  align-self: center;
+}
+
+.app-text-word {
+  font-weight: var(--ls-weight-strong);
+  color: var(--ls-color-ink);
+}
+
+@media (min-width: 768px) {
+  .companion-row {
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+
+  .app-pane {
+    width: 264px;
+  }
+}
+
+/* Below 768 px: a strip of one row at least 44 px high that may wrap and never scrolls sideways
+   (PANE-17). The phone gives up its outline and its title; the panel's outline is the strip's. */
+@media (max-width: 767px) {
+  .app-pane:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--ls-space-16);
+    row-gap: var(--ls-space-4);
+    min-height: 44px;
+    padding: var(--ls-space-8) var(--ls-space-16);
+  }
+
+  .app-phone {
+    display: contents;
+  }
+
+  .app-phone-title,
+  .app-pane-note {
+    display: none;
+  }
+
+  .app-screens {
+    flex: 1 1 12rem;
+    justify-items: start;
+    text-align: start;
+  }
+
+  .app-view,
+  .app-screen {
+    justify-items: start;
+  }
+
+  .app-screen {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ls-space-4) var(--ls-space-8);
+  }
+
+  .app-word {
+    font-size: var(--ls-text-16);
+    line-height: var(--ls-leading-16);
+  }
+
+  .app-lines {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ls-space-4) var(--ls-space-16);
+    width: auto;
+  }
+}
+
+@media print {
+  .companion-row {
+    display: none;
+  }
+
+  .app-text[hidden] {
+    display: flex;
+  }
+}
