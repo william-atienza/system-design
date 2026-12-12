@@ -166,6 +166,26 @@ test('R replays the current step and P plays and pauses; both only with the play
   expect(await position(page)).toBe(before);
 });
 
+test('R while a step plays replays that step, once or twice, not the one before', async ({
+  page,
+}) => {
+  await open(page);
+  await stage(page);
+  await seek(page, 2);
+  await page.getByRole('button', { name: 'Back' }).focus();
+  await page.keyboard.press('p');
+  await expect.poll(() => status(page)).toBe('playing');
+  await page.keyboard.press('r');
+  await page.keyboard.press('r');
+  await page.keyboard.press('p');
+  await expect.poll(() => status(page)).toBe('paused');
+  // Step 3 is in progress (its position has not advanced): never back at step 2.
+  expect(await position(page)).toBe(2);
+  await expect(page.locator('sd-player .ls-card-step [aria-hidden="true"]')).toHaveText(
+    /^Step 3 \/ 9/,
+  );
+});
+
 test('the Replay step button and the key list show R and P', async ({ page }) => {
   await open(page);
   await stage(page);

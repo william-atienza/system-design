@@ -133,6 +133,14 @@ export class Player {
   get position(): number {
     return this.#position;
   }
+  /**
+   * The step the card shows, 0-based, or -1 before the first step. While a step is in progress
+   * (playing, or paused in the middle of it) that is the step itself, whose position has not
+   * advanced yet; otherwise it is the last completed step, position - 1.
+   */
+  get shownStep(): number {
+    return this.#active?.kind === 'step' ? this.#active.index : this.#position - 1;
+  }
   get stepCount(): number {
     return this.#timeline?.steps.length ?? 0;
   }

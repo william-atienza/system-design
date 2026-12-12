@@ -191,6 +191,80 @@ void test('R replays the current step from its start and pauses after it', async
   assert.equal(s.player.position, before, 'a held R does not repeat');
 });
 
+/** Let the step in progress finish, then settle the promise chain. */
+async function settle(s: ReturnType<typeof setup>): Promise<void> {
+  s.clock.advance(120_000);
+  await flush();
+}
+
+void test('R while a step plays replays that step, the one the card shows', async () => {
+  const s = setup(true);
+  s.player.seek(1);
+  void s.player.step();
+  assert.equal(s.player.status, 'playing');
+  assert.equal(s.player.shownStep, 1, 'the card shows step 2 while it plays');
+  assert.equal(key(s.host, 'r').defaultPrevented, true);
+  assert.equal(s.player.position, 1, 'still before step 2, not step 1');
+  assert.equal(s.player.status, 'playing');
+  await settle(s);
+  assert.equal(s.player.position, 2, 'step 2 played again, and no further');
+  assert.equal(s.player.status, 'paused');
+});
+
+void test('R twice in a row replays the same step both times', async () => {
+  const s = setup(true);
+  s.player.seek(1);
+  void s.player.step();
+  key(s.host, 'r');
+  key(s.host, 'r');
+  assert.equal(s.player.position, 1);
+  assert.equal(s.player.shownStep, 1);
+  await settle(s);
+  assert.equal(s.player.position, 2, 'ends at the step it began on, not one earlier');
+});
+
+void test('P then R replays the step the card shows', async () => {
+  const s = setup(true);
+  s.player.seek(1);
+  key(s.host, 'p');
+  assert.equal(s.player.status, 'playing');
+  s.clock.advance(1);
+  key(s.host, 'p');
+  assert.equal(s.player.status, 'paused');
+  assert.equal(s.player.position, 1, 'paused in the middle of step 2');
+  assert.equal(s.player.shownStep, 1);
+  key(s.host, 'r');
+  assert.equal(s.player.position, 1);
+  await settle(s);
+  assert.equal(s.player.position, 2);
+  assert.equal(s.player.status, 'paused');
+});
+
+void test('R at a step boundary replays the last completed step, again and again', async () => {
+  const s = setup(true);
+  void s.player.step();
+  await settle(s);
+  assert.equal(s.player.position, 1);
+  assert.equal(s.player.shownStep, 0);
+  for (let i = 0; i < 2; i += 1) {
+    key(s.host, 'r');
+    assert.equal(s.player.position, 0, 'back to before step 1');
+    await settle(s);
+    assert.equal(s.player.position, 1, 'step 1 again, and no further');
+  }
+});
+
+void test('R before the first step does nothing: it is not Next', () => {
+  const s = setup(true);
+  assert.equal(s.player.position, 0);
+  assert.equal(key(s.host, 'r').defaultPrevented, false);
+  assert.equal(s.player.position, 0);
+  assert.equal(s.player.status, 'paused');
+  s.bar.control('replay').fire('click');
+  assert.equal(s.player.position, 0);
+  assert.equal(s.player.status, 'paused');
+});
+
 void test('R and P act only with the player focused and not in a text field', () => {
   const s = setup(true);
   const outside = s.doc.createElement('div');

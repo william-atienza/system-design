@@ -471,7 +471,7 @@ The timeline is the evidence view: what happened, to which actor, at what simula
 - **CARD-6** Under the card, a **state diff** must list what the step changed: rows added, values changed, messages sent, entries posted. Each line has a 16 px glyph and one sentence in the control type role. At most six lines are shown; the rest are counted in a link to the transcript.
 - **CARD-7** A "you will be able to" checklist must tick an item when the step that teaches it completes. A tick is the tick glyph, drawn with `--ls-motion-instant`; a ticked item must also change its accessible state.
 - **CARD-8** The card must be reachable and fully readable with the animation paused, in reduced motion, and in the transcript.
-- **CARD-9** (pending P1-142) In a lesson that uses stages, a card must show a step label as its first line, above the type label: "STEP 2 / 5", and "STEP 2 / 5 · LEDGER WRITE" when the step has a stage. A lesson with no stage keeps the card of **CARD-2** unchanged. The label uses the chip type role, with the count in `--ls-color-muted` and the stage in `--ls-color-ink`. The stage is one of the closed list of [`design/lesson-companions.md`](design/lesson-companions.md#the-closed-stage-list), and the rules **STG-1** to **STG-13** of that page govern the label. A stage tag must never take a state colour: a stage is a place in the payment's life, not a state.
+- **CARD-9** In a lesson that uses stages, a card must show a step label as its first line, above the type label: "STEP 2 / 5", and "STEP 2 / 5 · LEDGER WRITE" when the step has a stage. A lesson with no stage keeps the card of **CARD-2** unchanged. The label uses the chip type role, with the count in `--ls-color-muted` and the stage in `--ls-color-ink`. The stage is one of the closed list of [`design/lesson-companions.md`](design/lesson-companions.md#the-closed-stage-list), and the rules **STG-1** to **STG-13** of that page govern the label. A stage tag must never take a state colour: a stage is a place in the payment's life, not a state.
 
 ## Scenarios and fault injection
 
@@ -558,7 +558,7 @@ Target conformance is WCAG 2.2 level AA. It is a release gate.
 ### Live regions
 
 - **A11Y-15** There must be exactly one polite and one assertive live region for each player.
-- **A11Y-16** When a step begins, the polite region must announce the step number, the step count, the card type and the card title, for example "Step 4 of 12. Failure. The reply is lost." Nothing else about the step is announced. A step with a stage (**CARD-9**, pending P1-142) adds the stage's label in sentence case after the count: "Step 4 of 12. Reply. Failure. The reply is lost."
+- **A11Y-16** When a step begins, the polite region must announce the step number, the step count, the card type and the card title, for example "Step 4 of 12. Failure. The reply is lost." Nothing else about the step is announced. A step with a stage (**CARD-9**) adds the stage's label in sentence case after the count: "Step 4 of 12. Reply. Failure. The reply is lost."
 - **A11Y-17** A single trace event must never be announced on its own. Packets, chips and rows are silent.
 - **A11Y-18** The assertive region must be used only for a change to violated (**INV-8**). Each such change is announced once.
 - **A11Y-19** While the scrubber is being moved, announcements must wait until it rests.
@@ -775,7 +775,7 @@ P1-141 made these changes under [ADR-009](adr/ADR-009-visual-stack.md) and batch
 | **CAM-1** to **CAM-13**  | Crop and pan specified in RSP-5 to RSP-7, not built   | The scene camera builds them. Fit view below 864 px is the focal region; the whole scene stays the RSP-8 overview | P1-147            |
 | **ID-22** to **ID-24**   | Cool Sheet canvas, no prose surface, no shadow        | A warm Sheet canvas, `--ls-color-paper`, `--ls-elevation-chrome` for HTML chrome only                             | P1-149            |
 | **CARD-9**, **A11Y-16**  | The card opens with its type label                    | A step label, with a stage tag when the step has a stage, opens the card and joins the step announcement          | P1-142            |
-| Key map, **A11Y-20**     | 17 rows                                               | Six pending keys: `R`, `P`, `0`, `+`, `-` and Shift with the arrows                                               | P1-142, P1-147    |
+| Key map, **A11Y-20**     | 17 rows                                               | `R` and `P` are in the map; `0`, `+`, `-` and Shift with the arrows stay pending                                  | P1-142, P1-147    |
 | **A11Y-21**, **A11Y-23** | Single keys act in the player, outside text fields    | Also never with Control, Alt or Command held; a control's own use of a pending key wins                           | Now               |
 | **A11Y-1**               | Nine motions with a reduced-motion form               | Five more rows: the chevrons, the two rings and the two kinds of camera change                                    | With each task    |
 

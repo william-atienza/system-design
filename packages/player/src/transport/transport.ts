@@ -186,13 +186,17 @@ export function mountTransport(options: TransportOptions): Transport {
           });
         }
         return true;
-      case 'replay':
-        // The current step is the one the scene shows: back to before it, then play that step.
+      case 'replay': {
+        // The step the card shows: the one in progress, else the last completed. Before the first
+        // step there is no current step, so R does nothing (it is not Next).
+        const shown = player.shownStep;
+        if (shown < 0) return false;
         guard(() => {
-          player.seek(Math.max(0, position - 1));
+          player.seek(shown);
           return player.step();
         });
         return true;
+      }
       case 'restart':
         guard(() => {
           player.seek(0);

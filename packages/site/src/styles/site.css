@@ -452,6 +452,8 @@ pre {
   line-height: var(--ls-leading-12);
   font-weight: var(--ls-weight-strong);
   color: var(--ls-color-ink);
+  /* One line at 375 px: the label never breaks between its two words. */
+  white-space: nowrap;
 }
 
 .model-note {
