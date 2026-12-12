@@ -108,7 +108,9 @@ export function mountPlayer(root: HTMLElement): SdPlayerElement {
   const trace = parse(traceText, 'events') as Trace;
   const scenarios =
     scenariosText === undefined ? [] : (parse(scenariosText, 'events', true) as Trace[]);
-  const content = cardContent(lesson, root.dataset.lang);
+  const stages = root.dataset.stages;
+  const labels = stages === undefined ? undefined : (JSON.parse(stages) as Record<string, string>);
+  const content = cardContent(lesson, root.dataset.lang, labels);
   drawSprite(root.ownerDocument, root.dataset.sprite);
   player.load({ lesson, trace, scenarios });
   player.loadContent(content);

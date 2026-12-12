@@ -126,6 +126,28 @@ sd-player > .ls-timeline {
   display: none;
 }
 
+.ls-card-step {
+  margin: 0 0 var(--ls-space-4);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: 16px;
+  letter-spacing: var(--ls-tracking-caps);
+  text-transform: uppercase;
+}
+
+.ls-card-count,
+.ls-card-stage {
+  white-space: nowrap;
+}
+
+.ls-card-step > [aria-hidden] {
+  color: var(--ls-color-ink);
+}
+
+.ls-card-step .ls-card-count {
+  color: var(--ls-color-muted);
+}
+
 .ls-card-label {
   display: flex;
   align-items: center;
