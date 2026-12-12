@@ -402,7 +402,7 @@ export function orderBadges(
     if (box && row && astray(box)) {
       // One gap after the row, or a badge and a gap further when an edge badge took that place.
       for (let n = 0; n < ATTACH_TRIES; n++) {
-        const x = row.right + TAG_GAP * ctx.sprite + n * (STAMP_SIZE + TAG_GAP) * ctx.sprite;
+        const x = row.right + TAG_GAP * ctx.sprite + n * (wide + TAG_GAP * ctx.sprite);
         const attached = { x, y: row.y - size / 2, width: wide, height: size };
         if (!free(attached)) continue;
         box = attached;

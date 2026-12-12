@@ -30,6 +30,19 @@ export interface DiffLine {
   readonly seq: number;
 }
 
+/**
+ * A sentence that continues after a comma starts in lower case: `violated, past the 500 ms limit`.
+ * Only the first letter changes, and only when the second character is not upper case (an
+ * abbreviation such as "EUR" keeps its capitals).
+ */
+export function afterComma(text: string): string {
+  const first = text.charAt(0);
+  const second = text.charAt(1);
+  return first !== first.toLowerCase() && second === second.toLowerCase()
+    ? `${first.toLowerCase()}${text.slice(1)}`
+    : text;
+}
+
 /** K-23: a slug is shown with its hyphens as spaces. */
 const words = (slug: string): string => slug.replaceAll('-', ' ');
 
@@ -139,7 +152,7 @@ export function stateDiff(timeline: Timeline, index: number): DiffLine[] {
             e.payload.status === 'holds' ? 'tick' : 'cross',
             e.payload.status === 'holds'
               ? `${label}: holds, ${measured}.`
-              : `${label}: violated, ${over ?? `${measured}.`}`,
+              : `${label}: violated, ${afterComma(over ?? `${measured}.`)}`,
             seq,
           ),
         );

@@ -375,8 +375,8 @@ void test('a quantity against its bound: "110 of 500 ms", the limit when violate
     .filter((l) => l.kind === 'invariant')
     .map((l) => l.text);
   assert.deepEqual(diff, [
-    'reply in budget: violated, Past the 500 ms limit (610 ms measured).',
-    'queue wait: violated, Past the 1\u202f000 ms limit (1\u202f200 ms measured).',
+    'reply in budget: violated, past the 500 ms limit (610 ms measured).',
+    'queue wait: violated, past the 1\u202f000 ms limit (1\u202f200 ms measured).',
   ]);
 });
 

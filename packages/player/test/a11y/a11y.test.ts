@@ -109,7 +109,7 @@ void test('the scene label is set by the renderer: Scene: <title> (A11Y-11)', ()
 
 // ---- the live regions ----
 
-function liveSetup(trace = 'idempotent-retry.json', lessonName = 'b1-lesson.json') {
+function liveSetup(trace = 'idempotent-retry.json', lessonName: string | null = 'b1-lesson.json') {
   const doc = new UiDocument();
   const host = doc.createElement('sd-player');
   const clock = new FakeTimeline();
@@ -123,7 +123,7 @@ function liveSetup(trace = 'idempotent-retry.json', lessonName = 'b1-lesson.json
     player,
     content: () => content,
   });
-  player.load({ trace: example(trace), lesson: lesson(lessonName) });
+  player.load({ trace: example(trace), ...(lessonName ? { lesson: lesson(lessonName) } : {}) });
   const polite = ui(live.polite);
   const assertive = ui(live.assertive);
   return { doc, host, clock, player, live, polite, assertive };
@@ -933,4 +933,108 @@ void test('a one-step run says "1 step", the page keeps no inert scroll padding,
   const motion = readFileSync(new URL('../../../tokens/src/motion.css', import.meta.url), 'utf8');
   assert.match(motion, /\[data-motion='full'\]\s*\{[^}]*--ls-motion-quick: 240ms/);
   assert.match(motion, /\[data-motion='full'\]\s*\{[^}]*--ls-motion-travel-max: 900ms/);
+});
+
+// ---- #237 review follow-ups ----
+
+/** The trace with its first violation checked a second time, still violated, as its last event. */
+function violatedTwice(): Trace {
+  const trace = clone(example('duplicate-without-key.json'));
+  const events = trace.events as unknown as {
+    seq: number;
+    kind: string;
+    payload: { status?: string };
+  }[];
+  const first = events.find((e) => e.kind === 'invariant' && e.payload.status === 'violated');
+  assert.ok(first);
+  const last = events.at(-1) as unknown as { t: number };
+  events.push({ ...clone(first), seq: events.length, t: last.t } as never);
+  return trace;
+}
+
+void test('a violated-to-violated check is not a new violation (INV-8)', () => {
+  const trace = violatedTwice();
+  const doc = new UiDocument();
+  const host = doc.createElement('sd-player');
+  const clock = new FakeTimeline();
+  const player = new Player({
+    renderer: new RecordingRenderer(clock),
+    driver: createWaapiDriver({ clock: clock.clock }),
+  });
+  const live = mountLive({
+    document: htmlDoc(doc),
+    host: html(host),
+    player,
+    content: () => undefined,
+  });
+  player.load({ trace });
+  const timeline = player.timeline;
+  assert.ok(timeline);
+  const counts = timeline.steps.map((_, i) => violationsIn(timeline, i).length);
+  assert.equal(
+    counts.reduce((a, b) => a + b, 0),
+    1,
+    'the repeat is not listed',
+  );
+  const said: string[] = [];
+  const region = ui(live.assertive);
+  for (let p = 1; p <= player.stepCount; p++) {
+    player.seek(p);
+    if (region.textContent !== '' && said.at(-1) !== clean(region.textContent))
+      said.push(clean(region.textContent));
+  }
+  assert.equal(said.length, 1, said.join(' | '));
+});
+
+void test('the assertive alert is cleared by a seek back before the violation (#187)', () => {
+  const s = liveSetup('duplicate-without-key.json', null);
+  s.player.seek(s.player.stepCount);
+  assert.match(s.assertive.textContent, /violated\./);
+  s.player.seek(0);
+  assert.equal(s.assertive.textContent, '', 'no stale violation after going back');
+  s.player.seek(s.player.stepCount);
+  assert.match(s.assertive.textContent, /violated\./, 'announced again on the way forward');
+});
+
+void test('the transcript sentence of a money violation keeps the "+" of INV-5', () => {
+  const t = byName('duplicate-without-key');
+  const events = t.checked.trace.events.filter(
+    (e) => e.kind === 'invariant' && e.payload.status === 'violated',
+  );
+  assert.ok(events.length > 0);
+  for (const e of events) {
+    const sentence = sentenceFor(t, e);
+    assert.match(
+      sentence?.text ?? '',
+      /expected [\d\u202f.]+ [A-Z]{3} \(\+[\d\u202f.]+ [A-Z]{3}\)\.$/,
+    );
+    // The same words as the bar and the alert.
+    assert.equal(
+      sentence?.text,
+      violationsIn(
+        t,
+        t.steps.findIndex((s) => e.seq >= s.first && e.seq < s.end),
+      )[0]?.text,
+    );
+  }
+  let seen = 0;
+  for (const c of cases())
+    for (const e of c.timeline.checked.trace.events) {
+      if (e.kind !== 'invariant' || e.payload.status !== 'violated') continue;
+      if ('qty' in e.payload.measured) continue;
+      seen++;
+      assert.match(
+        sentenceFor(c.timeline, e)?.text ?? '',
+        /\(\+[\d\u202f.]+ [A-Z]{3}\)\.$/,
+        c.name,
+      );
+    }
+  assert.ok(seen > 0);
+});
+
+void test('node names, zone labels and stamps take the system text colour in forced colours (#187)', () => {
+  const css = readFileSync(new URL('../../src/styles/a11y.css', import.meta.url), 'utf8');
+  const block = /@media \(forced-colors: active\) \{([\s\S]*)\n\}/.exec(css)?.[1] ?? '';
+  assert.match(block, /\.ls-node__name[^{]*\{[^}]*fill: CanvasText;/);
+  assert.match(block, /\.ls-node__box\s*\{[^}]*fill: Canvas;/);
 });
