@@ -125,11 +125,11 @@ id="toc-e112-curriculum-completion">E1.12 Curriculum completion</a></li>
 </ul></nav><main><h1
 id="phase-1-general-system-design-part-1-of-3">Phase 1: general system
 design (part 1 of 3)</h1>
-<p>Covers sub-phases 1a and 1b: 47 tasks (P1-01 to P1-35, P1-53, P1-56
-to P1-61, P1-69, P1-118, P1-119, P1-139, P1-140). Source of truth:
-<code>full-plan.md</code>. Task IDs, owners, models, effort,
-dependencies and milestones are copied from the plan and must not
-change.</p>
+<p>Covers sub-phases 1a and 1b: 56 tasks (P1-01 to P1-35, P1-53, P1-56
+to P1-61, P1-69, P1-118, P1-119, P1-139, P1-140, P1-141 to P1-149).
+Source of truth: <code>full-plan.md</code>. Task IDs, owners, models,
+effort, dependencies and milestones are copied from the plan and must
+not change.</p>
 <p><strong>Status lifecycle.</strong> Every task moves Pending -&gt; In
 progress -&gt; Under testing -&gt; Done, as defined in "Agent
 implementation guide: Task status workflow". Pending means the issue
@@ -1664,6 +1664,79 @@ question unreviewed.</li>
 <li><strong>Open questions:</strong> B1's decide part is already in
 P1-11. Default: this task writes the other nine and aligns B1.</li>
 </ul>
+<h4 id="p1-146--companion-content-for-a1-a2-and-b1">P1-146 · Companion
+content for A1, A2 and B1</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Fintech
+Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
+<strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
+agent-hours (elapsed about the same); planned finish day 6.8</li>
+<li><strong>Depends on:</strong> P0-83, P1-142 to P1-144, P1-13,
+P1-11</li>
+<li><strong>Goal:</strong> The three published lessons show the four
+adopted ideas: a stage on every playing step, predict questions where
+the lesson turns, and the customer's screen where it changes.</li>
+<li><strong>Context:</strong> Batch 13 plan (lane H); P0-83; P1-142 to
+P1-144; P1-11 and P1-13 (scripts); the lens (P1-145) is first reserve,
+so this task ships without lens notes unless P1-145 is Done; if it is,
+lens notes follow the content rule below. Lessons stay
+"unreviewed".</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: <code>lessons/a1-*</code>, <code>lessons/a2-*</code>,
+<code>lessons/b1-*</code> and the <code>e2e/a11y/</code> page specs:
+schema 1.2; a stage on every playing step; two or three predict
+questions per lesson, on the steps where the lesson turns (A2: what the
+app should do on no reply; B1: what the resend returns); app views for
+every step where the customer's screen changes ("pending", "paid twice",
+"unknown"); lens notes only if P1-145 is Done, as defences and effects
+only, with "commonly mapped to" for any control.</li>
+<li>Out: New scenes, traces or goldens; other lessons; schema changes;
+the SME review of the lessons (they stay "unreviewed").</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>steps.&lt;lang&gt;.md</code> and <code>lesson.toml</code>
+changes for the three lessons.</li>
+<li>Updated <code>e2e/a11y/</code> page specs.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Fintech SME Reviewer and Security and Compliance Reviewer are
+requested, not waited for.</li>
+<li>Lesson data at or under 20 KB each.</li>
+<li>UI changes: real-Chromium captures at 1280, 768 and 375 px in both
+themes and in reduced motion, saved under the batch capture folder and
+listed in the pull request.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check</code> and
+<code>cargo run -p sdc -- build</code>: pass; goldens unchanged
+(<code>cargo insta test --workspace --check</code>).</li>
+<li>Lesson data at or under 20 KB each.</li>
+<li><code>pnpm e2e</code>: the every-step spec passes with no new
+known-defect row; both themes, reduced motion, no axe violation.</li>
+<li>Every playing step has a stage; at most three predict steps per
+lesson.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Three lessons on schema 1.2
+merged.</label></li>
+<li><label><input type="checkbox" />Design, accessibility and QA gates
+passed.</label></li>
+<li><label><input type="checkbox" />Fintech SME Reviewer and Security
+and Compliance Reviewer requested.</label></li>
+<li><label><input type="checkbox" />Lessons remain
+"unreviewed".</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a predict question needs a claim the
+SME cannot confirm: <code>needs:sme</code>. A lens note reads as
+technique: Security and Compliance Reviewer, <code>needs:lead</code>. A
+lesson exceeds 20 KB: <code>needs:arch</code>.</li>
+</ul>
 <h3 id="e13-player-features-for-teaching">E1.3 Player features for
 teaching</h3>
 <p>Goal: the player features that make a lesson teach: invariant bar,
@@ -2177,6 +2250,701 @@ queue.</label></li>
 sandbox and meta CSP; label <code>needs:arch</code> and
 <code>needs:security</code>. Any suspected vulnerability stops work with
 <code>needs:security</code>.</li>
+</ul>
+<h4
+id="p1-141--design-of-the-lesson-companions-stage-tag-predict-card-app-pane-lens">P1-141
+· Design of the lesson companions: stage tag, predict card, app pane,
+lens</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Motion and
+Visual Designer · <strong>Model:</strong> Fable 5.2 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
+agent-hours (elapsed about the same); planned finish day 6.1</li>
+<li><strong>Depends on:</strong> P0-05, P1-12</li>
+<li><strong>Goal:</strong> One design spec, with numbered rules, for the
+four companions, plus the narrow design-language relaxations that
+ADR-009 allows, so that P1-142 to P1-145 and P1-147 to P1-149 build
+against one source.</li>
+<li><strong>Context:</strong> Batch 13 plan (rulings 1 to 5, 7;
+amendment 1, "visual stack");
+<code>plan/visual-stack-recommendation.md</code>; ADR-009 (Accepted);
+<code>docs/design-language.md</code> rules ID-1, ID-5, ID-7, NEP-22,
+MOT-6, MOT-7, MOT-8, PERF-5, PERF-7, RSP-5 to RSP-7, A11Y-1, A11Y-5;
+P1-12 (scene specification); P0-25 (key map).</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: <code>docs/design/lesson-companions.md</code>: the step label
+with its stage tag ("STEP 2 / 5 · LEDGER WRITE"); the predict card
+(asked, answered, revealed, skipped); the app pane (a phone outline, the
+closed screen set, its place at 1200, 768 and below 768 px, and in
+compare mode); the lens (three note kinds, glyph and text, never colour
+alone). Each has its reduced-motion form, focus order, accessible name
+and transcript sentence, and reuses existing tokens and palette roles.
+The app pane and the predict card are designed against the camera
+viewport. The closed stage list and screen set. Amendments to
+<code>docs/design-language.md</code> for the four narrow ADR-009
+relaxations: NEP-22 (the three chevrons travel with the packet, then
+rest), MOT-6 and MOT-7 (one arrival ring and one drop mark, no flash,
+shake or overshoot; MOT-7 reworded to forbid motion without a cause in
+the trace and motion that outlasts its step), and a warmer Sheet canvas
+with a prose "Paper" surface and one elevation token for HTML chrome
+only. Also the key map (<code>R</code>, <code>P</code>, and
+<code>0</code>, <code>+</code>, <code>-</code>, Shift plus arrows for
+the camera), the camera rules, the step label, and the style-guide page
+data.</li>
+<li>Out: Code (P1-142 to P1-149); exact token values and the contrast
+re-run (P1-149); the drawn threat overlay (P1-48); a new icon, colour
+role or word outside the closed lists; S6 and S7.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>docs/design/lesson-companions.md</code> with numbered
+rules.</li>
+<li><code>docs/design-language.md</code> amendments (NEP-22, MOT-6,
+MOT-7, ID-5, the key map, the step label, the camera rules, the new
+tokens by name) with dated notes.</li>
+<li>Style-guide page data for the new components.</li>
+<li>The closed stage list and screen set posted on the P0-83 issue in
+the first two hours.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>ID-1 (strict 2D, no shadow, no gradient) and PERF-7 (no filters)
+hold in the scene. A shadow is for HTML chrome only.</li>
+<li>A new icon or palette role is a <code>needs:lead</code> stop.</li>
+<li>The lens states defences and effects only, with "commonly mapped to"
+for any control (plan finding 6).</li>
+<li>The estimate of 9.4 h follows the estimate rule for Fable 5.2 at
+high effort; batch 13 lane B budgets 11.3 h with the ADR-009
+amendments.</li>
+<li>The visual pass on the two reference sites, if it has happened, is
+given as data.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>vale docs/design &amp;&amp; lychee --offline .</code>: no
+error-level finding.</li>
+<li>Every companion has numbered rules for its states, reduced-motion
+form, focus order, accessible name and transcript sentence.</li>
+<li>Each of the four design-language relaxations names the rule it
+changes and keeps ID-1 and PERF-7 in the scene.</li>
+<li>Contrast and focus rules checked against the existing tables in both
+themes.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Spec and design-language amendments
+merged.</label></li>
+<li><label><input type="checkbox" />Fintech SME Reviewer approves stage
+names and app screens.</label></li>
+<li><label><input type="checkbox" />Accessibility gate passed; Product
+and Team Lead design gate passed.</label></li>
+<li><label><input type="checkbox" />Closed lists posted on the P0-83
+issue.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a new icon, role or word is needed:
+Product and Team Lead, <code>needs:lead</code>. A companion cannot meet
+the reduced-motion or focus rules: <code>needs:lead</code>. A relaxation
+goes beyond what ADR-009 allows: <code>needs:arch</code>.</li>
+</ul>
+<h4
+id="p1-142--stage-tag-replay-and-autoplay-keys-simplified-model-label">P1-142
+· Stage tag, replay and autoplay keys, simplified-model label</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
+Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> medium · <strong>Estimate:</strong> 3.8
+agent-hours (elapsed about the same); planned finish day 6.3</li>
+<li><strong>Depends on:</strong> P0-83, P0-84, P1-141, P0-25</li>
+<li><strong>Goal:</strong> Every step of a lesson with stages shows
+where it sits in the flow, a learner can replay the current step with
+<code>R</code> and play through with <code>P</code>, and every lesson
+page says that the model is simplified.</li>
+<li><strong>Context:</strong> Batch 13 plan (finding 4; rulings 2, 6, 7,
+9); P0-83 (stage field); P1-141 (design); P0-25 (key map,
+<code>packages/player/src/transport/keymap.ts</code>); <code>F</code>,
+<code>C</code>, <code>T</code>, <code>/</code> and <code>?</code> are
+taken, <code>Home</code> restarts the lesson, Space already plays and
+pauses.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: The step label in the card, the transcript and the static prose
+("STEP 2 / 5 · LEDGER WRITE"); <code>R</code> replays the current step
+from its start; <code>P</code> plays through and pauses, as Space does,
+both only with the player focused, both in the key dialog; site i18n for
+stage names; "Simplified model" with one fixed sentence from i18n beside
+the status badge on every lesson page.</li>
+<li>Out: Predict (P1-143); app pane (P1-144); fit-to-view and the camera
+keys (P1-147); content (P1-146); a schema field for the simplified label
+(none needed).</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>card/step-card.ts</code>, <code>transport/keymap.ts</code>,
+<code>transport/key-dialog.ts</code> updated; site i18n strings; the
+lesson page label.</li>
+<li>Unit tests, an e2e spec for <code>R</code>, <code>P</code> and the
+label, and the key list entry.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Without a stage the label reads as today.</li>
+<li>Size allowance 1 KB in the player core; every page pays it. State
+<code>budget:size</code> per page; a figure over the allowance is
+<code>needs:arch</code>.</li>
+<li>Edits <code>keymap.ts</code>, so it merges before P1-143.</li>
+<li>No <code>innerHTML</code>; no style written by script.</li>
+<li>UI changes: real-Chromium captures at 1280, 768 and 375 px in both
+themes and in reduced motion, saved under the batch capture folder and
+listed in the pull request.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm -r typecheck &amp;&amp; pnpm -r lint &amp;&amp; pnpm --filter player test</code>:
+clean.</li>
+<li><code>pnpm e2e</code>: the label reads "STEP 2 / 5 · LEDGER WRITE"
+in the card, the transcript and the static prose on a fixture lesson
+with stages; <code>R</code> and <code>P</code> work only with the player
+focused and appear in the key list; axe clean in both themes and reduced
+motion.</li>
+<li>Captures of lessons without stages are byte-identical to
+before.</li>
+<li><code>pnpm budget:size</code>: at most 1 KB added per page, stated
+per page.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Label, keys and simplified-model
+sentence merged with tests.</label></li>
+<li><label><input type="checkbox" />Design, accessibility and QA gates
+passed.</label></li>
+<li><label><input type="checkbox" /><code>budget:size</code> stated per
+page in the pull request.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the allowance is exceeded:
+<code>needs:arch</code>. A key conflicts with a screen reader or browser
+shortcut: Product and Team Lead, <code>needs:lead</code>.</li>
+</ul>
+<h4 id="p1-143--predict-before-advance">P1-143 · Predict before
+advance</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
+Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 6.6</li>
+<li><strong>Depends on:</strong> P0-83, P0-84, P1-141, P1-142</li>
+<li><strong>Goal:</strong> On a predict step the card asks the question
+before the next step plays, the learner answers or skips, and the next
+step then plays as the proof. Nothing is stored or sent.</li>
+<li><strong>Context:</strong> Batch 13 plan (rulings 1, 3, 9) as amended
+by the player-size ruling: the predict UI is a site script and the
+player gets one hold hook; P0-83 (predict field); P1-141 (predict card
+design); P1-27 (the decide-part quiz stays separate);
+<code>packages/player/src/transport/transport.ts</code>,
+<code>a11y/</code>.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: <code>packages/site/src/components/Predict.astro</code> (static
+HTML from the lesson JSON, emitted only on lessons with predict steps)
+and <code>packages/site/src/player/predict.ts</code> (the script); a
+player hold hook that holds before the next step plays and resumes it,
+0.5 KB at most; native radio group with "Check" and "Skip", feedback as
+glyph and text, then the next step plays as the proof and <code>R</code>
+replays it; autoplay pauses at the question.</li>
+<li>Out: Storing or sending answers (ruling 3: never recorded, no
+progress store); a new player module
+<code>packages/player/src/predict/</code> (dropped by the ruling); the
+decide quiz (P1-27); content (P1-146).</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>Predict.astro</code>, <code>src/player/predict.ts</code>, a
+hold hook in <code>transport/</code>, <code>a11y/</code>
+announcements.</li>
+<li>A fixture lesson with predict steps; unit tests; e2e specs including
+a zero-network spec.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Allowance 0.5 KB in the player plus 2.0 KB in the site script,
+emitted only on lessons with predict steps. State
+<code>budget:size</code> per page; a figure over the allowance is
+<code>needs:arch</code>.</li>
+<li>Skip always works. At most three predict steps per lesson.</li>
+<li>Without script the question and its answer read as static
+prose.</li>
+<li>The idle row stays clean while a question waits; frame rows do not
+rise; no <code>innerHTML</code>; no style written by script.</li>
+<li>Starts after P1-142, which also edits <code>keymap.ts</code>.</li>
+<li>UI changes: real-Chromium captures at 1280, 768 and 375 px in both
+themes and in reduced motion, saved under the batch capture folder and
+listed in the pull request.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm -r typecheck &amp;&amp; pnpm -r lint &amp;&amp; pnpm --filter player test &amp;&amp; pnpm --filter site test</code>:
+clean.</li>
+<li><code>pnpm e2e</code> on the fixture lesson: ask, answer, check,
+skip, reveal and replay with <code>R</code>; autoplay pauses at the
+question; a zero-network spec shows that nothing is stored or sent; axe
+clean in both themes and reduced motion.</li>
+<li>The no-script reading shows the question and its answer as static
+prose.</li>
+<li>Idle row clean while a question waits; frame rows for B1, A1 and A2
+do not rise.</li>
+<li><code>pnpm budget:size</code> per page: at most 0.5 KB added to the
+player and 2.0 KB to the site script; <code>pnpm csp:check</code>
+clean.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Predict merged with tests on a
+fixture lesson.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer (<code>sda-engine-bot</code>).</label></li>
+<li><label><input type="checkbox" />Design, accessibility and QA gates
+passed.</label></li>
+<li><label><input type="checkbox" /><code>budget:size</code> stated per
+page.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the hold hook needs more than 0.5 KB
+or the script more than 2.0 KB: <code>needs:arch</code>. The hold
+changes a trace event or a frame row rises: <code>needs:arch</code>.
+Storing answers is requested: Product and Team Lead,
+<code>needs:lead</code>.</li>
+</ul>
+<h4 id="p1-144--customer-app-pane">P1-144 · Customer-app pane</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
+Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 6.4</li>
+<li><strong>Depends on:</strong> P0-83, P0-84, P1-141, P0-30</li>
+<li><strong>Goal:</strong> Beside the diagram, a phone outline shows
+what the customer sees at each step ("pending", "paid twice",
+"unknown"), so the learner connects the system to the customer's
+screen.</li>
+<li><strong>Context:</strong> Batch 13 plan (rulings 1 and 4; finding
+7); size ruling (lane F allowance 1.5 KB, script emitted only on lessons
+with app views); P0-83 (<code>app</code> field); P1-141 (layouts at
+1200, 768 and below 768 px, and in compare mode); the player sends
+<code>step-start</code>, <code>seek</code> and <code>design</code>
+events (<code>packages/player/src/player/events.ts</code>).</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: <code>packages/site/src/components/AppPane.astro</code>; a small
+script under <code>packages/site/src/player/</code>, emitted only on
+lessons with app views; <code>site.css</code>. Every step's app view is
+static HTML built from lesson JSON; the script shows the view of the
+current step on <code>step-start</code>, <code>seek</code> and
+<code>design</code>, in the card's frame and never the scene's commit
+frame. Amounts come from run values as strings. The pane has a name, a
+polite live sentence per change ("The app shows: pending") and a label
+that it is an illustration.</li>
+<li>Out: Screens outside the closed set; the schema (P0-83); content
+(P1-146); drawing in the scene; storing anything.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>AppPane.astro</code>, the script, <code>site.css</code> rules,
+i18n strings.</li>
+<li>Tests for the script and an e2e spec (step change, seek, design
+change, compare layout, narrow layout).</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Without script the views read in step order.</li>
+<li>Allowance 1.5 KB, emitted only on lessons with app views. State
+<code>budget:size</code> per page; a figure over the allowance is
+<code>needs:arch</code>.</li>
+<li>The trace is the only source of truth: the pane never computes an
+amount.</li>
+<li><code>csp:check</code> clean. AppSec second key if the CSP source or
+<code>sw.ts</code> changes.</li>
+<li>UI changes: real-Chromium captures at 1280, 768 and 375 px in both
+themes and in reduced motion, saved under the batch capture folder and
+listed in the pull request.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm -r typecheck &amp;&amp; pnpm -r lint &amp;&amp; pnpm --filter site test</code>:
+clean.</li>
+<li><code>pnpm e2e</code>: the view follows <code>step-start</code>,
+<code>seek</code> and <code>design</code>; the polite sentence is
+announced once per change; layouts match P1-141 in both themes and
+reduced motion; axe clean.</li>
+<li>No-script reading lists the views in step order.</li>
+<li><code>pnpm csp:check</code>: clean. Frame rows for B1, A1 and A2 do
+not rise.</li>
+<li><code>pnpm budget:size</code> per page: at most 1.5 KB added.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Pane merged with tests.</label></li>
+<li><label><input type="checkbox" />Design, accessibility and QA gates
+passed.</label></li>
+<li><label><input type="checkbox" />AppSec second key if the CSP source
+or <code>sw.ts</code> changed.</label></li>
+<li><label><input type="checkbox" /><code>budget:size</code> stated per
+page.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the allowance is exceeded or a frame
+row rises: <code>needs:arch</code>. A screen is needed outside the
+closed set: Product and Team Lead, <code>needs:lead</code>.</li>
+</ul>
+<h4 id="p1-145--threat-and-compliance-lens-text-form">P1-145 · Threat
+and compliance lens, text form</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Product
+Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
+same); planned finish day 6.3</li>
+<li><strong>Depends on:</strong> P0-83, P1-141, P0-30</li>
+<li><strong>Goal:</strong> A step can carry notes that show how an
+attacker would see it, which scope (such as PCI) it falls under and what
+the audit trail records, as text on the lesson page and in print.</li>
+<li><strong>Context:</strong> Batch 13 plan (finding 6; ruling 5: S5
+ships as text now); P0-83 (<code>lens</code> field); P1-141 (design);
+<code>docs/disclaimer.md</code>; P1-48 and P1-49 (the drawn overlay
+stays at M3b; this task is its text precursor); risk row "Security
+lessons help attackers" in <code>full-plan.md</code>. First reserve lane
+of batch 13 (amendment 1): it runs only with budget left, otherwise it
+opens batch 14.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: <code>packages/site/src/components/Lens.astro</code> and
+<code>site.css</code>: a static disclosure per step with three kinds of
+note (attacker view, scope, audit trail); scope and audit notes link
+their control slug and always carry the disclaimer of
+<code>docs/disclaimer.md</code>; print styles keep the notes.</li>
+<li>Out: Any script; the drawn overlay (P1-48, P1-49); content (P1-146
+ships without lens notes if this task has not run); player changes; new
+colour roles.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>Lens.astro</code>, <code>site.css</code> rules, i18n
+strings.</li>
+<li>Unit and e2e tests; print capture.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Defences and effects only: nothing that depicts a working technique.
+"Commonly mapped to" for any control mapping.</li>
+<li>Glyph and text for each kind, never colour alone.</li>
+<li><code>budget:size</code> unchanged: no JavaScript.</li>
+<li>UI changes: real-Chromium captures at 1280, 768 and 375 px in both
+themes and in reduced motion, saved under the batch capture folder and
+listed in the pull request.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm --filter site test &amp;&amp; pnpm e2e</code>: the
+disclosure opens and closes by keyboard; no axe violation in both
+themes; print keeps the notes.</li>
+<li>Scope and audit notes show their control link and the
+disclaimer.</li>
+<li><code>pnpm --filter site build &amp;&amp; pnpm csp:check</code>:
+clean. <code>pnpm budget:size</code>: unchanged.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Lens merged with tests.</label></li>
+<li><label><input type="checkbox" />Security and Compliance Reviewer
+approves the wording frame.</label></li>
+<li><label><input type="checkbox" />Design, accessibility and QA gates
+passed.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a note needs a new colour role or
+script: <code>needs:lead</code>. A note reads as an attack recipe: stop,
+Security and Compliance Reviewer, <code>needs:lead</code>.</li>
+</ul>
+<h4
+id="p1-147--scene-camera-focus-pan-zoom-fit-narrow-screen-follow">P1-147
+· Scene camera: focus, pan, zoom, fit, narrow-screen follow</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
+Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 6.4</li>
+<li><strong>Depends on:</strong> P0-84, P1-141, P0-43</li>
+<li><strong>Goal:</strong> The player has a camera: step focus, drag
+pan, zoom and fit, so store tables are readable on a laptop and the
+narrow layout works. It is view state, never lesson state.</li>
+<li><strong>Context:</strong> ADR-009 (Accepted; "Camera rules");
+<code>plan/visual-stack-recommendation.md</code>; batch 13 ruling 6 as
+amended ("It returns with P1-147 under ADR-009"); design-language RSP-5
+to RSP-7, ID-5, ID-7, TYP-4, PERF-5, A11Y-1; P1-141 (camera rules and
+key map); WCAG 2.1.1 and 2.5.7. Built in batch 14, after P0-43 slice 2.
+Size plan, not decided yet: ADR-009 adds about 4 KB (about 3 KB camera,
+about 1 KB accents), and after P0-84 that does not fit on B1 or toy
+(about 62.9 K against the 60,000 B limit). The options are (a) a
+per-page script with its own allowance, emitted only on pages that use
+it, or (b) offsetting savings elsewhere. A reviewed
+<code>budgets.json</code> edit that cites the plan is a third option for
+the owner. No lane edits the limit. The spec of the build lane names the
+chosen plan; the lead asks Fable to choose before batch 14 starts.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: A camera module in the player: one WAAPI transform on the
+scene's <code>&lt;svg&gt;</code> box inside a clipped viewport, driven
+by the existing driver (a wrapper element if Chromium does not composite
+the <code>&lt;svg&gt;</code> box; measure first); range fit to 1.5 times
+fit, never below fit; automatic target is a pure function of the step
+(the focal region RSP-5 defines); follow below 864 px, and a "Follow"
+control above it, off by default and remembered in settings; drag pans;
+pinch and Ctrl or Command plus wheel zoom, a plain wheel never zooms;
+double-click and <code>0</code> fit; <code>+</code> and <code>-</code>
+zoom; Shift plus arrows pan; visible zoom in, zoom out, pan and fit
+controls so no gesture is needed (WCAG 2.5.7); <code>F</code> stays the
+fault deck.</li>
+<li>Out: Putting zoom or pan in the trace, the URL fragment or the
+progress store; motion accents (P1-148); tokens (P1-149); any library; a
+<code>viewBox</code> tween.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Camera module and controls in <code>packages/player/src/</code>, in
+the per-page script or the offset plan the lead chooses.</li>
+<li>Key dialog entries; i18n strings; unit tests and e2e specs (zoomed,
+followed, fitted).</li>
+<li>A measurement of the transform compositing, and the size figure per
+page in the pull request.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Size: the spec of this task names the plan before any build.
+Escalate <code>needs:lead</code> before build; nobody starts on a
+guess.</li>
+<li>PERF-5: no <code>style</code> attribute and no style set through
+script. The camera is a WAAPI animation; do not call
+<code>commitStyles</code> and do not write <code>style</code>. The
+resting camera is held by the animation or by classes and data
+attributes, and the idle check stays clean.</li>
+<li>The "Follow" setting is parsed as a boolean: only a stored
+<code>true</code> enables it; strings such as "false" or "0" do
+not.</li>
+<li>Reduced motion: no automatic camera move above 864 px; below it a
+cut (A11Y-1 table); a manual zoom is a cut.</li>
+<li>The camera animation starts in the card's frame, never the scene's
+commit frame.</li>
+<li>Start only while the 1x frame rows are no worse than their
+baselines, and leave them no worse. A2 1x (#250 frame risk) is the row
+most at risk: record A2, A1 and B1 at 1x before and after.</li>
+<li>No text below 12 px (TYP-4) at any zoom.</li>
+<li>UI changes: real-Chromium captures at 1280, 768 and 375 px in both
+themes and in reduced motion, saved under the batch capture folder and
+listed in the pull request. Add zoomed, followed and fitted
+captures.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm -r typecheck &amp;&amp; pnpm -r lint &amp;&amp; pnpm --filter player test</code>:
+clean.</li>
+<li><code>pnpm e2e</code>: every pointer gesture has a key and a visible
+control; focus order and names pass axe in both themes; reduced-motion
+cuts as specified; zoom never goes below fit or above 1.5 times fit; the
+follow setting rejects non-boolean stored values.</li>
+<li>Idle check clean with the camera at rest; no <code>style</code>
+write and no <code>commitStyles</code> (lint and a test); element-count
+cap of 12 animating holds.</li>
+<li><code>pnpm budget:perf</code> and the frame rows: A2, A1 and B1 at
+1x no worse than baseline.</li>
+<li><code>pnpm budget:size</code> per page within the plan the lead
+chose; <code>budgets.json</code> and <code>tools/budget/</code>
+untouched.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Size plan named in this spec and
+approved by the Product and Team Lead before build.</label></li>
+<li><label><input type="checkbox" />Camera merged with tests and
+captures.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer (<code>sda-engine-bot</code>).</label></li>
+<li><label><input type="checkbox" />Design, accessibility, QA and
+architecture gates passed.</label></li>
+<li><label><input type="checkbox" />Frame rows no worse than
+baseline.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> before build: the size plan is not
+decided, <code>needs:lead</code>. The 1x frame rows are worse than
+baseline before or after the change (A2 #250 first): stop,
+<code>needs:arch</code>. Chromium does not composite the transform and
+the wrapper also fails: <code>needs:arch</code>. Any need to store
+camera state: <code>needs:lead</code>.</li>
+</ul>
+<h4
+id="p1-148--motion-accents-travelling-chevrons-arrival-ring-drop-mark">P1-148
+· Motion accents: travelling chevrons, arrival ring, drop mark</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
+Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> medium · <strong>Estimate:</strong> 3.8
+agent-hours (elapsed about the same); planned finish day 6.3</li>
+<li><strong>Depends on:</strong> P0-84, P1-141, P0-43</li>
+<li><strong>Goal:</strong> The active edge and the arrival and failure
+of a packet read as alive, without loops, and with a still form in
+reduced motion that loses nothing.</li>
+<li><strong>Context:</strong> ADR-009 ("Motion-accent limits");
+design-language NEP-22, MOT-6, MOT-7, MOT-8, PERF-7, A11Y-5 as amended
+by P1-141; <code>docs/design-language.md</code> motion tokens
+<code>--ls-motion-quick</code>, <code>--ls-ease-arrive</code>. Built in
+batch 14. Size plan, not decided yet: ADR-009 adds about 4 KB (about 3
+KB camera, about 1 KB accents), and after P0-84 that does not fit on B1
+or toy (about 62.9 K against the 60,000 B limit). The options are (a) a
+per-page script with its own allowance, emitted only on pages that use
+it, or (b) offsetting savings elsewhere. A reviewed
+<code>budgets.json</code> edit that cites the plan is a third option for
+the owner. No lane edits the limit. The spec of the build lane names the
+chosen plan; the lead asks Fable to choose before batch 14 starts.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: The three chevrons of NEP-22 move along the route for the
+packet's travel time, then rest centred as today; one arrival ring at
+the receiving node (scale and opacity, <code>--ls-motion-quick</code>,
+<code>--ls-ease-arrive</code>, once); one drop mark, a single ring in
+the failure role on the failed twin of a dropped packet, once. Reduced
+motion keeps the still forms of today.</li>
+<li>Out: Looping particles, glow, parallax, filters, stroke-dash
+animation (MOT-8), shake, flash or overshoot; the camera (P1-147);
+tokens (P1-149).</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Accent code in the player's scene animation modules, in the per-page
+script or the offset plan the lead chooses.</li>
+<li>Unit tests, golden-frame review, e2e and idle checks.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>About 1 KB. Size: this task names the plan with P1-147 before build,
+<code>needs:lead</code>.</li>
+<li>Each accent starts from a trace event, ends with its step and never
+loops. When the packet rests, the chevrons rest.</li>
+<li>Transform and opacity only; at most 12 elements animating, counted
+with packets and rings (worked case: two packets, six chevrons, two
+rings, ten). No <code>style</code> write and no
+<code>commitStyles</code> (PERF-5).</li>
+<li>Starts in the card's frame, never the scene's commit frame. Starts
+only while the 1x frame rows are no worse than their baselines and
+leaves them no worse.</li>
+<li>UI changes: real-Chromium captures at 1280, 768 and 375 px in both
+themes and in reduced motion, saved under the batch capture folder and
+listed in the pull request.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm --filter player test</code>: accents start from trace
+events and stop with the step; the cap of 12 holds in the worked
+case.</li>
+<li><code>pnpm e2e</code>: reduced motion shows the still forms with no
+information lost; idle check clean; axe clean in both themes.</li>
+<li>Golden traces unchanged
+(<code>cargo insta test --workspace --check</code>); golden frames
+reviewed.</li>
+<li><code>pnpm budget:perf</code> and the frame rows: no worse than
+baseline at 1x. <code>pnpm budget:size</code> within the chosen
+plan.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Accents merged with tests and
+captures.</label></li>
+<li><label><input type="checkbox" />Size plan approved before
+build.</label></li>
+<li><label><input type="checkbox" />Design, accessibility and QA gates
+passed.</label></li>
+<li><label><input type="checkbox" />Frame rows no worse than
+baseline.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the size plan is not decided:
+<code>needs:lead</code>. A frame row rises: <code>needs:arch</code>. A
+cause cannot be tied to a trace event: <code>needs:arch</code>.</li>
+</ul>
+<h4 id="p1-149--paper-tokens-and-css-view-transitions">P1-149 · Paper
+tokens and CSS view transitions</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Product
+Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
+same); planned finish day 6.3</li>
+<li><strong>Depends on:</strong> P1-141, P0-06, P0-43</li>
+<li><strong>Goal:</strong> Reading pages feel like paper and scenes like
+a ledger sheet, and page changes get a calm transition, at zero
+script.</li>
+<li><strong>Context:</strong> ADR-009 ("Token refresh and view
+transitions"); design-language PAL, ID-18 to ID-21, ID-1, PERF-5,
+PERF-7, A11Y-5; P1-141 (token names and rules);
+<code>packages/tokens</code>. Built in batch 14. Zero script, so no size
+effect.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: Sheet canvas a few points warmer, the card stays white, Vault
+unchanged; a prose surface token for lesson text; one elevation token (a
+soft shadow) for HTML chrome only (step card, app pane, dialogs), never
+inside the scene; exact values set by the designer under the existing
+contrast rules; the contrast table re-run in both themes; golden frames
+and captures re-recorded; CSS <code>@view-transition</code> between site
+pages, off under reduced motion, ignored where unsupported. The
+<code>@view-transition</code> rule lives only in the external token
+stylesheet: none in a page <code>&lt;style&gt;</code>, no inline style,
+no script.</li>
+<li>Out: A texture image; a theme beyond Sheet and Vault (a theme
+changes colour only, ID-21); any shadow or gradient in the scene;
+script; animation libraries.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>packages/tokens</code> changes and the token stylesheet with
+the <code>@view-transition</code> rule inside a
+<code>prefers-reduced-motion: no-preference</code> block.</li>
+<li>Re-run contrast tables; re-recorded golden frames and captures; a
+CSP check result.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Theme names stay Sheet and Vault.</li>
+<li>Theme switch and print are unaffected.</li>
+<li>UI changes: real-Chromium captures at 1280, 768 and 375 px in both
+themes and in reduced motion, saved under the batch capture folder and
+listed in the pull request.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm --filter tokens test</code>: contrast ratios meet the PAL
+rules in both themes.</li>
+<li><code>grep -R "view-transition" packages/site/src packages/site/dist</code>
+finds the rule only in the external token stylesheet, never in a page
+<code>&lt;style&gt;</code>.</li>
+<li><code>pnpm --filter site build &amp;&amp; pnpm csp:check</code>:
+clean. <code>pnpm e2e</code>: axe clean in both themes and reduced
+motion; no transition under reduced motion.</li>
+<li>Golden frames and captures re-recorded and reviewed; golden traces
+unchanged.</li>
+<li><code>pnpm budget:size</code>: unchanged.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Tokens and view transitions merged;
+contrast tables recorded.</label></li>
+<li><label><input type="checkbox" />Design, accessibility and QA gates
+passed.</label></li>
+<li><label><input type="checkbox" />Re-recorded captures listed in the
+pull request.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a token cannot meet a contrast rule:
+<code>needs:lead</code>. A browser needs inline style or script for the
+transition: <code>needs:arch</code>. A golden trace changes:
+<code>needs:arch</code>.</li>
 </ul>
 <hr />
 <h2
@@ -6091,6 +6859,11 @@ rendering, focus order, transcript rows, compare-mode support, prerender
 support.</li>
 <li>Out: grammar design (P1-48); overlay data in models (P1-50); learner
 threat placement beyond what scripts need.</li>
+<li>Note (batch 13): P1-145 (threat and compliance lens, text form) is
+the text precursor of this overlay. It ships attacker-view, scope and
+audit notes as static site HTML under the same content rule (defences
+and effects only), and this task reuses its note kinds and wording
+frame.</li>
 </ul></li>
 <li><strong>Deliverables:</strong>
 <ul>

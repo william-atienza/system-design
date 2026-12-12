@@ -59,6 +59,9 @@ Suggestions</a></li>
 id="toc-changelog-mergedmd-to-full-planmd">Changelog: merged.md to
 full-plan.md</a>
 <ul>
+<li><a href="#2026-12-12-batch-13-new-tasks-lane-a"
+id="toc-2026-12-12-batch-13-new-tasks-lane-a">2026-12-12: Batch 13 new
+tasks (lane A)</a></li>
 <li><a
 href="#2026-12-02-batch-7-close-p0-82-spec-aligned-with-the-architecture-ruling"
 id="toc-2026-12-02-batch-7-close-p0-82-spec-aligned-with-the-architecture-ruling">2026-12-02:
@@ -1096,6 +1099,38 @@ files and build before teaching them.</li>
 </ol>
 <h1 id="changelog-mergedmd-to-full-planmd">Changelog: merged.md to
 full-plan.md</h1>
+<h2 id="2026-12-12-batch-13-new-tasks-lane-a">2026-12-12: Batch 13 new
+tasks (lane A)</h2>
+<ul>
+<li>New tasks, all M2, from <code>plan/batch13-plan.md</code> with its
+two lead amendments, <code>plan/batch13-size-ruling.md</code> and
+ADR-009: P0-83 (lesson schema 1.2), P0-84 (player JavaScript split by
+page and feature), P1-141 (design of the lesson companions, with the
+ADR-009 relaxations), P1-142 (stage tag, <code>R</code> and
+<code>P</code> keys, simplified-model label), P1-143 (predict before
+advance: site script plus a player hold hook of at most 0.5 KB), P1-144
+(customer-app pane, 1.5 KB), P1-145 (threat and compliance lens, text
+form), P1-146 (companion content for A1, A2 and B1), P1-147 (scene
+camera), P1-148 (motion accents) and P1-149 (paper tokens and CSS view
+transitions). All IDs were unused on <code>main</code> (b77f86f). No
+existing ID changes.</li>
+<li>P1-142 to P1-144 also depend on P0-84, which must merge before them.
+P1-146 does not depend on P1-145 (first reserve lane): lens notes follow
+only if P1-145 is Done.</li>
+<li>P1-147 and P1-148 name the open size plan: ADR-009 adds about 4 KB
+that does not fit on B1 or toy after P0-84, so a per-page script with
+its own allowance, offsetting savings or a reviewed budget edit must be
+chosen (<code>needs:lead</code>) before build.</li>
+<li>P0-32 gains the concept-search (S8) scope note. P1-49 notes that
+P1-145 is its text precursor.</li>
+<li>Counts are now 335 tasks (Phase 0: 76, Phase 1: 144, M2: 55). Effort
+hours are recomputed from <code>tasks.csv</code>: 3,018.4 agent-hours
+(the earlier 2,939.2 had drifted from the registry; Phase 0 545.9, Phase
+1 1,485.3, M2 438.9). Effort split: 193 high, 97 medium. Models: 62
+Fable 5.2, 91 Opus 5.5, 176 Sonnet 5.5.</li>
+<li>P1-141 is estimated at 9.4 h by the estimate rule (Fable 5.2, high);
+batch 13 lane B budgets 11.3 h for the ADR-009 amendments.</li>
+</ul>
 <h2
 id="2026-12-02-batch-7-close-p0-82-spec-aligned-with-the-architecture-ruling">2026-12-02:
 Batch 7 close (P0-82 spec aligned with the architecture ruling)</h2>
