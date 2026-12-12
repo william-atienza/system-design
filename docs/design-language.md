@@ -1,6 +1,6 @@
 # Ledger Sheet design language
 
-Owner: P0-05 (Motion and Visual Designer). Status: normative. Source: the plan's ["Graphics and animation design language"](plan/full-plan.md#graphics-and-animation-design-language).
+Owner: P0-05 (Motion and Visual Designer). Status: normative. Source: the plan's ["Graphics and animation design language"](plan/full-plan.md#graphics-and-animation-design-language). Amended on 2026-12-12 by P1-141 under [ADR-009](adr/ADR-009-visual-stack.md): see [Amendments of 2026-12-12](#amendments-of-2026-12-12).
 
 Ledger Sheet is the one visual and motion system of the product. Every scene, page and lesson uses it without local variation. The look is a flat engineering sheet: ruled lines, dark ink, and money shown the way a ledger shows it.
 
@@ -12,6 +12,7 @@ Companion documents:
 - [`design-language/kind-to-visual.md`](design-language/kind-to-visual.md): the mapping from each trace event kind to its visual, motion token and transcript sentence.
 - [`design-language/conformance-checklist.md`](design-language/conformance-checklist.md): the design-gate checklist.
 - [`design-language/figures/`](design-language/figures/README.md): reference figures in both themes.
+- [`design/lesson-companions.md`](design/lesson-companions.md): the step label with its stage tag, the predict card, the customer-app pane and the lens (P1-141).
 
 ## How to read this specification
 
@@ -20,6 +21,7 @@ Companion documents:
 - **px** means a CSS pixel on the device. **Scene px** means one unit of the 1200 by 675 scene grid. The two are equal only when the scene scale is 1.
 - Token names are written as CSS custom properties, for example `--ls-color-ink`. P0-06 copies them verbatim. A value appears in this document only to explain a rule: `tokens.md` is the source of every value.
 - Out of scope here: drawing the icons (P0-07), token code (P0-06), per-lesson scenes (P1-12), the threat grammar (P1-48) and the Design Lab (P5-07).
+- A rule marked **pending** with a task ID is normative for that task and binds no component until the task merges. Until then the rule it replaces stays in force, and the tests keep checking the earlier form.
 
 The 15 sections below carry the same names, in the same order, as the subsections of the plan's design section. [Deviations and refinements](#deviations-and-refinements) lists every place where this document changes or adds to a plan value.
 
@@ -27,7 +29,7 @@ The 15 sections below carry the same names, in the same order, as the subsection
 
 ### The sheet
 
-- **ID-1** A scene must be strict 2D. No element is skewed, shaded, blurred or given a drop shadow to imply depth. Gradients must not be used.
+- **ID-1** A scene must be strict 2D. No element is skewed, shaded, blurred or given a drop shadow to imply depth. Gradients must not be used. This holds in every scene after ADR-009 too: the one elevation token of **ID-24** is for HTML chrome outside the scene.
 - **ID-2** A scene must be authored on a grid of 1200 by 675 scene px. Every node centre, edge bend, zone rule and regulated-scope corner must sit on a multiple of 8 scene px.
 - **ID-3** **ID-2** governs positions on the scene grid only. A size or offset inside a component is whatever its rule or token gives, in px. Every such size that a rule states is normative, and is a named constant in the [Player constants](design-language/tokens.md#player-constants) table. A component must not use a size that is neither a token nor a constant.
 - **ID-4** The layers of a scene must be drawn in this order, back to front: regulated-scope hatch, zone rules and zone labels, edges, edge badges, nodes, packets, tags and stamps, order badges, focus ring.
@@ -41,9 +43,9 @@ A scene scales with its container, but a label must stay readable. So a scene ha
 | Frame  | Node boxes, store-table rules, edge routes, zone rules, regulated-scope regions                          | Positions and lengths scale with the scene scale. Stroke widths don't |
 | Sprite | All text, icons, chips, packets, tags, stamps, badges, glyphs, arrowheads and the spine's 4 px thickness | Drawn at device size. Only the anchor point scales                    |
 
-- **ID-5** The scene scale is the rendered scene width divided by 1200. It must never be greater than 1 or less than 0.72.
+- **ID-5** The scene scale is the rendered scene width divided by 1200. It must never be greater than 1 or less than 0.72. The camera's zoom (**CAM-2**, pending P1-147) is not a scene scale: it magnifies the scene as drawn at its scene scale, by 1 to 1.5 times, and never reduces it. So the camera never takes a frame below scale 0.72 or a text below its token size (**TYP-4**).
 - **ID-6** A sprite must be drawn at its token size in px at every scene scale. A frame's stroke must keep its token width in px at every scene scale.
-- **ID-7** When the space for a scene is narrower than 864 px, the scene must crop to a focal region at scale 0.72 instead of shrinking further. [Responsive behaviour](#responsive-behaviour) defines the crop.
+- **ID-7** When the space for a scene is narrower than 864 px, the scene must crop to a focal region at scale 0.72 instead of shrinking further. [Responsive behaviour](#responsive-behaviour) defines the crop. The [scene camera](#scene-camera) builds this crop (pending P1-147): the crop is the camera at zoom 1.
 - **ID-8** Content inside a frame must be laid out in px from the frame's top-left corner. Every frame size in this document is chosen so that its content fits at scale 0.72.
 
 ### Trust zones
@@ -75,15 +77,23 @@ A hatched region marks regulated scope, for example the cardholder data environm
 
 ### Themes
 
-| Theme | Character                                        | When               |
-| ----- | ------------------------------------------------ | ------------------ |
-| Sheet | Cool off-white paper, fine ruled lines, dark ink | Light. The default |
-| Vault | Deep blue-black, never neutral grey, pale ink    | Dark               |
+| Theme | Character                                                                                    | When               |
+| ----- | -------------------------------------------------------------------------------------------- | ------------------ |
+| Sheet | Cool off-white paper, fine ruled lines, dark ink. Warm off-white once **ID-22** takes effect | Light. The default |
+| Vault | Deep blue-black, never neutral grey, pale ink                                                | Dark               |
 
 - **ID-18** Both themes must define every colour token. A component must never use a colour that is not a token.
 - **ID-19** The theme must follow the `prefers-color-scheme` setting unless the root element carries `data-theme="sheet"` or `data-theme="vault"`. The override must win.
 - **ID-20** Both themes are first-class. Every visual regression suite and every contrast test must run in both.
 - **ID-21** A theme changes colour tokens only. Geometry, type, spacing, line styles, glyphs and motion must be identical in both themes.
+
+#### Paper tokens (pending P1-149)
+
+ADR-009 point 5 lets the Sheet theme move toward warm paper. These three rules name the tokens and fix what their values must satisfy. P1-149 sets the values in [`tokens.md`](design-language/tokens.md), re-runs both contrast tables and re-records the golden frames and captures. Until it merges, the values of `tokens.md` stand.
+
+- **ID-22** The Sheet value of `--ls-color-canvas` must move to a warm off-white: its red channel is greater than its blue channel by 4 to 12 of 255, and its relative luminance is 0.90 or more. `--ls-color-card` must stay `#FFFFFF`. Every row of the Sheet contrast tables must still pass, and `dim`, `ghost`, `zone-rule`, `band`, `rule` and `hatch` must be derived again from the new canvas at their present mixing shares. Vault must not change. The starting value for P1-149 is `#F7F5F0`: Committed is 4.80:1 on it, the lowest text pair, and `dim` derived again is 4.63:1.
+- **ID-23** A new token, `--ls-color-paper`, must be the surface behind long prose on site pages: the lesson's step list, a note, a guide. It must not be used inside a scene, a player, a card or a dialog. Ink, Muted and the five state colours must reach 4.5:1 on it. In Vault it takes the value of `--ls-color-canvas`. The starting Sheet value for P1-149 is `#F8F3EA` (Committed 4.73:1). The reference sites' paper, `#F4EBE0`, is too dark for this palette: Committed is 4.44:1 on it, so it must not be used.
+- **ID-24** A new token, `--ls-elevation-chrome`, must be the only shadow in the product. It may be used on HTML chrome only: the step card, the customer-app pane, a dialog, a bottom sheet. It must never be used inside a scene (**ID-1**, **PERF-7**), on a node, or on anything drawn in SVG. It must never be the only sign of an edge: the element keeps its 1 px outline or rule. Its offsets and blur are the same in both themes and only its colour changes (**ID-21**). In forced-colours mode it is not drawn. No texture image or grain may be added to any surface.
 
 ## Palette roles
 
@@ -163,7 +173,7 @@ One focal motion needs a quiet background. The quiet is a colour, not an opacity
 - **TYP-4** Only the six sizes of the type scale may be used: 12, 14, 16, 20, 24 and 32 px. No text is smaller than 12 px in any layout, theme or scale.
 - **TYP-5** Every amount must use tabular numerals (`font-variant-numeric: tabular-nums`). Amounts in a column must align on the decimal point.
 - **TYP-6** Prose must be capped at `--ls-measure-prose` (70 characters). A step card's body must hold 60 words or fewer.
-- **TYP-7** Uppercase text must be limited to chips, packet labels, zone labels and step-card type labels, and must use `--ls-tracking-caps`. Body text is never uppercase. The labels `Dr` and `Cr` are exempt wherever they appear, column headers included: they must always be written exactly so.
+- **TYP-7** Uppercase text must be limited to chips, packet labels, zone labels, step-card type labels and step labels with their stage tags (**CARD-9**), and must use `--ls-tracking-caps`. Body text is never uppercase. The labels `Dr` and `Cr` are exempt wherever they appear, column headers included: they must always be written exactly so.
 - **TYP-8** Text must stay readable when the reader sets line height to 1.5, paragraph spacing to 2 em, letter spacing to 0.12 em and word spacing to 0.16 em. No page text may be clipped under those settings.
 
 ### Type roles
@@ -177,7 +187,7 @@ One focal motion needs a quiet background. The quiet is a colour, not an opacity
 | Control       | Sans | 14 / 20     | 400    | Sentence  | Buttons, toggles, table cells, state diff, timeline labels       |
 | Node name     | Sans | 14 / 20     | 600    | Sentence  | Actor name in a node. 12 / 16 when the scene scale is below 0.86 |
 | Zone label    | Sans | 12 / 16     | 600    | Uppercase | Zone labels, scope label tabs, table column headers              |
-| Chip          | Mono | 12 / 16     | 400    | Uppercase | State chips, packet labels, step-card type labels                |
+| Chip          | Mono | 12 / 16     | 400    | Uppercase | State chips, packet labels, step-card type labels, step labels   |
 | Data          | Mono | 12 / 16     | 400    | As given  | Store cells, tags, stamps, axis ticks                            |
 | Amount        | Mono | 14 / 20     | 400    | n/a       | Invariant bar values, balance meters, metric counters            |
 
@@ -278,6 +288,7 @@ Figures: [node](design-language/figures/node-sheet.svg), [state chips](design-la
 - **NEP-20** An edge must end in one filled arrowhead, 8 px long and 6 px wide, at its `to` end, in the edge's colour. A double edge has one arrowhead. An arrowhead must be drawn as a path, not as an SVG marker, so that it follows the edge's state colour.
 - **NEP-21** Where two edges cross, both lines must be drawn straight through. No bridge or gap is drawn.
 - **NEP-22** While a message is travelling on an edge, the edge must take that message's state colour and show static chevrons: three 6 px chevrons, 16 px apart, centred on the route and pointing to the `to` end. The chevrons must not move. A packet that rests on the route midpoint (**MOT-15**) is drawn over the chevrons (**ID-4**) and may cover them; the chevrons must not be moved aside for it (R23).
+- **NEP-22a** (pending P1-148; it replaces "The chevrons must not move") The three chevrons must travel with the packet: they start at the `from` end as a group, 16 px apart, move along the route for the packet's travel time with the packet's easing, and come to rest centred on the route as **NEP-22** draws them. They travel once and never loop. When the packet rests at the route midpoint (**MOT-15**) the chevrons rest centred at the same moment, under it (R23), and they do not travel again in the step of its `receive` or `drop`. The chevrons animate `transform` only, and each counts toward the limit of **MOT-13**. In reduced motion they are static and centred from the start of the step (**A11Y-4**).
 
 ### Packet
 
@@ -401,8 +412,9 @@ Figure: [invariant bar](design-language/figures/invariant-bar-sheet.svg). The ba
 - **MOT-3** **Causality first.** An effect must start only after its cause has ended and `--ls-motion-gap` has passed. Nothing may move without a cause that is visible on screen.
 - **MOT-4** **One focal motion.** Only one packet may travel at a time, unless the trace marks events as concurrent (**MOT-5**). Everything that is not lit is dimmed (**PAL-11**).
 - **MOT-5** **Parallelism is explicit.** Events that share a `concurrent` group must start together and must be joined by a bracket on the timeline (**TL-7**). Nothing else may run in parallel. There is one exception: a group of `post-entry` events is drawn one leg at a time (**MON-15**), and keeps its bracket.
-- **MOT-6** **Arrivals ease out; failures stop.** A dropped packet must stop with `--ls-ease-stop` at the midpoint of its route. A failure must never bounce, shake, flash or overshoot.
+- **MOT-6** **Arrivals ease out; failures stop.** A dropped packet must stop with `--ls-ease-stop` at the midpoint of its route. A failure must never bounce, shake, flash or overshoot. The one drop mark of **MOT-17** is none of these: it is a single ring that plays once.
 - **MOT-7** **No decoration.** There must be no idle loop, parallax, particle, glow, pulse or looping animation. A paused or finished scene must be perfectly still, with no timer and no animation frame running.
+- **MOT-7a** (pending P1-148; it replaces the first sentence of **MOT-7** and keeps the second word for word) There must be no motion without a cause in the trace, and no motion that outlasts its step. There must be no idle loop, parallax, particle, glow or looping animation. The only accents are the travelling chevrons (**NEP-22a**), one arrival ring (**MOT-16**) and one drop mark (**MOT-17**). A paused or finished scene must be perfectly still, with no timer and no animation frame running: an accent pauses with the clock, and a finished step leaves no ring in the document.
 - **MOT-8** **Transform and opacity only.** An animation must change only `transform` and `opacity`. Layout properties, colours, stroke dashes and sizes must never be animated.
 - **MOT-9** **No timers for numbers.** A number must change by replacing its text with an opacity crossfade, driven by the Web Animations API. No number may count.
 - **MOT-10** Nothing may flash more than three times in any one second.
@@ -411,6 +423,14 @@ Figure: [invariant bar](design-language/figures/invariant-bar-sheet.svg). The ba
 - **MOT-13** A scene must animate at most 12 elements at once.
 - **MOT-14** Every motion must have the reduced-motion equivalent that [Reduced motion](#reduced-motion) gives it.
 - **MOT-15** A packet whose `receive` or `drop` belongs to a later step must travel to the midpoint of its route in the step of its `send`, and must rest there until that later step. Each half of the journey takes half of the travel time of **MOT-2**.
+
+#### Motion accents (pending P1-148)
+
+ADR-009 point 3 lets motion accent a cause. An accent adds no information: the chip, the row, the badge and the transcript already say what happened.
+
+- **MOT-16** **Arrival ring.** When a packet is received, one ring must play at the port where the packet is absorbed. It is a circle with a `--ls-stroke-line` outline and no fill, in the state colour the lit edge shows (**NEP-22**). It grows from 16 px to 32 px across while its opacity goes from 1 to 0, over `--ls-motion-quick` with `--ls-ease-arrive`. It plays once, starts with the packet's absorption, and is removed when it ends. A ghost packet and a packet that comes to rest at a midpoint (**MOT-15**) get no ring.
+- **MOT-17** **Drop mark.** When a packet is dropped, one ring must play around its failed form at the point where it stopped. It has the geometry and timing of **MOT-16**, in `--ls-color-failed`. It plays once. The dropped packet itself must not move, grow, shake or change opacity with it (**MOT-6**).
+- **MOT-18** An accent must start from one trace event (`receive` or `drop`) or travel with one packet, and must end inside the step that started it. It must animate `transform` and `opacity` only (**MOT-8**), and each animated element counts toward the 12 of **MOT-13**. It must not start in the scene's commit frame. It must not move the start or change the length of any other motion: the effect of an arrival still waits for `--ls-motion-gap` after the arrival, not after the ring (**MOT-3**). A ring is not a focal motion (**MOT-4**) and adds no state colour to the count of **PAL-8**, because it takes the colour of the element it marks. A ring is never the only sign of an arrival or a failure (**PAL-1**, **A11Y-5**).
 
 ## Timeline track
 
@@ -451,6 +471,7 @@ The timeline is the evidence view: what happened, to which actor, at what simula
 - **CARD-6** Under the card, a **state diff** must list what the step changed: rows added, values changed, messages sent, entries posted. Each line has a 16 px glyph and one sentence in the control type role. At most six lines are shown; the rest are counted in a link to the transcript.
 - **CARD-7** A "you will be able to" checklist must tick an item when the step that teaches it completes. A tick is the tick glyph, drawn with `--ls-motion-instant`; a ticked item must also change its accessible state.
 - **CARD-8** The card must be reachable and fully readable with the animation paused, in reduced motion, and in the transcript.
+- **CARD-9** (pending P1-142) In a lesson that uses stages, a card must show a step label as its first line, above the type label: "STEP 2 / 5", and "STEP 2 / 5 · LEDGER WRITE" when the step has a stage. A lesson with no stage keeps the card of **CARD-2** unchanged. The label uses the chip type role, with the count in `--ls-color-muted` and the stage in `--ls-color-ink`. The stage is one of the closed list of [`design/lesson-companions.md`](design/lesson-companions.md#the-closed-stage-list), and the rules **STG-1** to **STG-13** of that page govern the label. A stage tag must never take a state colour: a stage is a place in the payment's life, not a state.
 
 ## Scenarios and fault injection
 
@@ -497,17 +518,22 @@ Target conformance is WCAG 2.2 level AA. It is a release gate.
 
 - **A11Y-1** When `prefers-reduced-motion: reduce` is set, or the learner turns on the player's "Reduce motion" setting, every motion must use its equivalent from this table.
 
-| Motion                           | Equivalent in reduced motion                                                                              |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Packet travel                    | No travel. The route is lit, an order badge appears, and the packet is shown at rest at its end (A11Y-33) |
-| Dropped packet                   | The packet is shown at rest at the route midpoint, in its failed form                                     |
-| Chip, tick, invariant cell       | Unchanged: a crossfade of 120 ms                                                                          |
-| Row insert, value change, card   | A crossfade of 120 ms                                                                                     |
-| Layout change between steps      | A cut, with a crossfade of 120 ms                                                                         |
-| Pan of a cropped scene           | A cut to the new crop                                                                                     |
-| Entering compare mode, sub-scene | A cut, with a crossfade of 120 ms                                                                         |
-| Regulated scope change           | Unchanged: it is already two states                                                                       |
-| Concurrent packets               | Each route is lit with the same order number on both badges                                               |
+| Motion                            | Equivalent in reduced motion                                                                               |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Packet travel                     | No travel. The route is lit, an order badge appears, and the packet is shown at rest at its end (A11Y-33)  |
+| Dropped packet                    | The packet is shown at rest at the route midpoint, in its failed form                                      |
+| Chip, tick, invariant cell        | Unchanged: a crossfade of 120 ms                                                                           |
+| Row insert, value change, card    | A crossfade of 120 ms                                                                                      |
+| Layout change between steps       | A cut, with a crossfade of 120 ms                                                                          |
+| Pan of a cropped scene            | A cut to the new crop                                                                                      |
+| Entering compare mode, sub-scene  | A cut, with a crossfade of 120 ms                                                                          |
+| Regulated scope change            | Unchanged: it is already two states                                                                        |
+| Concurrent packets                | Each route is lit with the same order number on both badges                                                |
+| Travelling chevrons (NEP-22a)     | No travel. The three chevrons are static and centred on the lit route (A11Y-4)                             |
+| Arrival ring (MOT-16)             | No ring. The packet at rest at the route's end, the chip and the row show the arrival                      |
+| Drop mark (MOT-17)                | No ring. The packet in its failed form at the midpoint and the cross badge show the drop                   |
+| Camera move to a new step target  | Narrower than 864 px: a cut. At 864 px and wider: no move, unless the learner turned Follow on; then a cut |
+| Camera zoom or pan by the learner | A cut                                                                                                      |
 
 - **A11Y-2** In reduced motion nothing may change position on screen. The only animated property is opacity, and no animation may last longer than 120 ms.
 - **A11Y-3** In reduced motion, each message of the current step must show an order badge at the `from` end of its route. Badges are numbered from 1 in each step, in trace order; concurrent messages share a number. The badge sits within about 20 px of its own line at the `from` end, or on its own packet's tag row; its one exception is named in **A11Y-33**.
@@ -532,7 +558,7 @@ Target conformance is WCAG 2.2 level AA. It is a release gate.
 ### Live regions
 
 - **A11Y-15** There must be exactly one polite and one assertive live region for each player.
-- **A11Y-16** When a step begins, the polite region must announce the step number, the step count, the card type and the card title, for example "Step 4 of 12. Failure. The reply is lost." Nothing else about the step is announced.
+- **A11Y-16** When a step begins, the polite region must announce the step number, the step count, the card type and the card title, for example "Step 4 of 12. Failure. The reply is lost." Nothing else about the step is announced. A step with a stage (**CARD-9**, pending P1-142) adds the stage's label in sentence case after the count: "Step 4 of 12. Reply. Failure. The reply is lost."
 - **A11Y-17** A single trace event must never be announced on its own. Packets, chips and rows are silent.
 - **A11Y-18** The assertive region must be used only for a change to violated (**INV-8**). Each such change is announced once.
 - **A11Y-19** While the scrubber is being moved, announcements must wait until it rests.
@@ -559,10 +585,21 @@ Target conformance is WCAG 2.2 level AA. It is a release gate.
 | Page Up, Page Down | Move the playhead by one step                                    | Scrubber focused            |
 | Up, Down arrow     | Move between options                                             | A selector, tabs or a group |
 
-- **A11Y-20** The player must implement exactly this key map. Every action in it must also be reachable from a visible control.
-- **A11Y-21** A single-key shortcut must act only while focus is inside the player, and never while focus is in a text field. A setting must turn all single-key shortcuts off.
+Keys specified and not built yet. Each row moves into the key map above, and into the player's key list, in the pull request of its task.
+
+| Pending key        | Action                                            | Scope          | Visible control             | Task   |
+| ------------------ | ------------------------------------------------- | -------------- | --------------------------- | ------ |
+| R                  | Replay the current step from its start            | Player focused | "Replay step" button        | P1-142 |
+| P                  | Play or pause, as Space does                      | Player focused | The play and pause button   | P1-142 |
+| 0                  | Fit view: camera zoom 1 (**CAM-3**)               | Player focused | "Fit view" button           | P1-147 |
+| + or =             | Zoom in one level                                 | Player focused | "Zoom in" button            | P1-147 |
+| -                  | Zoom out one level                                | Player focused | "Zoom out" button           | P1-147 |
+| Shift + arrow keys | Pan the camera by a quarter of the scene viewport | Player focused | Four pan buttons, or a drag | P1-147 |
+
+- **A11Y-20** The player must implement exactly this key map, and each pending key from the merge of its task on. Every action in it must also be reachable from a visible control.
+- **A11Y-21** A single-key shortcut must act only while focus is inside the player, and never while focus is in a text field. A setting must turn all single-key shortcuts off. A shortcut must never act while Control, Alt or the Command key is held: Control or Command with `R`, `P`, `0`, `+` or `-` reloads, prints or zooms the page, and those must keep working (WCAG 1.4.4). From P1-142 on, `R` and `P` must not repeat while the key is held down.
 - **A11Y-22** An embedded player must never bind a key on the host page or take focus on load.
-- **A11Y-23** When a control has its own use for a key, as the scrubber has for the arrows, the control's use must win while it has focus.
+- **A11Y-23** When a control has its own use for a key, as the scrubber has for the arrows, the control's use must win while it has focus. This covers the pending keys too. A letter, a digit, `+` or `-` typed in a text field, or in a select or list that finds an option by its first letter, must go to that control. Shift with an arrow key must go to the scrubber, a selector, tabs or a group while one of them has focus, and must pan the camera only otherwise. `R` and `P` belong to the player alone: the predict card and the customer-app pane are outside it, so they never receive these keys and must never bind them.
 - **A11Y-24** There must be no keyboard trap, in fullscreen or anywhere else. Closing a panel must return focus to the control that opened it.
 
 ### Focus and targets
@@ -599,6 +636,24 @@ Target conformance is WCAG 2.2 level AA. It is a release gate.
 - **RSP-8** A cropped scene must offer a "Whole scene" button that shows the full scene as a still overview with node names only, for orientation. The overview is exempt from **ID-5**; it must show no text below 12 px, so it shows only names that fit.
 - **RSP-9** The bottom sheet must show the card's type label and title when collapsed and must expand to the full card. Collapsed, it must cover no more than 96 px of the scene.
 - **RSP-10** No label may be clipped, overlapped or cut at 1200, 900 and 375 px, in both themes. These three widths are the reference widths for visual regression.
+
+### Scene camera
+
+Pending P1-147, under ADR-009 point 2. The camera is how a learner looks at a scene. It is not part of the lesson: the same step gives the same automatic view on every machine.
+
+- **CAM-1** The scene must sit in a viewport that clips it. The viewport keeps the 16:9 ratio (**RSP-3**) and is as wide as the scene's container. The camera is one transform on the scene inside that viewport. Nothing else may pan or zoom a scene.
+- **CAM-2** Camera zoom 1 is the scene at its scene scale (**ID-5**). At 864 px and wider that shows the whole scene. Narrower than 864 px it is the crop of **ID-7** and **RSP-5**: scale 0.72, with the window on the focal region. The zoom levels are 1, 1.25 and 1.5. A pinch or Control with the wheel may stop between levels. The camera must never zoom below 1 at any width, so it never shows a text below its token size (**TYP-4**).
+- **CAM-3** "Fit view" must return the camera to zoom 1. At 864 px and wider that is the whole scene. Narrower than 864 px it is the window of **RSP-5** on the focal region of the current step, because the whole scene cannot be shown there without text below 12 px. The whole scene at those widths stays the "Whole scene" overview of **RSP-8**: a still with node names only. The overview is not a camera state. The camera keys do nothing while it is open, and Escape closes it.
+- **CAM-4** The camera's window must never leave the scene: no pan or zoom may show space outside the 1200 by 675 grid.
+- **CAM-5** The automatic target must be a pure function of the step and of the viewport's size. It is the focal region of **RSP-5**, centred, at the highest zoom level at which the region and its 16 scene px of margin fit the viewport. Where the region does not fit at zoom 1, **RSP-6** applies narrower than 864 px, and the target is the whole scene at 864 px and wider. Camera state must never be written to the trace, the URL fragment or the progress store. The Follow setting is the one thing kept, in the player's settings.
+- **CAM-6** Narrower than 864 px the camera must follow: at each step it moves to that step's automatic target (**RSP-6**, **RSP-7**). At 864 px and wider it follows only while the learner's "Follow" control is on; the control is off by default, and it is a toggle button with a pressed state. A view the learner set by hand must hold until the next step begins where the camera follows, and until the learner changes it where it does not.
+- **CAM-7** A camera move must use `--ls-motion-settle` and `--ls-ease-travel`, must animate `transform` only, and counts as one element toward **MOT-13**. It must start in the card's frame and never in the scene's commit frame. With the camera at rest, no timer and no animation frame may run (**MOT-7**), and the scene must be drawn sharp at the resting zoom.
+- **CAM-8** Every camera action must work without a pointer and without a drag: the pending keys of the [key map](#key-map), and a visible button for each (**A11Y-20**, **A11Y-28**). A drag pans. A pinch zooms, and so does the wheel with Control or Command held. A plain wheel must scroll the page and must never zoom or pan the scene. A double click fits the view. A camera button is at least 44 by 44 px (**A11Y-27**) and sits outside the scene viewport, so it covers no node.
+- **CAM-9** A node that receives focus must be brought inside the window (**A11Y-26**), by the smallest pan that shows the whole node. This holds at every zoom and with Follow off.
+- **CAM-10** In reduced motion every camera change is a cut (**A11Y-1**). At 864 px and wider the camera must not change by itself, unless the learner turned Follow on.
+- **CAM-11** Camera changes must be silent: no live region announces a pan or a zoom. The zoom buttons expose the level in their names, as "Zoom in, now 1.25 times". At zoom 1.5 "Zoom in" is disabled with `aria-disabled`, and at zoom 1 "Zoom out" is; neither is removed.
+- **CAM-12** In compare mode the two scenes share one camera: the same zoom and the same window at all times (**CMP-5**). The automatic target is the smallest region that holds both focal regions.
+- **CAM-13** HTML chrome must never be placed over the scene viewport, apart from the bottom sheet of **RSP-9**. The predict card and the customer-app pane sit outside the viewport at every width and are not moved or scaled by the camera ([`design/lesson-companions.md`](design/lesson-companions.md), **LAY-1** to **LAY-10**).
 
 ## Performance budget
 
@@ -705,6 +760,26 @@ D1 is the case the task's "Escalate if" names. The corrected value is proposed t
 | R23 | Chevrons under a packet                | A packet resting at the route midpoint may cover the chevrons. They keep their place                                                                                                                                          | The resting packet shows the same state by its own shape and tags (**PAL-15**), and the arrowhead still shows direction. Chevrons that jump aside when a packet stops would read as a second motion |
 | R24 | Scrubber step                          | Until event positions exist (the timeline, P0-27, selects by mark), the scrubber's Left and Right arrows, and Page Up and Page Down, move the playhead by one step; Page keys are handled by the player, not the native range | The key map says one event for the arrows; the player has frames only at step boundaries, and a native range moves Page keys by a tenth of its range, which skips steps in long lessons             |
 | R25 | Node name without a repeated icon word | The accessible name of a node leaves the icon word out when it is the node's own name ("Ledger, Services zone", not "Ledger, ledger, Services zone")                                                                          | A screen reader would say the same word twice. The icon word stays wherever it adds the kind of thing ("Payments API, payments service, ...")                                                       |
+
+### Amendments of 2026-12-12
+
+P1-141 made these changes under [ADR-009](adr/ADR-009-visual-stack.md) and batch 13 rulings 2, 6 and 7. A pending rule takes effect when its task merges; until then the earlier text is in force. ID-1 and PERF-7 are unchanged and hold in every scene.
+
+| Rule                     | Before                                                | After                                                                                                             | Takes effect with |
+| ------------------------ | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------- |
+| **NEP-22**, **NEP-22a**  | The chevrons must not move                            | They travel once with the packet, then rest centred as before                                                     | P1-148            |
+| **MOT-6**, **MOT-17**    | A failure never flashes                               | Still true. One drop mark is allowed: a single ring in the Failed role, once                                      | P1-148            |
+| **MOT-7**, **MOT-7a**    | No idle loop, parallax, particle, glow, pulse or loop | No motion without a cause in the trace, none that outlasts its step. "Perfectly still when paused" is kept whole  | P1-148            |
+| **MOT-16**, **MOT-18**   | None                                                  | One arrival ring; the limits every accent keeps                                                                   | P1-148            |
+| **ID-5**, **ID-7**       | The scene scale is the only magnification             | The scale rule stands. The camera magnifies by 1 to 1.5 times and never reduces                                   | P1-147            |
+| **CAM-1** to **CAM-13**  | Crop and pan specified in RSP-5 to RSP-7, not built   | The scene camera builds them. Fit view below 864 px is the focal region; the whole scene stays the RSP-8 overview | P1-147            |
+| **ID-22** to **ID-24**   | Cool Sheet canvas, no prose surface, no shadow        | A warm Sheet canvas, `--ls-color-paper`, `--ls-elevation-chrome` for HTML chrome only                             | P1-149            |
+| **CARD-9**, **A11Y-16**  | The card opens with its type label                    | A step label, with a stage tag when the step has a stage, opens the card and joins the step announcement          | P1-142            |
+| Key map, **A11Y-20**     | 17 rows                                               | Six pending keys: `R`, `P`, `0`, `+`, `-` and Shift with the arrows                                               | P1-142, P1-147    |
+| **A11Y-21**, **A11Y-23** | Single keys act in the player, outside text fields    | Also never with Control, Alt or Command held; a control's own use of a pending key wins                           | Now               |
+| **A11Y-1**               | Nine motions with a reduced-motion form               | Five more rows: the chevrons, the two rings and the two kinds of camera change                                    | With each task    |
+
+Sizes that these rules state (the ring's 16 and 32 px, the zoom levels, the pan of a quarter viewport) become named constants in [`tokens.md`](design-language/tokens.md#player-constants) in the pull request that builds them (**ID-3**). The conformance checklist gains its rows the same way.
 
 ### Requests to other owners
 
