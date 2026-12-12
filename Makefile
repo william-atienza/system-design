@@ -89,8 +89,10 @@ budget-size:
 # throttle, idle while paused, heap after ten replays, simulation run. The browser is Playwright's
 # Chromium (`pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium`, or
 # E2E_CHROMIUM). The negative tests run first: perf.mjs clears target/perf on every run.
+# `sdc build` first: the scene lint reads built lesson output, so without it A1, A2 and B1 are skipped.
 budget-perf:
 	pnpm install --frozen-lockfile
+	cargo run --quiet --locked -p sdc -- build
 	pnpm --filter site build
 	pnpm wasm:build
 	node --test tools/budget/perf.test.mjs
