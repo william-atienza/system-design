@@ -1,13 +1,20 @@
 // One clock for both sides of compare mode (P1-24, CMP-3). Side A is the player the transport
 // drives; side B follows it. A seek, a pause and a speed change reach B at once. In play, the two
 // step clocks are held to each other at every step (the #234 prototype, lead ruling of
-// 2026-12-12): B's step i begins no earlier than the frame after A's commit of step i, and A's step
-// i + 1 waits until B has finished step i, plus a frame. So the two sides never commit in the same
-// frame, the lag is one frame on every step and does not drift, and neither side's step is cut
-// short. A side with no events in a step (its trace lacks the step's marker) plays an empty step:
+// 2026-12-12): B's step i begins LAG frames after A's commit of step i, and A's step i + 1 waits
+// until B has finished step i, plus a frame. So the two sides never commit in the same frame, the
+// lag is the same on every step and does not drift, and neither side's step is cut short. A side with no events in a step (its trace lacks the step's marker) plays an empty step:
 // it holds still. The waits are frames of the FrameQueue and the players' gates: no timer.
 import type { Player } from '../player/player.ts';
 import { FrameQueue } from '../player/frames.ts';
+
+/**
+ * Frames from A's commit of a step to B's. One frame is not enough: A's commit can run mid-frame,
+ * and the next frame's task can then start within the same 1/60 s window, which is the frame the
+ * budget counts (docs/budgets.md); the first hosted 4x run had 2 of 18 steps so. Two frames put the
+ * commits at least 1/60 s apart.
+ */
+export const LAG = 2;
 
 /** Link `b` to `a`; returns the unlink. */
 export function linkClock(a: Player, b: Player, hold: FrameQueue = new FrameQueue()): () => void {
@@ -43,7 +50,7 @@ export function linkClock(a: Player, b: Player, hold: FrameQueue = new FrameQueu
     a.on('step-start', ({ index }) => {
       mid = true;
       const mine = era;
-      hold.later(1, () => {
+      hold.later(LAG, () => {
         if (mine !== era) return;
         released = Math.max(released, index);
         wakeB?.();

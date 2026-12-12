@@ -10,7 +10,7 @@ import { Player } from '../../src/player/player.ts';
 import { buildTimeline } from '../../src/scheduler/timeline.ts';
 import { compareDesigns, defaultPair } from '../../src/compare/designs.ts';
 import { stripRows, tally } from '../../src/compare/strip.ts';
-import { linkClock } from '../../src/compare/clock.ts';
+import { LAG, linkClock } from '../../src/compare/clock.ts';
 import type { Lesson, Trace } from '../../src/types/index.ts';
 import { FakeTimeline, RecordingRenderer, clone, flush } from '../helpers.ts';
 
@@ -178,7 +178,7 @@ function linked() {
   return { a, b, log, tick, unlink, frames };
 }
 
-void test('one clock: B commits a frame after A, A waits for B, both reach the end', async () => {
+void test('one clock: B commits LAG frames after A, A waits for B, both reach the end', async () => {
   const { a, b, log, tick } = linked();
   const done = a.play();
   await flush();
@@ -194,7 +194,7 @@ void test('one clock: B commits a frame after A, A waits for B, both reach the e
     const fa = at('a', 'step-start', i);
     const fb = at('b', 'step-start', i);
     assert.ok(fa >= 0 && fb >= 0, `both sides start step ${String(i)}`);
-    assert.equal(fb, fa + 1, `B starts step ${String(i)} one frame after A`);
+    assert.equal(fb, fa + LAG, `B starts step ${String(i)} ${String(LAG)} frames after A`);
     if (fa === fb) shared += 1;
     if (i > 0) {
       assert.ok(

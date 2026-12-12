@@ -1,6 +1,6 @@
 // Browser test of compare mode (P1-24) on the built B1 page: key C turns it on only while the
 // player has focus; naive and fixed play in lock-step from one transport bar, side B committing
-// one frame after side A on every step; the strip matches both traces; the layout follows CMP-2 at
+// two frames after side A on every step; the strip matches both traces; the layout follows CMP-2 at
 // 1280, 900 and 375 px with the document order of each; each bar has its own name and a side's
 // violation is announced with its design's name; both themes and reduced motion, no axe violation.
 // Captures for the PR are written when CMP_CAPTURES names a folder.
@@ -66,7 +66,7 @@ test('C turns compare mode on only with the player focused; the toggle button sa
 });
 
 for (const motion of ['no-preference', 'reduce'] as const) {
-  test(`naive and fixed play in lock-step: B commits one frame after A, never in the same frame: ${motion}`, async ({
+  test(`naive and fixed play in lock-step: B commits after A, never in the same frame: ${motion}`, async ({
     page,
   }) => {
     // Reduced motion holds each step 2 s of active playback (A11Y-6), 19 steps at speed 2.
