@@ -1,0 +1,107 @@
+---
+// The predict card (P1-143; design: docs/design/lesson-companions.md, PRD-1 to PRD-26): one card
+// per question, as static HTML built from the lesson JSON (ruling 1), emitted only on a lesson with
+// a predict step. Every card is `hidden`: the script (src/player/predict.ts) shows the one whose
+// question is in view and picks what it shows with one `data-state` attribute (predict.css), so
+// without script the page holds the question and its answer as static prose in the step list
+// (PRD-24) and no card.
+//
+//   <Predict lang={lang} predicts={lesson.predicts} scenarios={...} />
+//
+// The card is a group named by its heading line (PRD-18, COM-13); the options are native radios in
+// a fieldset whose legend is the question (PRD-16); "Check" and "Skip" are native buttons, "Check"
+// first (PRD-17). The texts are lesson data and go in as text, never as HTML. The one status line
+// (PRD-21) is outside the row, so the row can be out of the document while it stays in the reading
+// order. The script is linked from here, so no other page loads it.
+import { strings, type Locale } from '../i18n/index.ts';
+import type { SitePredict } from '../lib/lessons.ts';
+import Glyph from './Glyph.astro';
+import predictStyles from '../styles/predict.css?url';
+
+interface Props {
+  lang: Locale;
+  predicts: readonly SitePredict[];
+  /** The scenario each question's step plays (the lesson's `steps[].scenario`), by question. */
+  scenarios: readonly string[];
+}
+const { lang, predicts, scenarios } = Astro.props;
+const s = strings(lang);
+---
+
+<link rel="stylesheet" href={predictStyles} />
+<div class="predict" data-predict>
+  {
+    predicts.map((q, n) => {
+      const reveal = String(q.reveal + 1);
+      const id = `predict-${String(n)}`;
+      const answer = q.options.find((o) => o.id === q.answer);
+      return (
+        <section
+          class="predict-card"
+          role="group"
+          aria-labelledby={`${id}-head`}
+          data-predict-card
+          data-step={String(q.step)}
+          data-reveal={String(q.reveal)}
+          data-scenario={scenarios[n]}
+          data-answer={q.answer}
+          data-waits={s('predict.status.waits', { reveal })}
+          data-hold={s('predict.status.hold')}
+          hidden
+        >
+          <p class="predict-head" id={`${id}-head`} data-head tabindex="-1">
+            <span class="visually-hidden">{s('predict.heading.said', { reveal })}</span>
+            <span aria-hidden="true">{s('predict.heading', { reveal })}</span>
+          </p>
+          <fieldset class="predict-ask" data-s="asked" aria-describedby={`${id}-hint`}>
+            <legend class="predict-q">{q.question}</legend>
+            {q.options.map((o) => (
+              <label class="predict-opt">
+                <input type="radio" name={id} value={o.id} />
+                <span>{o.text}</span>
+              </label>
+            ))}
+          </fieldset>
+          <p class="predict-hint" id={`${id}-hint`} data-hint data-s="asked" hidden>
+            {s('predict.hint')}
+          </p>
+          <div class="predict-btns" data-s="asked">
+            <button type="button" class="predict-btn" data-check>
+              {s('predict.check')}
+            </button>
+            <button type="button" class="predict-btn" data-skip>
+              {s('predict.skip')}
+            </button>
+          </div>
+          <p class="predict-res" data-res data-s="answered revealed" tabindex="-1">
+            {s('predict.yours')} <span data-pick />
+          </p>
+          <p data-s="answered">{s('predict.shows', { reveal })}</p>
+          <p class="predict-verdict" data-verdict="match" data-s="revealed" hidden>
+            <Glyph name="tick" />
+            <span>{s('predict.match')}</span>
+          </p>
+          <p class="predict-verdict" data-verdict="miss" data-s="revealed" hidden>
+            <Glyph name="cross" />
+            <span>{s('predict.miss')}</span>
+          </p>
+          <p class="predict-res" data-skipped data-s="skipped" tabindex="-1">
+            {s('predict.skipped')}
+          </p>
+          <p data-what data-s="revealed skipped">
+            <span class="predict-what-label">{s('predict.what')}</span>{' '}
+            {answer?.text}
+          </p>
+          <p data-s="revealed skipped">{q.reason}</p>
+          <button type="button" class="predict-btn" data-replay data-s="revealed">
+            {s('predict.replay', { reveal })}
+          </button>
+        </section>
+      );
+    })
+  }
+</div>
+
+<script>
+  import '../player/predict.ts';
+</script>

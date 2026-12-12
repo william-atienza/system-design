@@ -1,0 +1,218 @@
+/* The predict card (P1-143; design docs/design/lesson-companions.md, PRD-5 to PRD-26, LAY-2 to
+   LAY-8). Linked from Predict.astro, so only a lesson with a predict step carries it. The cards are
+   `hidden` until the script shows one, so without script the page holds the static prose of
+   PRD-24 and the companion row is empty. A card's state is one attribute, `data-state`; the parts
+   in `data-s` are the states they show in. No colour carries a verdict (PRD-6), and nothing moves:
+   a change of state is an opacity fade of --ls-motion-quick, 120 ms in reduced motion (PRD-9,
+   PRD-23). */
+.companion-row {
+  display: grid;
+  gap: var(--ls-space-16);
+  align-items: start;
+}
+
+/* The row is in the document only while something in it shows (LAY-5). */
+.companion-row:not(:has(.predict-card:not([hidden]), .app-pane:not([hidden]))) {
+  display: none;
+}
+
+.predict {
+  display: contents;
+}
+
+.predict-card {
+  display: grid;
+  gap: var(--ls-space-8);
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: var(--ls-measure-prose);
+  padding: var(--ls-space-16);
+  background: var(--ls-color-card);
+  color: var(--ls-color-ink);
+  border: var(--ls-stroke-hair) solid var(--ls-color-rule);
+  border-radius: var(--ls-radius-card);
+}
+
+.predict-card[hidden] {
+  display: none;
+}
+
+.predict-card[data-state='asked'] [data-s]:not([data-s~='asked']),
+.predict-card[data-state='answered'] [data-s]:not([data-s~='answered']),
+.predict-card[data-state='revealed'] [data-s]:not([data-s~='revealed']),
+.predict-card[data-state='skipped'] [data-s]:not([data-s~='skipped']) {
+  display: none;
+}
+
+.predict-card p,
+.predict-card fieldset {
+  margin: 0;
+}
+
+.predict-card[data-state] [data-s] {
+  animation: predict-in var(--ls-motion-quick) var(--ls-ease-fade);
+}
+
+@keyframes predict-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Chip role: upper case by style only (TYP-7). */
+.predict-head {
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+  letter-spacing: var(--ls-tracking-caps);
+  text-transform: uppercase;
+  color: var(--ls-color-muted);
+}
+
+/* Body role. */
+.predict-card p,
+.predict-opt {
+  font-size: var(--ls-text-16);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.predict-ask {
+  display: grid;
+  gap: var(--ls-space-4);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Card title role: the question. */
+.predict-q {
+  margin-bottom: var(--ls-space-8);
+  padding: 0;
+  font-size: var(--ls-text-20);
+  line-height: 1.4;
+  font-weight: var(--ls-weight-strong);
+}
+
+/* The whole row is the label and at least 44 px high (PRD-16, A11Y-27). */
+.predict-opt {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-12);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.predict-opt input {
+  flex: none;
+  width: var(--ls-space-24);
+  height: var(--ls-space-24);
+  margin: 0;
+  accent-color: var(--ls-color-ink);
+}
+
+/* Control role. */
+.predict-hint {
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+  color: var(--ls-color-muted);
+}
+
+.predict-card .predict-hint {
+  font-size: var(--ls-text-14);
+}
+
+.predict-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ls-space-8);
+}
+
+/* "Check" is a toggle that is on; "Skip" and "Replay" are toggles that are off (PRD-17). */
+.predict-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--ls-space-16);
+  font: inherit;
+  font-size: var(--ls-text-14);
+  background: var(--ls-color-card);
+  color: var(--ls-color-ink);
+  border: var(--ls-stroke-hair) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-chip);
+  cursor: pointer;
+}
+
+.predict-btn[data-check] {
+  background: var(--ls-color-ink);
+  color: var(--ls-color-canvas);
+}
+
+.predict-btn[data-replay] {
+  justify-self: start;
+}
+
+.predict-verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-8);
+}
+
+.predict-verdict[hidden] {
+  display: none;
+}
+
+.predict-what-label {
+  color: var(--ls-color-muted);
+}
+
+/* A result line or heading that script focuses shows the ring (PRD-20, A11Y-25), also when the
+   focus came from a pointer. */
+.predict-res:focus,
+.predict-head:focus {
+  outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
+  outline-offset: var(--ls-focus-offset);
+}
+
+.predict-btn:focus-visible,
+.predict-opt input:focus-visible {
+  outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
+  outline-offset: var(--ls-focus-offset);
+}
+
+/* Static prose of the question, in its step's item (PRD-24). The script hides it. */
+.predict-text {
+  display: grid;
+  gap: var(--ls-space-8);
+  margin-top: var(--ls-space-8);
+}
+
+.predict-text[hidden] {
+  display: none;
+}
+
+.predict-text p,
+.predict-text ul {
+  margin: 0;
+}
+
+.predict-text ul {
+  padding-inline-start: var(--ls-space-24);
+}
+
+@media (min-width: 768px) {
+  /* The pane takes the first column, 264 px, and the card the rest (LAY-3); a lesson with no pane
+     has one column and the card starts at the row's start. */
+  .companion-row:has(.app-pane) {
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+}
+
+@media print {
+  .companion-row {
+    display: none;
+  }
+
+  .predict-text[hidden] {
+    display: grid;
+  }
+}

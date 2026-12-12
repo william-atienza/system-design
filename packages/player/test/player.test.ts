@@ -199,3 +199,49 @@ void test('the trace can play without a lesson', async () => {
   player.destroy();
   assert.equal(player.status, 'empty');
 });
+
+// The hold hook of a predict question (P1-143, PRD-10, PRD-11, PRD-13).
+void test('a hold stops continuous play after a step as a pause, and refuses step and play', async () => {
+  const player = new Player({ renderer: new RecordingRenderer() });
+  player.load({ trace: retry, lesson: b1 });
+  const log = record(player);
+  const asked: boolean[] = [];
+  let holding = false;
+  player.on('step-complete', ({ index }) => {
+    if (index === 1) holding = true;
+  });
+  player.hold = (request) => {
+    asked.push(request);
+    return holding;
+  };
+  await player.play();
+  // Steps 0 and 1 played; the loop paused at the end of step 1, as a step-by-step pause does.
+  assert.equal(player.position, 2);
+  assert.equal(player.status, 'paused');
+  assert.equal(player.continuous, false);
+  assert.equal(log.at(-1), 'pause {"position":2}');
+  assert.equal(log.filter((l) => l.startsWith('step-start')).length, 2);
+  // A request while held changes nothing: no event, no step, and the hook hears a request.
+  const before = log.length;
+  await player.step();
+  await player.play();
+  assert.equal(player.position, 2);
+  assert.equal(log.length, before);
+  assert.ok(asked.includes(true));
+  // Released, play goes on to the end.
+  holding = false;
+  await player.play();
+  assert.equal(player.status, 'finished');
+  assert.equal(player.position, 8);
+});
+
+void test('a hold with no question changes nothing, and step-by-step play still pauses once per step', async () => {
+  const player = new Player({ renderer: new RecordingRenderer() });
+  player.load({ trace: retry, lesson: b1 });
+  player.hold = () => false;
+  await player.step();
+  assert.equal(player.position, 1);
+  assert.equal(player.status, 'paused');
+  await player.play();
+  assert.equal(player.status, 'finished');
+});
