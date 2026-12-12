@@ -93,6 +93,8 @@ test('the page shows the unreviewed badge, the player and the steps', async ({
     'scenario',
     'scenarios',
     'sprite',
+    // Schema 1.2 (P1-146): the stage labels of the steps.
+    'stages',
     'state',
     'trace',
   ]);
@@ -292,3 +294,49 @@ for (const width of WIDTHS) {
     }
   }
 }
+
+/**
+ * The stage of each step, in lesson order (schema 1.2, P1-146): every playing step has one, and a
+ * step that shows an earlier moment again has none, except the second alternative, which is
+ * tagged as its twin is.
+ */
+const STAGES: readonly (readonly [id: string, stage: string | null])[] = [
+  ['stakes', 'Request'],
+  ['one-tap', 'Request'],
+  ['good-day', 'Reply'],
+  ['reply-lost', 'Reply'],
+  ['charged-twice', 'Retry'],
+  ['key-sent', 'Request'],
+  ['key-inserted', 'Record'],
+  ['reply-stored', 'Ledger write'],
+  ['replayed', 'Retry'],
+  ['alt-unique-reference', 'Retry'],
+  ['alt-dedupe-window', 'Retry'],
+  ['costs', null],
+  ['when-not', null],
+  ['audit', null],
+  ['data-scope', null],
+  ['decide-scope', null],
+  ['decide-retention', null],
+  ['decide-mismatch', null],
+  ['decide-race', null],
+];
+
+test('every playing step says its stage, in the static steps and on the card', async ({ page }) => {
+  await open(page);
+  const total = String(STAGES.length);
+  const said = STAGES.map(([, stage], i) =>
+    stage === null
+      ? `Step ${String(i + 1)} of ${total}`
+      : `Step ${String(i + 1)} of ${total}, stage: ${stage}`,
+  );
+  // The static step list (STG-13): the label's accessible text, one per step.
+  expect(
+    await page.locator('.lesson-steps .step-label .visually-hidden').allTextContents(),
+  ).toEqual(said);
+  // The card of the player says the same at every step.
+  for (const [i, text] of said.entries()) {
+    await seek(page, i + 1);
+    await expect(page.locator('sd-player .ls-card-step .ls-sr-only')).toHaveText(text);
+  }
+});
