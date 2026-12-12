@@ -1,5 +1,14 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-12: Batch 13 new tasks (lane A)
+
+- New tasks, all M2, from `plan/batch13-plan.md` with its two lead amendments, `plan/batch13-size-ruling.md` and ADR-009: P0-83 (lesson schema 1.2), P0-84 (player JavaScript split by page and feature), P1-141 (design of the lesson companions, with the ADR-009 relaxations), P1-142 (stage tag, `R` and `P` keys, simplified-model label), P1-143 (predict before advance: site script plus a player hold hook of at most 0.5 KB), P1-144 (customer-app pane, 1.5 KB), P1-145 (threat and compliance lens, text form), P1-146 (companion content for A1, A2 and B1), P1-147 (scene camera), P1-148 (motion accents) and P1-149 (paper tokens and CSS view transitions). All IDs were unused on `main` (b77f86f). No existing ID changes.
+- P1-142 to P1-144 also depend on P0-84, which must merge before them. P1-146 does not depend on P1-145 (first reserve lane): lens notes follow only if P1-145 is Done.
+- P1-147 and P1-148 name the open size plan: ADR-009 adds about 4 KB that does not fit on B1 or toy after P0-84, so a per-page script with its own allowance, offsetting savings or a reviewed budget edit must be chosen (`needs:lead`) before build.
+- P0-32 gains the concept-search (S8) scope note. P1-49 notes that P1-145 is its text precursor.
+- Counts are now 335 tasks (Phase 0: 76, Phase 1: 144, M2: 55). Effort hours are recomputed from `tasks.csv`: 3,018.4 agent-hours (the earlier 2,939.2 had drifted from the registry; Phase 0 545.9, Phase 1 1,485.3, M2 438.9). Effort split: 193 high, 97 medium. Models: 62 Fable 5.2, 91 Opus 5.5, 176 Sonnet 5.5.
+- P1-141 is estimated at 9.4 h by the estimate rule (Fable 5.2, high); batch 13 lane B budgets 11.3 h for the ADR-009 amendments.
+
 ## 2026-12-02: Batch 7 close (P0-82 spec aligned with the architecture ruling)
 
 - P0-82 spec, the full-plan row and `tasks.json` now match the Solution Architect's [ruling on #103](https://github.com/william-atienza/system-design/issues/103#issuecomment-7330239730), which #137 implemented: no `steps[].body` (the body stays in `prose.<lang>.<step-id>`); card titles come from `steps.<lang>.md` as `titles.<lang>.<step-id>`; `[[outcomes]]` holds only `id` and `step`, with the text in `steps.<lang>.md` as `outcome_texts.<lang>.<outcome-id>`; at most 8 outcomes, text at most 160 characters. The earlier "25 words or fewer" outcome rule is kept as authoring guidance, not a check. No estimate, owner or dependency changes.
