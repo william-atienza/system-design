@@ -171,17 +171,22 @@ for (const theme of THEMES) {
       await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active' });
       await open(page, theme);
       await page.emulateMedia({ colorScheme: scheme });
-      await seek(page, at('reply-lost'));
-      const paint = await page.evaluate(() => {
-        const fill = (sel: string): string[] =>
-          [...document.querySelectorAll(`sd-player ${sel}`)].map((e) => getComputedStyle(e).fill);
-        return { text: fill('.ls-stamp__text'), ring: fill('.ls-stamp__ring') };
-      });
-      expect(paint.text.length).toBeGreaterThan(0);
-      expect(paint.ring).toHaveLength(paint.text.length);
-      paint.text.forEach((text, i) => {
-        expect(paint.ring[i], `stamp ${String(i)}`).not.toBe(text);
-      });
+      // Reply lost (first stamps) and charged twice (the seventh stamp, position 5) both sit on a ring.
+      const rings: string[] = [];
+      for (const id of ['reply-lost', 'charged-twice']) {
+        await seek(page, at(id));
+        const paint = await page.evaluate(() => {
+          const fill = (sel: string): string[] =>
+            [...document.querySelectorAll(`sd-player ${sel}`)].map((e) => getComputedStyle(e).fill);
+          return { text: fill('.ls-stamp__text'), ring: fill('.ls-stamp__ring') };
+        });
+        expect(paint.text.length).toBeGreaterThan(0);
+        expect(paint.ring).toHaveLength(paint.text.length);
+        rings.push(...paint.ring);
+        paint.text.forEach((text, i) => {
+          expect(paint.ring[i], `stamp ${String(i)} at ${id}`).not.toBe(text);
+        });
+      }
       // Canvas, as the page's forced palette resolves it (the probe is a plain element's colour).
       const canvas = await page.evaluate(() => {
         const probe = document.createElement('canvas').getContext('2d');
@@ -191,7 +196,7 @@ for (const theme of THEMES) {
         const [r = 0, g = 0, b = 0] = probe.getImageData(0, 0, 1, 1).data;
         return `rgb(${String(r)}, ${String(g)}, ${String(b)})`;
       });
-      expect(new Set(paint.ring)).toEqual(new Set([canvas]));
+      expect(new Set(rings)).toEqual(new Set([canvas]));
     });
   }
 }

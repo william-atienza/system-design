@@ -22,7 +22,7 @@ import {
 } from '../../src/render/svg/constants.ts';
 import { attr, walk, type VNode } from '../../src/render/svg/vtree.ts';
 import { PACKETS_VISIBLE_MAX, type MotionMode } from '../../src/scheduler/motion.ts';
-import { buildTimeline, type Timeline } from '../../src/scheduler/timeline.ts';
+import { buildTimeline, type Timeline, type TimelineStep } from '../../src/scheduler/timeline.ts';
 import { nodeBox, type Box } from '../../src/render/svg/edge-router.ts';
 import type { Lesson, Trace } from '../../src/types/index.ts';
 import { lesson } from '../helpers.ts';
@@ -675,7 +675,8 @@ void test('A11Y-3: attach tries step by the badge width, so a wide badge clears 
   const timeline = b1(run);
   for (const scale of SCALES) {
     const frame = frameAt(timeline, after(run, 'reply-lost'));
-    const wideStep = {
+    assert.ok(frame.step, 'the frame is after a step');
+    const wideStep: TimelineStep = {
       ...frame.step,
       intents: frame.step.intents.map((i) =>
         i.kind === 'appear' && i.target.startsWith('packet:m6') ? { ...i, order: 12 } : i,
