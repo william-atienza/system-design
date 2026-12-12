@@ -184,8 +184,11 @@ for (const theme of THEMES) {
     test(`the bar turns red only at the double charge: ${theme} ${motion}`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: motion });
       await open(page, theme);
-      // One declared invariant, so one row; `reply-in-budget` is in the trace and has no cell.
-      await expect(page.locator('.ls-inv[data-status]')).toHaveCount(1);
+      // Two declared invariants, as in A1 (#241): `charged-once`, then `reply-in-budget`.
+      await expect(page.locator('.ls-inv[data-status]')).toHaveCount(2);
+      await expect(page.locator('.ls-inv[data-status]').nth(1)).toContainText(
+        'Customer answered within the budget',
+      );
       for (const id of ['good-day', 'answer-lost']) {
         await seek(page, at(id));
         await expect(row(page), `step ${id}`).toHaveAttribute('data-status', 'holds');

@@ -20,15 +20,15 @@ The service sends a debit for 120.00 EUR to core banking, with its own reference
 
 ## money-moves: The money moves here, and only here
 
-Core banking posts one journal entry: debit the customer 120.00 EUR, credit the merchant 120.00 EUR. This is the moment the money moves, 55 ms after the tap. Everything after it is news travelling back. If that news is lost, the money has still moved.
+Core banking posts one journal entry: debit the customer 120.00 EUR, credit the merchant 120.00 EUR. Both accounts are at this bank, so the credit is on-us. This is the moment the money moves, 55 ms after the tap. Everything after it is news travelling back. If that news is lost, the money has still moved.
 
 ## captured: The answer comes back, and the row catches up
 
-Core banking answers that the debit is done. The payments service marks row p-1 captured and answers "paid" to the gateway. The row now agrees with the journal. For 30 ms it said pending, although the money had already moved.
+Core banking answers that the debit is done. The payments service marks row p-1 captured, this model's word for a completed debit, and answers "paid" to the gateway. The row now agrees with the journal. For 30 ms it said pending, although the money had already moved.
 
 ## budget: The app shows "paid" after 110 ms
 
-The gateway passes "paid" back, and the app shows success 110 ms after the tap. That time is the sum of the hops: 20 ms each way to the gateway, 5 to the service, 30 to core banking. This lesson assumes those times and a 500 ms budget for the whole trip (verify with SME).
+The gateway passes "paid" back, and the app shows success 110 ms after the tap. That time is the sum of the hops: 20 ms each way to the gateway, 5 to the service, 30 to core banking. The 500 ms budget is how long the customer should wait. A timeout is when one caller stops waiting (verify with SME).
 
 ## alt-nested-timeouts: Alternative: each caller waits longer than the path below
 
@@ -58,7 +58,7 @@ Indicative. Verify with SME before you size a system.
 
 ## audit: What an auditor can follow
 
-The app, the gateway and the payments service log transfer tr-1. Core banking logs reference p-1. The payment row must link the two, or nobody can follow one payment from the tap to the journal entry. This evidence is commonly mapped to audit trail controls (verify with SME). This is teaching material, not legal advice.
+The app, the gateway and the payments service log transfer tr-1. Core banking logs reference p-1. The service must store the link between tr-1 and p-1, or nobody can follow one payment from the tap to the journal entry. This evidence is commonly mapped to audit trail controls (verify with SME). This is teaching material, not legal advice.
 
 ## book-of-record: Which record proves the charge
 

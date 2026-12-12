@@ -12,7 +12,7 @@ The payment reaches the payments service, which records it as pending. It sends 
 
 ## good-day: On a good day, the answer comes in 60 ms
 
-Core banking debits 120.00 EUR, and the answer is back 60 ms after the debit left. The service marks the payment captured, and the app shows "paid". The timer never fires, so the rule is never tested.
+Core banking debits 120.00 EUR, and the answer is back 60 ms after the debit left. The service marks the payment captured (completed), and the app shows "paid". The timer never fires, so the rule is never tested.
 
 ## answer-lost: The money moved, but the answer is lost
 
@@ -32,7 +32,7 @@ After 50 ms the service asks core banking about the same reference, p-1: did thi
 
 ## found: Core banking already debited p-1
 
-Core banking answers "found". The service marks the payment captured and replies "paid". The customer is charged 120.00 EUR once, and the invariant holds in this run. Had core banking answered "not found", the service would resend the debit with the same reference, p-1, never a new one.
+Core banking answers "found". The service marks the payment captured (completed) and replies "paid". The customer is charged 120.00 EUR once, and the invariant holds in this run. Had core banking answered "not found", the service would resend the debit with the same reference, p-1, never a new one.
 
 ## paid-once: One "paid", and the gap that is left
 
@@ -48,12 +48,12 @@ The service waits 1,000 ms instead of 200 ms, then retries with a new reference.
 
 ## costs: What the unknown state costs
 
-Indicative, against the blind retry. Verify with SME before you size a system.
+Indicative, against the blind retry. Verify with SME before sizing.
 
 | Dimension   | Hold as unknown, then inquire                    |
 | ----------- | ------------------------------------------------ |
 | Consistency | One debit per reference, if core refuses repeats |
-| Latency     | Lost answer: as blind; lost debit: +1 trip       |
+| Latency     | Lost answer: as blind; lost debit: +1 round trip |
 | Storage     | One more status and the core reference           |
 | Operations  | An unknown queue, with an age alert              |
 | Failure     | Core down mid-call: "pending", not "failed"      |
