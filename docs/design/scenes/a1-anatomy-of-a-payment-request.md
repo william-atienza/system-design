@@ -237,7 +237,7 @@ Each row and each leg is a group with its own name, inside its node. The names o
 
 ### Today
 
-The renderer never draws a scene below scale 0.72, and a host narrower than 864 px scrolls the scene sideways. At 375 px the learner first sees x 0 to 520: Mobile app, API gateway and Payment records. The path to core banking is off screen to the right and below. A1 works this way without change: the card and the state diff name every change, and the scene scrolls. Every label fits at 0.72 in both themes (checked at 864 px).
+The renderer never draws a scene below scale 0.72, and a host narrower than 864 px scrolls the scene sideways. At 375 px the learner first sees x 0 to 520: Mobile app, API gateway and Payment records. The path to core banking is off screen to the right and below. A1 works this way without change: the card and the state diff name every change, and the scene scrolls. The focal T-account is off screen in `money-moves` at 375 px (#241). The scene data has no phone variant, and moving an actor breaks the shared positions (RP-1) and the straight routes (ST-15), so this waits for the crop (needs:arch, #241). Every label fits at 0.72 in both themes (checked at 864 px).
 
 ### When the crop lands
 
