@@ -4,9 +4,12 @@
 # (lane P1-146 moving A1, A2 and B1 to 1.2) updates this file and says why in its pull request.
 # P1-146 did so: the three `lesson.json` lines of A1, A2 and B1 are their schema 1.2 builds (stage,
 # predict and app fields, predict texts). The toy lesson and every trace are as before 1.2.
+# P1-14.B2 added the draft lesson B2: its `lesson.json` and six traces are new lines, and no other
+# line changed.
 fa4626356b15d070  21838 lessons/a1/lesson.json
 ceacae2dd747f41c  24849 lessons/a2/lesson.json
 cb5076cfab7b5022  26630 lessons/b1/lesson.json
+f5372d22df518982  31561 lessons/b2/lesson.json
 9cf6e28e931c490f   8499 lessons/toy/lesson.json
 61c39738b48f5a25   4242 traces/a1/happy-path.json
 422b7a58fb58ad71   4623 traces/a1/slow-core-flat-timeouts.json
@@ -21,6 +24,12 @@ ffad8663314dbb3a   5437 traces/b1/dedupe-window-reply-lost.json
 39b0c370bf79996a   3995 traces/b1/naive-happy.json
 180a75a52902a35f   6841 traces/b1/naive-reply-lost.json
 6b3128b0ea476d52   5450 traces/b1/unique-reference-reply-lost.json
+29039f48171013a5   2536 traces/b2/double-entry-crash.json
+fed770f1d90f3f3b   2111 traces/b2/double-entry-fee-leg-missing.json
+e026978df8cc3723   3240 traces/b2/reconcile-later-crash.json
+288ed541f2f59cf9   3237 traces/b2/single-entry-crash.json
+efec7fadfa711eb8   3738 traces/b2/single-entry-fee-leg-missing.json
+e99d0e50609bd976   3491 traces/b2/single-entry-happy.json
 fcbb6f8263d935d6   3093 traces/toy/fixed-reply-lost.json
 f7a20218e0b956ba   2314 traces/toy/happy-path.json
 2137b0586941f198   3351 traces/toy/naive-reply-lost.json
