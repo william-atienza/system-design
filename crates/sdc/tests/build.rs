@@ -661,11 +661,7 @@ fn titles_and_outcome_texts_are_plain_and_bounded() {
     let text = fails("outcome-long", |t, s| {
         (
             t.to_owned(),
-            s.replacen(
-                "Choose a key scope and an expiry for your own payment API.",
-                &long,
-                1,
-            ),
+            s.replacen("Choose a key scope and an expiry.", &long, 1),
         )
     });
     assert!(
@@ -717,7 +713,7 @@ fn bidirectional_characters_are_refused() {
     // #113's list: a right-to-left override, an isolate or a zero-width space anywhere in a
     // steps file (body, title or outcome text) is SDC089.
     for (name, from, to) in [
-        ("body-bidi", "Pick a key scope", "Pick a \u{202E}key scope"),
+        ("body-bidi", "Set a key scope", "Set a \u{202E}key scope"),
         ("title-bidi", "Your decision", "Your \u{2067}decision"),
         ("outcome-zwsp", "Choose a key", "Choose\u{200B} a key"),
     ] {

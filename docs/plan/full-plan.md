@@ -799,7 +799,7 @@ The key design choice: **the shipped graph is deterministic.** It comes only fro
 | Product Engineer | End-to-end lesson delivery: simpler models, scene wiring, catalogue, wizard, matrices, toolkit. | E1.5, E1.9, E2.6, E2.7, E3.1 to E3.5, E5.3 | Sonnet 5.5 |
 | QA and QE Lead | Test strategy, property tests, golden traces, visual regression, release gates. | E0.8; holds the QA gate | Sonnet 5.5 |
 | Platform Engineer | Repo, CI/CD, builds, Pages deploy, service worker, size budgets, bot accounts. | E0.1 | Sonnet 5.5 |
-| Technical Writer | Authoring guide, contributor docs, `AGENTS.md`, glossary, prose edits, translation workflow. | E1.12 | Sonnet 5.5 |
+| Technical Writer | Authoring guide, contributor docs, `AGENTS.md`, glossary, prose edits, translation workflow. | E1.12; holds the Technical Writer gate | Sonnet 5.5 |
 | Knowledge Curator | Vault hygiene, templates, Graphify runs, audit triage, technology notes. | E0.7, E2.1 | Sonnet 5.5 |
 | Accessibility Reviewer | WCAG review, screen-reader passes, reduced-motion checks. Never builds what it reviews. | Holds the accessibility gate | Sonnet 5.5 |
 | Security and Compliance Reviewer | Reviews compliance wording, security lessons, control mappings and licences. | Holds the content half of the security gate | Opus 5.5 |
@@ -851,7 +851,14 @@ A task is Done when checks pass in CI, the reviewer approves, the gates are gree
 | Security and compliance: content | Module F lessons, compliance notes, control mappings, licences | Security and Compliance Reviewer | No unsupported regulatory claim; content-safety rules met; licences clean. |
 | Security and compliance: product | Any change to dependencies, lockfiles, workflows, CSP, service worker, embed API, WASM boundary or lab runner | Application Security Engineer | Threat model still true; checks green; no new unreviewed dependency. |
 | Design | New scenes, icons, tokens | Motion and Visual Designer | Conforms to the design language. |
+| Technical Writer | Every pull request that adds or changes learner text: lesson cards, questions, reasons, outcomes, app screen captions, transcript and narration sentences, interface strings | Technical Writer | The text follows the Simplified Technical English section of `docs/authoring-guide.md`; Vale reports no error; no number, amount, caveat or claim is lost. |
 | Two-key approval | `.github/`, lockfiles, CSP, service worker, runner, licence files, security files | The Maintainer agent and the Application Security Engineer, through CODEOWNERS | Both bot accounts approved in the pull request. Neither authored it. |
+
+The Technical Writer gate, added 2026-12-21 at the owner's request:
+
+- The gate adds to the SME and QA gates. It replaces none of them.
+- When the Technical Writer wrote the text, the Product and Team Lead holds the gate.
+- The Technical Writer and the Content Author share `sda-content-bot`. P0-75 must give this gate an account that did not write the text.
 
 Review pairing: engineers review engineers of a different persona. The SME reviewer checks the designer's scene for meaning. The designer reviews the SME author's script for showability.
 
@@ -1032,7 +1039,7 @@ Rules:
 | Go (labs) | `gofmt`; `go vet`; `staticcheck`; `gosec` | Every error handled. `context` with a deadline on every call. Integer minor units. Tests run with `-race`. |
 | Swift (mobile client labs) | `swift format`, strict; Swift 6 language mode, warnings as errors in lab targets | `Decimal` from fully validated strings only, or integer minor units; never `Double` for money. No postfix `!`, `try!` or `as!`. Actor state is re-checked after every `await`. Secrets only through the secure-store protocol. No Apple-only framework in lab code. |
 | TypeScript and React (labs) | Prettier; ESLint with React and security rules | Tokens never in web storage. No `dangerouslySetInnerHTML`. Server state is the truth; optimistic state is marked. Amounts formatted at the edge only. |
-| TOML and Markdown (lessons, notes) | `sdc check`; Vale | Sentences under 25 words. Money as a minor-unit string plus currency code. No raw HTML. "Commonly mapped to", never "compliant". |
+| TOML and Markdown (lessons, notes) | `sdc check`; Vale | Learner text in Simplified Technical English, 20 words or fewer in a sentence (`docs/authoring-guide.md`). Money as a minor-unit string plus currency code. No raw HTML. "Commonly mapped to", never "compliant". |
 | Workflows and shell | `actionlint`; `shellcheck` | Actions pinned by SHA. Read-only default token. No `pull_request_target` on untrusted code. |
 
 Naming, for all languages: files and identifiers follow the language's usual style. Lesson folders are `<lesson-id>-<slug>` in lower case. Note filenames are the stable ID.

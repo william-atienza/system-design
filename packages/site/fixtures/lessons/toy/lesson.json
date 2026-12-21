@@ -14,9 +14,9 @@
   "notes": [],
   "outcome_texts": {
     "en": {
-      "choose-scope": "Choose a key scope and an expiry for your own payment API.",
-      "name-the-risk": "Explain how a retry after a lost reply can charge a customer twice.",
-      "use-a-key": "Show how an idempotency key replays the stored reply instead of charging again."
+      "choose-scope": "Choose a key scope and an expiry.",
+      "name-the-risk": "Explain how a retry can charge a customer twice.",
+      "use-a-key": "Show how an idempotency key prevents a second charge."
     }
   },
   "outcomes": [
@@ -94,7 +94,7 @@
           "children": [
             {
               "kind": "text",
-              "text": "The key table shows each payment once, with its stored reply."
+              "text": "The key table shows each payment once, with its reply."
             }
           ],
           "kind": "paragraph"
@@ -105,7 +105,7 @@
           "children": [
             {
               "kind": "text",
-              "text": "The naive service charges again on every retry. The keyed service does not."
+              "text": "Without a key, each retry charges again."
             }
           ],
           "kind": "paragraph"
@@ -116,7 +116,7 @@
           "children": [
             {
               "kind": "text",
-              "text": "Keys cost a write per request and a table to keep them."
+              "text": "Each request adds one write and one stored row."
             }
           ],
           "kind": "paragraph"
@@ -127,7 +127,7 @@
           "children": [
             {
               "kind": "text",
-              "text": "Pick a key scope and an expiry for your own API."
+              "text": "Set a key scope and an expiry for your API."
             }
           ],
           "kind": "paragraph"
@@ -138,7 +138,7 @@
           "children": [
             {
               "kind": "text",
-              "text": "The app sends the payment and waits for the reply."
+              "text": "The app sends the payment and waits."
             }
           ],
           "kind": "paragraph"
@@ -149,7 +149,7 @@
           "children": [
             {
               "kind": "text",
-              "text": "The app retries. The service finds the key and replays its reply without a second charge."
+              "text": "The app retries. The service finds the key and sends its stored reply without a second charge."
             }
           ],
           "kind": "paragraph"
@@ -171,7 +171,7 @@
           "children": [
             {
               "kind": "text",
-              "text": "A retry can charge a customer twice: 120.00 EUR becomes 240.00 EUR."
+              "text": "A retry can charge 240.00 EUR for a 120.00 EUR payment."
             }
           ],
           "kind": "paragraph"
@@ -182,7 +182,7 @@
           "children": [
             {
               "kind": "text",
-              "text": "Skip keys when the operation is naturally idempotent."
+              "text": "A repeated request changes nothing more."
             }
           ],
           "kind": "paragraph"
@@ -360,10 +360,10 @@
   "titles": {
     "en": {
       "audit": "What an auditor can check",
-      "compare": "Naive and keyed, side by side",
+      "compare": "With and without a key",
       "costs": "What a key costs",
       "decide": "Your decision",
-      "first-attempt": "The app sends one payment",
+      "first-attempt": "One payment",
       "key-found": "The key stops a second charge",
       "reply-lost": "The reply is lost",
       "stakes": "A retry can charge twice",

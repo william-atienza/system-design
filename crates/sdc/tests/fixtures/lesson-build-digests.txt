@@ -4,10 +4,12 @@
 # (lane P1-146 moving A1, A2 and B1 to 1.2) updates this file and says why in its pull request.
 # P1-146 did so: the three `lesson.json` lines of A1, A2 and B1 are their schema 1.2 builds (stage,
 # predict and app fields, predict texts). The toy lesson and every trace are as before 1.2.
-fa4626356b15d070  21838 lessons/a1/lesson.json
-ceacae2dd747f41c  24849 lessons/a2/lesson.json
+# P1-20 updated the A1, A2 and toy `lesson.json` lines: their text is now in Simplified Technical
+# English. Every trace is the same.
+66150db07abe7fc9  20083 lessons/a1/lesson.json
+648d120961284e9b  23385 lessons/a2/lesson.json
 cb5076cfab7b5022  26630 lessons/b1/lesson.json
-9cf6e28e931c490f   8499 lessons/toy/lesson.json
+1e5bebe6e7d87b33   8319 lessons/toy/lesson.json
 61c39738b48f5a25   4242 traces/a1/happy-path.json
 422b7a58fb58ad71   4623 traces/a1/slow-core-flat-timeouts.json
 75c7ee1320ecaaf6   4505 traces/a1/slow-core-nested-timeouts.json

@@ -1,5 +1,12 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-21: Technical Writer gate and Simplified Technical English (owner request)
+
+- The owner asked for Simplified Technical English in all texts, and for a Technical Writer review of all lesson texts.
+- New row in "Review gates": the Technical Writer key, for each pull request that adds or changes learner text. The Product and Team Lead holds it when the Technical Writer wrote the text.
+- The sentence limit for learner text is 20 words, not 24. The coding standards row and the P1-20 spec now say so. Older task specs that say "under 25 words" stay as they are; the lower limit satisfies them.
+- Open: the Technical Writer and the Content Author share `sda-content-bot`. P0-75 must separate them for this gate.
+
 ## 2026-12-12: Batch 13 new tasks (lane A)
 
 - New tasks, all M2, from `plan/batch13-plan.md` with its two lead amendments, `plan/batch13-size-ruling.md` and ADR-009: P0-83 (lesson schema 1.2), P0-84 (player JavaScript split by page and feature), P1-141 (design of the lesson companions, with the ADR-009 relaxations), P1-142 (stage tag, `R` and `P` keys, simplified-model label), P1-143 (predict before advance: site script plus a player hold hook of at most 0.5 KB), P1-144 (customer-app pane, 1.5 KB), P1-145 (threat and compliance lens, text form), P1-146 (companion content for A1, A2 and B1), P1-147 (scene camera), P1-148 (motion accents) and P1-149 (paper tokens and CSS view transitions). All IDs were unused on `main` (b77f86f). No existing ID changes.
