@@ -498,6 +498,26 @@
       "marker": "start",
       "name": "idempotency-key",
       "scenario": "keyed-reply-lost"
+    },
+    {
+      "field": "amount",
+      "marker": "charged",
+      "money": {
+        "currency": "EUR",
+        "minor": "12000"
+      },
+      "name": "first-debit",
+      "scenario": "naive-reply-lost"
+    },
+    {
+      "field": "amount",
+      "marker": "charged-again",
+      "money": {
+        "currency": "EUR",
+        "minor": "12000"
+      },
+      "name": "second-debit",
+      "scenario": "naive-reply-lost"
     }
   ],
   "scenarios": [
@@ -760,7 +780,8 @@
     },
     {
       "app": {
-        "screen": "done"
+        "amounts": ["first-debit", "second-debit"],
+        "screen": "statement"
       },
       "card": "failure",
       "id": "charged-twice",

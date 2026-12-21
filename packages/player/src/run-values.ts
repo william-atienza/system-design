@@ -7,6 +7,9 @@
 // the trace of `scenario`). `sdc check` proves the literal against the default golden and that no
 // card spells it another way, so a card word either is the literal or is something else.
 //
+// A money run value (#267) has no literal: an app view shows it and no card cites it, so it is not
+// in the table.
+//
 // Text only: a value goes in as a string, into a text node by the card's `textContent`. Nothing
 // is parsed, and no template syntax exists in the prose.
 import type { Block, Inline } from './generated/guide-v1.ts';
@@ -50,6 +53,7 @@ export function runValueTable(
   if (declared === undefined || declared.length === 0) return NO_RUN_VALUES;
   const table = new Map<string, string>();
   for (const v of declared) {
+    if (!('literal' in v)) continue;
     const trace = traces.find((t) => t.scenario === v.scenario);
     const payload: unknown = trace === undefined ? undefined : marked(trace, v.marker)?.payload;
     // Own fields only: `constructor` and the like are inherited, not carried by the trace.

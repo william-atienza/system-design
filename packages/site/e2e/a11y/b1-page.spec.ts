@@ -377,7 +377,7 @@ companionTests({
     'sending',
     'done',
     'sending',
-    'done',
+    'statement',
     'sending',
     'sending',
     'sending',

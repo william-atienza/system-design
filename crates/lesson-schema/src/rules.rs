@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::lesson::{Lesson, LessonKind};
 use crate::limits::MAX_PREDICTS;
 use crate::status::ReviewState;
-use crate::step::{AppView, LensNote, PartName, Predict, Step};
+use crate::step::{AppScreen, AppView, LensNote, PartName, Predict, Step};
 
 /// A rule a lesson broke. Each has a stable code that `sdc` reports.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -35,8 +35,8 @@ pub enum Rule {
     /// A step comes before a step of an earlier part.
     StepOrder,
     /// A lesson uses a field of a later schema version: a 1.0 lesson `[[outcomes]]` (1.1), or a
-    /// 1.0 or 1.1 lesson a step's `stage`, `predict`, `app` or `lens` (1.2). Also stated in the
-    /// JSON Schema.
+    /// 1.0 or 1.1 lesson a step's `stage`, `predict`, `app` or `lens` or a run value's `money`
+    /// (1.2). Also stated in the JSON Schema.
     SchemaVersion,
     /// An outcome names a step the lesson does not declare.
     OutcomeStep,
@@ -47,12 +47,16 @@ pub enum Rule {
     /// A predict question's reveal step is not a later playing step of the same scenario
     /// (schema 1.2).
     PredictReveal,
+    /// A predict step sits between another question's predict step and its reveal step, or is
+    /// that reveal step (schema 1.2; design PRD-25).
+    PredictOverlap,
     /// Some playing steps have a stage and others do not (schema 1.2).
     StageCoverage,
     /// A lens note of kind `scope` or `audit` names no control, or one of kind `attacker` names
     /// one (schema 1.2).
     LensControl,
-    /// An app view names more or fewer amounts than its screen shows (schema 1.2).
+    /// An app view names more or fewer amounts than its screen shows, or marks an amount pending
+    /// on a screen other than `statement` (schema 1.2).
     AppAmounts,
     /// A step has two lens notes of one kind, or its notes are not in the order attacker,
     /// scope, audit (schema 1.2; design LNS-4).
@@ -78,6 +82,7 @@ impl Rule {
             Self::DuplicateOutcome => "duplicate-outcome",
             Self::PredictCount => "predict-count",
             Self::PredictReveal => "predict-reveal",
+            Self::PredictOverlap => "predict-overlap",
             Self::StageCoverage => "stage-coverage",
             Self::LensControl => "lens-control",
             Self::AppAmounts => "app-amounts",
@@ -519,13 +524,23 @@ impl Lesson {
         );
         out.unique(
             "run value literal",
-            self.run_values
-                .iter()
-                .enumerate()
-                .map(|(n, v)| (format!("run_values[{n}].literal"), v.literal.as_str())),
+            self.run_values.iter().enumerate().filter_map(|(n, v)| {
+                let literal = v.literal()?.as_str();
+                Some((format!("run_values[{n}].literal"), literal))
+            }),
         );
         let scenarios: BTreeSet<&str> = self.scenarios.iter().map(|s| s.id.as_str()).collect();
         for (n, v) in self.run_values.iter().enumerate() {
+            if v.literal().is_none() && !self.schema_version.has_companions() {
+                out.push(
+                    Rule::SchemaVersion,
+                    format!("run_values[{n}].money"),
+                    format!(
+                        "`money` on run value `{}` needs schema_version = \"1.2\"",
+                        v.name
+                    ),
+                );
+            }
             if !scenarios.contains(v.scenario.as_str()) {
                 out.push(
                     Rule::UnknownReference,
@@ -631,11 +646,42 @@ impl Lesson {
         }
         // A lesson before 1.2 has its one report per field above; coverage would repeat it.
         if v12 {
+            self.check_predict_overlap(&index, out);
             self.check_stages(out);
         }
     }
 
-    /// The app view of step `n`: as many amounts as its screen shows, each a declared run value.
+    /// One question is in view at a time (design PRD-25): no predict step sits after another
+    /// question's predict step and up to its reveal step.
+    fn check_predict_overlap(&self, index: &BTreeMap<&str, usize>, out: &mut Out) {
+        // The question whose reveal step is the latest so far, with that step's place.
+        let mut open: Option<(&Step, usize)> = None;
+        for (n, s) in self.steps.iter().enumerate() {
+            let Some(p) = &s.predict else { continue };
+            if let Some((q, reveal)) = open
+                && n <= reveal
+            {
+                out.push(
+                    Rule::PredictOverlap,
+                    format!("steps[{n}].predict"),
+                    format!(
+                        "step `{}` asks a question before the one on step `{}` is closed by its reveal step `{}`: one question is in view at a time",
+                        s.id,
+                        q.id,
+                        self.steps.as_slice().get(reveal).map_or("", |r| r.id.as_str())
+                    ),
+                );
+            }
+            if let Some(&at) = index.get(p.reveal.as_str())
+                && open.is_none_or(|(_, reveal)| at > reveal)
+            {
+                open = Some((s, at));
+            }
+        }
+    }
+
+    /// The app view of step `n`: as many amounts as its screen shows, each a declared run value,
+    /// and pending ones on a statement only.
     fn check_app(n: usize, s: &Step, app: &AppView, run_values: &BTreeSet<&str>, out: &mut Out) {
         let (fewest, most) = app.screen.amounts();
         let count = app.amounts.len();
@@ -655,13 +701,23 @@ impl Lesson {
             );
         }
         for (m, a) in app.amounts.iter().enumerate() {
-            if !run_values.contains(a.as_str()) {
+            if a.pending && app.screen != AppScreen::Statement {
+                out.push(
+                    Rule::AppAmounts,
+                    format!("steps[{n}].app.amounts[{m}]"),
+                    format!(
+                        "app amount `{}` on step `{}` is marked pending, but screen `{}` has no lines: only a `statement` line can be pending",
+                        a.value, s.id, app.screen
+                    ),
+                );
+            }
+            if !run_values.contains(a.value.as_str()) {
                 out.push(
                     Rule::UnknownReference,
                     format!("steps[{n}].app.amounts[{m}]"),
                     format!(
-                        "app amount `{a}` on step `{}` is not a [[run_values]] name: an amount on the screen is always a run value",
-                        s.id
+                        "app amount `{}` on step `{}` is not a [[run_values]] name: an amount on the screen is always a run value",
+                        a.value, s.id
                     ),
                 );
             }
@@ -691,7 +747,11 @@ impl Lesson {
                 let why = if prev.kind == l.kind {
                     format!("a second note of kind `{}`", l.kind)
                 } else {
-                    format!("a `{}` note after a `{}` note", l.kind, prev.kind)
+                    format!(
+                        "{} note after {} note",
+                        l.kind.with_article(),
+                        prev.kind.with_article()
+                    )
                 };
                 out.push(
                     Rule::LensOrder,

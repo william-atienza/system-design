@@ -18,12 +18,16 @@ export interface Question {
   reason: string;
 }
 
-/** What the pane's sentence for a screen starts with, after "The customer's app shows: ". */
+/**
+ * What the pane's sentence for a screen says, after "The customer's app shows". The statement is
+ * B1's: two debits of 120.00 EUR, each a money run value (#267).
+ */
 export const SCREEN_WORDS = {
   idle: 'Ready to pay.',
   sending: 'Sending',
   done: 'Paid',
   unknown: 'Checking your payment.',
+  statement: 'account activity: payment taken 120.00 EUR; payment taken 120.00 EUR.',
 } as const;
 
 export interface Companions {
@@ -173,8 +177,9 @@ export function companionTests(c: Companions): void {
       );
       expect(text, `step ${String(step + 1)}`).toContain(SCREEN_WORDS[screen]);
     }
-    // No screen carries an amount before a run value can hold money (#267), and nothing in the
-    // pane is a control.
-    expect(await pane.evaluate((el) => el.querySelectorAll('.app-amount').length)).toBe(0);
+    // Only a statement carries amounts, as money (PANE-6).
+    expect(await pane.locator('.app-amount').allTextContents()).toEqual(
+      c.screens.includes('statement') ? ['120.00 EUR', '120.00 EUR'] : [],
+    );
   });
 }
