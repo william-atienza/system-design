@@ -118,7 +118,8 @@ export function mountTransport(options: TransportOptions): Transport {
     aria(restart, !loaded() || position === 0);
     aria(back, !loaded() || position === 0);
     aria(next, !loaded() || position >= count);
-    aria(replay, !loaded());
+    // R does nothing before the first step, so neither does the button (nor does it look to).
+    aria(replay, !loaded() || (player.shownStep < 0 && status !== 'playing'));
     if (player.lesson?.steps.some((s) => s.stage !== undefined)) replay.removeAttribute('hidden');
     else replay.setAttribute('hidden', '');
     aria(play, !loaded());
