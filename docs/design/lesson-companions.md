@@ -1,6 +1,6 @@
 # Lesson companions: stage tag, predict card, customer-app pane and lens
 
-Owner: P1-141 (Motion and Visual Designer). Status: normative for P1-142 to P1-146. Date: 2026-12-12.
+Owner: P1-141 (Motion and Visual Designer). Status: normative for P1-142 to P1-146. Date: 2026-12-12. Amended on 2026-12-21 by P1-150 for the Live Rails redesign: see [Live Rails amendments](#live-rails-amendments).
 
 A scene shows what the system does. Four companions help a learner follow it:
 
@@ -67,11 +67,11 @@ The label is the card's first line. It counts the steps and, when the step has a
 - **STG-1** The step label must read `STEP n / N`, where n is the step's position from 1 and N is the lesson's step count. A step with a stage adds a space, a middle dot (U+00B7), a space and the stage's label: `STEP 2 / 5 · LEDGER WRITE`. The slash has one space on each side.
 - **STG-2** The label must use the chip type role: mono, 12 / 16, upper case, `--ls-tracking-caps`. The count is in `--ls-color-muted` and the stage is in `--ls-color-ink`.
 - **STG-3** The stage must be plain text. It must not have a box, an outline, a fill or a glyph, so that it is never read as a state chip (**NEP-7**). It must never take a state colour, and it must not dim.
-- **STG-4** The label must be the first line of the card, under the accent rule and above the type label, with `--ls-space-4` between the two lines. The card's other parts keep **CARD-2**.
-- **STG-5** The label may wrap only at the middle dot. `STEP n / N` and the stage's label must each stay on one line at a card width of 288 px.
+- **STG-4** The label must open the card's label row, under the accent rule, with the type label at the row's end (**CARD-2**). Where the two do not fit on one line, the type label goes under the step label with `--ls-space-4` between the lines. The card's other parts keep **CARD-2** (Live Rails, P1-152: until then the label is a line of its own above the type label).
+- **STG-5** The label may wrap only at the middle dot. `STEP n / N` and the stage's label must each stay on one line in the step card of the 320 px rail, whose text is 285 px wide.
 - **STG-6** A lesson uses stages or it does not. In a lesson where no step has a stage, the card must show no step label, and every capture stays as it is today. In a lesson that uses stages, every card shows the label; a step without a stage shows `STEP n / N` alone, so the card's lines do not jump between steps (**CARD-5**).
 - **STG-7** The label changes with the card, in the card's crossfade of `--ls-motion-quick` (**CARD-5**). It has no motion of its own. In reduced motion it changes in the card's 120 ms crossfade.
-- **STG-8** Below 768 px the collapsed bottom sheet keeps showing the type label and the title only (**RSP-9**). The step label is the first line of the expanded sheet.
+- **STG-8** Withdrawn by Live Rails (P1-152) with the bottom sheet (**RSP-9**): the step card is in the page flow at every width and always shows its label row. Until P1-152 merges, the collapsed bottom sheet below 768 px shows the type label and the title only, and the step label is the first line of the expanded sheet.
 
 ### The closed stage list
 
@@ -121,8 +121,8 @@ Focus: the label is text. It is not focusable and adds no tab stop.
 
 ## Simplified-model label
 
-- **SMP-1** Every lesson page must show the words "Simplified model" beside the status badge in the lesson's header, in the control type role and `--ls-color-ink`, with the outline and padding of the status badge. It has no glyph and no state colour.
-- **SMP-2** One fixed sentence from i18n must follow it, in `--ls-color-muted`: "This lesson plays a simplified model of a payment system. Real systems have more parties, more states and more rules." The sentence is the same on every lesson and is not lesson data (ruling 7).
+- **SMP-1** Every lesson page must show the words "Simplified model" as a tag in the meta line of the lesson's head (**LSN-1**), beside the status badge, in the data type role and `--ls-color-ink`, with the outline and padding of the status badge. It has no glyph and no state colour.
+- **SMP-2** One fixed sentence from i18n must be on the page, in `--ls-color-muted`: "This lesson plays a simplified model of a payment system. Real systems have more parties, more states and more rules." The sentence is the same on every lesson and is not lesson data (ruling 7). It sits at the end of the script (**LSN-10**), and the tag of **SMP-1** names it with `aria-describedby`, so that a screen reader hears it with the tag (Live Rails, P1-152: until then the sentence follows the label in the header).
 - **SMP-3** The label and its sentence are text. They are not a control and not a tooltip, and the sentence is always visible.
 - **SMP-4** The label must not replace or shorten the disclaimer of [`docs/disclaimer.md`](../disclaimer.md).
 
@@ -219,8 +219,8 @@ The pane shows what the customer sees while the system works. It is an illustrat
 
 ### The phone and its screens
 
-- **PANE-1** The pane must show one phone outline: a rectangle 224 px wide and at least 288 px high, with `--ls-radius-card`, a `--ls-stroke-line` outline in `--ls-color-ink` and a `--ls-color-card` fill. It has no notch, no camera, no brand, no logo and no shadow of its own (**ICO-4**). The outline never changes with the screen: state is shown inside it.
-- **PANE-2** The pane must carry the heading "Customer's app" in the node-name type role and the word `ILLUSTRATION` in the chip type role and `--ls-color-muted`, above the phone. Under the phone it carries the sentence "What the customer sees at this step." in the control type role and `--ls-color-muted`.
+- **PANE-1** The pane must show one phone outline: a rectangle 112 px wide and at least 172 px high, with `--ls-radius-card`, a `--ls-stroke-line` outline in `--ls-color-ink` and a `--ls-color-card` fill. Its height grows with its content and is never fixed (**COM-10**). It has no notch, no camera, no brand, no logo and no plate of its own (**ICO-4**). The outline never changes with the screen: state is shown inside it (Live Rails, P1-152: until then 224 px wide and at least 288 px high).
+- **PANE-2** The pane must carry, beside the phone at every width: the word `ILLUSTRATION` in the chip type role and `--ls-color-muted`, the heading "Customer's app" in the node-name type role, and the sentence "What the customer sees at this step." in the control type role and `--ls-color-muted`. Where the pane is narrower than 280 px the three go under the phone (Live Rails, P1-152: until then the heading and the word are above the phone and the sentence under it).
 - **PANE-3** A screen must be one of this closed set (ruling 4). A lesson holds the screen id and its amounts; every word on a screen is a fixed string from i18n.
 
 | Screen id   | Word on the screen    | Role and glyph         | Amounts                             | Shown when                                                      |
@@ -233,9 +233,9 @@ The pane shows what the customer sees while the system works. It is an illustrat
 | `unknown`   | Checking your payment | Unknown; question mark | None or one                         | The app does not know the outcome and says so                   |
 | `statement` | Account activity      | None; ink              | One to three lines, one amount each | The customer looks at the account: what was taken, line by line |
 
-- **PANE-4** A status screen (the first six) must show, centred: the role's glyph at 16 px in the role's colour, the word in the card-title type role and `--ls-color-ink`, and the amount, when there is one, in the amount type role and `--ls-color-ink`. The glyph and the word carry the state; the colour only repeats it (**PAL-1**). The Unknown role takes `--ls-color-muted` and its question mark, as **K-25** gives it.
-- **PANE-5** The `statement` screen must show its word as a heading and then one row per line: a fixed label in the control type role, and the amount in the amount type role, right-aligned on the decimal point (**TYP-5**). The label is "Payment taken" for a posted line and "Pending" for a held one that has not posted. A line is posted unless the lesson marks it pending; how the lesson marks it is P0-83's field. It is how "paid twice" is shown: two "Payment taken" rows. One hold and one posting, which a customer can also read as "charged twice", is a "Pending" row and a "Payment taken" row. The label's word carries the difference; no row takes a colour. The screen must not show a total, a balance or a sign.
-- **PANE-6** An amount on a screen must be a run value, shown exactly as the string the build proved (**COM-3**, **TYP-10** to **TYP-13**). An amount must never take a state colour (**MON-3**) and must never be cut, shortened or wrapped inside. The phone holds 22 characters of the amount type role on a line; a longer amount is an authoring error.
+- **PANE-4** A status screen (the first six) must show, centred: the role's glyph at 16 px in the role's colour, the word in the card-title type role and `--ls-color-ink`, and the amount, when there is one, in the data type role (**PANE-6**) and `--ls-color-ink`. The glyph and the word carry the state; the colour only repeats it (**PAL-1**). The Unknown role takes `--ls-color-muted` and its question mark, as **K-25** gives it.
+- **PANE-5** The `statement` screen must show its word as a heading and then one entry per line of the statement: a fixed label in the control type role and, on the line under it, the amount in the data type role, right-aligned on the decimal point (**TYP-5**). The label is "Payment taken" for a posted line and "Pending" for a held one that has not posted. A line is posted unless the lesson marks it pending; how the lesson marks it is P0-83's field. (Live Rails, P1-152: until then the label and the amount share one row.)
+- **PANE-6** An amount on a screen must be a run value, shown exactly as the string the build proved (**COM-3**, **TYP-10** to **TYP-13**), in the data type role. An amount must never take a state colour (**MON-3**) and must never be cut, shortened or wrapped inside. The phone holds 13 characters of the data type role on a line, which is "99 999.00 EUR"; a longer amount is an authoring error (Live Rails, P1-152: until then the amount type role and 22 characters).
 - **PANE-7** A screen says what the app tells the customer, which may be wrong. When the app shows "Paid" once and the ledger holds two debits, the pane shows `done` and the scene and the invariant bar show the truth. The pane must never correct the app, and the step's card must say the difference in words.
 - **PANE-8** Nothing in the pane is a control. No part of a screen may look like a button, a field or a link, and nothing in the pane is focusable or answers a click.
 - **PANE-9** `sending` and `pending` are still screens. The hourglass does not turn, and no spinner, bar or dot animates (**MOT-7**).
@@ -243,7 +243,7 @@ The pane shows what the customer sees while the system works. It is an illustrat
 ### Which view shows
 
 - **PANE-10** With script on, the pane shows one view: the view of the current step. A step without an app view shows the view of the nearest earlier step that has one and plays the same scenario. Where there is none, the phone shows the sentence "No change on the customer's screen yet." in the control type role and `--ls-color-muted`.
-- **PANE-11** The view must change on the player's `step-start`, `seek` and `design` events, by a crossfade of `--ls-motion-quick` inside the phone outline, as a card changes (**CARD-5**). The outline and the pane's box must not move or resize. A view that stays the same does not fade.
+- **PANE-11** The view must change on the player's `step-start`, `seek` and `design` events, by a crossfade of `--ls-motion-quick` inside the phone outline in which the new content also rises 8 px, as a card changes (**CARD-5**); in reduced motion it only fades. The outline and the pane's box must not move or resize. A view that stays the same does not fade.
 - **PANE-12** The pane must be a group named by its heading and its `ILLUSTRATION` word with `aria-labelledby` (**COM-13**), so that it reads "Customer's app, illustration". Each view's accessible text is its sentence of **PANE-14**; the glyph is decorative there.
 - **PANE-13** The pane must have one polite live sentence, sent only when the shown view changes and never while the scrubber moves (**A11Y-19**): "The app shows: Pending, 120.00 EUR." A screen with no amount drops the comma and the amount: "The app shows: Ready to pay." A carried view (**PANE-10**) is not announced again.
 - **PANE-14** The text form of a view is one sentence: "The customer's app shows: Pending, 120.00 EUR." A screen with no amount reads "The customer's app shows: Ready to pay." For `statement`: "The customer's app shows account activity: payment taken 120.00 EUR; payment taken 120.00 EUR."; a held line reads "pending 120.00 EUR". With script off, and in print, each step that has an app view shows this sentence in its item of the step list, with the screen's glyph and word before it, and the live pane is not shown. With script on, the site script must set the `hidden` attribute on these sentences when it starts, so no app view is read twice; the print style sheet shows them again.
@@ -251,9 +251,9 @@ The pane shows what the customer sees while the system works. It is an illustrat
 
 ### Place
 
-- **PANE-16** The pane must follow [Layout](#layout): a phone outline at 768 px and wider, and a one-line strip below 768 px.
-- **PANE-17** Below 768 px the pane must be a strip, not a phone: one row at least 44 px high with a 1 px `--ls-color-rule` outline and `--ls-radius-card`, holding "Customer's app", `ILLUSTRATION`, the glyph, the word and the amounts. The strip may wrap to more lines; it must not scroll sideways (**A11Y-30**).
-- **PANE-18** In compare mode the pane must show no screen. The two designs can leave the customer with different screens, and a step has one app view. The phone, or the strip, shows the sentence "The app view is off in compare mode." in the control type role and `--ls-color-muted`, and the live sentence says it once.
+- **PANE-16** The pane must follow [Layout](#layout): the phone beside its caption, in the rail at 1000 px and wider and in the page's one column below that.
+- **PANE-17** Withdrawn by Live Rails (P1-152): the pane has one form at every width, because a 112 px phone fits a 320 px page. Until P1-152 merges the pane is a one-line strip below 768 px: one row at least 44 px high with a 1 px `--ls-color-rule` outline and `--ls-radius-card`, holding "Customer's app", `ILLUSTRATION`, the glyph, the word and the amounts.
+- **PANE-18** In compare mode the pane must show no screen. The two designs can leave the customer with different screens, and a step has one app view. The phone shows the sentence "The app view is off in compare mode." in the control type role and `--ls-color-muted`, and the live sentence says it once.
 - **PANE-19** The pane is present only on a lesson that has at least one app view (size amendment: 1.5 KB of site script).
 
 ## Lens
@@ -305,38 +305,46 @@ The lens is a set of short notes on a step, seen through three questions: what c
 
 ## Layout
 
-The predict card and the pane sit in one **companion row**, directly under the player and above the step list. The lens sits inside the step list (**LNS-9**).
+The predict question and the pane sit in the **rail** beside the stage at 1000 px and wider, and under it below that. The lens sits inside the script (**LNS-9**). The drawing shows the Live Rails layout (P1-152).
 
 ```text
-1200 px and wider, and 768 to 1199 px
+1000 px and wider
 
- ┌────────────────────── <sd-player> ───────────────────────┐
- │ invariant bar, scene viewport, card, transport, timeline │
- └──────────────────────────────────────────────────────────┘
- ┌─ pane: 264 px ─┐  ┌─ predict card: the rest, to 70ch ────┐
- │ phone outline  │  │ shown while a question is in view    │
- └────────────────┘  └──────────────────────────────────────┘
- step list ...
+ ┌──────────── stage card ─────────────┐  ┌──── rail: 320 px ────┐
+ │ invariant strip                     │  │ step card            │
+ │ scene viewport                      │  │  label row, title,   │
+ │ deck: route, controls               │  │  body                │
+ └─────────────────────────────────────┘  │  ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄  │
+                                          │  predict question    │
+                                          └──────────────────────┘
+                                          ┌──────────────────────┐
+                                          │ phone │ ILLUSTRATION │
+                                          │ 112px │ Customer's   │
+                                          │       │ app          │
+                                          └──────────────────────┘
+ hop list                                  run meters
+ script ...
 
-Below 768 px
+Below 1000 px
 
- <sd-player> (cropped scene, bottom sheet)
- [ Customer's app  ILLUSTRATION  ⧗ Pending  120.00 EUR ]
- ┌─ predict card, full width ───────────────────────────────┐
- └──────────────────────────────────────────────────────────┘
- step list ...
+ stage card
+ step card, with the predict question as its lower part
+ pane: phone beside its caption
+ hop list
+ run meters
+ script ...
 ```
 
 - **LAY-1** No companion may be placed over the scene viewport, at any width or zoom (**CAM-13**). A companion is HTML at device size: the camera never moves or scales it, and it takes no pointer or key event from the scene.
-- **LAY-2** The companion row must come directly after the player in the document and before the step list. Inside it the pane comes first and the predict card second, at every width. The visual order must match the document order, and styling alone must not reorder them (**CMP-11**).
-- **LAY-3** At 768 px and wider the row must have two columns with a `--ls-space-16` gutter: the pane in a column of 264 px at the start, and the predict card in the rest, to at most `--ls-measure-prose`. The 264 px are the pane's whole box (**LAY-8**): a 1 px outline and `--ls-space-16` of padding on each side leave a content box of 230 px, and the 224 px phone of **PANE-1** is centred in it. At 1200 px the scene is already at its smallest scale (**ID-5**: 864 px), so the pane must not take a third column from the player.
-- **LAY-4** Below 768 px the row must be one column: the pane as a strip (**PANE-17**), then the predict card at full width.
-- **LAY-5** When no question is in view (**PRD-25**) and no card is kept for focus (**PRD-26**), the predict card's column is empty and the pane keeps its place and size. When a lesson has no app view, the predict card starts at the row's start. When a lesson has neither, the row is not in the document.
-- **LAY-6** The row's block size may change only when the predict card changes state, comes into view or leaves it. That change is a cut with the crossfade of **PRD-9**; the row must not animate its size (**MOT-8**).
-- **LAY-7** Below 768 px the bottom sheet must never cover a focused control of the predict card (**A11Y-26**): the page keeps the scroll padding the sheet already needs.
-- **LAY-8** The predict card and the pane are drawn as panels: a `--ls-color-card` fill, `--ls-radius-card`, `--ls-space-16` of padding and a 1 px outline in `--ls-color-rule`, with the outline and the padding inside the panel's width (`box-sizing: border-box`); the phone keeps its own ink outline inside the pane. Once **ID-24** takes effect (P1-149) both may add `--ls-elevation-chrome`, and they keep their outline.
-- **LAY-9** In compare mode the row keeps its place under the player at every width. The pane shows the sentence of **PANE-18** and no question is asked (**PRD-14**).
-- **LAY-10** In print the companion row is not printed. The step list carries every text form (**COM-5**).
+- **LAY-2** The companions must sit in the rail of the lesson page (**LSN-2**, **LSN-7**): the step card, then the predict question as the lower part of that card, then the pane. Below 1000 px the same three follow the stage card in one column. In the document they come directly after the player and before the script, in that order, and styling alone must not reorder them (**CMP-11**) (Live Rails, P1-152: until then the pane comes first and the predict card second, in a row under the player).
+- **LAY-3** At 1000 px and wider the rail is 320 px wide. The step card and the pane each span it. The pane has a 1 px outline and `--ls-space-16` of padding, which leave 286 px: the 112 px phone, a gap of `--ls-space-16` and 158 px for the caption (Live Rails, P1-152: until then a companion row of two columns from 768 px, the pane 264 px wide).
+- **LAY-4** Below 1000 px the companions are one column at the page's width: step card with its question, then the pane in the same form (**PANE-17** is withdrawn).
+- **LAY-5** When no question is in view (**PRD-25**) and none is kept for focus (**PRD-26**), the step card ends after its body and the pane keeps its place under it. When a lesson has no app view, the rail holds the step card alone.
+- **LAY-6** The step card's block size may change only when the step changes and when the predict question changes state, comes into view or leaves it. That change is a cut with the crossfade of **PRD-9**; nothing animates its size (**MOT-8**). The pane under it moves with the cut.
+- **LAY-7** Withdrawn by Live Rails (P1-152) with the bottom sheet. Until P1-152 merges, the bottom sheet below 768 px must never cover a focused control of the predict card (**A11Y-26**).
+- **LAY-8** The pane is drawn as a secondary panel: a `--ls-color-card` fill, `--ls-radius-card`, `--ls-space-16` of padding and a 1 px outline in `--ls-color-rule`, with the outline and the padding inside the panel's width (`box-sizing: border-box`); the phone keeps its own ink outline inside the pane. The predict question has no panel of its own: it is the lower part of the step card, under a 1 px dashed rule (**LSN-7**), inside the step card's ink outline and plate (**ID-24**, **ID-27**). `--ls-elevation-chrome` is withdrawn.
+- **LAY-9** In compare mode the rail moves under the stage card (**LSN-2**) and keeps its order. The pane shows the sentence of **PANE-18** and no question is asked (**PRD-14**).
+- **LAY-10** In print the predict question and the pane are not printed. The step list carries every text form (**COM-5**).
 
 Focus order on a lesson page, top to bottom: the header links, the player's controls and nodes, the predict card's controls when a question is in view and Asked or Revealed (or its card is kept by **PRD-26**), then the step list with its lens summaries and control links. The pane adds no tab stop.
 
@@ -384,7 +392,7 @@ Upper case is a style (**TYP-7**), never the stored text. `{reveal}` is the numb
 | Pane         | `card`, `rule`, `--ls-stroke-line`, `--ls-radius-card` | Node name, Chip, Card title, Amount, Control | Waiting, Committed, Failed, Unknown (Muted); hourglass, tick, cross, question mark | `--ls-motion-quick`, `--ls-ease-fade` |
 | Lens         | `rule`, `--ls-dash-broken`, `hatch`                    | Chip, Body, Control                          | Ink, Muted; seal                                                                   | None                                  |
 
-Contrast, from the measured tables of `tokens.md`, in both themes: Ink and Muted text on `card` and `canvas` pass 4.5:1 (Muted is the lowest, 5.25:1 on the Sheet canvas). The state glyphs of the pane sit on `card`, where the lowest is Committed in Sheet at 5.23:1, above the 3:1 a glyph needs. The "Check" button is `canvas` on `ink`, 15.19:1 in Sheet and 15.65:1 in Vault. The hatch swatch is texture: its ink outline and its label carry it. The focus ring is the Ink value, 15:1 or better on both surfaces.
+Contrast, from the measured tables of `tokens.md` that are in force until P1-149 merges (the [Live Rails tables](../design-language/tokens.md#live-rails-measured-contrast) are higher on every pair named here), in both themes: Ink and Muted text on `card` and `canvas` pass 4.5:1 (Muted is the lowest, 5.25:1 on the Sheet canvas). The state glyphs of the pane sit on `card`, where the lowest is Committed in Sheet at 5.23:1, above the 3:1 a glyph needs. The "Check" button is `canvas` on `ink`, 15.19:1 in Sheet and 15.65:1 in Vault. The hatch swatch is texture: its ink outline and its label carry it. The focus ring is the Ink value, 15:1 or better on both surfaces.
 
 ## Worked example: A2
 
@@ -410,28 +418,44 @@ The label of step 4 reads `STEP 4 / 18 · REPLY`, and the announcement "Step 4 o
 
 The design gate and the accessibility gate check these on each building pull request, with captures at 1280, 768 and 375 px in both themes and in reduced motion.
 
-| #   | Check                                                                                                                                                                                                                       | Rules                            | Method  |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ------- |
-| L1  | A lesson without stages has byte-identical captures. A lesson with stages shows the label on every card                                                                                                                     | STG-6                            | Test    |
-| L2  | The stage is plain text with no box and no state colour; the label wraps only at the dot at 288 px                                                                                                                          | STG-2, STG-3, STG-5              | Inspect |
-| L3  | The card, the announcement, the transcript and the static list give the stage in the forms of the table                                                                                                                     | STG-13                           | Test    |
-| L4  | Every stage in a lesson is on the closed list                                                                                                                                                                               | STG-9                            | Test    |
-| L5  | "Simplified model" and its sentence are on every lesson page, as text                                                                                                                                                       | SMP-1 to SMP-3                   | Test    |
-| L6  | Each of the four predict states shows its row of the table, in both themes. With a reveal two or more steps on, the card stays Answered on the steps between and every number in it is the reveal step's                    | PRD-3, PRD-5, PRD-6, PRD-25      | Test    |
-| L7  | Skip, and every other way out, works at once; nothing is stored or sent                                                                                                                                                     | PRD-4, PRD-12                    | Test    |
-| L8  | A request to advance while a question waits moves focus to the group and speaks once                                                                                                                                        | PRD-11, PRD-21                   | Test    |
-| L9  | Focus is never lost: when "Check" or "Skip" leaves the page; when the verdict is added; and when play runs past the reveal step, or the question leaves view, with focus in the card (the card stays until focus leaves it) | PRD-20, PRD-26                   | Test    |
-| L10 | With script off the question, the answer and the reason read as prose; no control shows. With script on that prose is `hidden`                                                                                              | PRD-24                           | Test    |
-| L11 | The pane shows only screens of the closed set, and every amount is a run value                                                                                                                                              | PANE-3, PANE-6, COM-3            | Test    |
-| L12 | Each screen shows its glyph and word; nothing in the pane takes focus or looks like a control                                                                                                                               | PANE-4, PANE-8                   | Inspect |
-| L13 | The pane's live sentence is sent once per change and never while the scrubber moves                                                                                                                                         | PANE-13                          | Test    |
-| L14 | The pane is a phone from 768 px and a strip below; it shows no screen in compare mode                                                                                                                                       | PANE-16 to PANE-18, LAY-3, LAY-4 | Inspect |
-| L15 | Each lens note shows its label and its mark; no kind differs by colour                                                                                                                                                      | LNS-1, LNS-2                     | Inspect |
-| L16 | A scope or audit note links one control with "Commonly mapped to:", and the lens ends with the disclaimer                                                                                                                   | LNS-6, LNS-7                     | Test    |
-| L17 | An attacker note states defences and effects only                                                                                                                                                                           | LNS-5                            | Review  |
-| L18 | No companion sits over the scene viewport; document order matches visual order at 1280, 768 and 375 px                                                                                                                      | LAY-1, LAY-2                     | Inspect |
-| L19 | No axe violation in either theme; every control is 44 px or more; the idle check is clean while a question waits                                                                                                            | COM-7, PRD-16, PRD-17, LNS-10    | Test    |
-| L20 | In reduced motion every change is an opacity crossfade of 120 ms or a cut                                                                                                                                                   | STG-7, PRD-23, PANE-15, LNS-12   | Test    |
+| #   | Check                                                                                                                                                                                                                       | Rules                          | Method  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------- |
+| L1  | A lesson without stages has byte-identical captures. A lesson with stages shows the label on every card                                                                                                                     | STG-6                          | Test    |
+| L2  | The stage is plain text with no box and no state colour; the label wraps only at the dot in the 320 px rail                                                                                                                 | STG-2, STG-3, STG-5            | Inspect |
+| L3  | The card, the announcement, the transcript and the static list give the stage in the forms of the table                                                                                                                     | STG-13                         | Test    |
+| L4  | Every stage in a lesson is on the closed list                                                                                                                                                                               | STG-9                          | Test    |
+| L5  | "Simplified model" and its sentence are on every lesson page, as text                                                                                                                                                       | SMP-1 to SMP-3                 | Test    |
+| L6  | Each of the four predict states shows its row of the table, in both themes. With a reveal two or more steps on, the card stays Answered on the steps between and every number in it is the reveal step's                    | PRD-3, PRD-5, PRD-6, PRD-25    | Test    |
+| L7  | Skip, and every other way out, works at once; nothing is stored or sent                                                                                                                                                     | PRD-4, PRD-12                  | Test    |
+| L8  | A request to advance while a question waits moves focus to the group and speaks once                                                                                                                                        | PRD-11, PRD-21                 | Test    |
+| L9  | Focus is never lost: when "Check" or "Skip" leaves the page; when the verdict is added; and when play runs past the reveal step, or the question leaves view, with focus in the card (the card stays until focus leaves it) | PRD-20, PRD-26                 | Test    |
+| L10 | With script off the question, the answer and the reason read as prose; no control shows. With script on that prose is `hidden`                                                                                              | PRD-24                         | Test    |
+| L11 | The pane shows only screens of the closed set, and every amount is a run value                                                                                                                                              | PANE-3, PANE-6, COM-3          | Test    |
+| L12 | Each screen shows its glyph and word; nothing in the pane takes focus or looks like a control                                                                                                                               | PANE-4, PANE-8                 | Inspect |
+| L13 | The pane's live sentence is sent once per change and never while the scrubber moves                                                                                                                                         | PANE-13                        | Test    |
+| L14 | The pane is a phone beside its caption at every width; it shows no screen in compare mode                                                                                                                                   | PANE-16, PANE-18, LAY-3, LAY-4 | Inspect |
+| L15 | Each lens note shows its label and its mark; no kind differs by colour                                                                                                                                                      | LNS-1, LNS-2                   | Inspect |
+| L16 | A scope or audit note links one control with "Commonly mapped to:", and the lens ends with the disclaimer                                                                                                                   | LNS-6, LNS-7                   | Test    |
+| L17 | An attacker note states defences and effects only                                                                                                                                                                           | LNS-5                          | Review  |
+| L18 | No companion sits over the scene viewport; document order matches visual order at 1280, 768 and 375 px                                                                                                                      | LAY-1, LAY-2                   | Inspect |
+| L19 | No axe violation in either theme; every control is 44 px or more; the idle check is clean while a question waits                                                                                                            | COM-7, PRD-16, PRD-17, LNS-10  | Test    |
+| L20 | In reduced motion every change is an opacity crossfade of 120 ms or a cut                                                                                                                                                   | STG-7, PRD-23, PANE-15, LNS-12 | Test    |
+
+## Live Rails amendments
+
+P1-150 changed this page on 2026-12-21 for the Live Rails redesign. Each changed rule names the task that builds it and gives the form that holds until that task merges. The design language has the full table: [Amendments of 2026-12-21: Live Rails](../design-language.md#amendments-of-2026-12-21-live-rails).
+
+| Rule                                         | Change                                                                                             | Takes effect with |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------- |
+| **STG-4**, **STG-5**                         | The step label opens one label row with the type label at its end; it fits the 320 px rail         | P1-152            |
+| **STG-8**, **LAY-7**, **PANE-17**            | Withdrawn: there is no bottom sheet and no strip form of the pane                                  | P1-152            |
+| **SMP-1**, **SMP-2**                         | The label is a tag in the meta line; its sentence moves to the end of the script and describes it  | P1-152            |
+| **PANE-1**, **PANE-2**                       | The phone is 112 by at least 172 px, beside its caption                                            | P1-152            |
+| **PANE-5**, **PANE-6**                       | Amounts in the data role, 13 characters; a statement entry takes two lines                         | P1-152            |
+| **PANE-11**                                  | The new screen also rises 8 px                                                                     | P1-152            |
+| **LAY-2** to **LAY-6**, **LAY-8**, **LAY-9** | The companion row is replaced by the rail; the predict question is the lower part of the step card | P1-152            |
+
+Not changed: **STG-3** (the stage stays plain text, with no box), **CARD-3** (only FAILURE takes a state colour), every **PRD** rule, **PANE-3**, **PANE-4**, **PANE-7** to **PANE-10**, **PANE-12** to **PANE-15**, **PANE-18**, **PANE-19**, every **LNS** rule and every **COM** rule. "Predict card" in the **PRD** rules now names the predict part of the step card. `--ls-color-canvas` in **PRD-17** is the stage token, which keeps its name. The amounts of the worked lessons fit 13 characters: the longest in A1, A2 and B1 is "120.00 EUR".
 
 ## Open points
 
@@ -450,4 +474,4 @@ Still to check on the first captures of the building tasks: that the cross of a 
 - Code, i18n keys and tests: P1-142 to P1-145.
 - Style-guide specimens. The style guide (`packages/tokens/styleguide/index.html`) is a hand-written page with no data file, so each building task adds the specimen of its component there.
 - The drawn threat overlay: P1-48 and P1-49.
-- The camera, the motion accents and the paper tokens: the [amendments](../design-language.md#amendments-of-2026-12-12) to the design language give their rules; P1-147 to P1-149 build them.
+- The camera, the motion accents and the tokens: the [Live Rails amendments](../design-language.md#amendments-of-2026-12-21-live-rails) to the design language give their rules; P1-147 to P1-149 build them.
