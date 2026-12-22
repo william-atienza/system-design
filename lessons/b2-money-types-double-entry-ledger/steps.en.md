@@ -8,7 +8,7 @@ Wallet A starts with 500.00 EUR.
 
 ## money-type: Money is a whole number with a currency
 
-The app asks to move 120.00 EUR from wallet A to wallet B, as transfer tr-1. The amount is the whole number 12000 in minor units, with the currency EUR. Do not use a float. To add two currencies is an error.
+The app asks to move 120.00 EUR from wallet A to wallet B, as transfer tr-1. The amount is the whole number 12000 with the currency EUR. The unit is the minor unit: here, the cent. Do not use a float. You cannot add amounts in two currencies.
 
 ## two-writes: The naive design: one balance per wallet
 
@@ -26,75 +26,77 @@ In a second run, the debit commits and then the service crashes.
 
 No write credits wallet B. The wallets hold 380.00 EUR, not 500.00 EUR: a transfer must not change the total. The app gets no reply and no error.
 
-## no-trail: The record names no receiver
+## no-trail: The log line names no receiver
 
 The one log line names no receiver. Debits total 620.00 EUR and credits 500.00 EUR: they must be equal.
 
-## accounts: Every account has a type and a normal side
+## accounts: Each account type has a side that raises it
 
 The provider's bank account is an asset: a debit (Dr) raises it. A wallet is a liability: the provider owes it to the customer. A credit (Cr) raises it, and a debit lowers it. The opening entry: Dr settlement bank 500.00 EUR, Cr wallet A 500.00 EUR.
 
 ## posting-set: A transfer is one balanced posting set
 
-The service builds a posting set: Dr wallet A 120.00 EUR, Cr wallet B 120.00 EUR. The ledger first checks that debits equal credits in each currency.
+The service builds a posting set: Dr wallet A 120.00 EUR, Cr wallet B 120.00 EUR. Each line is one leg. The ledger first checks that debits equal credits in each currency.
 
 ## one-entry: Both legs commit as one entry, or neither does
 
-The set balances, so the ledger commits both legs as one journal entry. Postings are append-only: a correction is a new entry. It stores no balance: wallet A is 500.00 EUR of credits less 120.00 EUR of debits. Then the service crashes.
+The set balances, so the ledger commits both legs as one journal entry. Postings are append-only: a correction is a new entry. The ledger stores no balance: wallet A is 500.00 EUR of credits less 120.00 EUR of debits. Then the service crashes.
 
-## crash-holds: The same crash, and the books are whole
+## crash-holds: The same crash, and the books balance
 
 As before, the crash comes after the first commit. Here that commit is the whole entry. Debits and credits each total 620.00 EUR. The app still gets no reply: the outcome is unknown (lesson A2). A safe retry needs an idempotency key (lesson B1).
 
 ## alt-one-transaction: Alternative: one atomic commit, no journal
 
-Keep the stored balances, but write both in one atomic commit. A crash cannot divide the transfer. But no journal exists, so there is no audit trail. This run has no crash. A defect drops the credit of a 1.00 EUR fee: the service lowers wallet A by 121.00 EUR.
+Keep the stored balances, but write both in one atomic commit. This design keeps no journal. So "debits equal credits" shows 0.00 EUR against 0.00 EUR: the check has nothing to sum. The app sends the same transfer.
 
 ## alt-reconcile: Alternative: reconcile later
 
-Wallet B gets 120.00 EUR. No account holds the 1.00 EUR fee, and without a journal nobody can trace it. The naive design logs each write: a scheduled sum of its lines finds the 1.00 EUR. A reconciliation with the bank's record finds the crash's 120.00 EUR. Both come hours later and prevent nothing.
+Both balances commit, and then the service crashes. The wallets hold 500.00 EUR. But no row names a transfer, so there is no audit trail.
+
+The second alternative keeps the naive design. A reconciliation with the bank's statement finds the crash's 120.00 EUR. It comes hours later and prevents nothing.
 
 ## refused: The ledger refuses an unbalanced set
 
-The same defect occurs with the double-entry ledger. The set is Dr wallet A 121.00 EUR, Cr wallet B 120.00 EUR. Debits are 1.00 EUR more than credits, so the ledger refuses the set and posts nothing.
+This run has no crash. A defect in the posting code drops the credit of a 1.00 EUR fee. The set is Dr wallet A 121.00 EUR, Cr wallet B 120.00 EUR. Debits are 1.00 EUR more than credits, so the ledger refuses the set and posts nothing.
 
 ## fails-closed: The first cost: the ledger fails closed
 
-The app gets "rejected": the transfer does not occur. A defect in the posting code now stops each transfer that it touches. Stored balances completed each transfer and recorded no fee. Alert on each refused set.
+The app gets "rejected": the transfer does not occur. A defect in the posting code now stops each transfer that it touches. Stored balances write the same set: 1.00 EUR disappears with no error. Alert on each refused set.
 
 ## costs: What the double-entry ledger costs
 
 Indicative, against stored balances (verify with SME).
 
-| Dimension   | Double-entry ledger                                                  |
-| ----------- | -------------------------------------------------------------------- |
-| Consistency | Every entry balances: all legs or none                               |
-| Latency     | One commit per entry; a read sums postings or uses a derived balance |
-| Storage     | Every posting kept; none updated or deleted                          |
-| Operations  | A chart of accounts; corrections are new entries                     |
-| Failure     | Refuses bad sets; ledger down, transfers stop                        |
+| Dimension   | Double-entry ledger                                             |
+| ----------- | --------------------------------------------------------------- |
+| Consistency | Every entry balances: all legs or none                          |
+| Latency     | One commit per entry; a read sums the postings of an account    |
+| Storage     | Every posting kept; none updated or deleted                     |
+| Operations  | A list of accounts and their types; corrections are new entries |
+| Failure     | Refuses bad sets; ledger down, transfers stop                   |
 
 ## when-not: When not to use a double-entry ledger
 
 - The data is not money or value, such as a counter.
-- A book of record, such as core banking, keeps these books: reconcile a second ledger with it.
+- A book of record, such as core banking, already keeps these books. Reconcile a second ledger with it.
 - You need a copy for reports: derive it, and do not post to it.
 
 ## not-covered: What a balanced ledger does not prevent
 
-A balanced entry can still be wrong. Double entry does not stop two transfers that race on one balance (lessons B3 and B4). It does not stop an overdraft or a duplicate posting (lesson B1). It cannot make two systems commit together: use a clearing account (lesson D3).
+A balanced entry can still be wrong. Double entry does not stop two transfers that change one balance at the same time (lessons B3 and B4). It does not stop an overdraft. It does not stop a duplicate posting (lesson B1). It cannot make two systems commit together: use a clearing account (lesson D3).
 
 ## audit: What an auditor can check
 
-The journal keeps each posting with its entry and transfer reference, such as tr-1. An auditor can sum any balance and confirm that debits equal credits. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME). This is teaching material, not legal advice.
+The journal keeps each posting with its entry and transfer reference, such as tr-1. An auditor can sum the postings of an account to get its balance, and confirm that debits equal credits. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME). This is teaching material, not legal advice.
 
-## customer-funds: The ledger says what customers are owed
+## customer-funds: The ledger shows what the provider owes customers
 
-Wallets are liabilities: their total is what the provider owes its customers. The settlement bank account is the asset behind them. A ledger cannot check itself, so reconcile it with the bank's statement. For e-money and payment firms, this is commonly mapped to safeguarding rules (verify with SME).
+Wallets are liabilities: their total is what the provider owes its customers. The settlement bank account is the asset behind them. A ledger cannot check itself against the outside: it cannot prove that the bank holds the money. Reconcile it with the bank's statement. For e-money and payment firms, this is commonly mapped to safeguarding rules (verify with SME).
 
 ## decide-correction: Decide: a posting went to the wrong wallet
 
-An entry credited 120.00 EUR to wallet C, but wallet B is correct. Edit it, delete it, or post a new entry? Post a new entry: Dr wallet C 120.00 EUR, Cr wallet B 120.00 EUR. An edit or a delete breaks the audit trail.
+An entry credited 120.00 EUR to wallet C, but wallet B was the correct wallet. Edit it, delete it, or post a new entry? Post a new entry: Dr wallet C 120.00 EUR, Cr wallet B 120.00 EUR. An edit or a delete breaks the audit trail.
 
 ## decide-fee: Decide: a transfer with a fee
 
@@ -122,13 +124,13 @@ Wallet A pays 120.00 EUR to an account at a different bank. Your ledger cannot c
   - money-gone: 380.00 EUR: the debit stays and no credit comes.
   - credit-later: 500.00 EUR: the service restarts and writes the credit.
   - Reason: The debit committed alone, so a crash cannot undo it. No record says that a credit is owed.
-- one-entry: The service crashed after this commit. What does the journal hold?
+- posting-set: The service crashes after the ledger's first commit. What does the journal hold?
   - debit-only: Only the debit: 120.00 EUR is gone again.
   - neither-leg: Neither leg: the crash undoes the entry.
   - whole-entry: Both legs: wallet A 380.00 EUR, wallet B 120.00 EUR.
   - Reason: The entry is one commit, so both legs stay. A crash before the commit leaves neither leg.
-- alt-one-transaction: The credits that follow total only 120.00 EUR. What does this design do?
-  - refuses: It refuses the transfer and restores wallet A.
-  - writes-it: It writes the credit and replies "done".
-  - adds-fee: It adds the missing fee credit itself.
-  - Reason: Stored balances have no rule that the writes of one transfer must balance. The design writes what it gets.
+- alt-one-transaction: The service crashes after the one commit. What do the wallets hold?
+  - debit-only: 380.00 EUR: the debit stays and no credit comes.
+  - both-written: 500.00 EUR: wallet A 380.00 EUR, wallet B 120.00 EUR.
+  - rolled-back: 500.00 EUR: the crash undoes both writes.
+  - Reason: Both writes are in one commit, so a crash cannot divide them. A crash before the commit undoes both.

@@ -61,15 +61,18 @@ seed = "42"
 params = { variant = "double-entry", amount = { minor = "12000", currency = "EUR" }, opening = { minor = "50000", currency = "EUR" } }
 faults = [{ id = "crash", kind = "crash-after-commit", target = "transfers", params = { nth = { qty = "1", unit = "commits" } } }]
 
-# The second fault of the lesson is a defect, not a crash: the code that builds the posting set
-# leaves out the credit of a 1.00 EUR fee (`fee-leg` = `missing`). Stored balances write the set
-# and lose 1.00 EUR; the double-entry ledger refuses it and posts nothing.
+# The alternative `one-transaction` under the story's crash: stored balances, both written in one
+# database commit, and no journal. The crash comes after that commit.
 [[scenarios]]
-id = "single-entry-fee-leg-missing"
+id = "one-transaction-crash"
 model = "double-entry-ledger"
 seed = "42"
-params = { variant = "single-entry", amount = { minor = "12000", currency = "EUR" }, opening = { minor = "50000", currency = "EUR" }, fee = { minor = "100", currency = "EUR" }, fee-leg = "missing" }
+params = { variant = "one-transaction", amount = { minor = "12000", currency = "EUR" }, opening = { minor = "50000", currency = "EUR" } }
+faults = [{ id = "crash", kind = "crash-after-commit", target = "transfers", params = { nth = { qty = "1", unit = "commits" } } }]
 
+# The second fault of the lesson is a defect, not a crash: the code that builds the posting set
+# leaves out the credit of a 1.00 EUR fee (`fee-leg` = `missing`). The double-entry ledger refuses
+# the set and posts nothing.
 [[scenarios]]
 id = "double-entry-fee-leg-missing"
 model = "double-entry-ledger"
@@ -110,23 +113,20 @@ scenario = "single-entry-crash"
 [parts.fix]
 scenario = "double-entry-crash"
 
-# The lesson teaches two alternatives: `one-transaction` and `reconcile-later`. The model on this
-# branch has two designs, so each alternative uses the run that behaves as it would (see the pull
-# request of P1-14.B2 for the reading):
-# - `one-transaction`: stored balances, both written in one atomic commit, and no journal. A crash
-#   cannot divide the transfer, so its run shows the other difference: the unbalanced set, written
-#   with no crash. Until the model has the `one-transaction` variant, this is a `single-entry` run;
-#   with no crash its balances end as one atomic commit ends. P1-18.B2 binds the real variant.
-# - `reconcile-later`: the naive design under the story's crash, found afterwards.
+# The lesson teaches two alternatives: `one-transaction` and `reconcile-later`. Each has a run of
+# its own under the story's crash, so compare mode shows the same fault on both sides.
+# - `one-transaction`: the `one-transaction` design of the model (P1-03, #288).
+# - `reconcile-later`: the naive design with a job that runs afterwards, so its run is the break
+#   run. It has an id of its own (see `reconcile-later-crash`).
 # - `double-entry` is not an alternative, and no card presents it as one. It is the fixed design on
-#   the unbalanced set, which the trade-offs part plays. It is listed only because the player names
-#   a run that no part and no alternative owns "the naive design". P1-18.B2 removes it when the
-#   player has a rule for a second run of the fix.
+#   the unbalanced set, which the trade-offs part plays. It stays in this list because the player
+#   names a run "the naive design" when no fix part and no alternative owns it (`designName`).
+#   P1-18.B2 removes it when the player has a rule for a second run of the fix.
 # The part's narration steps play the `one-transaction` run.
 [parts.alternatives]
-scenario = "single-entry-fee-leg-missing"
+scenario = "one-transaction-crash"
 designs = [
-  { id = "one-transaction", scenario = "single-entry-fee-leg-missing" },
+  { id = "one-transaction", scenario = "one-transaction-crash" },
   { id = "reconcile-later", scenario = "reconcile-later-crash" },
   { id = "double-entry", scenario = "double-entry-fee-leg-missing" },
 ]
@@ -226,18 +226,19 @@ part = "fix"
 card = "mechanism"
 marker = "start"
 stage = "request"
+predict = { options = ["debit-only", "neither-leg", "whole-entry"], answer = "whole-entry", reveal = "one-entry" }
 app = { screen = "sending" }
 
+# `posting-set` plays the request only, so its question comes before the commit. `one-entry` plays
+# the answer: both legs, then the crash.
 [[steps]]
 id = "one-entry"
 part = "fix"
 card = "mechanism"
 marker = "posted"
 stage = "ledger-write"
-predict = { options = ["debit-only", "neither-leg", "whole-entry"], answer = "whole-entry", reveal = "crash-holds" }
 
-# `one-entry` plays both legs and then the crash, as `debit-commits` does, and its card names the
-# crash. This step holds the marker and the invariant event. The entry is in and the reply never
+# `one-entry` names the crash that it plays, as `debit-commits` does. This step holds the marker and the invariant event. The entry is in and the reply never
 # leaves the service, so the stage is a reply that is lost.
 [[steps]]
 id = "crash-holds"
@@ -246,24 +247,25 @@ card = "mechanism"
 marker = "service-crashed"
 stage = "reply"
 
-# 5. Alternatives (single-entry-fee-leg-missing). The k-th step pairs the fix with the k-th design
-# in compare mode.
+# 5. Alternatives (one-transaction-crash). The k-th step pairs the fix with the k-th design in
+# compare mode. `alt-one-transaction` plays the request only, so its question comes before the
+# commit. The run reports both invariants once, at the request: 0.00 EUR against 0.00 EUR, because
+# the design has no journal line. `alt-reconcile` plays the commit and the crash.
 [[steps]]
 id = "alt-one-transaction"
 part = "alternatives"
 card = "decision"
-marker = "debit-written"
-stage = "ledger-write"
-predict = { options = ["refuses", "writes-it", "adds-fee"], answer = "writes-it", reveal = "alt-reconcile" }
+marker = "start"
+stage = "request"
+predict = { options = ["debit-only", "both-written", "rolled-back"], answer = "both-written", reveal = "alt-reconcile" }
 app = { screen = "sending" }
 
 [[steps]]
 id = "alt-reconcile"
 part = "alternatives"
 card = "decision"
-marker = "credit-written"
+marker = "balances-written"
 stage = "ledger-write"
-app = { screen = "done" }
 
 # 6. Trade-offs (double-entry-fee-leg-missing)
 [[steps]]
@@ -288,7 +290,7 @@ part = "trade-offs"
 card = "trade-off"
 marker = "app-rejected"
 
-# 7. When not to use. Parts 7 to 9 show the fix: the books whole after the crash.
+# 7. When not to use. Parts 7 to 9 show the fix: the books balance after the crash.
 [[steps]]
 id = "when-not"
 part = "when-not"
