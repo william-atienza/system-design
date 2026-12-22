@@ -364,8 +364,8 @@ Write each text as something a reader can do at work, starting with a verb: "Exp
 Lesson schema 1.2 (P0-83) adds four optional companions to a step. They need `schema_version = "1.2"`; a 1.0 or 1.1 lesson stays as it is. The fields and closed lists are in [`docs/lesson-format.md`](lesson-format.md#schema-12-step-companions), the look in `docs/design/lesson-companions.md` (P1-141).
 
 - **Stage.** Tag each step with where it is in the payment's life: `stage = "ledger-write"` reads "STEP 2 / 5 · LEDGER WRITE". Give every playing step a stage, or none (SDC104). A playing step is the first step to show its marker in its scenario; the steps after the run has ended, such as trade-offs and decide, usually show the last marker again and need no stage. Use the word that says what the step shows, not what the lesson is about: a lost reply is `reply`, its resend is `retry`.
-- **Predict.** Ask the reader to guess what happens next on the two or three steps where the lesson turns, at most three (SDC102). Write `options`, the `answer`, and the `reveal` step: a later step of the same scenario that plays the answer (SDC103). Put the question, the option texts and a `Reason:` in the `## Predict` section; the reason says why the answer is right and shows once it is revealed. Nothing is stored; a wrong guess costs nothing, so make the wrong options ones a reader would pick.
-- **App view.** Show what the customer sees: `app = { screen = "pending" }`. A screen has no text of its own. Any amount is a run value name (`amounts = ["charged-amount"]`), never a written amount, so the screen shows what the run decided. To show a double charge, use `statement` with the same amount twice.
+- **Predict.** Ask the reader to guess what happens next on the two or three steps where the lesson turns, at most three (SDC102). Write `options`, the `answer`, and the `reveal` step: a later step of the same scenario that plays the answer (SDC103). Ask the next question only after that step: one question is open at a time (SDC110). Put the question, the option texts and a `Reason:` in the `## Predict` section; the reason says why the answer is right and shows once it is revealed. Nothing is stored; a wrong guess costs nothing, so make the wrong options ones a reader would pick.
+- **App view.** Show what the customer sees: `app = { screen = "pending" }`. A screen has no text of its own. Any amount is a run value name (`amounts = ["charged-amount"]`), never a written amount, so the screen shows what the run decided. The run value holds the amount in `money` ([below](#values-the-run-decides)), and the phone shows it as "120.00 EUR". To show a double charge, use `statement` with one amount for each debit. Mark a line that is held and has not posted: `{ value = "held-amount", pending = true }` reads "Pending" in place of "Payment taken".
 - **Lens.** Add notes for the attacker view (`attacker`), the regulated scope (`scope`) or the audit trail (`audit`). A step has at most one note of each kind, in the order attacker, scope, audit (SDC109). Scope and audit notes name a note that exists in `kb/controls/` in `control` (SDC105). Write defences and effects only, never a working technique, and "commonly mapped to" for any control. Put each note's text in the `## Lens` section; one note can sit on several steps under one id.
 
 The texts are plain text, like card titles: no emphasis, code, links or HTML (SDC106, SDC107). The `## Predict` and `## Lens` headings take nothing after them.
@@ -407,6 +407,19 @@ field = "key"                # ... and the text field of its payload that holds 
 - **The literal is 4 to 40 characters** of letters, digits, hyphens and underscores, and at most 8 values per lesson. Pick a literal that is not an ordinary word.
 - **What the learner sees.** At the default seed, nothing changes. After a re-run at another seed (P1-23), the player replaces the literal with the run's value in the card, the transcript and the live announcement, as text only. The state diff, the scene and the transcript rows already read the trace, so they show the run's value on their own. If the re-run does not carry the value (no trace of that scenario, no event with the marker, no text in the field), the card keeps its literal.
 - **Only values the run decides.** Do not declare an amount or a name the author chose: write it in the prose. Declare a value only when a different seed, or a different fault, gives a different one.
+- **An amount on an app screen is the exception.** Declare it with `money` in place of `literal` (schema 1.2), and name a money field of the payload, such as the `amount` of a posted entry:
+
+  ```toml
+  [[run_values]]
+  name = "first-debit"
+  money = { minor = "12000", currency = "EUR" }
+  scenario = "naive-reply-lost"
+  marker = "charged"
+  field = "amount"
+  ```
+
+  `sdc check` proves the minor units and the currency against the golden (SDC100). Point each amount at the event it is about: the two debits of B1 are two run values, from two entries. Cards never cite a money run value, so in prose you still write "120.00 EUR". An amount on a phone line has at most 22 characters; the site build refuses a longer one. A re-run does not change the phone.
+
 - **Not the word "key" in general.** A teaching sentence such as "the key is sent first" needs no declaration. Only the quoted example does.
 
 `sdc build` writes the table into `lesson.json` as `run_values`, with the cards unchanged. A lesson with none builds as before.

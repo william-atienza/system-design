@@ -112,6 +112,13 @@ void test('a bad question fails the build, never the page', () => {
       ),
     /longer than 140 characters/,
   );
+  // PRD-2: 40 words, which the 320 characters of the compiled text would let past.
+  const reason = (n: number): unknown =>
+    edit((l) => {
+      Object.assign(l.predict_texts.en['first-attempt'] ?? {}, { reason: 'word - '.repeat(n) });
+    });
+  assert.ok(checkLesson(reason(40), 't'));
+  assert.throws(() => checkLesson(reason(41), 't'), /reason: longer than 40 words/);
   // PRD-25: a predict step may not sit between another question and its reveal step.
   assert.throws(
     () =>

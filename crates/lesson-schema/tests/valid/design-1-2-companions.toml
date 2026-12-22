@@ -134,7 +134,7 @@ part = "break"
 card = "failure"
 marker = "retry"
 stage = "retry"
-app = { screen = "statement", amounts = ["charged-amount", "charged-amount"] }
+app = { screen = "statement", amounts = ["charged-amount", "charged-amount", { value = "charged-amount", pending = true }] }
 
 [[steps]]
 id = "key-found"
@@ -177,7 +177,7 @@ marker = "key-found"
 
 [[run_values]]
 name = "charged-amount"
-literal = "eur-12000"
+money = { minor = "12000", currency = "EUR" }
 scenario = "naive-happy"
 marker = "charged"
 field = "amount"

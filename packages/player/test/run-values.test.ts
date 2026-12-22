@@ -57,6 +57,14 @@ void test('the fixtures are what the test says they are', () => {
       marker: 'start',
       field: 'key',
     },
+    // Money run values (#267) are for the app view: no card cites them.
+    ...['charged', 'charged-again'].map((marker, i) => ({
+      name: `${i === 0 ? 'first' : 'second'}-debit`,
+      money: { minor: '12000', currency: 'EUR' },
+      scenario: 'naive-reply-lost',
+      marker,
+      field: 'amount',
+    })),
   ]);
   assert.match(texts(compiled.prose), /k-1578/);
 });

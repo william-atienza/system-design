@@ -101,12 +101,15 @@ pub use note::{
 };
 pub use relation::{EXCLUSIVE, Relation};
 pub use rules::{Rule, Violation};
-pub use run_value::{RunLiteral, RunValue, is_word_char, normalized as normalized_run_value};
+pub use run_value::{
+    RunContent, RunLiteral, RunValue, is_word_char, normalized as normalized_run_value,
+};
 pub use scenario::{Fault, FaultKind, Params, Quantity, Rate, Scenario, Seed, Value};
 pub use scene::{Actor, Coord, Edge, EdgeStyle, GridX, GridY, Icon, Scene, Zone};
 pub use status::{ReviewState, SchemaVersion};
 pub use step::{
-    AppScreen, AppView, CardType, LensKind, LensNote, Outcome, PartName, Predict, Stage, Step,
+    AppAmount, AppScreen, AppView, CardType, LensKind, LensNote, Outcome, PartName, Predict, Stage,
+    Step,
 };
 
 /// The latest lesson schema version, written as `schema_version` in a new `lesson.toml`.
@@ -116,7 +119,8 @@ pub use step::{
 /// migration in the same pull request (ADR-003, Compatibility). 1.1 (P0-82, ruling on #103) adds
 /// the optional `[[outcomes]]` table, and step titles and outcome texts in `steps.<lang>.md`. 1.2
 /// (P0-83) adds the optional step companions `stage`, `predict`, `app` and `lens`, and the
-/// predict and lens texts in `steps.<lang>.md`.
+/// predict and lens texts in `steps.<lang>.md`. Money run values and pending statement lines
+/// (#267) complete the 1.2 `app` field and stay in 1.2 (`docs/lesson-format.md`, Versioning).
 pub const SCHEMA_VERSION: &str = "1.2";
 
 /// Every lesson schema version this reader accepts, oldest first. A 1.0 or 1.1 lesson stays

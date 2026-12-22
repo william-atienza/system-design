@@ -91,6 +91,17 @@ const stepApi = (page: Page): Promise<void> =>
     await (document.querySelector('sd-player') as unknown as { player: Player }).player.step();
   });
 
+/** Loads the same trace again, as a re-run does, without moving focus. */
+const rerun = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    const player = (
+      document.querySelector('sd-player') as unknown as {
+        player: Player & { loadTrace(t: unknown): void; traces: unknown[] };
+      }
+    ).player;
+    player.loadTrace(player.traces[0]);
+  });
+
 /** Plays step 2 one step at a time and waits for the question. */
 async function ask(page: Page): Promise<Locator> {
   await seek(page, 1);
@@ -482,6 +493,41 @@ test('a re-run ends the question: the hold is released and the card is gone', as
   await control(page, 'next').click();
   await expect.poll(() => state(page)).toEqual({ status: 'paused', position: 1 });
   await expect(page.locator('[data-predict-card]:visible')).toHaveCount(0);
+});
+
+test('a card that holds focus across a re-run keeps its state until focus leaves it', async ({
+  page,
+}) => {
+  await open(page);
+  const q = await ask(page);
+  const radio = q.getByRole('radio').nth(1);
+  await radio.check();
+  await radio.focus();
+  await rerun(page);
+  await expect(q).toBeVisible();
+  await expect(q).toHaveAttribute('data-state', 'asked');
+  await expect(radio).toBeChecked();
+  await expect(radio).toBeFocused();
+  await control(page, 'next').focus();
+  await expect(q).toBeHidden();
+});
+
+test('a question asked again while its kept card holds focus moves focus to the heading', async ({
+  page,
+}) => {
+  await open(page);
+  const q = await ask(page);
+  await q.getByRole('radio', { name: A1 }).check();
+  await q.getByRole('button', { name: 'Check' }).click();
+  await expect(q.locator('[data-res]')).toBeFocused();
+  await expect.poll(() => state(page)).toEqual({ status: 'paused', position: 3 });
+  await rerun(page);
+  await expect(q).toHaveAttribute('data-state', 'answered');
+  // The question's step plays again with focus still in the card.
+  await stepApi(page);
+  await stepApi(page);
+  await expect(q).toHaveAttribute('data-state', 'asked');
+  expect(await focused(page)).toBe('p[head]#predict-0-head');
 });
 
 test('a question asked again after a re-run starts clean: no radio checked, no hint', async ({

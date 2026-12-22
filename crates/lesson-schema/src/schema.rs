@@ -577,9 +577,18 @@ pub fn json_schema() -> Value {
                 "What the customer's app shows at a step (schema 1.2): a screen, and any amounts on it as names of the lesson's run values (a name may repeat), never as written amounts.",
                 json!({
                     "screen": r("appScreen"),
-                    "amounts": list(r("slug"), 0, MAX_APP_AMOUNTS, false),
+                    "amounts": list(r("appAmount"), 0, MAX_APP_AMOUNTS, false),
                 }),
                 &["screen"],
+            ),
+            "appAmount": {
+                "description": "One amount of an app view: the name of a run value, or a pending amount.",
+                "anyOf": [r("slug"), r("pendingAmount")],
+            },
+            "pendingAmount": object(
+                "An amount of a statement line that is held and has not posted (#267; design PANE-5): the line reads Pending. On a statement screen only (a rule of Lesson::validate).",
+                json!({ "value": r("slug"), "pending": { "enum": [true] } }),
+                &["value", "pending"],
             ),
             "lensKind": {
                 "description": "The kind of a lens note: attacker (defences and effects only), scope or audit.",
@@ -609,7 +618,22 @@ pub fn json_schema() -> Value {
                 json!({ "id": r("slug"), "step": r("slug") }),
                 &["id", "step"],
             ),
-            "runValue": object(
+            "runValue": {
+                "description": "A run value: a word the cards quote (literal), or an amount an app view shows (money).",
+                "anyOf": [r("runText"), r("runMoney")],
+            },
+            "runMoney": object(
+                "A named amount the run decides (schema 1.2, #267): the money the default run carries, and where the trace carries it (the money field `field` of the payload of the first event with `marker` in the trace of `scenario`). An app view shows it; the cards never cite it.",
+                json!({
+                    "name": r("slug"),
+                    "money": r("money"),
+                    "scenario": r("slug"),
+                    "marker": r("slug"),
+                    "field": r("slug"),
+                }),
+                &["name", "money", "scenario", "marker", "field"],
+            ),
+            "runText": object(
                 "A named value the cards quote and the run decides (#173): the literal the cards use at the default seed, and where the trace carries it (the text field `field` of the payload of the first event with `marker` in the trace of `scenario`). On a re-run the player shows the run's value in place of the literal.",
                 json!({
                     "name": r("slug"),
@@ -753,6 +777,10 @@ fn version_rule() -> Value {
                             "lens": { "type": "array", "maxItems": 0 },
                         },
                     },
+                },
+                "run_values": {
+                    "type": "array",
+                    "items": { "type": "object", "properties": { "money": false } },
                 },
             },
         },

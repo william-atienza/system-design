@@ -18,12 +18,16 @@ export interface Question {
   reason: string;
 }
 
-/** What the pane's sentence for a screen starts with, after "The customer's app shows: ". */
+/**
+ * What the pane's sentence for a screen says, after "The customer's app shows". The statement is
+ * B1's: two debits of 120.00 EUR, each a money run value (#267).
+ */
 export const SCREEN_WORDS = {
   idle: 'Ready to pay.',
   sending: 'Sending',
   done: 'Paid',
   unknown: 'Checking your payment.',
+  statement: 'account activity: payment taken 120.00 EUR; payment taken 120.00 EUR.',
 } as const;
 
 export interface Companions {
@@ -75,6 +79,20 @@ async function ask(page: Page, c: Companions, n: number): Promise<Locator> {
   return el;
 }
 
+/** Play one step at a time until `position` steps are complete. */
+async function playTo(page: Page, position: number): Promise<void> {
+  while ((await pos(page)) < position) {
+    await page.evaluate(() =>
+      (document.querySelector('sd-player') as unknown as { player: Player }).player.step(),
+    );
+    await page.waitForFunction(
+      () =>
+        (document.querySelector('sd-player') as unknown as { player: Player }).player.status !==
+        'playing',
+    );
+  }
+}
+
 export function companionTests(c: Companions): void {
   test(`${String(c.questions.length)} predict questions, each shown at its step and nowhere else`, async ({
     page,
@@ -111,18 +129,7 @@ export function companionTests(c: Companions): void {
       await el.getByRole('button', { name: 'Check' }).click();
       await expect(el).toHaveAttribute('data-state', 'answered');
       await expect(el).not.toContainText(q.reason, { useInnerText: true });
-      // Play to the reveal step, one step at a time.
-      while ((await pos(page)) < q.reveal + 1) {
-        await page.evaluate(() =>
-          (document.querySelector('sd-player') as unknown as { player: Player }).player.step(),
-        );
-        await expect.poll(() => pos(page)).toBeGreaterThan(0);
-        await page.waitForFunction(
-          () =>
-            (document.querySelector('sd-player') as unknown as { player: Player }).player.status !==
-            'playing',
-        );
-      }
+      await playTo(page, q.reveal + 1);
       await expect(el).toHaveAttribute('data-state', 'revealed');
       await expect(el.locator('[data-verdict]:visible')).toHaveText('You predicted this.');
       await expect(el.locator('[data-what]')).toHaveText(`What happens: ${q.answer}`);
@@ -131,19 +138,22 @@ export function companionTests(c: Companions): void {
     }
   });
 
-  test('another answer is revealed with the cross, the answer and the reason', async ({ page }) => {
+  test('another answer is revealed with the cross, the answer and the reason, for every question', async ({
+    page,
+  }) => {
     await open(page, c.page);
-    const q = c.questions[0] as Question;
-    const el = await ask(page, c, 0);
-    await el.getByRole('radio', { name: q.other }).check();
-    await el.getByRole('button', { name: 'Check' }).click();
-    await page.evaluate(() =>
-      (document.querySelector('sd-player') as unknown as { player: Player }).player.step(),
-    );
-    await expect(el).toHaveAttribute('data-state', 'revealed');
-    await expect(el.locator('[data-verdict]:visible')).toHaveText('The system did something else.');
-    await expect(el.locator('[data-what]')).toHaveText(`What happens: ${q.answer}`);
-    await expect(el).toContainText(q.reason);
+    for (const [n, q] of c.questions.entries()) {
+      const el = await ask(page, c, n);
+      await el.getByRole('radio', { name: q.other }).check();
+      await el.getByRole('button', { name: 'Check' }).click();
+      await playTo(page, q.reveal + 1);
+      await expect(el).toHaveAttribute('data-state', 'revealed');
+      await expect(el.locator('[data-verdict]:visible')).toHaveText(
+        'The system did something else.',
+      );
+      await expect(el.locator('[data-what]')).toHaveText(`What happens: ${q.answer}`);
+      await expect(el).toContainText(q.reason);
+    }
   });
 
   test('Skip shows the answer and the reason at once, for every question', async ({ page }) => {
@@ -173,8 +183,9 @@ export function companionTests(c: Companions): void {
       );
       expect(text, `step ${String(step + 1)}`).toContain(SCREEN_WORDS[screen]);
     }
-    // No screen carries an amount before a run value can hold money (#267), and nothing in the
-    // pane is a control.
-    expect(await pane.evaluate((el) => el.querySelectorAll('.app-amount').length)).toBe(0);
+    // Only a statement carries amounts, as money (PANE-6).
+    expect(await pane.locator('.app-amount').allTextContents()).toEqual(
+      c.screens.includes('statement') ? ['120.00 EUR', '120.00 EUR'] : [],
+    );
   });
 }

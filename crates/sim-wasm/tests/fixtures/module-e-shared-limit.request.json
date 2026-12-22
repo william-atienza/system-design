@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"rate-limiter","scenario":"shared-limit","seed":"42","params":{"variant":"shared-limit"},"faults":[]}
