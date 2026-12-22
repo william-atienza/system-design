@@ -306,7 +306,8 @@ for (const [name, url] of Object.entries(LESSONS)) {
         // The words themselves: the 44 px target around them may reach over the gap.
         const title = step.querySelector('[data-step-title]') as Element;
         range.selectNodeContents(title.querySelector('button') ?? title);
-        const body = step.querySelector('.prose') as Element;
+        // What follows the title: the prose, or the panel of parts 6 to 8 (LSN-13).
+        const body = title.nextElementSibling as Element;
         return body.getBoundingClientRect().top - range.getBoundingClientRect().bottom;
       }),
     );
