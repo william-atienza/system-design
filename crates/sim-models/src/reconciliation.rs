@@ -89,7 +89,8 @@
 //! - `reconciler`: `waiting`, `processing` after the day-1 close, `done` after the day-2
 //!   close. It stays `waiting` in `none`.
 //! - `breaks` rows: key the reference (`in-1-2` for a second break of one reference,
-//!   `in-1-fee` for a fee). `status` is the break class. `discrepancy` is the money at issue.
+//!   `in-1-fee` for a fee). `status` is a short word for the break class ([`BreakClass::status`]).
+//!   `discrepancy` is the money at issue.
 //!   `resolution` is `open` or `cleared`. The table shows four rows. [`State::breaks`] holds
 //!   all of them.
 //!
@@ -382,7 +383,20 @@ impl BreakClass {
         Self::UnmatchedReference,
     ];
 
-    /// The slug in the `breaks` table. The marker of the class has the same name.
+    /// The `status` of a row in the `breaks` table: a word that fits the column at every scale.
+    #[must_use]
+    pub const fn status(self) -> &'static str {
+        match self {
+            Self::MissingInLedger => "no-entry",
+            Self::MissingInStatement => "no-line",
+            Self::AmountMismatch => "amount",
+            Self::Duplicate => "twice",
+            Self::TimingDifference => "late",
+            Self::UnmatchedReference => "no-match",
+        }
+    }
+
+    /// The name of the class, and of its marker.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -1128,7 +1142,7 @@ impl Reconciliation {
             return Ok(());
         }
         let mut row = Fields::new();
-        row.insert(Slug::new("status")?, word(class.as_str())?)?;
+        row.insert(Slug::new("status")?, word(class.status())?)?;
         row.insert(
             Slug::new("discrepancy")?,
             Value::Money(discrepancy.to_wire()),
@@ -1161,7 +1175,7 @@ impl Reconciliation {
         }
         let marker = ctx.marker(class.as_str())?;
         let set = [
-            ("status", word(class.as_str())?),
+            ("status", word(class.status())?),
             ("discrepancy", Value::Money(discrepancy.to_wire())),
             ("resolution", word(if open { "open" } else { "cleared" })?),
         ];

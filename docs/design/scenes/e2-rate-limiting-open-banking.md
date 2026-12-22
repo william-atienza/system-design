@@ -114,17 +114,17 @@ Checks:
 
 Only existing tokens, icons and glyphs are used (ST-26).
 
-| Element         | Where in E2                                                                                                                                                                 | Rule                  |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| Packet labels   | `REQ` (`request`), `ALL` (`allowed`), `REJ` (`rejected`). Three ops, three labels: no clash                                                                                 | NEP-24, NEP-25        |
-| Packet shapes   | `ALL` and `REJ` are notched pills. A client's first `REQ` and the `REQ` of a burst are pills. Each later `REQ` of a client is a notched pill ([Known gaps](#known-gaps), 2) | NEP-26, K-15          |
-| Table           | KEY, STATUS, LIMIT. Two rows: `third-party` and `bank-app`                                                                                                                  | K-7                   |
-| Touched rows    | A row that the step changed takes the mark fill and a glyph in its gutter, for that step                                                                                    | NEP-15, NEP-15a       |
-| Chips           | Both clients: `WAITING`, then `DONE` or `REJECTED`. All three words are in the state vocabulary                                                                             | NEP-6, NEP-7a, K-10   |
-| Row status      | `ready` and `allowed` select no role: ink text and a tick. `rejected` selects Failed: a cross in the gutter                                                                 | K-10                  |
-| Invariant strip | Two rows. Each expects 0 requests, so no row has a gauge                                                                                                                    | INV-3, INV-11, INV-12 |
-| Latency badge   | On the lower rails only (see Edges)                                                                                                                                         | NEP-34                |
-| Amount tag, key | None                                                                                                                                                                        | MON-1, MON-4          |
+| Element         | Where in E2                                                                                                 | Rule                  |
+| --------------- | ----------------------------------------------------------------------------------------------------------- | --------------------- |
+| Packet labels   | `REQ` (`request`), `ALL` (`allowed`), `REJ` (`rejected`). Three ops, three labels: no clash                 | NEP-24, NEP-25        |
+| Packet shapes   | `ALL` and `REJ` are notched pills. Each `REQ` is a pill                                                     | NEP-26, K-15          |
+| Table           | KEY, STATUS, LIMIT. Two rows: `third-party` and `bank-app`                                                  | K-7                   |
+| Touched rows    | A row that the step changed takes the mark fill and a glyph in its gutter, for that step                    | NEP-15, NEP-15a       |
+| Chips           | Both clients: `WAITING`, then `DONE` or `REJECTED`. All three words are in the state vocabulary             | NEP-6, NEP-7a, K-10   |
+| Row status      | `ready` and `allowed` select no role: ink text and a tick. `rejected` selects Failed: a cross in the gutter | K-10                  |
+| Invariant strip | Two rows. Each expects 0 requests, so no row has a gauge                                                    | INV-3, INV-11, INV-12 |
+| Latency badge   | On the lower rails only (see Edges)                                                                         | NEP-34                |
+| Amount tag, key | None                                                                                                        | MON-1, MON-4          |
 
 The table shows the field `limit` in its third column, because K-7 takes the first field of the row after `status`. The fields `remaining`, `reset` and `retry-after` are in the row's accessible name and in the state diff, and not in the scene. See [Requests](#requests-to-other-tasks), item 1.
 
@@ -236,8 +236,10 @@ In reduced motion nothing changes position, and no animation is longer than 120 
 
 ### Known gaps
 
-1. **Four replies at one point in `same-rule`, reduced motion.** A 56 px rail has no room for four packets at rest that do not share a place (A11Y-33), so the renderer of `main` draws them on top of each other. The frame still shows the eight order badges, the row `bank-app` `rejected` and the chip `REJECTED`, and the card gives the count: "allows 2 and rejects 2". This is a defect of the renderer and not a design choice (ST-34). The issue is #300. The transcript is the stopgap. The 56 px length comes from the R1 positions of the app and the gateway, so each later lesson with a burst from the app has the same gap.
-2. **A client's later `REQ` is a notched pill.** The reducer counts each delivery on a sync edge as an open request of the receiver (K-15, K-17). A reply that a client receives is such a delivery. So the next `REQ` of that client takes the shape of a response. On the goldens these are `m7` in `shared-limit-quiet`, `m11` in each other run, and `m13` and `m15` in the four runs with later requests. The label `REQ`, the direction and the order badge still show a request. This is a defect of the rule or the reducer and not a design choice (ST-34). The issue is #301.
+None is open. Two were closed with the player:
+
+1. **Four replies in `same-rule`, reduced motion** (#300). The 56 px rail cannot hold them one after the other. They rest in a row across the rail, between the two nodes: `ALL` 5, `ALL` 6, `REJ` 7, `REJ` 8 (A11Y-33).
+2. **A client's later `REQ`** (#301) is a pill. A delivered reply no longer counts as an open request (K-15).
 
 ### Reading order and accessible names
 

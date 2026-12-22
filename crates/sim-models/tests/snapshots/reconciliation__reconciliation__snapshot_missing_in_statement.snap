@@ -32,6 +32,6 @@ expression: "render(&run(&[], &[named(BreakClass::MissingInStatement)]))"
   27  1020ms post-entry ledger {entry-e5} PostEntry(PostEntryPayload { entry: Slug("e5"), transfer: Text("in-3"), account: Slug("rail-clearing"), side: Cr, amount: WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) } })
   28  1040ms marker reconciler [cut-off] Marker
   29  1040ms state reconciler State(StatePayload { from: Slug("waiting"), to: Slug("processing"), caused_by_fault: false, reference: None, key: None })
-  30  1040ms row-insert breaks [missing-in-statement] RowInsert(RowInsertPayload { table: Slug("breaks"), key: Text("in-2"), row: Fields({Slug("discrepancy"): Money(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), Slug("resolution"): Text(Text("open")), Slug("status"): Text(Text("missing-in-statement"))}) })
+  30  1040ms row-insert breaks [missing-in-statement] RowInsert(RowInsertPayload { table: Slug("breaks"), key: Text("in-2"), row: Fields({Slug("discrepancy"): Money(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), Slug("resolution"): Text(Text("open")), Slug("status"): Text(Text("no-line"))}) })
   31  2040ms marker reconciler [next-statement] Marker
   32  2040ms state reconciler [done] State(StatePayload { from: Slug("processing"), to: Slug("done"), caused_by_fault: false, reference: None, key: None })
