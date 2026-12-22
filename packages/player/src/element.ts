@@ -64,6 +64,12 @@ export interface SdPlayerElement extends HTMLElement {
   compare: Compare | null;
   /** The timeline, once a page mounted it (`attachTimeline`, TL-15). No lesson page does. */
   timeline: Timeline | null;
+  /** The stage card (LSN-3): the invariant bar, the scene and the deck. */
+  readonly stage: HTMLElement | null;
+  /** The panel of the "More" menu: a page adds its own entries to it (LSN-6). */
+  readonly menu: HTMLElement | null;
+  /** The deck's row of controls, whose last button is "More". */
+  readonly controls: HTMLElement | null;
   /** The compiled prose of the lesson: card titles and bodies, and the checklist items. */
   loadContent(content: CardContent | undefined): void;
   setRenderer(renderer: Renderer): void;
@@ -111,6 +117,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     onCompareKey: (() => boolean) | null = null;
     compare: Compare | null = null;
     timeline: Timeline | null = null;
+    stage: HTMLElement | null = null;
 
     constructor() {
       super();
@@ -141,6 +148,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     readonly #frames = new FrameQueue();
     #ownRenderer: SvgRenderer | null = null;
     #customRenderer = false;
+    #scroll: HTMLElement | null = null;
     #resize: ResizeObserver | null = null;
     #transport: Transport | null = null;
     #card: CardPanel | null = null;
@@ -173,16 +181,23 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       this.#reflectMotion();
       // The element draws with the SVG renderer unless the host attached its own. Children may
       // only be added once connected, never in the constructor. The focus order is the DOM order
-      // (A11Y-11): the scene (which the renderer puts first), the card, the transport, then the
+      // (A11Y-11): in the stage card the bar, the scene and the deck, then the step card, then the
       // dialogs. Keys are heard on this element only.
-      this.#mountBar();
-      this.#mountCard();
+      if (!this.stage) {
+        this.stage = this.ownerDocument.createElement('div');
+        this.stage.setAttribute('class', 'ls-stage');
+        this.prepend(this.stage);
+      }
+      const stage = this.stage;
+      this.#mountBar(stage);
       if (!this.#transport && this.getAttribute('controls') !== 'off') {
         this.#transport = mountTransport({
           document: this.ownerDocument,
-          host: this,
-          player: this.player,
+          host: stage,
+          player: inFrame(this.player, this.#frames, STEP_FRAMES.timeline),
           settings: this.settings,
+          keys: this,
+          title: (index) => this.#titleOf(index),
           onFaults: () => this.onFaultsKey?.() ?? false,
           onCompare: () => this.onCompareKey?.() ?? false,
           ...(this.#hasTranscript() ? { onTranscript: this.#openTranscript } : {}),
@@ -195,6 +210,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
             : {}),
         });
       }
+      this.#mountCard();
       this.#mountA11y();
       if (this.#customRenderer) return;
       // A move in the DOM disconnects and reconnects the element: keep the renderer, observe again.
@@ -202,15 +218,13 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         this.#observeSize();
         return;
       }
-      // The scene scrolls sideways in its own wrapper, so the player element is not a scroll
-      // container and the bottom sheet (position: sticky) sticks to the viewport (RSP-9).
+      // The scene scrolls sideways in its own wrapper, between the bar and the deck.
       const scroll = this.ownerDocument.createElement('div');
       scroll.setAttribute('class', 'ls-scene-scroll');
       scroll.setAttribute('role', 'group');
       scroll.setAttribute('aria-label', 'Scene area');
-      this.prepend(scroll);
-      // The bar sits above the scene and is read first: prepending again moves it to the front.
-      if (this.#bar) this.prepend(this.#bar.element);
+      stage.insertBefore(scroll, this.#transport?.element ?? null);
+      this.#scroll = scroll;
       this.#ownRenderer = createSvgRenderer({
         document: this.ownerDocument,
         host: scroll,
@@ -218,6 +232,19 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       });
       this.player.setRenderer(this.#ownRenderer);
       this.#observeSize();
+    }
+
+    get menu(): HTMLElement | null {
+      return this.#transport?.menu.panel ?? null;
+    }
+    get controls(): HTMLElement | null {
+      return this.#transport?.controls ?? null;
+    }
+
+    /** The card title of step `index`, for the slider's value text (LSN-5). */
+    #titleOf(index: number): string | undefined {
+      const id = this.player.lesson?.steps[index]?.id;
+      return id === undefined ? undefined : this.#content?.steps[id]?.title;
     }
 
     /** A11Y-11: the scene is a labelled group, `Scene: <lesson title>`. */
@@ -312,16 +339,16 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     }
 
     /** The invariant bar above the scene (P1-22); `invariants="off"` leaves it out. */
-    #mountBar(): void {
+    #mountBar(stage: HTMLElement): void {
       if (this.#bar || this.getAttribute('invariants') === 'off') return;
       this.#bar = mountInvariantBar({
         document: this.ownerDocument,
-        host: this,
+        host: stage,
         player: inFrame(this.player, this.#frames, STEP_FRAMES.bar),
       });
     }
 
-    /** The step card, state diff and checklist; `card="off"` leaves them out. */
+    /** The step card and its state diff; `card="off"` leaves them out. */
     #mountCard(): void {
       if (this.#card || this.getAttribute('card') === 'off') return;
       this.#card = mountCardPanel({
@@ -351,22 +378,23 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     #showRunValues(): void {
       this.#content = swapRunValues(this.#authored, this.player.runValues);
       this.#card?.setContent(this.#content);
+      this.#transport?.sync();
     }
 
     /**
-     * TYP-4 and ID-5: the scene scale follows the element's width (clamped to 0.72 to 1), so
-     * sprites and text are drawn at device size and never below 12 px. Only this element is
+     * TYP-4 and ID-5: the scene scale follows the width of the scene viewport (clamped to 0.72 to
+     * 1), so sprites and text are drawn at device size and never below 12 px. Only the viewport is
      * observed; nothing is bound on the host page.
      */
     #observeSize(): void {
       const host: { ResizeObserver?: typeof ResizeObserver } = globalThis;
       const Observer = host.ResizeObserver;
-      if (Observer === undefined || this.#resize) return;
+      if (Observer === undefined || this.#resize || !this.#scroll) return;
       this.#resize = new Observer((entries) => {
         const width = entries[0]?.contentRect.width ?? 0;
         if (width > 0) this.#ownRenderer?.setScale(sceneScale(width));
       });
-      this.#resize.observe(this);
+      this.#resize.observe(this.#scroll);
     }
 
     attributeChangedCallback(name: string): void {

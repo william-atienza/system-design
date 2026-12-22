@@ -1,36 +1,50 @@
 /*
- * The step card, state diff and checklist (P0-26), and the layout of the player at the three
- * widths of RSP-1: card right at 1200 px and wider, below at 768 to 1199 px, a bottom sheet
- * below 768 px. Token variables only. No fixed heights and no clipped overflow, so the layout
+ * The stage card (LSN-3), the step card and its state diff (P0-26). The player is one block: the
+ * stage card, then the step card under it. The lesson page places the two on its bench
+ * (lesson.css, RSP-1). Token variables only. No fixed heights and no clipped text, so the layout
  * survives 30% longer text.
  */
 
 sd-player {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    'bar'
-    'scene'
-    'transport'
-    'card'
-    'timeline';
-  gap: var(--ls-space-16);
+  display: block;
 }
 
-sd-player > .ls-inv-bar {
-  grid-area: bar;
-}
-
-sd-player > .ls-scene-scroll {
-  grid-area: scene;
+/* One card with one ink outline and one plate; 1 px rules separate its parts. */
+.ls-stage {
+  position: relative;
+  box-sizing: border-box;
   min-inline-size: 0;
+  background: var(--ls-color-canvas);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-card);
+  box-shadow: 0 var(--ls-plate-card) 0 var(--ls-color-rule);
 }
 
-sd-player > .ls-transport {
-  grid-area: transport;
+/* The parts keep to the card's round corners; nothing is clipped, so "More" can open. */
+.ls-stage > :first-child {
+  border-start-start-radius: calc(var(--ls-radius-card) - var(--ls-stroke-line));
+  border-start-end-radius: calc(var(--ls-radius-card) - var(--ls-stroke-line));
 }
 
-sd-player > .ls-card-panel {
+.ls-stage > :last-child {
+  border-end-start-radius: calc(var(--ls-radius-card) - var(--ls-stroke-line));
+  border-end-end-radius: calc(var(--ls-radius-card) - var(--ls-stroke-line));
+}
+
+.ls-stage > .ls-transport {
+  border-block-start: 1px solid var(--ls-color-rule);
+}
+
+/*
+ * #188: the bar contains its own layout and style, so the work of a change in it stays inside. Not
+ * paint containment: it would clip a focus ring at a region's edge. Not the scene or the card:
+ * there, containment moves the rows below by a fraction of a pixel.
+ */
+.ls-stage > .ls-inv-bar {
+  contain: layout style;
+}
+
+.ls-card-panel {
   grid-area: card;
 }
 
@@ -65,60 +79,47 @@ sd-player > .ls-timeline {
 .ls-card-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--ls-space-16);
+  gap: var(--ls-space-12);
+  min-inline-size: 0;
   color: var(--ls-color-ink);
   font-family: var(--ls-font-sans);
   font-size: var(--ls-text-14);
 }
 
-.ls-sheet-toggle {
-  display: none;
-}
-
-.ls-card {
-  padding: var(--ls-space-16);
-  background: var(--ls-color-card);
-  border: 1px solid var(--ls-color-rule);
-  border-radius: var(--ls-radius-card);
-  border-block-start-width: var(--ls-stroke-line);
-  border-block-start-color: var(--ls-color-ink);
-}
-
 /* CARD-3: the accent rule across the top; the label always says the type in words. */
-.ls-card[data-rule='solid-muted'] {
-  border-block-start-style: solid;
-  border-block-start-color: var(--ls-color-muted);
-}
-
-.ls-card[data-rule='solid-ink'] {
-  border-block-start-style: solid;
-}
-
-.ls-card[data-rule='broken-failed'] {
+.ls-card {
   position: relative;
-  border-block-start-color: transparent;
+  padding-block-start: var(--ls-space-16);
+}
+
+.ls-card::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  border-block-start: var(--ls-stroke-ring) solid var(--ls-color-ink);
+}
+
+.ls-card[data-rule='solid-muted']::before {
+  border-color: var(--ls-color-muted);
 }
 
 /* PAL-15: a broken rule, 12 px dashes and 4 px gaps (--ls-dash-broken), drawn as a gradient. */
 .ls-card[data-rule='broken-failed']::before {
-  content: '';
-  position: absolute;
-  inset-block-start: calc(-1 * var(--ls-stroke-line));
-  inset-inline: 0;
-  block-size: var(--ls-stroke-line);
+  block-size: var(--ls-stroke-ring);
   background: repeating-linear-gradient(
     to right,
     var(--ls-color-failed) 0 12px,
     transparent 12px 16px
   );
+  border: 0;
 }
 
-.ls-card[data-rule='double-ink'] {
-  border-block-start-style: double;
-  border-block-start-width: 4px;
+.ls-card[data-rule='double-ink']::before {
+  border-block-start: 4px double var(--ls-color-ink);
 }
 
-.ls-card[data-rule='dotted-ink'] {
+.ls-card[data-rule='dotted-ink']::before {
   border-block-start-style: dotted;
 }
 
@@ -126,8 +127,17 @@ sd-player > .ls-timeline {
   display: none;
 }
 
+/* CARD-2: the step label at the start of the row, the type label at its end, or under it. */
+.ls-card-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ls-space-4) var(--ls-space-12);
+  margin-block-end: var(--ls-space-12);
+}
+
 .ls-card-step {
-  margin: 0 0 var(--ls-space-4);
+  margin: 0;
   font-family: var(--ls-font-mono);
   font-size: var(--ls-text-12);
   line-height: 16px;
@@ -151,12 +161,18 @@ sd-player > .ls-timeline {
 .ls-card-label {
   display: flex;
   align-items: center;
-  gap: var(--ls-space-8);
-  margin: 0 0 var(--ls-space-8);
+  gap: var(--ls-space-4);
+  margin: 0;
   font-family: var(--ls-font-mono);
   font-size: var(--ls-text-12);
+  line-height: 16px;
   letter-spacing: var(--ls-tracking-caps);
   text-transform: uppercase;
+}
+
+/* Only FAILURE takes a state colour, because only a failure is a state. */
+.ls-card[data-card='failure'] .ls-card-label {
+  color: var(--ls-color-failed);
 }
 
 .ls-card-title {
@@ -173,6 +189,18 @@ sd-player > .ls-timeline {
   overflow-wrap: anywhere;
 }
 
+/* TYP-16: an amount or a key in the prose is a marked fact. */
+.ls-card-body .ls-fact {
+  padding: 1px var(--ls-space-4);
+  background: var(--ls-color-mark);
+  border-radius: var(--ls-radius-chip);
+  color: var(--ls-color-ink);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-14);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .ls-card-body > :first-child {
   margin-block-start: 0;
 }
@@ -181,30 +209,47 @@ sd-player > .ls-timeline {
   margin-block-end: 0;
 }
 
-/* CARD-5: a crossfade of --ls-motion-quick; the box never moves or resizes. */
-.ls-card[data-phase='a'] {
-  animation: ls-card-fade-a var(--ls-motion-quick) var(--ls-ease-fade);
+/* CARD-5: the content crossfades over --ls-motion-quick and rises 8 px (CONTENT_RISE); the box is
+   the page's and never moves. Two names, so each change starts the animation again. */
+.ls-card[data-phase='a'] > * {
+  animation: ls-card-in-a var(--ls-motion-quick) var(--ls-ease-arrive);
 }
 
-.ls-card[data-phase='b'] {
-  animation: ls-card-fade-b var(--ls-motion-quick) var(--ls-ease-fade);
+.ls-card[data-phase='b'] > * {
+  animation: ls-card-in-b var(--ls-motion-quick) var(--ls-ease-arrive);
+}
+
+@keyframes ls-card-in-a {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes ls-card-in-b {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+[data-motion='reduce'] .ls-card[data-phase='a'] > * {
+  animation-name: ls-card-fade-a;
+}
+
+[data-motion='reduce'] .ls-card[data-phase='b'] > * {
+  animation-name: ls-card-fade-b;
 }
 
 @keyframes ls-card-fade-a {
   from {
     opacity: 0;
   }
-  to {
-    opacity: 1;
-  }
 }
 
 @keyframes ls-card-fade-b {
   from {
     opacity: 0;
-  }
-  to {
-    opacity: 1;
   }
 }
 
@@ -216,15 +261,37 @@ sd-player > .ls-timeline {
   stroke: currentcolor;
 }
 
-.ls-diff h4,
-.ls-checklist h4 {
-  margin: 0 0 var(--ls-space-8);
-  font-size: var(--ls-text-14);
-  font-weight: var(--ls-weight-strong);
+/* CARD-6: the state diff, closed until the learner opens it. */
+.ls-diff > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-8);
+  min-block-size: 44px;
+  color: var(--ls-color-muted);
+  cursor: pointer;
+  list-style: none;
 }
 
-.ls-diff ul,
-.ls-checklist ul {
+.ls-diff > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ls-diff > summary::before {
+  content: '';
+  box-sizing: border-box;
+  inline-size: 8px;
+  block-size: 8px;
+  margin-inline: 2px 4px;
+  border: solid currentcolor;
+  border-width: 0 var(--ls-stroke-line) var(--ls-stroke-line) 0;
+  transform: rotate(-45deg);
+}
+
+.ls-diff[open] > summary::before {
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.ls-diff ul {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -262,76 +329,8 @@ sd-player > .ls-timeline {
 }
 
 .ls-link:focus-visible,
+.ls-diff > summary:focus-visible,
 .ls-card a:focus-visible {
   outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
   outline-offset: 2px;
-}
-
-/* CARD-7: the box is always drawn; the tick appears, over --ls-motion-instant, when ticked. */
-.ls-checklist [role='checkbox'] {
-  display: flex;
-  gap: var(--ls-space-8);
-  align-items: flex-start;
-  padding-block: var(--ls-space-4);
-  overflow-wrap: anywhere;
-}
-
-.ls-checklist [role='checkbox'] .ls-glyph {
-  border: 1px solid var(--ls-color-dim);
-  border-radius: var(--ls-radius-chip);
-  color: var(--ls-color-canvas);
-}
-
-/* An unticked item shows its box only: the tick is hidden, not dimmed, and does not fade. */
-.ls-checklist [role='checkbox'][aria-checked='false'] .ls-glyph use {
-  visibility: hidden;
-}
-
-.ls-checklist [role='checkbox'][aria-checked='true'] .ls-glyph {
-  border-color: var(--ls-color-ink);
-  background: var(--ls-color-ink);
-  color: var(--ls-color-canvas);
-}
-
-@media (max-width: 767px) {
-  /* 2.4.11: the page scrolls, not the player, so a focused control is kept clear of the sheet. */
-  html {
-    scroll-padding-block-end: 96px;
-  }
-
-  /* RSP-9: a bottom sheet. Collapsed it shows the toggle, which names the type and title. */
-  .ls-card-panel {
-    position: sticky;
-    inset-block-end: 0;
-    z-index: 1;
-    gap: 0;
-    background: var(--ls-color-card);
-    border-block-start: 1px solid var(--ls-color-ink);
-  }
-
-  .ls-sheet-toggle {
-    display: block;
-    inline-size: 100%;
-    min-block-size: 44px;
-    text-align: start;
-    border-width: 0;
-    border-radius: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .ls-card-panel[data-sheet='collapsed'] .ls-card-sheet {
-    display: none;
-  }
-
-  /* RSP-9: collapsed, the sheet covers 96 px of the scene at most. */
-  .ls-card-panel[data-sheet='collapsed'] {
-    max-block-size: 96px;
-    overflow: hidden;
-  }
-
-  .ls-card-panel[data-sheet='open'] .ls-card-sheet {
-    max-block-size: 70vh;
-    overflow-y: auto;
-    padding: var(--ls-space-8);
-  }
 }

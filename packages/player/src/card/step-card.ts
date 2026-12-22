@@ -27,6 +27,10 @@ export function renderStepCard(
 
   // STG-1 to STG-6, STG-13: the step label, only in a lesson with stages. Its accessible text is
   // visually hidden text and the styled text beside it is aria-hidden (COM-13).
+  // CARD-2: one label row, the step label at its start and the type label at its end.
+  const row = doc.createElement('div');
+  row.setAttribute('class', 'ls-card-row');
+  root.appendChild(row);
   const stage = view.prose.stage;
   if (stage !== undefined) {
     const line = doc.createElement('p');
@@ -49,7 +53,7 @@ export function renderStepCard(
     }
     line.appendChild(said);
     line.appendChild(seen);
-    root.appendChild(line);
+    row.appendChild(line);
   }
 
   const label = doc.createElement('p');
@@ -58,7 +62,7 @@ export function renderStepCard(
   const text = doc.createElement('span');
   text.textContent = style.label;
   label.appendChild(text);
-  root.appendChild(label);
+  row.appendChild(label);
 
   const title = doc.createElement('h3');
   title.setAttribute('class', 'ls-card-title');

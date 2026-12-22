@@ -5,52 +5,48 @@
  * summary with the strip and both bars, over tabs). Token variables only; no fixed heights.
  */
 
-sd-player[data-compare='wide'] {
+sd-player[data-compare] > .ls-stage {
+  display: grid;
+  gap: var(--ls-space-16);
+}
+
+sd-player[data-compare='wide'] > .ls-stage {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas:
-    'a b'
-    'strip strip'
-    'transport transport'
-    'card card'
-    'timeline timeline';
 }
 
-sd-player[data-compare='stacked'] {
+sd-player[data-compare='stacked'] > .ls-stage,
+sd-player[data-compare='tabs'] > .ls-stage {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'a' 'strip' 'b' 'transport' 'card' 'timeline';
 }
 
-sd-player[data-compare='tabs'] {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'summary' 'tabs' 'a' 'b' 'transport' 'card' 'timeline';
+sd-player[data-compare] > .ls-stage > :is(.ls-cmp-strip, .ls-transport) {
+  grid-column: 1 / -1;
 }
 
-sd-player > .ls-cmp-side[data-side='a'] {
-  grid-area: a;
+/* The parts that touch the card's edge keep its padding; the scenes run to the edge. */
+.ls-stage > :is(.ls-cmp-summary, .ls-cmp-tabs) {
+  margin: var(--ls-space-12) var(--ls-space-12) 0;
 }
 
-sd-player > .ls-cmp-side[data-side='b'] {
-  grid-area: b;
-}
-
-sd-player > .ls-cmp-strip {
-  grid-area: strip;
-}
-
-sd-player > .ls-cmp-summary {
-  grid-area: summary;
-}
-
-sd-player > .ls-cmp-tabs {
-  grid-area: tabs;
+.ls-stage > .ls-cmp-strip {
+  inline-size: auto;
+  margin-inline: var(--ls-space-12);
 }
 
 .ls-cmp-side,
 .ls-cmp-summary {
   display: flex;
   flex-direction: column;
-  gap: var(--ls-space-8);
   min-inline-size: 0;
+}
+
+.ls-cmp-side > .ls-cmp-select {
+  align-self: flex-start;
+  margin: var(--ls-space-12);
+}
+
+.ls-cmp-side > .ls-inv-bar {
+  border-block-start: 1px solid var(--ls-color-rule);
 }
 
 .ls-cmp-side[hidden] {
@@ -91,7 +87,7 @@ sd-player > .ls-cmp-tabs {
   color: var(--ls-color-ink);
   background: var(--ls-color-card);
   border: 1px solid var(--ls-color-ink);
-  border-radius: 4px;
+  border-radius: var(--ls-radius-control);
 }
 
 .ls-cmp-select:focus-visible,
@@ -143,6 +139,8 @@ sd-player > .ls-cmp-tabs {
 
 /* Below 768 px both bars sit in the summary, away from their scenes: each shows its name. */
 .ls-cmp-summary > .ls-inv-bar::before {
+  display: block;
+  padding: var(--ls-space-8) var(--ls-space-12) 0;
   content: attr(aria-label);
   font-weight: var(--ls-weight-strong);
 }

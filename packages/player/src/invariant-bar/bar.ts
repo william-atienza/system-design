@@ -1,10 +1,12 @@
-// The invariant bar (P1-22): one to four invariants above the scene, each with a glyph, a word
-// and the measured value; a violation reads as money, or as a quantity with its unit, and links to its flag on the timeline.
-// It follows the player's events and reads the timeline; it stores nothing but the nodes it
-// draws. It owns no live region: the assertive announcement is the accessibility layer's, once
-// per violation (A11Y-17 to A11Y-19). No timer, no HTML sink, no inline style. It is a factory,
-// so compare mode can mount one bar per design.
+// The invariant bar (P1-22; INV-1 to INV-13): one row for each of one to four invariants above the
+// scene, with an icon, the label, a value line and a gauge. A violation reads as money, or as a
+// quantity with its unit. It follows the player's events and reads the timeline; it stores nothing
+// but the nodes it draws. It owns no live region: the assertive announcement is the accessibility
+// layer's, once per violation (A11Y-17 to A11Y-19). No timer, no HTML sink, no inline style: the
+// gauge moves with Element.animate (MOT-20). It is a factory, so compare mode mounts one per design.
+import { iconNode } from '../icon.ts';
 import type { Player } from '../player/player.ts';
+import { EASING, MOTION } from '../scheduler/motion.ts';
 import { barState, type BarItem, type BarStatus } from './state.ts';
 
 export interface InvariantBarOptions {
@@ -13,67 +15,26 @@ export interface InvariantBarOptions {
   readonly player: Player;
   /** The accessible name of the bar. Two bars on a page need two names. */
   readonly label?: string;
-  /** Focus the timeline flag of the violation that began at `seq`; false when it has none. */
-  readonly focusFlag?: (seq: number) => boolean;
 }
 
 export interface InvariantBar {
   readonly element: HTMLElement;
-  /** Move focus to the "Show on timeline" button of the invariant `id`, when it is violated. */
-  focusViolation(id: string): boolean;
   sync(): void;
   destroy(): void;
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-/**
- * The state glyphs, drawn here from the sprite's own paths (24 px grid, stroke only): the bar
- * must not depend on the scene's sprite being on the page, since its words and glyphs are the
- * whole of its state cue. They are decoration; the word beside each says the same.
- */
-const GLYPH_PATH: Readonly<Record<BarStatus, string>> = {
-  holds: 'M5 12.5l4.5 4.5L19 7.5',
-  violated: 'M6 6l12 12M18 6L6 18',
-  unknown:
-    'M7 3h10M7 21h10M8 3v3.5c0 2 4 3.5 4 5.5s-4 3.5-4 5.5V21M16 3v3.5c0 2-4 3.5-4 5.5s4 3.5 4 5.5V21',
-};
-const GLYPH_NAME: Readonly<Record<BarStatus, string>> = {
-  holds: 'tick',
-  violated: 'cross',
-  unknown: 'hourglass',
+/** INV-4: the shape carries the state, with the word beside it; the colour repeats it. */
+const ICON: Readonly<Record<BarStatus, readonly [name: string, path: string]>> = {
+  holds: ['tick', 'M5 12.5l4.5 4.5L19 7.5'],
+  violated: ['cross', 'M6 6l12 12M18 6L6 18'],
+  unknown: ['dash', 'M6 12h12'],
 };
 
-function glyph(doc: Document, status: BarStatus): Element {
-  const svg = doc.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('class', `ls-glyph ls-glyph-${GLYPH_NAME[status]}`);
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', '16');
-  svg.setAttribute('height', '16');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('focusable', 'false');
-  const path = doc.createElementNS(SVG_NS, 'path');
-  path.setAttribute('d', GLYPH_PATH[status]);
-  svg.appendChild(path);
-  return svg;
-}
-
-const WORD: Readonly<Record<'unknown' | 'holds', string>> = {
-  unknown: 'Not checked yet',
-  holds: 'Holds',
-};
-
-/** Where each kept amount sits in the line, in order; an amount that is not found is skipped. */
-function keepAt(line: string, keep: readonly string[]): { at: number; text: string }[] {
-  const out: { at: number; text: string }[] = [];
-  let from = 0;
-  for (const text of keep) {
-    const at = line.indexOf(text, from);
-    if (at < 0) continue;
-    out.push({ at, text });
-    from = at + text.length;
-  }
-  return out;
+interface Row {
+  readonly element: HTMLElement;
+  draw(item: BarItem): void;
 }
 
 let counter = 0;
@@ -81,135 +42,159 @@ let counter = 0;
 export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
   const { document: doc, host, player } = options;
   const id = `ls-inv-${String((counter += 1))}`;
+  const make = (tag: string, cls: string): HTMLElement => {
+    const el = doc.createElement(tag);
+    el.setAttribute('class', cls);
+    return el;
+  };
 
-  const root = doc.createElement('section');
-  root.setAttribute('class', 'ls-inv-bar');
+  const root = make('section', 'ls-inv-bar');
   root.setAttribute('aria-label', options.label ?? 'Invariants');
   root.setAttribute('data-state', 'unknown');
   root.setAttribute('hidden', '');
-  const list = doc.createElement('ul');
-  list.setAttribute('class', 'ls-inv-list');
+  const list = make('ul', 'ls-inv-list');
   root.appendChild(list);
-  const more = doc.createElement('p');
-  more.setAttribute('class', 'ls-inv-more');
+  const more = make('p', 'ls-inv-more');
   root.appendChild(more);
   host.prepend(root);
 
-  /** The "Show on timeline" button of each violated item, by invariant id. */
-  const buttons = new Map<string, HTMLElement>();
-  let drawn = '';
-
-  const row = (item: BarItem): HTMLElement => {
-    const li = doc.createElement('li');
-    li.setAttribute('class', 'ls-inv');
-    li.setAttribute('data-status', item.status);
-    li.setAttribute('data-id', item.id);
-    li.appendChild(glyph(doc, item.status));
-    // The sentence leads. Colour and glyph repeat the word, never replace it (PAL-2).
-    const text = doc.createElement('span');
-    text.setAttribute('class', 'ls-inv-text');
-    if (item.detail === null) text.textContent = item.label;
-    else {
-      // INV-5: the label and the word "violated" lead, the money follows on a second line.
-      const head = doc.createElement('span');
-      head.setAttribute('class', 'ls-inv-head');
-      head.textContent = `${item.label}: violated. `;
-      const detail = doc.createElement('span');
-      detail.setAttribute('class', 'ls-inv-detail');
-      // Each amount stays whole when the line wraps; the text itself is unchanged.
-      let from = 0;
-      const pieces =
-        item.keep === null
-          ? [...item.detail.matchAll(/[^ (]+ [A-Z]{3}/g)].map((m) => ({
-              at: m.index,
-              text: m[0],
-            }))
-          : keepAt(item.detail, item.keep);
-      for (const m of pieces) {
-        if (m.at > from) detail.appendChild(doc.createTextNode(item.detail.slice(from, m.at)));
-        const amount = doc.createElement('span');
-        amount.setAttribute('class', 'ls-inv-amount');
-        amount.textContent = m.text;
-        detail.appendChild(amount);
-        from = m.at + m.text.length;
-      }
-      if (from < item.detail.length)
-        detail.appendChild(doc.createTextNode(item.detail.slice(from)));
-      text.appendChild(head);
-      text.appendChild(detail);
-    }
-    li.appendChild(text);
-    // A violation says its word in the sentence; the other states say theirs beside the label.
-    if (item.status !== 'violated') {
-      const word = doc.createElement('span');
-      word.setAttribute('class', 'ls-inv-word');
-      word.textContent = WORD[item.status];
-      li.appendChild(word);
-    }
-    if (item.status === 'holds' && item.measured !== null) {
-      const value = doc.createElement('span');
-      value.setAttribute('class', 'ls-inv-value');
-      value.textContent = item.measured;
-      li.appendChild(value);
-    }
-    if (item.status === 'violated' && item.seq !== null && options.focusFlag) {
-      const button = doc.createElement('button');
-      button.setAttribute('type', 'button');
-      button.setAttribute('class', 'ls-button ls-inv-show');
-      button.setAttribute('data-seq', String(item.seq));
-      button.setAttribute('data-id', item.id);
-      button.setAttribute('aria-describedby', `${id}-${item.id}`);
-      button.textContent = 'Show on timeline';
-      const seq = item.seq;
-      button.addEventListener('click', () => {
-        options.focusFlag?.(seq);
+  /** Move one half of a gauge: a scale along the track, or a cut in reduced motion (INV-12). */
+  const mover = (el: Element): ((to: number) => void) => {
+    let at = 0;
+    return (to) => {
+      if (to === at || typeof el.animate !== 'function') return;
+      const still = el.closest('[data-motion="reduce"]') !== null;
+      el.animate([{ transform: `scaleX(${String(at)})` }, { transform: `scaleX(${String(to)})` }], {
+        duration: still ? 0 : MOTION.settle,
+        easing: EASING.travel,
+        fill: 'forwards',
       });
-      text.setAttribute('id', `${id}-${item.id}`);
-      li.appendChild(button);
-      buttons.set(item.id, button);
-    }
-    return li;
+      at = to;
+    };
   };
 
+  const createGauge = (
+    index: number,
+  ): { element: HTMLElement; draw(g: BarItem['gauge']): void } => {
+    const element = make('span', 'ls-gauge');
+    element.setAttribute('aria-hidden', 'true');
+    const word = make('span', 'ls-gauge-word');
+    word.textContent = 'expected';
+    const track = make('span', 'ls-gauge-track');
+    const fill = make('span', 'ls-gauge-fill');
+    // The part over the expected value: a 45 degree hatch, so it never reads by colour alone.
+    const svg = (tag: string, attrs: Record<string, string>): Element => {
+      const el = doc.createElementNS(SVG_NS, tag);
+      for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+      return el;
+    };
+    const hatch = `${id}-hatch-${String(index)}`;
+    const over = svg('svg', { class: 'ls-gauge-over', width: '100%', height: '100%' });
+    const pattern = svg('pattern', {
+      id: hatch,
+      width: '6',
+      height: '6',
+      patternUnits: 'userSpaceOnUse',
+      patternTransform: 'rotate(45)',
+    });
+    pattern.appendChild(svg('rect', { width: '4', height: '6' }));
+    over.appendChild(pattern);
+    over.appendChild(svg('rect', { width: '100%', height: '100%', fill: `url(#${hatch})` }));
+    const mark = make('span', 'ls-gauge-mark');
+    for (const el of [fill, over, mark]) track.appendChild(el);
+    element.appendChild(word);
+    element.appendChild(track);
+    const moveFill = mover(fill);
+    const moveOver = mover(over);
+    return {
+      element,
+      draw(gauge) {
+        if (gauge) element.removeAttribute('hidden');
+        else element.setAttribute('hidden', '');
+        moveFill(gauge?.[0] ?? 0);
+        moveOver(gauge?.[1] ?? 0);
+      },
+    };
+  };
+
+  /** The value line, with each amount whole when it wraps. */
+  const valueLine = (item: BarItem): HTMLElement => {
+    const value = make('span', 'ls-inv-value');
+    let from = 0;
+    for (const text of item.keep) {
+      const at = item.line.indexOf(text, from);
+      if (at < 0) continue;
+      value.appendChild(doc.createTextNode(item.line.slice(from, at)));
+      const amount = make('span', 'ls-inv-amount');
+      amount.textContent = text;
+      value.appendChild(amount);
+      from = at + text.length;
+    }
+    value.appendChild(doc.createTextNode(item.line.slice(from)));
+    return value;
+  };
+
+  const createRow = (index: number): Row => {
+    const element = make('li', 'ls-inv');
+    const icon = make('span', 'ls-inv-icon');
+    const text = make('span', 'ls-inv-text');
+    const label = make('span', 'ls-inv-label');
+    text.appendChild(label);
+    const gauge = createGauge(index);
+    for (const el of [icon, text, gauge.element]) element.appendChild(el);
+    let value: HTMLElement | null = null;
+    let line = '';
+    let status = '';
+    return {
+      element,
+      draw(item) {
+        element.setAttribute('data-id', item.id);
+        if (label.textContent !== item.label) label.textContent = item.label;
+        if (item.status !== status) {
+          status = item.status;
+          element.setAttribute('data-status', status);
+          const [name, path] = ICON[item.status];
+          icon.textContent = '';
+          icon.appendChild(iconNode(doc, name, path, 14));
+        }
+        // A new line is a new node, so the style sheet fades it in once (INV-7).
+        if (item.line !== line || !value) {
+          line = item.line;
+          value?.remove();
+          value = valueLine(item);
+          text.appendChild(value);
+        }
+        gauge.draw(item.gauge);
+      },
+    };
+  };
+
+  let rows: Row[] = [];
   const draw = (): void => {
     const timeline = player.timeline;
-    const state = timeline ? barState(timeline, player.position) : null;
-    if (!state || state.items.length === 0) {
-      root.setAttribute('hidden', '');
+    const { items, more: rest } = timeline
+      ? barState(timeline, player.position)
+      : { items: [], more: 0 };
+    if (items.length === 0) root.setAttribute('hidden', '');
+    else root.removeAttribute('hidden');
+    if (rows.length !== items.length) {
       list.textContent = '';
-      buttons.clear();
-      drawn = '';
-      return;
+      rows = items.map((_, i) => createRow(i));
+      for (const row of rows) list.appendChild(row.element);
     }
-    // Redraw only when something changed: an unchanged step must not move focus off a button.
-    const key = JSON.stringify([state.items, state.more]);
-    if (key === drawn) return;
-    drawn = key;
-    const focused = doc.activeElement;
-    const had = [...buttons.values()].some((b) => b === focused);
-    const hadId = had ? (focused as HTMLElement).getAttribute('data-id') : null;
-    list.textContent = '';
-    buttons.clear();
-    for (const item of state.items) list.appendChild(row(item));
+    items.forEach((item, i) => rows[i]?.draw(item));
     more.textContent =
-      state.more === 0
+      rest === 0
         ? ''
-        : `${String(state.more)} more ${state.more === 1 ? 'invariant is' : 'invariants are'} not on the bar`;
-    const any = state.items.some((i) => i.status === 'violated');
+        : `${String(rest)} more ${rest === 1 ? 'invariant is' : 'invariants are'} not on the bar`;
     root.setAttribute(
       'data-state',
-      any ? 'violated' : state.items.every((i) => i.status === 'holds') ? 'holds' : 'unknown',
+      items.some((i) => i.status === 'violated')
+        ? 'violated'
+        : items.every((i) => i.status === 'holds')
+          ? 'holds'
+          : 'unknown',
     );
-    root.removeAttribute('hidden');
-    // A redraw replaces the buttons: focus goes to the same violation's button, else to the bar.
-    if (had) {
-      const again = hadId === null ? undefined : buttons.get(hadId);
-      if (again) again.focus();
-      else {
-        root.setAttribute('tabindex', '-1');
-        root.focus();
-      }
-    }
   };
 
   const unsubscribe = [
@@ -221,13 +206,6 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
 
   return {
     element: root,
-    focusViolation(id) {
-      draw();
-      const button = buttons.get(id);
-      if (!button) return false;
-      button.focus();
-      return true;
-    },
     sync: draw,
     destroy() {
       for (const u of unsubscribe) u();

@@ -1,9 +1,15 @@
 // What the invariant bar shows at one position, derived from the trace alone (P1-22). Nothing is
 // stored: the same timeline and the same position always give the same items, so scrubbing back
 // and forth cannot leave the bar in a state the trace does not hold.
-import { formatAmount, formatSignedAmount, parseMinorUnits, type Money } from '../money.ts';
+import {
+  formatAmount,
+  formatSignedAmount,
+  parseMinorUnits,
+  parseMoney,
+  type Money,
+} from '../money.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
-import { quantityReading, type InvariantAmounts } from './quantity.ts';
+import { boundOf, quantityReading, type InvariantAmounts } from './quantity.ts';
 
 /** The bar shows at most four invariants (the plan: "one to four"). */
 export const BAR_MAX = 4;
@@ -15,16 +21,12 @@ export interface BarItem {
   readonly label: string;
   /** `unknown` until the first `invariant` event of this id has been applied. */
   readonly status: BarStatus;
-  /** The measured value, formatted from its minor-unit string, or null while unknown. */
-  readonly measured: string | null;
-  /** The INV-5 sentence, `Label: violated. 240.00 EUR, expected 120.00 EUR (+120.00 EUR).`, or null. */
-  readonly violation: string | null;
-  /** The second line of that sentence, `240.00 EUR, expected 120.00 EUR (+120.00 EUR).`, or null. */
-  readonly detail: string | null;
-  /** The seq of the event that began the current violation (its timeline flag), or null. */
-  readonly seq: number | null;
-  /** The amounts of `detail` that stay whole when the line wraps, for a quantity; null for money. */
-  readonly keep: readonly string[] | null;
+  /** The value line (INV-11): the state's word and, once checked, the amounts of the trace. */
+  readonly line: string;
+  /** The amounts of `line` that stay whole when it wraps. */
+  readonly keep: readonly string[];
+  /** The gauge (INV-12): how full each half is, 0 to 1; null when there is nothing to compare to. */
+  readonly gauge: readonly [number, number] | null;
 }
 
 export interface BarState {
@@ -86,85 +88,69 @@ export function violationText(label: string, measured: Money, expected: Money): 
   return `${label}: violated. ${violationDetail(measured, expected)}`;
 }
 
-/** The first event of the violation that is in force at `applied` events, or null. */
-function violationStart(list: readonly Occurrence[] | undefined, applied: number): number | null {
-  if (!list) return null;
-  let start: number | null = null;
-  for (const o of list) {
-    if (o.seq >= applied) break;
-    if (!o.violated) start = null;
-    else start ??= o.seq;
-  }
-  return start;
+/** `part` of `whole` as a number from 0 to 1, by whole thousandths: the exact amounts stay strings. */
+function share(part: bigint, whole: bigint): number {
+  if (part <= 0n) return 0;
+  return part >= whole ? 1 : Number((part * 1000n) / whole) / 1000;
 }
 
-/** The cell of a quantity invariant at `applied` events, or null when it has none (or is money). */
-function quantityItem(
-  timeline: Timeline,
-  spec: { readonly id: string; readonly label: string },
-  applied: number,
-): BarItem | null {
-  const list = occurrences(timeline).get(spec.id);
-  let last: Occurrence | undefined;
-  for (const o of list ?? []) {
-    if (o.seq >= applied) break;
-    last = o;
+const integerOf = (a: InvariantAmounts['measured']): bigint =>
+  BigInt('minor' in a ? a.minor : a.qty);
+
+/**
+ * INV-12: the first half fills to the expected value, the second with what is over it. An
+ * invariant with no expected value, or zero, has no gauge; before the first check it is empty.
+ */
+function gaugeOf(list: readonly Occurrence[], last: Occurrence | undefined): BarItem['gauge'] {
+  const amounts = (last ?? list[0])?.amounts;
+  if (!amounts) return null;
+  const expected = integerOf(amounts.expected);
+  if (expected <= 0n) return null;
+  if (!last) return [0, 0];
+  const measured = integerOf(amounts.measured);
+  return [share(measured, expected), share(measured - expected, expected)];
+}
+
+/** The amounts of a checked row (INV-11), after its word. */
+function reading(o: Occurrence): { text: string; keep: readonly string[] } {
+  const { measured, expected } = o.amounts;
+  if ('minor' in measured && 'minor' in expected) {
+    const have = parseMoney(measured.minor, measured.currency);
+    const want = parseMoney(expected.minor, expected.currency);
+    const amounts = [formatAmount(have), formatAmount(want)];
+    if (!o.violated) return { text: amounts.join(', expected '), keep: amounts };
+    const gap = discrepancyOf(have, want);
+    return {
+      text: violationDetail(have, want).slice(0, -1),
+      keep: gap === null ? amounts : [...amounts, formatSignedAmount(gap)],
+    };
   }
-  const reading = last ? quantityReading(last.amounts) : null;
-  if (!last || !reading) return null;
-  const violated = last.violated;
-  return {
-    id: spec.id,
-    label: spec.label,
-    status: violated ? 'violated' : 'holds',
-    measured: reading.value,
-    violation: violated ? `${spec.label}: violated. ${reading.detail}` : null,
-    detail: violated ? reading.detail : null,
-    seq: violated ? violationStart(list, applied) : null,
-    keep: violated ? reading.keep : null,
-  };
+  const q = quantityReading(o.amounts);
+  if (!q) return { text: '', keep: [] };
+  if (!o.violated && boundOf(o.amounts) === 'exact') {
+    return { text: `${q.keep[0] ?? ''}, expected ${q.keep[1] ?? ''}`, keep: q.keep.slice(0, 2) };
+  }
+  const text = q.detail.slice(0, -1);
+  return { text: text.charAt(0).toLowerCase() + text.slice(1), keep: q.keep };
 }
 
 export function barState(timeline: Timeline, position: number): BarState {
-  const frame = timeline.frames[position];
+  const applied = timeline.frames[position]?.applied ?? 0;
   const specs = timeline.spec.invariants;
-  const items: BarItem[] = [];
-  for (const spec of specs.slice(0, BAR_MAX)) {
-    const cell = frame?.invariants.get(spec.id);
-    if (!cell) {
-      // A quantity has no scene cell (the reducer draws money only): read its last event.
-      const q = quantityItem(timeline, spec, frame?.applied ?? 0);
-      if (q) {
-        items.push(q);
-        continue;
-      }
-      items.push({
-        id: spec.id,
-        label: spec.label,
-        status: 'unknown',
-        measured: null,
-        violation: null,
-        detail: null,
-        seq: null,
-        keep: null,
-      });
-      continue;
-    }
-    const seq =
-      cell.status === 'violated'
-        ? violationStart(occurrences(timeline).get(spec.id), frame?.applied ?? 0)
-        : null;
-    items.push({
+  const items = specs.slice(0, BAR_MAX).map((spec): BarItem => {
+    const list = occurrences(timeline).get(spec.id) ?? [];
+    const last = list.findLast((o) => o.seq < applied);
+    const status = !last ? 'unknown' : last.violated ? 'violated' : 'holds';
+    const read = last && reading(last);
+    const word = { unknown: 'Not checked yet', holds: 'Holds', violated: 'Violated' }[status];
+    return {
       id: spec.id,
       label: spec.label,
-      status: cell.status,
-      measured: formatAmount(cell.measured),
-      violation:
-        cell.status === 'violated' ? violationText(spec.label, cell.measured, cell.expected) : null,
-      detail: cell.status === 'violated' ? violationDetail(cell.measured, cell.expected) : null,
-      seq,
-      keep: null,
-    });
-  }
+      status,
+      line: read ? `${word} \u00b7 ${read.text}` : word,
+      keep: read?.keep ?? [],
+      gauge: gaugeOf(list, last),
+    };
+  });
   return { items, more: Math.max(0, specs.length - BAR_MAX) };
 }

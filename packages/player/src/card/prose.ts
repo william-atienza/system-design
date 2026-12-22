@@ -2,6 +2,7 @@
 // is parsed, and no HTML sink is used. A link keeps its destination only when it is a web,
 // mail or relative address; anything else (a `javascript:` or `data:` address) shows as text.
 import type { Block } from '../generated/guide-v1.ts';
+import { CURRENCY_EXPONENT } from '../money.ts';
 
 type Inline = Extract<Block, { kind: 'paragraph' }>['children'][number];
 
@@ -18,12 +19,33 @@ export function safeHref(href: string): string | null {
   return SAFE_HREF.test(trimmed) ? trimmed : null;
 }
 
+/** An amount as the site formats it (TYP-10), or a key tag: `k:` and four characters. */
+const FACT = /[+\u2212]?\d[\d\u202f]*(?:\.\d+)?[ \u00a0]([A-Z]{3})\b|\bk:\w{4}\b/g;
+
+/**
+ * TYP-16: the amounts and keys of the text are marked facts. The words stay as they are; only a
+ * code of the currency table counts, so "3 API calls" is not an amount.
+ */
+function appendText(doc: Document, parent: Element, text: string): void {
+  let from = 0;
+  for (const m of text.matchAll(FACT)) {
+    if (m[1] !== undefined && !Object.hasOwn(CURRENCY_EXPONENT, m[1])) continue;
+    if (m.index > from) parent.appendChild(doc.createTextNode(text.slice(from, m.index)));
+    const fact = doc.createElement('span');
+    fact.setAttribute('class', 'ls-fact');
+    fact.textContent = m[0];
+    parent.appendChild(fact);
+    from = m.index + m[0].length;
+  }
+  if (from < text.length || from === 0) parent.appendChild(doc.createTextNode(text.slice(from)));
+}
+
 function inlines(doc: Document, parent: Element, nodes: readonly Inline[], depth: number): void {
   if (depth > 8) return;
   for (const node of nodes) {
     switch (node.kind) {
       case 'text':
-        parent.appendChild(doc.createTextNode(node.text));
+        appendText(doc, parent, node.text);
         break;
       case 'emphasis':
       case 'strong': {

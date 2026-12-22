@@ -1,12 +1,16 @@
-// The transport bar (P0-25): restart, back, play or pause, next, scrubber, speed, key list.
-// Every control is a native <button> or <input type="range"> with a visible label, a 44 px
-// target (transport.css) and a focus ring. Keys are heard on the player element only, never on
+// The deck (P0-25; LSN-4 to LSN-6): the route, then restart, back, play or pause, next, speed,
+// transcript and "More". Every control is a native <button> or <input type="range"> with a name,
+// a 44 px target (transport.css) and a focus ring. An icon-only button shows its name as a tooltip
+// on hover and on keyboard focus (A11Y-14). Keys are heard on the player element only, never on
 // `document` or `window` (A11Y-22). Scrubbing calls the player's seek; nothing here starts a
 // timer, so a paused player stays perfectly still.
 import type { Player } from '../player/player.ts';
 import { SPEEDS } from '../scheduler/motion.ts';
 import type { PlayerSettings } from '../settings.ts';
+import { iconNode } from '../icon.ts';
 import { createKeyDialog, type KeyDialog } from './key-dialog.ts';
+import { createMenu, type MoreMenu } from './menu.ts';
+import { createRoute } from './route.ts';
 import {
   actionForKey,
   controlOwnsKey,
@@ -17,8 +21,10 @@ import {
 
 export interface TransportOptions {
   readonly document: Document;
-  /** The player element: the bar is added to it and its keys are heard on it. */
+  /** The bar is added to it. */
   readonly host: HTMLElement;
+  /** The player element: its keys are heard on it. The default is `host`. */
+  readonly keys?: HTMLElement;
   readonly player: Player;
   readonly settings: PlayerSettings;
   /** `T` and the Transcript button. Supplied by the accessibility layer (P0-28). */
@@ -29,6 +35,8 @@ export interface TransportOptions {
   readonly onCompare?: () => boolean;
   /** The Full screen button. Escape leaves fullscreen natively, so there is no trap (A11Y-24). */
   readonly onFullscreen?: () => void;
+  /** The title of step `index`, for the slider's value text (LSN-5). */
+  readonly title?: (index: number) => string | undefined;
   /** The id prefix of the player (the renderer's default is `ls-`). */
   readonly prefix?: string;
 }
@@ -36,67 +44,106 @@ export interface TransportOptions {
 export interface Transport {
   readonly element: HTMLElement;
   readonly keyDialog: KeyDialog;
+  readonly menu: MoreMenu;
+  /** The deck's row of controls: a page adds its own before the "More" button. */
+  readonly controls: HTMLElement;
   /** Run a key-map action, as its key or its control would. Returns whether it did anything. */
   run(action: KeyAction, from?: HTMLElement | null): boolean;
   sync(): void;
   destroy(): void;
 }
 
-function button(doc: Document, label: string, name: string): HTMLElement {
+/** Icon paths on a 24 px grid. */
+const PATH = {
+  restart: 'M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5',
+  back: 'M15 5l-7 7 7 7',
+  play: 'M7 5l12 7-12 7z',
+  pause: 'M8 5v14M16 5v14',
+  next: 'M9 5l7 7-7 7',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+} as const;
+
+function button(doc: Document, label: string, name: string, icon?: keyof typeof PATH): HTMLElement {
   const b = doc.createElement('button');
   b.setAttribute('type', 'button');
   b.setAttribute('class', 'ls-button');
   b.setAttribute('data-control', name);
-  b.textContent = label;
+  const text = doc.createElement('span');
+  text.setAttribute('class', 'ls-label');
+  text.textContent = label;
+  if (icon !== undefined) {
+    b.setAttribute('data-icon', '');
+    b.appendChild(iconNode(doc, icon, PATH[icon]));
+  }
+  b.appendChild(text);
   return b;
 }
 
-const speedLabel = (s: number): string => `${String(s)}x`;
-
 export function mountTransport(options: TransportOptions): Transport {
   const { document: doc, host, player, settings } = options;
+  const heard = options.keys ?? host;
   const bar = doc.createElement('div');
   bar.setAttribute('class', 'ls-transport');
   bar.setAttribute('role', 'group');
   bar.setAttribute('aria-label', 'Playback controls');
 
-  const restart = button(doc, 'Restart', 'restart');
-  const back = button(doc, 'Back', 'back');
-  const play = button(doc, 'Play', 'play');
-  const next = button(doc, 'Next', 'next');
-  // The visible control of the R key. It shows only in a lesson with stages, so a lesson without
-  // them keeps its transport as it is (P1-142).
+  const restart = button(doc, 'Restart', 'restart', 'restart');
+  const back = button(doc, 'Back', 'back', 'back');
+  const play = button(doc, 'Play', 'play', 'play');
+  const next = button(doc, 'Next', 'next', 'next');
+  const more = button(doc, 'More', 'more', 'more');
+  // The visible control of the R key. It shows only in a lesson with stages (P1-142).
   const replay = button(doc, 'Replay step', 'replay');
-
-  const scrub = doc.createElement('input');
-  scrub.setAttribute('type', 'range');
-  scrub.setAttribute('class', 'ls-scrubber');
-  scrub.setAttribute('data-control', 'scrubber');
-  scrub.setAttribute('aria-label', 'Position');
-  scrub.setAttribute('min', '0');
-  scrub.setAttribute('step', '1');
 
   const speedGroup = doc.createElement('div');
   speedGroup.setAttribute('class', 'ls-speed');
   speedGroup.setAttribute('role', 'group');
   speedGroup.setAttribute('aria-label', 'Speed');
   const speedButtons = SPEEDS.map((s) => {
-    const b = button(doc, speedLabel(s), `speed-${String(s)}`);
+    const b = button(doc, `${String(s)}\u00d7`, `speed-${String(s)}`);
     speedGroup.appendChild(b);
     return { speed: s, element: b };
   });
 
-  const keys = button(doc, '?', 'keys');
-  keys.setAttribute('aria-label', '? Keyboard shortcuts');
+  const keys = button(doc, 'Keyboard shortcuts', 'keys');
   keys.setAttribute('aria-haspopup', 'dialog');
-
   const transcript = options.onTranscript ? button(doc, 'Transcript', 'transcript') : null;
+  // Below 640 px the deck has no room for it, so "More" shows this one instead (LSN-6).
+  const transcriptEntry = options.onTranscript
+    ? button(doc, 'Transcript', 'transcript-entry')
+    : null;
+  transcript?.setAttribute('data-wide', '');
+  transcriptEntry?.setAttribute('data-narrow', '');
   const fullscreen = options.onFullscreen ? button(doc, 'Full screen', 'fullscreen') : null;
 
-  for (const el of [restart, back, play, next, replay, scrub, speedGroup]) bar.appendChild(el);
-  if (transcript) bar.appendChild(transcript);
-  if (fullscreen) bar.appendChild(fullscreen);
-  bar.appendChild(keys);
+  const menu = createMenu(doc, more);
+  const present = (list: readonly (HTMLElement | null)[]): HTMLElement[] =>
+    list.filter((el): el is HTMLElement => el !== null);
+  for (const el of present([replay, transcriptEntry, fullscreen, keys])) menu.panel.appendChild(el);
+
+  const loaded = (): boolean => player.stepCount > 0;
+  const guard = (fn: () => Promise<void> | void): void => {
+    try {
+      const r = fn();
+      if (r) r.catch(() => undefined);
+    } catch {
+      // A control only offers calls the player accepts; a refused call changes nothing.
+    }
+  };
+  const seek = (position: number): void => {
+    guard(() => {
+      player.seek(position);
+    });
+  };
+  const route = createRoute(doc, player, (i) => options.title?.(i), seek);
+  const scrub = route.slider;
+
+  const controls = doc.createElement('div');
+  controls.setAttribute('class', 'ls-controls');
+  for (const el of present([restart, back, play, next, speedGroup, transcript, more, menu.panel]))
+    controls.appendChild(el);
+  bar.appendChild(route.element);
+  bar.appendChild(controls);
 
   const keyDialog = createKeyDialog(doc, {
     singleKeysOn: () => settings.singleKeyShortcuts,
@@ -105,16 +152,24 @@ export function mountTransport(options: TransportOptions): Transport {
   bar.appendChild(keyDialog.element);
   host.appendChild(bar);
 
-  const loaded = (): boolean => player.stepCount > 0;
   const aria = (el: HTMLElement, disabled: boolean): void => {
     el.setAttribute('aria-disabled', disabled ? 'true' : 'false');
   };
 
+  let playing: boolean | null = null;
   const sync = (): void => {
     const count = player.stepCount;
     const position = player.position;
     const status = player.status;
-    play.textContent = status === 'playing' ? 'Pause' : status === 'finished' ? 'Replay' : 'Play';
+    const [icon, label] = [...play.children];
+    if (label) {
+      label.textContent =
+        status === 'playing' ? 'Pause' : status === 'finished' ? 'Replay' : 'Play';
+    }
+    if (playing !== (status === 'playing')) {
+      playing = status === 'playing';
+      icon?.children[0]?.setAttribute('d', playing ? PATH.pause : PATH.play);
+    }
     aria(restart, !loaded() || position === 0);
     aria(back, !loaded() || position === 0);
     aria(next, !loaded() || position >= count);
@@ -123,21 +178,10 @@ export function mountTransport(options: TransportOptions): Transport {
     if (player.lesson?.steps.some((s) => s.stage !== undefined)) replay.removeAttribute('hidden');
     else replay.setAttribute('hidden', '');
     aria(play, !loaded());
-    scrub.setAttribute('max', String(count));
-    scrub.value = String(position);
-    scrub.setAttribute('aria-valuetext', `Step ${String(position)} of ${String(count)}`);
     aria(scrub, !loaded());
+    route.sync();
     for (const b of speedButtons) {
       b.element.setAttribute('aria-pressed', b.speed === player.speed ? 'true' : 'false');
-    }
-  };
-
-  const guard = (fn: () => Promise<void> | void): void => {
-    try {
-      const r = fn();
-      if (r) r.catch(() => undefined);
-    } catch {
-      // A control only offers calls the player accepts; a refused call changes nothing.
     }
   };
 
@@ -152,7 +196,7 @@ export function mountTransport(options: TransportOptions): Transport {
               : undefined)?.() ?? false
         );
       case 'keys':
-        keyDialog.toggle(from ?? keys);
+        keyDialog.toggle(from ?? more);
         return true;
       case 'transcript':
         if (!options.onTranscript) return false;
@@ -171,9 +215,7 @@ export function mountTransport(options: TransportOptions): Transport {
         return true;
       case 'previous':
         if (position <= 0) return false;
-        guard(() => {
-          player.seek(position - 1);
-        });
+        seek(position - 1);
         return true;
       case 'toggle':
         if (player.status === 'playing')
@@ -199,20 +241,14 @@ export function mountTransport(options: TransportOptions): Transport {
         return true;
       }
       case 'restart':
-        guard(() => {
-          player.seek(0);
-        });
+        seek(0);
         return true;
       case 'last':
-        guard(() => {
-          player.seek(count);
-        });
+        seek(count);
         return true;
       case 'jump':
         // 1 to 9 show the scene after that many steps, clamped to the step count.
-        guard(() => {
-          player.seek(Math.min(action.step, count));
-        });
+        seek(Math.min(action.step, count));
         return true;
       default:
         return false;
@@ -239,8 +275,8 @@ export function mountTransport(options: TransportOptions): Transport {
     }
     if (isTextTarget(target) || controlOwnsKey(target, e.key)) return;
     // The dialog returns focus to the control that had it (A11Y-24); the player element itself
-    // cannot take focus, so then it is the key-list button.
-    const from = target !== null && (target as unknown) !== host ? (target as HTMLElement) : keys;
+    // cannot take focus, so then it is the "More" button.
+    const from = target !== null && (target as unknown) !== heard ? (target as HTMLElement) : more;
     if (run(action, from)) e.preventDefault();
   };
 
@@ -260,7 +296,9 @@ export function mountTransport(options: TransportOptions): Transport {
       },
     ]),
   ];
-  if (transcript) clicks.push([transcript, () => run({ type: 'transcript' })]);
+  for (const el of present([transcript, transcriptEntry])) {
+    clicks.push([el, () => run({ type: 'transcript' })]);
+  }
   if (fullscreen) {
     clicks.push([
       fullscreen,
@@ -279,10 +317,7 @@ export function mountTransport(options: TransportOptions): Transport {
   const onScrub = (): void => {
     if (!loaded()) return;
     const value = Number(scrub.value);
-    if (Number.isInteger(value))
-      guard(() => {
-        player.seek(value);
-      });
+    if (Number.isInteger(value)) seek(value);
   };
   scrub.addEventListener('input', onScrub);
   // A native range moves Page Up and Page Down by max(step, range / 10), which skips steps in a
@@ -291,31 +326,46 @@ export function mountTransport(options: TransportOptions): Transport {
     const key = event.key;
     if ((key !== 'PageUp' && key !== 'PageDown') || !loaded()) return;
     event.preventDefault();
-    const next = Math.min(
-      player.stepCount,
-      Math.max(0, player.position + (key === 'PageUp' ? 1 : -1)),
-    );
-    guard(() => {
-      player.seek(next);
-    });
+    seek(Math.min(player.stepCount, Math.max(0, player.position + (key === 'PageUp' ? 1 : -1))));
   });
 
-  host.addEventListener('keydown', onKey);
+  // A11Y-14: Escape puts a tooltip away until the pointer or focus moves to another control.
+  bar.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') bar.setAttribute('data-tips', 'off');
+  });
+  for (const type of ['focusin', 'pointerover']) {
+    bar.addEventListener(type, () => {
+      bar.removeAttribute('data-tips');
+    });
+  }
+
+  heard.addEventListener('keydown', onKey);
   const unsubscribe = [
-    ...(['load', 'seek', 'play', 'pause', 'finish', 'speed', 'step-complete'] as const).map((t) =>
-      player.on(t, sync),
+    player.on('load', () => {
+      route.build();
+      sync();
+    }),
+    ...(['seek', 'play', 'pause', 'finish', 'speed', 'step-start', 'step-complete'] as const).map(
+      (t) => player.on(t, sync),
     ),
     settings.subscribe(sync),
   ];
+  route.build();
   sync();
 
   return {
     element: bar,
     keyDialog,
+    menu,
+    controls,
     run,
-    sync,
+    sync() {
+      // The step titles may have changed with the card's content.
+      route.build();
+      sync();
+    },
     destroy() {
-      host.removeEventListener('keydown', onKey);
+      heard.removeEventListener('keydown', onKey);
       for (const u of unsubscribe) u();
       bar.remove();
     },
