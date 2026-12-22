@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 704 936" width="704" height="936" role="img" aria-labelledby="t d">
 <title id="t">Rails (Vault, dark theme)</title>
-<desc id="d">Reference figure of the rail. Each rail is a wide bed with a thin line on it and one arrowhead. Three rails show the line styles solid, dashed and double. Seven lit rails show a thicker line in the state colour with three chevrons, and a badge beside the midpoint. A route with two bends goes below a dashed zone rule. Two parallel rails join one pair of nodes.</desc>
+<desc id="d">Reference figure of the rail. Each rail is a wide bed with a thin line on it and one arrowhead. Three rails show the line styles solid, dashed and double. Seven lit rails show a thicker line in the state colour with three chevrons. Three of them have a badge with the time of the hop, one has the word lost and one has an hourglass. A route with two bends goes below a dashed zone rule. Two parallel rails join one pair of nodes.</desc>
 <rect x="0" y="0" width="704" height="936" fill="#0D1C19"/>
 <text x="24" y="32" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="14" font-weight="600" fill="#E8F1EC">Rail: a 7 px bed, a 1.5 px line, 8 px corners, one arrowhead 8 by 9 px</text>
 <path d="M28,64 L264,64" fill="none" stroke="#27403A" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
@@ -22,7 +22,7 @@
 <path d="M28,232 L256,232" fill="none" stroke="#7DB2FF" stroke-width="3" stroke-linejoin="round"/>
 <path d="M264,232 L256,236.5 L256,227.5 Z" fill="#7DB2FF"/>
 <path d="M127,235 L133,232 L127,229 M143,235 L149,232 L143,229 M159,235 L165,232 L159,229" fill="none" stroke="#7DB2FF" stroke-width="1.5" stroke-linejoin="round"/>
-<rect x="122" y="198" width="48" height="20" rx="5" fill="#122420" stroke="#7DB2FF" stroke-width="1"/>
+<rect x="123" y="198" width="46" height="20" rx="5" fill="#122420" stroke="#7DB2FF" stroke-width="1"/>
 <text x="128" y="212" font-family="SDA Mono, IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#7DB2FF" textLength="36" lengthAdjust="spacingAndGlyphs">30 ms</text>
 <text x="288" y="236" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#9FB3AB">Received: lit to the end, chevrons, latency badge</text>
 <path d="M28,280 L264,280" fill="none" stroke="#27403A" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
@@ -36,7 +36,7 @@
 <path d="M28,328 L146,328" fill="none" stroke="#FF906A" stroke-width="3" stroke-linejoin="round" stroke-dasharray="6 4"/>
 <path d="M264,328 L256,332.5 L256,323.5 Z" fill="#9FB3AB"/>
 <path d="M68,331 L74,328 L68,325 M84,331 L90,328 L84,325 M100,331 L106,328 L100,325" fill="none" stroke="#FF906A" stroke-width="1.5" stroke-linejoin="round"/>
-<rect x="117.6" y="294" width="56.8" height="20" rx="5" fill="#122420" stroke="#FF906A" stroke-width="1" stroke-dasharray="12 4"/>
+<rect x="118.6" y="294" width="54.8" height="20" rx="5" fill="#122420" stroke="#FF906A" stroke-width="1" stroke-dasharray="12 4"/>
 <g transform="translate(123.6 298) scale(0.5)" fill="none" stroke="#FF906A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></g>
 <text x="139.6" y="308" font-family="SDA Mono, IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#FF906A" textLength="28.8" lengthAdjust="spacingAndGlyphs">lost</text>
 <text x="288" y="332" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#9FB3AB">Dropped: lit to the break, a cross and the word "lost"</text>
@@ -52,8 +52,10 @@
 <path d="M28,424 L256,424" fill="none" stroke="#CDA6FF" stroke-width="3" stroke-linejoin="round"/>
 <path d="M264,424 L256,428.5 L256,419.5 Z" fill="#CDA6FF"/>
 <path d="M127,427 L133,424 L127,421 M143,427 L149,424 L143,421 M159,427 L165,424 L159,421" fill="none" stroke="#CDA6FF" stroke-width="1.5" stroke-linejoin="round"/>
-<g transform="translate(138 398) scale(0.67)" fill="none" stroke="#CDA6FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l-6 6 6 6M9 9H20M9 15H20"/></g>
-<text x="288" y="428" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#9FB3AB">Compensating: back-arrow badge</text>
+<rect x="115" y="390" width="62" height="20" rx="5" fill="#122420" stroke="#CDA6FF" stroke-width="1"/>
+<g transform="translate(120 394) scale(0.5)" fill="none" stroke="#CDA6FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l-6 6 6 6M9 9H20M9 15H20"/></g>
+<text x="136" y="404" font-family="SDA Mono, IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#CDA6FF" textLength="36" lengthAdjust="spacingAndGlyphs">30 ms</text>
+<text x="288" y="428" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#9FB3AB">Compensating: latency badge with a back arrow</text>
 <path d="M28,472 L264,472" fill="none" stroke="#27403A" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M28,472 L256,472" fill="none" stroke="#9FB3AB" stroke-width="5" stroke-linejoin="round"/>
 <path d="M28,472 L256,472" fill="none" stroke="#27403A" stroke-width="3" stroke-linejoin="round"/>
@@ -61,8 +63,9 @@
 <path d="M28,472 L256,472" fill="none" stroke="#27403A" stroke-width="3" stroke-linejoin="round"/>
 <path d="M264,472 L256,476.5 L256,467.5 Z" fill="#3FD2B8"/>
 <path d="M127,475 L133,472 L127,469 M143,475 L149,472 L143,469 M159,475 L165,472 L159,469" fill="none" stroke="#3FD2B8" stroke-width="1.5" stroke-linejoin="round"/>
-<g transform="translate(138 446) scale(0.67)" fill="none" stroke="#3FD2B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
-<text x="288" y="476" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#9FB3AB">Committed, replication: each line 1.5 px, tick badge</text>
+<rect x="123" y="438" width="46" height="20" rx="5" fill="#122420" stroke="#3FD2B8" stroke-width="1"/>
+<text x="128" y="452" font-family="SDA Mono, IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#3FD2B8" textLength="36" lengthAdjust="spacingAndGlyphs">30 ms</text>
+<text x="288" y="476" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#9FB3AB">Committed, replication: each line 1.5 px, latency badge</text>
 <path d="M28,520 L264,520" fill="none" stroke="#27403A" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M28,520 L256,520" fill="none" stroke="#9FB3AB" stroke-width="1.5" stroke-linejoin="round"/>
 <path d="M28,520 L256,520" fill="none" stroke="#9FB3AB" stroke-width="3" stroke-linejoin="round"/>

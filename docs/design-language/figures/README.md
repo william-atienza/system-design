@@ -21,7 +21,8 @@ Notes:
 
 - The actor icons and the state glyphs are the paths of `packages/tokens/icons/src/`.
 - The figures name the fonts of the specification and fall back to system fonts. Text widths can be different on a computer that does not have the fonts.
-- The latency badge and the "lost" badge of the rail figure show **NEP-34**. P1-148 builds them.
+- The latency badge and the "lost" badge of the rail figure show **NEP-34**. They have the sizes that the player draws.
+- The figures are still frames, so a lit rail has its static chevrons. In full motion a lit rail has no chevrons (**NEP-22a**).
 - The note of **INV-6** ("Violated earlier, at step n") is not drawn, because it is not built.
 - The compare figures are layout diagrams. They show the order of the parts, not their contents.
 - No figure has a `style` attribute, a script, an external reference or raster data.
