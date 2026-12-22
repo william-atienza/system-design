@@ -967,6 +967,13 @@ fn companion_rules_have_their_codes() {
         "reveal = \"key-found\"",
         "SDC103",
     );
+    // The question of `first-attempt` is open until `reply-lost`, which asks one of its own.
+    case(
+        "predict-overlap",
+        "stage = \"reply\"\napp",
+        "stage = \"reply\"\npredict = { options = [\"a\", \"b\"], answer = \"a\", reveal = \"key-found\" }\napp",
+        "SDC110",
+    );
     case(
         "stage-missing",
         "stage = \"reply\"\napp = { screen = \"unknown\" }",
@@ -983,6 +990,12 @@ fn companion_rules_have_their_codes() {
         "two-amounts-on-idle",
         "app = { screen = \"idle\" }",
         "app = { screen = \"idle\", amounts = [\"a\", \"b\"] }",
+        "SDC108",
+    );
+    case(
+        "pending-off-a-statement",
+        "app = { screen = \"idle\" }",
+        "app = { screen = \"idle\", amounts = [{ value = \"a\", pending = true }] }",
         "SDC108",
     );
     case(
@@ -1149,11 +1162,23 @@ fn a_1_2_lesson_at_the_text_limits_stays_under_the_budget() {
         let options = "options = [\"o1\", \"o2\", \"o3\", \"o4\", \"o5\"]";
         t = t.replacen("options = [\"retry\", \"wait\"]", options, 1);
         t = t.replacen("answer = \"retry\"", "answer = \"o1\"", 1);
-        // Two more predict steps on the fix run: stakes (start) revealed by key-found (charged),
-        // and key-found revealed by compare (done).
+        // Two more predict steps on the fix run, one after the other (PRD-25): key-found (charged)
+        // revealed by compare, and costs revealed by when-not. The later parts bind to markers of
+        // their own, so that they play.
+        for (step, marker, stage) in [
+            ("compare", "timeout", ""),
+            ("costs", "retry", "stage = \"retry\"\n"),
+            ("when-not", "replayed", "stage = \"reply\"\n"),
+            ("audit", "done", "stage = \"reply\"\n"),
+        ] {
+            let id = format!("id = \"{step}\"\n");
+            let (before, rest) = t.split_once(&id).unwrap();
+            let rest = rest.replacen("marker = \"done\"", &format!("marker = \"{marker}\""), 1);
+            t = format!("{before}{id}{stage}{rest}");
+        }
         t = t.replacen(
-            "id = \"stakes\"\n",
-            &format!("id = \"stakes\"\npredict = {{ {options}, answer = \"o2\", reveal = \"key-found\" }}\n"),
+            "id = \"costs\"\n",
+            &format!("id = \"costs\"\npredict = {{ {options}, answer = \"o2\", reveal = \"when-not\" }}\n"),
             1,
         );
         t = t.replacen(
@@ -1183,7 +1208,7 @@ fn a_1_2_lesson_at_the_text_limits_stays_under_the_budget() {
             w.trim_end().to_owned()
         };
         s.push_str("\n## Predict\n\n");
-        for step in ["stakes", "first-attempt", "key-found"] {
+        for step in ["first-attempt", "key-found", "costs"] {
             writeln!(s, "- {step}: {}", text(140, 140)).unwrap();
             for o in 1..=5 {
                 writeln!(s, "  - o{o}: {}", text(80, 80)).unwrap();
@@ -1314,7 +1339,7 @@ fn lens_notes_are_one_of_each_kind_in_order_and_name_a_kb_control() {
         key_found,
         "lens = [{ kind = \"audit\", id = \"key-log\", control = \"ledger-reconciliation\" }, { kind = \"attacker\", id = \"replayed-request\" }]",
         "SDC109",
-        "lens note `replayed-request` on step `key-found` is a `attacker` note after a `audit` note",
+        "lens note `replayed-request` on step `key-found` is an `attacker` note after an `audit` note",
     );
     case(
         "lens-two-of-a-kind",

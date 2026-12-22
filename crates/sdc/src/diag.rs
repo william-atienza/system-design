@@ -138,7 +138,7 @@ pub enum Code {
     LessonBudget,
     /// Markdown in a lesson that the compiled prose has no node for.
     LessonMarkdown,
-    /// A run value's literal is not what the default golden carries, or the golden cannot say.
+    /// A run value's literal or money is not what the default golden carries, or the golden cannot say.
     RunValueLiteral,
     /// A card cites a declared run value in a spelling other than its literal.
     RunValueSpelling,
@@ -146,12 +146,15 @@ pub enum Code {
     PredictCount,
     /// A predict question's reveal step is not a later playing step of the same scenario.
     PredictReveal,
+    /// A predict step sits before the reveal step of an earlier question, or is that step.
+    PredictOverlap,
     /// Some playing steps have a stage and others do not (schema 1.2).
     StageCoverage,
     /// A scope or audit lens note names no control, or a control with no note in
     /// `kb/controls/`, or an attacker note names one.
     LensControl,
-    /// An app view names more or fewer amounts than its screen shows (schema 1.2).
+    /// An app view names more or fewer amounts than its screen shows, or marks one pending off a
+    /// statement (schema 1.2).
     AppAmounts,
     /// A step has two lens notes of one kind, or notes out of the order attacker, scope, audit
     /// (schema 1.2).
@@ -266,6 +269,7 @@ impl Code {
             Self::LensText => "SDC107",
             Self::AppAmounts => "SDC108",
             Self::LensOrder => "SDC109",
+            Self::PredictOverlap => "SDC110",
             Self::GraphUnresolved => "SDC080",
             Self::GraphTargetType => "SDC081",
             Self::GraphOneWay => "SDC082",
@@ -372,7 +376,7 @@ impl Code {
         }
     }
 
-    /// The hints for the schema 1.2 codes (SDC102 to SDC109).
+    /// The hints for the schema 1.2 codes (SDC102 to SDC110).
     fn companion_hint(self) -> Option<&'static str> {
         Some(match self {
             Self::PredictCount => {
@@ -380,6 +384,9 @@ impl Code {
             }
             Self::PredictReveal => {
                 "set reveal to a later step that plays the same scenario and a marker no earlier step shows"
+            }
+            Self::PredictOverlap => {
+                "ask it after the reveal step of the earlier question, or reveal that one sooner"
             }
             Self::StageCoverage => "give every playing step a stage, or remove the stages",
             Self::LensControl => {
@@ -389,7 +396,7 @@ impl Code {
                 "keep at most one lens note of each kind on a step, in the order attacker, scope, audit"
             }
             Self::AppAmounts => {
-                "name one to three amounts on a statement screen and at most one on any other screen"
+                "name one to three amounts on a statement screen and at most one on any other screen; mark only a statement line pending"
             }
             Self::PredictText => {
                 "write \"- <step-id>: <question>\" with a nested \"- <option-id>: <text>\" per option and \"- Reason: <text>\" in \"## Predict\", plain text"
@@ -469,7 +476,7 @@ impl Code {
                 "shorten the lesson: its data is capped at 20 KB gzipped, traces excluded"
             }
             Self::RunValueLiteral => {
-                "set the literal to the value the default golden carries, or fix the scenario, marker and field of the run value"
+                "set the literal or money to the value the default golden carries, or fix the scenario, marker and field of the run value"
             }
             Self::RunValueSpelling => {
                 "write the value exactly as the run value's literal; the player swaps the literal on a re-run"

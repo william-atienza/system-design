@@ -58,13 +58,13 @@ const map = model.shown.map((v) => (v === undefined ? '' : String(v))).join(',')
                 <span class="app-lines">
                   {view.amounts.map((amount) => (
                     <span class="app-line">
-                      <span class="app-line-label">{s('app.line.taken')}</span>
-                      <span class="app-amount">{amount}</span>
+                      <span class="app-line-label">{amount.label}</span>
+                      <span class="app-amount">{amount.text}</span>
                     </span>
                   ))}
                 </span>
               ) : (
-                view.amounts.map((amount) => <span class="app-amount">{amount}</span>)
+                view.amounts.map((amount) => <span class="app-amount">{amount.text}</span>)
               )}
             </span>
           </div>

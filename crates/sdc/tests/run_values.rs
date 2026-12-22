@@ -119,6 +119,46 @@ fn a_golden_that_cannot_say_fails() {
     assert!(text.contains("no text field `key`"), "{text}");
 }
 
+/// A money run value (#267) is proved as a literal is: the same minor units and currency in a
+/// money field of the golden.
+#[test]
+fn money_the_golden_does_not_carry_fails() {
+    let first = "name = \"first-debit\"\nmoney = { minor = \"12000\", currency = \"EUR\" }";
+    let case = |name: &str, from: &str, to: &str, says: &str| {
+        let text = fails(name, |t, s| {
+            assert!(t.contains(from), "{name}");
+            (t.replacen(from, to, 1), s.to_owned())
+        });
+        assert!(text.contains("error[SDC100]"), "{name}: {text}");
+        assert!(text.contains(says), "{name}: {text}");
+    };
+    case(
+        "money-minor",
+        first,
+        &first.replace("12000", "12001"),
+        "run value `first-debit` has the money `{ minor = \"12001\", currency = \"EUR\" }`, but the default golden of `naive-reply-lost` carries `{ minor = \"12000\", currency = \"EUR\" }`",
+    );
+    case(
+        "money-currency",
+        first,
+        &first.replace("EUR", "USD"),
+        "carries `{ minor = \"12000\", currency = \"EUR\" }`",
+    );
+    // A text field is not money, and money is not a literal.
+    case(
+        "money-text-field",
+        "marker = \"charged\"\nfield = \"amount\"",
+        "marker = \"charged\"\nfield = \"entry\"",
+        "the event marked `charged` has no money field `entry` in its payload",
+    );
+    case(
+        "money-marker",
+        "marker = \"charged-again\"\nfield",
+        "marker = \"nowhere\"\nfield",
+        "no event of the golden has the marker `nowhere`",
+    );
+}
+
 #[test]
 fn a_missing_golden_fails() {
     let root = root("no-golden", |t, s| (t.to_owned(), s.to_owned()));
@@ -190,13 +230,40 @@ fn the_build_writes_the_table_into_lesson_json() {
     let doc: serde_json::Value = serde_json::from_str(&text).unwrap();
     assert_eq!(
         doc["run_values"],
-        serde_json::json!([{
-            "name": "idempotency-key",
-            "literal": "k-1578",
-            "scenario": "keyed-reply-lost",
-            "marker": "start",
-            "field": "key",
-        }])
+        serde_json::json!([
+            {
+                "name": "idempotency-key",
+                "literal": "k-1578",
+                "scenario": "keyed-reply-lost",
+                "marker": "start",
+                "field": "key",
+            },
+            {
+                "name": "first-debit",
+                "money": { "minor": "12000", "currency": "EUR" },
+                "scenario": "naive-reply-lost",
+                "marker": "charged",
+                "field": "amount",
+            },
+            {
+                "name": "second-debit",
+                "money": { "minor": "12000", "currency": "EUR" },
+                "scenario": "naive-reply-lost",
+                "marker": "charged-again",
+                "field": "amount",
+            },
+        ])
+    );
+    // The statement of the double charge names both amounts (#267).
+    let step = doc["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["id"] == "charged-twice")
+        .unwrap();
+    assert_eq!(
+        step["app"],
+        serde_json::json!({ "screen": "statement", "amounts": ["first-debit", "second-debit"] })
     );
     // The prose keeps the literal: no template syntax, no placeholder.
     assert!(text.contains("k-1578"));
@@ -207,7 +274,10 @@ fn the_build_writes_the_table_into_lesson_json() {
 fn a_lesson_with_no_run_values_builds_without_the_key() {
     let root = root("none", |t, s| {
         (
-            t.split("\n# Run values").next().unwrap().to_owned() + "\n",
+            t.split("\n# Run values").next().unwrap().replace(
+                "app = { screen = \"statement\", amounts = [\"first-debit\", \"second-debit\"] }",
+                "app = { screen = \"done\" }",
+            ) + "\n",
             s.to_owned(),
         )
     });

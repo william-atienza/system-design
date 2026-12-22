@@ -198,10 +198,13 @@
   },
   "run_values": [
     {
-      "field": "ref",
-      "literal": "tr-1",
+      "field": "amount",
       "marker": "start",
-      "name": "payment-ref",
+      "money": {
+        "currency": "EUR",
+        "minor": "12000"
+      },
+      "name": "payment",
       "scenario": "fixed-reply-lost"
     }
   ],
@@ -315,7 +318,7 @@
     },
     {
       "app": {
-        "amounts": ["payment-ref"],
+        "amounts": ["payment"],
         "screen": "sending"
       },
       "card": "situation",
@@ -326,7 +329,13 @@
     },
     {
       "app": {
-        "amounts": ["payment-ref", "payment-ref"],
+        "amounts": [
+          "payment",
+          {
+            "pending": true,
+            "value": "payment"
+          }
+        ],
         "screen": "statement"
       },
       "card": "failure",
@@ -337,7 +346,7 @@
     },
     {
       "app": {
-        "amounts": ["payment-ref"],
+        "amounts": ["payment"],
         "screen": "done"
       },
       "card": "mechanism",
@@ -365,7 +374,7 @@
     },
     {
       "app": {
-        "amounts": ["payment-ref"],
+        "amounts": ["payment"],
         "screen": "failed"
       },
       "card": "decision",
@@ -376,7 +385,7 @@
     },
     {
       "app": {
-        "amounts": ["payment-ref"],
+        "amounts": ["payment"],
         "screen": "pending"
       },
       "card": "evidence",

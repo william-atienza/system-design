@@ -9,9 +9,9 @@
 # Schema 1.1: the card titles and the outcome texts are in steps.en.md.
 # Schema 1.2 (P1-146): every playing step has a stage; two or three steps ask a predict question,
 # whose texts are in the `## Predict` section of steps.en.md; `app` says what the customer's app
-# shows where it changes. App screens carry no amount until a run value can hold money (#267), so
-# a double charge reads as one "Paid" on the phone while the scene and the bar show two debits
-# (PANE-7). No lens notes: P1-145 has not run.
+# shows where it changes. The double charge is a statement with two "Payment taken" lines, one per
+# debit of the core banking ledger, each amount a run value read from that debit's entry (#267).
+# No lens notes: P1-145 has not run.
 schema_version = "1.2"
 id = "b1"
 slug = "idempotency-keys"
@@ -174,7 +174,7 @@ part = "break"
 card = "failure"
 marker = "app-retry"
 stage = "retry"
-app = { screen = "done" }
+app = { screen = "statement", amounts = ["first-debit", "second-debit"] }
 
 # 4. The fix (keyed-reply-lost)
 [[steps]]
@@ -317,3 +317,19 @@ literal = "k-1578"
 scenario = "keyed-reply-lost"
 marker = "start"
 field = "key"
+
+# The two debits of the break run, for the statement of `charged-twice` (#267). `sdc check` proves
+# each amount against the entry the golden of naive-reply-lost posts at that marker.
+[[run_values]]
+name = "first-debit"
+money = { minor = "12000", currency = "EUR" }
+scenario = "naive-reply-lost"
+marker = "charged"
+field = "amount"
+
+[[run_values]]
+name = "second-debit"
+money = { minor = "12000", currency = "EUR" }
+scenario = "naive-reply-lost"
+marker = "charged-again"
+field = "amount"

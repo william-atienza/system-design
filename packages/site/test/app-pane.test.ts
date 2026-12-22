@@ -51,18 +51,18 @@ void test('the fixture builds one view per distinct screen, in the closed set', 
   );
 });
 
-void test('an amount is the literal of its run value, as a string, and the text forms follow PANE-14', () => {
+void test('an amount is the money of its run value as the player formats it, and the text forms follow PANE-14', () => {
   assert.ok(pane);
   const model = appPane(pane, 'en');
   assert.ok(model);
   const text = model.views.map((v) => v.text);
   assert.deepEqual(text, [
-    'The customer’s app shows: Sending, tr-1.',
-    'The customer’s app shows account activity: payment taken tr-1; payment taken tr-1.',
-    'The customer’s app shows: Paid, tr-1.',
+    'The customer’s app shows: Sending, 120.00 EUR.',
+    'The customer’s app shows account activity: payment taken 120.00 EUR; pending 120.00 EUR.',
+    'The customer’s app shows: Paid, 120.00 EUR.',
     'The customer’s app shows: Checking your payment.',
-    'The customer’s app shows: Payment failed, tr-1.',
-    'The customer’s app shows: Pending, tr-1.',
+    'The customer’s app shows: Payment failed, 120.00 EUR.',
+    'The customer’s app shows: Pending, 120.00 EUR.',
     'The customer’s app shows: Ready to pay.',
   ]);
   // The live sentence is the same sentence without "customer’s" (PANE-13).
@@ -70,7 +70,10 @@ void test('an amount is the literal of its run value, as a string, and the text 
     model.views.map((v) => v.live),
     text.map((t) => t.replace('customer’s ', '')),
   );
-  assert.deepEqual(model.views[1]?.amounts, ['tr-1', 'tr-1']);
+  assert.deepEqual(model.views[1]?.amounts, [
+    { text: '120.00 EUR', label: 'Payment taken' },
+    { text: '120.00 EUR', label: 'Pending' },
+  ]);
 });
 
 void test('a step with no view shows the nearest earlier view of the same scenario, else none (PANE-10)', () => {
@@ -91,7 +94,7 @@ void test('two steps that show the same thing share one view, so it neither fade
   const twice = structuredClone(raw) as { steps: { id: string; app?: unknown }[] };
   const step = twice.steps.find((s) => s.id === 'compare');
   assert.ok(step);
-  step.app = { screen: 'done', amounts: ['payment-ref'] };
+  step.app = { screen: 'done', amounts: ['payment'] };
   const model = appPane(checkLesson(twice, 't'), 'en');
   assert.ok(model);
   assert.equal(model.own[3], model.own[4]);
@@ -131,10 +134,7 @@ void test('a bad app view fails the build, never the page', () => {
   assert.throws(
     () =>
       checkLesson(
-        edit(
-          (s) =>
-            (on('decide', s).app = { screen: 'done', amounts: ['payment-ref', 'payment-ref'] }),
-        ),
+        edit((s) => (on('decide', s).app = { screen: 'done', amounts: ['payment', 'payment'] })),
         't',
       ),
     /a done screen shows at most 1/,
@@ -146,7 +146,7 @@ void test('a bad app view fails the build, never the page', () => {
           (s) =>
             (on('reply-lost', s).app = {
               screen: 'statement',
-              amounts: Array<string>(4).fill('payment-ref'),
+              amounts: Array<string>(4).fill('payment'),
             }),
         ),
         't',
@@ -154,11 +154,53 @@ void test('a bad app view fails the build, never the page', () => {
     /a statement screen shows at most 3/,
   );
   // PANE-6: the phone holds 22 characters of the amount role on a line.
-  const long = structuredClone(raw) as { run_values: { literal: string }[] };
-  const [value] = long.run_values;
-  assert.ok(value);
-  value.literal = 'a'.repeat(23);
-  assert.throws(() => checkLesson(long, 't'), /longer than 22 characters/);
+  const withMoney = (minor: string, currency: string): unknown => {
+    const lesson = structuredClone(raw) as { run_values: { money: unknown }[] };
+    const [value] = lesson.run_values;
+    assert.ok(value);
+    value.money = { minor, currency };
+    return lesson;
+  };
+  assert.throws(
+    () => checkLesson(withMoney('123456789012345678', 'EUR'), 't'),
+    /longer than 22 characters/,
+  );
+  // An amount the player's formatter refuses: no such currency, or not integer minor units.
+  assert.throws(() => checkLesson(withMoney('12000', 'ZZZ'), 't'), /not an amount the site can/);
+  assert.throws(() => checkLesson(withMoney('120.00', 'EUR'), 't'), /not an amount the site can/);
+  // PANE-5: only a statement line is pending, and pending is only ever true.
+  for (const app of [
+    { screen: 'done', amounts: [{ value: 'payment', pending: true }] },
+    { screen: 'statement', amounts: [{ value: 'payment', pending: false }] },
+  ])
+    assert.throws(
+      () =>
+        checkLesson(
+          edit((s) => (on('decide', s).app = app)),
+          't',
+        ),
+      /only a statement line can be pending/,
+    );
+});
+
+void test('a held line and a posted line of one amount are two views, and digits group (TYP-10)', () => {
+  const lesson = structuredClone(raw) as {
+    run_values: { money: unknown }[];
+    steps: { id: string; app?: unknown }[];
+  };
+  const [value] = lesson.run_values;
+  const step = lesson.steps.find((s) => s.id === 'decide');
+  assert.ok(value && step);
+  value.money = { minor: '250000000', currency: 'PHP' };
+  step.app = { screen: 'statement', amounts: ['payment', 'payment'] };
+  const model = appPane(checkLesson(lesson, 't'), 'en');
+  assert.ok(model);
+  assert.notEqual(model.own[2], model.own[8]);
+  const amount = '2\u202f500\u202f000.00 PHP';
+  assert.equal(
+    model.views[model.own[8] ?? -1]?.text,
+    `The customer’s app shows account activity: payment taken ${amount}; payment taken ${amount}.`,
+  );
 });
 
 void test('the script is emitted only on a lesson with an app view, and sets no HTML and no style', () => {

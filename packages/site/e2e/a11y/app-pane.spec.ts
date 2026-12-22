@@ -18,24 +18,24 @@ const CAPTURES = process.env['PANE_CAPTURES'];
 /** The fixture's steps in order, with the text of the view the pane shows at each (PANE-10). */
 const VIEWS = [
   'No change on the customer’s screen yet.',
-  'The customer’s app shows: Sending, tr-1.',
-  'The customer’s app shows account activity: payment taken tr-1; payment taken tr-1.',
-  'The customer’s app shows: Paid, tr-1.',
-  'The customer’s app shows: Paid, tr-1.',
+  'The customer’s app shows: Sending, 120.00 EUR.',
+  'The customer’s app shows account activity: payment taken 120.00 EUR; pending 120.00 EUR.',
+  'The customer’s app shows: Paid, 120.00 EUR.',
+  'The customer’s app shows: Paid, 120.00 EUR.',
   'The customer’s app shows: Checking your payment.',
-  'The customer’s app shows: Payment failed, tr-1.',
-  'The customer’s app shows: Pending, tr-1.',
+  'The customer’s app shows: Payment failed, 120.00 EUR.',
+  'The customer’s app shows: Pending, 120.00 EUR.',
   'The customer’s app shows: Ready to pay.',
 ];
 const LIVE = [
   'No change on the customer’s screen yet.',
-  'The app shows: Sending, tr-1.',
-  'The app shows account activity: payment taken tr-1; payment taken tr-1.',
-  'The app shows: Paid, tr-1.',
-  'The app shows: Paid, tr-1.',
+  'The app shows: Sending, 120.00 EUR.',
+  'The app shows account activity: payment taken 120.00 EUR; pending 120.00 EUR.',
+  'The app shows: Paid, 120.00 EUR.',
+  'The app shows: Paid, 120.00 EUR.',
   'The app shows: Checking your payment.',
-  'The app shows: Payment failed, tr-1.',
-  'The app shows: Pending, tr-1.',
+  'The app shows: Payment failed, 120.00 EUR.',
+  'The app shows: Pending, 120.00 EUR.',
   'The app shows: Ready to pay.',
 ];
 
@@ -394,6 +394,36 @@ test('the amount is never cut or wrapped, and an amount never takes a state colo
   for (const a of info) {
     expect(a.fits).toBe(true);
     expect(a.lines).toBe(1);
+  }
+});
+
+test('the longest amount of a statement stays inside the phone, on one line, at the right edge', async ({
+  page,
+}) => {
+  // 22 characters is what the build lets through (PANE-6); the fixture's own amount is shorter.
+  for (const width of WIDTHS) {
+    await open(page, { width });
+    await seek(page, 3);
+    const rows = await page.evaluate(() => {
+      const strip = getComputedStyle(document.querySelector('.app-phone') as Element);
+      const box = document
+        .querySelector(strip.display === 'contents' ? '.app-pane' : '.app-phone')
+        ?.getBoundingClientRect();
+      const amounts = [...document.querySelectorAll('.app-view[data-on] .app-line .app-amount')];
+      for (const a of amounts) a.textContent = '999\u202f999\u202f999\u202f999.00 PHP';
+      return amounts.map((a) => {
+        const r = a.getBoundingClientRect();
+        const line = a.parentElement?.getBoundingClientRect();
+        return {
+          inside: box !== undefined && r.left >= box.left && r.right <= box.right,
+          lines: a.getClientRects().length,
+          edge: line !== undefined && Math.abs(r.right - line.right) < 1,
+        };
+      });
+    });
+    expect(rows, `${String(width)} px`).toEqual(
+      Array(2).fill({ inside: true, lines: 1, edge: true }),
+    );
   }
 });
 
