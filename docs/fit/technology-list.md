@@ -2,14 +2,14 @@
 
 - **Task:** P2-02
 - **List date:** 2026-12-01
-- **Decision record:** [ADR-006](../adr/ADR-006-technology-list-and-lab-languages.md); [ADR-008](../adr/ADR-008-swift-for-ios-client-labs.md) for the mobile client language
+- **Decision record:** [ADR-006](../adr/ADR-006-technology-list-and-lab-languages.md); [ADR-008](../adr/ADR-008-swift-for-ios-client-labs.md) for the mobile client language; [ADR-015](../adr/ADR-015-cloud-code-for-infrastructure-parts.md) for the category "Object stores"
 - **Owner decisions applied:** 3 (naming vendor products) and 16 (lab languages)
 
 Phases 2 and 3 rate designs against technologies and languages. Phase 2 answers "we run this stack, which designs fit?". Phase 3 answers "we chose this design, what should we build it with?". Both read one set of fit edges, and every edge targets an entry on this page. The list is for Banking and Fintech architecture and development teams, so it favours what those teams run and what changes the outcome of a money design.
 
 Each entry has a stable id. The id is the filename of its note in `kb/` (P2-03), for example `kb/technologies/postgresql.md`, and the right-hand half of every fit note name, for example `kb/fits/b1-idempotency-keys--postgresql.md`. Ids are lower-case ASCII with hyphens (ADR-003 rule 7), never contain `--`, and are never renamed or reused.
 
-Contents: [Criteria](#criteria) · [Technologies](#technologies) · [Lab languages](#lab-languages) · [Main frameworks](#main-frameworks) · [Security categories](#security-categories) · [Targets per downstream task](#targets-per-downstream-task) · [Considered and left out](#considered-and-left-out) · [Changing the list](#changing-the-list)
+Contents: [Criteria](#criteria) · [Technologies](#technologies) · [Additions after the first list](#additions-after-the-first-list) · [Lab languages](#lab-languages) · [Main frameworks](#main-frameworks) · [Security categories](#security-categories) · [Targets per downstream task](#targets-per-downstream-task) · [Considered and left out](#considered-and-left-out) · [Changing the list](#changing-the-list)
 
 ## Criteria
 
@@ -105,6 +105,20 @@ Needed by P2-49 for leader election, run-ledger uniqueness and catch-up after do
 | `temporal`           | Temporal           | both         | MIT        | Durable workflows with schedules that state an overlap policy and a catch-up window, and workflow ids that refuse duplicates. The "platform keeps the run ledger" option.   |
 | `shedlock`           | ShedLock           | self-managed | Apache-2.0 | Not a scheduler: a database lock that keeps a scheduled task to one node. Its lease can expire while a run is still going, which is how two leaders fire one run (MF-63).   |
 | `bullmq`             | BullMQ             | self-managed | MIT        | Redis-backed job queue for Node with job-id dedup and repeatable jobs. The TypeScript lab option, and the contrast to database-backed queues on durability.                 |
+
+## Additions after the first list
+
+The first list keeps its 28 entries in seven categories. Additions are in this section, as "Changing the list" permits.
+
+### Candidates of ADR-015
+
+[ADR-015](../adr/ADR-015-cloud-code-for-infrastructure-parts.md) adds the category "Object stores" and names three candidates for the cloud labs. They are candidates only. P2-63 applies the gate and records each result here.
+
+| Candidate id         | Product            | Category            | Deployment | Selection reason, if it passes                                                                 |
+| -------------------- | ------------------ | ------------------- | ---------- | ---------------------------------------------------------------------------------------------- |
+| `amazon-s3`          | Amazon S3          | Object stores (new) | managed    | Teaching value: create-if-absent, retention lock and expiry change a file or evidence outcome. |
+| `azure-blob-storage` | Azure Blob Storage | Object stores (new) | managed    | The same behaviours on the second cloud, with different names and limits.                      |
+| `amazon-api-gateway` | Amazon API Gateway | Gateways            | managed    | Lab reach: its fit notes can cite the AWS cloud lab.                                           |
 
 ## Lab languages
 

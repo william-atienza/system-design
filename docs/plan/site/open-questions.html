@@ -67,6 +67,8 @@ specs</a>
 <li><a href="#module-q-financial-crime-detection"
 id="toc-module-q-financial-crime-detection">Module Q (financial crime
 detection)</a></li>
+<li><a href="#cloud-code-adr-015" id="toc-cloud-code-adr-015">Cloud code
+(ADR-015)</a></li>
 </ul></li>
 </ul></nav><main><h1 id="open-questions-from-the-task-specs">Open
 questions from the task specs</h1>
@@ -243,6 +245,22 @@ law-firm summary).</li>
 <li>P1-241: a primary source for each press item on sign-up.</li>
 <li>P1-241/P1-248: privacy rule for link references between sign-ups,
 per jurisdiction.</li>
+</ul>
+<h2 id="cloud-code-adr-015">Cloud code (ADR-015)</h2>
+<ul>
+<li>P4-79: exact versions of OpenTofu and the AWS and Azure providers;
+the licence exception for these tools.</li>
+<li>P4-79: which S3 emulator passes the five statements (default order:
+Floci, then Adobe S3Mock; fallback: port tests only).</li>
+<li>P4-79: <code>LANG=tofu</code> as the Makefile argument (P4-02
+conventions may name it differently).</li>
+<li>P4-78: whether the lab files also pass the checks of Terraform.</li>
+<li>P4-82: the spec assumes that the object store lab is exempt from the
+parity rule (QA and QE Lead to confirm).</li>
+<li>P2-63: a fallback if an object store fails the gate (default: the
+lab stays, with no fit target).</li>
+<li>The plan has no smoke test in a real cloud account. Such a test is
+an owner action.</li>
 </ul></main></div>
 <script>{for(const t of document.querySelectorAll('main table')){const d=document.createElement('div');d.className='tw';t.parentNode.insertBefore(d,t);d.appendChild(t)}}</script>
 </body></html>
