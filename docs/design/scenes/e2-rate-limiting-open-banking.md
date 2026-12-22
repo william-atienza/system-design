@@ -114,17 +114,17 @@ Checks:
 
 Only existing tokens, icons and glyphs are used (ST-26).
 
-| Element         | Where in E2                                                                                                 | Rule                  |
-| --------------- | ----------------------------------------------------------------------------------------------------------- | --------------------- |
-| Packet labels   | `REQ` (`request`), `ALL` (`allowed`), `REJ` (`rejected`). Three ops, three labels: no clash                 | NEP-24, NEP-25        |
-| Packet shapes   | `REQ` is a pill. `ALL` and `REJ` are notched pills: each replies to an open request                         | NEP-26                |
-| Table           | KEY, STATUS, LIMIT. Two rows: `third-party` and `bank-app`                                                  | K-7                   |
-| Touched rows    | A row that the step changed takes the mark fill and a glyph in its gutter, for that step                    | NEP-15, NEP-15a       |
-| Chips           | Both clients: `WAITING`, then `DONE` or `REJECTED`. All three words are in the state vocabulary             | NEP-6, NEP-7a, K-10   |
-| Row status      | `ready` and `allowed` select no role: ink text and a tick. `rejected` selects Failed: a cross in the gutter | K-10                  |
-| Invariant strip | Two rows. Each expects 0 requests, so no row has a gauge                                                    | INV-3, INV-11, INV-12 |
-| Latency badge   | On the lower rails only (see Edges)                                                                         | NEP-34                |
-| Amount tag, key | None                                                                                                        | MON-1, MON-4          |
+| Element         | Where in E2                                                                                                                                                                 | Rule                  |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| Packet labels   | `REQ` (`request`), `ALL` (`allowed`), `REJ` (`rejected`). Three ops, three labels: no clash                                                                                 | NEP-24, NEP-25        |
+| Packet shapes   | `ALL` and `REJ` are notched pills. A client's first `REQ` and the `REQ` of a burst are pills. Each later `REQ` of a client is a notched pill ([Known gaps](#known-gaps), 2) | NEP-26, K-15          |
+| Table           | KEY, STATUS, LIMIT. Two rows: `third-party` and `bank-app`                                                                                                                  | K-7                   |
+| Touched rows    | A row that the step changed takes the mark fill and a glyph in its gutter, for that step                                                                                    | NEP-15, NEP-15a       |
+| Chips           | Both clients: `WAITING`, then `DONE` or `REJECTED`. All three words are in the state vocabulary                                                                             | NEP-6, NEP-7a, K-10   |
+| Row status      | `ready` and `allowed` select no role: ink text and a tick. `rejected` selects Failed: a cross in the gutter                                                                 | K-10                  |
+| Invariant strip | Two rows. Each expects 0 requests, so no row has a gauge                                                                                                                    | INV-3, INV-11, INV-12 |
+| Latency badge   | On the lower rails only (see Edges)                                                                                                                                         | NEP-34                |
+| Amount tag, key | None                                                                                                                                                                        | MON-1, MON-4          |
 
 The table shows the field `limit` in its third column, because K-7 takes the first field of the row after `status`. The fields `remaining`, `reset` and `retry-after` are in the row's accessible name and in the state diff, and not in the scene. See [Requests](#requests-to-other-tasks), item 1.
 
@@ -193,11 +193,11 @@ How to read it:
 Notes on the table:
 
 - **Each playing step ends with no packet on a rail.** Each step boundary is after the last `receive` of the step. So no packet rests at a midpoint at the end of a step (MOT-15), and no two packets rest on the two lines of a pair.
-- **A burst is four packets, one at a time.** The model sends the four requests at one time, and it does not mark them as concurrent (MOT-5). So each `REQ` travels alone to the midpoint and rests there (MOT-15), and the four slips rest at one point. Then each goes on to the API when its `receive` comes. At most four packets are visible (NEP-32). See [Requests](#requests-to-other-tasks), item 2.
+- **A burst is four packets, one at a time.** The model sends the four requests at one time, and it does not mark them as concurrent (MOT-5). So each `REQ` travels alone to the API end and rests there until its `receive`. Up to four `REQ` rest there at one time. At most four packets are visible (NEP-32). See [Requests](#requests-to-other-tasks), item 2.
 - **The predict questions.** Step 3 and step 7 carry the same question: what does the API do with the app's two requests? At the end of each, Mobile app shows `WAITING` and the row `bank-app` shows `ready`. The answers are in steps 4 and 8.
 - **The strip in step 3.** Row W changes to a cross before the question. It shows that the third party has more than its quota. It does not show what the API does with the app.
 - **The later request of the third party.** The model puts `follow-up-rejected` and `follow-up-allowed` on the reply, and it has no marker on the `send` of that request. So the request and its row change are in steps 4 and 8, and the cards of those steps name them.
-- **The `REJECTED` chip of the third party at the end of each burst run.** The model gives a client `rejected` when the API rejected one or more of its requests. So the last frame of the fix shows `REJECTED` on the third party, and both rows `allowed`. The card of step 9 says that 4 of 6 requests passed. See [Requests](#requests-to-other-tasks), item 3.
+- **The `REJECTED` chip of the third party at the end of each burst run.** The model gives a client `rejected` when the API rejected one or more of its requests. So the last frame of the fix shows `REJECTED` on the third party, and both rows `allowed`. The card of step 9 says that the API allowed 4 of the 6 requests. See [Requests](#requests-to-other-tasks), item 3.
 - **Steps 3, 6 and 14 play a run from its first event.** Each has more than six state-diff lines (ST-31). The wiring task must check that the focal lines are among the lines shown: the last `allowed` in step 3, and the change to `rejected` in steps 6 and 14.
 - **Colour.** `ALL` and `REJ` are both In-flight while they travel (K-12). They differ by their label, by the STATUS cell and by the chip, never by colour alone.
 
@@ -236,7 +236,8 @@ In reduced motion nothing changes position, and no animation is longer than 120 
 
 ### Known gaps
 
-1. **Four replies at one point in `same-rule`, reduced motion.** A 56 px rail has no room for four packets at rest that do not share a place (A11Y-33), so the renderer of `main` draws them on top of each other. The frame still shows the eight order badges, the row `bank-app` `rejected` and the chip `REJECTED`, and the card gives the count: "allows 2 and rejects 2". This is a defect of the renderer and not a design choice (ST-34). It has no issue yet: the lane reported it to the lead. The transcript is the stopgap. The 56 px length comes from the R1 positions of the app and the gateway, so each later lesson with a burst from the app has the same gap.
+1. **Four replies at one point in `same-rule`, reduced motion.** A 56 px rail has no room for four packets at rest that do not share a place (A11Y-33), so the renderer of `main` draws them on top of each other. The frame still shows the eight order badges, the row `bank-app` `rejected` and the chip `REJECTED`, and the card gives the count: "allows 2 and rejects 2". This is a defect of the renderer and not a design choice (ST-34). The issue is #300. The transcript is the stopgap. The 56 px length comes from the R1 positions of the app and the gateway, so each later lesson with a burst from the app has the same gap.
+2. **A client's later `REQ` is a notched pill.** The reducer counts each delivery on a sync edge as an open request of the receiver (K-15, K-17). A reply that a client receives is such a delivery. So the next `REQ` of that client takes the shape of a response. On the goldens these are `m7` in `shared-limit-quiet`, `m11` in each other run, and `m13` and `m15` in the four runs with later requests. The label `REQ`, the direction and the order badge still show a request. This is a defect of the rule or the reducer and not a design choice (ST-34). The issue is #301.
 
 ### Reading order and accessible names
 
@@ -312,7 +313,7 @@ None of these blocks the wiring. Each is a new issue for its owner, and the scen
 
 1. **Show `remaining` in the table** (design owner and player, K-7). The third column shows `limit`, which changes in no step. `remaining` is the value that a token bucket teaches: 2, 1, 0, and back to 1. A rule that lets a lesson name the third column, or that prefers a field that changes, would show it. Until then the STATUS cell carries the scene.
 2. **Mark the burst as concurrent** (model, P1-08). The four `send` events of a burst have one time and no `concurrent` group. With the group, the four packets start together under a bracket (MOT-5, TL-7), which is the picture of "at once".
-3. **A client state for "some requests rejected"** (model, P1-08, and K-13 for the word). The third party ends each burst run as `rejected`, also in the fix, where 4 of its 6 requests pass.
+3. **A client state for "some requests rejected"** (model, P1-08, and K-13 for the word). The third party ends each burst run as `rejected`, also in the fix. There the API allows 4 of its 6 requests.
 4. **A marker on the `send` of the first later request** (model, P1-08): see [Rebinding requests](#rebinding-requests).
 5. **Compare mode and part scenarios** (wiring, P1-18.E2, with the player owner). Check what each side shows at each step, as the Compare mode section describes. Check also the name of the two runs that are neither the break, the fix nor an alternative: `shared-limit-quiet` is a naive run, but `token-bucket-app-burst` is a run of the fix, and the player names it "the naive design" (`designName`). B2 has the same request for a second run of the fix.
 6. **`allowed` in the state vocabulary** (design owner, K-13). The row status `allowed` selects no role today. Committed would give it the tick of that role. The scene is correct without it.
@@ -349,7 +350,7 @@ Done in this lane:
 Not done in this lane, and left to the wiring task (P1-18.E2) with its captures (ST-40):
 
 - The Live Rails forms. The renderer of `main` at this commit draws the earlier forms of the node, the rail and the packet. The bands, the plates, the lit rails, the rings, the latency badges and the strip on this page follow the rules, and no frame of them exists yet.
-- Frames inside a step: the four packets at one midpoint in a burst.
+- Frames inside a step: the four packets at rest at the API end in a burst.
 - The still frames with packets on the 56 px rails, at 0.72 in both themes (ST-37).
 - The camera windows I, J and K, and the Live Rails element and animation counts.
 - Compare mode on the built page.

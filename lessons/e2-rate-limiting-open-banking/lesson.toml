@@ -17,9 +17,9 @@ status = "draft"
 duration_minutes = 10
 difficulty = "intermediate"
 prerequisites = ["a1"]
-# MF-43 is the catalogue entry that names E2. The lesson teaches its control for a request count
-# (check and count in one step) and sends a money limit to lesson B3.
-mitigates = ["mf-43"]
+# No failure mode: MF-43 names E2, but its control is a money limit that the debit transaction
+# counts. The cards `when-not` and `decide-daily-limit` say that a rate limit is not that control.
+mitigates = []
 supported_faults = ["drop", "delay"]
 
 # Scene: docs/design/scenes/e2-rate-limiting-open-banking.md (P1-17 slice E2). Positions are those
@@ -217,7 +217,7 @@ id = "refill"
 part = "fix"
 card = "mechanism"
 marker = "follow-up-allowed"
-stage = "retry"
+stage = "reply"
 
 # 5. Alternatives: stills of the fix. The k-th step pairs the fix with the k-th design in compare
 # mode.

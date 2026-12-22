@@ -46,6 +46,7 @@ const goldenVersions = new Map<string, string>([
   ['a1-anatomy-of-a-payment-request', '1.2'],
   ['a2-timeouts-retries-unknown-outcome', '1.2'],
   ['b1-idempotency-keys', '1.0'],
+  ['b2-money-types-double-entry-ledger', '1.0'],
   ['e2-rate-limiting-open-banking', '1.1'],
 ]);
 
