@@ -269,14 +269,11 @@ void test('LENIENT_FILES names sw.js only, and LENIENT is unchanged: their sourc
   const lines = source.split('\n');
   assert.ok(lines.includes('const LENIENT_FILES = /^sw\\.js$/;'));
   assert.ok(lines.includes("const LENIENT = new Set(['fetch', 'new URL']);"));
-  assert.ok(
-    lines.includes(
-      "const SHELL_CALLS: Readonly<Record<string, number>> = { 'new URL': 3, fetch: 1 };",
-    ),
-  );
+  const sites = source.slice(source.indexOf('const SHELL_SITES'));
+  assert.equal(sites.slice(0, sites.indexOf('\n];')).match(/\bat: \//g)?.length, 4);
   assert.equal(source.match(/LENIENT_FILES =/g)?.length, 1);
   assert.equal(source.match(/LENIENT =/g)?.length, 1);
-  assert.equal(source.match(/const SHELL_CALLS\b/g)?.length, 1);
+  assert.equal(source.match(/const SHELL_SITES\b/g)?.length, 1);
 });
 
 const BUNDLE = new TextEncoder().encode('\0asm bundle bytes');
@@ -459,7 +456,7 @@ void test('a variable fetch added to the theme switch fails csp:check (AppSec #2
   // Bundled into the shell chunk, it is one fetch over the pin.
   const problems = checkScript(probe + SW_PART, SHELL_FILE, manifest, '/');
   assert.ok(
-    problems.some((p) => p.includes('over 1')),
+    problems.some((p) => p.includes('not at a pinned call site')),
     problems.join('\n'),
   );
   // In a chunk of its own (as on main), the strict rule fails it.
@@ -470,6 +467,23 @@ void test('a variable fetch added to the theme switch fails csp:check (AppSec #2
 
 // [name, script]. Each fails csp:check on its own.
 const SHELL_NEGATIVES: [string, string][] = [
+  // The counts stay the same in the next four: only the call site changes.
+  [
+    'the version.json read swapped for another fetch',
+    SHELL_CHUNK.replace('e.fetch(t,n)', 'e.fetch(String(location.hash))'),
+  ],
+  [
+    'the pinned fetch moved out of the version.json loader',
+    `${SHELL_CHUNK.replace('e.fetch(t,n)', 'e(t,n)')}fetch(t,n);`,
+  ],
+  [
+    'the registration scope URL swapped for another new URL',
+    SHELL_CHUNK.replace('new URL(t.scope,`https://site.invalid`)', 'new URL(location.hash)'),
+  ],
+  [
+    'a second call shaped like a pinned site, in place of another',
+    SHELL_CHUNK.replace('new URL(e,t).href!==n', 'new URL(e,t).href;return x=>n'),
+  ],
   ['one extra variable fetch in the shell chunk', `${SHELL_CHUNK}fetch(e);`],
   ['one extra variable new URL in the shell chunk', `${SHELL_CHUNK}new URL(e);`],
   ['one variable fetch fewer in the shell chunk', SHELL_CHUNK.replace('e.fetch(t,n)', 'e(t,n)')],
