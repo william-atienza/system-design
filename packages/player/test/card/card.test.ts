@@ -253,6 +253,32 @@ void test('amounts and keys in the prose are marked facts, and other numbers are
   );
 });
 
+void test('a fact in the prose is found in linear time (js/polynomial-redos)', () => {
+  const facts = (text: string): string[] => {
+    const doc = new UiDocument();
+    const root = doc.createElement('div');
+    renderBlocks(htmlDoc(doc), html(root), [
+      { kind: 'paragraph', children: [{ kind: 'text', text }] },
+    ]);
+    assert.equal(root.textContent, text);
+    return texts(root, (e) => e.getAttribute('class') === 'ls-fact');
+  };
+  assert.deepEqual(facts('1.2.30 EUR, \u22125 USD, .5 EUR, x EUR, 7 EUR 8 EUR, 9 ABC'), [
+    '2.30 EUR',
+    '\u22125 USD',
+    '5 EUR',
+    '7 EUR',
+    '8 EUR',
+  ]);
+  // A pattern that starts again at each digit needs about 10^11 steps here, which is minutes.
+  const digits = '9'.repeat(400_000);
+  const started = performance.now();
+  assert.deepEqual(facts(digits), []);
+  assert.deepEqual(facts(`${digits}.${digits} EURO`), []);
+  assert.deepEqual(facts(`${digits} EUR`), [`${digits} EUR`]);
+  assert.ok(performance.now() - started < 5_000, 'linear, not quadratic');
+});
+
 void test('the six card labels are the design language literals', () => {
   assert.deepEqual(
     Object.values(CARD_STYLES).map((s) => s.label),

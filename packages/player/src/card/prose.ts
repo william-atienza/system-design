@@ -19,8 +19,31 @@ export function safeHref(href: string): string | null {
   return SAFE_HREF.test(trimmed) ? trimmed : null;
 }
 
-/** An amount as the site formats it (TYP-10), or a key tag: `k:` and four characters. */
-const FACT = /[+\u2212]?\d[\d\u202f]*(?:\.\d+)?[ \u00a0]([A-Z]{3})\b|\bk:\w{4}\b/g;
+/** The end of an amount (a space and a currency code), or a key tag: `k:` and four characters. */
+const FACT_END = /[ \u00a0]([A-Z]{3})\b|\bk:\w{4}\b/g;
+const DIGIT = /\d/;
+const GROUPED = /[\d\u202f]/;
+
+/**
+ * Where the amount that ends at `end` starts, as the site formats it (TYP-10): a sign, digits in
+ * groups, a fraction. It gives `end` when there is no amount. It reads back from the code and stops
+ * at `from`, so it reads each character once, and a long run of digits costs linear time.
+ */
+function amountStart(text: string, from: number, end: number): number {
+  const back = (at: number, set: RegExp): number => {
+    let i = at;
+    while (i > from && set.test(text.charAt(i - 1))) i -= 1;
+    return i;
+  };
+  let start = back(end, DIGIT);
+  if (start < end && start - 1 > from && text.charAt(start - 1) === '.') {
+    const whole = back(start - 1, GROUPED);
+    if (whole < start - 1) start = whole;
+  } else start = back(start, GROUPED);
+  while (start < end && !DIGIT.test(text.charAt(start))) start += 1;
+  const signed = start < end && start > from && /[+\u2212]/.test(text.charAt(start - 1));
+  return signed ? start - 1 : start;
+}
 
 /**
  * TYP-16: the amounts and keys of the text are marked facts. The words stay as they are; only a
@@ -28,14 +51,19 @@ const FACT = /[+\u2212]?\d[\d\u202f]*(?:\.\d+)?[ \u00a0]([A-Z]{3})\b|\bk:\w{4}\b
  */
 function appendText(doc: Document, parent: Element, text: string): void {
   let from = 0;
-  for (const m of text.matchAll(FACT)) {
-    if (m[1] !== undefined && !Object.hasOwn(CURRENCY_EXPONENT, m[1])) continue;
-    if (m.index > from) parent.appendChild(doc.createTextNode(text.slice(from, m.index)));
+  for (const m of text.matchAll(FACT_END)) {
+    let start = m.index;
+    if (m[1] !== undefined) {
+      if (!Object.hasOwn(CURRENCY_EXPONENT, m[1])) continue;
+      start = amountStart(text, from, m.index);
+      if (start === m.index) continue;
+    }
+    if (start > from) parent.appendChild(doc.createTextNode(text.slice(from, start)));
     const fact = doc.createElement('span');
     fact.setAttribute('class', 'ls-fact');
-    fact.textContent = m[0];
-    parent.appendChild(fact);
     from = m.index + m[0].length;
+    fact.textContent = text.slice(start, from);
+    parent.appendChild(fact);
   }
   if (from < text.length || from === 0) parent.appendChild(doc.createTextNode(text.slice(from)));
 }
