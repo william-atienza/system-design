@@ -1,6 +1,6 @@
 # R1 actor positions
 
-Owner: P1-17 (Motion and Visual Designer). Status: slice 1. It covers A1, A2 and B1. Each later R1 scene adds its own actors to this page in the pull request that adds its scene.
+Owner: P1-17 (Motion and Visual Designer). Status: slice 1, with B2. It covers A1, A2 and B1, and B2 under [Lessons on the ledger model](#lessons-on-the-ledger-model). Each later R1 scene adds its own actors to this page in the pull request that adds its scene.
 
 The ten R1 lessons tell one story about one payment path. A learner who has found the payments service in A1 must find it in the same place in every later lesson (P1-17, implementation notes). This page fixes where each shared actor sits. A scene specification copies its positions from here and never moves a listed actor.
 
@@ -93,18 +93,54 @@ These regions hold no box, route or tag in any run of A1, A2 or B1. A later scen
 - **RP-11** The gap between Payments service and a node in "Services, right" is at most 120 scene px. A side-port pair there cannot carry a packet with an amount tag (ST-18). Use that region for an actor whose messages carry no tags, or connect it by top and bottom ports.
 - **RP-12** A scene that cannot follow this page states the difference in its own Layout section, with the reason, and asks for a change here in the same pull request.
 
+## Lessons on the ledger model
+
+B2 plays the ledger model (P1-03), not the payment path model. The ledger model has three actors: the app, the Transfers service and one store. It has no API gateway, no payments service and no core banking. So a scene on this model draws none of the listed actors except Mobile app.
+
+```text
+x:   0     168   200         376                                 1200
+y 64   [ Mobile app ]
+         |  ^                                          rule y = 120
+y184   [ Transfers service ]
+                                           rule y = 232, 244 or 256
+y360 [ Wallet accounts ]
+```
+
+| Actor id    | Name on the node  | Icon               | Zone     | Kind                                                | Centre x, y | Box at its tallest                  | Used by |
+| ----------- | ----------------- | ------------------ | -------- | --------------------------------------------------- | ----------- | ----------------------------------- | ------- |
+| `app`       | Mobile app        | `mobile-app`       | customer | node                                                | 168, 64     | x 32 to 304, y 32 to 96             | B2      |
+| `transfers` | Transfers service | `payments-service` | services | node                                                | 168, 184    | x 32 to 304, y 152 to 216           | B2      |
+| `ledger`    | Wallet accounts   | `database`         | data     | T-account, or a table in a run with no journal line | 200, 360    | x 24 to 376, y 264 to 456 (4 lines) | B2      |
+
+| Order | Edge id            | From, to                        | Ports                      | Route (scene px)   | Latency in P1-03 | Travel time (MOT-2) |
+| ----- | ------------------ | ------------------------------- | -------------------------- | ------------------ | ---------------- | ------------------- |
+| 1     | `app-to-transfers` | Mobile app to Transfers service | bottom, top; shifted left  | x 160, y 96 to 152 | 20 ms            | 360 ms              |
+| 2     | `transfers-to-app` | Transfers service to Mobile app | top, bottom; shifted right | x 176, y 152 to 96 | 20 ms            | 360 ms              |
+
+- **RP-13** A scene on the ledger model puts the Transfers service at 168, 184, which is the API gateway's place. This is the one exception to RP-2. Mobile app stays at 168, 64 (RP-1). The two rails between the app and the service are a pair, so the service must have the app's x (ST-15). The Services rule stays at y 120 (RP-9), so the service must have y 184. No other position follows RP-1, ST-15 and RP-9 together. The exception applies only to a scene that draws no API gateway.
+- **RP-14** The store of the ledger model is "Wallet accounts", at 200, 360. It has the column of Payment records, because it has the same role: the service's own table, in the Data zone, written in place, with no edge (ST-17). Its centre is 24 px lower than that of Payment records, so that a T-account of four lines keeps 48 px from the service (ID-10). It is not named a ledger, because one of its runs has no journal line (ST-12).
+- **RP-15** RP-3 names the `ledger` actor of the payment path model. The `ledger` actor of the ledger model is a different actor with the same id, and RP-14 names it.
+- **RP-16** Row budget: at most 4 lines in Wallet accounts. The Data rule is at y 232 for 4 lines, 244 for 3 lines or rows, and 256 for 2 lines. The External parties zone is not drawn.
+- **RP-17** A later lesson on the ledger model keeps these three actors in these places. A new actor goes right of x 400, which is free in every run of B2, and the scene that adds it records it here (RP-10).
+
+The source is the B2 scene ([`scenes/b2-money-types-double-entry-ledger.md`](scenes/b2-money-types-double-entry-ledger.md)), which gives the reasons in full.
+
 ## Phone windows
 
 When the crop lands (RSP-5 to RSP-8), a 375 px screen shows a window of 520 by 293 scene px. The shared actors give these windows. A scene names the window each step ends on.
 
-| Window | Top-left (scene px) | Shows                                                     | First used by |
-| ------ | ------------------- | --------------------------------------------------------- | ------------- |
-| A      | 0, 0                | Mobile app, API gateway, the top of Payment records       | B1            |
-| B      | 384, 40             | Payments service, the top of both paths to it             | B1            |
-| C      | 384, 382            | Core banking ledger and the end of the path to it         | B1            |
-| D      | 680, 190            | Idempotency keys                                          | B1            |
-| E      | 0, 190              | Payment records, whole                                    | A1            |
-| F      | 384, 136            | Payments service and the midpoint of the path to the bank | A2            |
+| Window | Top-left (scene px) | Shows                                                                   | First used by |
+| ------ | ------------------- | ----------------------------------------------------------------------- | ------------- |
+| A      | 0, 0                | Mobile app, API gateway, the top of Payment records                     | B1            |
+| B      | 384, 40             | Payments service, the top of both paths to it                           | B1            |
+| C      | 384, 382            | Core banking ledger and the end of the path to it                       | B1            |
+| D      | 680, 190            | Idempotency keys                                                        | B1            |
+| E      | 0, 190              | Payment records, whole                                                  | A1            |
+| F      | 384, 136            | Payments service and the midpoint of the path to the bank               | A2            |
+| G      | 0, 0                | Ledger model: Mobile app, Transfers service, the top of Wallet accounts | B2            |
+| H      | 0, 136              | Ledger model: Transfers service and all of Wallet accounts              | B2            |
+
+Windows G and H are 520 by 442 scene px, the size that RSP-5 now gives for 375 px.
 
 ## Does B1 satisfy this table?
 

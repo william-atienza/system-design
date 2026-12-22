@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"transactional-outbox","scenario":"dual-write-missing-event","seed":"42","params":{"variant":"dual-write","order":"ledger-first"},"faults":[{"id":"crash","kind":"crash-after-commit","target":"payments"}]}

@@ -12,6 +12,7 @@ import {
   STORE_GUTTER_WIDTH,
   STORE_ROW_HEIGHT,
   STORE_WIDTH,
+  TAG_HEIGHT,
 } from './constants.ts';
 import { classes, px, type DrawContext } from './context.ts';
 import { keyHash, keyTag, keyTagWidth } from '../../glyphs/key-tag.ts';
@@ -235,6 +236,20 @@ function gutter(
   return glyph ? useGlyph(ctx, glyph, 2, y + (l.row - GLYPH_SIZE) / 2, GLYPH_SIZE, cls) : null;
 }
 
+/**
+ * NEP-15a, PAL-19: the mark behind a row the current step inserted or updated, inside the node's
+ * outline. The row's gutter glyph is the sign; the mark is never alone.
+ */
+function mark(l: Layout, y: number): VNode {
+  return h('rect', {
+    class: 'ls-row__mark',
+    x: 2,
+    y: y + 1,
+    width: l.width - 4,
+    height: l.row - 2,
+  });
+}
+
 /** K-25: a row whose `status` is the word `unknown`. The word is exact, as everywhere (K-10). */
 export function isUnknownRow(row: RowState): boolean {
   const v = row.fields.find(([f]) => f === 'status')?.[1];
@@ -273,8 +288,11 @@ export function storeRow(
     ctx.keys.has(row.key) &&
     (cols.width[0] ?? 0) + KEY_FIT_SLACK >= keyTagWidth(keyHash(row.key)) + 4;
   const cells: VNode[] = [];
-  if (keyIsTag) cells.push(keyTag(ctx, row.key, STORE_GUTTER_WIDTH, y + l.row / 2, dim).node);
-  else
+  if (keyIsTag) {
+    // A row is 17.28 px high at scale 0.72: the tag stays inside it.
+    const height = Math.min(TAG_HEIGHT, l.row - 2);
+    cells.push(keyTag(ctx, row.key, STORE_GUTTER_WIDTH, y + l.row / 2, dim, height).node);
+  } else
     cells.push(
       cell(
         { class: 'ls-table__cell', x: STORE_GUTTER_WIDTH + 4, y: baseline(l, y) },
@@ -320,6 +338,7 @@ export function storeRow(
       'aria-label': full,
     },
     h('line', { class: 'ls-table__rule', x1: 0, y1: y, x2: l.width, y2: y }),
+    row.glyph === null ? null : mark(l, y),
     // NEP-15, K-25: while the status is `unknown`, the question mark in Muted replaces the tick
     // and stays on later steps; no dashed outline is drawn on a row.
     isUnknownRow(row)
@@ -401,6 +420,7 @@ export function ledgerRow(
           y2: y,
         })
       : null,
+    line.fresh ? mark(l, y) : null,
     gutter(ctx, l, glyph, y),
     ...monLegCells(tl, STORE_GUTTER_WIDTH, baseline(l, y), {
       side: line.side,
@@ -443,6 +463,8 @@ export function tAccount(
   return [
     ...monHeads(tl, STORE_GUTTER_WIDTH, head),
     underline,
+    ...rows,
+    // Over the marks of the touched rows, so that the T stays whole.
     ...(tl.journal
       ? []
       : [
@@ -454,7 +476,6 @@ export function tAccount(
             y2: bottom,
           }),
         ]),
-    ...rows,
   ];
 }
 

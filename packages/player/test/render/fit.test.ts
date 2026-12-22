@@ -24,6 +24,7 @@ import {
   NODE_WIDTH,
   ORDER_BADGE_OFFSET,
   SCENE_SCALE_MIN,
+  PACKET_HEIGHT,
   STAMP_SIZE,
   STORE_GUTTER_WIDTH,
   TAG_GAP,
@@ -402,9 +403,9 @@ function obstacleRects(tree: VNode, frame: Frame, scale: number): Rect[] {
     const id = attr(p, 'data-id') ?? '';
     out.push({
       x: px0 - (w / 2) * k,
-      y: py0 - 8 * k,
+      y: py0 - (PACKET_HEIGHT / 2) * k,
       w: w * k,
-      h: 16 * k,
+      h: PACKET_HEIGHT * k,
       what: `${id} "${label}"`,
     });
     for (const g of p.children) {
@@ -1426,7 +1427,12 @@ void test('packetBoxes are the boxes drawPacket draws: shape, retry stamp and ev
           const tags = mine.filter((m) => m.what.includes('ls-tag'));
           if (tags.length > 1 && tags.every((t) => Math.abs(t.y - (tags[0]?.y ?? 0)) < 0.01))
             rows++;
-          if (tags.length > 1 && tags.every((t) => Math.abs(t.x - (tags[0]?.x ?? 0)) < 0.01))
+          // MON-2: a stack is centred on the packet.
+          const middle = (t: (typeof tags)[number]) => t.x + t.w / 2;
+          if (
+            tags.length > 1 &&
+            tags.every((t) => Math.abs(middle(t) - middle(tags[0] ?? t)) < 0.01)
+          )
             stacks++;
         }
       }

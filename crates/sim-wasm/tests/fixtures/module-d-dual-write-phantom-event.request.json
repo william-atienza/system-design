@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"transactional-outbox","scenario":"dual-write-phantom-event","seed":"42","params":{"variant":"dual-write","order":"event-first"},"faults":[{"id":"crash","kind":"crash-before-commit","target":"payments"}]}
