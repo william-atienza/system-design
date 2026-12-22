@@ -19,10 +19,13 @@ use sim_core::AnyModel;
 pub mod breaker;
 #[cfg(feature = "module-b")]
 pub mod idempotency;
-// Module D's outbox model posts to the ledger component; only module B registers the ledger as a
-// model of its own.
-#[cfg(any(feature = "module-b", feature = "module-d"))]
+// The outbox (module D) and reconciliation (module G) models post to the ledger component; only
+// module B registers the ledger as a model of its own.
+#[cfg(any(feature = "module-b", feature = "module-d", feature = "module-g"))]
 pub mod ledger;
+// The isolation model posts to the ledger component, so it comes after the ledger.
+#[cfg(feature = "module-b")]
+pub mod isolation;
 #[cfg(feature = "module-e")]
 pub mod limiter;
 #[cfg(feature = "module-d")]
@@ -31,6 +34,8 @@ pub mod outbox;
 // module A registers it as a model of its own.
 #[cfg(any(feature = "module-a", feature = "module-b"))]
 pub mod payment_path;
+#[cfg(feature = "module-g")]
+pub mod reconciliation;
 #[cfg(feature = "toy")]
 pub mod toy;
 
@@ -44,12 +49,16 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &idempotency::Idempotency,
     #[cfg(feature = "module-b")]
     &ledger::LedgerModel,
+    #[cfg(feature = "module-b")]
+    &isolation::BalanceIsolation,
     #[cfg(feature = "module-d")]
     &outbox::TransactionalOutbox,
     #[cfg(feature = "module-e")]
     &limiter::RateLimiter,
     #[cfg(feature = "module-e")]
     &breaker::CircuitBreaker,
+    #[cfg(feature = "module-g")]
+    &reconciliation::Reconciliation,
 ];
 
 /// Every model built in with the enabled features, in a fixed order.

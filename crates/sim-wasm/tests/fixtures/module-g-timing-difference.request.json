@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"reconciliation","scenario":"timing-difference","seed":"42","params":{"settlement":"gross","fee":{"minor":"150","currency":"EUR"}},"faults":[{"id":"late","kind":"delay","target":"payments-to-processor","params":{"nth":{"qty":"2","unit":"messages"},"by":{"qty":"1200","unit":"milliseconds"}}}]}

@@ -1,0 +1,349 @@
+# E1 Circuit breaker and bulkhead (P1-16 slice E1, with the decide questions of P1-21 and the
+# scene of P1-17; batch 15 lane F). It follows the B1 template (docs/authoring-guide.md,
+# "Template notes from B1").
+#
+# Status `draft`: `sdc check` and `sdc build` check it, and the site does not publish it. The
+# wiring task (P1-18.E1) publishes it. The model, parameter and marker names are those of the
+# circuit breaker model (P1-07, crates/sim-models/src/breaker.rs, `breaker::MARKERS`).
+# Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Every
+# playing step has a stage. No step has an `app` view: the app has more than one payment at a
+# time, so no one screen is true. No lens notes: P1-145 has not run.
+schema_version = "1.2"
+id = "e1"
+slug = "circuit-breaker-bulkhead"
+title = "Circuit breaker and bulkhead"
+kind = "design"
+status = "draft"
+duration_minutes = 10
+difficulty = "intermediate"
+prerequisites = ["a2"]
+# No failure mode: no entry of the catalogue (MF-01 to MF-57) names E1.
+mitigates = []
+supported_faults = ["delay", "dependency-slow", "dependency-down", "policy-bypass"]
+
+# Scene: docs/design/scenes/e1-circuit-breaker-bulkhead.md (P1-17 slice E1). Positions are those
+# of docs/design/r1-actor-positions.md, "Lessons on the breaker model". The app, the payments
+# service and core banking are in one column, because each pair of edges needs one x (ST-15,
+# SDC092). The wallet is on the row of the payments service, because its pair needs one y. The
+# breaker and the three pools have no edge: each shows one state word. The edge order is part of
+# the layout: the first edge of a pair is the one shifted up or left (ST-16).
+[scene]
+actors = [
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 720, y = 64 },
+  { id = "wallet", name = "Wallet ledger", icon = "ledger", zone = "services", x = 200, y = 224 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 720, y = 224 },
+  { id = "shared-pool", name = "Shared pool", icon = "worker", zone = "services", x = 1040, y = 224 },
+  { id = "wallet-pool", name = "Wallet pool", icon = "worker", zone = "services", x = 200, y = 352 },
+  { id = "core-pool", name = "Core banking pool", icon = "worker", zone = "services", x = 520, y = 352 },
+  { id = "breaker", name = "Circuit breaker", icon = "worker", zone = "services", x = 1040, y = 352 },
+  { id = "core-banking", name = "Core banking ledger", icon = "core-banking", zone = "external", x = 720, y = 552 },
+]
+edges = [
+  { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
+  { id = "payments-to-app", from = "payments", to = "app", style = "sync" },
+  { id = "payments-to-wallet", from = "payments", to = "wallet", style = "sync" },
+  { id = "wallet-to-payments", from = "wallet", to = "payments", style = "sync" },
+  { id = "payments-to-core", from = "payments", to = "core-banking", style = "sync" },
+  { id = "core-to-payments", from = "core-banking", to = "payments", style = "sync" },
+]
+
+# One story, one seed. The app sends 4 account payments, one each 200 ms, and 1 wallet payment
+# at 240 ms. Each payment is 120.00 EUR. Core banking is slow from the start for 500 ms: each
+# reply comes 2,000 ms late. The payments service waits 320 ms for a reply. A wallet payment has a
+# deadline of 80 ms. Each design has 2 slots in total. The breaker opens after 1 timeout, stays
+# open for 200 ms and then allows 1 probe. These are the smallest numbers that show each state.
+# Only `variant` changes between the break and the fix, so compare mode lines them up.
+#
+# The good day: no fault, 1 account payment and 1 wallet payment.
+[[scenarios]]
+id = "shared-pool-quiet"
+model = "circuit-breaker"
+seed = "42"
+params = { variant = "shared-pool", amount = { minor = "12000", currency = "EUR" }, core-payments = { qty = "1", unit = "payments" }, wallet-payments = { qty = "1", unit = "payments" }, wallet-at = { qty = "100", unit = "milliseconds" }, shared-slots = { qty = "2", unit = "slots" }, deadline = { qty = "80", unit = "milliseconds" } }
+
+[[scenarios]]
+id = "shared-pool-slow"
+model = "circuit-breaker"
+seed = "42"
+params = { variant = "shared-pool", amount = { minor = "12000", currency = "EUR" }, core-payments = { qty = "4", unit = "payments" }, core-gap = { qty = "200", unit = "milliseconds" }, wallet-payments = { qty = "1", unit = "payments" }, wallet-at = { qty = "240", unit = "milliseconds" }, shared-slots = { qty = "2", unit = "slots" }, deadline = { qty = "80", unit = "milliseconds" } }
+faults = [{ id = "slow-core", kind = "dependency-slow", target = "core-banking", params = { at = { qty = "0", unit = "milliseconds" }, for = { qty = "500", unit = "milliseconds" }, by = { qty = "2000", unit = "milliseconds" } } }]
+
+[[scenarios]]
+id = "breaker-bulkhead-slow"
+model = "circuit-breaker"
+seed = "42"
+params = { variant = "breaker-bulkhead", amount = { minor = "12000", currency = "EUR" }, core-payments = { qty = "4", unit = "payments" }, core-gap = { qty = "200", unit = "milliseconds" }, wallet-payments = { qty = "1", unit = "payments" }, wallet-at = { qty = "240", unit = "milliseconds" }, core-slots = { qty = "1", unit = "slots" }, wallet-slots = { qty = "1", unit = "slots" }, failures = { qty = "1", unit = "failures" }, deadline = { qty = "80", unit = "milliseconds" } }
+faults = [{ id = "slow-core", kind = "dependency-slow", target = "core-banking", params = { at = { qty = "0", unit = "milliseconds" }, for = { qty = "500", unit = "milliseconds" }, by = { qty = "2000", unit = "milliseconds" } } }]
+
+# The first alternative: the two pools, and a breaker that does not open in this run. Its limit
+# is 10 timeouts in a row, and the run has 2.
+[[scenarios]]
+id = "bulkhead-only-slow"
+model = "circuit-breaker"
+seed = "42"
+params = { variant = "breaker-bulkhead", amount = { minor = "12000", currency = "EUR" }, core-payments = { qty = "4", unit = "payments" }, core-gap = { qty = "200", unit = "milliseconds" }, wallet-payments = { qty = "1", unit = "payments" }, wallet-at = { qty = "240", unit = "milliseconds" }, core-slots = { qty = "1", unit = "slots" }, wallet-slots = { qty = "1", unit = "slots" }, failures = { qty = "10", unit = "failures" }, deadline = { qty = "80", unit = "milliseconds" } }
+faults = [{ id = "slow-core", kind = "dependency-slow", target = "core-banking", params = { at = { qty = "0", unit = "milliseconds" }, for = { qty = "500", unit = "milliseconds" }, by = { qty = "2000", unit = "milliseconds" } } }]
+
+# The second alternative: the naive design with 4 slots, not 2.
+[[scenarios]]
+id = "larger-pool-slow"
+model = "circuit-breaker"
+seed = "42"
+params = { variant = "shared-pool", amount = { minor = "12000", currency = "EUR" }, core-payments = { qty = "4", unit = "payments" }, core-gap = { qty = "200", unit = "milliseconds" }, wallet-payments = { qty = "1", unit = "payments" }, wallet-at = { qty = "240", unit = "milliseconds" }, shared-slots = { qty = "4", unit = "slots" }, deadline = { qty = "80", unit = "milliseconds" } }
+faults = [{ id = "slow-core", kind = "dependency-slow", target = "core-banking", params = { at = { qty = "0", unit = "milliseconds" }, for = { qty = "500", unit = "milliseconds" }, by = { qty = "2000", unit = "milliseconds" } } }]
+
+# The two invariants of the circuit breaker model. No run of the model can break the second one:
+# a reject is sent before any call to a dependency. The cards and compare mode show the first.
+[[invariants]]
+id = "wallet-in-deadline"
+label = "Payments that do not need core banking meet their deadline"
+
+[[invariants]]
+id = "rejected-not-posted"
+label = "No rejected payment is posted"
+
+# The stakes card plays the start of the good day. 120.00 EUR is the wallet payment that the
+# break makes late.
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+scenario = "shared-pool-quiet"
+
+[parts.naive]
+scenario = "shared-pool-quiet"
+
+[parts.break]
+scenario = "shared-pool-slow"
+
+[parts.fix]
+scenario = "breaker-bulkhead-slow"
+
+# The part plays no run of its own: both steps show the last frame of the fix (ST-29), as in B1.
+# Compare mode pairs the fix with the k-th design at the k-th step. Both steps bind `timeout`, a
+# marker that the fix and both alternatives record.
+[parts.alternatives]
+designs = [
+  { id = "bulkhead-only", scenario = "bulkhead-only-slow" },
+  { id = "larger-pool", scenario = "larger-pool-slow" },
+]
+
+[parts.trade-offs]
+
+[parts.when-not]
+
+# The records card compares the record of rejected payments with the ledger. That comparison is
+# the control `ledger-reconciliation`.
+[parts.compliance]
+controls = ["ledger-reconciliation"]
+
+# The final questions (P1-21, ruling 2 of batch 15). Each decide step has one question. The answer
+# of `no-reply` is "do not use this design".
+[parts.decide]
+questions = [
+  { id = "limit", options = ["after-one", "after-five"], answer = "after-five" },
+  { id = "open-reply", options = ["hold-for-later", "reject"], answer = "reject" },
+  { id = "no-reply", options = ["breaker-state", "inquiry"], answer = "inquiry" },
+  { id = "probe-count", options = ["allow-all", "one-probe"], answer = "one-probe" },
+]
+
+# Steps, in part order. Each binds to the marker where its change first appears in the scenario
+# its part plays. The scene specification lists the events of each step.
+
+# 1. Stakes (shared-pool-quiet)
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "start"
+stage = "request"
+
+# 2. Naive design, on a good day (shared-pool-quiet)
+[[steps]]
+id = "good-day"
+part = "naive"
+card = "situation"
+marker = "wallet-start"
+stage = "request"
+
+# 3. Break it (shared-pool-slow). `slow-core` ends when the pool is full, before the app sends the
+# wallet payment, so its question comes before the answer. `wallet-waits` plays the answer.
+[[steps]]
+id = "slow-core"
+part = "break"
+card = "failure"
+marker = "start"
+stage = "request"
+predict = { options = ["paid-on-time", "waits", "rejected"], answer = "waits", reveal = "wallet-waits" }
+
+[[steps]]
+id = "wallet-waits"
+part = "break"
+card = "failure"
+marker = "wallet-start"
+stage = "request"
+
+[[steps]]
+id = "deadline-missed"
+part = "break"
+card = "failure"
+marker = "deadline-missed"
+stage = "timeout"
+
+[[steps]]
+id = "paid-late"
+part = "break"
+card = "failure"
+marker = "wallet-paid"
+stage = "reply"
+
+# 4. The fix (breaker-bulkhead-slow). `rejected-full` asks the question of the break again, and
+# `wallet-on-time` plays the answer. `breaker-open` ends when the app sends account payment 3, so
+# its question comes before the reject. `rejected-open` plays the answer.
+[[steps]]
+id = "own-pools"
+part = "fix"
+card = "mechanism"
+marker = "start"
+stage = "request"
+
+[[steps]]
+id = "rejected-full"
+part = "fix"
+card = "mechanism"
+marker = "rejected-full"
+stage = "reply"
+predict = { options = ["paid-on-time", "waits", "rejected"], answer = "paid-on-time", reveal = "wallet-on-time" }
+
+[[steps]]
+id = "wallet-on-time"
+part = "fix"
+card = "mechanism"
+marker = "wallet-start"
+stage = "request"
+
+[[steps]]
+id = "breaker-open"
+part = "fix"
+card = "mechanism"
+marker = "timeout"
+stage = "timeout"
+predict = { options = ["sends-it", "rejects-it", "holds-it"], answer = "rejects-it", reveal = "rejected-open" }
+
+[[steps]]
+id = "rejected-open"
+part = "fix"
+card = "mechanism"
+marker = "rejected-open"
+stage = "reply"
+
+[[steps]]
+id = "half-open"
+part = "fix"
+card = "mechanism"
+marker = "half-open"
+stage = "request"
+
+[[steps]]
+id = "probe"
+part = "fix"
+card = "mechanism"
+marker = "probe"
+stage = "reply"
+
+# 5. Alternatives: stills of the fix. The k-th step pairs the fix with the k-th design in compare
+# mode.
+[[steps]]
+id = "alt-bulkhead-only"
+part = "alternatives"
+card = "decision"
+marker = "timeout"
+
+[[steps]]
+id = "alt-larger-pool"
+part = "alternatives"
+card = "decision"
+marker = "timeout"
+
+# 6. Trade-offs
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "timeout"
+
+# 7. When not to use
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "timeout"
+
+# 8. Compliance notes. The steps show the last frame of the fix.
+[[steps]]
+id = "records"
+part = "compliance"
+card = "evidence"
+marker = "timeout"
+
+[[steps]]
+id = "rules"
+part = "compliance"
+card = "evidence"
+marker = "timeout"
+
+# 9. Decide. The steps show the last frame of the fix.
+[[steps]]
+id = "decide-limit"
+part = "decide"
+card = "decision"
+marker = "timeout"
+
+[[steps]]
+id = "decide-open-reply"
+part = "decide"
+card = "decision"
+marker = "timeout"
+
+[[steps]]
+id = "decide-no-reply"
+part = "decide"
+card = "decision"
+marker = "timeout"
+
+[[steps]]
+id = "decide-probe-count"
+part = "decide"
+card = "decision"
+marker = "timeout"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "explain-shared-pool"
+step = "paid-late"
+
+[[outcomes]]
+id = "describe-bulkhead"
+step = "wallet-on-time"
+
+[[outcomes]]
+id = "tell-reject-from-unknown"
+step = "rejected-open"
+
+[[outcomes]]
+id = "describe-breaker-states"
+step = "probe"
+
+[[outcomes]]
+id = "compare-alternatives"
+step = "alt-larger-pool"
+
+[[outcomes]]
+id = "weigh-costs"
+step = "costs"
+
+[[outcomes]]
+id = "name-the-limits"
+step = "when-not"
+
+[[outcomes]]
+id = "name-the-evidence"
+step = "records"
