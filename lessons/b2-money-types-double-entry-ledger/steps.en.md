@@ -52,17 +52,17 @@ Keep the stored balances, but write both in one atomic commit. This design keeps
 
 ## alt-no-journal: Both balances commit, but no row names the transfer
 
-Both balances commit, and then the service crashes. The wallets hold 500.00 EUR. But no row names a transfer, so there is no audit trail.
+Both balances commit, and then the service crashes. The wallets hold 500.00 EUR. But no row names a transfer, so there is no audit trail. The app gets no reply.
 
 ## alt-reconcile: Alternative: reconcile later
 
-This alternative keeps the naive design, and the scene does not change. Compare mode shows the naive run beside the fix.
+The second alternative keeps the naive design. The scene does not change: it still shows the first alternative. Open Compare to see the naive run beside the fix.
 
-A reconciliation with the bank's statement finds the missing 120.00 EUR. It comes hours later and prevents nothing.
+In the naive run, the crash loses 120.00 EUR. A reconciliation with the bank's statement finds the difference. It runs hours later and prevents nothing.
 
 ## fee-leg: A defect leaves out one leg
 
-This run has no crash. The transfer has a 1.00 EUR fee. A defect in the posting code drops the credit of the fee. The set is Dr wallet A 121.00 EUR, Cr wallet B 120.00 EUR.
+This run has no crash. The app sends the same transfer. The service adds a 1.00 EUR fee. A defect in the posting code leaves out the credit of the fee. The set is Dr wallet A 121.00 EUR, Cr wallet B 120.00 EUR.
 
 ## refused: The ledger refuses an unbalanced set
 

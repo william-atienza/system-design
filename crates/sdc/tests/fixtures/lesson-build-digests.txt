@@ -23,7 +23,7 @@
 e454a61d662dbb19  20202 lessons/a1/lesson.json
 220ba7f857d118fb  23489 lessons/a2/lesson.json
 f5ab89890fc7685f  26176 lessons/b1/lesson.json
-b05e2c4eb6cd6e14  31008 lessons/b2/lesson.json
+990c40669b5754cb  31147 lessons/b2/lesson.json
 e92b9efab3de541e  28639 lessons/d1/lesson.json
 9bcddbfd5dbf6413  25532 lessons/e2/lesson.json
 a3f187e8c55eca65  31069 lessons/e1/lesson.json
