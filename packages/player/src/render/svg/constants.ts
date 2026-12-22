@@ -26,6 +26,8 @@ export const EDGE_BADGE_SIZE = 16;
 export const PACKET_HEIGHT = 22;
 export const PACKET_WIDTH_BASE = 28;
 export const PACKET_WIDTH_PER_CHAR = 8;
+/** A11Y-33: how far past its route's end a packet may rest when no place on a short route is free. */
+export const REST_PAST = 4;
 export const PACKET_NOTCH = 4;
 export const PACKET_POINT = 4;
 /** MON-1: the height of an amount tag and of a key tag. */
@@ -42,11 +44,16 @@ export const CHIP_GLYPH_GAP = 4;
 export const CHIP_WORD_MAX = 14;
 /** NEP-7a: from the right end of a node's chip to the node's right side. */
 export const CHIP_HANG_INSET = 10;
+/** NEP-7a: the baseline of a chip's reference, as a share of the height of the node's name row. */
+export const REF_BASELINE = 0.91;
 export const GLYPH_SIZE = 12;
 /** NEP-2, NEP-10: the icon tile of a node and of a store, and the icon inside it. */
 export const ICON_TILE_SIZE = 30;
 export const ICON_TILE_SIZE_STORE = 24;
 export const TILE_ICON_SIZE = 18;
+/** NEP-2: the icon tile's left edge, and the space from the tile to the name. */
+export const TILE_X = 8;
+export const NAME_GAP = 10;
 /** ID-24: how far a node's plate lies below the node. */
 export const NODE_PLATE_OFFSET = 4;
 /** PAL-15: a double outline is two 1 px lines this far apart. */

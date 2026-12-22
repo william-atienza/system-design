@@ -117,6 +117,19 @@ void test('every ratio documented in tokens.md matches the ratio computed from t
   }
 });
 
+void test('the lit line of a ghost message is 3:1 or better on the bed of its rail (NEP-28)', () => {
+  const player = readPackageFile('../player/src/styles/player.css');
+  const rule = /\.ls-edge--ghost \{\s*--ls-role: var\(--ls-color-([a-z-]+)\);/.exec(player);
+  const role = rule?.[1] ?? '';
+  for (const [name, theme] of [
+    ['Sheet', sheet],
+    ['Vault', vaultOverride],
+  ] as const) {
+    const r = ratio(theme, role, 'rule');
+    assert.ok(r >= 3, `${name}: ${role} on rule is ${floor2(r)}:1, needs 3:1`);
+  }
+});
+
 void test('a failing Muted value makes the contrast check fail', () => {
   const source = readPackageFile('src/tokens.css').replace(
     /--ls-color-muted: #4E5F59;/i,

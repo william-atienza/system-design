@@ -138,7 +138,7 @@ for (const theme of THEMES) {
       await expect(cells.nth(1)).toHaveAttribute('data-status', 'holds');
       await expect(cells.nth(1)).toContainText('110 of 500 ms');
       await expect(page.locator('sd-player')).toContainText(
-        'Customer answered within the budget: holds, 110 of 500 ms.',
+        'Customer gets a reply within the budget: holds, 110 of 500 ms.',
       );
     });
   }
@@ -224,15 +224,14 @@ companionTests({
         'Row p-1 says pending, and no money has moved. What does the payments service do next?',
       answer: 'It asks core banking to debit the account.',
       other: "It lowers the customer's balance in its own table.",
-      reason: "The service's table is working memory",
+      reason: 'Only core banking holds the account.',
     },
     {
       step: 4,
       reveal: 5,
-      question:
-        'The journal entry is posted, and row p-1 still says pending. When does the service mark it captured?',
-      answer: "When core banking's answer reaches the service.",
-      other: 'At once: the journal entry updates the row as it posts.',
+      question: 'The journal entry is posted. When does the service mark row p-1 captured?',
+      answer: "When core banking's reply arrives.",
+      other: 'When the entry posts.',
       reason: "The row is the service's own record.",
     },
   ],

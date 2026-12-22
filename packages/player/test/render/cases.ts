@@ -1,7 +1,7 @@
 // Scenes the renderer tests draw: every frame and every step transition of a timeline.
 import { buildTimeline, type Timeline } from '../../src/scheduler/timeline.ts';
 import { beginStep } from '../../src/scene/reducer.ts';
-import type { MotionMode } from '../../src/scheduler/motion.ts';
+import { SCENE_WIDTH, type MotionMode } from '../../src/scheduler/motion.ts';
 import type { Frame, StepTransition } from '../../src/render/renderer.ts';
 import type { Lesson, Trace } from '../../src/types/index.ts';
 import { example, lesson, traceExamples } from '../helpers.ts';
@@ -205,6 +205,12 @@ export function frameAt(timeline: Timeline, position: number): Frame {
     motion: timeline.motion,
     step: position === 0 ? null : (timeline.steps[position - 1] ?? null),
   };
+}
+
+/** The frame with every node at its mirror place, so that each message to the right goes left. */
+export function mirrored(frame: Frame): Frame {
+  const nodes = frame.spec.nodes.map((n) => ({ ...n, x: SCENE_WIDTH - n.x }));
+  return { ...frame, spec: { ...frame.spec, nodes } };
 }
 
 export function transitionAt(timeline: Timeline, index: number): StepTransition {

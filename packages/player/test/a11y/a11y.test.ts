@@ -1041,6 +1041,12 @@ void test('node names, zone labels and stamps take the system text colour in for
   const block = /@media \(forced-colors: active\) \{([\s\S]*)\n\}/.exec(css)?.[1] ?? '';
   assert.match(block, /\.ls-node__name[^{]*\{[^}]*fill: CanvasText;/);
   assert.match(block, /\.ls-node__box\s*\{[^}]*fill: Canvas;/);
+  // A zone label sits on the system canvas: its band keeps no theme fill (ID-11, A11Y-32).
+  assert.match(block, /\.ls-zone__band\s*\{[^}]*fill: none;/);
+  // The text of a store's table sits on the box's Canvas too.
+  assert.match(block, /\.ls-row__mark\s*\{[^}]*fill: none;/);
+  assert.match(block, /\.ls-table__head,\s*\.ls-row \.ls-table__cell\s*\{[^}]*fill: CanvasText;/);
+  assert.match(block, /\.ls-scene \.ls-row > \.ls-table__glyph\s*\{[^}]*color: CanvasText;/);
   // The ring behind a stamp number takes the system canvas too: CanvasText on the card fill is
   // white on white under a dark palette with the Sheet theme.
   assert.match(block, /\.ls-stamp__ring\s*\{[^}]*fill: Canvas;[^}]*stroke: CanvasText;/);

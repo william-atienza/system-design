@@ -6,9 +6,11 @@ import {
   DOUBLE_OUTLINE_GAP,
   ICON_TILE_SIZE,
   ICON_TILE_SIZE_STORE,
+  NAME_GAP,
   NODE_HEIGHT,
   NODE_PLATE_OFFSET,
   TILE_ICON_SIZE,
+  TILE_X,
 } from './constants.ts';
 import { classes, compact, litClass, px, spriteAt, type DrawContext } from './context.ts';
 import { drawChip } from './chip.ts';
@@ -17,10 +19,6 @@ import { dataWidth, useIcon } from './glyphs.ts';
 import { storeTable, tAccount } from './store-table.ts';
 import { STORE_ROWS_MAX } from '../../scene/spec.ts';
 import { codePoints, cut, h, t, type VNode } from './vtree.ts';
-
-/** The icon tile's left edge, and the px from its right edge to the name. */
-const TILE_X = 8;
-const NAME_GAP = 10;
 
 /** A node's chip, placed from the node's size at the scene scale (NEP-7a). */
 export function nodeChip(ctx: DrawContext, node: NodeSpec, chip: Chip, id: string): VNode {

@@ -194,7 +194,7 @@ for (const theme of THEMES) {
       // Two declared invariants, as in A1 (#241): `charged-once`, then `reply-in-budget`.
       await expect(page.locator('.ls-inv[data-status]')).toHaveCount(2);
       await expect(page.locator('.ls-inv[data-status]').nth(1)).toContainText(
-        'Customer answered within the budget',
+        'Customer gets a reply within the budget',
       );
       for (const id of ['good-day', 'answer-lost']) {
         await seek(page, at(id));
@@ -365,18 +365,18 @@ companionTests({
     {
       step: 3,
       reveal: 4,
-      question: 'The timer fires with no answer from core banking. What does this service do?',
+      question: 'The timer runs out with no reply. What does this service do?',
       answer: 'It sends a new debit with a new reference.',
       other: 'It marks the payment unknown and sends nothing.',
-      reason: 'Its rule reads silence as failure',
+      reason: 'Its rule reads no reply as a failure.',
     },
     {
       step: 5,
       reveal: 6,
-      question: 'The payment is held as unknown. What does the service send to core banking next?',
+      question: 'The payment is unknown. What does the service send to core banking next?',
       answer: 'An inquiry about reference p-1.',
       other: 'The same debit again, at once.',
-      reason: 'The money may already have moved.',
+      reason: 'The money may already have moved, and an inquiry only reads.',
     },
   ],
   screens: [

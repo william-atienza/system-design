@@ -96,7 +96,7 @@ A foreground on `vault-band` has its Vault value in both themes (**ID-26**).
 | `failed` `#B9300C`       | `mark` `#D4F23E`         | 4.74  | 4.5         | Pass   | A state word or glyph in a touched row                                                                            |
 | `compensating` `#7437B3` | `mark` `#D4F23E`         | 5.63  | 4.5         | Pass   | A state word or glyph in a touched row                                                                            |
 | `waiting` `#7D5100`      | `mark` `#D4F23E`         | 5.43  | 4.5         | Pass   | A state word or glyph in a touched row                                                                            |
-| `muted` `#4E5F59`        | `rule` `#CFD7D0`         | 4.60  | 3           | Pass   | An idle rail line on its bed                                                                                      |
+| `muted` `#4E5F59`        | `rule` `#CFD7D0`         | 4.60  | 3           | Pass   | An idle rail line, or the lit line of a ghost message, on its bed                                                 |
 | `dim` `#5F6E68`          | `rule` `#CFD7D0`         | 3.64  | 3           | Pass   | A dimmed rail line on its bed                                                                                     |
 | `in-flight` `#1B56D0`    | `rule` `#CFD7D0`         | 4.34  | 3           | Pass   | A lit rail line on its bed                                                                                        |
 | `committed` `#086F60`    | `rule` `#CFD7D0`         | 4.13  | 3           | Pass   | A lit rail line on its bed                                                                                        |
@@ -154,7 +154,7 @@ A foreground on `vault-band` has its Vault value in both themes (**ID-26**).
 | `failed` `#FF906A`       | `mark` `#2F3D0E`         | 5.26  | 4.5         | Pass   | A state word or glyph in a touched row                                                                            |
 | `compensating` `#CDA6FF` | `mark` `#2F3D0E`         | 5.84  | 4.5         | Pass   | A state word or glyph in a touched row                                                                            |
 | `waiting` `#F4BC4E`      | `mark` `#2F3D0E`         | 6.76  | 4.5         | Pass   | A state word or glyph in a touched row                                                                            |
-| `muted` `#9FB3AB`        | `rule` `#27403A`         | 5.05  | 3           | Pass   | An idle rail line on its bed                                                                                      |
+| `muted` `#9FB3AB`        | `rule` `#27403A`         | 5.05  | 3           | Pass   | An idle rail line, or the lit line of a ghost message, on its bed                                                 |
 | `dim` `#7F938B`          | `rule` `#27403A`         | 3.42  | 3           | Pass   | A dimmed rail line on its bed                                                                                     |
 | `in-flight` `#7DB2FF`    | `rule` `#27403A`         | 5.14  | 3           | Pass   | A lit rail line on its bed                                                                                        |
 | `committed` `#3FD2B8`    | `rule` `#27403A`         | 5.91  | 3           | Pass   | A lit rail line on its bed                                                                                        |
@@ -322,7 +322,9 @@ These are not CSS custom properties. The player and the content compiler use the
 | `NODE_PLATE_OFFSET`                                            | 4 px                        | **ID-24**              |
 | `ICON_TILE_SIZE`, `ICON_TILE_SIZE_STORE`                       | 30, 24 px                   | **NEP-2**, **NEP-10**  |
 | `TILE_ICON_SIZE`                                               | 18 px                       | **ICO-2**              |
+| `TILE_X`, `NAME_GAP`                                           | 8, 10 px                    | **NEP-2**              |
 | `CHIP_HANG_INSET`                                              | 10 px                       | **NEP-7a**             |
+| `REF_BASELINE`                                                 | 0.91 of the name row        | **NEP-7a**             |
 | `RAIL_BED_WIDTH`, `RAIL_LIT_WIDTH`                             | 7, 3 px                     | **NEP-16**, **NEP-22** |
 | `EDGE_BEND_OFFSET`                                             | 16 scene px                 | **NEP-18**             |
 | `CHIP_PADDING_X`, `CHIP_GLYPH_GAP`, `CHIP_WORD_MAX`            | 6 px, 4 px, 14 characters   | **NEP-7**, **NEP-8**   |
@@ -333,6 +335,7 @@ These are not CSS custom properties. The player and the content compiler use the
 | `PACKET_HEIGHT`                                                | 22 px                       | **NEP-23**             |
 | `PACKET_WIDTH_BASE`, `PACKET_WIDTH_PER_CHAR`                   | 28, 8 px                    | **NEP-23**             |
 | `TAG_HEIGHT`                                                   | 20 px                       | **MON-1**              |
+| `REST_PAST`                                                    | 4 px                        | **A11Y-33**            |
 | `PACKET_NOTCH`, `PACKET_POINT`                                 | 4, 4 px                     | **NEP-26**             |
 | `TAG_GAP`                                                      | 4 px                        | **MON-2**              |
 | `KEY_SWATCH_SIZE`, `KEY_HASH_LENGTH`                           | 12 px, 4 characters         | **MON-4**              |
@@ -372,22 +375,21 @@ Every table above this heading is in force: the token tests compare those tables
 
 Named constants, as in [Player constants](#player-constants). A row with "was" changes a constant of that table; the others are new.
 
-| Name | Value | Rule | Moved up by |
-
-| ROW_ENTER_RISE                                    | 6 px                             | **NEP-14**  | P1-148 |
-| ------------------------------------------------- | -------------------------------- | ----------- | ------ |
-| FLOW_DASH_GAP, FLOW_DASH_PERIOD, FLOW_SEGMENT_MIN | 5, 16, 24 px                     | **NEP-22a** | P1-148 |
-| RING_SIZE_FROM, RING_SIZE_TO                      | 16, 42 px                        | **MOT-16**  | P1-148 |
-| NODE_BUMP_SCALE                                   | 1.035                            | **MOT-19**  | P1-148 |
-| LATENCY_BADGE_RAIL_MIN, LATENCY_BADGE_OFFSET      | 96, 14 px                        | **NEP-34**  | P1-148 |
-| HOPS_MAX                                          | 5                                | **LSN-8**   | P1-153 |
-| CAMERA_AUTO_LEVELS, CAMERA_MANUAL_LEVELS          | 1, 1.15, 1.3; 1, 1.25, 1.5       | **CAM-2**   | P1-147 |
-| CAMERA_LIT_PADDING                                | 56 px                            | **CAM-5**   | P1-147 |
-| HERO_SCENE_WIDTH, HERO_SCENE_HEIGHT               | 1200, 432 scene px               | **HOME-3**  | P1-139 |
-| HERO_RATE                                         | 2 / 3 (every duration times 1.5) | **HOME-4**  | P1-139 |
-| HERO_END_HOLD                                     | 4 times `--ls-motion-scene`      | **HOME-4**  | P1-139 |
-| PREVIEW_MOVES_MIN, PREVIEW_MOVES_MAX              | 3, 5                             | **HOME-9**  | P1-139 |
-| PREVIEW_IN_VIEW                                   | 0.2                              | **HOME-9**  | P1-139 |
-| REVEAL_RISE                                       | 16 px                            | **HOME-12** | P1-139 |
+| Name                                              | Value                            | Rule        | Moved up by |
+| ------------------------------------------------- | -------------------------------- | ----------- | ----------- |
+| ROW_ENTER_RISE                                    | 6 px                             | **NEP-14**  | P1-148      |
+| FLOW_DASH_GAP, FLOW_DASH_PERIOD, FLOW_SEGMENT_MIN | 5, 16, 24 px                     | **NEP-22a** | P1-148      |
+| RING_SIZE_FROM, RING_SIZE_TO                      | 16, 42 px                        | **MOT-16**  | P1-148      |
+| NODE_BUMP_SCALE                                   | 1.035                            | **MOT-19**  | P1-148      |
+| LATENCY_BADGE_RAIL_MIN, LATENCY_BADGE_OFFSET      | 96, 14 px                        | **NEP-34**  | P1-148      |
+| HOPS_MAX                                          | 5                                | **LSN-8**   | P1-153      |
+| CAMERA_AUTO_LEVELS, CAMERA_MANUAL_LEVELS          | 1, 1.15, 1.3; 1, 1.25, 1.5       | **CAM-2**   | P1-147      |
+| CAMERA_LIT_PADDING                                | 56 px                            | **CAM-5**   | P1-147      |
+| HERO_SCENE_WIDTH, HERO_SCENE_HEIGHT               | 1200, 432 scene px               | **HOME-3**  | P1-139      |
+| HERO_RATE                                         | 2 / 3 (every duration times 1.5) | **HOME-4**  | P1-139      |
+| HERO_END_HOLD                                     | 4 times `--ls-motion-scene`      | **HOME-4**  | P1-139      |
+| PREVIEW_MOVES_MIN, PREVIEW_MOVES_MAX              | 3, 5                             | **HOME-9**  | P1-139      |
+| PREVIEW_IN_VIEW                                   | 0.2                              | **HOME-9**  | P1-139      |
+| REVEAL_RISE                                       | 16 px                            | **HOME-12** | P1-139      |
 
 The node and store sizes, the grid, the routing constants and every limit (`NODES_MAX`, `SVG_ELEMENTS_MAX`, `ANIMATING_MAX` and the rest) do not change, so no lesson's `[scene]` block changes.

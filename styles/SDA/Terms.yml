@@ -1,0 +1,10 @@
+extends: substitution
+message: "Use '%s', not '%s': one word for one meaning (docs/authoring-guide.md, project word list)."
+level: warning
+ignorecase: true
+swap:
+  book of truth|system of record: book of record
+  dedup(?:e|lication)? (?:key|token): idempotency key
+  idempotence key|idempotency token: idempotency key
+  resend(?:s|ing)?|resent: retry
+  the timer (?:fires|fired|expires|expired): the timer runs out
