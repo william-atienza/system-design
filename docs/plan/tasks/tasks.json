@@ -1812,7 +1812,7 @@
   "Effort": "medium",
   "Depends on": "P1-13 to P1-16",
   "Milestone": "M2",
-  "Status": "Pending",
+  "Status": "In progress",
   "phase": "Phase 1: general system design",
   "subphase": "Sub-phase 1a Release 1 slice",
   "epic": "E1.2 First-slice lessons.** Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.2`.",
