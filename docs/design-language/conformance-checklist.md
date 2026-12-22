@@ -120,23 +120,23 @@ The design gate uses this checklist. The gate holder copies the parts that apply
 
 ## F. Motion
 
-| #   | Check                                                                                         | Rules            | Method  |
-| --- | --------------------------------------------------------------------------------------------- | ---------------- | ------- |
-| F1  | Every animation uses a duration token and an easing token                                     | MOT-1            | Test    |
-| F2  | Travel time is `min(900, 320 + 2 × latency)` ms                                               | MOT-2            | Test    |
-| F3  | Every effect starts 80 ms after its cause ends. Nothing moves without a visible cause         | MOT-3            | Test    |
-| F4  | One packet travels at a time, except in a `concurrent` group                                  | MOT-4, MOT-5     | Test    |
-| F5  | A dropped packet stops at the midpoint with no bounce, shake or flash                         | MOT-6, MOT-10    | Inspect |
-| F6  | A paused or finished player runs no timer and no animation frame, and no animation is running | MOT-7, MOT-7a    | Test    |
-| F7  | Only `transform` and `opacity` are animated                                                   | MOT-8            | Test    |
-| F8  | At most 12 elements animate at once                                                           | MOT-13           | Test    |
-| F9  | A lesson opens paused on its first step. Continuous play starts only on an action             | MOT-12           | Test    |
-| F10 | Each trace kind is drawn as its row in the kind table says                                    | K-3 to K-9       | Test    |
-| F11 | The only loops are flow dashes under a travelling packet, the hero and the previews           | MOT-7a           | Test    |
-| F12 | Flow dashes move by `transform` in a clip, stop with the packet and pause with the transport  | NEP-22a          | Test    |
-| F13 | One ring and one bump per arrival, one ring per drop; none outlasts its step                  | MOT-16 to MOT-19 | Test    |
-| F14 | No ambient motion uses a state colour, a slip or a rail between actors                        | MOT-22           | Inspect |
-| F15 | Every motion is a row of the motion table, with its reduced form                              | MOT-24, MOT-25   | Inspect |
+| #   | Check                                                                                                                                | Rules            | Method  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------- | ------- |
+| F1  | Every animation uses a duration token and an easing token                                                                            | MOT-1            | Test    |
+| F2  | Travel time is `min(900, 320 + 2 × latency)` ms                                                                                      | MOT-2            | Test    |
+| F3  | Every effect starts 80 ms after its cause ends. Nothing moves without a visible cause                                                | MOT-3            | Test    |
+| F4  | One packet travels at a time, except in a `concurrent` group                                                                         | MOT-4, MOT-5     | Test    |
+| F5  | A dropped packet stops at the midpoint with no bounce, shake or flash                                                                | MOT-6, MOT-10    | Inspect |
+| F6  | A paused or finished player runs no timer and no animation frame, and no animation is running                                        | MOT-7, MOT-7a    | Test    |
+| F7  | Only `transform` and `opacity` are animated                                                                                          | MOT-8            | Test    |
+| F8  | At most 12 elements animate at once                                                                                                  | MOT-13           | Test    |
+| F9  | A lesson opens paused on its first step. Continuous play starts only on an action                                                    | MOT-12           | Test    |
+| F10 | Each trace kind is drawn as its row in the kind table says                                                                           | K-3 to K-9       | Test    |
+| F11 | The only loops are flow dashes under a travelling packet, the hero and the previews                                                  | MOT-7a           | Test    |
+| F12 | Flow dashes move by `transform` in a clip, stop with the packet and pause with the transport                                         | NEP-22a          | Test    |
+| F13 | One ring per arrival and per drop, none in compare mode or on a page without the accent script; no node bump; none outlasts its step | MOT-16 to MOT-19 | Test    |
+| F14 | No ambient motion uses a state colour, a slip or a rail between actors                                                               | MOT-22           | Inspect |
+| F15 | Every motion is a row of the motion table, with its reduced form                                                                     | MOT-24, MOT-25   | Inspect |
 
 ## G. Accessibility
 

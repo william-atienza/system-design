@@ -1,6 +1,7 @@
 // A rail (NEP-16 to NEP-22, PAL-16): a bed, a line in the channel's style and a filled arrowhead;
 // while lit, the lit line as far as the message has come, with its static chevrons; and a state
 // badge beside the route's midpoint.
+import type { BadgeLabel } from '../../anim/accents.ts';
 import type { EdgeSpec, Role } from '../../scene/types.ts';
 import {
   ARROWHEAD_LENGTH,
@@ -12,7 +13,7 @@ import {
   NODE_PLATE_OFFSET,
 } from './constants.ts';
 import { classes, dimClass, spriteAt, type DrawContext } from './context.ts';
-import { along, routePath, type Point } from './edge-router.ts';
+import { along, routePath, type Box, type Point } from './edge-router.ts';
 import { useGlyph, type GlyphName } from './glyphs.ts';
 import { h, num, type VNode } from './vtree.ts';
 
@@ -28,8 +29,12 @@ function litMessage(ctx: DrawContext, msg: string): boolean {
  * takes the role of a message that travels or rests on it, or that the step sent or received
  * (NEP-22: a rail stays lit until the next step begins). An idle rail has none.
  */
-export function edgeRole(ctx: DrawContext, edge: EdgeSpec, travelling: Role | null): Role | null {
-  const badge = ctx.state.edges.get(edge.id)?.badge ?? null;
+export function edgeRole(
+  ctx: DrawContext,
+  edge: EdgeSpec,
+  travelling: Role | undefined,
+): Role | null {
+  const badge = ctx.state.edges.get(edge.id)?.badge;
   if (badge === 'cross') return 'failed';
   if (badge === 'hourglass') return 'waiting';
   if (travelling) return travelling;
@@ -43,7 +48,7 @@ export function edgeRole(ctx: DrawContext, edge: EdgeSpec, travelling: Role | nu
  * received, half of it while the message rests at the midpoint or was dropped there.
  */
 export function litShare(ctx: DrawContext, edge: EdgeSpec): number {
-  const badge = ctx.state.edges.get(edge.id)?.badge ?? null;
+  const badge = ctx.state.edges.get(edge.id)?.badge;
   if (badge !== 'cross')
     for (const info of ctx.state.messages.values())
       if (info.edge === edge.id && info.received > 0 && (badge || litMessage(ctx, info.msg)))
@@ -97,10 +102,7 @@ export function ghostRoute(ctx: DrawContext, edge: EdgeSpec, role: Role | null):
 
 /** The glyph of an edge badge: a cross, an hourglass, or the back arrow of a compensation. */
 export function badgeGlyph(ctx: DrawContext, edge: EdgeSpec, role: Role | null): GlyphName | null {
-  const badge = ctx.state.edges.get(edge.id)?.badge ?? null;
-  if (badge === 'cross') return 'cross';
-  if (badge === 'hourglass') return 'hourglass';
-  return role === 'compensating' ? 'back' : null;
+  return ctx.state.edges.get(edge.id)?.badge ?? (role === 'compensating' ? 'back' : null);
 }
 
 /** A line of a rail in its channel's style: a double line is a wide stroke with its gap on top. */
@@ -120,7 +122,11 @@ function strokes(
  * A rail. The lit line is one path with the id `lit:<edge>`, drawn from the `from` end (NEP-22),
  * so that the rail motion (P1-148) can find it and hold it back while its packet travels.
  */
-export function drawEdge(ctx: DrawContext, edge: EdgeSpec, travelling: Role | null): VNode | null {
+export function drawEdge(
+  ctx: DrawContext,
+  edge: EdgeSpec,
+  travelling: Role | undefined,
+): VNode | null {
   const r = ctx.routes.get(edge.id);
   const tip = r?.points.at(-1);
   if (!r || !tip) return null;
@@ -173,13 +179,17 @@ export function drawEdge(ctx: DrawContext, edge: EdgeSpec, travelling: Role | nu
   );
 }
 
+/** A rail badge's centre and size, in scene px. The accents' label for it also draws itself. */
+export type BadgeSpot = Box & Partial<BadgeLabel>;
+
 /** The state badge of a rail, at `at`: its layer is above every rail and below the nodes (ID-4). */
 export function drawEdgeBadge(
   ctx: DrawContext,
   edge: EdgeSpec,
-  travelling: Role | null,
-  at: Point | undefined,
+  travelling: Role | undefined,
+  at: BadgeSpot | undefined,
 ): VNode | null {
+  if (at?.draw) return at.draw(at);
   const role = edgeRole(ctx, edge, travelling);
   const glyph = badgeGlyph(ctx, edge, role);
   if (!glyph || !at) return null;

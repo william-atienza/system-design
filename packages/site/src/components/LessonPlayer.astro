@@ -34,6 +34,7 @@ import { lessonsDir, mountData } from '../player/data.ts';
 import { STAGE_KEYS } from '../lib/step-label.ts';
 import { moduleRef } from '../player/wasm.ts';
 import { NOTICE_OF } from '@sda/player/core';
+import AccentScript from './AccentScript.astro';
 import CompareScript from './CompareScript.astro';
 import MountScript from './MountScript.astro';
 import NoRerunScript from './NoRerunScript.astro';
@@ -105,6 +106,9 @@ const stageLabels = Object.fromEntries(
   ),
 );
 const wasm = rerun === true ? moduleRef(lesson.id, import.meta.env.BASE_URL) : undefined;
+// The motion accents (P1-148) go where they fit: a page that re-runs its scenario in WASM has no
+// room for them, in bytes (PERF-10) or in its frame rows (docs/budgets.md).
+const accents = !wasm;
 // The seed control (P1-23). It starts disabled with its reason; rerun.ts enables it once the
 // player has loaded and the browser can run WebAssembly.
 const seedId = `seed-${lesson.id}`;
@@ -112,7 +116,7 @@ const deckId = `deck-${lesson.id}`;
 ---
 
 <div
-  class:list={['player-mount', Astro.props.class]}
+  class:list={['player-mount', accents && 'has-accents', Astro.props.class]}
   data-player-mount
   data-compare={data.compare ? '' : undefined}
   data-lang={lang}
@@ -269,3 +273,4 @@ const deckId = `deck-${lesson.id}`;
 {wasm && <RerunScript />}
 {seed === true && !wasm && <NoRerunScript />}
 {data.compare && <CompareScript />}
+{accents && <AccentScript />}

@@ -72,6 +72,11 @@ export function documentEffects(doc: PatchDocument): EffectBuilder | null {
 export interface SvgRenderer extends Renderer {
   /** The root `<svg>`, or null before the first frame and after `destroy`. */
   readonly root: Element | null;
+  /** What is drawn now: its scale (ID-5) if one was set, its elements by `data-id`. */
+  readonly drawn: {
+    readonly scale?: number;
+    readonly elements: ReadonlyMap<string, Element>;
+  };
   /** Change the scene scale (ID-5) and redraw the last frame. */
   setScale(scale: number): void;
   /** Change the scene's accessible name (A11Y-11: `Scene: <title>`) and redraw. */
@@ -266,6 +271,9 @@ export function createSvgRenderer(options: SvgRendererOptions): SvgRenderer {
     get root(): Element | null {
       return root;
     },
+    get drawn() {
+      return { ...scene, elements: drawn };
+    },
     render(frame: Frame): void {
       last = frame;
       draw(sceneTree(frame, scene));
@@ -314,6 +322,7 @@ export function createSvgRenderer(options: SvgRendererOptions): SvgRenderer {
       root?.remove();
       root = null;
       last = null;
+      drawn = new Map();
     },
   };
 }
