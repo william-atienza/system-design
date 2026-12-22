@@ -16,6 +16,7 @@
 // step p - 1 at position p, step 0 at position 0. A seek or a step that crosses to another
 // scenario cuts to that timeline's frame and emits `design` first.
 import { ERROR_TEXT, PlayerError } from '../errors.ts';
+import { accents } from '../anim/accents.ts';
 import { nullDriver } from '../anim/null-driver.ts';
 import type { AnimationBatch, AnimationDriver, BatchOutcome } from '../anim/driver.ts';
 import {
@@ -479,6 +480,7 @@ export class Player {
       // The staging drew over the last step's end frame.
       this.#endFrame = null;
       const batch = this.#driver.play(specs, step.duration, this.#speed);
+      accents.play?.(transition, batch, this.#renderer);
       this.#emitter.emit('step-start', { index });
       this.#prefetchNext(index);
       return { kind: 'step', index, batch, pace: { active: 0, at: 0, rate: this.#speed } };

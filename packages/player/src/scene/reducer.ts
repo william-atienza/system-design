@@ -255,6 +255,7 @@ export function applyEvent(
         attempt: p.attempt ?? null,
         injected: p.injected === true,
         received: 0,
+        sent: event.t,
         last: index.lastSeq.get(p.msg) ?? Number.MAX_SAFE_INTEGER,
       };
       if (shape === 'response') w.open.set(pair(from, to), (w.open.get(pair(from, to)) ?? 1) - 1);
@@ -275,7 +276,11 @@ export function applyEvent(
         const back = pair(edge.to, edge.from);
         w.open.set(back, (w.open.get(back) ?? 0) + 1);
       }
-      w.messages.set(info.msg, { ...info, received });
+      w.messages.set(info.msg, {
+        ...info,
+        received,
+        took: info.took ?? event.t - info.sent,
+      });
       w.packets.delete(info.msg);
       light(`node:${event.actor}`, `edge:${event.edge}`, `packet:${id}`);
       return;

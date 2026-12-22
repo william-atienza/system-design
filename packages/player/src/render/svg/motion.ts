@@ -111,6 +111,12 @@ export function stageTree(
       to,
     });
   };
+  // A rail shows one badge, the one of the step's end: it appears with the last event that gives it.
+  const badge = (edge: string, intent: number, i: Intent) => {
+    const id = badgeId(edge);
+    segments.delete(id);
+    fade(id, intent, i, 0, 1);
+  };
   const events = tr.timeline.checked.trace.events;
   // The old rows this stage crossfades out, by store: the columns are sized over them too.
   const twinRows = new Map<string, RowState[]>();
@@ -155,7 +161,7 @@ export function stageTree(
           extraPackets.push({ packet: { ...packet, place: 'mid', form: 'failed' }, id: twin });
           fade(i.target, n, i, 1, 0);
           fade(twin, n, i, 0, 1);
-          fade(badgeId(packet.edge), n, i, 0, 1);
+          badge(packet.edge, n, i);
         }
         return;
       }
@@ -172,7 +178,7 @@ export function stageTree(
         const event = events[i.seq];
         if (i.kind === 'timeout' && event?.kind === 'timeout') {
           const edge = after.messages.get(event.payload.msg)?.edge;
-          if (edge !== undefined) fade(badgeId(edge), n, i, 0, 1);
+          if (edge !== undefined) badge(edge, n, i);
         }
         return;
       }

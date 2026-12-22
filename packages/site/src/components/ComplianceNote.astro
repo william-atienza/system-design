@@ -1,0 +1,31 @@
+---
+// Lesson part 8 (P1-26, LSN-13): one compliance note, from the compiled lesson JSON. No JavaScript.
+// Every note ends with the disclaimer of docs/disclaimer.md, word for word (owner decision 8). No
+// prop turns it off, and a missing disclaimer fails the build.
+import type { Block } from '../lib/lessons.ts';
+import { extractDisclaimer } from '../lib/disclaimer.ts';
+import { readRepoFile } from '../lib/repo.ts';
+import Glyph from './Glyph.astro';
+import Prose from './Prose.astro';
+
+interface Props {
+  blocks: readonly Block[];
+}
+const { blocks } = Astro.props;
+const disclaimer = extractDisclaimer(readRepoFile('docs/disclaimer.md'));
+---
+
+<div class="part-panel compliance" data-part-panel="compliance">
+  <div class="compliance-body">
+    <span class="part-tile">
+      <Glyph name="seal" />
+    </span>
+    <div class="prose">
+      <Prose blocks={blocks} />
+    </div>
+  </div>
+  <p class="compliance-foot" data-note-disclaimer>
+    <Glyph name="note" />
+    <span>{disclaimer}</span>
+  </p>
+</div>
