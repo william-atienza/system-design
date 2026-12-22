@@ -1,18 +1,33 @@
 ---
-// Home and catalogue (P0-30, P1-140): the sample flow played by the engine, one call to action,
-// how a lesson works, how to read a scene, and the lessons: built ones from compiled lesson data,
-// the rest as Planned rows (src/data/planned-lessons.json). Static HTML; the scripts are the theme
-// switch and the player. The hero plays the toy scenario `fixed-reply-lost` and never autoplays
-// under reduced motion (player/hero.ts); its static sequence (flowSteps) shows the same facts.
+// Home and catalogue in Live Rails (P1-139; HOME-1 to HOME-13): the hero band that plays the B1
+// run on a loop, the four moves of a lesson with the state chips, the published lessons as cards
+// with a living preview, and the planned ones as a list. Static HTML. The scripts are the shell,
+// the player's core and the page's motion (player/hero.ts). With script off the page keeps all
+// its text: the captions of the hero show as a list, and a preview runs on pointer and focus.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { CompiledLesson } from '@sda/player/core';
 import Base from '../../layouts/Base.astro';
 import Glyph, { type GlyphName } from '../../components/Glyph.astro';
-import LessonPlayer from '../../components/LessonPlayer.astro';
-import Prose from '../../components/Prose.astro';
+import MountScript from '../../components/MountScript.astro';
+import Preview from '../../components/Preview.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
 import { LOCALES, strings, type Locale, type StringKey } from '../../i18n/index.ts';
 import { buildLessons, isCurriculum, lessonSegment, type SiteLesson } from '../../lib/lessons.ts';
-import { flowSteps, gridRows } from '../../lib/home.ts';
+import {
+  HERO_LESSON,
+  HERO_SCENARIO,
+  heroLesson,
+  plannedLessons,
+  traceFacts,
+} from '../../lib/home.ts';
+import { buildPreviews } from '../../lib/preview.ts';
 import { lessonPath } from '../../lib/paths.ts';
+import { lessonsDir, mountData } from '../../player/data.ts';
+import '@sda/player/styles/player.css';
+import '@sda/player/styles/a11y.css';
+import '../../styles/home.css';
+import 'virtual:home-previews.css';
 
 export function getStaticPaths() {
   return LOCALES.map((lang) => ({ params: { lang } }));
@@ -22,10 +37,32 @@ const lang = Astro.params.lang as Locale;
 const s = strings(lang);
 const base = import.meta.env.BASE_URL;
 const lessons = buildLessons();
-const rows = gridRows(lessons);
-const samples = lessons.filter((l) => !isCurriculum(l));
-const sample = samples[0];
-const flow = sample ? flowSteps(sample) : [];
+const cards = buildPreviews(lessonsDir());
+const planned = plannedLessons(lessons);
+const sample = lessons.find((l) => !isCurriculum(l));
+const href = (lesson: SiteLesson): string => lessonPath(base, lang, lessonSegment(lesson));
+
+// The hero (HOME-3, HOME-4). A build with only the sample lesson has no B1 and so no hero stage.
+const heroSource = lessons.find((l) => l.id === HERO_LESSON);
+const hero = heroSource && mountHero(heroSource);
+const first = heroSource ?? sample;
+
+function mountHero(lesson: SiteLesson) {
+  const file = join(lessonsDir(), lesson.id, 'lesson.json');
+  const { trace } = mountData(lesson, HERO_SCENARIO, lessonsDir());
+  return {
+    lesson: JSON.stringify(heroLesson(JSON.parse(readFileSync(file, 'utf8')) as CompiledLesson)),
+    trace,
+    amount: traceFacts(JSON.parse(trace)).amount,
+  };
+}
+
+const CHUNKS: { title: StringKey; body: StringKey }[] = [
+  { title: 'hero.sent.title', body: 'hero.sent.body' },
+  { title: 'hero.key.title', body: 'hero.key.body' },
+  { title: 'hero.lost.title', body: 'hero.lost.body' },
+  { title: 'hero.replay.title', body: 'hero.replay.body' },
+];
 
 const KIND: Record<SiteLesson['kind'], StringKey> = {
   design: 'lesson.kind.design',
@@ -37,174 +74,224 @@ const DIFFICULTY: Record<SiteLesson['difficulty'], StringKey> = {
   intermediate: 'lesson.difficulty.intermediate',
   advanced: 'lesson.difficulty.advanced',
 };
-const STEPS: { n: string; title: StringKey; body: StringKey }[] = [
-  { n: '01', title: 'steps.watch.title', body: 'steps.watch.body' },
-  { n: '02', title: 'steps.break.title', body: 'steps.break.body' },
-  { n: '03', title: 'steps.fix.title', body: 'steps.fix.body' },
-  { n: '04', title: 'steps.choose.title', body: 'steps.choose.body' },
-];
-const LEGEND: { role: string; glyph: GlyphName; label: StringKey }[] = [
-  { role: 'in-flight', glyph: 'chevron', label: 'legend.in-flight' },
-  { role: 'committed', glyph: 'tick', label: 'legend.committed' },
-  { role: 'failed', glyph: 'cross', label: 'legend.failed' },
-  { role: 'compensating', glyph: 'back', label: 'legend.compensating' },
-  { role: 'waiting', glyph: 'hourglass', label: 'legend.waiting' },
+
+interface Chip {
+  role: string;
+  glyph: GlyphName;
+  label: StringKey;
+}
+const CHIP: Record<string, Chip> = {
+  flight: { role: 'in-flight', glyph: 'chevron', label: 'legend.in-flight' },
+  committed: { role: 'committed', glyph: 'tick', label: 'legend.committed' },
+  failed: { role: 'failed', glyph: 'cross', label: 'legend.failed' },
+  compensating: { role: 'compensating', glyph: 'back', label: 'legend.compensating' },
+  waiting: { role: 'waiting', glyph: 'hourglass', label: 'legend.waiting' },
+};
+const MOVES: { title: StringKey; body: StringKey; chips: (Chip | undefined)[] }[] = [
+  { title: 'steps.watch.title', body: 'steps.watch.body', chips: [CHIP.flight] },
+  { title: 'steps.break.title', body: 'steps.break.body', chips: [CHIP.failed, CHIP.waiting] },
+  { title: 'steps.fix.title', body: 'steps.fix.body', chips: [CHIP.committed, CHIP.compensating] },
+  { title: 'steps.choose.title', body: 'steps.choose.body', chips: [] },
 ];
 ---
 
 <Base lang={lang} title={s('home.title')}>
-  <section class="hero shell" aria-labelledby="hero-heading">
-    <div class="hero-copy">
-      <p class="eyebrow">{s('home.eyebrow')}</p>
-      <h1 id="hero-heading">{s('home.heading')}</h1>
-      <p class="lead">{s('home.lead')}</p>
-      <div class="actions">
-        {
-          sample && (
-            <a class="button button-primary" href={lessonPath(base, lang, lessonSegment(sample))}>
-              {s('home.cta.sample')}
-              <Glyph name="arrow" />
-            </a>
-          )
-        }
-        <a class="link-quiet" href="#lessons">{s('home.cta.lessons')}</a>
+  <section class="hero" data-theme="vault" aria-labelledby="hero-heading">
+    <div class="shell hero-inner">
+      <div class="hero-top">
+        <h1 id="hero-heading" class="hero-title">
+          {s('home.heading.before')}{' '}
+          <span class="hero-mark">{s('home.heading.mark')}</span>{' '}
+          {s('home.heading.after')}
+        </h1>
+        <div class="hero-side">
+          <p class="hero-lead">{s('home.lead')}</p>
+          <div class="actions">
+            {
+              first && (
+                <a class="button button-primary" href={href(first)}>
+                  {s('home.cta.open')}
+                  <Glyph name="arrow" />
+                </a>
+              )
+            }
+            <a class="button button-quiet" href="#lessons">{s('home.cta.lessons')}</a>
+          </div>
+        </div>
       </div>
-    </div>
-    {
-      sample && (
-        <section class="hero-demo" data-hero aria-labelledby="sample-heading">
-          <h2 id="sample-heading" class="sample-label">{s('home.sample.heading')}</h2>
-          <p class="sample-caption">{s('home.sample.caption')}</p>
-          <LessonPlayer
-            lang={lang}
-            lesson={sample}
-            scenario="fixed-reply-lost"
-            label={s('lesson.player.label', { title: sample.title })}
-            card="off"
-            class="hero-player"
-          />
-          <ol class="flow-static">
-            {flow.map((step, i) => (
-              <li class="flow-step">
-                <span class="step-number">
-                  {s('lesson.step', { number: String(i + 1), count: String(flow.length) })}
-                </span>
-                <h3>{step.title}</h3>
-                <Prose blocks={step.body} />
-              </li>
-            ))}
-          </ol>
-        </section>
-      )
-    }
-  </section>
-
-  <section class="band-section" aria-labelledby="steps-heading">
-    <div class="shell">
-      <h2 id="steps-heading">{s('steps.heading')}</h2>
-      <ol class="step-grid">
-        {
-          STEPS.map((step) => (
-            <li class="card step-card">
-              <span class="step-number" aria-hidden="true">{step.n}</span>
-              <h3>{s(step.title)}</h3>
-              <p>{s(step.body)}</p>
-            </li>
-          ))
-        }
-      </ol>
-    </div>
-  </section>
-
-  <section class="shell legend" aria-labelledby="legend-heading">
-    <div class="legend-copy">
-      <h2 id="legend-heading">{s('legend.heading')}</h2>
-      <p>{s('legend.body')}</p>
-    </div>
-    <ul class="legend-list">
       {
-        LEGEND.map((item) => (
-          <li>
-            <span class="chip" data-role={item.role}>
-              <Glyph name={item.glyph} />
-              {s(item.label)}
-            </span>
+        hero && (
+          <div class="hero-stage" data-hero data-motion="wait">
+            <div
+              class="hero-view"
+              data-player-mount
+              data-lang={lang}
+              data-lesson={hero.lesson}
+              data-trace={hero.trace}
+              data-sprite={process.env.SDA_ICON_SPRITE}
+            >
+              <sd-player
+                aria-label={s('hero.label', { amount: hero.amount })}
+                card="off"
+                controls="off"
+                a11y="off"
+                invariants="off"
+              />
+              <p class="hero-failed" data-player-error hidden>
+                {s('hero.failed')}
+              </p>
+            </div>
+            <div class="hero-bar" data-hero-bar aria-live="off">
+              <ol class="hero-captions">
+                {CHUNKS.map((chunk) => (
+                  <li data-chunk>
+                    <strong>{s(chunk.title)}</strong>
+                    <span>{s(chunk.body, { amount: hero.amount })}</span>
+                  </li>
+                ))}
+              </ol>
+              <span class="hero-live">
+                <span class="hero-dot" aria-hidden="true" />
+                {s('hero.live')}
+              </span>
+              <button
+                class="hero-toggle"
+                type="button"
+                hidden
+                data-hero-toggle
+                data-pause={s('hero.pause')}
+                data-play={s('hero.play')}
+                data-next={s('hero.next')}
+              >
+                <svg class="hero-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                  <path class="hero-icon-pause" d="M4 3h3v10H4zM9 3h3v10H9z" />
+                  <path class="hero-icon-play" d="M4.5 2.5 13 8l-8.5 5.5z" />
+                  <path class="hero-icon-next" d="M3 2.5 10 8l-7 5.5zM11 3h2v10h-2z" />
+                </svg>
+                <span data-label>{s('hero.pause')}</span>
+              </button>
+            </div>
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  <section class="shell home-section" aria-labelledby="steps-heading">
+    <div class="section-head" data-reveal>
+      <h2 id="steps-heading">{s('steps.heading')}</h2>
+      <p>{s('steps.lead')}</p>
+    </div>
+    <ol class="moves" data-reveal>
+      {
+        MOVES.map((move, i) => (
+          <li class="move">
+            <span class="move-stop" aria-hidden="true">{`0${String(i + 1)}`}</span>
+            <h3>{s(move.title)}</h3>
+            <p>{s(move.body)}</p>
+            {move.chips.length > 0 && (
+              <p class="move-chips">
+                {move.chips.map(
+                  (chip) =>
+                    chip && (
+                      <span class="chip" data-role={chip.role}>
+                        <Glyph name={chip.glyph} />
+                        {s(chip.label)}
+                      </span>
+                    ),
+                )}
+              </p>
+            )}
           </li>
         ))
       }
-    </ul>
+    </ol>
   </section>
 
-  <section id="lessons" class="shell catalogue" aria-labelledby="catalogue-heading" tabindex="-1">
-    <div class="section-head">
+  <section
+    id="lessons"
+    class="shell home-section catalogue"
+    aria-labelledby="catalogue-heading"
+    tabindex="-1"
+  >
+    <div class="section-head section-head-split" data-reveal>
       <h2 id="catalogue-heading">{s('catalogue.heading')}</h2>
       <p>{s('catalogue.lead')}</p>
+      <p class="catalogue-count">
+        {
+          s('catalogue.count', {
+            published: String(cards.length),
+            planned: String(planned.length),
+          })
+        }
+      </p>
     </div>
     {
-      rows.length > 0 ? (
-        <ul class="lesson-grid">
-          {rows.map((row) =>
-            row.kind === 'built' ? (
-              <li class="card lesson-card" data-lesson={row.lesson.id}>
-                <p class="card-kind">{s(KIND[row.lesson.kind])}</p>
-                <h3>
-                  <a href={lessonPath(base, lang, lessonSegment(row.lesson))}>{row.lesson.title}</a>
-                </h3>
-                {row.lesson.prose.summary !== '' && <p>{row.lesson.prose.summary}</p>}
-                <p class="lesson-meta">
-                  <span>{s(DIFFICULTY[row.lesson.difficulty])}</span>
-                  <span>{s('catalogue.minutes', { minutes: String(row.lesson.duration_minutes) })}</span>
-                  <StatusBadge lang={lang} status={row.lesson.status} />
-                </p>
-              </li>
-            ) : (
-              <li class="card lesson-card lesson-planned" data-lesson={row.planned.id} data-planned>
-                <p class="card-kind">{row.planned.code}</p>
-                <h3>{row.planned.title}</h3>
-                <p class="lesson-meta">
-                  <span class="badge">
-                    <Glyph name="note" />
-                    {s('catalogue.planned')}
-                  </span>
-                </p>
-              </li>
-            ),
-          )}
-        </ul>
-      ) : (
+      cards.length === 0 ? (
         <div class="empty-state">
           <h3>{s('catalogue.empty.title')}</h3>
           <p>{s('catalogue.empty.body')}</p>
         </div>
-      )
-    }
-    {
-      samples.length > 0 && (
-        <div class="sample">
-          <h3 class="sample-heading">
-            {s('catalogue.sample.heading')}
-            <span class="sample-note">{s('catalogue.sample.note')}</span>
-          </h3>
-          <ul class="lesson-grid">
-            {samples.map((lesson) => (
-              <li class="card lesson-card" data-lesson={lesson.id}>
-                <p class="card-kind">{s(KIND[lesson.kind])}</p>
-                <h4>
-                  <a href={lessonPath(base, lang, lessonSegment(lesson))}>{lesson.title}</a>
-                </h4>
-                {lesson.prose.summary !== '' && <p>{lesson.prose.summary}</p>}
-                <p class="lesson-meta">
+      ) : (
+        <ul class="lesson-grid">
+          {cards.map(({ lesson, preview }, i) => (
+            <li
+              class:list={['lesson-card', i === 0 && 'lesson-card-wide']}
+              data-lesson={lesson.id}
+              data-reveal
+            >
+              <Preview preview={preview} card={i} />
+              <div class="lesson-text">
+                <p class="lesson-code">
+                  <span class="lesson-tag">{lesson.id.toUpperCase()}</span>
+                  {s(KIND[lesson.kind])}
+                </p>
+                <h3>
+                  <a href={href(lesson)}>{lesson.title}</a>
+                </h3>
+                {i === 0 && lesson.prose.summary !== '' && <p>{lesson.prose.summary}</p>}
+                <p class="lesson-facts">
                   <span>{s(DIFFICULTY[lesson.difficulty])}</span>
                   <span>{s('catalogue.minutes', { minutes: String(lesson.duration_minutes) })}</span>
                   <StatusBadge lang={lang} status={lesson.status} />
                 </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    {
+      planned.length > 0 && (
+        <div class="line" data-reveal>
+          <h3 class="line-head">
+            {s('catalogue.next')}
+            <span>{s('catalogue.next.note')}</span>
+          </h3>
+          <ol class="line-list">
+            {planned.map((p) => (
+              <li data-lesson={p.id} data-planned>
+                <span class="line-stop" aria-hidden="true" />
+                <span class="line-code">{p.code}</span>
+                <span class="line-title">{p.title}</span>
+                <span class="line-state">{s('catalogue.planned')}</span>
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
       )
     }
+    {
+      sample && (
+        <p class="sample-link">
+          {s('catalogue.sample')}{' '}
+          <a href={href(sample)}>{sample.title}</a>{' '}
+          <span>({s('catalogue.minutes', { minutes: String(sample.duration_minutes) })})</span>
+        </p>
+      )
+    }
   </section>
+  {hero && <MountScript />}
 </Base>
 
 <script>

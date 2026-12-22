@@ -1,41 +1,129 @@
-// The hero's autoplay (P1-140): never under reduced motion, once otherwise, now or when ready.
+// The hero loop of the home page (P1-139, HOME-4 to HOME-6): the order of steps and holds, a stop
+// that keeps its place, and the event name. The page's wiring is tested in e2e/a11y/home.spec.ts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  autoplay,
+  HERO_END_HOLD,
+  HERO_HOLD,
+  HERO_RATE,
+  HeroLoop,
   READY_EVENT,
-  silenceLive,
-  wantsReducedMotion,
-  whenInView,
+  slowed,
 } from '../src/player/hero.ts';
 
-function fake(motion?: string) {
-  const calls = { play: 0 };
-  return {
-    calls,
-    getAttribute: (name: string) => (name === 'data-motion' ? (motion ?? null) : null),
-    play: () => {
-      calls.play += 1;
+type Outcome = 'finished' | 'cancelled';
+type Handler = (event: { index: number }) => void;
+
+/** A player and a driver that write what happens into one log. */
+function fake(stepCount = 4) {
+  const log: string[] = [];
+  const handlers = new Map<string, Handler>();
+  const player = {
+    position: 0,
+    stepCount,
+    on(name: string, handler: Handler) {
+      handlers.set(name, handler);
+      return () => undefined;
+    },
+    step() {
+      log.push(`step ${String(player.position + 1)}`);
+      handlers.get('step-start')?.({ index: player.position });
       return Promise.resolve();
     },
+    /** The step's motion ends. */
+    land() {
+      player.position += 1;
+      handlers.get('step-complete')?.({ index: player.position - 1 });
+    },
+    pause: () => void log.push('pause'),
+    seek(position: number) {
+      player.position = position;
+      log.push(`seek ${String(position)}`);
+    },
   };
+  let end: (outcome: Outcome) => void = () => undefined;
+  const driver = {
+    hold(ms: number) {
+      log.push(`hold ${String(ms)}`);
+      return {
+        finished: new Promise<Outcome>((resolve) => (end = resolve)),
+        pause: () => void log.push('hold pause'),
+        resume: () => void log.push('hold resume'),
+        cancel: () => {
+          log.push('hold cancel');
+          end('cancelled');
+        },
+      };
+    },
+  };
+  const chunks: number[] = [];
+  const loop = new HeroLoop(player as never, driver as never, (i) => chunks.push(i));
+  const wait = async (): Promise<void> => {
+    end('finished');
+    await new Promise((resolve) => setImmediate(resolve));
+  };
+  return { log, player, loop, chunks, wait };
 }
 
-void test('autoplay plays once when motion is allowed', () => {
-  const p = fake('full');
-  assert.equal(autoplay(p, { matches: false }), true);
-  assert.equal(p.calls.play, 1);
+void test('the loop plays four chunks with a hold after each, a long one at the end, then again', async () => {
+  const f = fake();
+  f.loop.run();
+  for (let i = 0; i < 4; i += 1) {
+    f.player.land();
+    await f.wait();
+  }
+  assert.deepEqual(f.log, [
+    'step 1',
+    `hold ${String(HERO_HOLD)}`,
+    'step 2',
+    `hold ${String(HERO_HOLD)}`,
+    'step 3',
+    `hold ${String(HERO_HOLD)}`,
+    'step 4',
+    `hold ${String(HERO_END_HOLD)}`,
+    'seek 0',
+    'step 1',
+  ]);
+  assert.equal(HERO_END_HOLD, 4 * HERO_HOLD);
+  assert.deepEqual(f.chunks, [0, 1, 2, 3, 0], 'a caption for each chunk');
 });
 
-void test('autoplay never plays under reduced motion, by system setting or by element', () => {
-  const a = fake();
-  assert.equal(autoplay(a, { matches: true }), false);
-  const b = fake('reduce');
-  assert.equal(autoplay(b, { matches: false }), false);
-  assert.equal(a.calls.play + b.calls.play, 0);
-  assert.equal(wantsReducedMotion({ matches: true }, fake()), true);
+void test('a stop during a hold keeps the hold, and a run goes on with it', async () => {
+  const f = fake();
+  f.loop.run();
+  f.player.land();
+  f.loop.stop();
+  assert.ok(f.log.includes('hold pause'));
+  f.loop.run();
+  f.loop.run();
+  assert.equal(f.log.filter((l) => l === 'hold resume').length, 1, 'run may repeat');
+  assert.equal(f.log.filter((l) => l.startsWith('step')).length, 1, 'no step before the hold ends');
+  await f.wait();
+  assert.equal(f.log.at(-1), 'step 2');
+});
+
+void test('a reset forgets the hold, so no step follows it', async () => {
+  const f = fake();
+  f.loop.run();
+  f.player.land();
+  f.loop.reset();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(f.log.at(-1), 'hold cancel');
+  assert.equal(f.loop.running, false);
+});
+
+void test('the slowed driver takes two thirds of the rate, so a duration is 1.5 times its token', () => {
+  const rates: number[] = [];
+  const driver = slowed({
+    play: (_s: unknown, _d: unknown, rate: number) => void rates.push(rate),
+    hold: (_ms: number, rate: number) => void rates.push(rate),
+  } as never);
+  driver.play([], 100, 1);
+  driver.hold(100, 1);
+  assert.deepEqual(rates, [HERO_RATE, HERO_RATE]);
+  assert.equal(1 / HERO_RATE, 1.5);
 });
 
 void test('the ready event name is the one the mount dispatches', () => {
@@ -44,80 +132,4 @@ void test('the ready event name is the one the mount dispatches', () => {
     'utf8',
   );
   assert.ok(mount.includes(`READY_EVENT = '${READY_EVENT}'`));
-});
-
-/** A player with two live regions. A region is heard only while it is live and not hidden. */
-function livePlayer() {
-  const heard: string[] = [];
-  const region = (live: string) => {
-    const attrs = new Map<string, string>([['aria-live', live]]);
-    return {
-      attrs,
-      getAttribute: (n: string) => attrs.get(n) ?? null,
-      setAttribute: (n: string, v: string) => attrs.set(n, v),
-      removeAttribute: (n: string) => attrs.delete(n),
-      say(text: string) {
-        if (attrs.get('aria-live') !== 'off' && attrs.get('aria-hidden') !== 'true')
-          heard.push(text);
-      },
-    };
-  };
-  const polite = region('polite');
-  const assertive = region('assertive');
-  const target = new EventTarget();
-  const player = Object.assign(target, { querySelectorAll: () => [polite, assertive] });
-  return { player, polite, heard };
-}
-
-void test('autoplay produces no live announcement; a learner action produces one', () => {
-  const { player, polite, heard } = livePlayer();
-  silenceLive(player as never);
-  for (let step = 1; step <= 9; step += 1) polite.say(`Step ${String(step)} of 9`);
-  assert.equal(heard.length, 0, 'nine autoplay steps, nothing heard');
-  player.dispatchEvent(new Event('click'));
-  polite.say('Step 8 of 9');
-  assert.deepEqual(heard, ['Step 8 of 9']);
-  assert.equal(polite.getAttribute('aria-live'), 'polite');
-  assert.equal(polite.getAttribute('aria-hidden'), null);
-});
-
-void test('Tab and modifier keys do not wake the live regions; other keys and the slider do', () => {
-  for (const key of ['Tab', 'Shift', 'Escape']) {
-    const { player, polite } = livePlayer();
-    silenceLive(player as never);
-    player.dispatchEvent(Object.assign(new Event('keydown'), { key }));
-    assert.equal(polite.getAttribute('aria-live'), 'off', key);
-  }
-  for (const [type, key] of [
-    ['keydown', 'ArrowRight'],
-    ['keydown', ' '],
-    ['input', ''],
-  ] as const) {
-    const { player, polite } = livePlayer();
-    silenceLive(player as never);
-    player.dispatchEvent(Object.assign(new Event(type), { key }));
-    assert.equal(polite.getAttribute('aria-live'), 'polite', `${type} ${key}`);
-  }
-});
-
-void test('whenInView runs once the target is fully visible, and at once without the observer', () => {
-  let runs = 0;
-  let notify: (entries: { isIntersecting: boolean }[]) => void = () => undefined;
-  let options: IntersectionObserverInit | undefined;
-  class Fake {
-    constructor(cb: typeof notify, o: IntersectionObserverInit) {
-      notify = cb;
-      options = o;
-    }
-    observe() {}
-    disconnect() {}
-  }
-  whenInView({} as Element, () => (runs += 1), Fake as never);
-  assert.equal(options?.threshold, 1, 'the whole transport bar must be in view');
-  notify([{ isIntersecting: false }]);
-  assert.equal(runs, 0);
-  notify([{ isIntersecting: true }]);
-  assert.equal(runs, 1);
-  whenInView({} as Element, () => (runs += 1), undefined);
-  assert.equal(runs, 2);
 });
