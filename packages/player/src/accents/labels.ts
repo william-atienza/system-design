@@ -55,9 +55,7 @@ export const labels: NonNullable<Accents['labels']> = (ctx) => {
           h('rect', {
             class: 'ls-latency__box',
             x: -w / 2,
-            y: -TAG_HEIGHT / 2,
             width: w,
-            height: TAG_HEIGHT,
           }),
           glyph && useGlyph(ctx, glyph, PAD - w / 2, -GLYPH_SIZE / 2, GLYPH_SIZE, 'ls-glyph'),
           dataText({ class: 'ls-latency__text', x: x - w / 2, y: 4 }, text),

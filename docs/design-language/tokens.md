@@ -335,7 +335,6 @@ These are not CSS custom properties. The player and the content compiler use the
 | `ROW_ENTER_RISE`                                               | 6 px                        | **NEP-14**             |
 | `FLOW_DASH_GAP`, `FLOW_DASH_PERIOD`, `FLOW_SEGMENT_MIN`        | 5, 16, 24 px                | **NEP-22a**            |
 | `RING_SIZE_FROM`, `RING_SIZE_TO`                               | 16, 42 px                   | **MOT-16**             |
-| `NODE_BUMP_SCALE`                                              | 1.035                       | **MOT-19**             |
 | `LATENCY_BADGE_RAIL_MIN`, `LATENCY_BADGE_OFFSET`               | 96, 14 px                   | **NEP-34**             |
 | `PACKET_HEIGHT`                                                | 22 px                       | **NEP-23**             |
 | `PACKET_WIDTH_BASE`, `PACKET_WIDTH_PER_CHAR`                   | 28, 8 px                    | **NEP-23**             |
@@ -381,6 +380,7 @@ Named constants, as in [Player constants](#player-constants). A row with "was" c
 
 | Name                                     | Value                            | Rule        | Moved up by |
 | ---------------------------------------- | -------------------------------- | ----------- | ----------- |
+| NODE_BUMP_SCALE                          | 1.035                            | **MOT-19**  | none yet    |
 | HOPS_MAX                                 | 5                                | **LSN-8**   | P1-153      |
 | CAMERA_AUTO_LEVELS, CAMERA_MANUAL_LEVELS | 1, 1.15, 1.3; 1, 1.25, 1.5       | **CAM-2**   | P1-147      |
 | CAMERA_LIT_PADDING                       | 56 px                            | **CAM-5**   | P1-147      |

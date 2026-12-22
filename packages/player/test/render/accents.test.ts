@@ -6,7 +6,8 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { accents } from '../../src/anim/accents.ts';
-import { FLOW_DASH_GAP, FLOW_DASH_PERIOD } from '../../src/accents/constants.ts';
+import { FLOW_DASH_GAP, FLOW_DASH_PERIOD, RING_SIZE_TO } from '../../src/accents/constants.ts';
+import { TAG_HEIGHT } from '../../src/render/svg/constants.ts';
 import { labels } from '../../src/accents/labels.ts';
 import { play } from '../../src/accents/motion.ts';
 import type { AnimationBatch, BatchPart } from '../../src/anim/driver.ts';
@@ -52,7 +53,6 @@ class AccentDocument extends FakeDocument {
 
 const g = globalThis as Record<string, unknown>;
 before(() => {
-  // The next frame, for documentFrames: it comes once pending promise callbacks run.
   const doc = new AccentDocument();
   g.document = {
     timeline: {},
@@ -62,9 +62,10 @@ before(() => {
     readonly target = null;
   };
   g.Animation = class {
-    finished = Promise.resolve();
+    onfinish: (() => void) | null = null;
     play(): void {
-      /* done at once */
+      // Its finish event comes once pending promise callbacks run.
+      void Promise.resolve().then(() => this.onfinish?.());
     }
     cancel(): void {
       /* nothing runs */
@@ -277,10 +278,13 @@ void test('in reduced motion there is no accent', async () => {
   }
 });
 
-void test('the style sheet draws the dashes with the gap and the period of the player constants', () => {
+void test('the style sheet has the sizes of the player constants', () => {
   const css = readFileSync(new URL('../../src/styles/accents.css', import.meta.url), 'utf8');
   const dash = `${String(FLOW_DASH_GAP)} ${String(FLOW_DASH_PERIOD - FLOW_DASH_GAP)}`;
   assert.ok(css.includes(`stroke-dasharray: ${dash};`));
+  // The sizes that never change are in the style sheet too, not in the script.
+  assert.ok(css.includes(`r: ${String(RING_SIZE_TO / 2)}px;`));
+  assert.ok(css.includes(`y: ${String(-TAG_HEIGHT / 2)}px;\n  height: ${String(TAG_HEIGHT)}px;`));
 });
 
 void test('no accent holds a paint layer while it waits: a clock with no element does', async () => {
@@ -295,7 +299,11 @@ void test('no accent holds a paint layer while it waits: a clock with no element
   };
   try {
     const p = await playStep(bends(), 1);
+    // The first wait is the frame after the commit: 0 ms would end in the commit frame.
+    assert.equal(waits.shift(), 1);
     assert.deepEqual(waits.sort(), p.accents.map((s) => s.start).sort());
+    p.cancel();
+    assert.equal(p.host.html, p.staged);
   } finally {
     g.KeyframeEffect = was;
   }
@@ -335,7 +343,7 @@ void test('two messages at once on routes with two bends: each segment fills in 
   assert.equal(most([...p.core, ...p.accents]) <= 12, true);
 });
 
-void test('a drop has one failed ring and no bump, and its rail fills to the midpoint in the colour of the message', async () => {
+void test('a drop has one failed ring, and its rail fills to the midpoint in the colour of the message', async () => {
   const f = cases().find((c) => c.name === 'faulted');
   assert.ok(f);
   const at = f.timeline.steps.findIndex((s) => s.intents.some((n) => n.kind === 'fail'));
@@ -343,10 +351,9 @@ void test('a drop has one failed ring and no bump, and its rail fills to the mid
   const rings = named(p.accents, 'ls-ring');
   assert.equal(rings.length, 1);
   assert.match(rings[0]?.el.getAttribute('class') ?? '', /ls-role--failed/);
-  assert.equal(named(p.accents, 'ls-node').length, 0);
 });
 
-void test('a packet that comes to rest at the midpoint, and a ghost, have no ring and no bump', async () => {
+void test('a packet that comes to rest at the midpoint, and a ghost, have no ring', async () => {
   for (const c of all()) {
     for (let i = 0; i < c.timeline.steps.length; i++) {
       const p = await playStep(c.timeline, i);
