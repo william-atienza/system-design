@@ -379,6 +379,18 @@ void test('15. bands under the second and fourth zones, a label at the right edg
   assert.match(rule('.ls-zone__rule'), /stroke-dasharray: var\(--ls-dash-zone\)/);
 });
 
+void test('a zone with no height has no band (the hero of the home page)', () => {
+  const frame = frameAt(named(all, 'b1'), 0);
+  const [first, second, ...rest] = frame.spec.zones;
+  assert.ok(first && second && rest[0]);
+  // The second zone is now below the third, so it would end above its own start.
+  const nodes = frame.spec.nodes.map((n) => (n.zone === second.id ? { ...n, y: 640 } : n));
+  const tree = sceneTree({ ...frame, spec: { ...frame.spec, nodes } });
+  const bands = find(tree, byClass('ls-zone__band'));
+  assert.equal(bands.length, Math.floor(frame.spec.zones.length / 2) - 1);
+  for (const b of bands) assert.ok(Number(attr(b, 'height')) > 0);
+});
+
 void test('rows and legs with an accessible name are groups', () => {
   const b1 = named(all, 'b1');
   const tree = sceneTree(frameAt(b1, b1.steps.length));

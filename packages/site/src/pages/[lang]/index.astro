@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import type { CompiledLesson } from '@sda/player/core';
 import Base from '../../layouts/Base.astro';
 import Glyph, { type GlyphName } from '../../components/Glyph.astro';
+import AccentScript from '../../components/AccentScript.astro';
 import MountScript from '../../components/MountScript.astro';
 import Preview from '../../components/Preview.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
@@ -123,7 +124,7 @@ const MOVES: { title: StringKey; body: StringKey; chips: (Chip | undefined)[] }[
         hero && (
           <div class="hero-stage" data-hero data-motion="wait">
             <div
-              class="hero-view"
+              class="hero-view has-accents"
               data-player-mount
               data-lang={lang}
               data-lesson={hero.lesson}
@@ -292,6 +293,7 @@ const MOVES: { title: StringKey; body: StringKey; chips: (Chip | undefined)[] }[
     }
   </section>
   {hero && <MountScript />}
+  {hero && <AccentScript />}
 </Base>
 
 <script>

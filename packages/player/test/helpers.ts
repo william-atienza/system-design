@@ -62,6 +62,7 @@ export class FakeAnimation implements AnimationHandle {
   playbackRate = 1;
   playState: PlayState = 'running';
   currentTime = 0;
+  startTime: unknown = null;
   readonly end: number;
   readonly keyframes: readonly MotionKeyframe[];
   #resolve: () => void = () => undefined;

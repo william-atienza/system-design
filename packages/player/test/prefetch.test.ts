@@ -299,6 +299,47 @@ void test('paused, nothing is staged; a seek stages on demand; Previous is uncha
   );
 });
 
+void test('after a seek, Back and a replay, the prefetching player draws what a direct one draws', async () => {
+  for (const load of Object.values(LOADS)) {
+    const frames = new ManualFrames();
+    const ahead = rig(frames, load());
+    const direct = rig(null, load());
+    const both = [ahead, direct];
+    const same = (where: string) => {
+      assert.equal(ahead.host.html, direct.host.html, where);
+    };
+    const step = async (where: string, units: number): Promise<void> => {
+      for (const r of both) void r.player.step();
+      await flush();
+      same(`${where}: the stage`);
+      // The next step is prepared in part or in full while this one plays.
+      frames.frame(units);
+      for (const r of both) r.clock.advance(1e6);
+      await flush();
+      same(`${where}: the end`);
+    };
+    await step('step 0', PREFETCH_DELAY + 6);
+    await step('step 1, prepared', PREFETCH_DELAY + 6);
+    // Step 2 is prepared now, and the learner goes elsewhere: it is dropped, not drawn later.
+    for (const r of both) r.player.seek(0);
+    same('restart');
+    await step('step 0 again', PREFETCH_DELAY + 1);
+    for (const r of both) r.player.seek(3);
+    same('seek');
+    for (const r of both) r.player.seek(2);
+    same('back');
+    await step('step 2 after Back', PREFETCH_DELAY + 6);
+    // Replay: the step just shown, from its start.
+    for (const r of both) r.player.seek(2);
+    await step('step 2 replayed', PREFETCH_DELAY + 6);
+    assert.ok(ahead.prepared.length > 0);
+    assert.ok(
+      ahead.staged.some((x) => !x.includes('prepared')),
+      'a stale preparation is not used after a seek',
+    );
+  }
+});
+
 for (const motion of ['full', 'reduce'] as const) {
   void test(`a step that switches scenario draws no frame in its commit (#234, ${motion} motion)`, async () => {
     const load = LOADS['toy over its scenarios'];

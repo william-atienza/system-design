@@ -18,18 +18,19 @@ Each ADR records one decision that engineers build against. ADRs are short and d
 
 ## Index
 
-| ADR                                                     | Title                                                       | Status   | Task   |
-| ------------------------------------------------------- | ----------------------------------------------------------- | -------- | ------ |
-| [ADR-001](ADR-001-stack.md)                             | Technology stack                                            | Accepted | P0-04  |
-| [ADR-002](ADR-002-trace-contract-and-wasm-abi.md)       | Trace contract and WASM ABI                                 | Accepted | P0-04  |
-| [ADR-003](ADR-003-content-formats.md)                   | Content formats                                             | Accepted | P0-04  |
-| [ADR-004](ADR-004-deterministic-graph.md)               | Deterministic knowledge graph                               | Accepted | P0-04  |
-| [ADR-005](ADR-005-security-architecture.md)             | Security architecture                                       | Accepted | P0-46  |
-| [ADR-006](ADR-006-technology-list-and-lab-languages.md) | Initial technology list and lab languages                   | Proposed | P2-02  |
-| [ADR-007](ADR-007-adopted-owner-defaults.md)            | Owner-decision defaults of 2026-12-01                       | Accepted | none   |
-| [ADR-008](ADR-008-swift-for-ios-client-labs.md)         | Swift for iOS mobile client labs                            | Proposed | none   |
-| [ADR-009](ADR-009-visual-stack.md)                      | Visual stack: scene camera, motion accents and paper tokens | Accepted | none   |
-| [ADR-010](ADR-010-live-rails-visual-rules.md)           | Live Rails visual rules: bounded loops, plate and themes    | Accepted | P1-150 |
-| [ADR-011](ADR-011-python-for-ai-lessons.md)             | Python for AI lessons                                       | Accepted | none   |
-| [ADR-012](ADR-012-financial-crime-detection-module.md)  | Financial crime detection module (module Q)                 | Accepted | none   |
-| [ADR-013](ADR-013-product-name.md)                      | Product name                                                | Accepted | P0-02  |
+| ADR                                                       | Title                                                       | Status   | Task   |
+| --------------------------------------------------------- | ----------------------------------------------------------- | -------- | ------ |
+| [ADR-001](ADR-001-stack.md)                               | Technology stack                                            | Accepted | P0-04  |
+| [ADR-002](ADR-002-trace-contract-and-wasm-abi.md)         | Trace contract and WASM ABI                                 | Accepted | P0-04  |
+| [ADR-003](ADR-003-content-formats.md)                     | Content formats                                             | Accepted | P0-04  |
+| [ADR-004](ADR-004-deterministic-graph.md)                 | Deterministic knowledge graph                               | Accepted | P0-04  |
+| [ADR-005](ADR-005-security-architecture.md)               | Security architecture                                       | Accepted | P0-46  |
+| [ADR-006](ADR-006-technology-list-and-lab-languages.md)   | Initial technology list and lab languages                   | Proposed | P2-02  |
+| [ADR-007](ADR-007-adopted-owner-defaults.md)              | Owner-decision defaults of 2026-12-01                       | Accepted | none   |
+| [ADR-008](ADR-008-swift-for-ios-client-labs.md)           | Swift for iOS mobile client labs                            | Proposed | none   |
+| [ADR-009](ADR-009-visual-stack.md)                        | Visual stack: scene camera, motion accents and paper tokens | Accepted | none   |
+| [ADR-010](ADR-010-live-rails-visual-rules.md)             | Live Rails visual rules: bounded loops, plate and themes    | Accepted | P1-150 |
+| [ADR-011](ADR-011-python-for-ai-lessons.md)               | Python for AI lessons                                       | Accepted | none   |
+| [ADR-012](ADR-012-financial-crime-detection-module.md)    | Financial crime detection module (module Q)                 | Accepted | none   |
+| [ADR-013](ADR-013-product-name.md)                        | Product name                                                | Accepted | P0-02  |
+| [ADR-015](ADR-015-cloud-code-for-infrastructure-parts.md) | Cloud code for infrastructure parts                         | Accepted | none   |

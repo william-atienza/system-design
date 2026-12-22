@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as svgConstants from '../../src/render/svg/constants.ts';
+import * as accentConstants from '../../src/accents/constants.ts';
 import * as motionConstants from '../../src/scheduler/motion.ts';
 import * as specConstants from '../../src/scene/spec.ts';
 import { renderFrameSvg } from '../../src/render/svg/renderer.ts';
@@ -75,7 +76,12 @@ function specTable(): Map<string, number[]> {
 void test('the player constants equal the Player constants table of tokens.md (ID-3)', () => {
   const table = specTable();
   assert.ok(table.size > 60, `${String(table.size)} names in the table`);
-  const modules: Record<string, unknown>[] = [svgConstants, motionConstants, specConstants];
+  const modules: Record<string, unknown>[] = [
+    svgConstants,
+    motionConstants,
+    specConstants,
+    accentConstants,
+  ];
   let checked = 0;
   for (const [name, expected] of table) {
     const owner = modules.find((m) => Object.hasOwn(m, name));

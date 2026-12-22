@@ -11,6 +11,8 @@ export interface Route {
   /** Draw the stops of the loaded lesson. */
   build(): void;
   sync(): void;
+  /** Watch the width of the line, or stop: only a route in the document has a width. */
+  readonly watch: (on: boolean) => void;
 }
 
 /** The name of a part on the route: its id in words. */
@@ -118,8 +120,9 @@ export function createRoute(
     if (places) element.scrollLeft = places[shown] ?? 0;
   };
   const host: { ResizeObserver?: typeof ResizeObserver } = globalThis;
-  if (host.ResizeObserver) {
-    const observer = new host.ResizeObserver(() => {
+  const observer =
+    host.ResizeObserver &&
+    new host.ResizeObserver(() => {
       const width = element.clientWidth;
       places =
         element.scrollWidth > width
@@ -127,9 +130,12 @@ export function createRoute(
           : null;
       follow();
     });
-    observer.observe(element);
-    observer.observe(parts);
-  }
+  const watch = (on: boolean): void => {
+    observer?.disconnect();
+    if (!on) return;
+    observer?.observe(element);
+    observer?.observe(parts);
+  };
 
   element.addEventListener('click', (event) => {
     let node = event.target as Element | null;
@@ -140,5 +146,5 @@ export function createRoute(
     if (step !== null) seek(Number(step) + 1);
   });
 
-  return { element, slider, build, sync };
+  return { element, slider, build, sync, watch };
 }

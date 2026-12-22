@@ -19,6 +19,7 @@ What the plan adds to that core:
 - **Decimals and rounding.** Lesson B7, ten catalogue entries and a decimal lab; the product applies the same money rules to its own trace and lesson files.
 - **Core banking products.** Module N teaches deposits, withdrawals, recurring payments and loans, each with postings, a state machine and its own failures. A product module template lets other banking products follow later.
 - **Financial crime detection.** Module Q teaches how payment fraud works. It teaches how to design, use and combine each detection technique. It also teaches how to build sanctions screening and anti-money-laundering monitoring. It teaches identity checks at onboarding: document verification, face matching, live face detection and AI selfie detection. It teaches the sign-up for a wallet or bank account as one decision, with links between sign-ups and graded trust. It teaches deepfake defence on calls and staff requests, as a prevention design and a detection design. A Detection bench compares fraud techniques on one simulated stream. Its AI lessons show training and evaluation code in Python.
+- **Cloud code.** Four infrastructure parts have code for AWS and Azure. The parts are object store, API gateway, key service and managed queue. A demand test selects them. CI tests the code with no cloud account.
 - **Five extensions.** The Design Lab (Phase 5), the decision toolkit (guide set TK), napkin math (guide set NM and a calculator), domain-driven design (module J) and modernisation (module K). The owner has confirmed all five stay.
 - **Fully autonomous development.** No human maintainer or reviewer. Workers ask lead agents, leads ask the Program Supervisor, and cross-model verifier agents replace the human SME, security and payments-operations reviewers. The owner only does a one-time bootstrap and reads a weekly digest.
 - **Agent implementation guide.** Status workflow, merge authority, conventions, toolchain pins, standards, check commands and a definition of done per phase.
@@ -34,34 +35,34 @@ What the plan adds to that core:
 | Design Lab challenges | 7 (DL1 to DL7) |
 | Phases | 6 (Phase 0 to Phase 5) |
 | Milestones | 7 (M0 to M6); M3 ships in six parts, M3a to M3f |
-| Tasks | 467 |
+| Tasks | 476 |
 | Owner decisions | 18, of which 7 are decided |
-| Estimated effort | 4,128 agent-hours, including 25% contingency |
+| Estimated effort | 4,192 agent-hours, including 25% contingency |
 | Estimated time to complete | About 22 days with 8 agents in parallel around the clock; about 9 to 10 weeks if agents run 8 hours a day |
 
 | Phase | Tasks |
 |---|---|
 | Phase 0: foundation | 85 |
 | Phase 1: general system design | 240 |
-| Phase 2: design to technology fit | 44 |
+| Phase 2: design to technology fit | 46 |
 | Phase 3: technology to design fit | 19 |
-| Phase 4: best-practice sample code | 60 |
+| Phase 4: best-practice sample code | 67 |
 | Phase 5: Design Lab | 19 |
-| **Total** | **467** |
+| **Total** | **476** |
 
-Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (4,128.125 hours), so rows may not add exactly.
+Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (4,192.0625 hours), so rows may not add exactly.
 
 | Phase | Estimated agent-hours |
 |---|---|
 | Phase 0: foundation | 597 |
 | Phase 1: general system design | 2,326 |
-| Phase 2: design to technology fit | 332 |
+| Phase 2: design to technology fit | 345 |
 | Phase 3: technology to design fit | 140 |
-| Phase 4: best-practice sample code | 540 |
+| Phase 4: best-practice sample code | 591 |
 | Phase 5: Design Lab | 193 |
-| **Total** | **4,128** |
+| **Total** | **4,192** |
 
-Effort split: 3 max, 46 xhigh, 261 high, 151 medium, 6 low. Every task starts in status Pending.
+Effort split: 3 max, 46 xhigh, 268 high, 153 medium, 6 low. Every task starts in status Pending.
 
 ### Identifier scheme
 
@@ -80,6 +81,7 @@ Every identifier has one meaning. Agents must never guess from a bare letter and
 | `DL1` to `DL7` | Design Lab challenges | `DL4` |
 | `S1` to `S13` | Subsections of "Design and application security" | `S8` |
 | `R1` | The first release slice of ten lessons | |
+| `CS-1` to `CS-14` | Safety rules of the cloud labs | `CS-9` |
 | `ADR-001` onward | Architecture decision records | `ADR-002` |
 
 Rules:
@@ -109,7 +111,7 @@ This is the only owner-decision table in the plan. Other sections cite it by num
 | 13 | Catalogue in Release 1 | Yes. Ship all entries at M2, with a clear "lesson planned" status where the fix lesson is not yet built. | M2 | Adopted default 2026-12-01 (delegated) |
 | 14 | Payments-operations review | No human reviewer. A Payments Operations Reviewer agent (Opus 5.5) co-signs module I, module N and the rail-specific rules. | Decided | Decided |
 | 15 | Merge authority | No human maintainer. The Maintainer agent and the Application Security Engineer give two-key approval on sensitive paths. The Opus lead queues all other work. The Program Supervisor is the last escalation step. | Decided | Decided |
-| 16 | Lab languages | Java, Kotlin, Rust, Go and TypeScript, in that order. Front-end labs use TypeScript with React. Mobile client labs use Swift for iOS, with Kotlin parity for Android (owner request of 2026-12-01; ADR-008). The AI lessons of module Q use Python only for model training and evaluation code (owner request of 2026-12-21; ADR-011). C# is not included. Add it only if the audience asks. | Decided | Decided; Swift added 2026-12-01; Python for AI lessons added 2026-12-21 |
+| 16 | Lab languages | Java, Kotlin, Rust, Go and TypeScript, in that order. Front-end labs use TypeScript with React. Mobile client labs use Swift for iOS, with Kotlin parity for Android (owner request of 2026-12-01; ADR-008). The AI lessons of module Q use Python only for model training and evaluation code (owner request of 2026-12-21; ADR-011). Cloud code for four infrastructure parts uses OpenTofu configuration, which is not a lab language. Its SDK code uses the five lab languages (owner request of 2026-12-22; ADR-015). C# is not included. Add it only if the audience asks. | Decided | Decided; Swift added 2026-12-01; Python for AI lessons added 2026-12-21; cloud code added 2026-12-22 |
 | 17 | Extensions in scope | All five stay: Design Lab, decision toolkit, napkin math, domain-driven design, modernisation. | Decided | Decided |
 | 18 | Financial crime detection module | Add module Q (fraud, sanctions screening, anti-money-laundering monitoring, identity checks and sign-up at onboarding, and deepfake defence on calls and requests), the Detection bench and entries MF-73 to MF-131. Invariants cover system guarantees. Detection results have the label simulated. Python is used in the AI lessons only (ADR-011). | M3d | Decided 2026-12-21 (owner request); identity checks and deepfake defence added 2026-12-22 (four owner requests); the Fable lead decided the scope under delegation (ADR-012) |
 
@@ -126,6 +128,8 @@ This is the only owner-decision table in the plan. Other sections cite it by num
 On 2026-12-22 the owner also wrote, about this addition: "once done, add it to the main plan". That sentence is the approval to add module Q to this plan. No module Q task starts before the owner says continue.
 
 Recorded in ADR-011 (`docs/adr/ADR-011-python-for-ai-lessons.md`) and ADR-012 (`docs/adr/ADR-012-financial-crime-detection-module.md`).
+
+**Cloud code, the words of the owner.** Verbatim, from the project chat on 2026-12-22: "Add AWS/Azure programming/scripting in the plan if the infrastructure part like gateway, bucket, etc.. is demanding it". The owner asked for cloud code. The Fable lead decided the demand test, the four parts, the tools and the safety rules under delegation. The table gets no new decision number. Decision 3 covers the product names, and decision 16 covers the languages. Recorded in ADR-015 (`docs/adr/ADR-015-cloud-code-for-infrastructure-parts.md`). See "Cloud code for infrastructure parts".
 
 **Decision 3, adopted 2026-12-01.** The recommended default is adopted: open-source and cloud products are named, and core-banking vendors appear only as "core banking system".
 Basis: the owner's standing delegation rule of 2026-12-01 (recorded below, "Owner delegation rule"). It is applied ahead of M2 because P2-02 (PR #55) and the Phase 2 fit notes depend on it now.
@@ -402,6 +406,8 @@ Question answered: "We run this stack. Which designs fit, and by which route?"
 
 Module Q adds financial-crime and identity-verification categories through a new ADR, and fit notes for its designs (P2-53 to P2-62). See "Financial crime detection (module Q)".
 
+ADR-015 adds the category "Object stores" and three candidate entries for the cloud labs (P2-63, P2-64). See "Cloud code for infrastructure parts".
+
 ### Phase 3: technology to design fit
 
 Question answered: "We chose this design. What should we build it with?"
@@ -425,7 +431,7 @@ One reference domain, "a small transfer service", is used in every lab.
 | 4a Harness | Lab template for the five languages, reference domain, shared test fixtures, CI matrix with containerised dependencies. |
 | 4b First labs | Idempotency, ledger, outbox and saga in Java, Kotlin, Rust, Go and TypeScript; the race lab. |
 | 4c Code viewer | In-app viewer where an animation step highlights the code lines that implement it; the in-browser runner. |
-| 4d Expansion | Transfer, decimal, front-end, secure-coding, infrastructure, fitness-function, modernisation and financial-crime labs; the benchmark; then remaining R1 designs. |
+| 4d Expansion | Transfer, decimal, front-end, secure-coding, infrastructure, cloud, fitness-function, modernisation and financial-crime labs; the benchmark; then remaining R1 designs. |
 
 Each lab contains a failing test that reproduces the money bug, the fix, and the named pattern. Patterns include Repository, Unit of Work, State, Strategy, Decorator for resilience, Outbox, Process Manager and Specification. A pattern is used only where it removes a real risk. Every lab that moves money exports a statement and reconciles it, mirroring G1.
 
@@ -446,6 +452,71 @@ Front-end labs use TypeScript with React wherever a design has a client side. Th
 Mobile client labs use Swift for iOS, added at the owner's request on 2026-12-01 (ADR-008). "The five lab languages" still means the five service-side languages above; Swift joins only the client labs. The first set is: idempotent submit that survives an app restart, an offline queue that defers to server truth, and decimal input and display. A security lab covers secure storage, certificate pinning with rotation, step-up signing with dynamic linking, app attestation and push as a hint. Kotlin, already a lab language, gives Android parity from the same test vectors. The labs are Swift packages tested on Linux: platform services such as the keychain and attestation sit behind protocols with fakes, and no lab or CI image uses a proprietary SDK. Objective-C is legacy context in the Swift note, not a lab language.
 
 The AI lessons of module Q use Python, added at the owner's request on 2026-12-21 (ADR-011). Python is only model training and evaluation code. "The five lab languages" keeps its meaning. No Python runs in the browser or in the site build.
+
+Four infrastructure parts have cloud code for AWS and Azure, added at the owner's request on 2026-12-22 (ADR-015). The infrastructure code is OpenTofu configuration. It is a format, not a lab language. The SDK code is in the five lab languages, for the object store only. "The five lab languages" keeps its meaning.
+
+### Cloud code for infrastructure parts
+
+The owner asked for AWS and Azure code where an infrastructure part demands it (ADR-015). No lesson gets cloud code of its own.
+
+**The demand test.** A design demands cloud code only when all four statements are true.
+
+1. Part: the design has a part that a cloud provider operates. The team only configures it or calls its API.
+2. Outcome: one setting or one API call of that part decides if a named failure occurs.
+3. Gap: no lab in the five lab languages on PostgreSQL and the broker can show that setting or call.
+4. Check: a test with no cloud account can make the bad setting or call fail.
+
+If statement 4 is false, the plan names the part in text only.
+
+**The four parts.** The list is closed. A fifth part needs a ruling by the Product and Team Lead.
+
+| Part | Lessons that link to the lab | AWS | Azure | What the code shows | Failure that it prevents |
+|---|---|---|---|---|---|
+| Object store | F3, F5, G1, I5, Q20 | Amazon S3 | Azure Blob Storage | No public access, TLS only, a customer-managed key and a region list. A retention lock on the audit store, and an expiry rule on the capture store. In SDK code: create a file only if absent, and a short-lived read link. | MF-06, MF-114; changed or deleted audit evidence; a public statement file; data in a region that is not permitted |
+| API gateway | A2, E2, F12 | Amazon API Gateway | Azure API Management | A throttle and a quota for each client, an authoriser on each route, a minimum TLS version, a stated timeout | One client uses all the capacity; a route with no authoriser. Related, not prevented: MF-43 (the money limit stays in the service) and MF-18 (a timeout is an unknown outcome) |
+| Key service | F4 | AWS Key Management Service | Azure Key Vault | Rotation, a waiting time before deletion, an administrator role that cannot use the key or give itself that use | A deleted key makes data unreadable; one role administers the key and reads the data |
+| Managed queue | D2, D4 | Amazon SQS | Azure Service Bus | A dead-letter queue with a delivery limit, a dead-letter retention that is longer than the source retention, a stated dedup window | MF-26; a duplicate send inside the dedup window. Related, not prevented: MF-04 (the consumer stays idempotent) |
+
+Compute, managed databases, managed Kafka, workflow services, networks, identity providers, hardware security modules and secrets managers stay out. The [design record](https://github.com/william-atienza/system-design/blob/main/docs/plan/research/cloud-code-sources.md) gives the reason for each. P4-78 copies the list to `docs/labs/cloud.md`.
+
+**Two kinds of code.**
+
+- Infrastructure code: `labs/cloud-aws/tofu/` and `labs/cloud-azure/tofu/` (P4-80, P4-81). Each part has a naive and a hardened variant. The "bug" is the naive variant, as in the infrastructure labs of S6.
+- SDK code: `labs/object-store/<language>/` in the five lab languages (P4-82). A failing test reproduces MF-06. The fix makes the test pass. Each lab has one port, one AWS adapter and one Azure adapter.
+- Python and Swift get no cloud code. No cloud SDK enters the site, the engine or the in-browser runner.
+
+**How CI tests it.** CI uses no cloud account, no credential and no paid service.
+
+- Plan tests: OpenTofu tests with a mocked provider, in a container with no network. The naive variant fails a named rule. The hardened variant passes.
+- Port tests: unit tests on an in-memory fake, and the offline signer of each SDK.
+- Adapter tests: each adapter against a local emulator with a digest pin. An emulator must need no account and no token.
+
+**What CI cannot test.** CI does not prove that a real account accepts the configuration. It does not test access decisions, retention enforcement, gateway limits under load, key rotation or cost. Each lab and each cloud code view shows this fixed label:
+
+> Cloud code. Automatic tests checked this code with no cloud account. No one ran it in a real cloud account. A real deployment costs money.
+
+**Safety rules.** P4-79 turns the rules that a tool can decide into checks. P4-83 reviews the others. The site shows a cloud lab or the object store lab only after P4-83 passes it.
+
+| Rule | Text |
+|---|---|
+| CS-1 | No file holds a secret. |
+| CS-2 | The only AWS account id is the documentation value `123456789012`. The only Azure subscription and tenant id is the all-zero value. |
+| CS-3 | Resource names use a documentation prefix. Domain names use `example.com`. |
+| CS-4 | No file has a provider credential, a named profile or a remote state backend. |
+| CS-5 | In the hardened variant, no Allow statement has a wildcard action or a wildcard principal. A Deny statement can have them. The writer role cannot delete. |
+| CS-6 | Each store is private. |
+| CS-7 | A customer-managed key encrypts data at rest in each store and queue. Each store, gateway and queue refuses a connection that is not TLS 1.2 or later. |
+| CS-8 | The key administrator role has no permission to use the key and no permission to give itself that use. A different role controls the key policy, the grants and the role assignments. The lab names that role as a remaining risk. Rotation is on. Deletion has a waiting time. |
+| CS-9 | CI never deploys. No workflow has a cloud credential, a cloud login action, an apply step or a cloud command line. Only a reviewed list of jobs has the identity-token permission. |
+| CS-10 | A precondition stops the plan and the apply of the naive variant. Only the test sets the variable that lets the plan continue. |
+| CS-11 | Each lab shows the fixed label and a cost table. |
+| CS-12 | The example values use a short retention time. They use a retention mode that lets the account owner delete the data. |
+| CS-13 | Each lab has tear-down steps and a list of what stays after them. |
+| CS-14 | Text shows defences and effects only, under the content-safety rule of S4. |
+
+**Fit lenses.** P2-63 applies the ADR-006 gate to `amazon-s3`, `azure-blob-storage` and `amazon-api-gateway`. P2-64 writes their notes and the fit notes for the R1 designs. P4-16 links the reviewed labs as evidence.
+
+Tasks are in "Epics and tasks per phase": P2-63 in E2.1, P2-64 in E2.3, P4-84 in E4.4, and P4-78 to P4-83 in E4.6.
 
 ### Phase 5: Design Lab
 
@@ -739,6 +810,7 @@ The trace is an ordered list of events. Each event has a simulated time, a kind,
 - **Step linking.** A `lab.toml` maps trace markers to file and line ranges. The viewer highlights code as the animation steps.
 - **Parity check.** Each lab exports its own event log from a scripted test. CI compares it with the simulation trace for the same scenario, under the parity rule in the "Agent implementation guide".
 - Labs needing infrastructure use containerised PostgreSQL and a Kafka-compatible broker in CI. Vendor naming follows owner decision 3.
+- The object store lab also uses two local object-store emulators. The cloud labs use no cloud account. Their code is read-only text in the viewer. It never runs in the browser.
 
 ### Repo layout
 
@@ -1104,12 +1176,14 @@ P0-01 creates the pins and a dev container. Agents and CI use the dev container,
 | TypeScript | Exact version, `strict` on | `pnpm-lock.yaml` |
 | React (front-end labs only) | Exact version | Lab lockfile |
 | PostgreSQL and a Kafka-compatible broker | Image digests, not tags | Lab compose files |
+| OpenTofu and the AWS and Azure providers (cloud labs only) | Exact versions | The lab lock file with hashes, and the cloud CI image digest |
+| Object-store emulators (object store lab only) | Image digests, not tags | Lab compose files |
 | GitHub Actions | Commit SHA, not tag | Workflow files |
 
 Rules:
 
 - A pin changes only through a dependency issue that states need, licence and maintenance health. The product-security gate applies.
-- `Cargo.lock`, `pnpm-lock.yaml`, the hashed Python lockfile and lab lockfiles are committed and enforced with frozen installs.
+- `Cargo.lock`, `pnpm-lock.yaml`, the hashed Python lockfile, the OpenTofu provider lock file and lab lockfiles are in the repository. Frozen installs enforce them.
 - The exact versions are chosen in P0-01 as the newest stable releases on that day, then recorded in `docs/standards.md`.
 - Front-end and content contributors need no Rust toolchain. They use the prebuilt WASM artefact from P0-44.
 
@@ -1128,6 +1202,7 @@ Rules:
 | Swift (mobile client labs) | `swift format`, strict; Swift 6 language mode, warnings as errors in lab targets | `Decimal` from fully validated strings only, or integer minor units; never `Double` for money. No postfix `!`, `try!` or `as!`. Actor state is re-checked after every `await`. Secrets only through the secure-store protocol. No Apple-only framework in lab code. |
 | Python (AI lessons and AI labs only) | One formatter and linter with security rules (proposed `ruff`); a strict type checker | Fixed seeds and one thread. Reads only the committed fixtures. No network. No pickle, in or out. No notebooks. The fit can use floats, but the exported table never does. Money is integer minor units, never a float. Frozen installs from the hashed lockfile. |
 | TypeScript and React (labs) | Prettier; ESLint with React and security rules | Tokens never in web storage. No `dangerouslySetInnerHTML`. Server state is the truth; optimistic state is marked. Amounts formatted at the edge only. |
+| OpenTofu configuration (cloud labs only) | `tofu fmt`; `tofu validate`; `tofu test` | Exact provider versions. Local modules only. No credential, no named profile and no remote backend. Only documentation account ids and names. Each variable has a type and a validation. A precondition stops an apply of the naive variant. |
 | TOML and Markdown (lessons, notes) | `sdc check`; Vale | Learner text in Simplified Technical English, 20 words or fewer in a sentence (`docs/authoring-guide.md`). Money as a minor-unit string plus currency code. No raw HTML. "Commonly mapped to", never "compliant". |
 | Workflows and shell | `actionlint`; `shellcheck` | Actions pinned by SHA. Read-only default token. No `pull_request_target` on untrusted code. |
 
@@ -1279,11 +1354,11 @@ How to read the tables:
 |---|---|---|---|
 | Phase 0: foundation | 6 | 9 | 85 |
 | Phase 1: general system design | 9 | 14 | 240 |
-| Phase 2: design to technology fit | 6 | 8 | 44 |
+| Phase 2: design to technology fit | 6 | 8 | 46 |
 | Phase 3: technology to design fit | 5 | 5 | 19 |
-| Phase 4: best-practice sample code | 4 | 7 | 60 |
+| Phase 4: best-practice sample code | 4 | 7 | 67 |
 | Phase 5: Design Lab | 4 | 4 | 19 |
-| **Total** | **34** | **47** | **467** |
+| **Total** | **34** | **47** | **476** |
 
 | Milestone | Tasks |
 |---|---|
@@ -1296,14 +1371,14 @@ How to read the tables:
 | M3d | 27 |
 | M3e | 14 |
 | M3f | 60 |
-| M4 | 59 |
-| M5 | 54 |
+| M4 | 61 |
+| M5 | 61 |
 | After M5 | 6 |
 | M6 | 17 |
 | M1 to M6 | 1 |
-| **Total** | **467** |
+| **Total** | **476** |
 
-Effort: 3 max, 46 xhigh, 261 high, 151 medium, 6 low. Models: 112 Fable 5.2, 126 Opus 5.5, 223 Sonnet 5.5, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
+Effort: 3 max, 46 xhigh, 268 high, 153 medium, 6 low. Models: 112 Fable 5.2, 130 Opus 5.5, 228 Sonnet 5.5, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
 
 ### Phase 0: foundation
 
@@ -1807,6 +1882,7 @@ The cheat-sheet generator of P1-42 builds a sheet per module from lesson data. I
 | P2-53 | Write an ADR that adds financial-crime categories to the technology list. Apply the four-part gate to each candidate. Record the candidates that are not included. | Solution Architect | Opus 5.5 | high | P2-02, P1-160, P1-182 | M4 | 8.6 h | Pending |
 | P2-54 | Create technology notes for the entries that pass, with banking-use and maintenance sources. Create the `python` language note with its narrow role. | Knowledge Curator | Sonnet 5.5 | high | P2-53, P2-03 | M4 | 7.5 h | Pending |
 | P2-58 | Write an addendum to the P2-53 ADR that adds the category "Identity verification". Apply the four-part gate to each candidate and to the standards notes, which include Content Credentials. Record the candidates that are not included. | Solution Architect | Opus 5.5 | medium | P2-53, P1-197, P1-213 | M4 | 4.3 h | Pending |
+| P2-63 | Apply the four-part gate to the ADR-015 candidates: `amazon-s3`, `azure-blob-storage` and `amazon-api-gateway`. Add the category "Object stores" and the entries that pass to the technology list. Record each candidate that does not pass. | Solution Architect | Opus 5.5 | medium | P2-02 | M4 | 4.3 h | Pending |
 
 #### Sub-phase 2b Fit rubric
 
@@ -1830,7 +1906,8 @@ The cheat-sheet generator of P1-42 builds a sheet per module from lesson data. I
 | P2-46 | Author fit notes for R1 designs against Rust and Go and their main frameworks. | Fintech Domain SME and Content Author | Opus 5.5 | high | P2-01, P2-03 | M4 | 8.6 h | Pending |
 | P2-47 | Author fit notes for R1 designs against TypeScript on Node and React. | Fintech Domain SME and Content Author | Opus 5.5 | high | P2-01, P2-03 | M4 | 8.6 h | Pending |
 | P2-51 | Author fit notes for the client side of R1 designs against Swift on iOS, with the Kotlin on Android difference stated per cell. | Fintech Domain SME and Content Author | Opus 5.5 | high | P2-01, P2-03 | M4 | 8.6 h | Pending |
-| P2-06 | Graphify audit of fit coverage: missing cells, contradictions, unsupported claims; triage findings. | Knowledge Curator | Sonnet 5.5 | medium | P2-04, P2-05, P2-43 to P2-47, P2-51, P0-38 | M4 | 3.8 h | Pending |
+| P2-64 | Create technology notes for the ADR-015 entries that pass. Write fit notes: the R1 designs against the object stores and the added gateway. State the caveat of each managed limit. | Fintech Domain SME and Content Author | Opus 5.5 | high | P2-01, P2-03, P2-63 | M4 | 8.6 h | Pending |
+| P2-06 | Graphify audit of fit coverage: missing cells, contradictions, unsupported claims; triage findings. | Knowledge Curator | Sonnet 5.5 | medium | P2-04, P2-05, P2-43 to P2-47, P2-51, P2-64, P0-38 | M4 | 3.8 h | Pending |
 | P2-07 | Independent review of every "native" and "avoid" rating. | Solution Architect | Opus 5.5 | high | P2-06 | M4 | 8.6 h | Pending |
 
 **E2.4 Concurrency, broker and product fit data.** Accountable: Fintech Domain SME and Content Author. Label: `epic:E2.4`.
@@ -1994,6 +2071,7 @@ The cheat-sheet generator of P1-42 builds a sheet per module from lesson data. I
 | P4-13 | Write annotations and pattern explanations for the first labs. | Technical Writer | Sonnet 5.5 | medium | P4-08 | M5 | 3.8 h | Pending |
 | P4-20 | Runner sandbox hardening and escape tests: opaque origin, no network, resource limits. | Application Security Engineer | Opus 5.5 | high | P4-12 | M5 | 8.6 h | Pending |
 | P4-73 | Python view in the code viewer for the AI lessons. Add step links to the excerpts of P1-196, P1-202, P1-217 and P1-231, and a "training code, not serving code" label. Add a test that the runner has no run control for Python. | Senior Front-End Developer | Sonnet 5.5 | medium | P4-10, P4-11, P1-196, P1-202, P1-217, P1-231 | M5 | 3.8 h | Pending |
+| P4-84 | Cloud code view in the code viewer, for the labs that P4-83 passed. Add highlighting for OpenTofu files and the fixed label with the cost warning. Add a test that the view has no run control. | Senior Front-End Developer | Sonnet 5.5 | medium | P4-10, P4-83 | M5 | 3.8 h | Pending |
 
 #### Sub-phase 4d Expansion
 
@@ -2009,7 +2087,7 @@ The cheat-sheet generator of P1-42 builds a sheet per module from lesson data. I
 | P4-59 | React front-end labs for products: recurring payment set-up form with business-day preview, and a repayment schedule table that never recomputes money in the browser. | Lab Engineer (TypeScript) | Sonnet 5.5 | high | P4-56, P4-58 | M5 | 7.5 h | Pending |
 | P4-31 | Expert review of race, transfer, decimal, scheduler, loan and front-end labs for correctness under concurrency. | Principal Software Engineer | Opus 5.5 | xhigh | P4-28 to P4-30, P4-32, P4-56 to P4-59 | M5 | 17.2 h | Pending |
 | P4-15 | Labs for the remaining R1 designs in the five lab languages, one sub-issue per language. | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | P4-08 | After M5 | 37.5 h | Pending |
-| P4-16 | Link labs into the knowledge graph as evidence for fit notes; re-run the Graphify audit. | Knowledge Curator | Haiku 5.5 | low | P4-15, P0-38 | After M5 | 0.9 h | Pending |
+| P4-16 | Link labs into the knowledge graph as evidence for fit notes; re-run the Graphify audit. | Knowledge Curator | Haiku 5.5 | low | P4-15, P4-83, P2-64, P0-38 | After M5 | 0.9 h | Pending |
 | P4-60 | Swift lab template, toolchain pin, a Linux CI cell and a security scan job with SBOM for the mobile client labs; platform services behind protocols. | Platform Engineer | Sonnet 5.5 | high | P4-02, P4-03, P4-19 | After M5 | 7.5 h | Pending |
 | P4-61 | Swift mobile client labs: idempotent submit that survives an app restart (MF-01, MF-02), offline queue with server truth (MF-30), decimal input and display (MF-46, MF-55). | Lab Engineer (Swift) | Sonnet 5.5 | high | P4-60, P4-56 | After M5 | 7.5 h | Pending |
 | P4-63 | Kotlin on Android parity for the mobile client labs: the same shared vectors and security vectors as the Swift labs, with platform services behind interfaces. | Lab Engineer (Kotlin) | Sonnet 5.5 | high | P4-14, P4-61, P4-62 | After M5 | 7.5 h | Pending |
@@ -2038,6 +2116,12 @@ The cheat-sheet generator of P1-42 builds a sheet per module from lesson data. I
 | P4-24 | Container hardening lab: Containerfiles for Docker and Podman, scan, SBOM and signature checks as CI policy tests. | Platform Engineer | Sonnet 5.5 | high | P4-19 | M5 | 7.5 h | Pending |
 | P4-25 | Kubernetes hardening lab: manifests with Pod Security, NetworkPolicy, RBAC and admission policy tests in CI. | Platform Engineer | Sonnet 5.5 | high | P4-24 | M5 | 7.5 h | Pending |
 | P4-26 | Expert security review of the stack, container and Kubernetes labs. | Application Security Engineer | Opus 5.5 | high | P4-18, P4-22, P4-23, P4-25 | M5 | 8.6 h | Pending |
+| P4-78 | Cloud lab specification. Apply the demand test to each lesson design and record the result. Define the four parts, the naive and hardened pair of each part, and the object-store port. Define the safety rules and the list of what CI cannot test. Cite each service behaviour. | Solution Architect | Opus 5.5 | high | P4-02, P4-17 | M5 | 8.6 h | Pending |
+| P4-79 | Cloud lab template and CI cell. Pin OpenTofu and the two providers with a lock file of hashes. Add the `LANG=tofu` path, an offline cell with no secret, the object-store emulators and the cloud safety check. | Platform Engineer | Sonnet 5.5 | high | P4-78, P4-03, P4-19 | M5 | 7.5 h | Pending |
+| P4-80 | AWS infrastructure code lab: object store, key, API gateway and queue as OpenTofu modules. A naive and a hardened variant, with plan tests that fail then pass with no account. | Platform Engineer | Sonnet 5.5 | high | P4-79 | M5 | 7.5 h | Pending |
+| P4-81 | Azure infrastructure code lab: the same four parts and the same plan tests for Azure. | Platform Engineer | Sonnet 5.5 | high | P4-79, P4-80 | M5 | 7.5 h | Pending |
+| P4-82 | Object store lab in the five lab languages. Failing tests for a duplicate batch file (MF-06) and a long-lived statement link, then the fix. One port, one AWS adapter and one Azure adapter in each language. | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | P4-78, P4-79, P4-17 | M5 | 7.5 h | Pending |
+| P4-83 | Expert and security review of the cloud labs. Check each setting against the provider documentation and each safety rule. Permit no secret, no real account id and no deploy step. | Application Security Engineer | Opus 5.5 | high | P4-80 to P4-82 | M5 | 8.6 h | Pending |
 | P4-21 | Link labs to ASVS control notes; re-run the coverage audit. | Knowledge Curator | Haiku 5.5 | low | P4-18, P1-55 | M5 | 0.9 h | Pending |
 
 **E4.7 Fitness, modernisation and benchmark labs.** Accountable: Principal Software Engineer. Label: `epic:E4.7`.
@@ -2316,8 +2400,9 @@ One block per stack the owner's teams use. The language rows match owner decisio
 | Swift (iOS mobile client; Kotlin on Android for parity) | OWASP MASVS and MASTG, ASVS for the back end, PSD2 RTS on SCA, EMV 3DS for card flows | STRIDE on the device boundary, attack trees on account takeover, MASTG tests before each store release | Keychain with device-only items, Secure Enclave keys, App Attest, public-key pinning with a backup pin, passkeys; on Android: Keystore, StrongBox, Play Integrity; OSV-Scanner on `Package.resolved` for dependency scanning, with a CycloneDX SBOM | Tokens in a preferences store, a single pinned leaf certificate with no rotation plan, a retry that mints a new idempotency key, approval taken from a push payload, attestation judged on the device, `Double` amounts | F11; Swift mobile client and mobile security labs |
 | Kubernetes | CIS Kubernetes Benchmark, NSA and CISA hardening guide, Pod Security Standards, NIST SP 800-190, CSA CCM | Zero trust, STRIDE per namespace, policy as code, purple teaming | NetworkPolicy default deny, RBAC least privilege, Kyverno or OPA Gatekeeper, External Secrets or Secrets Store CSI with Vault or KMS, service mesh mTLS, Falco, kube-bench | Secrets only base64-encoded, cluster-admin for pipelines, flat networks across PCI scope, mutable image tags, shared clusters without tenancy rules | F8, F9; Kubernetes hardening lab |
 | Containers (Docker, Podman rootless, Buildah) | CIS Docker Benchmark, NIST SP 800-190, SLSA | Shift-left image scanning, provenance verification at admission | Minimal or distroless base images, non-root user, read-only root filesystem, dropped capabilities, Trivy or Grype, cosign, Syft SBOM | Running as root, secrets baked into layers, unpinned base images, mounted container socket, stale images in production | F9; container hardening lab |
+| Cloud parts on AWS and Azure (object store, API gateway, key service, managed queue) | CIS AWS Foundations Benchmark, CIS Microsoft Azure Foundations Benchmark, CSA CCM | Policy as code on the plan, least privilege, shift-left checks before an apply | OpenTofu plan tests with a mocked provider, provider lock file with hashes, secret scan | A public store, a wildcard policy, one role that administers and uses a key. A gateway limit used as the money limit. A dead-letter queue that deletes money events. A credential in code or in CI | F3, F4, F5, F12; cloud infrastructure labs and the object store lab |
 
-Infrastructure labs differ from code labs. The "bug" is an insecure manifest or Containerfile. A policy test fails in CI, then the hardened version passes.
+Infrastructure labs differ from code labs. The "bug" is an insecure manifest or Containerfile. A policy test fails in CI, then the hardened version passes. The cloud labs follow the same rule with plan tests and no cloud account (ADR-015).
 
 ### S7. Threat model of the product
 
@@ -3973,7 +4058,7 @@ Principles:
 | Accessibility treated as late polish | Expensive rework | Accessibility layer is in Phase 0; gate applies from the first lesson |
 | Translations break layouts | Clipped labels and cards | Text limits in the compiler, 30% expansion test with pseudo-localisation (P0-80) |
 | Agent reviewers agree on a wrong claim | Author, reviewer and verifier share blind spots; errors ship as "verified" | Cross-model verification, primary sources required, "AI-verified, not professional advice" note on every page, and a public "report an error" link that opens an issue |
-| The plan is large: 467 tasks and 103 lessons | Later milestones slip or thin out | M3 split into six gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
+| The plan is large: 476 tasks and 103 lessons | Later milestones slip or thin out | M3 split into six gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
 | A bad deploy or service-worker release reaches users | Broken or stale site for offline users | Rollback runbook and kill switch (P0-78), rehearsed before M2 |
 | Agents merge weak work by reviewing each other | Quality drifts unseen | Separate bot accounts, gate holders that never author, two-key approval on sensitive paths, merge queue |
 | Core banking product details differ by bank and country | Module N reads as wrong to some teams | Generic postings against a published chart of accounts; local rules flagged "(verify with SME)"; SME Verifier gate (P1-137) |
@@ -4017,6 +4102,10 @@ Principles:
 | The module is large: 25 lessons and 1,076.625 hours | Later milestones get less capacity | M3d, M3e and M3f are separate. The first slice reports actual hours. The scope reductions are defined. The Supervisor sets the scale again after the slice. |
 | MITRE F3 terms do not allow reuse | Tags must change | Names are used only as tags. P1-160 checks the terms. The fallback is the stage names of the project. |
 | The bench cannot fit the page script budget | The bench is removed or delayed | A lazy script for each page. The allowance is set with the two-row budget. The fallback is a static matrix, made at build time, with compare links. |
+| A learner applies cloud lab code in a real account | A bill, or a resource that the learner cannot remove | The fixed label and the cost table (CS-11). Example retention settings that let the account owner delete the data (CS-12). Tear-down steps (CS-13). A precondition stops an apply of the naive variant (CS-10). Review P4-83. |
+| A cloud credential or a real account id enters the repository or CI | Compromise of an account | No cloud account exists for the project. CS-1, CS-2, CS-4 and CS-9, with the safety check of P4-79 and the secret scan. |
+| Cloud labs go out of date after a provider change | The learner copies an old setting | Exact pins with a pin date and a review date in each lab. Each rule cites a provider page with its date (P4-78). The label says that no one ran the code in a real account. |
+| Cloud code spreads to each lesson | The plan grows with copies that teach nothing new | The demand test and the closed list of four parts (ADR-015 rules 1 and 2). A fifth part needs a ruling. |
 
 ### Time estimates
 
@@ -4038,7 +4127,7 @@ Tasks split into sub-issues multiply by the number of sub-issues (for example P1
 
 | Measure | Estimate |
 |---|---|
-| Total effort | 4,128 agent-hours |
+| Total effort | 4,192 agent-hours |
 | Critical path (unlimited agents) | About 14 days: P0-04, the core engine chain (P0-10 to P0-22), the R1 lesson template and wiring (P1-11 to P1-35), the core module wiring (P1-108 to P1-110), then the module Q scripts, scenes, connection and reviews (P1-171 to P1-211) |
 | 4 agents in parallel, around the clock | About 40 days |
 | **8 agents in parallel, around the clock (plan baseline)** | **About 22 days** |
@@ -4065,13 +4154,13 @@ Days are elapsed time from the start of M0 on the plan baseline (8 agents in par
 | M3d Fraud and detection | 27 | Q1 to Q12 of module Q, the Detection bench, the Python reference trainer. | Q1 to Q12 and 91 catalogue entries live. Committed model tables reproduce. Content-safety review and Red-Team co-sign recorded. | 332 h; days 16 to 22 |
 | M3e Sanctions and monitoring | 14 | Q13 to Q16 of module Q. | Q13 to Q16 and 102 catalogue entries live. Content-safety review and Red-Team co-sign recorded. | 140 h; days 16.4 to 21 |
 | M3f Identity checks and deepfake defence | 60 | Q17 to Q25 of module Q. | All 103 lessons and 129 catalogue entries live. Threshold tables reproduce. Content-safety review and Red-Team co-sign recorded. | 388 h; days 16.4 to 22.5 |
-| M4 Fit lenses | 59 | Phase 2 and 3: fit matrices, stack wizard, route pages, shortlists, comparator, decision record export, decision toolkit, cited runtime profiles. | Every shipped fit edge has evidence and a reviewer. All "native" and "avoid" ratings independently reviewed. Wizard and toolkit pass the accessibility gate. Scorecard target of 8 met. | 429 h; days 0 to 21.2 |
-| M5 Code labs | 54 | Phase 4: four designs in Java, Kotlin, Rust, Go and TypeScript; race, transfer, decimal, scheduler, loan, front-end, secure-coding, infrastructure, fitness and modernisation labs; code viewer with step linking; in-browser runner; benchmark. | All labs green in CI. Bug tests fail without the fix. Parity checks pass. Expert and security reviews signed. Runner sandbox tests pass. | 472 h; days 4.5 to 22.4 |
+| M4 Fit lenses | 61 | Phase 2 and 3: fit matrices, stack wizard, route pages, shortlists, comparator, decision record export, decision toolkit, cited runtime profiles. Notes and fit notes for the object stores and the added gateway. | Every shipped fit edge has evidence and a reviewer. All "native" and "avoid" ratings independently reviewed. Wizard and toolkit pass the accessibility gate. Scorecard target of 8 met. | 442 h; days 0 to 21.2 |
+| M5 Code labs | 61 | Phase 4: four designs in Java, Kotlin, Rust, Go and TypeScript; race, transfer, decimal, scheduler, loan, front-end, secure-coding, infrastructure, cloud, fitness and modernisation labs; code viewer with step linking; in-browser runner; benchmark. | All labs green in CI. Bug tests fail without the fix. Parity checks pass. Expert and security reviews signed. Runner sandbox tests pass. Cloud labs keep the safety rules CS-1 to CS-14. | 523 h; days 4.5 to 22.4 |
 | M6 Design Lab | 17 | Phase 5: sandbox, seven challenges, sharing and export. | All lab budgets pass in CI. Every reference solution passes and every naive design fails. Existing golden traces are unchanged. Accessibility, security and SME gates are signed. | 158 h; days 12.1 to 19.3 |
 
 If M3f is released before M3e, the M3f gate has 99 lessons and 118 entries. The M3e gate then has "All 103 lessons and 129 catalogue entries live".
 
-Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 467 tasks and 4,128 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; module Q tasks start on day 16, after the other milestones, and the 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
+Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 476 tasks and 4,192 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; module Q tasks start on day 16, after the other milestones, and the 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
 
 Sequencing notes:
 

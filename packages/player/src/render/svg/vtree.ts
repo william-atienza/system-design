@@ -59,7 +59,9 @@ export function h(
   ...children: (VNode | null | false)[]
 ): VNode {
   const list: [string, string][] = [];
-  for (const [name, value] of Object.entries(attrs)) {
+  // Every element of every frame passes here: no array for each attribute (#234).
+  for (const name in attrs) {
+    const value = attrs[name];
     if (BANNED_ATTRS.has(name) || name.startsWith('on')) {
       throw new PlayerError(
         'invalid-call',
@@ -95,5 +97,6 @@ export function walk(node: VNode, visit: (node: VNode) => void): void {
 }
 
 export function attr(node: VNode, name: string): string | undefined {
-  return node.attrs.find(([n]) => n === name)?.[1];
+  // Not `([n]) => ...`: taking an entry apart makes an iterator for each one (#234).
+  return node.attrs.find((a) => a[0] === name)?.[1];
 }

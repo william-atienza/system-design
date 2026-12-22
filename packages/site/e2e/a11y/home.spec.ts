@@ -316,6 +316,31 @@ test.describe('reduced motion', () => {
   }
 });
 
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`the page logs no error, ${reducedMotion}`, async ({ browser, baseURL }) => {
+    // The suite blocks the service worker, and the page says so. Here it registers.
+    const context = await browser.newContext({
+      baseURL: baseURL ?? '',
+      serviceWorkers: 'allow',
+      reducedMotion,
+    });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await open(page);
+    await hero(page).scrollIntoViewIfNeeded();
+    if (reducedMotion === 'reduce')
+      for (let still = 1; still <= 4; still += 1) await toggle(page).click();
+    // The second chunk draws new messages.
+    else await expect(page.locator('[data-chunk]').nth(1)).toBeVisible({ timeout: 15_000 });
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+}
+
 test('no script: the four captions are a list, and there is no dead button', async ({
   browser,
   baseURL,
