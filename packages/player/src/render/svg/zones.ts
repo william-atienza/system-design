@@ -6,9 +6,16 @@ import { SCENE_HEIGHT, SCENE_WIDTH } from '../../scheduler/motion.ts';
 import { ZONE_LABEL_DROP, ZONE_LABEL_INSET, ZONE_RULE_OFFSET } from './constants.ts';
 import { spriteAt, type DrawContext } from './context.ts';
 import { nodeBox } from './edge-router.ts';
+import { reuse } from './reuse.ts';
 import { h, t, type VNode } from './vtree.ts';
 
+const bands = reuse<(VNode | null)[]>();
+
 export function drawZones(ctx: DrawContext): (VNode | null)[] {
+  return bands(ctx.spec, [ctx.scale], () => zoneBands(ctx));
+}
+
+function zoneBands(ctx: DrawContext): (VNode | null)[] {
   const { zones, nodes } = ctx.spec;
   const tops = zones.map((zone, i) =>
     i === 0

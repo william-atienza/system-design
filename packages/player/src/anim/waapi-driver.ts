@@ -20,9 +20,16 @@ import {
 /** Makes a target-less animation of `duration` ms that only keeps time. */
 export type ClockFactory = (duration: number) => AnimationHandle;
 
-/** The browser clock: `new Animation(new KeyframeEffect(null, [], { duration }))`. */
+/**
+ * The browser clock: `new Animation(new KeyframeEffect(null, [], { delay: duration, duration: 0 }))`.
+ * The time passes in the delay, not in the active phase (#250). An active animation with no element
+ * asks for a main-thread frame on every vsync, and each of those frames also samples, styles and
+ * lays out the packets that the compositor moves by itself. That was about 13 MB of browser heap
+ * for each play in compare mode, enough for a full garbage collection near its end. In its delay
+ * an animation needs no frame until it ends. It finishes, pauses and keeps time the same way.
+ */
 export const documentClock: ClockFactory = (duration) => {
-  const effect = new KeyframeEffect(null, [], { duration, fill: 'none' });
+  const effect = new KeyframeEffect(null, [], { delay: duration, duration: 0 });
   const animation = new Animation(effect, document.timeline);
   animation.play();
   return animation;
