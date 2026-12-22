@@ -48,7 +48,7 @@
   color: var(--ls-color-muted);
 }
 
-.ls-inv-icon > .ls-icon {
+.ls-inv-icon > .ls-mark {
   stroke-width: 2.5;
 }
 

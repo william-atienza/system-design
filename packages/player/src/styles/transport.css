@@ -222,7 +222,7 @@
   cursor: default;
 }
 
-.ls-icon {
+.ls-mark {
   flex: none;
   fill: none;
   stroke: currentcolor;
@@ -231,11 +231,11 @@
   stroke-linejoin: round;
 }
 
-.ls-glyph-more {
+.ls-mark-more {
   stroke-width: 3.5;
 }
 
-.ls-glyph-play {
+.ls-mark-play {
   fill: currentcolor;
 }
 
@@ -357,7 +357,7 @@
   gap: var(--ls-space-4);
   inline-size: 288px;
   max-inline-size: calc(100% - 2 * var(--ls-space-12));
-  max-block-size: min(26rem, 70vh);
+  max-block-size: min(32rem, 70vh);
   padding: var(--ls-space-8);
   overflow-y: auto;
   background: var(--ls-color-card);
@@ -391,6 +391,19 @@
 
 .ls-transport [data-narrow] {
   display: none;
+}
+
+/* One column, but wide enough for words: two whole rows, broken between the speed and the views. */
+@media (min-width: 640px) and (max-width: 863px) {
+  .ls-controls::after {
+    content: '';
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .ls-controls > :is([data-wide], [data-control='more']) {
+    order: 2;
+  }
 }
 
 /* Below BREAKPOINT_MEDIUM (640 px): icons only, but Play; Transcript and Compare are in "More". */

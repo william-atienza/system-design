@@ -1,0 +1,770 @@
+/*
+ * The lesson page (P1-152; LSN-1 to LSN-12): a compact head, the bench (the stage card with its
+ * rail) and the script. Linked from pages/[lang]/lessons/[id].astro, so no other page carries it.
+ * Token variables only. The widths 1264, 1000, 640, 320 and 24 px are SHELL_WIDTH_MAX, the bench's
+ * breakpoint, BREAKPOINT_MEDIUM, RAIL_COLUMN and BENCH_GAP (docs/design-language/tokens.md).
+ */
+.lesson {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1264px;
+  margin-inline: auto;
+  padding: 0 var(--ls-space-24) var(--ls-space-64);
+}
+
+/* LSN-1: one compact block. */
+.lesson-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--ls-space-24);
+  align-items: end;
+  padding-block-end: var(--ls-space-16);
+}
+
+.lesson-head > .back-link {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-block-end: calc(-1 * var(--ls-space-4));
+}
+
+.lesson-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ls-space-8) var(--ls-space-12);
+  min-width: 0;
+}
+
+.lesson-title h1 {
+  min-width: 0;
+  font-size: var(--ls-text-36);
+  line-height: var(--ls-leading-36);
+  letter-spacing: var(--ls-tracking-display);
+  overflow-wrap: anywhere;
+}
+
+.lesson-code {
+  padding: var(--ls-space-4) var(--ls-space-8);
+  background: var(--ls-color-ink);
+  border-radius: var(--ls-radius-tile);
+  color: var(--ls-color-canvas);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+  letter-spacing: var(--ls-tracking-caps);
+  text-transform: uppercase;
+}
+
+.lesson-head .lesson-meta {
+  justify-content: flex-end;
+  gap: var(--ls-space-8) var(--ls-space-12);
+  padding-block-end: var(--ls-space-4);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+}
+
+.lesson-head .badge {
+  font-weight: var(--ls-weight-regular);
+}
+
+/* Simplified-model tag (SMP-1): the status badge's outline and padding, no glyph. */
+.model-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ls-size-chip);
+  padding-inline: 6px;
+  border: var(--ls-stroke-hair) solid var(--ls-color-muted);
+  border-radius: var(--ls-radius-chip);
+  color: var(--ls-color-ink);
+  /* One line at 375 px: the tag never breaks between its two words. */
+  white-space: nowrap;
+}
+
+/*
+ * LSN-2: the bench. The section, the mount and the player are not boxes here, so the stage card,
+ * the step card, the question and the pane are items of one grid in the document's order (CMP-11).
+ */
+.bench {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lesson-player,
+.lesson-player .player-mount,
+.bench sd-player.player {
+  display: contents;
+}
+
+.bench sd-player.player:fullscreen {
+  display: grid;
+  align-content: start;
+  gap: var(--ls-space-16);
+  overflow-y: auto;
+  padding: var(--ls-space-24);
+  background: var(--ls-color-canvas);
+}
+
+.bench [data-state='failed'] sd-player.player {
+  display: none;
+}
+
+/* Before the player is ready: the stage card's outline, at about its size. */
+.bench .player-mount:not([data-state]) sd-player.player {
+  display: grid;
+  box-sizing: border-box;
+  min-width: 0;
+  aspect-ratio: 5 / 4;
+  background: var(--ls-color-canvas);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-card);
+  box-shadow: 0 var(--ls-plate-card) 0 var(--ls-color-rule);
+}
+
+@media (scripting: none) {
+  .bench .player-mount:not([data-state]) sd-player.player {
+    aspect-ratio: auto;
+  }
+}
+
+.bench .ls-stage {
+  align-self: start;
+  scroll-margin-block: var(--ls-space-64);
+}
+
+/* LSN-7: the step card and the question are one box, drawn behind both. */
+.bench:has([data-state='ready'])::before {
+  content: '';
+  grid-row: 2 / span 2;
+  grid-column: 1;
+  margin-block-start: var(--ls-space-24);
+  background: var(--ls-color-card);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-card);
+  box-shadow: 0 var(--ls-plate-card) 0 var(--ls-color-rule);
+}
+
+.bench .ls-stage {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.bench .ls-card-panel {
+  position: relative;
+  grid-row: 2;
+  grid-column: 1;
+  align-content: start;
+  gap: var(--ls-space-8);
+  margin-block-start: var(--ls-space-24);
+  padding: var(--ls-space-16) var(--ls-space-24) var(--ls-space-8);
+}
+
+.bench > .predict {
+  position: relative;
+  grid-row: 3;
+  grid-column: 1;
+}
+
+.bench > .app-pane {
+  grid-row: 4;
+  grid-column: 1;
+  align-self: start;
+  margin-block-start: var(--ls-space-24);
+}
+
+/* What the page adds to the player goes under the stage card, or under the whole bench. */
+.bench :is(.fault-deck, .player-error, .player-notice) {
+  grid-column: 1;
+}
+
+/* LSN-11: over the centre of the scene until the first play. */
+.bench sd-player:not([data-compare]) > .ls-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.bench
+  sd-player:not([data-compare])
+  > .ls-stage
+  > :is(.ls-inv-bar, .ls-scene-scroll, .ls-transport) {
+  grid-column: 1;
+}
+
+.bench sd-player:not([data-compare]) > .ls-stage > .ls-inv-bar {
+  grid-row: 1;
+  border-start-start-radius: calc(var(--ls-radius-card) - var(--ls-stroke-line));
+  border-start-end-radius: calc(var(--ls-radius-card) - var(--ls-stroke-line));
+}
+
+.bench sd-player:not([data-compare]) > .ls-stage > .ls-scene-scroll {
+  grid-row: 2;
+}
+
+.bench sd-player:not([data-compare]) > .ls-stage > .ls-transport {
+  grid-row: 3;
+}
+
+.first-play {
+  z-index: 1;
+  display: inline-flex;
+  grid-row: 2;
+  grid-column: 1;
+  align-items: center;
+  align-self: center;
+  justify-self: center;
+  gap: var(--ls-space-12);
+  min-height: 56px;
+  padding-inline: var(--ls-space-24);
+  background: var(--ls-color-accent);
+  border: var(--ls-stroke-line) solid var(--ls-color-accent-ink);
+  border-radius: var(--ls-radius-control);
+  box-shadow: 0 var(--ls-plate-card) 0 var(--ls-color-plate);
+  color: var(--ls-color-accent-ink);
+  font: inherit;
+  font-weight: var(--ls-weight-strong);
+  cursor: pointer;
+  transition: transform var(--ls-motion-instant) var(--ls-ease-arrive);
+}
+
+.first-play[hidden],
+sd-player[data-compare] .first-play {
+  display: none;
+}
+
+.first-play svg {
+  fill: currentcolor;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.first-play:hover {
+  transform: translateY(-2px);
+}
+
+.first-play:active {
+  transform: translateY(2px);
+}
+
+.first-play:focus-visible,
+.step-seek:focus-visible,
+.seed-input:focus-visible,
+.deck-fault:focus-visible,
+.fault-deck .ls-button:focus-visible {
+  outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
+  outline-offset: var(--ls-focus-offset);
+}
+
+[data-motion='reduce'] .first-play {
+  transition: none;
+}
+
+[data-motion='reduce'] .first-play:is(:hover, :active) {
+  transform: none;
+}
+
+/* The re-run notice (#145): a polite live region that stays in the page, empty and without
+   height until a re-run falls back, so a screen reader hears each new notice once. */
+.player-notice {
+  margin: 0;
+  color: var(--ls-color-muted);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+}
+
+.player-notice:not(:empty) {
+  padding-block-start: var(--ls-space-16);
+}
+
+@media (min-width: 1000px) {
+  .bench {
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    column-gap: var(--ls-space-24);
+  }
+
+  .bench .ls-stage,
+  .bench .player-mount:not([data-state]) sd-player.player {
+    grid-row: 1 / span 3;
+  }
+
+  .bench:has([data-state='ready'])::before {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    margin-block-start: 0;
+  }
+
+  .bench .ls-card-panel {
+    grid-row: 1;
+    grid-column: 2;
+    margin-block-start: 0;
+    padding-inline: 20px;
+  }
+
+  .bench > .predict {
+    grid-row: 2;
+    grid-column: 2;
+  }
+
+  .bench > .app-pane {
+    grid-row: 3;
+    grid-column: 2;
+  }
+
+  /* Compare mode: the stage card spans the shell and the rail is under it (CMP-2, LAY-9). */
+  .bench:has(sd-player[data-compare]) {
+    grid-template-rows: none;
+  }
+
+  .bench:has(sd-player[data-compare]) .ls-stage {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+
+  .bench:has(sd-player[data-compare])::before,
+  .bench:has(sd-player[data-compare]) .ls-card-panel {
+    grid-row: 2;
+    grid-column: 1;
+    margin-block-start: var(--ls-space-24);
+  }
+
+  .bench:has(sd-player[data-compare]) > .app-pane {
+    grid-row: 2;
+    grid-column: 2;
+  }
+}
+
+/* The seed control (P1-23, FLT-9), in the "More" menu: native controls at least 44 px high. */
+.seed-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ls-space-8);
+  padding: var(--ls-space-12) var(--ls-space-8) var(--ls-space-8);
+  border-block-start: var(--ls-stroke-hair) solid var(--ls-color-rule);
+}
+
+.seed-control[hidden] {
+  display: none;
+}
+
+.seed-control label {
+  font-weight: var(--ls-weight-strong);
+}
+
+.seed-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--ls-size-target);
+  padding-inline: var(--ls-space-12);
+  border: var(--ls-stroke-hair) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-control);
+  background: var(--ls-color-card);
+  color: var(--ls-color-ink);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-14);
+  font-variant-numeric: tabular-nums;
+}
+
+.seed-input[aria-invalid='true'] {
+  border-style: dashed;
+  border-width: var(--ls-stroke-ring);
+}
+
+.seed-input:disabled {
+  border-style: dashed;
+  color: var(--ls-color-muted);
+}
+
+.seed-note,
+.seed-status,
+.menu-note,
+.deck-status {
+  margin: 0;
+  color: var(--ls-color-muted);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+}
+
+.menu-note {
+  padding: 0 var(--ls-space-12) var(--ls-space-8);
+}
+
+/* The fault deck (P1-23, FLT-2 to FLT-4, FLT-11): one toggle for each declared fault. Off: a 1 px
+   ink outline on the card. On: an ink fill, the label in canvas and a tick before it. */
+.deck-panel {
+  display: grid;
+  gap: var(--ls-space-12);
+  justify-items: start;
+  margin-block-start: var(--ls-space-24);
+  padding: var(--ls-space-16);
+  background: var(--ls-color-card);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-card);
+}
+
+.deck-panel[hidden] {
+  display: none;
+}
+
+.deck-list {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.deck-list legend {
+  padding: 0 0 var(--ls-space-8);
+  font-weight: var(--ls-weight-strong);
+}
+
+[data-deck-items] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ls-space-8);
+}
+
+.deck-fault {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ls-space-8);
+  box-sizing: border-box;
+  min-width: var(--ls-size-target);
+  min-height: var(--ls-size-target);
+  padding-inline: var(--ls-space-12);
+  border: var(--ls-stroke-hair) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-control);
+  background: var(--ls-color-card);
+  color: var(--ls-color-ink);
+  font: inherit;
+  font-size: var(--ls-text-14);
+  cursor: pointer;
+}
+
+.deck-fault[aria-pressed='true'] {
+  background: var(--ls-color-ink);
+  color: var(--ls-color-canvas);
+}
+
+.deck-fault[aria-pressed='true']::before {
+  content: '';
+  width: 0.375em;
+  height: 0.75em;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-0.1em) rotate(45deg);
+}
+
+.deck-fault[aria-disabled='true'] {
+  cursor: progress;
+}
+
+/* LSN-10: the script, a reading list. */
+.script {
+  margin-block-start: var(--ls-space-64);
+}
+
+.script > h2 {
+  letter-spacing: var(--ls-tracking-display);
+}
+
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ls-space-8) var(--ls-space-24);
+  margin-block-start: var(--ls-space-24);
+  padding-block-start: var(--ls-space-16);
+  border-block-start: var(--ls-stroke-line) solid var(--ls-color-ink);
+}
+
+.part-head h3 {
+  font-size: var(--ls-text-20);
+  line-height: var(--ls-leading-20);
+}
+
+.part-head p {
+  color: var(--ls-color-muted);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+}
+
+.step-list,
+.outcome-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--ls-space-12);
+  padding: var(--ls-space-16) var(--ls-space-12) var(--ls-space-16) var(--ls-space-16);
+}
+
+.step + .step {
+  border-block-start: var(--ls-stroke-hair) solid var(--ls-color-rule);
+}
+
+/* The current step: a card fill and an accent bar with its accent-ink edge (PAL-17). */
+.step[aria-current='step'] {
+  background: var(--ls-color-card);
+}
+
+.step[aria-current='step']::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  width: calc(4px + var(--ls-stroke-line));
+  background: var(--ls-color-accent);
+  border-inline-end: var(--ls-stroke-line) solid var(--ls-color-accent-ink);
+}
+
+.step-number {
+  color: var(--ls-color-muted);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-16);
+  font-variant-numeric: tabular-nums;
+}
+
+.step-body {
+  display: grid;
+  gap: var(--ls-space-8);
+  min-width: 0;
+}
+
+.step-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ls-space-4) var(--ls-space-16);
+  min-height: 24px;
+  align-items: center;
+}
+
+/* Step label of a lesson with stages (STG-1 to STG-5): plain text, no box. */
+.step-label,
+.card-type {
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+  text-transform: uppercase;
+  letter-spacing: var(--ls-tracking-caps);
+  color: var(--ls-color-muted);
+}
+
+.step-label {
+  color: var(--ls-color-ink);
+}
+
+.step-label .step-count,
+.step-label .step-stage {
+  white-space: nowrap;
+}
+
+.step-label .step-count {
+  color: var(--ls-color-muted);
+}
+
+.step[data-card='failure'] .card-type {
+  color: var(--ls-color-failed);
+}
+
+.step h4 {
+  font-size: var(--ls-text-16);
+  line-height: var(--ls-leading-16);
+  font-weight: var(--ls-weight-strong);
+}
+
+.step-seek {
+  display: block;
+  min-height: var(--ls-size-target);
+  /* The 44 px target takes no more room on the page than the title does. */
+  margin-block: -10px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-color: var(--ls-color-zone-rule);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.step-seek:hover {
+  text-decoration-color: currentcolor;
+}
+
+.outcome {
+  display: flex;
+  gap: var(--ls-space-12);
+  padding-block: var(--ls-space-8);
+}
+
+.outcome-box {
+  box-sizing: border-box;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-block-start: 2px;
+  border: var(--ls-stroke-line) solid var(--ls-color-muted);
+  border-radius: var(--ls-radius-chip);
+}
+
+.outcome-box .glyph {
+  width: 12px;
+  height: 12px;
+  opacity: 0;
+  transition: opacity var(--ls-motion-instant) var(--ls-ease-fade);
+}
+
+.outcome[aria-checked='true'] .outcome-box {
+  background: var(--ls-color-ink);
+  border-color: var(--ls-color-ink);
+  color: var(--ls-color-canvas);
+}
+
+.outcome[aria-checked='true'] .glyph {
+  opacity: 1;
+}
+
+.model-note {
+  max-width: var(--ls-measure-prose);
+  margin-block-start: var(--ls-space-32);
+  padding-block-start: var(--ls-space-16);
+  border-block-start: var(--ls-stroke-line) solid var(--ls-color-ink);
+  color: var(--ls-color-muted);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+}
+
+@media (min-width: 1000px) {
+  .part {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+
+  .part-head {
+    position: sticky;
+    inset-block-start: 72px;
+    align-self: start;
+  }
+
+  .model-note {
+    max-width: none;
+    padding-inline-start: calc(220px + var(--ls-space-24));
+  }
+}
+
+@media (max-width: 999px) {
+  .lesson-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ls-space-12);
+  }
+
+  .lesson-head .lesson-meta {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 639px) {
+  .lesson {
+    padding-inline: var(--ls-space-16);
+  }
+
+  .lesson-title h1 {
+    font-size: var(--ls-text-32);
+    line-height: var(--ls-leading-32);
+  }
+
+  .bench .ls-card-panel {
+    padding-inline: var(--ls-space-16);
+  }
+
+  /* FLT-11: a bottom sheet the learner opened and can close. */
+  .deck-panel:not([hidden]) {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    box-sizing: border-box;
+    max-height: 70vh;
+    overflow-y: auto;
+    border-width: var(--ls-stroke-line) 0 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+
+@media print {
+  .bench {
+    display: none;
+  }
+}
+
+.prose {
+  display: grid;
+  gap: var(--ls-space-16);
+  max-width: var(--ls-measure-prose);
+}
+
+.prose ol,
+.prose ul {
+  display: grid;
+  gap: var(--ls-space-8);
+  padding-inline-start: var(--ls-space-24);
+}
+
+.prose code {
+  padding-inline: var(--ls-space-4);
+  border: var(--ls-stroke-hair) solid var(--ls-color-rule);
+  border-radius: var(--ls-radius-chip);
+  background: var(--ls-color-canvas);
+}
+
+.prose pre {
+  overflow-x: auto;
+  padding: var(--ls-space-12) var(--ls-space-16);
+  border: var(--ls-stroke-hair) solid var(--ls-color-rule);
+  border-radius: var(--ls-radius-card);
+  background: var(--ls-color-canvas);
+}
+
+.prose pre code {
+  padding: 0;
+  border: 0;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.prose table {
+  border-collapse: collapse;
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+  font-variant-numeric: tabular-nums;
+}
+
+.prose th,
+.prose td {
+  padding: var(--ls-space-8) var(--ls-space-12);
+  border-block-end: var(--ls-stroke-hair) solid var(--ls-color-rule);
+  text-align: start;
+}
+
+.prose th {
+  font-weight: var(--ls-weight-strong);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+  text-transform: uppercase;
+  letter-spacing: var(--ls-tracking-caps);
+  color: var(--ls-color-muted);
+}

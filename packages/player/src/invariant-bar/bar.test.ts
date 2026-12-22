@@ -123,7 +123,7 @@ void test('a holding invariant shows a tick glyph, the word and the measured val
   const first = rows(s.el)[0];
   assert.ok(first);
   assert.equal(status(first), 'holds');
-  assert.ok(first.find((e) => e.getAttribute('class')?.includes('ls-glyph-tick') === true));
+  assert.ok(first.find((e) => e.getAttribute('class')?.includes('ls-mark-tick') === true));
   assert.ok(first.textContent.includes('Holds'));
   assert.match(first.textContent, /\d+\.\d\d EUR/);
 });

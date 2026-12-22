@@ -10,7 +10,7 @@ export function iconNode(doc: Document, name: string, path: string, size = 18): 
     for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
   };
   set(svg, {
-    class: `ls-icon ls-glyph-${name}`,
+    class: `ls-mark ls-mark-${name}`,
     viewBox: '0 0 24 24',
     width: String(size),
     height: String(size),

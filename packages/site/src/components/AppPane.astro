@@ -1,6 +1,6 @@
 ---
 // The customer-app pane (P1-144; design: docs/design/lesson-companions.md, PANE-1 to PANE-19):
-// a phone outline, under the player, that shows what the customer's app says at the current step.
+// a phone outline, in the rail under the step card, that shows what the customer's app says at the current step.
 // It is an illustration of what the app tells the customer, which may be wrong (PANE-7).
 //
 // Every view is static HTML built from the lesson JSON (ruling 1): one element per distinct
@@ -40,10 +40,6 @@ const map = model.shown.map((v) => (v === undefined ? '' : String(v))).join(',')
   data-map={map}
   hidden
 >
-  <div class="app-pane-head">
-    <h2 class="app-pane-title" id="app-pane-title">{s('app.heading')}</h2>
-    <span class="app-pane-tag" id="app-pane-tag">{s('app.tag')}</span>
-  </div>
   <div class="app-phone">
     <p class="app-phone-title" aria-hidden="true">{s('app.title')}</p>
     <div class="app-screens">
@@ -78,6 +74,10 @@ const map = model.shown.map((v) => (v === undefined ? '' : String(v))).join(',')
       </div>
     </div>
   </div>
-  <p class="app-pane-note">{s('app.sentence')}</p>
+  <div class="app-pane-caption">
+    <span class="app-pane-tag" id="app-pane-tag">{s('app.tag')}</span>
+    <h2 class="app-pane-title" id="app-pane-title">{s('app.heading')}</h2>
+    <p class="app-pane-note">{s('app.sentence')}</p>
+  </div>
   <p class="visually-hidden" role="status" aria-live="polite" data-app-live></p>
 </div>

@@ -185,6 +185,7 @@ const SHARED: readonly string[] = [
   'packages/player/src/generated/trace-v1.ts',
   'packages/player/src/glyphs/key-tag.ts',
   'packages/player/src/glyphs/stamps.ts',
+  'packages/player/src/icon.ts',
   'packages/player/src/invariant-bar/bar.ts',
   'packages/player/src/invariant-bar/quantity.ts',
   'packages/player/src/invariant-bar/state.ts',
@@ -224,6 +225,8 @@ const SHARED: readonly string[] = [
   'packages/player/src/settings.ts',
   'packages/player/src/transport/key-dialog.ts',
   'packages/player/src/transport/keymap.ts',
+  'packages/player/src/transport/menu.ts',
+  'packages/player/src/transport/route.ts',
   'packages/player/src/transport/transport.ts',
 ];
 

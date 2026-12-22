@@ -1,5 +1,5 @@
 // The fault deck (P1-23 slice 2, design language FLT-2 to FLT-8). The page renders the section (a
-// disclosure button, a panel with a fieldset and its legend, a reason, a status line) and this
+// panel with a fieldset and its legend, a reason, a status line) and this
 // module fills the fieldset's item container: one toggle button for each fault the lesson declares
 // for the scenario of the step in view, at least 44 px high, pressed state in `aria-pressed`.
 // Items are updated in place while the scenario stays the same, so focus never leaves a toggle
@@ -37,8 +37,12 @@ export interface DeckSummary {
 }
 
 export interface DeckOptions {
-  /** The section the page rendered: `[data-deck-toggle]`, `[data-deck-panel]`, `[data-deck-list]`, `[data-deck-status]`. */
+  /** The section the page rendered: `[data-deck-panel]`, `[data-deck-list]`, `[data-deck-status]`, `[data-deck-close]`. */
   readonly root: HTMLElement;
+  /** The disclosure button. The page may keep it outside `root`: it is an entry of "More". */
+  readonly button: HTMLButtonElement;
+  /** Takes the focus when the deck closes, since the entry is hidden with its menu. */
+  readonly back: HTMLElement;
   readonly lesson: CompiledLesson;
   readonly labels: DeckLabels;
   /** The scenario of the step in view, or null before the player has loaded. */
@@ -56,7 +60,7 @@ export interface FaultDeck {
   refresh(): void;
   /** Ends a wait for a re-run that a newer request replaced. */
   release(): void;
-  /** `F`: opens the deck and moves focus into it, or closes it and returns focus to its button. */
+  /** `F`: opens the deck and moves focus into it, or closes it and returns focus to `back`. */
   toggleOpen(): boolean;
   readonly isOpen: boolean;
 }
@@ -65,13 +69,12 @@ const words = (slug: string): string => slug.replaceAll('-', ' ');
 
 /** Wires the deck. Returns undefined when the page rendered no deck. */
 export function mountFaultDeck(options: DeckOptions): FaultDeck | undefined {
-  const { root, lesson, labels } = options;
+  const { root, lesson, labels, button, back } = options;
   const doc = root.ownerDocument;
-  const button = root.querySelector<HTMLButtonElement>('[data-deck-toggle]');
   const panel = root.querySelector<HTMLElement>('[data-deck-panel]');
   const fieldset = root.querySelector<HTMLElement>('[data-deck-list]');
   const status = root.querySelector<HTMLElement>('[data-deck-status]');
-  if (!button || !panel || !fieldset || !status) return undefined;
+  if (!panel || !fieldset || !status) return undefined;
   // The fieldset keeps its <legend>: only this container is ever rebuilt.
   const list = doc.createElement('div');
   list.setAttribute('data-deck-items', '');
@@ -164,13 +167,13 @@ export function mountFaultDeck(options: DeckOptions): FaultDeck | undefined {
       sync(scenario);
     }
     // Focus went with the old items: put it back on the same fault while the scenario is the same,
-    // else on the deck's button. A fault id can recur in another scenario with another pressed
+    // else on `back`. A fault id can recur in another scenario with another pressed
     // state (after a re-run the player returns to the first step, FLT-7), so focus never lands on a
     // toggle the learner did not just press.
     const same = scenario === built;
     built = scenario;
     const target = focused === null || !same ? undefined : items.get(focused);
-    if (hadFocus) (target ?? button).focus();
+    if (hadFocus) (target ?? back).focus();
   };
 
   const refresh = (): void => {
@@ -186,15 +189,27 @@ export function mountFaultDeck(options: DeckOptions): FaultDeck | undefined {
     } else if (scenario !== null) sync(scenario);
   };
 
-  button.addEventListener('click', () => {
-    setOpen(!open);
-    refresh();
-  });
+  const close = (): void => {
+    setOpen(false);
+    back.focus();
+  };
+  const toggleOpen = (): boolean => {
+    if (button.disabled) return false;
+    if (open) close();
+    else {
+      setOpen(true);
+      refresh();
+      (list.querySelector<HTMLElement>('button') ?? shut)?.focus();
+    }
+    return true;
+  };
+  button.addEventListener('click', toggleOpen);
+  const shut = root.querySelector<HTMLElement>('[data-deck-close]');
+  shut?.addEventListener('click', close);
   panel.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || !open) return;
     event.preventDefault();
-    setOpen(false);
-    button.focus();
+    close();
   });
   return {
     refresh,
@@ -206,14 +221,6 @@ export function mountFaultDeck(options: DeckOptions): FaultDeck | undefined {
     get isOpen() {
       return open;
     },
-    toggleOpen() {
-      if (button.disabled) return false;
-      setOpen(!open);
-      if (open) {
-        refresh();
-        (list.querySelector<HTMLElement>('button') ?? button).focus();
-      } else button.focus();
-      return true;
-    },
+    toggleOpen,
   };
 }

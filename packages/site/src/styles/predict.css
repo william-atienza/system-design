@@ -1,36 +1,24 @@
 /* The predict card (P1-143; design docs/design/lesson-companions.md, PRD-5 to PRD-26, LAY-2 to
    LAY-8). Linked from Predict.astro, so only a lesson with a predict step carries it. The cards are
    `hidden` until the script shows one, so without script the page holds the static prose of
-   PRD-24 and the companion row is empty. A card's state is one attribute, `data-state`; the parts
+   PRD-24 and no card. A card's state is one attribute, `data-state`; the parts
    in `data-s` are the states they show in. No colour carries a verdict (PRD-6), and nothing moves:
    a change of state is an opacity fade of --ls-motion-quick, 120 ms in reduced motion (PRD-9,
    PRD-23). */
-.companion-row {
-  display: grid;
-  gap: var(--ls-space-16);
-  align-items: start;
-}
-
-/* The row is in the document only while something in it shows (LAY-5). */
-.companion-row:not(:has(.predict-card:not([hidden]), .app-pane:not([hidden]))) {
-  display: none;
-}
-
 .predict {
-  display: contents;
+  box-sizing: border-box;
+  min-width: 0;
 }
 
+/* The lower part of the step card (LSN-7): under a dashed rule, in the same box (lesson.css). */
 .predict-card {
   display: grid;
   gap: var(--ls-space-8);
-  box-sizing: border-box;
   min-width: 0;
-  max-width: var(--ls-measure-prose);
-  padding: var(--ls-space-16);
-  background: var(--ls-color-card);
+  margin-inline: 20px;
+  padding-block: var(--ls-space-16) var(--ls-space-24);
   color: var(--ls-color-ink);
-  border: var(--ls-stroke-hair) solid var(--ls-color-rule);
-  border-radius: var(--ls-radius-card);
+  border-block-start: var(--ls-stroke-hair) dashed var(--ls-color-zone-rule);
 }
 
 .predict-card[hidden] {
@@ -60,7 +48,7 @@
 }
 
 /* Chip role: upper case by style only (TYP-7). */
-.predict-head {
+.predict-card .predict-head {
   font-family: var(--ls-font-mono);
   font-size: var(--ls-text-12);
   line-height: var(--ls-leading-12);
@@ -138,7 +126,7 @@
   background: var(--ls-color-card);
   color: var(--ls-color-ink);
   border: var(--ls-stroke-hair) solid var(--ls-color-ink);
-  border-radius: var(--ls-radius-chip);
+  border-radius: var(--ls-radius-control);
   cursor: pointer;
 }
 
@@ -199,19 +187,7 @@
   padding-inline-start: var(--ls-space-24);
 }
 
-@media (min-width: 768px) {
-  /* The pane takes the first column, 264 px, and the card the rest (LAY-3); a lesson with no pane
-     has one column and the card starts at the row's start. */
-  .companion-row:has(.app-pane) {
-    grid-template-columns: 264px minmax(0, 1fr);
-  }
-}
-
 @media print {
-  .companion-row {
-    display: none;
-  }
-
   .predict-text[hidden] {
     display: grid;
   }
