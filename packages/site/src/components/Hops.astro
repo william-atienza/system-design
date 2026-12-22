@@ -1,0 +1,65 @@
+---
+// The hop list and the run meters under the bench (P1-153; LSN-8, LSN-9). The five rows and the
+// three meters are in the page; player/hops.ts fills them from the trace events already played.
+// Not a live region: the step announcement and the transcript speak. With script off the section
+// stays `hidden`, and the script and the transcript carry the same facts.
+import { strings, type Locale } from '../i18n/index.ts';
+import Glyph from './Glyph.astro';
+import styles from '../styles/hops.css?url';
+
+interface Props {
+  lang: Locale;
+}
+const s = strings(Astro.props.lang);
+const METERS = [
+  { key: 'hops.time', zero: '0 ms' },
+  { key: 'hops.sent', zero: '0' },
+  { key: 'hops.money', zero: '0' },
+] as const;
+---
+
+<link rel="stylesheet" href={styles} />
+<div class="hops" data-hops data-lost={s('hops.lost')} data-air={s('hops.air')} hidden>
+  <section class="hops-panel" aria-labelledby="hops-heading">
+    <h2 id="hops-heading">{s('hops.title')} <span class="hops-side">{s('hops.side')}</span></h2>
+    <ol class="hops-list">
+      {
+        [0, 1, 2, 3, 4].map(() => (
+          <li data-row hidden>
+            <span class="hop-n" data-t />
+            <span class="hop-route" data-t />
+            <span class="hop-what" data-t />
+            <span class="hop-end">
+              <Glyph name="cross" />
+              <span data-t />
+            </span>
+          </li>
+        ))
+      }
+      <li class="hops-empty">{s('hops.none')}</li>
+    </ol>
+  </section>
+  <section class="hops-panel" aria-labelledby="meters-heading">
+    <h2 id="meters-heading">{s('hops.run')}</h2>
+    <ul class="meters">
+      {
+        METERS.map((m) => (
+          <li class="meter">
+            <span class="meter-label">{s(m.key)}</span>
+            <span class="meter-value" data-t>
+              {m.zero}
+            </span>
+            <span class="meter-bar" aria-hidden="true">
+              <svg focusable="false">
+                <rect width="100%" height="100%" />
+              </svg>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</div>
+<script>
+  import '../player/hops.ts';
+</script>

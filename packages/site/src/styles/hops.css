@@ -1,0 +1,210 @@
+/*
+ * The hop list and the run meters under the bench (P1-153; LSN-8, LSN-9, ID-27). Linked from
+ * components/Hops.astro. Token variables only. 1000 and 320 px are BREAKPOINT_WIDE and
+ * RAIL_COLUMN, as in lesson.css. Each row keeps its height and the list keeps five of them, so a
+ * new row moves nothing under the list.
+ */
+.hops {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ls-space-24);
+  margin-block-start: var(--ls-space-24);
+}
+
+.hops[hidden],
+.hops [hidden] {
+  display: none;
+}
+
+.hops-panel {
+  padding: var(--ls-space-16) var(--ls-space-16) var(--ls-space-12);
+  background: var(--ls-color-card);
+  border: var(--ls-stroke-hair) solid var(--ls-color-rule);
+  border-radius: var(--ls-radius-card);
+}
+
+.hops h2 {
+  margin: 0 0 var(--ls-space-8);
+  font-size: var(--ls-text-16);
+  line-height: var(--ls-leading-16);
+}
+
+/* Compare mode: the list is the run of side A. */
+.hops-side {
+  display: none;
+  color: var(--ls-color-muted);
+  font-weight: var(--ls-weight-regular);
+  font-size: var(--ls-text-12);
+}
+
+.bench[data-comparing] ~ .hops .hops-side {
+  display: inline;
+}
+
+/* Five rows of two lines. */
+.hops-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hops-list {
+  --hop-height: 52px;
+  min-height: calc(5 * var(--hop-height));
+}
+
+.hops-list li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: baseline;
+  column-gap: var(--ls-space-12);
+  box-sizing: border-box;
+  min-height: var(--hop-height);
+  border-block-start: var(--ls-stroke-hair) solid var(--ls-color-rule);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+}
+
+.hops-list li:first-child {
+  border-block-start: 0;
+}
+
+/* The sentence for no message takes the first row's place, until a row shows. */
+.hops-list .hops-empty {
+  display: flex;
+  align-items: center;
+  border: 0;
+  color: var(--ls-color-muted);
+}
+
+.hops-list li[data-row]:not([hidden]) ~ .hops-empty {
+  display: none;
+}
+
+.hop-n {
+  grid-row: 1 / span 2;
+}
+
+.hop-n,
+.hop-what,
+.hop-end {
+  font-family: var(--ls-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.hop-n,
+.hop-what {
+  color: var(--ls-color-muted);
+}
+
+.hop-route {
+  grid-column: 2 / -1;
+  font-weight: var(--ls-weight-strong);
+}
+
+.hop-what {
+  grid-column: 2;
+}
+
+.hop-end {
+  display: inline-flex;
+  grid-column: 3;
+  align-items: center;
+  gap: var(--ls-space-4);
+  white-space: nowrap;
+}
+
+/* A lost message: the cross, the word and the colour. */
+.hop-end svg {
+  display: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+}
+
+.hops-list li[data-lost] .hop-end {
+  color: var(--ls-color-failed);
+}
+
+.hops-list li[data-lost] .hop-end svg {
+  display: inline;
+}
+
+.meters {
+  display: grid;
+  gap: var(--ls-space-16);
+  margin: 0 0 var(--ls-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.meter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ls-space-4) var(--ls-space-12);
+}
+
+.meter-label {
+  color: var(--ls-color-muted);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+}
+
+.meter-value {
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+  font-variant-numeric: tabular-nums;
+}
+
+.meter-bar {
+  width: 100%;
+  height: 4px;
+}
+
+.meter-bar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--ls-color-rule);
+}
+
+.meter-bar rect {
+  fill: var(--ls-color-ink);
+}
+
+@media (min-width: 1000px) {
+  .hops {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+
+  .hops-list {
+    --hop-height: 36px;
+  }
+
+  .hops-list li {
+    grid-template-columns: 24px minmax(0, 1fr) 18ch 10ch;
+  }
+
+  .hop-n,
+  .hop-route,
+  .hop-what,
+  .hop-end {
+    grid-row: 1;
+    grid-column: auto;
+  }
+
+  .hop-end {
+    justify-content: end;
+  }
+}
+
+@media print {
+  .hops {
+    display: none;
+  }
+}
