@@ -315,7 +315,7 @@ companionTests({
     ...Array<'sending'>(8).fill('sending'),
     'failed',
     'failed',
-    ...Array<'sending'>(7).fill('sending'),
+    ...Array<'sending'>(8).fill('sending'),
   ],
 });
 

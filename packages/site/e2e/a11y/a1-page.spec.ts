@@ -217,7 +217,7 @@ test('every playing step says its stage, in the static steps and on the card', a
 
 companionTests({
   page: PAGE,
-  steps: 16,
+  steps: 17,
   questions: [
     {
       step: 2,
@@ -244,6 +244,7 @@ companionTests({
     'sending',
     'sending',
     'sending',
+    'done',
     'done',
     'done',
     'done',
