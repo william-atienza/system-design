@@ -23,6 +23,9 @@ pub mod idempotency;
 // module B registers the ledger as a model of its own.
 #[cfg(any(feature = "module-b", feature = "module-d", feature = "module-g"))]
 pub mod ledger;
+// The isolation model posts to the ledger component, so it comes after the ledger.
+#[cfg(feature = "module-b")]
+pub mod isolation;
 #[cfg(feature = "module-e")]
 pub mod limiter;
 #[cfg(feature = "module-d")]
@@ -46,6 +49,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &idempotency::Idempotency,
     #[cfg(feature = "module-b")]
     &ledger::LedgerModel,
+    #[cfg(feature = "module-b")]
+    &isolation::BalanceIsolation,
     #[cfg(feature = "module-d")]
     &outbox::TransactionalOutbox,
     #[cfg(feature = "module-e")]
