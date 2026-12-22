@@ -19,15 +19,6 @@ function keyOf(node: VNode): string {
   return `${node.tag}#${attr(node, 'data-id') ?? ''}`;
 }
 
-/** The value of attribute `name` in a list, by scanning it: lists hold a handful of entries. */
-function valueIn(attrs: VNode['attrs'], name: string): string | undefined {
-  for (let i = 0; i < attrs.length; i++) {
-    const entry = attrs[i];
-    if (entry !== undefined && entry[0] === name) return entry[1];
-  }
-  return undefined;
-}
-
 /** Whether every node of `now` has the key (tag and `data-id`) of the node of `was` at its index. */
 function sameKeys(was: readonly VNode[], now: readonly VNode[]): boolean {
   if (was.length !== now.length) return false;
@@ -35,7 +26,7 @@ function sameKeys(was: readonly VNode[], now: readonly VNode[]): boolean {
     const a = was[i];
     const b = now[i];
     if (a === undefined || b === undefined || a.tag !== b.tag) return false;
-    if (valueIn(a.attrs, 'data-id') !== valueIn(b.attrs, 'data-id')) return false;
+    if (attr(a, 'data-id') !== attr(b, 'data-id')) return false;
   }
   return true;
 }
@@ -81,11 +72,11 @@ function syncAttrs(el: Element, node: VNode, last: VNode | undefined): void {
     if (was === now) return;
     for (let i = 0; i < was.length; i++) {
       const name = was[i]?.[0];
-      if (name !== undefined && valueIn(now, name) === undefined) el.removeAttribute(name);
+      if (name !== undefined && attr(node, name) === undefined) el.removeAttribute(name);
     }
     for (let i = 0; i < now.length; i++) {
       const entry = now[i];
-      if (entry !== undefined && valueIn(was, entry[0]) !== entry[1])
+      if (entry !== undefined && attr(last, entry[0]) !== entry[1])
         el.setAttribute(entry[0], entry[1]);
     }
     return;
@@ -136,11 +127,25 @@ function create(doc: PatchDocument, node: VNode, ids: Map<string, Element>): Ele
   return el;
 }
 
+/** Give `ids` the elements of a node that is drawn as it is. */
+function collect(el: Element, node: VNode, ids: Map<string, Element>): void {
+  const id = attr(node, 'data-id');
+  if (id !== undefined) ids.set(id, el);
+  const children = applied.get(el)?.children ?? NO_CHILDREN;
+  for (let i = 0; i < children.length; i++)
+    collect(children[i] as Element, node.children[i] as VNode, ids);
+}
+
 function update(doc: PatchDocument, el: Element, node: VNode, ids: Map<string, Element>): void {
   const prior = applied.get(el);
   // Trust the record only while the element still has the children this patcher placed.
   const last =
     prior !== undefined && el.children.length === prior.children.length ? prior : undefined;
+  // The same node as in the last patch (reuse.ts): everything in it is drawn already.
+  if (last?.node === node) {
+    collect(el, node, ids);
+    return;
+  }
   syncAttrs(el, node, last?.node);
   const id = attr(node, 'data-id');
   if (id !== undefined) ids.set(id, el);

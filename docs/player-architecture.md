@@ -42,7 +42,7 @@ trace JSON ──┘                                        │                 
 
 ## Scene state is a pure function of the trace prefix
 
-`reduceEvent(state, event)` and `beginStep(state, index)` are the only functions that change a scene, and they never mutate their input. Seek, continuous play, the build-time prerender (P0-21) and the transcript (P0-28) all use them, so they cannot drift (K-2). Continuous play applies each step event by event with `applyStep`; seek reads the precomputed frame. A test checks that both give deeply equal scenes at every step of every example trace.
+`reduceEvent(state, event)` and `beginStep(state, index)` are the only functions that change a scene, and they never mutate their input. Seek, continuous play, the build-time prerender (P0-21) and the transcript (P0-28) all use them, so they cannot drift (K-2). Continuous play and seek read the same precomputed frame. `applyStep` applies one step, event by event. A test checks that it gives the scene of the frame at every step of every example trace.
 
 `beginStep` clears what lasts one step only: lit elements (PAL-11), dropped packets, edge badges and gutter glyphs. It also drops each message that no later event refers to and that shows no packet.
 

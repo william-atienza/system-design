@@ -14,10 +14,11 @@ import {
 } from './constants.ts';
 import { classes, compact, litClass, px, spriteAt, type DrawContext } from './context.ts';
 import { drawChip } from './chip.ts';
-import { nodeBox } from './edge-router.ts';
+import { nodeBox, type Box } from './edge-router.ts';
 import { dataWidth, useIcon } from './glyphs.ts';
 import { storeTable, tAccount } from './store-table.ts';
 import { STORE_ROWS_MAX } from '../../scene/spec.ts';
+import { reuse } from './reuse.ts';
 import { codePoints, cut, h, t, type VNode } from './vtree.ts';
 
 /** A node's chip, placed from the node's size at the scene scale (NEP-7a). */
@@ -108,11 +109,41 @@ export function nodeName(ctx: DrawContext, node: NodeSpec, chip: Chip | null): s
   return parts.join(', ');
 }
 
+/** What a node holds but its chip, and the whole of a node, as they were last drawn. */
+const contents = reuse<readonly VNode[]>();
+const nodes = reuse<VNode>();
+
 export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | null): VNode {
   const box = nodeBox(node);
   const id = `node:${node.id}`;
   const chip = ctx.state.nodes.get(node.id)?.chip ?? null;
-  const role = roleOf(chip);
+  const lit = litClass(ctx, id);
+  // The table or the T-account, by the rows and legs themselves: every frame has its own lists.
+  const inside = contents(
+    node,
+    [
+      ctx.scale,
+      ctx.prefix,
+      ctx.keys,
+      lit === 'ls-dim',
+      ctx.state.trimmed.get(node.id),
+      ...(ctx.state.rows.get(node.id) ?? []),
+      ...(ctx.state.journal.get(node.id) ?? []),
+      null,
+      ...(ctx.twinRows?.get(node.id) ?? []),
+    ],
+    () => nodeContent(ctx, node),
+  );
+  // The old chip of a crossfade is of one step alone.
+  if (extraChip) return wholeNode(ctx, node, box, id, chip, lit, inside, extraChip);
+  return nodes(node, [inside, chip, lit, ctx.spec.zones], () =>
+    wholeNode(ctx, node, box, id, chip, lit, inside),
+  );
+}
+
+/** The icon tile, the name, and the table or the T-account with its rule. */
+function nodeContent(ctx: DrawContext, node: NodeSpec): VNode[] {
+  const box = nodeBox(node);
   const small = compact(ctx);
   // The name row: the whole of a node, the part above the table of a store (NEP-2, NEP-10).
   const row = px(ctx, NODE_HEIGHT);
@@ -172,6 +203,21 @@ export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | n
       content.push(...storeTable(ctx, node.id, ctx.state.rows.get(node.id) ?? []));
     else content.push(...tAccount(ctx, node.id, ctx.state.journal.get(node.id) ?? [], node.rows));
   }
+  return content;
+}
+
+function wholeNode(
+  ctx: DrawContext,
+  node: NodeSpec,
+  box: Box,
+  id: string,
+  chip: Chip | null,
+  lit: string | null,
+  inside: readonly VNode[],
+  extraChip?: VNode,
+): VNode {
+  const role = roleOf(chip);
+  const content = [...inside];
   // The chip hangs over the outline and is drawn last.
   if (chip) content.push(nodeChip(ctx, node, chip, chipId(node.id)));
   if (extraChip) content.push(extraChip);
@@ -180,7 +226,7 @@ export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | n
   return h(
     'g',
     {
-      class: classes('ls-node', `ls-node--${node.kind}`, `ls-role--${role}`, litClass(ctx, id)),
+      class: classes('ls-node', `ls-node--${node.kind}`, `ls-role--${role}`, lit),
       'data-id': id,
       transform: `translate(${String(box.x)} ${String(box.y)})`,
       // A11Y-12: a focusable group named by its actor, icon, zone and state. A name cut by the
