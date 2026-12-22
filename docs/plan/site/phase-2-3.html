@@ -488,6 +488,241 @@ than the stated range, label <code>needs:lead</code> with both readings.
 The reviewer authored any row, hand the review to the Principal Software
 Engineer.</li>
 </ul>
+<h4 id="p2-53--adr-for-financial-crime-technology-categories">P2-53 ·
+ADR for financial-crime technology categories</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M4 · <strong>Owner:</strong> Solution
+Architect · <strong>Model:</strong> Opus 5.5 · <strong>Effort:</strong>
+high · <strong>Estimate:</strong> 8.6 agent-hours (elapsed about the
+same); planned finish day 17.3</li>
+<li><strong>Depends on:</strong> P2-02, P1-160, P1-182</li>
+<li><strong>Goal:</strong> An ADR adds financial-crime categories to the
+technology list and records a gate result for every candidate, accepted
+or not.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Phase 2, 3, 4 and 5 impact" (candidate table); "Phase 2: design to
+technology fit"; ADR-006 (rules 1, 2, 4 and 7); ADR-011;
+<code>docs/fit/technology-list.md</code>;
+<code>docs/plan/research/financial-crime-sources.md</code>; P1-160 and
+P1-182 (verified research, matcher licences).</li>
+<li><strong>Scope:</strong> In: categories for stream processing and
+features, rule engines, model scoring, model training, graph stores,
+screening and name matching, and monitoring and case handling. Gate
+checks and the list update. Out: identity verification (P2-58), notes
+(P2-54), fit ratings, LLM products.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>docs/adr/ADR-&lt;next free number&gt;-financial-crime-technology-categories.md</code>
+and its row in <code>docs/adr/README.md</code>.</li>
+<li><code>docs/fit/technology-list.md</code> updated: new categories,
+entries that pass with stable ids, and rejected candidates in
+"Considered and left out".</li>
+<li>The "Targets per downstream task" table updated for P2-55, P2-56 and
+P2-57.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Apply the four parts to each candidate: banking use, maintenance,
+documentation and licence. Record the source and date for each
+part.</li>
+<li>The candidates of the plan are proposals only. No text may say that
+a candidate passed before the check.</li>
+<li>A category change needs an ADR that supersedes the category rule of
+ADR-006. State that all other ADR-006 rules stay.</li>
+<li>Search for more open-source matchers, because the plan names only
+one. Its licence is "(verify with SME)" until P1-182 records it.</li>
+<li>Keep code licence and data licence apart. The course uses no real
+list data, even if a data licence permits it.</li>
+<li><code>scikit-learn</code> and an exchange format are only for the AI
+lessons. They are not serving targets.</li>
+<li>Name case tools only as "case management system". LLM products get
+no fit target.</li>
+<li>Reuse an existing id where P2-14 already holds a policy engine.</li>
+<li>State no detection setting, weakness or bypass of a named
+product.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>vale . &amp;&amp; lychee --offline .</code> passes.</li>
+<li>Manual: every candidate of the plan table has four gate results with
+sources, and one verdict.</li>
+<li>Manual: every target that P2-55 to P2-57 name exists in the
+list.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />ADR and list merged. Ids are stable
+filenames for P2-54.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer approved.</label></li>
+<li><label><input type="checkbox" />SME gate passed by the Fintech SME
+Reviewer and the SME Verifier for the banking-use claims.</label></li>
+<li><label><input type="checkbox" />Content-security gate passed by the
+Security and Compliance Reviewer for licences.</label></li>
+<li><label><input type="checkbox" />Architecture gate countersigned by
+the Product and Team Lead. Two-key approval recorded for
+<code>docs/adr/</code>.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a category would have more than three
+new entries, or no entry passes; label <code>needs:lead</code>. A
+licence is unclear; label <code>needs:security</code>.</li>
+</ul>
+<h4 id="p2-54--technology-notes-for-financial-crime-and-python">P2-54 ·
+Technology notes for financial crime and Python</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M4 · <strong>Owner:</strong> Knowledge
+Curator · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
+same); planned finish day 17.6</li>
+<li><strong>Depends on:</strong> P2-53, P2-03</li>
+<li><strong>Goal:</strong> Each entry that P2-53 accepted has a sourced
+technology note. The <code>python</code> language note states its one
+narrow role.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Phase 2, 3, 4 and 5 impact"; "Financial crime detection (module Q):
+Python in the AI lessons"; ADR-011 (rules 1 and 2); the P2-53 ADR; P2-03
+(note pattern); <code>docs/knowledge-model.md</code>;
+<code>docs/fit/technology-list.md</code>.</li>
+<li><strong>Scope:</strong> In: notes for the accepted entries, the
+<code>python</code> note, capability values, category values in the
+schema if needed. Out: identity entries (P2-59), fit notes (P2-55 to
+P2-57), the P3-29 properties.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>kb/technologies/&lt;id&gt;.md</code> for each accepted
+entry.</li>
+<li><code>kb/languages/python.md</code>.</li>
+<li>The new category values in <code>crates/lesson-schema/</code>, with
+regenerated schema and an updated
+<code>docs/knowledge-model.md</code>.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Record the banking-use source and the maintenance source in each
+note, with version and review date.</li>
+<li>Give capability values that the fit notes read: ordering, event-time
+support, state recovery, point-in-time reads, model formats, integer and
+decimal arithmetic.</li>
+<li>The <code>python</code> note says: model training and evaluation
+code for the AI lessons and their two labs only. It lists no serving
+use.</li>
+<li>State in the <code>python</code> note that Python is not one of the
+five lab languages.</li>
+<li>Align the text on Python in <code>docs/fit/technology-list.md</code>
+with ADR-011, if no earlier pull request did so.</li>
+<li>A technology note states only what it exposes its users to. It never
+mitigates a failure mode.</li>
+<li>Give facts from public documentation only. Give no detection
+setting, weakness or bypass.</li>
+<li>Record an unknown value as unknown. New notes start as
+<code>unreviewed</code>.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check</code> and
+<code>cargo run -p sdc -- graph --check</code> pass.</li>
+<li><code>cargo test -p lesson-schema</code> passes if a category value
+changed.</li>
+<li><code>vale . &amp;&amp; lychee --offline .</code> passes.</li>
+<li>Manual: the notes match the accepted entries of P2-53 one to
+one.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />All notes merged, each with two gate
+sources.</label></li>
+<li><label><input type="checkbox" />Peer review by a different persona
+approved.</label></li>
+<li><label><input type="checkbox" />SME gate passed for capability
+claims.</label></li>
+<li><label><input type="checkbox" />Content-security gate passed by the
+Security and Compliance Reviewer.</label></li>
+<li><label><input type="checkbox" />Architecture gate passed if the
+schema changed.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a gate source is no longer available;
+label <code>needs:arch</code> and hold the note. A needed property is
+not in the vocabulary; label <code>needs:arch</code> with two
+options.</li>
+</ul>
+<h4
+id="p2-58--adr-addendum-for-the-identity-verification-category">P2-58 ·
+ADR addendum for the identity verification category</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M4 · <strong>Owner:</strong> Solution
+Architect · <strong>Model:</strong> Opus 5.5 · <strong>Effort:</strong>
+medium · <strong>Estimate:</strong> 4.3 agent-hours (elapsed about the
+same); planned finish day 17.5</li>
+<li><strong>Depends on:</strong> P2-53, P1-197, P1-213</li>
+<li><strong>Goal:</strong> The financial-crime technology ADR gains the
+category "Identity verification", with a recorded gate result for each
+candidate and each standards note.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Phase 2, 3, 4 and 5 impact" (identity row); ADR-012 (ruling 29); the
+P2-53 ADR; ADR-006; <code>docs/fit/technology-list.md</code>; P1-197 and
+P1-213 (verified research).</li>
+<li><strong>Scope:</strong> In: the search for open-source candidates,
+gate checks, the standards list, the list update. Out: notes (P2-59,
+P2-60, P2-61), fit ratings, commercial product names.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The dated addendum to the P2-53 ADR.</li>
+<li><code>docs/fit/technology-list.md</code> updated with accepted
+entries, rejected candidates and the targets for P2-59 to P2-62.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The research notes name no candidate. Search for open-source ones
+and record the search terms and date.</li>
+<li>Apply the four parts of the gate to each candidate: banking use,
+maintenance, documentation and licence.</li>
+<li>Name commercial services only as "identity verification service" and
+"media check service".</li>
+<li>Check these for standards notes: ICAO Doc 9303, ISO/IEC 30107,
+CEN/TS 18099, NIST SP 800-63A-4 and Content Credentials (C2PA).</li>
+<li>Standards get notes and are never fit targets. For a standard, check
+the issuer, the current version, public access and reuse terms.</li>
+<li>The research notes read Content Credentials at version 1.4. Use the
+current version that P1-213 confirmed.</li>
+<li>Reuse the key-management and attestation ids if P2-14 already holds
+them.</li>
+<li>Give no weakness, test result or bypass of a candidate. An
+evaluation of a face or media model is out of scope.</li>
+<li>If no candidate passes, record this. The category can hold standards
+only.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>vale . &amp;&amp; lychee --offline .</code> passes.</li>
+<li>Manual: every candidate and every standard has a gate record with a
+source, a date and a verdict.</li>
+<li>Manual: no commercial service or detector has a name in the
+ADR.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Addendum and list
+merged.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer approved.</label></li>
+<li><label><input type="checkbox" />SME gate passed for banking-use
+claims. Content-security gate passed for licences and
+naming.</label></li>
+<li><label><input type="checkbox" />Architecture gate countersigned by
+the Product and Team Lead. Two-key approval recorded for
+<code>docs/adr/</code>.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> no open-source candidate passes the
+gate; label <code>needs:lead</code>. A candidate holds biometric
+training data with unclear terms; label
+<code>needs:security</code>.</li>
+<li><strong>Open questions:</strong> The gate was written for products,
+and "banking use" does not fit a standard. Default: a standard needs one
+public source that shows its use in regulated identity proofing.</li>
+</ul>
 <h2 id="sub-phase-2b-fit-rubric">Sub-phase 2b Fit rubric</h2>
 <p>Purpose: one rubric that makes every fit rating comparable, evidenced
 and reviewable.</p>
@@ -1566,6 +1801,517 @@ Maintainer agent.</label></li>
 from its evidence, label <code>needs:sme</code> and hold the value back.
 Disagreement persists after one round, label
 <code>needs:lead</code>.</li>
+</ul>
+<h4 id="p2-55--fit-notes-for-rules-velocity-and-feature-designs">P2-55 ·
+Fit notes for rules, velocity and feature designs</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M4 · <strong>Owner:</strong> Fintech
+Domain SME and Content Author · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 19.8</li>
+<li><strong>Depends on:</strong> P2-01, P2-54, P1-170</li>
+<li><strong>Goal:</strong> A team can see how well stream processors,
+stores and the five lab languages fit the rules, velocity and feature
+designs of Q4 and Q5.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Lesson table, part 1: fraud" (Q4, Q5); "Financial crime detection
+(module Q): Detection techniques compared"; "Financial crime detection
+(module Q): Phase 2, 3, 4 and 5 impact"; MF-76 to MF-79;
+<code>docs/fit-rubric.md</code>;
+<code>docs/fit/technology-list.md</code>.</li>
+<li><strong>Scope:</strong> In: versioned rules and lists, event-time
+windows, decision-time feature logs and point-in-time joins, against the
+listed targets. Out: scoring and graph (P2-56), screening (P2-57),
+rate-limiter fit notes that already exist.</li>
+<li><strong>Deliverables:</strong>
+<code>kb/fits/&lt;design&gt;--&lt;target&gt;.md</code> for every cell,
+including Java, Kotlin, Rust, Go and TypeScript.</li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Rate four criteria: ordering, event-time support, state recovery and
+point-in-time reads.</li>
+<li>Rules: state how every worker gets one rule version at the same
+stream position. Tie the caveat to MF-76.</li>
+<li>Lists: state how the target enforces an expiry, and what remains for
+the team. Tie the caveat to MF-77.</li>
+<li>Windows: state how the target treats a late event and a restart. Tie
+the caveat to MF-78.</li>
+<li>Features: state how a training job reads the value that the live
+check saw. Tie the caveat to MF-79.</li>
+<li>For each language, state client support and transaction support. Do
+not repeat facts from the language note.</li>
+<li>Python gets no serving cell.</li>
+<li>Every "native" and "avoid" rating needs versioned evidence. Give no
+detection setting or threshold of a product.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check</code> and
+<code>cargo run -p sdc -- graph --check</code> pass.</li>
+<li><code>vale . &amp;&amp; lychee --offline .</code> passes.</li>
+<li>Manual: every cell covers the criteria that apply and names its
+engine version.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />All cells merged with reason, caveat
+and evidence.</label></li>
+<li><label><input type="checkbox" />Peer review by a different persona
+approved.</label></li>
+<li><label><input type="checkbox" />SME gate passed. Open "(verify with
+SME)" flags listed for the SME Verifier.</label></li>
+<li><label><input type="checkbox" />Content-security gate passed for
+content-safety rule 8.</label></li>
+<li><label><input type="checkbox" />Every "native" and "avoid" rating
+independently reviewed by the Solution Architect, as the rubric
+requires.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the Q4 or Q5 design changes after
+authoring starts; label <code>needs:lead</code>. A behaviour depends on
+a service tier that the note cannot pin; label
+<code>needs:sme</code>.</li>
+<li><strong>Open questions:</strong> The task does not depend on P1-176,
+which writes the design notes. Default: if a design note is absent,
+create an <code>unreviewed</code> stub with the id that P1-176 will
+use.</li>
+</ul>
+<h4 id="p2-56--fit-notes-for-model-scoring-and-graph-designs">P2-56 ·
+Fit notes for model scoring and graph designs</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M4 · <strong>Owner:</strong> Fintech
+Domain SME and Content Author · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 19.9</li>
+<li><strong>Depends on:</strong> P2-01, P2-54, P1-170</li>
+<li><strong>Goal:</strong> A team can see how scoring runtimes, graph
+stores and the five lab languages fit the Q7 and Q8 designs. One note
+explains the hand-over from Python training to serving.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Lesson table, part 1: fraud" (Q6 to Q8); "Financial crime detection
+(module Q): Python in the AI lessons" (how the model moves to serving);
+"Financial crime detection (module Q): Phase 2, 3, 4 and 5 impact";
+MF-81, MF-83, MF-84 and MF-104; <code>docs/fit-rubric.md</code>.</li>
+<li><strong>Scope:</strong> In: scorers, threshold bond, reason codes,
+graph features with a snapshot age, and the hand-over note. Out: rules
+and features (P2-55), training labs (P4-71), LLM products.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>kb/fits/&lt;design&gt;--&lt;target&gt;.md</code> for every
+cell.</li>
+<li>One hand-over fit note that compares the integer table with a model
+exchange format and a scoring runtime.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Rate four criteria: integer and decimal arithmetic, model-format
+support, latency class and explainability support.</li>
+<li>Use the relative latency classes of the plan. Publish no benchmark
+figure of the project.</li>
+<li>Scoring: state how the target binds a threshold to a model version.
+Tie the caveat to MF-81.</li>
+<li>Graph: state how the target gives the snapshot age and limits a
+walk. Tie the caveats to MF-83 and MF-84.</li>
+<li>Hand-over: state what can differ between the trained item and the
+served item, and how a parity test finds it. Tie it to MF-104.</li>
+<li>State why the course uses the integer table: integer-only scores and
+the size budget. Do not rank the exchange format as wrong for other
+teams.</li>
+<li>Mark claims on the converter <code>skl2onnx</code> "(verify with
+SME)".</li>
+<li>Give <code>python</code> a cell only for training and evaluation. It
+has no serving cell.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check</code> and
+<code>cargo run -p sdc -- graph --check</code> pass.</li>
+<li><code>vale . &amp;&amp; lychee --offline .</code> passes.</li>
+<li>Manual: every cell covers the criteria that apply, and the hand-over
+note cites MF-104.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />All cells and the hand-over note
+merged with reason, caveat and evidence.</label></li>
+<li><label><input type="checkbox" />Peer review by a different persona
+approved. The Principal Software Engineer checked the hand-over
+note.</label></li>
+<li><label><input type="checkbox" />SME gate passed. Open flags listed
+for the SME Verifier.</label></li>
+<li><label><input type="checkbox" />Content-security gate passed for
+content-safety rule 8.</label></li>
+<li><label><input type="checkbox" />Every "native" and "avoid" rating
+independently reviewed by the Solution Architect.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> no scoring runtime or graph store
+passed the P2-53 gate; label <code>needs:lead</code> and rate the
+languages and existing stores only.</li>
+<li><strong>Open questions:</strong> The rubric defines a fit note as
+one design against one target. Default: the hand-over note uses the Q7
+scoring design as <code>design</code> and <code>python</code> as
+<code>target</code>.</li>
+</ul>
+<h4 id="p2-57--fit-notes-for-screening-and-monitoring-designs">P2-57 ·
+Fit notes for screening and monitoring designs</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M4 · <strong>Owner:</strong> Fintech
+Domain SME and Content Author · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 19.4</li>
+<li><strong>Depends on:</strong> P2-01, P2-54, P1-186</li>
+<li><strong>Goal:</strong> A team can see how stores, stream processors,
+matchers and the five lab languages fit the designs of Q13 to Q16.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Lesson table, part 2: sanctions and anti-money laundering"; "Financial
+crime detection (module Q): Phase 2, 3, 4 and 5 impact"; "Financial
+crime detection (module Q): Content safety rules" (rules 14 to 21);
+MF-93 to MF-103; <code>docs/fit-rubric.md</code>.</li>
+<li><strong>Scope:</strong> In: list versions and new screens, guarded
+release, match support, bound suppression entries, feed tie-out, alert
+keys and the case clock. Out: fraud designs (P2-55, P2-56), list data
+vendors, named case tools.</li>
+<li><strong>Deliverables:</strong>
+<code>kb/fits/&lt;design&gt;--&lt;target&gt;.md</code> for every
+cell.</li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>List version: state how the target guards a release on the version
+in force. Tie the caveat to MF-93.</li>
+<li>New screen: state how the target finds stored customers with an
+older screened version. Tie the caveat to MF-95.</li>
+<li>Match: state which matching functions the target supplies and
+whether results are deterministic. Give no result per name variant.</li>
+<li>Suppression: state how a key of customer and list-entry version is
+enforced. Tie the caveat to MF-98.</li>
+<li>Tie-out: state how control totals and run coverage are stored. Tie
+the caveat to MF-99.</li>
+<li>Alert key: state how an insert with a unique key stops a duplicate
+alert. Tie the caveat to MF-100.</li>
+<li>Case data: state the access boundary and access log that the target
+gives. Tie the caveat to MF-103.</li>
+<li>Never call a match setting sufficient. Never state a threshold of a
+real institution or product.</li>
+<li>Every claim on a legal duty stays "(verify with SME)".</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check</code> and
+<code>cargo run -p sdc -- graph --check</code> pass.</li>
+<li><code>vale . &amp;&amp; lychee --offline .</code> passes.</li>
+<li>Manual: no note gives a way to pass a matcher or to stay below a
+threshold.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />All cells merged with reason, caveat
+and evidence.</label></li>
+<li><label><input type="checkbox" />Peer review by a different persona
+approved.</label></li>
+<li><label><input type="checkbox" />SME gate passed. Open flags listed
+for the SME Verifier.</label></li>
+<li><label><input type="checkbox" />Content-security gate passed for
+content-safety rules 8 and 14 to 21.</label></li>
+<li><label><input type="checkbox" />Every "native" and "avoid" rating
+independently reviewed by the Solution Architect.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> no matcher passed the P2-53 gate;
+label <code>needs:lead</code> and rate only the stores and languages. A
+fact about a matcher would help to bypass it; leave it out and label
+<code>needs:security</code>.</li>
+<li><strong>Open questions:</strong> The task does not depend on P1-190,
+which writes the screening and monitoring notes. Default: create an
+<code>unreviewed</code> design stub with the id that P1-190 will
+use.</li>
+</ul>
+<h4
+id="p2-59--identity-notes-and-fit-notes-for-document-and-face-checks">P2-59
+· Identity notes and fit notes for document and face checks</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M4 · <strong>Owner:</strong> Fintech
+Domain SME and Content Author · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 20.2</li>
+<li><strong>Depends on:</strong> P2-01, P2-54, P2-58, P1-203</li>
+<li><strong>Goal:</strong> The accepted identity entries and four
+standards have sourced notes. A team can see how its stack fits the
+designs of Q17 to Q20.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Lesson table, part 3: identity checks" (Q17 to Q20); "Financial crime
+detection (module Q): Phase 2, 3, 4 and 5 impact"; "Financial crime
+detection (module Q): Content safety rules" (rules 23 to 31); MF-105 to
+MF-114; the P2-58 addendum; P0-55 (framework note type);
+<code>docs/fit-rubric.md</code>.</li>
+<li><strong>Scope:</strong> In: notes for the accepted identity entries,
+ICAO Doc 9303, ISO/IEC 30107, CEN/TS 18099 and NIST SP 800-63A-4. Fit
+notes for document and face verification. Out: Content Credentials and
+liveness (P2-60), calls (P2-61), sign-up (P2-62).</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>kb/technologies/&lt;id&gt;.md</code> for each accepted entry,
+and one standards note each in <code>kb/frameworks/</code>.</li>
+<li><code>kb/fits/&lt;design&gt;--&lt;target&gt;.md</code> against
+stores, key and certificate services, and the five lab languages.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Rate four criteria: trust-data versions, bound session records,
+retention support and integer scores.</li>
+<li>Trust data: state how the target supplies the version and its age at
+the decision. Tie the caveat to MF-107.</li>
+<li>Session: state how one guarded transition needs every result of one
+session. Tie the caveat to MF-112.</li>
+<li>Attempt limit: state how the count is atomic per session and per
+claimed identity. Tie the caveat to MF-109.</li>
+<li>Retention: state what deletion proof the target gives, including
+replicas and backups. Tie the caveat to MF-114.</li>
+<li>Standards notes hold scope, version, issuer and link. Never copy
+text of a paid standard.</li>
+<li>Rates from a standard appear only with their source and never as a
+target of the project.</li>
+<li>The legal treatment of face templates stays "(verify with
+SME)".</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check</code> and
+<code>cargo run -p sdc -- graph --check</code> pass.</li>
+<li><code>vale . &amp;&amp; lychee --offline .</code> passes.</li>
+<li>Manual: each standards note names its version and review date. No
+commercial service has a name.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />All notes and cells merged with
+reason, caveat and evidence.</label></li>
+<li><label><input type="checkbox" />Peer review by a different persona
+approved.</label></li>
+<li><label><input type="checkbox" />SME gate passed. Open flags listed
+for the SME Verifier.</label></li>
+<li><label><input type="checkbox" />Content-security gate passed for
+rules 8 and 23 to 31, and for the biometric data wording.</label></li>
+<li><label><input type="checkbox" />Every "native" and "avoid" rating
+independently reviewed by the Solution Architect.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a claim on biometric data law is
+needed to rate a cell; label <code>needs:sme</code> and leave the claim
+out. A standard cannot be read without payment; cite the public abstract
+only and label <code>needs:sme</code>.</li>
+</ul>
+<h4 id="p2-60--notes-and-fit-notes-for-liveness-and-ai-selfies">P2-60 ·
+Notes and fit notes for liveness and AI selfies</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M4 · <strong>Owner:</strong> Fintech
+Domain SME and Content Author · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.3
+agent-hours (elapsed about the same); planned finish day 20.7</li>
+<li><strong>Depends on:</strong> P2-01, P2-58, P2-59, P1-218</li>
+<li><strong>Goal:</strong> Content Credentials and two NIST reports have
+sourced notes. A team can see how its stack fits the designs of Q21 and
+Q22.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Lesson table, part 3: identity checks" (Q21, Q22); "Financial crime
+detection (module Q): Phase 2, 3, 4 and 5 impact"; "Financial crime
+detection (module Q): Content safety rules" (rules 32 to 38); MF-115 to
+MF-121; the P2-58 addendum; <code>docs/fit-rubric.md</code>.</li>
+<li><strong>Scope:</strong> In: notes for Content Credentials, NIST IR
+8491 and NIST AI 100-4. Fit notes against stores, attestation services
+and the five lab languages. Out: document and match designs (P2-59),
+calls (P2-61), any named detector.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>One standards note and two report notes in
+<code>kb/frameworks/</code>.</li>
+<li><code>kb/fits/&lt;design&gt;--&lt;target&gt;.md</code> for every
+cell.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Rate four criteria: challenge records with an end time, versioned
+thresholds, evaluation records and kinds of evidence.</li>
+<li>Challenge: state how the target enforces one use and an end time.
+Tie the caveat to MF-115.</li>
+<li>Not-run state: state how a check that did not run is stored. Tie the
+caveat to MF-116.</li>
+<li>Evaluation: state how a decision checks the maximum age of the
+evaluation. Tie the caveat to MF-118.</li>
+<li>Provenance: store valid, not valid and missing as three states. Tie
+the caveat to MF-120.</li>
+<li>Attestation is one kind of evidence. It does not replace liveness or
+content analysis.</li>
+<li>Use the versions and reading status that P1-213 recorded. Keep "read
+(part)" and version caveats.</li>
+<li>Leave out every statement on what a detector finds, misses or how an
+image change affects it (rule 34, ruling 38).</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check</code> and
+<code>cargo run -p sdc -- graph --check</code> pass.</li>
+<li><code>vale . &amp;&amp; lychee --offline .</code> passes.</li>
+<li>Manual: no text calls a detector or a liveness method sufficient,
+and no real generator has a name.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />All notes and cells merged with
+reason, caveat and evidence.</label></li>
+<li><label><input type="checkbox" />Peer review by a different persona
+approved.</label></li>
+<li><label><input type="checkbox" />SME gate passed. Open flags listed
+for the SME Verifier.</label></li>
+<li><label><input type="checkbox" />Content-security gate passed for
+rules 8 and 32 to 38.</label></li>
+<li><label><input type="checkbox" />Every "native" and "avoid" rating
+independently reviewed by the Solution Architect.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> P2-14 holds no attestation service;
+label <code>needs:arch</code> and mark the cells not applicable. A
+source sentence would help an attacker; leave it out and label
+<code>needs:security</code>.</li>
+</ul>
+<h4 id="p2-61--notes-and-fit-notes-for-deepfake-defence-on-calls">P2-61
+· Notes and fit notes for deepfake defence on calls</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M4 · <strong>Owner:</strong> Fintech
+Domain SME and Content Author · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.3
+agent-hours (elapsed about the same); planned finish day 21</li>
+<li><strong>Depends on:</strong> P2-01, P2-58, P2-60, P1-232</li>
+<li><strong>Goal:</strong> Two public guidance documents have sourced
+notes. A team can see how its stack fits the prevention design of Q23
+and the streaming check of Q24.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Lesson table, part 4: deepfake defence on calls and requests";
+"Financial crime detection (module Q): Phase 2, 3, 4 and 5 impact";
+"Financial crime detection (module Q): Content safety rules" (rules 39
+to 45); MF-122 to MF-127; the P2-58 addendum;
+<code>docs/fit-rubric.md</code>.</li>
+<li><strong>Scope:</strong> In: guidance notes for the NYDFS letter and
+for the NSA, FBI and CISA sheet. Fit notes against stores, workflow
+services, stream processors and the five lab languages. Out:
+authentication factors (F11), selfie checks (P2-60), any named media
+detector.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The NYDFS note in <code>kb/regulations/</code> and the NSA, FBI and
+CISA note in <code>kb/frameworks/</code>.</li>
+<li><code>kb/fits/&lt;design&gt;--&lt;target&gt;.md</code> for every
+cell.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Rate four criteria: request and approval records, contact history
+with a stored time, score arrival times and a not-run state.</li>
+<li>Request record: state how release is a guarded transition on record,
+call-back and approval. Tie the caveat to MF-122.</li>
+<li>Contact: state how the target keeps the old contact and the change
+time. Tie the caveat to MF-123.</li>
+<li>Approval: state how the target stores the channel and enforces a
+different person. Tie the caveat to MF-124.</li>
+<li>Waiting time: state how a durable timer survives a restart.</li>
+<li>Score arrival: state how a high-risk action waits for a score inside
+its maximum age. Tie the caveat to MF-125.</li>
+<li>Say that detection adds friction and never replaces prevention.</li>
+<li>Name a commercial product only as "media check service". Name no
+codec and rank no channel.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check</code> and
+<code>cargo run -p sdc -- graph --check</code> pass.</li>
+<li><code>vale . &amp;&amp; lychee --offline .</code> passes.</li>
+<li>Manual: no note lists signs of a deepfake, persuasion wording or a
+detector weakness.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />All notes and cells merged with
+reason, caveat and evidence.</label></li>
+<li><label><input type="checkbox" />Peer review by a different persona
+approved.</label></li>
+<li><label><input type="checkbox" />SME gate passed. The Payments
+Operations Reviewer checked the call-back and hold claims.</label></li>
+<li><label><input type="checkbox" />Content-security gate passed for
+rules 8 and 39 to 45.</label></li>
+<li><label><input type="checkbox" />Every "native" and "avoid" rating
+independently reviewed by the Solution Architect.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a guidance document changed after
+P1-227 read it; label <code>needs:sme</code> and update the note only
+after the check.</li>
+<li><strong>Open questions:</strong> No note type is named for joint
+agency guidance. Default: the <code>framework</code> type of P0-55.</li>
+</ul>
+<h4 id="p2-62--fit-notes-for-sign-up-decisions-links-and-limits">P2-62 ·
+Fit notes for sign-up decisions, links and limits</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M4 · <strong>Owner:</strong> Fintech
+Domain SME and Content Author · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.3
+agent-hours (elapsed about the same); planned finish day 21.2</li>
+<li><strong>Depends on:</strong> P2-01, P2-59, P1-243</li>
+<li><strong>Goal:</strong> A team can see how stores, stream processors
+and the five lab languages fit the sign-up design of Q25.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Lesson table, part 3: identity checks" (Q25); "Financial crime detection
+(module Q): Phase 2, 3, 4 and 5 impact"; "Financial crime detection
+(module Q): Content safety rules" (rules 46 to 50); MF-128 to MF-131;
+ADR-012 (rulings 53 to 55); <code>docs/fit-rubric.md</code>.</li>
+<li><strong>Scope:</strong> In: the sign-up decision record,
+exact-reference links and graded limits. Out: new technology notes, the
+checks of Q17 to Q22 (P2-59, P2-60), graph stores (P2-56), any face
+search.</li>
+<li><strong>Deliverables:</strong>
+<code>kb/fits/&lt;design&gt;--&lt;target&gt;.md</code> for every
+cell.</li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Rate four criteria: capture records with a source state, reference
+indexes with a retention end, atomic limit counters, and timers.</li>
+<li>Decision record: state how one record holds every necessary result
+and rejects a missing one. Tie the caveat to MF-129.</li>
+<li>Capture record: state how the source state is bound to the session.
+Tie the caveat to MF-128.</li>
+<li>Links: state how the target counts exact opaque references and
+removes them at the retention end. Tie the caveat to MF-130.</li>
+<li>Limits: state how the target keeps the limit and the waiting time
+correct for concurrent payments. Tie the caveat to MF-131.</li>
+<li>A link starts a review and never refuses alone. No face template is
+a reference.</li>
+<li>Give no limit, count or waiting time of a real wallet or bank.</li>
+<li>The privacy rule for link references stays "(verify with SME)".</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check</code> and
+<code>cargo run -p sdc -- graph --check</code> pass.</li>
+<li><code>vale . &amp;&amp; lychee --offline .</code> passes.</li>
+<li>Manual: every cell covers the criteria that apply. No note says how
+to avoid a link or a limit.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />All cells merged with reason, caveat
+and evidence.</label></li>
+<li><label><input type="checkbox" />Peer review by a different persona
+approved.</label></li>
+<li><label><input type="checkbox" />SME gate passed. The Payments
+Operations Reviewer checked the limit claims.</label></li>
+<li><label><input type="checkbox" />Content-security gate passed for
+rules 8 and 46 to 50.</label></li>
+<li><label><input type="checkbox" />Every "native" and "avoid" rating
+independently reviewed by the Solution Architect.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a rating depends on a privacy rule
+that is not verified; label <code>needs:sme</code> and state both
+cases.</li>
 </ul>
 <h3 id="e25-security-fit-data">E2.5 Security fit data</h3>
 <p>Goal: evidenced security fit edges per stack, independently reviewed.
@@ -3037,6 +3783,85 @@ shared URL.</label></li>
 <li><strong>Escalate if:</strong> P3-03 property names differ from the
 filter's needs, label <code>needs:lead</code>. Treating filters as an
 island breaks the island rule, label <code>needs:arch</code>.</li>
+</ul>
+<h4
+id="p3-29--four-capability-properties-for-detection-techniques-and-technologies">P3-29
+· Four capability properties for detection techniques and
+technologies</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M4 · <strong>Owner:</strong> Knowledge
+Curator · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
+same); planned finish day 20.8</li>
+<li><strong>Depends on:</strong> P3-03, P2-55, P2-56</li>
+<li><strong>Goal:</strong> A team can filter techniques and technologies
+by four constraints: needs labels, runs in the path, explains each
+decision, and data leaves the bank.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Phase 2, 3, 4 and 5 impact" (Phase 3); "Financial crime detection
+(module Q): Detection techniques compared"; "Phase 3: technology to
+design fit"; P3-03 (property pattern); P3-02 (filter island and module);
+<code>docs/knowledge-model.md</code>.</li>
+<li><strong>Scope:</strong> In: four typed properties, templates, values
+in existing notes with review, and the constraint filters. Out: new fit
+ratings, a new page, changes to the comparator or the decision-record
+export.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Additive properties in <code>crates/lesson-schema/</code>,
+<code>kb/templates/</code> and
+<code>docs/knowledge-model.md</code>.</li>
+<li>Values in the existing technique notes and technology notes.</li>
+<li>Four constraints in the filter module of
+<code>packages/site/</code>, with unit and Playwright tests.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Each property has a closed value list that includes "unknown". A
+missing value is never read as "no".</li>
+<li>"Runs in the path" uses the latency classes of the plan: tight, with
+a lookup, near real time, batch, human time.</li>
+<li>"Data leaves the bank" describes the deployment form that the note
+rates. A managed service and a self-managed form can differ.</li>
+<li>Take technique values from the comparison section of the module
+text. Take technology values from versioned documentation.</li>
+<li>An unknown value stays visible with the reason, as P3-02 defines for
+its other constraints.</li>
+<li>Limit the four constraints to notes where they apply. They do not
+hide unrelated designs.</li>
+<li>The notes of P2-57 and P2-59 to P2-62 use the same properties. Add
+values there if those notes are on <code>main</code>.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check</code> and
+<code>cargo run -p sdc -- graph --check</code> pass.</li>
+<li><code>pnpm -r typecheck &amp;&amp; pnpm -r lint &amp;&amp; pnpm -r test</code>
+pass.</li>
+<li><code>pnpm e2e</code> passes, including the keyboard path and axe in
+both themes.</li>
+<li>Manual: the constraint "data does not leave the bank" removes only
+notes with a stated "yes" and shows the unknown ones.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Properties, values and constraints
+merged.</label></li>
+<li><label><input type="checkbox" />Peer review by a different persona
+approved. The Product Engineer checked the filter change.</label></li>
+<li><label><input type="checkbox" />SME gate passed for the
+values.</label></li>
+<li><label><input type="checkbox" />Architecture gate passed for the
+schema addition. QA and accessibility gates passed.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a property needs a change that is not
+additive; label <code>needs:arch</code>. A data-location value cannot be
+sourced; record "unknown" and label <code>needs:sme</code>.</li>
+<li><strong>Open questions:</strong> The dependencies cover P2-55 and
+P2-56 only, but the plan applies the properties also to later notes.
+Default: a later fit task adds its own values after this task
+merges.</li>
 </ul>
 <h2 id="sub-phase-3d-decision-record-export">Sub-phase 3d Decision
 record export</h2>

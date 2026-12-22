@@ -30,3 +30,5 @@ Each ADR records one decision that engineers build against. ADRs are short and d
 | [ADR-008](ADR-008-swift-for-ios-client-labs.md)         | Swift for iOS mobile client labs                            | Proposed | none   |
 | [ADR-009](ADR-009-visual-stack.md)                      | Visual stack: scene camera, motion accents and paper tokens | Accepted | none   |
 | [ADR-010](ADR-010-live-rails-visual-rules.md)           | Live Rails visual rules: bounded loops, plate and themes    | Accepted | P1-150 |
+| [ADR-011](ADR-011-python-for-ai-lessons.md)             | Python for AI lessons                                       | Proposed | none   |
+| [ADR-012](ADR-012-financial-crime-detection-module.md)  | Financial crime detection module (module Q)                 | Proposed | none   |

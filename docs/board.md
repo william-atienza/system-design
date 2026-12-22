@@ -17,7 +17,7 @@ There is no "Blocked" column. A blocked task keeps its status and gets a `needs:
 
 ## Milestones
 
-Nine GitHub milestones mirror the plan: M0, M1, M2, M3a, M3b, M3c, M4, M5, M6. A task's milestone comes from the Milestone column in the plan, not from its phase.
+Twelve GitHub milestones mirror the plan: M0, M1, M2, M3a, M3b, M3c, M3d, M3e, M3f, M4, M5, M6. A task's milestone comes from the Milestone column in the plan, not from its phase.
 
 ## How it is set up
 

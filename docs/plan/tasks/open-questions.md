@@ -68,3 +68,24 @@ Each spec writer recorded a default for these and continued. The Fable or Opus l
 - P4-11: consider region markers instead of line ranges in lab.toml.
 - P5-08: framework-free TypeScript editor within 45 KB.
 - Missing dependencies: P5-15 needs P5-06 and P5-13; P5-06 re-run after P5-05; P4-09 relies on P4-19.
+## Module Q (financial crime detection)
+- P0-84/P1-175: size allowance for the Detection bench script (Solution Architect, with the two-row budget).
+- P0-85/P0-89: bundle split for module Q (default: three bundles, for Q1 to Q12, Q13 to Q16 and Q17 to Q25).
+- P1-160: whether the MITRE F3 terms allow the tactic names as tags (fallback: the stage names of the project).
+- P0-88: exact Python version, lock tool and package set.
+- P1-166: whether the trainer reproduces its table hash across image updates (fallback: hand-set tables).
+- P1-182/P2-53: licences of the OpenSanctions matcher.
+- P1-198: source of the drawn faces.
+- P1-197/P1-209: biometric data law per jurisdiction.
+- P1-197: final text of the BSP draft of August 2026 on the National ID Authentication Services.
+- P1-213/P1-223: classification of liveness methods in three families (now a classification of the project).
+- P1-213: a source on accessibility and liveness.
+- P1-213: current version of Content Credentials (the notes read version 1.4).
+- P1-227: final text of the BSP draft of March 2026.
+- P1-227: the annex of the HKMA circular of 25 August 2025 (not opened).
+- P1-227: a primary source for the Hong Kong case.
+- P1-227/P1-237: time cost of a call-back (now an estimate by the authors of one article).
+- P1-228: which staff calls go through a system of the bank.
+- P1-241: text of the FinCEN alert FIN-2024-Alert004 (the notes read a law-firm summary).
+- P1-241: a primary source for each press item on sign-up.
+- P1-241/P1-248: privacy rule for link references between sign-ups, per jurisdiction.

@@ -140,14 +140,15 @@ post-merge checks. Agents update the Status line here and the GitHub
 <li>Lab languages are Java, Kotlin, Rust, Go and TypeScript, in that
 order (owner decision 16). Front-end labs use TypeScript with React.
 Mobile client labs use Swift for iOS, with Kotlin parity for Android
-(ADR-008); "the five lab languages" still means the five above. C# and
-Python are out of scope.</li>
+(ADR-008); "the five lab languages" still means the five above. C# is
+out of scope. Python is used only in the two AI labs of module Q
+(ADR-011).</li>
 <li>Lab paths are <code>labs/&lt;design&gt;/&lt;language&gt;/</code>,
 with <code>&lt;language&gt;</code> one of <code>java</code>,
 <code>kotlin</code>, <code>rust</code>, <code>go</code>,
-<code>typescript</code>, <code>react</code>, <code>swift</code>.
-<code>swift</code> appears only under the <code>mobile-*</code>
-designs.</li>
+<code>typescript</code>, <code>react</code>, <code>swift</code>,
+<code>python</code>. <code>swift</code> appears only under the
+<code>mobile-*</code> designs.</li>
 <li>"Standard checks" means the commands in "Standard acceptance-check
 commands". <code>make verify</code> runs all that apply to the changed
 paths.</li>
@@ -1648,6 +1649,82 @@ gate.</label></li>
 closed in the session; stop, label <code>needs:security</code>, and tell
 the Maintainer agent.</li>
 </ul>
+<h4 id="p4-73--python-view-in-the-code-viewer-for-ai-lessons">P4-73 ·
+Python view in the code viewer for AI lessons</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Senior
+Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> medium · <strong>Estimate:</strong> 3.8
+agent-hours (elapsed about the same); planned finish day 21.3</li>
+<li><strong>Depends on:</strong> P4-10, P4-11, P1-196, P1-202, P1-217,
+P1-231</li>
+<li><strong>Goal:</strong> Each AI lesson shows its trainer excerpts in
+the code viewer, linked to lesson steps and labelled as training code.
+Python never has a run control.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Python in the AI lessons" (what the learner sees); ADR-011 (rule 3);
+"Code-lab runner for Phase 4"; P4-10 (viewer); P4-11 (step links); P4-12
+(runner); P1-196, P1-202, P1-217 and P1-231 (excerpts).</li>
+<li><strong>Scope:</strong> In: Python highlighting, the view for Q5 to
+Q8, Q11, Q12, Q19, Q22 and Q24, step links, the label, and the no-run
+test. Out: excerpt text, runner features, a Python interpreter, Python
+for any other lesson.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The Python grammar and view in
+<code>packages/site/src/components/code-viewer/</code>.</li>
+<li>Step maps for the excerpts, checked by <code>sdc</code>.</li>
+<li>Unit, Playwright and axe tests, including the no-run test.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Highlight at build time with classes. Use no inline style and add no
+client script for the static view.</li>
+<li>Show the label "training code, not serving code" as text next to the
+language tab. For Q19, Q22 and Q24, add that the code is evaluation
+only.</li>
+<li>Read the excerpt from the trainer source through the checked
+reference. Do not copy the code into the site.</li>
+<li>The view replaces the static excerpt where M3d or M3f shipped one.
+The page never shows both.</li>
+<li>The no-run test searches every Python view for a run control. It
+also fails if the site ships a Python interpreter.</li>
+<li>A screen reader hears the label before the code. Colour never
+carries the meaning alone.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm -r typecheck &amp;&amp; pnpm -r lint &amp;&amp; pnpm -r test</code>
+pass.</li>
+<li><code>pnpm --filter site build &amp;&amp; pnpm csp:check</code>
+pass.</li>
+<li><code>pnpm e2e</code> passes: step through Q7 and see the mapped
+lines, the label and no run control.</li>
+<li><code>cargo run -p sdc -- check</code> passes. A fixture with an
+excerpt that differs from the source fails.</li>
+<li><code>pnpm budget:size</code> shows no growth on lesson pages
+without a Python view.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />View, step maps and tests
+merged.</label></li>
+<li><label><input type="checkbox" />Peer review by the Platform Engineer
+or Principal Software Engineer approved.</label></li>
+<li><label><input type="checkbox" />QA, accessibility and design gates
+passed.</label></li>
+<li><label><input type="checkbox" />Product-security gate passed if the
+highlighter grammar adds a dependency.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a lesson page goes above its size
+limit; label <code>needs:arch</code>. A request asks for runnable Python
+in the browser; stop and label <code>needs:supervisor</code> (ADR-011
+rule 3).</li>
+<li><strong>Open questions:</strong> P4-12 is not a dependency, so the
+runner can be absent. Default: the test passes when no runner exists,
+and it stays in CI to check P4-12 later.</li>
+</ul>
 <h2 id="sub-phase-4d-expansion">Sub-phase 4d Expansion</h2>
 <p>Purpose: extend the labs to transfers, decimals, products, front
 ends, secure coding, infrastructure, fitness functions, modernisation
@@ -2615,6 +2692,1052 @@ re-run over the mobile cells.</label></li>
 for a platform reason; raise it on P4-61 or P4-62 and label
 <code>needs:arch</code>. Never change a vector to make one platform
 pass.</li>
+</ul>
+<h4
+id="p4-64--financial-crime-lab-specification-and-shared-fixtures">P4-64
+· Financial-crime lab specification and shared fixtures</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Principal
+Software Engineer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 19.3</li>
+<li><strong>Depends on:</strong> P4-02, P1-166, P1-183</li>
+<li><strong>Goal:</strong> Every financial-crime lab uses the same
+fixtures, table format, parity rule and conventions. No Lab Engineer has
+to choose them alone.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Phase 2, 3, 4 and 5 impact" (Phase 4 labs); "Financial crime detection
+(module Q): Python in the AI lessons" (how the model moves to serving);
+"Financial crime detection (module Q): Content safety rules" (rules 10,
+17, 18 and 22); "Lab parity rule"; the detection-simulation ADR (P0-85);
+ADR-011; <code>docs/labs/conventions.md</code>.</li>
+<li><strong>Scope:</strong> In: the specification, shared stream, list
+and ledger fixtures, table format for labs, parity against golden
+scores, conventions per language, and the list of Python labs. Out: lab
+code (P4-65 to P4-68, P4-71, P4-72, P4-74 to P4-76), new lesson
+fixtures, trainer changes.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>docs/labs/financial-crime.md</code>: labs, designs, MF
+entries, fixtures, parity rule and conventions.</li>
+<li><code>labs/_shared/fincrime/</code>: the exported stream, the
+synthetic list versions, the ledger extract, the model table and the
+golden scores, with a manifest of hashes.</li>
+<li>A check that each shared file equals its lesson source by hash.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Copy no fixture by hand. Generate each file from the committed
+lesson fixture, and record the source path and hash.</li>
+<li>The Python labs are P4-71 and P4-72 only. All other labs use Java,
+Kotlin, Rust, Go and TypeScript. P4-68 is React.</li>
+<li>Golden-score parity: the same input row, table hash and model
+version give the same integer score and reason codes. Tolerance is
+zero.</li>
+<li>Event-log parity stays as P4-04 defines it. State for each lab which
+of the two rules applies.</li>
+<li>Define load rules for the table: check the hash, the version and the
+threshold bond before the first score.</li>
+<li>State the integer width, overflow and rounding rule for each
+language. TypeScript uses <code>bigint</code> for money.</li>
+<li>Labs have no loader for other data, no free-text name input and no
+network client for a real system.</li>
+<li>No Python runs in the five-language lab builds. They read the
+committed table file.</li>
+<li>Name each lab folder by design, so
+<code>make -C labs test LANG=&lt;language&gt; DESIGN=&lt;design&gt;</code>
+works.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li>The hash check passes, and fails when a scratch branch changes one
+fixture byte.</li>
+<li><code>cargo run -p sdc -- check</code> passes, including the P0-87
+content-safety lint on the fixtures.</li>
+<li><code>vale docs/labs &amp;&amp; lychee --offline docs/labs</code>
+report no error.</li>
+<li>Manual: each MF entry of the Phase 4 lab list is in exactly one lab,
+or is marked as split between training and serving.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Specification, fixtures and hash
+check merged.</label></li>
+<li><label><input type="checkbox" />Peer review by the Product Engineer
+or a Lab Engineer approved.</label></li>
+<li><label><input type="checkbox" />Architecture gate passed for the
+table and parity rules. QA gate passed.</label></li>
+<li><label><input type="checkbox" />Content-security gate passed for the
+fixtures.</label></li>
+<li><label><input type="checkbox" />Two-key approval recorded if a
+sensitive path changed.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the golden scores of the lesson and
+the committed table do not agree; stop and label
+<code>needs:arch</code>. A lab needs data outside the committed
+fixtures; label <code>needs:security</code>.</li>
+</ul>
+<h4 id="p4-65--rules-and-velocity-lab-in-five-languages">P4-65 · Rules
+and velocity lab in five languages</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Lab
+Engineer (Java, Kotlin, Rust, Go, TypeScript) · <strong>Model:</strong>
+Sonnet 5.5 · <strong>Effort:</strong> high · <strong>Estimate:</strong>
+7.5 agent-hours (elapsed about the same); planned finish day 21.4</li>
+<li><strong>Depends on:</strong> P4-64, P4-03, P4-17</li>
+<li><strong>Goal:</strong> Reproduce three failures of rules and
+counters, then fix them with versioned rules, list expiry and event-time
+windows.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Lesson table, part 1: fraud" (Q4, Q5); "Financial crime detection
+(module Q): Module Q catalogue entries" (MF-76, MF-77, MF-78);
+<code>docs/labs/financial-crime.md</code>;
+<code>docs/labs/secure-coding.md</code>.</li>
+<li><strong>Scope:</strong> In:
+<code>labs/fraud-rules/&lt;language&gt;/</code> for Java, Kotlin, Rust,
+Go and TypeScript. Out: scoring (P4-66), the alert queue (P4-67), a real
+stream processor or rule engine, Python.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Failing tests for MF-76, MF-77 and MF-78 in each language, then the
+fix behind the <code>BUG=1</code> switch.</li>
+<li><code>lab.toml</code>, <code>PATTERNS.md</code> and the event-log
+export per language.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>MF-76: two workers read one ordered rule stream. The naive lab gives
+each worker its own rule copy.</li>
+<li>The fixed lab decides with the rule version at the stream position.
+Each decision stores the rule ID and version.</li>
+<li>MF-77: a list entry has an owner, a reason and an expiry. An entry
+after its expiry is never used.</li>
+<li>MF-78: the window uses event time with a stated lateness. A late
+event updates the count.</li>
+<li>Inject time through a clock interface. No test reads the wall clock
+or sleeps.</li>
+<li>Rules are data from the shared fixture. Their values are invented
+and have the label simulated.</li>
+<li>Use the shared stream only. The lab has no traffic generator and no
+attack editor.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=&lt;language&gt; DESIGN=fraud-rules</code>
+passes for all five languages.</li>
+<li>The <code>BUG=1</code> run fails on the three named MF tests
+only.</li>
+<li><code>cargo run -p sdc -- parity labs/fraud-rules/&lt;language&gt;</code>
+passes against the mapped Q4 and Q5 scenarios.</li>
+<li>Manual: all five labs give the same decisions for the shared
+stream.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Five labs merged and green in the
+matrix.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer approved.</label></li>
+<li><label><input type="checkbox" />QA gate and product-security gate
+passed. Two-key approval recorded for lockfiles.</label></li>
+<li><label><input type="checkbox" />Labs handed to P4-69.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a language cannot reproduce the late
+event without a sleep; label <code>needs:arch</code>. A test needs an
+attack pattern that is not in the fixture; stop and label
+<code>needs:security</code>.</li>
+</ul>
+<h4 id="p4-66--feature-and-scoring-lab-in-five-languages">P4-66 ·
+Feature and scoring lab in five languages</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Lab
+Engineer (Java, Kotlin, Rust, Go, TypeScript) · <strong>Model:</strong>
+Sonnet 5.5 · <strong>Effort:</strong> high · <strong>Estimate:</strong>
+7.5 agent-hours (elapsed about the same); planned finish day 21.4</li>
+<li><strong>Depends on:</strong> P4-64, P4-03, P4-17</li>
+<li><strong>Goal:</strong> Score the committed model table with integers
+in five languages and match the golden scores exactly. Reproduce and fix
+three failures on the serving side.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Lesson table, part 1: fraud" (Q5, Q7); "Financial crime detection
+(module Q): Python in the AI lessons" (how the model moves to serving);
+MF-79 (serving side), MF-81 and MF-104; the detection-simulation ADR;
+<code>docs/labs/financial-crime.md</code>.</li>
+<li><strong>Scope:</strong> In:
+<code>labs/fraud-scoring/&lt;language&gt;/</code> for Java, Kotlin,
+Rust, Go and TypeScript. Out: the training side of MF-79 (P4-71), any
+fit, a scoring runtime or exchange format, Python.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Failing tests for the serving side of MF-79, and for MF-81 and
+MF-104, then the fix.</li>
+<li>An integer scorer for the scorecard, the trees and the small
+sequence network.</li>
+<li>A feature log that is written at decision time.</li>
+<li><code>lab.toml</code>, <code>PATTERNS.md</code> and the event-log
+export per language.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>MF-79: the naive lab stores no feature value. The fixed lab logs
+each value with the decision, for later training.</li>
+<li>MF-81: the threshold is bound to the model version. A load with an
+old threshold fails closed with a clear error.</li>
+<li>MF-104: the naive lab implements one input a second time. The fixed
+lab checks the table hash and scores the exported table.</li>
+<li>Use no float on the scoring path. Follow the integer width and
+overflow rule of the lab specification.</li>
+<li>Each decline stores reason codes. Their sum equals the score.</li>
+<li>TypeScript bitwise operators use 32 bits. Test the accumulator
+limits with the golden rows.</li>
+<li>Read the table as data. A malformed table gives a typed error, never
+a partial load.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=&lt;language&gt; DESIGN=fraud-scoring</code>
+passes for all five languages.</li>
+<li>The <code>BUG=1</code> run fails on the three named MF tests
+only.</li>
+<li>The golden-score test passes with zero tolerance for each row, score
+and reason code.</li>
+<li><code>cargo run -p sdc -- parity labs/fraud-scoring/&lt;language&gt;</code>
+passes for the mapped scenario.</li>
+<li>A test with one changed table byte fails at load.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Five labs merged and green in the
+matrix.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer approved.</label></li>
+<li><label><input type="checkbox" />QA gate and product-security gate
+passed. Two-key approval recorded for lockfiles.</label></li>
+<li><label><input type="checkbox" />Labs handed to P4-69.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> one language cannot match a golden
+score; stop and label <code>needs:arch</code>. Never change the golden
+score or the table in this task.</li>
+</ul>
+<h4 id="p4-67--decision-and-alert-queue-lab-in-five-languages">P4-67 ·
+Decision and alert queue lab in five languages</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Lab
+Engineer (Java, Kotlin, Rust, Go, TypeScript) · <strong>Model:</strong>
+Sonnet 5.5 · <strong>Effort:</strong> high · <strong>Estimate:</strong>
+7.5 agent-hours (elapsed about the same); planned finish day 21.5</li>
+<li><strong>Depends on:</strong> P4-64, P4-03, P4-17</li>
+<li><strong>Goal:</strong> Reproduce three failures of holds, queues and
+layer policy, then fix them in five languages.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Lesson table, part 1: fraud" (Q3, Q10); "Financial crime detection
+(module Q): Module Q catalogue entries" (MF-74, MF-87, MF-88); lesson B5
+(hold model); <code>docs/labs/financial-crime.md</code>.</li>
+<li><strong>Scope:</strong> In:
+<code>labs/fraud-decision/&lt;language&gt;/</code> for Java, Kotlin,
+Rust, Go and TypeScript. Out: scorers (P4-66), the investigator screen
+(P4-68), case management, Python.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Failing tests for MF-74, MF-87 and MF-88, then the fix.</li>
+<li>A review hold, a decision policy and an alert queue in each
+lab.</li>
+<li><code>lab.toml</code>, <code>PATTERNS.md</code>, the event-log
+export and a reconciliation test.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>MF-74: score and hold the inbound credit before it becomes
+available. Release is a guarded transition.</li>
+<li>MF-88: the states are allow, challenge, hold and decline. The
+strictest layer wins, and each override has an owner.</li>
+<li>MF-87: the queue is in order of amount at risk. Its size fits a
+stated capacity, and an alarm starts before a hold expires.</li>
+<li>A hold that expires without review follows a defined state. It never
+releases with no record.</li>
+<li>Funds under review are not in the available balance. Holds and
+postings use minor units.</li>
+<li>Each payment gets exactly one final decision, also after a
+retry.</li>
+<li>Inject time through a clock interface. Capacity values are invented
+and have the label simulated.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=&lt;language&gt; DESIGN=fraud-decision</code>
+passes for all five languages.</li>
+<li>The <code>BUG=1</code> run fails on the three named MF tests
+only.</li>
+<li><code>cargo run -p sdc -- parity labs/fraud-decision/&lt;language&gt;</code>
+passes against the mapped Q3 and Q10 scenarios.</li>
+<li>The reconciliation test shows debits equal to credits after each
+run.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Five labs merged and green in the
+matrix.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer approved.</label></li>
+<li><label><input type="checkbox" />QA gate and product-security gate
+passed. Two-key approval recorded for lockfiles.</label></li>
+<li><label><input type="checkbox" />The in-memory API is documented for
+P4-68. Labs handed to P4-69.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the state after an expired hold is not
+clear in the Q10 script; label <code>needs:lead</code> and keep the
+state configurable.</li>
+</ul>
+<h4 id="p4-68--react-lab-for-payee-warning-and-investigator-queue">P4-68
+· React lab for payee warning and investigator queue</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Lab
+Engineer (TypeScript) · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 21.8</li>
+<li><strong>Depends on:</strong> P4-56, P4-67</li>
+<li><strong>Goal:</strong> Show in React how a payment screen stores
+what the customer saw, and how an investigator queue puts the largest
+amount at risk first.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Lesson table, part 1: fraud" (Q2, Q9, Q10); "Financial crime detection
+(module Q): Content safety rules" (rules 1, 12 and 21); MF-86; P4-56
+(React lab pattern); P4-67 (decision and queue API); "Coding standards
+per language" (React row).</li>
+<li><strong>Scope:</strong> In: <code>labs/frontend-fraud/react/</code>
+with a payment screen and an investigator queue. Out: login and tokens
+(P4-23), case notes, the scripted assistant (Q12), screening or
+monitoring screens, the in-browser runner.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Naive and fixed components, with a failing test for MF-86, then the
+fix.</li>
+<li>A mock API built from the TypeScript lab of P4-67.</li>
+<li><code>lab.toml</code>, <code>PATTERNS.md</code> and component
+tests.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Store the name-check result, the warning version and the answer with
+the payment. Do this before the release request.</li>
+<li>The server confirms the stored record. A failed store stops the
+release and shows a clear message.</li>
+<li>The warning is specific and neutral. It has no scam wording and does
+not blame the customer.</li>
+<li>Customer text never shows an alert, a score or a review state.</li>
+<li>The queue comes from the server in order of amount at risk. The
+client does not calculate the order.</li>
+<li>Show the time to hold expiry as text, not only as colour.</li>
+<li>Amounts are strings or <code>bigint</code> in state. Render payment
+memos as text, never as markup.</li>
+<li>No screen says that a held customer is a criminal.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=react DESIGN=frontend-fraud</code>
+passes. The <code>BUG=1</code> run fails on the MF-86 test only.</li>
+<li>Prettier and ESLint with React and security rules pass.
+<code>pnpm audit --prod</code> is clean.</li>
+<li>Component tests include a keyboard-only path and an axe check for
+both screens.</li>
+<li>A test with markup in a payment memo shows inert text.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Lab merged and green in the
+matrix.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer or Platform Engineer approved.</label></li>
+<li><label><input type="checkbox" />QA gate and product-security gate
+passed. Two-key approval recorded for the lockfile.</label></li>
+<li><label><input type="checkbox" />Accessibility Reviewer checked both
+screens.</label></li>
+<li><label><input type="checkbox" />Lab handed to P4-69.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the warning text needs scam detail to
+be useful; stop and label <code>needs:security</code>. The P4-67 API
+lacks a needed field; label <code>needs:arch</code>.</li>
+</ul>
+<h4
+id="p4-69--expert-and-content-safety-review-of-financial-crime-labs">P4-69
+· Expert and content-safety review of financial-crime labs</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Application
+Security Engineer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 17.2
+agent-hours in total (2 sub-issues of 8.6 h; about 8.6 h elapsed with
+three agents in parallel); planned finish day 22.4</li>
+<li><strong>Depends on:</strong> P4-65 to P4-68, P4-71, P4-72, P4-74,
+P4-75</li>
+<li><strong>Goal:</strong> Confirm that the financial-crime labs are
+correct, match their lessons and cannot be used against a real
+system.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Content safety rules" (rules 1 to 22); "Financial crime detection
+(module Q): Phase 2, 3, 4 and 5 impact"; "Definition of done per phase"
+(Phase 4); ADR-011; <code>docs/labs/review-checklist.md</code>;
+<code>docs/labs/financial-crime.md</code>.</li>
+<li><strong>Scope:</strong> In: review of P4-65 to P4-68, P4-71, P4-72,
+P4-74 and P4-75, findings and re-review. Out: fixes by the reviewer, the
+identity checks lab (P4-77), lesson text. Two sub-issues:
+<ul>
+<li><code>P4-69.labs</code>: the five-language labs and the React
+lab.</li>
+<li><code>P4-69.python</code>: the two Python labs and their supply
+chain.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>docs/labs/reviews/financial-crime-labs-expert-review.md</code>,
+with one verdict per lab and language.</li>
+<li>One issue per finding, and a sign-off comment on each
+sub-issue.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Correctness: each bug test shows the real failure, and each fix
+removes it. Recompute five golden scores by hand.</li>
+<li>Money: check guarded release, holds, minor units and
+reconciliation.</li>
+<li>Content safety: use the test of rule 13 on each lab, fixture,
+comment and test name.</li>
+<li>Check that no lab has a network client, a traffic generator, a
+free-text name input or a loader for other data.</li>
+<li>Screening lab: results appear as counts per class. No result per
+variant appears for a real algorithm.</li>
+<li>Monitoring lab: scenarios are opaque. No customer response contains
+case state.</li>
+<li>Python: check the hashed lockfile, wheels-only install, licences,
+advisories, SBOM and image digest.</li>
+<li>Python: check for no pickle, no network, fixed seeds, one thread and
+no float in the exported table.</li>
+<li>The reviewer wrote none of these labs. Lab authors answer the
+findings.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=&lt;language&gt; DESIGN=&lt;design&gt;</code>
+passes on <code>main</code> for every reviewed lab. Each
+<code>BUG=1</code> run fails as stated.</li>
+<li><code>cargo run -p sdc -- parity labs/&lt;design&gt;/&lt;language&gt;</code>
+passes wherever a scenario is mapped.</li>
+<li>The lab security workflow is green for all reviewed labs.</li>
+<li>Manual: the checklist is complete, and no critical or high finding
+is open.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Review record merged. Every lab has
+a verdict in both sub-issues.</label></li>
+<li><label><input type="checkbox" />Critical and high findings fixed and
+checked again.</label></li>
+<li><label><input type="checkbox" />Peer review of the record by the
+Security and Compliance Reviewer approved.</label></li>
+<li><label><input type="checkbox" />Security Red-Team Reviewer offered
+the batch for sign-off.</label></li>
+<li><label><input type="checkbox" />QA and QE Lead confirmed the record
+against CI. Sign-off recorded for the M5 exit gate.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a lab gives a reader a way to probe or
+bypass a real system; block its publication and label
+<code>needs:security</code>. A lab contradicts its lesson; label
+<code>needs:arch</code> and <code>needs:sme</code>.</li>
+</ul>
+<h4 id="p4-70--python-lab-template-and-ci-cell-for-ai-labs">P4-70 ·
+Python lab template and CI cell for AI labs</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Platform
+Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
+same); planned finish day 16.9</li>
+<li><strong>Depends on:</strong> P4-02, P4-03, P4-19, P0-88</li>
+<li><strong>Goal:</strong> Give the Python Lab Engineer a copy-ready
+project skeleton that builds, tests and is scanned in CI, on the image
+that P0-88 pinned.</li>
+<li><strong>Context:</strong> ADR-011 "Python for AI lessons" (rules 2,
+4, 6 and 7); "Financial crime detection (module Q): Python in the AI
+lessons"; "Environment and toolchain pins" (Python row); "Coding
+standards per language" (Python row); "S8. Secure development lifecycle
+and supply chain"; P0-88 (toolchain and scan job this extends); P4-19;
+P4-60 (the pattern this spec follows);
+<code>docs/labs/conventions.md</code>;
+<code>docs/labs/ci.md</code>.</li>
+<li><strong>Scope:</strong> In: <code>labs/_template/python/</code>, the
+<code>LANG=python</code> path in <code>labs/Makefile</code>, one Python
+cell in <code>.github/workflows/labs.yml</code>, the P0-88 scan job
+extended to lab lockfiles, and the conventions and CI documents. Out:
+lab logic (P4-71, P4-72), the trainer, a new toolchain pin, a Python
+cell for any service-side, front-end, mobile, secure-coding or
+infrastructure lab.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>labs/_template/python/</code>: <code>pyproject.toml</code>,
+<code>.python-version</code>, a lockfile with hashes, tool
+configuration, one package folder, tests, <code>lab.toml</code> and
+<code>PATTERNS.md</code> stubs.</li>
+<li><code>make -C labs test LANG=python DESIGN=_template</code>, with
+the same <code>BUG=1</code> switch as the other templates.</li>
+<li>A Python cell in the labs workflow, on the pinned image. It accepts
+only the designs of the closed AI-lab list.</li>
+<li>The scan job extended to every Python lab lockfile: advisory scan,
+CycloneDX SBOM per lab, lab licence policy and secret scan.</li>
+<li><code>tools/ci/check-dependency-issue.sh</code> extended to lab
+Python manifests and lockfiles, with new test cases.</li>
+<li><code>.github/CODEOWNERS</code> and
+<code>.github/dependabot.yml</code> entries for the Python lab
+files.</li>
+<li>A "Python" section in <code>docs/labs/conventions.md</code> and
+<code>docs/labs/ci.md</code>.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The template uses the Python version, image digest, lock tool,
+linter and type checker of P0-88. It adds no second pin.</li>
+<li><code>.python-version</code> in a lab equals the trainer value. CI
+fails on a difference.</li>
+<li>The template has no third-party package except the test and lint
+tools. A lab uses only packages that the trainer already has.</li>
+<li>A new package needs a dependency issue first. A deep-learning
+framework, a notebook stack and an LLM client are denied.</li>
+<li>Install from the frozen lockfile with hashes, from binary wheels
+only. CI fails on drift.</li>
+<li>A manifest that declares a dependency with no committed lockfile
+fails the build and the scan. Neither job creates the file.</li>
+<li>Read licences from the installed packages, not from index metadata.
+A package with no licence file fails the policy.</li>
+<li>Keep the P0-88 lint rules: no pickle, no network, no notebook, fixed
+seeds and one thread.</li>
+<li>Warnings are errors in the lab's own code only, never in
+dependencies.</li>
+<li>The scan job runs on every Python lab. An open advisory or a denied
+licence fails it. SBOMs are artefacts, never committed.</li>
+<li>The cell runs twice, as P4-03 defines: <code>BUG=1</code> must fail
+the bug test, and the default run must pass.</li>
+<li>The cells of other languages stay on their own images and call no
+Python.</li>
+<li>Pin actions by commit SHA. The token is read-only. No secret is
+needed.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=python DESIGN=_template</code> passes.
+The <code>BUG=1</code> run fails on the bug test only.</li>
+<li>The format, lint and type checks of P0-88 report no finding on the
+template.</li>
+<li><code>actionlint</code> and <code>shellcheck</code> report no
+finding. <code>make verify</code> passes on the branch.</li>
+<li>A scratch branch with a known-vulnerable Python package in a lab
+lockfile fails the scan.</li>
+<li>A scratch branch with a fake committed key under
+<code>labs/_template/python/</code> fails the secret scan.</li>
+<li>A scratch branch whose lockfile differs from the manifest fails the
+build.</li>
+<li>A scratch branch that adds a dependency and no lockfile fails the
+build and the scan.</li>
+<li>A scratch branch that adds a package with no linked dependency issue
+fails <code>check-dependency-issue.sh</code>.</li>
+<li>A scratch branch with a Python folder in a design outside the AI-lab
+list fails the cell.</li>
+<li>Manual: a change under <code>labs/_template/python/</code> starts
+the Python cell and no other language cell.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Template, Makefile path, workflow
+cell, scan extension, Dependabot entry, CODEOWNERS entries and the
+extended dependency-issue check merged. The scan job is required for
+Python lab paths.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer approved.</label></li>
+<li><label><input type="checkbox" />QA gate and product-security gate
+passed.</label></li>
+<li><label><input type="checkbox" />Two-key approval recorded for
+<code>.github/</code>, <code>tools/ci/</code> and the
+lockfile.</label></li>
+<li><label><input type="checkbox" />"The five lab languages" keeps its
+meaning in every document that changed.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the pinned image cannot run the lab
+matrix after three attempts; label <code>needs:arch</code>. A lab needs
+a package outside the P0-88 set; label <code>needs:arch</code> and do
+not add it here. Another lab asks for a Python cell; stop and label
+<code>needs:supervisor</code> (ADR-011 rule 8).</li>
+</ul>
+<h4
+id="p4-71--python-training-lab-for-baselines-scorecard-and-export">P4-71
+· Python training lab for baselines, scorecard and export</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Lab
+Engineer (Python) · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 21.5</li>
+<li><strong>Depends on:</strong> P4-64, P4-70</li>
+<li><strong>Goal:</strong> A learner reproduces four training failures
+in Python, fixes them and exports a table whose hash matches the
+committed table.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Python in the AI lessons"; "Financial crime detection (module Q): Lesson
+table, part 1: fraud" (Q5 to Q7); MF-79 (training side), MF-80, MF-81
+and MF-104; ADR-011; P1-166 (reference trainer);
+<code>docs/labs/financial-crime.md</code>.</li>
+<li><strong>Scope:</strong> In:
+<code>labs/fraud-training/python/</code>. Out: evaluation and drift
+(P4-72), serving code (P4-66), new models, any change to the reference
+trainer or its table.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Failing tests for the training side of MF-79, and for MF-80, MF-81
+and MF-104, then the fix.</li>
+<li>The export step that writes the integer table with version and
+hash.</li>
+<li><code>lab.toml</code>, <code>PATTERNS.md</code> and a short learner
+guide in the lab <code>README.md</code>.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>MF-79: the naive join reads the latest feature value. The fixed join
+reads the value at decision time.</li>
+<li>MF-80: build the baseline from confirmed-good history. Score a new
+customer against the peer group.</li>
+<li>MF-81: store the threshold with the model version. An export with a
+threshold of another version fails.</li>
+<li>MF-104: evaluate the exported integer table, not the float
+model.</li>
+<li>Call the reference trainer functions where they exist. The lab is
+not a second trainer.</li>
+<li>Read only the committed fixtures. Use fixed seeds and one thread.
+Use no network and no pickle.</li>
+<li>The fit can use floats. The exported table has integers only.</li>
+<li>The learner guide says that the stream is synthetic and that the
+result is not real-world performance.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=python DESIGN=fraud-training</code>
+passes. The <code>BUG=1</code> run fails on the four named MF tests
+only.</li>
+<li>The hash of the exported table equals the committed hash in the
+pinned image.</li>
+<li>The golden-score test passes with zero tolerance.</li>
+<li>The P0-88 format, lint and type checks, and the P4-70 scan job,
+pass.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Lab merged and green in the Python
+cell.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer approved.</label></li>
+<li><label><input type="checkbox" />QA gate and product-security gate
+passed. Two-key approval recorded for the lockfile.</label></li>
+<li><label><input type="checkbox" />Lab handed to P4-69.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the hash does not reproduce in the
+pinned image after three attempts; label <code>needs:arch</code> and do
+not change the committed hash.</li>
+<li><strong>Open questions:</strong> ADR-011 permits one trainer only.
+Default: the lab imports the trainer package from
+<code>labs/fraud-trainer/</code> by a path that P4-64 defines. Confirm
+this with the Solution Architect.</li>
+</ul>
+<h4 id="p4-72--python-evaluation-and-model-lifecycle-lab">P4-72 · Python
+evaluation and model lifecycle lab</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Lab
+Engineer (Python) · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 21.6</li>
+<li><strong>Depends on:</strong> P4-64, P4-70</li>
+<li><strong>Goal:</strong> A learner reproduces four evaluation and
+lifecycle failures in Python, then fixes them on the committed
+fixtures.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Python in the AI lessons"; "Financial crime detection (module Q): Lesson
+table, part 1: fraud" (Q8, Q11, Q12); MF-89, MF-90, MF-91 and MF-92;
+ADR-011; lesson G6 (staged roll-out);
+<code>docs/labs/financial-crime.md</code>.</li>
+<li><strong>Scope:</strong> In:
+<code>labs/fraud-evaluation/python/</code>. Out: any fit (P4-71), the
+Q19, Q22 and Q24 evaluation modules, an LLM library or API call, serving
+code.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Failing tests for MF-89, MF-90, MF-91 and MF-92, then the fix.</li>
+<li>A shadow-comparison report and a drift measure as plain text
+output.</li>
+<li><code>lab.toml</code>, <code>PATTERNS.md</code> and a short learner
+guide in the lab <code>README.md</code>.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>MF-89: count only payments with a closed label window. Keep
+investigator feedback apart from delayed labels.</li>
+<li>MF-90: compare two committed tables in shadow. A promotion without a
+complete shadow record fails.</li>
+<li>MF-91: calculate the drift measure on the input mix, before labels
+arrive. An alarm asks for review.</li>
+<li>MF-92: the citation check fails a summary that cites a record that
+does not exist in the case.</li>
+<li>The assistant summaries are authored fixtures. The tool contract is
+typed and read-only.</li>
+<li>Show injected text only as the marker <code>INJ</code>. No working
+prompt text appears.</li>
+<li>Report precision in the top k at the stated capacity next to one
+ranking metric, as Q8 and Q10 teach.</li>
+<li>Read only the committed fixtures. Use fixed seeds and one thread.
+Use no network and no pickle.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=python DESIGN=fraud-evaluation</code>
+passes. The <code>BUG=1</code> run fails on the four named MF tests
+only.</li>
+<li>Two runs in the pinned image give byte-identical reports.</li>
+<li>The P0-88 format, lint and type checks, and the P4-70 scan job,
+pass.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Lab merged and green in the Python
+cell.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer approved.</label></li>
+<li><label><input type="checkbox" />QA gate and product-security gate
+passed. Two-key approval recorded for the lockfile.</label></li>
+<li><label><input type="checkbox" />Lab handed to P4-69.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a test needs a live language model or
+text that works as an injection; stop and label
+<code>needs:security</code>. The fixtures have too few matured labels
+for the test; label <code>needs:arch</code>.</li>
+</ul>
+<h4 id="p4-74--sanctions-screening-lab-in-five-languages">P4-74 ·
+Sanctions screening lab in five languages</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Lab
+Engineer (Java, Kotlin, Rust, Go, TypeScript) · <strong>Model:</strong>
+Sonnet 5.5 · <strong>Effort:</strong> high · <strong>Estimate:</strong>
+7.5 agent-hours (elapsed about the same); planned finish day 21.6</li>
+<li><strong>Depends on:</strong> P4-64, P4-03, P4-17, P1-184</li>
+<li><strong>Goal:</strong> Reproduce four screening failures, then fix
+them with version guards, a new screen after a change, alias strength
+and bound suppression entries.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Lesson table, part 2: sanctions and anti-money laundering" (Q13, Q14);
+"Financial crime detection (module Q): Content safety rules" (rules 15
+to 18 and 21); MF-93, MF-95, MF-96 and MF-98;
+<code>docs/labs/financial-crime.md</code>.</li>
+<li><strong>Scope:</strong> In:
+<code>labs/screening/&lt;language&gt;/</code> for Java, Kotlin, Rust, Go
+and TypeScript. Out: MF-94 and MF-97 (lesson only), real lists, a
+third-party matcher, a name input, Python, a React screen.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Failing tests for MF-93, MF-95, MF-96 and MF-98, then the fix.</li>
+<li>An integer matcher that runs only on the fixed test set.</li>
+<li><code>lab.toml</code>, <code>PATTERNS.md</code> and the event-log
+export per language.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>MF-93: release is a guarded transition on the list version in force.
+A changed list starts a new check of held payments.</li>
+<li>MF-95: each customer has a screened version. The payment path stops
+a customer with an older version until the new screen is complete.</li>
+<li>MF-96: a weak alias supports a hit and never raises one alone.</li>
+<li>MF-98: a suppression entry is bound to one customer and one
+list-entry version. A changed entry makes it void.</li>
+<li>Similarity is an integer from 0 to 1000. Use the small ordered
+equivalence tables of the fixture.</li>
+<li>Report results as counts per variant class. Write no result per
+variant and no text on what passes the matcher.</li>
+<li>Names and list entries come from the synthetic fixture. The lab has
+no loader for another list.</li>
+<li>An alert is a possible match. No message treats a customer as
+guilty.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=&lt;language&gt; DESIGN=screening</code>
+passes for all five languages.</li>
+<li>The <code>BUG=1</code> run fails on the four named MF tests
+only.</li>
+<li><code>cargo run -p sdc -- parity labs/screening/&lt;language&gt;</code>
+passes against the mapped Q13 scenario.</li>
+<li>Every language gives the golden similarity value for each row of the
+test set, with zero tolerance.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Five labs merged and green in the
+matrix.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer approved.</label></li>
+<li><label><input type="checkbox" />QA gate and product-security gate
+passed. Two-key approval recorded for lockfiles.</label></li>
+<li><label><input type="checkbox" />Labs handed to P4-69.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> Unicode handling differs between
+languages for a fixture name; label <code>needs:arch</code> and do not
+change the fixture. A test would show how a name passes a matcher; stop
+and label <code>needs:security</code>.</li>
+</ul>
+<h4 id="p4-75--transaction-monitoring-lab-in-five-languages">P4-75 ·
+Transaction monitoring lab in five languages</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Lab
+Engineer (Java, Kotlin, Rust, Go, TypeScript) · <strong>Model:</strong>
+Sonnet 5.5 · <strong>Effort:</strong> high · <strong>Estimate:</strong>
+7.5 agent-hours (elapsed about the same); planned finish day 21.7</li>
+<li><strong>Depends on:</strong> P4-64, P4-03, P4-17, P1-185</li>
+<li><strong>Goal:</strong> Reproduce four monitoring failures, then fix
+them with a feed tie-out, an alert key, a clock from the alert and a
+restricted case zone.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Lesson table, part 2: sanctions and anti-money laundering" (Q15, Q16);
+"Financial crime detection (module Q): Content safety rules" (rules 14,
+19 and 20); MF-99, MF-100, MF-102 and MF-103; lesson G1;
+<code>docs/labs/financial-crime.md</code>.</li>
+<li><strong>Scope:</strong> In:
+<code>labs/monitoring/&lt;language&gt;/</code> for Java, Kotlin, Rust,
+Go and TypeScript. Out: MF-101 (lesson only), a report format of a
+regulator, typologies, a case tool, Python, a React screen.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Failing tests for MF-99, MF-100, MF-102 and MF-103, then the
+fix.</li>
+<li><code>lab.toml</code>, <code>PATTERNS.md</code>, the event-log
+export and a tie-out test.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>MF-99: compare the control totals of the ledger extract with the
+intake. Each run records the feeds and business dates that it
+covered.</li>
+<li>Mark an incomplete run and repeat it. A transaction outside a run is
+on a not-covered list with a reason and an owner.</li>
+<li>MF-100: the alert key is customer, scenario version and window.
+Raise an alert by insert, so a second run adds none.</li>
+<li>MF-102: the clock starts at the alert. A deadline alarm starts an
+escalation. A report has one reference and is filed one time.</li>
+<li>MF-103: case fields are in a separate store with an access log.
+Customer answers come from a closed neutral set.</li>
+<li>The answer code must have no path to case state. Test this at the
+module boundary.</li>
+<li>A scenario is an opaque ID with a version, such as
+<code>SCN-04 v3</code>. Do not describe its logic as a pattern.</li>
+<li>Deadlines are invented and have the label simulated. The event that
+starts a legal clock is "(verify with SME)".</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=&lt;language&gt; DESIGN=monitoring</code>
+passes for all five languages.</li>
+<li>The <code>BUG=1</code> run fails on the four named MF tests
+only.</li>
+<li><code>cargo run -p sdc -- parity labs/monitoring/&lt;language&gt;</code>
+passes against the mapped Q15 and Q16 scenarios.</li>
+<li>The tie-out test accounts for every transaction of the extract, with
+zero money tolerance.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Five labs merged and green in the
+matrix.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer approved.</label></li>
+<li><label><input type="checkbox" />QA gate and product-security gate
+passed. Two-key approval recorded for lockfiles.</label></li>
+<li><label><input type="checkbox" />Labs handed to P4-69.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a test needs scenario logic that a
+reader could avoid; stop and label <code>needs:security</code>. The
+clock rule of the Q16 script is ambiguous; label <code>needs:sme</code>
+and keep it configurable.</li>
+</ul>
+<h4 id="p4-76--identity-checks-lab-in-five-languages">P4-76 · Identity
+checks lab in five languages</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Lab
+Engineer (Java, Kotlin, Rust, Go, TypeScript) · <strong>Model:</strong>
+Sonnet 5.5 · <strong>Effort:</strong> high · <strong>Estimate:</strong>
+30 agent-hours in total (4 sub-issues of 7.5 h; about 15 h elapsed with
+three agents in parallel); planned finish day 22</li>
+<li><strong>Depends on:</strong> P4-64, P4-03, P4-17, P1-198, P1-214,
+P1-228, P1-241, P1-199, P1-200, P1-215, P1-229, P1-242</li>
+<li><strong>Goal:</strong> Reproduce sixteen failures of identity
+checks, call controls and sign-up, then fix them with deterministic
+rules on records.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Lesson table, part 3: identity checks"; "Financial crime detection
+(module Q): Lesson table, part 4: deepfake defence on calls and
+requests"; "Financial crime detection (module Q): Content safety rules"
+(rules 23 to 50); MF-105 to MF-131; ADR-012 (rulings 18, 27, 28 and 57);
+<code>docs/labs/financial-crime.md</code>.</li>
+<li><strong>Scope:</strong> In: Java, Kotlin, Rust, Go and TypeScript,
+on the fixed fixtures. Out: image, audio, camera, microphone, detector
+and cryptography libraries; Python, React and mobile labs; the other MF
+entries of parts 3 and 4. Four sub-issues:
+<ul>
+<li><code>P4-76.checks</code>,
+<code>labs/identity-checks/&lt;language&gt;/</code>: MF-105, MF-107,
+MF-109 and MF-112.</li>
+<li><code>P4-76.selfie</code>,
+<code>labs/identity-selfie/&lt;language&gt;/</code>: MF-115, MF-116,
+MF-118 and MF-120.</li>
+<li><code>P4-76.calls</code>,
+<code>labs/identity-calls/&lt;language&gt;/</code>: MF-122, MF-123,
+MF-124 and MF-125.</li>
+<li><code>P4-76.signup</code>,
+<code>labs/identity-signup/&lt;language&gt;/</code>: MF-128, MF-129,
+MF-130 and MF-131.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Per sub-issue and language: four failing tests, then the fix, with
+<code>lab.toml</code>, <code>PATTERNS.md</code> and the event-log
+export.</li>
+<li>The fixtures of P1-198, P1-214, P1-228 and P1-241 in
+<code>labs/_shared/fincrime/</code>, by hash, as P4-64 defines.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Checks: add the evidence-class policy, the age guard on trust data,
+the atomic attempt limit and the bound session.</li>
+<li>Selfie: add a challenge with an end time and one use, the not-run
+state, the evaluation age guard and three provenance states.</li>
+<li>Calls: add the request record, the stored contact with a waiting
+time, the separate approval and the guard on score arrival.</li>
+<li>Sign-up: add the capture record, the decision record with its
+agreement check, the link count with its guard and the trust-level
+limit.</li>
+<li>A signature is an integer tag. A face, liveness, detector or media
+score is a fixture value from 0 to 1000.</li>
+<li>A missing result is a defined state and never a pass. A score or a
+link starts a review and never refuses alone.</li>
+<li>Another route always exists. Test that it gives the same result to a
+genuine applicant.</li>
+<li>Attacks are the opaque markers of the fixture. Test names, comments
+and logs give them no property.</li>
+<li>Use only <code>G1</code> to <code>G4</code>, <code>D1</code> to
+<code>D3</code>, <code>GEN-A</code> to <code>GEN-D</code>,
+<code>CH1</code> to <code>CH3</code> and <code>TL0</code> to
+<code>TL2</code>.</li>
+<li>Limits, ages and waiting times are invented. Inject time through a
+clock interface.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=&lt;language&gt; DESIGN=&lt;design&gt;</code>
+passes for the four designs in all five languages.</li>
+<li>Each <code>BUG=1</code> run fails on the four named MF tests of its
+design only.</li>
+<li><code>cargo run -p sdc -- parity labs/&lt;design&gt;/&lt;language&gt;</code>
+passes wherever a Q17 to Q25 scenario is mapped.</li>
+<li>The P0-90 to P0-93 lint passes on the four lab folders.</li>
+<li>Manual: the dependency list of each lab has no image, audio, camera,
+detector or cryptography library.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Four sub-issues merged and green in
+the matrix for all five languages.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer approved per sub-issue.</label></li>
+<li><label><input type="checkbox" />QA gate and product-security gate
+passed. Two-key approval recorded for lockfiles.</label></li>
+<li><label><input type="checkbox" />Labs handed to P4-77.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a test needs a real capture, a marker
+property or a new marker; stop and label <code>needs:security</code>. A
+fixture is ambiguous for one rule; label <code>needs:lead</code> and do
+not add a value.</li>
+</ul>
+<h4 id="p4-77--expert-and-content-safety-review-of-identity-lab">P4-77 ·
+Expert and content-safety review of identity lab</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Application
+Security Engineer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.3
+agent-hours (elapsed about the same); planned finish day 22.2</li>
+<li><strong>Depends on:</strong> P4-76</li>
+<li><strong>Goal:</strong> Confirm that the four parts of the identity
+checks lab are correct against their fixtures and give no help to an
+attacker.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Content safety rules" (rules 23 to 50); "Financial crime detection
+(module Q): Phase 2, 3, 4 and 5 impact" (identity checks lab);
+"Definition of done per phase" (Phase 4);
+<code>docs/labs/review-checklist.md</code>; P4-69 (review pattern).</li>
+<li><strong>Scope:</strong> In: review of <code>P4-76.checks</code>,
+<code>P4-76.selfie</code>, <code>P4-76.calls</code> and
+<code>P4-76.signup</code> in all five languages, findings and re-review.
+Out: fixes by the reviewer, the other financial-crime labs (P4-69),
+lesson text.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>docs/labs/reviews/identity-labs-expert-review.md</code>, with
+one verdict per design and language.</li>
+<li>One issue per finding, and a sign-off comment on this issue.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Check each of the sixteen bug tests: it shows the stated failure,
+and the fix removes it.</li>
+<li>Check results against the fixtures. All five languages must
+agree.</li>
+<li>Check guards for races: attempt limit, one-time challenge, link
+count, trust-level limit and waiting time.</li>
+<li>Permit no image, audio or file input. Permit no name outside the
+invented sets.</li>
+<li>Check that no text, test name or log says how to make an attack,
+avoid a link or stay below a limit.</li>
+<li>Check that another route exists for each refusal and that a missing
+result is never a pass.</li>
+<li>Check that no lab can connect to, or test, a real system.</li>
+<li>Use the test of rule 13. When there is doubt, remove the
+passage.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=&lt;language&gt; DESIGN=&lt;design&gt;</code>
+passes on <code>main</code> for all four designs. Each
+<code>BUG=1</code> run fails as stated.</li>
+<li><code>cargo run -p sdc -- parity labs/&lt;design&gt;/&lt;language&gt;</code>
+passes wherever a scenario is mapped.</li>
+<li>The lab security workflow is green for the four designs.</li>
+<li>Manual: the checklist is complete, and no critical or high finding
+is open.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Review record merged, with a verdict
+for all four sub-issues.</label></li>
+<li><label><input type="checkbox" />Critical and high findings fixed and
+checked again.</label></li>
+<li><label><input type="checkbox" />Peer review of the record by the
+Security and Compliance Reviewer approved.</label></li>
+<li><label><input type="checkbox" />Security Red-Team Reviewer offered
+the batch for sign-off.</label></li>
+<li><label><input type="checkbox" />Sign-off recorded for the M5 exit
+gate.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a lab gives a method, a list of signs
+or a way to avoid a control; block its publication and label
+<code>needs:security</code>.</li>
 </ul>
 <h3 id="e46-secure-coding-and-infrastructure-labs">E4.6 Secure-coding
 and infrastructure labs</h3>
@@ -3996,6 +5119,84 @@ factor.</li>
 <li><strong>Open questions:</strong> The SLO evaluator (P5-05) is not a
 dependency. Budget checks must be re-run when it lands.</li>
 </ul>
+<h4 id="p5-18--risk-check-policy-slot-for-the-design-lab">P5-18 ·
+Risk-check policy slot for the Design Lab</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M6 · <strong>Owner:</strong> Principal
+Software Engineer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 18.6</li>
+<li><strong>Depends on:</strong> P5-03, P1-163, P1-165</li>
+<li><strong>Goal:</strong> A learner can set a risk check on a Design
+Lab block or edge and see the effect on money, latency and good
+customers.</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Phase 2, 3, 4 and 5 impact" (Phase 5); "1. Design Lab" (policy slots,
+budgets); lessons H5, Q3 and Q10; MF-74, MF-82 and MF-88; the
+detection-simulation ADR; P5-03 (blocks and
+<code>Composite</code>).</li>
+<li><strong>Scope:</strong> In: one policy slot in
+<code>crates/sim-blocks</code>, its settings, facts, tests and defaults.
+Out: a new block, a new scorer, a graph or sequence option, the
+challenge (P5-19), editor design beyond the existing policy form.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The risk-check policy with three settings: in path or after,
+fail-open or fail-closed, and hold on review.</li>
+<li>Invariant facts for the Q3 and Q10 invariants, and the outcome-meter
+events.</li>
+<li>Property tests in <code>crates/sim-blocks/tests/</code>.</li>
+<li>The block-defaults entry and the block-to-note mapping for the
+policy.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Call the module Q scorers from <code>crates/sim-models</code>. Copy
+no scorer and no table.</li>
+<li>Include only the rules and scorecard scorers if the size limit
+requires it. State the choice in the pull request.</li>
+<li>A check in the path adds latency from the block-defaults table. A
+check after the path can come too late to stop the money.</li>
+<li>Fail-open always writes a bypass record. A skip with no record is
+the MF-82 failure.</li>
+<li>Hold on review uses the P1-163 hold. Held funds are never
+available.</li>
+<li>The strictest layer wins if a topology has two risk checks.</li>
+<li>An absent slot gives the same trace as today. Existing goldens stay
+byte-identical.</li>
+<li>The bulk mode counts meters in integers. Detection results are
+meters with the fixed label, never invariants.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo test -p sim-blocks</code> passes, with property tests
+over at least 1,000 seeds for each setting.</li>
+<li><code>cargo clippy --workspace --all-targets -- -D warnings</code>
+and <code>cargo fmt --all -- --check</code> pass.</li>
+<li><code>cargo insta test --workspace --check</code> shows existing
+goldens unchanged.</li>
+<li><code>pnpm wasm:build &amp;&amp; pnpm budget:size</code> pass. The
+lab bundle is within 200 KB gzipped.</li>
+<li><code>pnpm budget:perf</code> passes. The bulk run stays within 250
+ms per seed.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Policy slot, facts and tests
+merged.</label></li>
+<li><label><input type="checkbox" />Peer review by the Product Engineer
+or Senior Front-End Developer approved.</label></li>
+<li><label><input type="checkbox" />Architecture gate and QA gate
+passed.</label></li>
+<li><label><input type="checkbox" />Lab size and bulk time recorded in
+the pull request.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the lab bundle is above 200 KB or the
+bulk run is above 250 ms; label <code>needs:arch</code> and name the
+heaviest part. Sharing the scorers needs a change to a lesson model;
+label <code>needs:arch</code>.</li>
+</ul>
 <h2 id="sub-phase-5b-lab-design-and-editor">Sub-phase 5b Lab design and
 editor</h2>
 <p>Purpose: design the lab, then build the canvas editor, the outline
@@ -4589,6 +5790,88 @@ not change the seed list.</li>
 <li><strong>Open questions:</strong> The QA and QE Lead authors this and
 holds the QA gate. The Principal Software Engineer's peer review stands
 in for the gate on this pull request.</li>
+</ul>
+<h4 id="p5-19--challenge-dl7-stop-a-mule-cash-out">P5-19 · Challenge
+DL7: stop a mule cash-out</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M6 · <strong>Owner:</strong> Fintech
+Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
+agent-hours (elapsed about the same); planned finish day 19</li>
+<li><strong>Depends on:</strong> P5-12, P5-14, P5-18</li>
+<li><strong>Goal:</strong> A team designs a receiving-side control that
+stops a mule cash-out and still answers payday payments in time. The
+full challenge title is "Stop a mule cash-out without blocking
+payday".</li>
+<li><strong>Context:</strong> "Financial crime detection (module Q):
+Phase 2, 3, 4 and 5 impact" (Phase 5); "1. Design Lab" (first
+challenges); lessons Q3 and Q10; MF-74 and MF-87; "Financial crime
+detection (module Q): Content safety rules" (rules 1 to 7); P5-12
+(challenge format); P5-14 (solution tests); P5-18 (policy slot).</li>
+<li><strong>Scope:</strong> In: brief, load and fault deck, SLOs,
+reference solution, naive design, and the pass and fail test for DL7.
+Out: new blocks or policies, changes to the P5-14 harness, a second
+challenge for parts 2 to 4.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>lessons/design-lab/dl7-mule-cash-out/</code> with
+<code>challenge.toml</code>, <code>brief.en.md</code>,
+<code>solution.toml</code> and <code>naive.toml</code>.</li>
+<li><code>quality-scenario</code> notes in <code>kb/</code> for the
+SLOs.</li>
+<li>Golden score results for DL7 through the P5-14 harness.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The deck joins a payday burst of good credits with one mule preset
+from the attack deck of P1-161.</li>
+<li>Score two invariants: funds under review are never available to
+withdraw, and every alert is reviewed before its hold expires.</li>
+<li>The SLO is the share of good payments answered in time. A solution
+that holds all payments must fail it.</li>
+<li>The naive design credits first and scores later. It must fail on the
+Q3 invariant, not on a different one.</li>
+<li>The reference solution uses the risk-check slot and a capacity-bound
+queue. It states its trade-offs and its cost.</li>
+<li>Show money that arrives and leaves. Do not show how a person gets or
+operates an account.</li>
+<li>All values are invented and have the label simulated. No text says
+how to stay below a control.</li>
+<li>The solution fits 14 blocks and 24 edges and passes on all twenty
+seeds.</li>
+<li>The brief has short sentences, no vendor names for cores, and money
+as minor-unit strings in TOML.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check &amp;&amp; cargo run -p sdc -- build</code>
+pass with the DL7 files.</li>
+<li><code>cargo test -p sim-blocks --test challenges</code> passes. DL7
+passes with the solution and fails with the naive design on twenty
+seeds.</li>
+<li><code>cargo run -p sdc -- graph --check</code> passes.</li>
+<li><code>vale lessons/design-lab &amp;&amp; lychee --offline lessons/design-lab</code>
+report no error.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Challenge, notes and golden results
+merged.</label></li>
+<li><label><input type="checkbox" />Peer review by the Motion and Visual
+Designer approved, for showability.</label></li>
+<li><label><input type="checkbox" />SME gate passed. The Payments
+Operations Reviewer checked the hold and payday claims.</label></li>
+<li><label><input type="checkbox" />Content-security gate passed for the
+content-safety rules.</label></li>
+<li><label><input type="checkbox" />QA gate passed. Evidence recorded
+for the M6 exit gate.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> no design meets both the invariants
+and the SLO on all seeds; label <code>needs:arch</code> and
+<code>needs:lead</code>. Do not change the seed list. A brief needs
+detail on how mule accounts operate; stop and label
+<code>needs:security</code>.</li>
 </ul>
 <h2 id="sub-phase-5d-hardening-and-release">Sub-phase 5d Hardening and
 release</h2>

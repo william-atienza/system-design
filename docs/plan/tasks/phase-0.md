@@ -1,6 +1,6 @@
 # Phase 0: foundation (part 1 of 2)
 
-Covers sub-phases 0a, 0b and 0c: 35 tasks in epics E0.1 to E0.4. Source of truth: `full-plan.md`. Part 2 covers 0d, 0e and 0f.
+Covers sub-phases 0a, 0b and 0c: 43 tasks in epics E0.1 to E0.4. Source of truth: `full-plan.md`. Part 2 covers 0d, 0e and 0f.
 
 **Status lifecycle.** Every task moves Pending -> In progress -> Under testing -> Done, as defined in "Agent implementation guide > Task status workflow". Pending leaves only when every dependency is Done and every named owner decision is closed. In progress needs branch `task/<ID>-<slug>` and a linked draft pull request. Under testing starts when the pull request is marked ready. Done is set by automation after the merge queue merges and post-merge checks pass. "Blocked" is not a status; use a `needs:*` label. Agents update the **Status** line in this file and the GitHub `status:*` label together; after issues exist, GitHub is the source of truth.
 
@@ -1202,9 +1202,280 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
   - [ ] Closed stage and screen lists on the issue.
 - **Escalate if:** the change cannot be additive: stop and raise a major-version proposal with the Fable lead. A stage or screen needs a new icon, role or word the design note does not list: Product and Team Lead, `needs:lead`. A rule needs a content-policy decision: `needs:lead`.
 
+#### P0-85 · ADR for detection simulation
+
+- **Status:** Pending
+- **Milestone:** M3d  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 16.4
+- **Depends on:** P0-83
+- **Goal:** One accepted ADR fixes how module Q simulates detection. Every later model, trainer, lint, schema and lab task then builds on the same formats and limits.
+- **Context:** "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Python in the AI lessons"; "Trace contract"; "Performance budget"; ADR-002, ADR-003, ADR-011, ADR-012 (rulings 1, 7, 13, 14 and 16); P0-83 (additive schema pattern).
+- **Scope:** In: integer scores and matching, the model-table format and hash, invariants against outcome meters, the fixed labels, the attack deck as presets, the bundle split for parts 1 and 2. Out: schema code (P0-86), lint (P0-87), the identity amendment and third bundle (P0-89), model code, any change to the trace contract.
+- **Deliverables:**
+  - `docs/adr/ADR-<next free number>-detection-simulation.md`, from `docs/adr/template.md`, and its row in `docs/adr/README.md`.
+  - A worked example of one small model table in the ADR, with its canonical bytes and hash.
+  - The decision on the bundles `module-q-fraud` (Q1 to Q12) and `module-q-fincrime` (Q13 to Q16).
+- **Implementation notes:**
+  - Scores are integers from 0 to 1000. Ratios are basis points. Time is integer milliseconds. Maps are ordered, and ID order decides ties.
+  - Matching is integer only: edit distance is a count, and similarity is an integer from 0 to 1000.
+  - Define the table file: scorecard points, tree splits and leaf values, sequence weights, threshold, model version and hash. State the hash algorithm and the canonical byte order.
+  - State the arithmetic of the sequence network: 8-bit weights, 32-bit accumulators, shifts, clamps and a lookup table for the logistic curve.
+  - Set the sub-budget: all tables together are 16 KB or less before compression. Each bundle stays within 150 KB gzipped.
+  - An invariant is a guarantee about the system around the detector. A detection result is an outcome meter. There are always four meters, and no view makes one number from them.
+  - Record two fixed labels: "Simulated stream. Not real-world detection performance." and "Simulated test set. Not real-world screening performance."
+  - Attacks and list changes are named presets on `inject-message`. The ADR adds no fault kind, no event kind and no trace-contract change.
+  - Graph features use a bounded two-hop walk over at most 64 accounts and a fixed number of rounds.
+- **Acceptance checks:**
+  - `vale . && lychee --offline .` passes.
+  - `make verify` passes on the branch.
+  - Manual: a second agent recomputes the hash of the worked example from the ADR text alone and gets the same value.
+  - Manual: each rule that P0-86, P0-87, P1-163 to P1-168 and P1-184 need has one numbered statement.
+- **Definition of done:**
+  - [ ] ADR merged, accepted and in the index.
+  - [ ] Bundle split confirmed or changed, with a size estimate per bundle.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] Architecture gate countersigned by the Product and Team Lead, because the Solution Architect is the author.
+  - [ ] Two-key approval recorded for `docs/adr/`.
+- **Escalate if:** a rule needs a new event kind, fault kind or trace field; stop and label `needs:lead`. The estimate for a bundle is above 150 KB with two bundles; propose a different split with `needs:arch`.
+- **Open questions:** The size allowance of the bench script waits for the two-row budget decision. Default: the ADR names the open point and sets no value.
+
+#### P0-86 · Lesson schema: outcome meters with a fixed label
+
+- **Status:** Pending
+- **Milestone:** M3d  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 16.8
+- **Depends on:** P0-85, P0-83
+- **Goal:** A lesson can declare four outcome meters that the build binds to trace events. `sdc check` rejects a lesson that declares meters without the fixed label.
+- **Context:** "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): The Detection bench" (labels); the detection-simulation ADR (P0-85); P0-83 (schema 1.2 and its additive pattern); ADR-003; `docs/lesson-format.md`; `docs/sdc-errors.md`.
+- **Scope:** In: an optional meter table in `lesson.toml`, its texts, validation rules, JSON Schema, generated TypeScript types, the compiled output and the first two labels. Out: rendering (P1-173), the identity label (P0-90), meter content, any change to the trace contract or the WASM ABI.
+- **Deliverables:**
+  - `crates/lesson-schema`: the next minor schema version, the meter type, the closed label list, unit tests, and `valid/` and `invalid/` fixtures.
+  - `crates/sdc`: check rules, new codes in `docs/sdc-errors.md`, compiled meters in `lesson.json`, snapshots for the new fixtures only.
+  - Regenerated JSON Schema and TypeScript types, and the updated player lesson types.
+  - `docs/lesson-format.md` and `docs/authoring-guide.md` updated. A dated ADR-003 amendment line.
+- **Implementation notes:**
+  - A lesson declares no meters or exactly four. Each meter has an id, a name text, a unit, an event binding and an optional capacity.
+  - The binding selects existing trace events by kind, actor and closed tag. It never holds an expression language.
+  - A meter value is an integer count, a minor-unit amount, or both. A float is an error.
+  - The label is an enum value, not free text. The compiler writes the fixed sentence from the enum.
+  - Start with the detection label and the screening label of the ADR. A new label is an additive enum value.
+  - A meter never appears in the invariant list. Reject an id that is in both.
+  - A concept lesson can have meters and no invariant, as Q1 has.
+  - Files of earlier schema versions stay valid and build to the same bytes. A file of an earlier version that uses meters is an error.
+- **Acceptance checks:**
+  - `cargo test -p lesson-schema && cargo test -p sdc` pass. Each invalid fixture fails for its stated reason: three meters, no label, unknown binding, float value, meter also an invariant.
+  - `cargo test -p sdc --test identity` shows byte-identical output for every existing lesson.
+  - `cargo insta test --workspace --check` shows existing goldens unchanged.
+  - `pnpm -r typecheck` passes with the regenerated types.
+  - `make verify` passes.
+- **Definition of done:**
+  - [ ] Schema, compiler rules, fixtures, error codes and documents merged.
+  - [ ] ADR-003 has the dated amendment line, with two-key approval for `docs/adr/`.
+  - [ ] Peer review by the Principal Software Engineer approved. QA gate passed.
+  - [ ] Architecture gate countersigned by the Product and Team Lead.
+- **Escalate if:** the change cannot be additive; stop and label `needs:lead` with a major-version proposal. A Q lesson needs a meter that no existing trace event can supply; label `needs:arch`.
+
+#### P0-87 · Content-safety and plain-English lint for module Q
+
+- **Status:** Pending
+- **Milestone:** M3d  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 16.7
+- **Depends on:** P0-85
+- **Goal:** CI rejects module Q content that breaks a content-safety rule that a tool can check. The same lint checks the Simplified Technical English rules.
+- **Context:** "Financial crime detection (module Q): Content safety rules" (rules 1 to 22); "Financial crime detection (module Q): Python in the AI lessons" (lesson list); "S4. Principles, patterns and new lessons" (content safety); the detection-simulation ADR (P0-85); ADR-011; `styles/SDA/`; `docs/sdc-errors.md`.
+- **Scope:** In: lint rules for rules 1 to 22 where a tool can decide, the language checks, fixtures, documentation. Out: rules 23 to 50 (P0-90 to P0-93), the human-judgement rules (P1-179, P1-180, P1-193, P1-194), content fixes.
+- **Deliverables:**
+  - Check module `crates/sdc/src/check/fincrime.rs` with codes in `docs/sdc-errors.md`.
+  - One reviewed data file with the closed lists: tactic tags, markers, Python lessons, ID patterns, named products and banned phrases.
+  - Vale rules in `styles/SDA/` for sentence length, passive voice and the word list, applied to module Q paths in `.vale.ini`.
+  - `valid/` and `invalid/` fixtures, one per rule, and a section in `docs/authoring-guide.md`.
+- **Implementation notes:**
+  - Apply the rules to Q lessons, their fixtures, module Q notes, the bench and the module Q labs.
+  - Tactic tags come only from the closed list. Keep the list as data, because P1-160 can replace the MITRE names with the project stage names.
+  - Reject a number in the same sentence as a named product, bank, scheme or rail. Permit it in a compliance note that has a source link.
+  - Check that people, accounts, devices, cards and list entries use the opaque ID patterns.
+  - Compare invented names with the block-list of real names. An error names the fixture line and never prints the matched real entry.
+  - Reject a text input that is bound to a matcher on module Q pages.
+  - Permit Python only in Q5, Q6, Q7, Q8, Q11 and Q12. For Q5, permit only the training-join excerpt.
+  - Banned phrases include words that blame a victim or treat a match as guilt.
+  - Write the word list for this project. Do not copy text or the dictionary of ASD-STE100.
+  - Invalid fixtures use harmless placeholder text. They contain no scam wording and no method.
+  - A clean lint is not a content-safety approval. State this in the output and in the guide.
+- **Acceptance checks:**
+  - `cargo test -p sdc` passes. Each invalid fixture fails with its own code, and each valid fixture passes.
+  - `cargo run -p sdc -- check` passes on the existing lessons, notes and guides.
+  - `vale . && lychee --offline .` passes. A module Q fixture with a long sentence fails.
+  - Manual: a table in the pull request maps rules 1 to 22 to "lint" or "human review", with the review task ID.
+- **Definition of done:**
+  - [ ] Rules, lists, fixtures and guide section merged.
+  - [ ] Peer review by the Principal Software Engineer approved. QA gate passed.
+  - [ ] Content-security gate passed by the Security and Compliance Reviewer for the lists and phrases.
+  - [ ] Technical Writer reviewed the word list.
+  - [ ] Two-key approval recorded if a sensitive path changed.
+- **Escalate if:** a rule gives false errors that need a suppression; label `needs:arch` and do not weaken the rule. A phrase list would itself teach a method; stop and label `needs:security`.
+- **Open questions:** The plan names no source or licence for the block-list of real names. Default: store normalised hashes, not names, and record the source in a dependency issue. The plan sets no severity for the language checks. Default: sentence length is an error in module Q, and the other two are warnings.
+
+#### P0-89 · Amend the detection-simulation ADR for identity checks
+
+- **Status:** Pending
+- **Milestone:** M3f  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** medium  ·  **Estimate:** 4.3 agent-hours (elapsed about the same); planned finish day 16.6
+- **Depends on:** P0-85
+- **Goal:** The detection-simulation ADR covers Q17 to Q25: the third bundle, the identity label and the formats of score lists and threshold tables.
+- **Context:** "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): How module Q reuses the engine" (parts 3 and 4, bundle split); "Financial crime detection (module Q): Python in the AI lessons" (threshold tables); ADR-012 (rulings 16, 26 to 28, 45, 54 and 56); the ADR from P0-85; `docs/adr/README.md` (amendment rules).
+- **Scope:** In: the third bundle, one label, score-list, score-timeline and threshold-table formats, and the statement of what never runs. Out: schema and lint code (P0-90), fixture content (P1-198, P1-214, P1-228, P1-241), models, a new decision state or fault kind.
+- **Deliverables:**
+  - The amendment to the detection-simulation ADR, in the form that `docs/adr/README.md` permits.
+  - One worked example each of a score list and a threshold table, with hash.
+  - The decision on the bundle `module-q-identity` for Q17 to Q25.
+- **Implementation notes:**
+  - The label is "Simulated test set. Not real-world verification performance." It covers Q17 to Q25.
+  - State plainly that no cryptography, no face model and no detector run. A signature is an integer tag. A score is a fixture value.
+  - Score lists hold integers from 0 to 1000 with a version, an invented group or generator, and a source class.
+  - Score timelines (Q24) add an arrival time in milliseconds and a channel class.
+  - Each threshold table has the matcher or detector version, the threshold and a hash. Q22 adds the evaluation date and its generators.
+  - The Q24 table adds the evaluation date and its channel classes. Use the canonical byte order and hash of P0-85.
+  - Q25 adds no score and no threshold table. Its limits and waiting times are invented integers.
+  - The invented names stay closed: groups `G1` to `G4`, devices `D1` to `D3`, generators `GEN-A` to `GEN-D`, channels `CH1` to `CH3`.
+- **Acceptance checks:**
+  - `vale . && lychee --offline .` passes.
+  - Manual: a second agent recomputes the hash of the example threshold table from the text alone.
+  - Manual: the amendment reverses no accepted rule of the ADR.
+- **Definition of done:**
+  - [ ] Amendment merged, with a size estimate for the third bundle.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] Architecture gate countersigned by the Product and Team Lead.
+  - [ ] Two-key approval recorded for `docs/adr/`.
+- **Escalate if:** nine lessons do not fit in one 150 KB bundle; label `needs:arch` with a split. A format would need a real image, sound or template; stop and label `needs:security`.
+- **Open questions:** `docs/adr/README.md` permits an amendment only to fill a named open point. Default: P0-85 names the identity formats as an open point. If it does not, write a new ADR with the next free number.
+
+#### P0-90 · Extend the content-safety lint for identity checks
+
+- **Status:** Pending
+- **Milestone:** M3f  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 17
+- **Depends on:** P0-86, P0-87, P0-89
+- **Goal:** CI rejects module Q pages, labs, lessons and fixtures that break rules 23 to 31 where a tool can decide. `sdc check` knows the identity label.
+- **Context:** "Financial crime detection (module Q): Content safety rules" (rules 23 to 31); "Financial crime detection (module Q): Python in the AI lessons" (Q19 row); the detection-simulation ADR with its P0-89 amendment; P0-86 (label list); P0-87 (lint module and data file).
+- **Scope:** In: camera and upload rejection, the closed marker and glyph sets, group names, the Q19 Python entry, the third label. Out: rules 32 to 50 (P0-91 to P0-93), human review (P1-210, P1-211), drawn faces (P1-198, P1-204).
+- **Deliverables:**
+  - New rules and codes in the P0-87 check module and `docs/sdc-errors.md`.
+  - The identity label in the closed label list of `crates/lesson-schema`, with regenerated types.
+  - A source scan of module Q pages and labs for camera and file-upload interfaces.
+  - `valid/` and `invalid/` fixtures per rule. The authoring-guide section updated.
+- **Implementation notes:**
+  - The closed marker set for this task is `DOC-X`, `PRE-X`, `CAP-X` and `SES-X`. Keep `INJ` from P0-87.
+  - A marker has a class name and no properties. Reject any extra field on a marker.
+  - Reject browser media-capture calls, file inputs and drop targets on module Q pages. Reject image files in module Q fixtures.
+  - Permit only glyph IDs from the approved drawn set. Read them from the icon sprite.
+  - Reject a group name other than `G1` to `G4` in lessons, fixtures and Python excerpts.
+  - Add Q19 to the Python lesson list, for the evaluation excerpt only.
+  - The label sentence is "Simulated test set. Not real-world verification performance."
+  - Reject words that treat a refused applicant as a criminal, and text that calls a rate or setting sufficient.
+  - Invalid fixtures use placeholder text only. They describe no attack.
+- **Acceptance checks:**
+  - `cargo test -p lesson-schema && cargo test -p sdc` pass. Each invalid fixture fails with its own code.
+  - `cargo run -p sdc -- check` passes on all existing content.
+  - `pnpm -r typecheck && pnpm -r lint` pass. A scratch page with a file input under module Q fails.
+  - `cargo test -p sdc --test identity` shows byte-identical output for existing lessons.
+- **Definition of done:**
+  - [ ] Rules, label, scan and fixtures merged.
+  - [ ] Peer review by the Principal Software Engineer approved. QA gate passed.
+  - [ ] Architecture gate passed for the label in `lesson-schema`.
+  - [ ] Content-security gate passed by the Security and Compliance Reviewer.
+- **Escalate if:** a planned lesson needs a marker property or a new marker; label `needs:security`. The scan cannot separate module Q pages from other pages; label `needs:arch`.
+
+#### P0-91 · Extend the content-safety lint for Q21 and Q22
+
+- **Status:** Pending
+- **Milestone:** M3f  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 17.2
+- **Depends on:** P0-90
+- **Goal:** CI rejects Q21 and Q22 content that breaks rules 32 to 38 where a tool can decide.
+- **Context:** "Financial crime detection (module Q): Content safety rules" (rules 32 to 38); "Financial crime detection (module Q): Python in the AI lessons" (Q22 row); ADR-012 (rulings 34 to 38); P0-90.
+- **Scope:** In: two markers, generator and device names, "sufficient" phrases, the Q22 Python entry. Out: rules 39 to 50 (P0-92, P0-93), human review (P1-224, P1-225), any new label.
+- **Deliverables:**
+  - New rules, list entries and codes in the check module, its data file and `docs/sdc-errors.md`.
+  - `valid/` and `invalid/` fixtures per rule. The authoring-guide section updated.
+- **Implementation notes:**
+  - Add `RES-X` and `SYN-X` to the closed marker set.
+  - Permit only `GEN-A` to `GEN-D`. A generator has a name and one flag, seen or unseen. Reject any other field.
+  - Permit only `D1` to `D3` as device classes.
+  - Reject phrases that call a detector or a liveness method sufficient, complete or proof.
+  - Reject phrases that treat missing provenance data as a sign of a fake.
+  - Add Q22 to the Python lesson list, for the evaluation excerpt only.
+  - Do not add real generator names to a banned-word list. The allow-list is sufficient for the lint, and a list of names would break rule 33.
+  - The lint cannot find every list of artefacts. Name P1-224 and P1-225 as the check for rule 34.
+- **Acceptance checks:**
+  - `cargo test -p sdc` passes. Each invalid fixture fails with its own code.
+  - `cargo run -p sdc -- check` passes on all existing content.
+  - Manual: a table in the pull request maps rules 32 to 38 to "lint" or "human review".
+- **Definition of done:**
+  - [ ] Rules, list entries and fixtures merged.
+  - [ ] Peer review by the Principal Software Engineer approved. QA gate passed.
+  - [ ] Content-security gate passed by the Security and Compliance Reviewer.
+- **Escalate if:** a rule needs text about what a detector misses; stop and label `needs:security`.
+
+#### P0-92 · Extend the content-safety lint for Q23 and Q24
+
+- **Status:** Pending
+- **Milestone:** M3f  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 17.4
+- **Depends on:** P0-91
+- **Goal:** CI rejects Q23 and Q24 content that breaks rules 39 to 45 where a tool can decide.
+- **Context:** "Financial crime detection (module Q): Content safety rules" (rules 39 to 45); "Financial crime detection (module Q): Python in the AI lessons" (Q24 row); ADR-012 (rulings 43 to 49); P0-90 (interface scan); P0-91.
+- **Scope:** In: three markers, channel classes, microphone rejection, audio and video file rejection, blame phrases, the Q24 Python entry. Out: rules 46 to 50 (P0-93), human review (P1-238, P1-239), any new label.
+- **Deliverables:**
+  - New rules, list entries and codes in the check module, its data file and `docs/sdc-errors.md`.
+  - The interface scan of P0-90 extended to microphone and sound playback interfaces.
+  - `valid/` and `invalid/` fixtures per rule. The authoring-guide section updated.
+- **Implementation notes:**
+  - Add `IMP-X`, `CON-X` and `MED-X` to the closed marker set. A marker has no properties.
+  - Permit only `CH1` to `CH3` as channel classes. Reject a codec or network name in a channel field.
+  - Reject microphone capture and speech interfaces on module Q pages and in module Q labs.
+  - Reject audio and video files in module Q fixtures by content type, not only by file extension.
+  - Reject phrases that blame a deceived staff member.
+  - Permit people only as role names with opaque IDs in the Q23 and Q24 fixtures.
+  - Add Q24 to the Python lesson list, for the evaluation excerpt only.
+  - P0-93 edits the same data file. Merge the two in either order, and keep each list sorted.
+- **Acceptance checks:**
+  - `cargo test -p sdc` passes. Each invalid fixture fails with its own code.
+  - A scratch fixture with a renamed audio file fails.
+  - `cargo run -p sdc -- check` passes on all existing content.
+  - `pnpm -r lint` passes. A scratch page with a microphone call under module Q fails.
+- **Definition of done:**
+  - [ ] Rules, scan, list entries and fixtures merged.
+  - [ ] Peer review by the Principal Software Engineer approved. QA gate passed.
+  - [ ] Content-security gate passed by the Security and Compliance Reviewer.
+- **Escalate if:** a lesson plan needs a sound, a voice or a real channel name; stop and label `needs:security`.
+
+#### P0-93 · Extend the content-safety lint for sign-up lesson Q25
+
+- **Status:** Pending
+- **Milestone:** M3f  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 17.4
+- **Depends on:** P0-91
+- **Goal:** CI rejects Q25 content that breaks rules 46 to 50 where a tool can decide.
+- **Context:** "Financial crime detection (module Q): Content safety rules" (rules 46 to 50); "Financial crime detection (module Q): How module Q reuses the engine" (sign-up set, trust-level table); ADR-012 (rulings 53 to 56); P0-90 (interface scan); P0-91.
+- **Scope:** In: two markers, trust levels, reference kinds, gallery and file rejection, face-template rejection, guilt phrases. Out: human review (P1-249, P1-250), any Python entry, any new label.
+- **Deliverables:**
+  - New rules, list entries and codes in the check module, its data file and `docs/sdc-errors.md`.
+  - The interface scan of P0-90 extended to gallery controls.
+  - `valid/` and `invalid/` fixtures per rule. The authoring-guide section updated.
+- **Implementation notes:**
+  - Add `IMG-X` and `LNK-X` to the closed marker set. `IMG-X` means only "not a capture of this session".
+  - Permit only `TL0`, `TL1` and `TL2` as trust levels.
+  - Permit only four reference kinds: device, document, capture and payout account. Each reference is an opaque ID.
+  - Require a purpose and a retention end on each reference. An absent field is an error.
+  - Reject a face template, an embedding or a similarity value in a fixture.
+  - Reject phrases that treat a linked or limited customer as a criminal.
+  - Q25 has no Python. Keep it out of the Python lesson list, and test this.
+  - P0-92 edits the same data file. Merge the two in either order, and keep each list sorted.
+- **Acceptance checks:**
+  - `cargo test -p sdc` passes. Each invalid fixture fails with its own code, including a Q25 lesson with a Python excerpt.
+  - `cargo run -p sdc -- check` passes on all existing content.
+  - `pnpm -r lint` passes. A scratch page with a gallery control under module Q fails.
+- **Definition of done:**
+  - [ ] Rules, scan, list entries and fixtures merged.
+  - [ ] Peer review by the Principal Software Engineer approved. QA gate passed.
+  - [ ] Content-security gate passed by the Security and Compliance Reviewer.
+- **Escalate if:** the P1-241 fixture needs a fifth reference kind or a fourth trust level; label `needs:lead`. A link would need a face comparison; stop and label `needs:security`.
+
 # Phase 0: foundation (part 2 of 2)
 
-Covers sub-phases 0d, 0e and 0f: 42 task specs. Source of truth is the full plan; this file adds no task IDs and changes no model, effort, dependency or milestone.
+Covers sub-phases 0d, 0e and 0f: 43 task specs. Source of truth is the full plan; this file adds no task IDs and changes no model, effort, dependency or milestone.
 
 **Status lifecycle.** Every task moves Pending -> In progress -> Under testing -> Done, as defined in "Task status workflow" in the Agent implementation guide. Pending leaves only when every dependency is Done, named owner decisions are closed and an agent of the owner persona has assigned itself. In progress needs branch `task/<ID>-<slug>` and a linked draft pull request. Under testing starts when the pull request is marked ready and ends when CI is green, peer review is approved, every `gate:*` label is passed and the merge queue has merged. Done is set by automation on merge. Agents update the **Status:** line in this file and the GitHub `status:*` label together; a task carries exactly one `status:*` label. "Blocked" is not a status; it is a `needs:*` label.
 
@@ -2710,3 +2981,55 @@ Goal: a documented threat model and enforced controls for the repo, the build pi
 - **Open questions:**
   - The registry has one task for "M1 to M6". Default: sub-issues `P0-79.M1`, `P0-79.M2`, `P0-79.M3a`, `P0-79.M3b`, `P0-79.M3c`, `P0-79.M4`, `P0-79.M5` and `P0-79.M6`, using the plan's suffix rule.
   - `.github/` templates are a sensitive path, so the template needs two-key approval even though the review itself is a document task.
+
+#### P0-88 · Python toolchain, lockfile and CI job for the trainer
+
+- **Status:** Pending
+- **Milestone:** M3d  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 16.7
+- **Depends on:** P0-01, P0-49, P0-85
+- **Goal:** Give the reference trainer (P1-166) a pinned, scanned Python project that builds and tests in its own CI job. No site, simulation or other-language build uses it.
+- **Context:** ADR-011 "Python for AI lessons" (rules 3 to 7); "Financial crime detection (module Q): Python in the AI lessons"; "Environment and toolchain pins" (Python row); "Coding standards per language" (Python row); "S8. Secure development lifecycle and supply chain"; P0-49 (the supply-chain checks this extends); P4-60 (the pattern this spec follows).
+- **Scope:** In: the trainer project skeleton, pins, lockfile, formatter, linter, type checker, licence policy, advisory scan, SBOM, secret scan, update-bot entry, CODEOWNERS entries, dependency-issue check, one CI job, and the no-Python build check. Out: trainer code (P1-166), the lab template and lab cells (P4-70), Python in the browser, any deep-learning framework.
+- **Deliverables:**
+  - `labs/fraud-trainer/`: `pyproject.toml`, `.python-version`, a lockfile with hashes, tool configuration, an empty package and one smoke test.
+  - `.github/workflows/python-trainer.yml`: build, test, format, lint and type jobs on an image pinned by digest.
+  - A scan job in the same workflow: an advisory scan of the lockfile (for example OSV-Scanner), a CycloneDX SBOM, the licence policy and the secret scan.
+  - `tools/ci/check-dependency-issue.sh` extended to read the Python manifest and lockfile, with new cases in its test script.
+  - `.github/CODEOWNERS` entries for the Python manifest, lockfile and `.python-version`, so they get two-key review.
+  - A Python entry in `.github/dependabot.yml`, grouped and cooled off like the other entries.
+  - `tools/ci/check-no-python-build.sh`: proves that the site and simulation builds call no Python.
+  - The Python row in "Toolchain pins" and a "Python" section in `docs/standards.md`. Updates to `docs/ci.md` and `docs/security/supply-chain.md`.
+- **Implementation notes:**
+  - Choose one exact stable Python version. Record the version and the image digest through a dependency issue.
+  - Pin exact versions in the manifest and hashes in the lockfile. CI installs from the frozen lockfile and fails on drift.
+  - A manifest that declares a dependency with no committed lockfile fails the build and the scan. Neither job creates the file.
+  - Install binary wheels only. A source distribution can run code at install time, so the job rejects it.
+  - Permit one package index. Deny Git, URL and local-path dependencies.
+  - The proposed set is `numpy`, `scikit-learn`, a test runner, one formatter and linter (proposed `ruff`), and a strict type checker. Each package needs its own dependency issue.
+  - Add lint rules that reject pickle, network modules, notebooks and unseeded random calls.
+  - Read licences from the installed packages, not from index metadata. A package with no licence file fails the policy.
+  - An open advisory or a denied licence fails the job. The SBOM is an artefact, never committed.
+  - The no-Python check runs `pnpm wasm:build`, `cargo run -p sdc -- build` and the site build with a failing `python` and `python3` first in `PATH`.
+  - The repository scripts in `tools/ci/` and `tools/plan-site/` keep their Python. They are checks and planning tools, not build steps.
+  - Warnings are errors in the project's own code only, never in dependencies.
+  - Pin actions by commit SHA. The token is read-only. No secret is needed. The test step has no network.
+- **Acceptance checks:**
+  - The `python-trainer` workflow passes on the branch, with format, lint, type, test and scan jobs.
+  - `actionlint` and `shellcheck` report no finding. `make verify` passes on the branch.
+  - `tools/ci/check-no-python-build.sh` passes, and fails when a scratch branch adds a Python call to a build step.
+  - A scratch branch with a known-vulnerable package fails the scan.
+  - A scratch branch with a fake committed key under `labs/fraud-trainer/` fails the secret scan.
+  - A scratch branch whose lockfile differs from the manifest, or has no hash, fails the build.
+  - A scratch branch that adds a dependency and no lockfile fails the build and the scan.
+  - A scratch branch that adds a package with no linked dependency issue fails `check-dependency-issue.sh`.
+  - Manual: a change under `labs/fraud-trainer/` starts this workflow and no other lab job.
+- **Definition of done:**
+  - [ ] Project skeleton, workflow, scan job, Dependabot entry, CODEOWNERS entries and both checks merged. The scan job is required for the trainer paths.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] QA gate and product-security gate passed.
+  - [ ] Two-key approval recorded for `.github/`, `tools/ci/`, the lockfile and `docs/standards.md`.
+  - [ ] Dependency issues merged for Python, the image and each package, stating need, licence and maintenance health.
+  - [ ] `docs/standards.md` records the exact version and digest.
+- **Escalate if:** the pinned toolchain cannot build after three attempts; label `needs:arch`. A needed package has no wheel for the image, an unclear licence or an open advisory; label `needs:security`. A task needs Python in a site or simulation build; stop and label `needs:arch` (ADR-011 rule 4).
+- **Open questions:** The plan does not name the exact version, lock tool or type checker. Default: this task proposes them in the dependency issues. The plan says only that the trainer is under `labs/`. Default: `labs/fraud-trainer/`, which P1-166, P1-201, P1-216 and P1-230 then use.
+

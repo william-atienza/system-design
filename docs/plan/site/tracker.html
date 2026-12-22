@@ -43,7 +43,7 @@ pre{overflow-x:auto;background:var(--panel);padding:12px}pre code{background:non
 .st{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border:1px solid var(--rule)}
 </style></head><body>
 <header class="top"><span class="tab">Tracker</span><h1>Task
-tracker</h1><p>Every task and its status. All 339 start as Pending.</p>
+tracker</h1><p>Every task and its status. All 467 start as Pending.</p>
 <nav class="pages"><a href="index.html">Full plan</a> <a href="tracker.html" class="on">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html">Open questions</a> <a href="review.html">Review</a></nav></header>
 <div class="wrap"><nav id="TOC"><ul>
 <li><a href="#task-tracker" id="toc-task-tracker">Task tracker</a>
@@ -92,6 +92,18 @@ Transfer flows and race controls</a></li>
 <li><a href="#sub-phase-1f-extension-modules-and-curriculum-completion"
 id="toc-sub-phase-1f-extension-modules-and-curriculum-completion">Sub-phase
 1f Extension modules and curriculum completion</a></li>
+<li><a href="#sub-phase-1g-financial-crime-detection-fraud"
+id="toc-sub-phase-1g-financial-crime-detection-fraud">Sub-phase 1g
+Financial crime detection: fraud</a></li>
+<li><a
+href="#sub-phase-1h-financial-crime-detection-sanctions-and-monitoring"
+id="toc-sub-phase-1h-financial-crime-detection-sanctions-and-monitoring">Sub-phase
+1h Financial crime detection: sanctions and monitoring</a></li>
+<li><a
+href="#sub-phase-1i-financial-crime-detection-identity-checks-and-deepfake-defence"
+id="toc-sub-phase-1i-financial-crime-detection-identity-checks-and-deepfake-defence">Sub-phase
+1i Financial crime detection: identity checks and deepfake
+defence</a></li>
 </ul></li>
 <li><a href="#phase-2-design-to-technology-fit"
 id="toc-phase-2-design-to-technology-fit">Phase 2: design to technology
@@ -166,7 +178,7 @@ release</a></li>
 implementation guide. Estimates are agent-hours with 25% contingency;
 "Finish by" is the day the task should finish when eight agents work in
 parallel around the clock (see "Time estimates" in the full plan). Whole
-plan: 3,052 agent-hours, about 16 days elapsed. Agents update the Status
+plan: 4,128 agent-hours, about 22 days elapsed. Agents update the Status
 line in their spec, this table and the GitHub <code>status:*</code>
 label together.</p>
 <h2 id="phase-0-foundation">Phase 0: foundation</h2>
@@ -609,6 +621,94 @@ types</td>
 <td>8.6 h</td>
 <td>4.7</td>
 <td>Under testing</td>
+</tr>
+<tr class="odd">
+<td>P0-85</td>
+<td>ADR for detection simulation</td>
+<td>M3d</td>
+<td>Solution Architect</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>8.6 h</td>
+<td>16.4</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P0-86</td>
+<td>Lesson schema: outcome meters with a fixed label</td>
+<td>M3d</td>
+<td>Solution Architect</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>8.6 h</td>
+<td>16.8</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P0-87</td>
+<td>Content-safety and plain-English lint for module Q</td>
+<td>M3d</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>16.7</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P0-89</td>
+<td>Amend the detection-simulation ADR for identity checks</td>
+<td>M3f</td>
+<td>Solution Architect</td>
+<td>Opus 5.5</td>
+<td>medium</td>
+<td>4.3 h</td>
+<td>16.6</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P0-90</td>
+<td>Extend the content-safety lint for identity checks</td>
+<td>M3f</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>17</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P0-91</td>
+<td>Extend the content-safety lint for Q21 and Q22</td>
+<td>M3f</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>17.2</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P0-92</td>
+<td>Extend the content-safety lint for Q23 and Q24</td>
+<td>M3f</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>17.4</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P0-93</td>
+<td>Extend the content-safety lint for sign-up lesson Q25</td>
+<td>M3f</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>17.4</td>
+<td>Pending</td>
 </tr>
 </tbody>
 </table>
@@ -1118,6 +1218,17 @@ policy</td>
 <td>medium</td>
 <td>25.9 h</td>
 <td>0.9</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P0-88</td>
+<td>Python toolchain, lockfile and CI job for the trainer</td>
+<td>M3d</td>
+<td>Platform Engineer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>16.7</td>
 <td>Pending</td>
 </tr>
 </tbody>
@@ -2895,6 +3006,1077 @@ id="sub-phase-1f-extension-modules-and-curriculum-completion">Sub-phase
 </tr>
 </tbody>
 </table>
+<h3 id="sub-phase-1g-financial-crime-detection-fraud">Sub-phase 1g
+Financial crime detection: fraud</h3>
+<table>
+<thead>
+<tr class="header">
+<th>ID</th>
+<th>Task</th>
+<th>Milestone</th>
+<th>Owner</th>
+<th>Model</th>
+<th>Effort</th>
+<th>Estimate</th>
+<th>Finish by (day)</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P1-160</td>
+<td>Fraud research pack and source check</td>
+<td>M3d</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>16.4</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-161</td>
+<td>Specification of the simulated stream and attack deck</td>
+<td>M3d</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>16.8</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-162</td>
+<td>Design the detection grammar</td>
+<td>M3d</td>
+<td>Motion and Visual Designer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>17.2</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-163</td>
+<td>Model stream, decision point, review holds and queue</td>
+<td>M3d</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>xhigh</td>
+<td>17.2 h</td>
+<td>17.5</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-164</td>
+<td>Model versioned rules, event-time windows and feature log</td>
+<td>M3d</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>17.1</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-165</td>
+<td>Model integer scorers and threshold bond</td>
+<td>M3d</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>xhigh</td>
+<td>17.2 h</td>
+<td>18.2</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-166</td>
+<td>Python reference trainer for module Q</td>
+<td>M3d</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>xhigh</td>
+<td>17.2 h</td>
+<td>18.9</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-167</td>
+<td>Model graph features and network signals</td>
+<td>M3d</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>8.6 h</td>
+<td>17.9</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-168</td>
+<td>Model lifecycle, drift and scripted investigator assistant</td>
+<td>M3d</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>18.5</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-169</td>
+<td>Scripts for Q1 to Q4</td>
+<td>M3d</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>xhigh</td>
+<td>18.8 h</td>
+<td>18.3</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-170</td>
+<td>Scripts for Q5 to Q8</td>
+<td>M3d</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>xhigh</td>
+<td>18.8 h</td>
+<td>19.1</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-171</td>
+<td>Scripts for Q9 to Q12</td>
+<td>M3d</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>xhigh</td>
+<td>18.8 h</td>
+<td>19.9</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-172</td>
+<td>Scenes and motion specifications for Q1 to Q12</td>
+<td>M3d</td>
+<td>Motion and Visual Designer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>18.8 h</td>
+<td>20.3</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-173</td>
+<td>Renderers for the detection grammar and outcome meters</td>
+<td>M3d</td>
+<td>Senior Front-End Developer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>17.5</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-174</td>
+<td>Connect Q1 to Q12</td>
+<td>M3d</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>45 h</td>
+<td>20.9</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-175</td>
+<td>Build the Detection bench on Q10</td>
+<td>M3d</td>
+<td>Senior Front-End Developer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>18.5</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-176</td>
+<td>Catalogue entries MF-73 to MF-92 and MF-104</td>
+<td>M3d</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>20.3</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-177</td>
+<td>Property tests for the part 1 models</td>
+<td>M3d</td>
+<td>QA and QE Lead</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>20.6</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-178</td>
+<td>SME gate for module Q part 1</td>
+<td>M3d</td>
+<td>Fintech SME Reviewer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>21.3</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-179</td>
+<td>Compliance and content-safety review of module Q part 1</td>
+<td>M3d</td>
+<td>Security and Compliance Reviewer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>8.6 h</td>
+<td>21.3</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-180</td>
+<td>Adversarial read of module Q part 1</td>
+<td>M3d</td>
+<td>Security Red-Team Reviewer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>21.7</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-181</td>
+<td>Accessibility pass on module Q part 1</td>
+<td>M3d</td>
+<td>Accessibility Reviewer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>21.2</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-196</td>
+<td>Python walkthroughs for the AI lessons</td>
+<td>M3d</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>20.3</td>
+<td>Pending</td>
+</tr>
+</tbody>
+</table>
+<h3
+id="sub-phase-1h-financial-crime-detection-sanctions-and-monitoring">Sub-phase
+1h Financial crime detection: sanctions and monitoring</h3>
+<table>
+<thead>
+<tr class="header">
+<th>ID</th>
+<th>Task</th>
+<th>Milestone</th>
+<th>Owner</th>
+<th>Model</th>
+<th>Effort</th>
+<th>Estimate</th>
+<th>Finish by (day)</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P1-182</td>
+<td>Research pack for sanctions, monitoring and model hand-over</td>
+<td>M3e</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>16.8</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-183</td>
+<td>Specification of the screening and monitoring fixtures</td>
+<td>M3e</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>17.2</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-184</td>
+<td>Model sanctions screening (Q13, Q14)</td>
+<td>M3e</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>xhigh</td>
+<td>17.2 h</td>
+<td>18.2</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-185</td>
+<td>Model the monitoring pipeline (Q15, Q16)</td>
+<td>M3e</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>8.6 h</td>
+<td>18</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-186</td>
+<td>Scripts for Q13 to Q16</td>
+<td>M3e</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>xhigh</td>
+<td>18.8 h</td>
+<td>19</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-187</td>
+<td>Scenes and motion specifications for Q13 to Q16</td>
+<td>M3e</td>
+<td>Motion and Visual Designer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>19.4</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-188</td>
+<td>Renderers for part 2 elements and meters</td>
+<td>M3e</td>
+<td>Senior Front-End Developer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>19.6</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-189</td>
+<td>Connect Q13 to Q16</td>
+<td>M3e</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>15 h</td>
+<td>19.9</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-190</td>
+<td>Catalogue entries MF-93 to MF-103 and monitoring notes</td>
+<td>M3e</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>19.4</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-191</td>
+<td>Property tests for the part 2 models</td>
+<td>M3e</td>
+<td>QA and QE Lead</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>19.7</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-192</td>
+<td>SME gate for Q13 to Q16</td>
+<td>M3e</td>
+<td>Fintech SME Reviewer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>20.3</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-193</td>
+<td>Compliance and content-safety review of Q13 to Q16</td>
+<td>M3e</td>
+<td>Security and Compliance Reviewer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>8.6 h</td>
+<td>20.5</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-194</td>
+<td>Adversarial read of Q13 to Q16</td>
+<td>M3e</td>
+<td>Security Red-Team Reviewer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>20.9</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-195</td>
+<td>Accessibility pass on Q13 to Q16</td>
+<td>M3e</td>
+<td>Accessibility Reviewer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>20.3</td>
+<td>Pending</td>
+</tr>
+</tbody>
+</table>
+<h3
+id="sub-phase-1i-financial-crime-detection-identity-checks-and-deepfake-defence">Sub-phase
+1i Financial crime detection: identity checks and deepfake defence</h3>
+<table>
+<thead>
+<tr class="header">
+<th>ID</th>
+<th>Task</th>
+<th>Milestone</th>
+<th>Owner</th>
+<th>Model</th>
+<th>Effort</th>
+<th>Estimate</th>
+<th>Finish by (day)</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P1-197</td>
+<td>Research pack for identity checks</td>
+<td>M3f</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>16.8</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-198</td>
+<td>Identity fixtures for Q17 to Q20</td>
+<td>M3f</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>17.2</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-199</td>
+<td>Model: document verification (Q17, Q18)</td>
+<td>M3f</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>8.6 h</td>
+<td>17.6</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-200</td>
+<td>Model: face match and verification session (Q19, Q20)</td>
+<td>M3f</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>xhigh</td>
+<td>17.2 h</td>
+<td>18.9</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-201</td>
+<td>Python evaluation module for face matching (Q19)</td>
+<td>M3f</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>19.1</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-202</td>
+<td>Python walkthrough for Q19</td>
+<td>M3f</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>19.9</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-203</td>
+<td>Scripts for Q17 to Q20</td>
+<td>M3f</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>xhigh</td>
+<td>18.8 h</td>
+<td>19.7</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-204</td>
+<td>Scenes and motion specifications for Q17 to Q20</td>
+<td>M3f</td>
+<td>Motion and Visual Designer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>20.1</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-205</td>
+<td>Renderers for part 3 elements and identity meters</td>
+<td>M3f</td>
+<td>Senior Front-End Developer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>20.3</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-206</td>
+<td>Connect Q17 to Q25</td>
+<td>M3f</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>33.8 h</td>
+<td>21.6</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-207</td>
+<td>Catalogue entries MF-105 to MF-114 and identity-check notes</td>
+<td>M3f</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>20.1</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-208</td>
+<td>Property tests for Q17 to Q20 models</td>
+<td>M3f</td>
+<td>QA and QE Lead</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>20.5</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-209</td>
+<td>SME gate for Q17 to Q20</td>
+<td>M3f</td>
+<td>Fintech SME Reviewer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>22</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-210</td>
+<td>Compliance and content-safety review of Q17 to Q20</td>
+<td>M3f</td>
+<td>Security and Compliance Reviewer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>8.6 h</td>
+<td>22</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-211</td>
+<td>Adversarial read of Q17 to Q20</td>
+<td>M3f</td>
+<td>Security Red-Team Reviewer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>22.4</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-212</td>
+<td>Accessibility pass on Q17 to Q20</td>
+<td>M3f</td>
+<td>Accessibility Reviewer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>21.8</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-213</td>
+<td>Research pack for liveness and AI selfie detection</td>
+<td>M3f</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>17</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-214</td>
+<td>Liveness and detector fixtures for Q21 and Q22</td>
+<td>M3f</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>17.4</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-215</td>
+<td>Model: liveness check and AI selfie detection (Q21, Q22)</td>
+<td>M3f</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>8.6 h</td>
+<td>19.3</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-216</td>
+<td>Python evaluation module for AI selfie detection (Q22)</td>
+<td>M3f</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>19.3</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-217</td>
+<td>Python walkthrough for Q22</td>
+<td>M3f</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>20.5</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-218</td>
+<td>Scripts for Q21 and Q22</td>
+<td>M3f</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>20.1</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-219</td>
+<td>Scenes and motion specifications for Q21 and Q22</td>
+<td>M3f</td>
+<td>Motion and Visual Designer</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>20.5</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-220</td>
+<td>Renderers for Q21 and Q22 elements</td>
+<td>M3f</td>
+<td>Senior Front-End Developer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>20.7</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-221</td>
+<td>Catalogue entries MF-115 to MF-121 and liveness notes</td>
+<td>M3f</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>20.5</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-222</td>
+<td>Property tests for Q21 and Q22 models</td>
+<td>M3f</td>
+<td>QA and QE Lead</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>20.7</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-223</td>
+<td>SME gate for Q21 and Q22</td>
+<td>M3f</td>
+<td>Fintech SME Reviewer</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>21.8</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-224</td>
+<td>Compliance and content-safety review of Q21 and Q22</td>
+<td>M3f</td>
+<td>Security and Compliance Reviewer</td>
+<td>Opus 5.5</td>
+<td>medium</td>
+<td>4.3 h</td>
+<td>21.9</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-225</td>
+<td>Adversarial read of Q21 and Q22</td>
+<td>M3f</td>
+<td>Security Red-Team Reviewer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>22.3</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-226</td>
+<td>Accessibility pass on Q21 and Q22</td>
+<td>M3f</td>
+<td>Accessibility Reviewer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>21.9</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-227</td>
+<td>Research pack for deepfake defence on calls</td>
+<td>M3f</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>17.2</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-228</td>
+<td>Request and call fixtures for Q23 and Q24</td>
+<td>M3f</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>17.6</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-229</td>
+<td>Model: request controls and streaming media check (Q23, Q24)</td>
+<td>M3f</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>8.6 h</td>
+<td>19.7</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-230</td>
+<td>Python evaluation module for call media checks (Q24)</td>
+<td>M3f</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>19.5</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-231</td>
+<td>Python walkthrough for Q24</td>
+<td>M3f</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>20.9</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-232</td>
+<td>Scripts for Q23 and Q24</td>
+<td>M3f</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>20.7</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-233</td>
+<td>Scenes and motion specifications for Q23 and Q24</td>
+<td>M3f</td>
+<td>Motion and Visual Designer</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>20.9</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-234</td>
+<td>Renderers for Q23 and Q24 elements</td>
+<td>M3f</td>
+<td>Senior Front-End Developer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>21.1</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-235</td>
+<td>Catalogue entries MF-122 to MF-127 and defence overview</td>
+<td>M3f</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>20.9</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-236</td>
+<td>Property tests for Q23 and Q24 models</td>
+<td>M3f</td>
+<td>QA and QE Lead</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>21.1</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-237</td>
+<td>SME gate for Q23 and Q24</td>
+<td>M3f</td>
+<td>Fintech SME Reviewer</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>22</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-238</td>
+<td>Compliance and content-safety review of Q23 and Q24</td>
+<td>M3f</td>
+<td>Security and Compliance Reviewer</td>
+<td>Opus 5.5</td>
+<td>medium</td>
+<td>4.3 h</td>
+<td>22</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-239</td>
+<td>Adversarial read of Q23 and Q24</td>
+<td>M3f</td>
+<td>Security Red-Team Reviewer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>22.4</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-240</td>
+<td>Accessibility pass on Q23 and Q24</td>
+<td>M3f</td>
+<td>Accessibility Reviewer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>22</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-241</td>
+<td>Research pack and fixtures for Q25</td>
+<td>M3f</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>17.6</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-242</td>
+<td>Model: sign-up decision and graded trust (Q25)</td>
+<td>M3f</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>8.6 h</td>
+<td>19.7</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-243</td>
+<td>Script for Q25</td>
+<td>M3f</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>20.7</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-244</td>
+<td>Scene and motion specification for Q25</td>
+<td>M3f</td>
+<td>Motion and Visual Designer</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>20.9</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-245</td>
+<td>Renderers for Q25 elements</td>
+<td>M3f</td>
+<td>Senior Front-End Developer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>21.1</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-246</td>
+<td>Catalogue entries MF-128 to MF-131 and sign-up notes</td>
+<td>M3f</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>20.9</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-247</td>
+<td>Property tests for the Q25 model</td>
+<td>M3f</td>
+<td>QA and QE Lead</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>21.1</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-248</td>
+<td>SME gate for Q25</td>
+<td>M3f</td>
+<td>Fintech SME Reviewer</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>22.1</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-249</td>
+<td>Compliance and content-safety review of Q25</td>
+<td>M3f</td>
+<td>Security and Compliance Reviewer</td>
+<td>Opus 5.5</td>
+<td>medium</td>
+<td>4.3 h</td>
+<td>22.2</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-250</td>
+<td>Adversarial read of Q25</td>
+<td>M3f</td>
+<td>Security Red-Team Reviewer</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>4.7 h</td>
+<td>22.4</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-251</td>
+<td>Accessibility pass on Q25</td>
+<td>M3f</td>
+<td>Accessibility Reviewer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>22.2</td>
+<td>Pending</td>
+</tr>
+</tbody>
+</table>
 <h2 id="phase-2-design-to-technology-fit">Phase 2: design to technology
 fit</h2>
 <h3 id="sub-phase-2a-taxonomy">Sub-phase 2a Taxonomy</h3>
@@ -2966,6 +4148,39 @@ fit</h2>
 <td>high</td>
 <td>8.6 h</td>
 <td>10.7</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P2-53</td>
+<td>ADR for financial-crime technology categories</td>
+<td>M4</td>
+<td>Solution Architect</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>8.6 h</td>
+<td>17.3</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P2-54</td>
+<td>Technology notes for financial crime and Python</td>
+<td>M4</td>
+<td>Knowledge Curator</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>17.6</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P2-58</td>
+<td>ADR addendum for the identity verification category</td>
+<td>M4</td>
+<td>Solution Architect</td>
+<td>Opus 5.5</td>
+<td>medium</td>
+<td>4.3 h</td>
+<td>17.5</td>
 <td>Pending</td>
 </tr>
 </tbody>
@@ -3189,6 +4404,83 @@ lab languages</td>
 <td>Pending</td>
 </tr>
 <tr class="even">
+<td>P2-55</td>
+<td>Fit notes for rules, velocity and feature designs</td>
+<td>M4</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>8.6 h</td>
+<td>19.8</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P2-56</td>
+<td>Fit notes for model scoring and graph designs</td>
+<td>M4</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>8.6 h</td>
+<td>19.9</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P2-57</td>
+<td>Fit notes for screening and monitoring designs</td>
+<td>M4</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>8.6 h</td>
+<td>19.4</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P2-59</td>
+<td>Identity notes and fit notes for document and face checks</td>
+<td>M4</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>8.6 h</td>
+<td>20.2</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P2-60</td>
+<td>Notes and fit notes for liveness and AI selfies</td>
+<td>M4</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Opus 5.5</td>
+<td>medium</td>
+<td>4.3 h</td>
+<td>20.7</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P2-61</td>
+<td>Notes and fit notes for deepfake defence on calls</td>
+<td>M4</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Opus 5.5</td>
+<td>medium</td>
+<td>4.3 h</td>
+<td>21</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P2-62</td>
+<td>Fit notes for sign-up decisions, links and limits</td>
+<td>M4</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Opus 5.5</td>
+<td>medium</td>
+<td>4.3 h</td>
+<td>21.2</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
 <td>P2-15</td>
 <td>Security fit notes for the five lab languages and their
 frameworks</td>
@@ -3200,7 +4492,7 @@ frameworks</td>
 <td>7.9</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P2-18</td>
 <td>Security fit notes for Kubernetes and container runtimes</td>
 <td>M4</td>
@@ -3211,7 +4503,7 @@ frameworks</td>
 <td>10.9</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P2-52</td>
 <td>Security fit notes for mobile clients: Swift on iOS and Kotlin on
 Android</td>
@@ -3223,7 +4515,7 @@ Android</td>
 <td>11.3</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P2-17</td>
 <td>Independent review of all security fit ratings</td>
 <td>M4</td>
@@ -3522,6 +4814,18 @@ filters</h3>
 <td>medium</td>
 <td>3.8 h</td>
 <td>11.5</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P3-29</td>
+<td>Four capability properties for detection techniques and
+technologies</td>
+<td>M4</td>
+<td>Knowledge Curator</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>20.8</td>
 <td>Pending</td>
 </tr>
 </tbody>
@@ -3974,6 +5278,17 @@ mode</td>
 <td>14.8</td>
 <td>Pending</td>
 </tr>
+<tr class="even">
+<td>P4-73</td>
+<td>Python view in the code viewer for AI lessons</td>
+<td>M5</td>
+<td>Senior Front-End Developer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>21.3</td>
+<td>Pending</td>
+</tr>
 </tbody>
 </table>
 <h3 id="sub-phase-4d-expansion">Sub-phase 4d Expansion</h3>
@@ -4126,6 +5441,149 @@ front-end labs</td>
 <td>Pending</td>
 </tr>
 <tr class="odd">
+<td>P4-64</td>
+<td>Financial-crime lab specification and shared fixtures</td>
+<td>M5</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>8.6 h</td>
+<td>19.3</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P4-65</td>
+<td>Rules and velocity lab in five languages</td>
+<td>M5</td>
+<td>Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>21.4</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P4-66</td>
+<td>Feature and scoring lab in five languages</td>
+<td>M5</td>
+<td>Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>21.4</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P4-67</td>
+<td>Decision and alert queue lab in five languages</td>
+<td>M5</td>
+<td>Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>21.5</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P4-68</td>
+<td>React lab for payee warning and investigator queue</td>
+<td>M5</td>
+<td>Lab Engineer (TypeScript)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>21.8</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P4-69</td>
+<td>Expert and content-safety review of financial-crime labs</td>
+<td>M5</td>
+<td>Application Security Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>17.2 h</td>
+<td>22.4</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P4-70</td>
+<td>Python lab template and CI cell for AI labs</td>
+<td>M5</td>
+<td>Platform Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>3.8 h</td>
+<td>16.9</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P4-71</td>
+<td>Python training lab for baselines, scorecard and export</td>
+<td>M5</td>
+<td>Lab Engineer (Python)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>21.5</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P4-72</td>
+<td>Python evaluation and model lifecycle lab</td>
+<td>M5</td>
+<td>Lab Engineer (Python)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>21.6</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P4-74</td>
+<td>Sanctions screening lab in five languages</td>
+<td>M5</td>
+<td>Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>21.6</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P4-75</td>
+<td>Transaction monitoring lab in five languages</td>
+<td>M5</td>
+<td>Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>7.5 h</td>
+<td>21.7</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P4-76</td>
+<td>Identity checks lab in five languages</td>
+<td>M5</td>
+<td>Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>30 h</td>
+<td>22</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P4-77</td>
+<td>Expert and content-safety review of identity lab</td>
+<td>M5</td>
+<td>Application Security Engineer</td>
+<td>Opus 5.5</td>
+<td>medium</td>
+<td>4.3 h</td>
+<td>22.2</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
 <td>P4-18</td>
 <td>Secure-coding labs in Java, Rust, Go and TypeScript</td>
 <td>M5</td>
@@ -4136,7 +5594,7 @@ front-end labs</td>
 <td>14.6</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P4-22</td>
 <td>Secure-coding labs in Kotlin</td>
 <td>M5</td>
@@ -4147,7 +5605,7 @@ front-end labs</td>
 <td>14.9</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P4-23</td>
 <td>React front-end security lab</td>
 <td>M5</td>
@@ -4158,7 +5616,7 @@ front-end labs</td>
 <td>14.4</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P4-62</td>
 <td>Mobile client security lab in Swift</td>
 <td>After M5</td>
@@ -4169,7 +5627,7 @@ front-end labs</td>
 <td>16.5</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P4-24</td>
 <td>Container hardening lab</td>
 <td>M5</td>
@@ -4180,7 +5638,7 @@ front-end labs</td>
 <td>14.1</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P4-25</td>
 <td>Kubernetes hardening lab</td>
 <td>M5</td>
@@ -4191,7 +5649,7 @@ front-end labs</td>
 <td>14.4</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P4-26</td>
 <td>Expert security review of stack, container and Kubernetes labs</td>
 <td>M5</td>
@@ -4202,7 +5660,7 @@ front-end labs</td>
 <td>15.3</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P4-21</td>
 <td>Link labs to ASVS control notes</td>
 <td>M5</td>
@@ -4213,7 +5671,7 @@ front-end labs</td>
 <td>14.6</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P4-50</td>
 <td>Guide TK5 and fitness-function labs</td>
 <td>M5</td>
@@ -4224,7 +5682,7 @@ front-end labs</td>
 <td>14.9</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P4-54</td>
 <td>Anti-corruption layer and parallel-run labs</td>
 <td>M5</td>
@@ -4235,7 +5693,7 @@ front-end labs</td>
 <td>15</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P4-51</td>
 <td>Expert and security review of fitness and modernisation labs</td>
 <td>M5</td>
@@ -4246,7 +5704,7 @@ front-end labs</td>
 <td>15.4</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P4-52</td>
 <td>Benchmark harness for the reference transfer service</td>
 <td>M5</td>
@@ -4257,7 +5715,7 @@ front-end labs</td>
 <td>15</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P4-53</td>
 <td>Publish measured runtime profiles</td>
 <td>M5</td>
@@ -4353,6 +5811,17 @@ engine</h3>
 <td>medium</td>
 <td>3.8 h</td>
 <td>13.3</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P5-18</td>
+<td>Risk-check policy slot for the Design Lab</td>
+<td>M6</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>8.6 h</td>
+<td>18.6</td>
 <td>Pending</td>
 </tr>
 </tbody>
@@ -4479,6 +5948,17 @@ and challenges</h3>
 <td>high</td>
 <td>7.5 h</td>
 <td>14.9</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P5-19</td>
+<td>Challenge DL7: stop a mule cash-out</td>
+<td>M6</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>9.4 h</td>
+<td>19</td>
 <td>Pending</td>
 </tr>
 </tbody>

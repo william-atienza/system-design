@@ -6,7 +6,7 @@
 - **Task:** P2-02
 - **Review date:** 2027-06-01
 - **Supersedes / Superseded by:** none
-- **Amendments:** none (dated lines only; see README)
+- **Amendments:** 2026-12-22, rule 3: [ADR-011](ADR-011-python-for-ai-lessons.md) proposes Python for the AI lessons of module Q only, on an owner request of 2026-12-21. It extends rule 3 and reverses no part of it. "The five lab languages" keeps its meaning, and C# stays out.
 
 ## Context
 

@@ -15,9 +15,10 @@ Three opinions drive the plan.
 What the plan adds to that core:
 
 - **Security.** A security curriculum (module F, lessons F1 and F3 to F13), a "Security playbook" matrix, and a threat model, supply-chain controls and agent controls for the product itself.
-- **Money failure catalogue.** A searchable catalogue of 70 failures, each reproducible in the simulator, plus seven transfer flows taught in module I.
+- **Money failure catalogue.** A searchable catalogue of 129 failures, each reproducible in the simulator, plus seven transfer flows taught in module I.
 - **Decimals and rounding.** Lesson B7, ten catalogue entries and a decimal lab; the product applies the same money rules to its own trace and lesson files.
 - **Core banking products.** Module N teaches deposits, withdrawals, recurring payments and loans, each with postings, a state machine and its own failures. A product module template lets other banking products follow later.
+- **Financial crime detection.** Module Q teaches how payment fraud works. It teaches how to design, use and combine each detection technique. It also teaches how to build sanctions screening and anti-money-laundering monitoring. It teaches identity checks at onboarding: document verification, face matching, live face detection and AI selfie detection. It teaches the sign-up for a wallet or bank account as one decision, with links between sign-ups and graded trust. It teaches deepfake defence on calls and staff requests, as a prevention design and a detection design. A Detection bench compares fraud techniques on one simulated stream. Its AI lessons show training and evaluation code in Python.
 - **Five extensions.** The Design Lab (Phase 5), the decision toolkit (guide set TK), napkin math (guide set NM and a calculator), domain-driven design (module J) and modernisation (module K). The owner has confirmed all five stay.
 - **Fully autonomous development.** No human maintainer or reviewer. Workers ask lead agents, leads ask the Program Supervisor, and cross-model verifier agents replace the human SME, security and payments-operations reviewers. The owner only does a one-time bootstrap and reads a weekly digest.
 - **Agent implementation guide.** Status workflow, merge authority, conventions, toolchain pins, standards, check commands and a definition of done per phase.
@@ -26,41 +27,41 @@ What the plan adds to that core:
 
 | Item | Count |
 |---|---|
-| Lessons | 78, in 12 modules (A to K, and N) |
+| Lessons | 103, in 13 modules (A to K, N and Q) |
 | Guides | 10, in 2 guide sets (NM1 to NM4, TK1 to TK6) |
 | Release 1 lessons | 10 |
-| Failure catalogue entries | 70 (MF-01 to MF-72; MF-49 and MF-56 are retired) |
-| Design Lab challenges | 6 (DL1 to DL6) |
+| Failure catalogue entries | 129 (MF-01 to MF-131; MF-49 and MF-56 are retired) |
+| Design Lab challenges | 7 (DL1 to DL7) |
 | Phases | 6 (Phase 0 to Phase 5) |
-| Milestones | 7 (M0 to M6); M3 ships in three parts, M3a, M3b and M3c |
-| Tasks | 339 |
-| Owner decisions | 17, of which 6 are decided |
-| Estimated effort | 3,052 agent-hours, including 25% contingency |
-| Estimated time to complete | About 16 days with 8 agents in parallel around the clock; about 6 to 7 weeks if agents run 8 hours a day |
+| Milestones | 7 (M0 to M6); M3 ships in six parts, M3a to M3f |
+| Tasks | 467 |
+| Owner decisions | 18, of which 7 are decided |
+| Estimated effort | 4,128 agent-hours, including 25% contingency |
+| Estimated time to complete | About 22 days with 8 agents in parallel around the clock; about 9 to 10 weeks if agents run 8 hours a day |
 
 | Phase | Tasks |
 |---|---|
-| Phase 0: foundation | 76 |
-| Phase 1: general system design | 148 |
-| Phase 2: design to technology fit | 34 |
-| Phase 3: technology to design fit | 18 |
-| Phase 4: best-practice sample code | 46 |
-| Phase 5: Design Lab | 17 |
-| **Total** | **339** |
+| Phase 0: foundation | 85 |
+| Phase 1: general system design | 240 |
+| Phase 2: design to technology fit | 44 |
+| Phase 3: technology to design fit | 19 |
+| Phase 4: best-practice sample code | 60 |
+| Phase 5: Design Lab | 19 |
+| **Total** | **467** |
 
-Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (3,051.5 hours), so rows may not add exactly.
+Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (4,128.125 hours), so rows may not add exactly.
 
 | Phase | Estimated agent-hours |
 |---|---|
-| Phase 0: foundation | 546 |
-| Phase 1: general system design | 1,518 |
-| Phase 2: design to technology fit | 264 |
-| Phase 3: technology to design fit | 136 |
-| Phase 4: best-practice sample code | 412 |
-| Phase 5: Design Lab | 175 |
-| **Total** | **3,052** |
+| Phase 0: foundation | 597 |
+| Phase 1: general system design | 2,326 |
+| Phase 2: design to technology fit | 332 |
+| Phase 3: technology to design fit | 140 |
+| Phase 4: best-practice sample code | 540 |
+| Phase 5: Design Lab | 193 |
+| **Total** | **4,128** |
 
-Effort split: 3 max, 36 xhigh, 197 high, 97 medium, 6 low. Every task starts in status Pending.
+Effort split: 3 max, 46 xhigh, 261 high, 151 medium, 6 low. Every task starts in status Pending.
 
 ### Identifier scheme
 
@@ -68,15 +69,15 @@ Every identifier has one meaning. Agents must never guess from a bare letter and
 
 | Prefix | Meaning | Example |
 |---|---|---|
-| `A1` to `K6`, `N1` to `N4` | Lessons, by module letter A to K, and N. Letters L and M are never used for lessons. | `B1` Idempotency keys |
+| `A1` to `K6`, `N1` to `N4`, `Q1` to `Q25` | Lessons, by module letter A to K, N and Q. Letters L and M are never used for lessons. | `B1` Idempotency keys |
 | `NM1` to `NM4` | Napkin-math guides | `NM1` Traffic |
 | `TK1` to `TK6` | Decision-toolkit guides | `TK1` Record a decision that survives audit |
-| `M0` to `M6` | Milestones only; `M3a`, `M3b`, `M3c` are the three parts of M3 | `M2` Release 1 |
-| `P0-01` to `P5-17` | Tasks; the digit after P is the phase. Lesson IDs never start with P. | `P1-04` |
-| `E0.1` to `E5.4` | Epics (46); the first digit is the phase | `E1.6` Failure catalogue |
+| `M0` to `M6` | Milestones only; `M3a` to `M3f` are the six parts of M3 | `M2` Release 1 |
+| `P0-01` to `P5-19` | Tasks; the digit after P is the phase. Lesson IDs never start with P. | `P1-04` |
+| `E0.1` to `E5.4` | Epics (47); the first digit is the phase | `E1.6` Failure catalogue |
 | `0a` to `5d` | Sub-phases | `2c` Fit data |
-| `MF-01` to `MF-72` | Failure catalogue entries | `MF-19` |
-| `DL1` to `DL6` | Design Lab challenges | `DL4` |
+| `MF-01` to `MF-131` | Failure catalogue entries | `MF-19` |
+| `DL1` to `DL7` | Design Lab challenges | `DL4` |
 | `S1` to `S13` | Subsections of "Design and application security" | `S8` |
 | `R1` | The first release slice of ten lessons | |
 | `ADR-001` onward | Architecture decision records | `ADR-002` |
@@ -108,8 +109,23 @@ This is the only owner-decision table in the plan. Other sections cite it by num
 | 13 | Catalogue in Release 1 | Yes. Ship all entries at M2, with a clear "lesson planned" status where the fix lesson is not yet built. | M2 | Adopted default 2026-12-01 (delegated) |
 | 14 | Payments-operations review | No human reviewer. A Payments Operations Reviewer agent (Opus 5.5) co-signs module I, module N and the rail-specific rules. | Decided | Decided |
 | 15 | Merge authority | No human maintainer. The Maintainer agent and the Application Security Engineer give two-key approval on sensitive paths. The Opus lead queues all other work. The Program Supervisor is the last escalation step. | Decided | Decided |
-| 16 | Lab languages | Java, Kotlin, Rust, Go and TypeScript, in that order. Front-end labs use TypeScript with React. Mobile client labs use Swift for iOS, with Kotlin parity for Android (owner request of 2026-12-01; ADR-008). C# and Python are out; add them only if the audience asks. | Decided | Decided; Swift added 2026-12-01 |
+| 16 | Lab languages | Java, Kotlin, Rust, Go and TypeScript, in that order. Front-end labs use TypeScript with React. Mobile client labs use Swift for iOS, with Kotlin parity for Android (owner request of 2026-12-01; ADR-008). The AI lessons of module Q use Python only for model training and evaluation code (owner request of 2026-12-21; ADR-011). C# is not included. Add it only if the audience asks. | Decided | Decided; Swift added 2026-12-01; Python for AI lessons added 2026-12-21 |
 | 17 | Extensions in scope | All five stay: Design Lab, decision toolkit, napkin math, domain-driven design, modernisation. | Decided | Decided |
+| 18 | Financial crime detection module | Add module Q (fraud, sanctions screening, anti-money-laundering monitoring, identity checks and sign-up at onboarding, and deepfake defence on calls and requests), the Detection bench and entries MF-73 to MF-131. Invariants cover system guarantees. Detection results have the label simulated. Python is used in the AI lessons only (ADR-011). | M3d | Decided 2026-12-21 (owner request); identity checks and deepfake defence added 2026-12-22 (four owner requests); the Fable lead decided the scope under delegation (ADR-012) |
+
+**Decision 18, the words of the owner.** Verbatim, from the project chat:
+
+- 2026-12-21: "Also, research how you can add Financial Fraud Detection in the plan as it is also part of Bank ad Fintech technologies. We should be able to show how fraud works and how detection works using technologies and AI."
+- 2026-12-21: "we should be able to show how to design and use different detection techniques and their pros and cons"
+- 2026-12-21: "add Python in AI lessons only. Add anti-money laundering and sanctions is there's a design to show to the audience"
+- 2026-12-22: "In fraud detection plan, add lessons for face matching and document verification"
+- 2026-12-22: "also live face detection and AI selfie detection"
+- 2026-12-22: "also add deepfake detection and prevention designs"
+- 2026-12-22: "deepfakes has fake face and screenshots also when scammers are new signing up for a digital wallet/bank account"
+
+On 2026-12-22 the owner also wrote, about this addition: "once done, add it to the main plan". That sentence is the approval to add module Q to this plan. No module Q task starts before the owner says continue.
+
+Recorded in ADR-011 (`docs/adr/ADR-011-python-for-ai-lessons.md`) and ADR-012 (`docs/adr/ADR-012-financial-crime-detection-module.md`).
 
 **Decision 3, adopted 2026-12-01.** The recommended default is adopted: open-source and cloud products are named, and core-banking vendors appear only as "core banking system".
 Basis: the owner's standing delegation rule of 2026-12-01 (recorded below, "Owner delegation rule"). It is applied ahead of M2 because P2-02 (PR #55) and the Phase 2 fit notes depend on it now.
@@ -219,7 +235,7 @@ Each lesson declares one of three kinds in `lesson.toml`.
 | Kind | Parts required | Used by |
 |---|---|---|
 | `design` | All nine. | Every lesson not listed below. |
-| `concept` | 1 and 5 to 9. Parts 2 to 4 are optional. | A1, A3, A5. |
+| `concept` | 1 and 5 to 9. Parts 2 to 4 are optional. | A1, A3, A5, Q1. |
 | `application` | All nine, but part 2 links to the concept lesson instead of repeating its naive design. | I5 (links to D6), I8 (links to C3), I9 (links to A2). |
 
 Lesson metadata: kind, duration, difficulty, step count, prerequisites, failure modes mitigated, linked knowledge notes, review status.
@@ -228,7 +244,7 @@ Guides are a separate content type, `guide`, with four parts: stakes, worked exa
 
 ### Phase 1: general system design
 
-Twelve modules, 78 lessons, plus two guide sets with 10 guides. The first release slice is marked **R1**.
+Thirteen modules, 103 lessons, plus two guide sets with 10 guides. The first release slice is marked **R1**.
 
 | Module | Lessons | Count |
 |---|---|---|
@@ -244,7 +260,8 @@ Twelve modules, 78 lessons, plus two guide sets with 10 guides. The first releas
 | J. Domain-driven design for banking | J1 Event storming a payment. J2 Bounded contexts in a bank. J3 Context maps and team contracts. J4 Aggregates and invariants. J5 The ledger as its own context. J6 Modular monolith or microservices. | 6 |
 | K. Legacy and core-banking modernisation | K1 Strangler fig over the core. K2 Change data capture off the core. K3 The anti-corruption layer. K4 Parallel run and reconciliation. K5 Cutover, fallback and the point of no return. K6 SWIFT MT and ISO 20022 coexistence. | 6 |
 | N. Core banking products | N1 Deposits. N2 Withdrawals. N3 Recurring payments. N4 Loans. | 4 |
-| **Total** | | **78** |
+| Q. Financial crime detection: fraud, sanctions and anti-money laundering | Q1 How payment fraud works: the lifecycle and the two families. Q2 Scams the customer authorises. Q3 The money trail: mule accounts and cash-out. Q4 Rules and lists. Q5 Velocity and streaming features. Q6 Anomaly detection: a customer's own baseline. Q7 Supervised scoring: scorecards, trees and deep models. Q8 Graph detection: mule networks and shared entities. Q9 Cross-bank and network signals. Q10 Layering, the decision and the alert queue. Q11 Labels, drift and the model lifecycle. Q12 LLM and agent assistance for investigators. Q13 Sanctions screening: when to screen, list versions and re-screening. Q14 Sanctions matching: fuzzy names, weak aliases and suppression entries. Q15 Anti-money-laundering monitoring: feeds, scenarios and alerts. Q16 From alert to report: cases, deadlines and keeping an investigation confidential. Q17 Document verification: what each check proves. Q18 Signed document data: trust chain, stale trust data and issuer lookup. Q19 Face matching: threshold, retries and another route. Q20 The verification session: bound results, consent and deletion. Q21 Live face detection: active, passive and hardware-assisted liveness. Q22 AI selfie detection: content analysis, capture origin and provenance. Q25 Sign-up for a digital wallet or bank account: session captures, one decision, links and graded trust. Q23 Payment requests by voice or video: prevention by design. Q24 Deepfake detection on calls: a streaming media check. | 25 |
+| **Total** | | **103** |
 
 | Guide set | Guides | Count |
 |---|---|---|
@@ -257,9 +274,66 @@ Overlap rules, so no topic is taught twice:
 - B2 teaches the money type and double entry. B7 teaches floats, rounding, allocation and exponents. Catalogue entries MF-32 to MF-35 point to B7.
 - A2, C3 and D6 are the concept lessons for unknown outcome, hot keys and batch cut-off. I9, I8 and I5 apply them to a flow and link back.
 - E2 teaches rate-limiting mechanisms. F12 teaches FAPI 2.0 access, consent and API authorisation, and links to E2 for quotas.
-- F6 teaches request signing. F11 teaches customer authentication and fraud. Neither repeats the other.
+- F6 teaches request signing. F11 teaches customer authentication and account-takeover defences. Module Q teaches fraud and its detection. None of them repeats another.
 - Module I teaches how money moves between parties. Module N teaches the banking products built on those movements, and links back for rails, holds and races.
 - Module N is the first product module. Later products, such as cards, FX, trade finance and savings goals, follow the product module template.
+- F11 teaches authentication: is this the customer? Module Q starts where F11 ends. The customer is authenticated and the payment is still fraud. Or the question is what the money does next. Module Q never teaches SCA, dynamic linking, device binding or step-up again.
+- F11 keeps "mule signals" as a named input. It links to Q3 and Q8, which teach how the system makes those signals.
+- H5 teaches where the scoring call is, and what occurs when the call is slow or down. Module Q teaches what occurs inside the call and after it. Q10 links to H5 and does not repeat the lesson on latency or fail-open. The new entry MF-82 refers to H5.
+- E2 teaches window mechanics for rate limits. Q5 uses these mechanics again through a link and in the model. It teaches only what E2 does not: features keyed per card, device and payee, event time against arrival time, and point-in-time correctness.
+- B3 and MF-43 are responsible for the atomic limit counter. Q5 links to them.
+- B5 is responsible for the hold model. Q3 uses it again for funds under review.
+- F10 is responsible for maker-checker. Q4 applies it to rule and list changes through a link.
+- G6 is responsible for progressive delivery. Q11 applies shadow and staged roll-out to models through a link.
+- F7 is responsible for threat modelling. Q1 uses tactic names as tags, as F7 uses ATT&CK tags.
+- F13 is responsible for incident response. Q12 teaches the daily investigation of alerts and links to F13 for a large event.
+- Fraud, sanctions and anti-money laundering are three duties with different questions. Fraud: is this payment a theft or a deception? Sanctions: is a party on a list? Monitoring: is a report necessary because of activity over weeks? Q3 and Q8 name the other two duties as related topics and link to Q13 and Q15. No lesson shows one control as a control that covers a different duty.
+- Q4 is responsible for versioned rules and lists on one ordered stream. Q13 uses that mechanism again, through a link, for the sanctions list. It teaches only what Q4 does not. These topics are a new screen of stored customers after a list change, and the race between a check and a release.
+- Q10 is responsible for the alert queue and capacity. Q14 and Q15 use it again through a link and in the model.
+- Q11 is responsible for the shadow run. Through a link, Q14 applies it to match settings and Q15 applies it to scenario versions.
+- G1 is responsible for reconciliation. Q15 applies control totals to monitoring feeds through a link.
+- F5 is responsible for data minimisation and F8 is responsible for zero trust. Q16 applies a restricted zone to case data through a link.
+- Module K is responsible for payment messages. One rule says that payer and payee information stays complete and unchanged along the chain. Q13 has this rule as a compliance note with a link to module K. It is not a module Q lesson.
+- F11 is responsible for the authentication of an existing customer: SCA, device binding and step-up. Q17 to Q22 and Q25 teach proof of identity before an account exists. A face check as a sign-in or step-up factor stays in F11. Q20 ends at the approved session and links to F11 for device binding.
+- F5 is responsible for data minimisation, retention timers and purpose-bound access. Q20 applies them to images and templates through a link. It teaches only what F5 does not: consent before capture and a deletion proof from each store.
+- F8 is responsible for service identity. Q20 applies the same idea to the client app through a link: the server does not trust a stated result.
+- Q7 is responsible for the bond between a threshold and a model version. Q19 uses it again, through a link and in the model. It teaches only what Q7 does not: two error rates by group, an attempt limit and another route.
+- Q4 and Q13 are responsible for versioned data on one ordered stream and for the version guard. Q18 applies them to trust data through a link.
+- Q10 is responsible for the alert queue and capacity. Q17 to Q22 and Q25 use it again for human review. Q11 is responsible for the shadow run. Q19 applies it to a new matcher version through a link.
+- Q13 screens the name of a customer against lists, at onboarding and after each list change. Q17 to Q22 prove that the applicant is the person on the document. Q13 receives the verified name. Neither teaches the work of the other.
+- Q20 is responsible for the session. It teaches the one-time session value, results bound to one session and one capture, consent, retention and deletion. It teaches no detector. It links to Q21 for the liveness check and to Q22 for AI selfies and capture origin.
+- Q21 is responsible for the liveness check. It answers one question: is a live person at the camera? It teaches the three method families, the challenge of each attempt, a check that is down, and another route.
+- Q21 does not teach the match (Q19), the session record (Q20) or the origin and content of the sample (Q22).
+- Q22 is responsible for AI-generated and AI-changed selfies. It teaches three kinds of evidence: content analysis, capture origin and provenance. It also teaches how a detector gets old.
+- Q20 binds each result to a session. Q21 binds a liveness result to the challenge of one attempt in that session. Q21 uses the session through a link.
+- Q7 is responsible for the threshold bond. Q11 is responsible for drift and the shadow run. Q22 applies them to the detector through links. It teaches only what they do not: an evaluation on unseen generators, with a maximum age.
+- Q19 is responsible for one rule: no automated face result refuses an applicant alone. Q21 and Q22 apply it to their results through a link. Q21 adds the phone and the access need as causes.
+- Q17 is responsible for the evidence class of a document result. Q22 applies the same idea to selfie evidence through a link.
+- H5 is responsible for a check that is slow or down. Q21 applies a defined state to the liveness service through a link.
+- F11 is responsible for authentication and its factors. Q23 and Q24 teach no factor. They state one rule and link to F11: a voice or a face on a call is a signal, not a factor. The step-up that Q24 starts is the F11 step-up.
+- F10 is responsible for maker-checker. Q23 applies it to a payment request, through a link and in the model. It teaches only what F10 does not: a call-back to a stored contact, and an approval in a channel separate from the request.
+- Q2 is responsible for the customer who is deceived and pays in the customer's own channel. Q23 teaches a staff member who pays for a different person after a call. Q23 uses the hold of Q2 through a link.
+- Q10 is responsible for the decision policy and the review queue. Q24 gives its score to that policy as one more layer. "Friction" is the challenge state or the hold state of Q10. Q24 adds no decision state.
+- Q7 is responsible for the threshold bond. Q11 is responsible for drift and the shadow run. Q24 applies them to the media detector through links. It teaches only what they do not: a score with an arrival time.
+- Q20 to Q22 teach checks inside an onboarding session. Q23 and Q24 teach calls and requests after onboarding. They teach no selfie check, no liveness method and no document check.
+- Q21 is responsible for the state of a check that did not run. Q22 is responsible for the evaluation record and for the rule that no detector decides alone. Q24 applies the three to a call through links. It adds one item: the evaluation covers each channel class in use.
+- F13 is responsible for incident response. Q23 and Q24 link to F13 for the response to a deepfake event.
+- Q17 to Q22 each teach one check. Q25 teaches the sign-up that uses them. It links to each check and repeats none.
+- Q20 is responsible for the bond between a result and a session. Q22 is responsible for the capture-origin result. Q25 adds one policy rule: an image with no capture record of this session never counts as a capture.
+- Q17 is responsible for the evidence-class policy. Q20 is responsible for the rule that a decision needs every result of one session. Q25 adds only the agreement check between results, the link result and the trust level.
+- Q3 is responsible for mule accounts, the money trail and the hold on funds under review. Q25 teaches no money trail. It sets only the starting limits and the waiting time of a new account, and it links to Q3.
+- Q5 is responsible for velocity counters and event-time windows. B3 and MF-43 are responsible for the atomic limit counter. Q25 applies a limit per trust level through links and teaches no counter.
+- Q8 is responsible for the graph and for the guard on shared entities. Q25 counts only exact shared references at sign-up, one step from the sign-up. It uses the Q8 guard through a link.
+- Q10 is responsible for the decision policy and the review queue. The sign-up decision uses that policy and that queue through a link. Q25 adds no decision state.
+- N1 is responsible for the deposit account, its states and its funds-availability hold. B5 is responsible for the hold model. Q25 ends at "account open at a trust level" and links to N1.
+- Q19 states the border with a 1:N face search. Q25 keeps that border. It runs no face search, and no face template is a link reference.
+- A capture reference in Q25 is a hash of one sample. It matches only the same sample and never the same face.
+- F5 is responsible for purpose limits and retention timers. Q25 applies them to link references through a link. The consent of Q20 names the link purpose. The legal treatment of link references is flagged "(verify with SME)".
+- F11 is responsible for the authentication of the new customer after sign-up. Q25 teaches no factor.
+- Q15 is responsible for monitoring with time. Q25 states one limit: a waiting time does not cover an account that stays quiet. It links to Q3 and Q15.
+- B2 is responsible for the ledger. Q25 has one line with a link to B2: a payment screenshot is not proof of payment; the ledger is.
+- Module Q teaches document and face checks at onboarding (Q17 to Q22). The face checks are the match, the session, liveness and AI selfie detection. It also teaches the sign-up that joins them (Q25). It does not teach wider customer due diligence, beneficial ownership or risk rating.
+- Module Q also teaches deepfake defence on calls and staff requests (Q23, Q24). Staff are bank staff or the finance team of a company customer.
 
 Phase 1 sub-phases:
 
@@ -271,6 +345,9 @@ Phase 1 sub-phases:
 | 1d Security curriculum | Security notes, the playbook, F7 to F13 and the threat overlay. | M2 notes; M3b lessons |
 | 1e Transfer flows and race controls | Module I, B4 and the race explorer. | M3b |
 | 1f Extension modules and curriculum completion | Napkin math, module J, module K, module N, cheat sheets, translation. | M3c |
+| 1g Financial crime detection: fraud | Module Q part 1 (Q1 to Q12) and the Detection bench. | M3d |
+| 1h Financial crime detection: sanctions and monitoring | Module Q part 2 (Q13 to Q16). | M3e |
+| 1i Financial crime detection: identity checks and deepfake defence | Module Q parts 3 and 4 (Q17 to Q25). | M3f |
 
 ### First release slice and its order
 
@@ -304,8 +381,11 @@ After R1, lessons ship in fixed batches.
 | M3c | 9. Domain-driven design | J1 to J6 |
 | M3c | 10. Modernisation | K1 to K6 |
 | M3c | 11. Core banking products | N1 to N4 |
+| M3d | 12. Fraud and detection | Q1 to Q12, with the Detection bench |
+| M3e | 13. Sanctions and monitoring | Q13 to Q16 |
+| M3f | 14. Identity checks and deepfake defence | Q17 to Q22, Q25, Q23, Q24 |
 
-M3a ships 29 lessons, M3b ships 23 and M3c ships 16. With the ten R1 lessons, that is 78.
+M3a ships 29 lessons, M3b ships 23, M3c ships 16, M3d ships 12, M3e ships 4 and M3f ships 9. With the ten R1 lessons, that is 103.
 
 ### Phase 2: design to technology fit
 
@@ -320,6 +400,8 @@ Question answered: "We run this stack. Which designs fit, and by which route?"
 | 2e Route pages | Per design and technology: how it is built there, what the platform gives you, what you must add. |
 | 2f Map view | "Explore the map": a static, filterable SVG of the knowledge graph. It ships early, in M3b. |
 
+Module Q adds financial-crime and identity-verification categories through a new ADR, and fit notes for its designs (P2-53 to P2-62). See "Financial crime detection (module Q)".
+
 ### Phase 3: technology to design fit
 
 Question answered: "We chose this design. What should we build it with?"
@@ -332,7 +414,7 @@ Question answered: "We chose this design. What should we build it with?"
 | 3d Decision record export | Export an architecture decision record in Markdown with the chosen option, alternatives and trade-offs. |
 | 3e Decision toolkit | Guides TK1 to TK4 and TK6, templates, the quality-scenario builder and the design-review checklist. |
 
-Phases 2 and 3 share one data set. An edge is authored once and read in both directions.
+Phases 2 and 3 share one data set. An edge is authored once and read in both directions. Module Q adds four capability properties to the notes and to the constraint filters (P3-29).
 
 ### Phase 4: best-practice sample code
 
@@ -343,7 +425,7 @@ One reference domain, "a small transfer service", is used in every lab.
 | 4a Harness | Lab template for the five languages, reference domain, shared test fixtures, CI matrix with containerised dependencies. |
 | 4b First labs | Idempotency, ledger, outbox and saga in Java, Kotlin, Rust, Go and TypeScript; the race lab. |
 | 4c Code viewer | In-app viewer where an animation step highlights the code lines that implement it; the in-browser runner. |
-| 4d Expansion | Transfer, decimal, front-end, secure-coding, infrastructure, fitness-function and modernisation labs; the benchmark; then remaining R1 designs. |
+| 4d Expansion | Transfer, decimal, front-end, secure-coding, infrastructure, fitness-function, modernisation and financial-crime labs; the benchmark; then remaining R1 designs. |
 
 Each lab contains a failing test that reproduces the money bug, the fix, and the named pattern. Patterns include Repository, Unit of Work, State, Strategy, Decorator for resilience, Outbox, Process Manager and Specification. A pattern is used only where it removes a real risk. Every lab that moves money exports a statement and reconciles it, mirroring G1.
 
@@ -357,10 +439,13 @@ Lab languages follow owner decision 16.
 | 4 | Go | Service-side labs. |
 | 5 | TypeScript | Service-side labs on Node; front-end labs with React. |
 | 6 | Swift | Mobile client labs for iOS only. Not a service-side language. |
+| 7 | Python | Model training and evaluation code for the AI lessons of module Q only. Not a service-side language. |
 
-Front-end labs use TypeScript with React wherever a design has a client side. The first set is: idempotent submit button, optimistic UI versus server truth, back-end-for-front-end token handling, and decimal input and display. C# and Python are not in scope. They may be added later if the audience asks; that needs a new owner decision. Mainframe systems appear as integration context, not as lab languages.
+Front-end labs use TypeScript with React wherever a design has a client side. The first set is: idempotent submit button, optimistic UI versus server truth, back-end-for-front-end token handling, and decimal input and display. C# is not in scope. It may be added later if the audience asks; that needs a new owner decision. Mainframe systems appear as integration context, not as lab languages.
 
 Mobile client labs use Swift for iOS, added at the owner's request on 2026-12-01 (ADR-008). "The five lab languages" still means the five service-side languages above; Swift joins only the client labs. The first set is: idempotent submit that survives an app restart, an offline queue that defers to server truth, and decimal input and display. A security lab covers secure storage, certificate pinning with rotation, step-up signing with dynamic linking, app attestation and push as a hint. Kotlin, already a lab language, gives Android parity from the same test vectors. The labs are Swift packages tested on Linux: platform services such as the keychain and attestation sit behind protocols with fakes, and no lab or CI image uses a proprietary SDK. Objective-C is legacy context in the Swift note, not a lab language.
+
+The AI lessons of module Q use Python, added at the owner's request on 2026-12-21 (ADR-011). Python is only model training and evaluation code. "The five lab languages" keeps its meaning. No Python runs in the browser or in the site build.
 
 ### Phase 5: Design Lab
 
@@ -370,7 +455,7 @@ Question answered: "Can our own design survive this load and these faults?"
 |---|---|
 | 5a Composition engine | The `sim-blocks` crate, shared policy components, load profiles, bulk runs and the SLO evaluator. |
 | 5b Lab design and editor | Lab design, canvas editor, outline editor and the scenario codec. |
-| 5c Score card and challenges | Score card, challenges DL1 to DL6, the challenge library and solution tests. |
+| 5c Score card and challenges | Score card, challenges DL1 to DL7, the challenge library and solution tests. |
 | 5d Hardening and release | Security review, accessibility pass and the go or no-go review. |
 
 ## Graphics and animation design language
@@ -527,7 +612,7 @@ Under the card, a **state diff** lists what the step changed: rows added, values
 - A **scenario** is an authored path: "happy path", "response lost", "duplicate delivery", "dependency slow".
 - The **fault deck** is a row of toggles the learner controls. Each lesson declares which faults it supports.
 - Standard faults: drop request, drop response, delay, duplicate, reorder, crash before commit, crash after commit, dependency slow, dependency down, partition, clock skew, inject message, replica lag, policy bypass.
-- Named presets built on these: concurrent pair, late return and file replay.
+- Named presets built on these: concurrent pair, late return, file replay, attack deck, list change and trust-data change. The last three use `inject-message`.
 - Changing a fault re-runs the simulation with the same seed. The whole trace is replaced in under 50 ms.
 - A seed control gives a different but repeatable interleaving for race lessons.
 - Scenario, faults and seed are encoded in the URL fragment, so a team can share one exact failure in a review. All shared state uses the fragment, never the query string.
@@ -538,8 +623,8 @@ Under the card, a **state diff** lists what the step changed: rows added, values
 - Both run on the same inputs, faults and seed, driven by one clock and one transport bar.
 - Both scenes share node positions wherever actors match, so the eye finds differences quickly.
 - A compare strip between them shows deltas: latency, messages, storage writes, invariant status.
-- Typical pairs: naive versus idempotent; orchestrated versus choreographed saga; outbox versus dual write; 2PC versus saga.
-- Comparison is always pairwise. A lesson with more than two designs, such as B4 with seven, adds a selector for each side.
+- Typical pairs: naive versus idempotent; orchestrated versus choreographed saga; outbox versus dual write; 2PC versus saga; rules versus scorecard; trees versus graph features; exact versus fuzzy match; image policy versus signed-data policy; detector only versus detector with capture origin; call only versus request record with call-back; prevention versus detection; each check alone versus one sign-up decision.
+- Comparison is always pairwise. A lesson with more than two designs, such as B4 with seven, Q7, Q14, Q17, Q19, Q21 to Q25 and the Detection bench, adds a selector for each side.
 
 ### Reduced motion, keyboard and screen readers
 
@@ -794,22 +879,22 @@ The key design choice: **the shipped graph is deterministic.** It comes only fro
 | Principal Software Engineer | Simulation engine, hard models (isolation, saga, replication, races), performance, expert lab review. | E0.3, E1.1, E1.8, E4.2, E4.3, E4.5, E4.7, E5.1 | Opus 5.5 |
 | Senior Front-End Developer | Player, SVG renderer, timeline, compare mode, shell, map, code viewer, lab editor. | E0.5, E0.6, E1.3, E2.8, E4.4, E5.2 | Sonnet 5.5 |
 | Motion and Visual Designer | Design language, tokens, icons, scene layouts, motion specifications per lesson. | E0.2; holds the design gate | Fable 5.2 |
-| Fintech Domain SME and Content Author | Lesson scripts, failure modes, trade-off tables, compliance notes, fit rubric and fit notes. | E1.2, E1.6, E1.7, E1.10, E1.11, E1.13, E2.2, E2.3, E2.4 | Fable 5.2 |
+| Fintech Domain SME and Content Author | Lesson scripts, failure modes, trade-off tables, compliance notes, fit rubric and fit notes. | E1.2, E1.6, E1.7, E1.10, E1.11, E1.13, E1.14, E2.2, E2.3, E2.4 | Fable 5.2 |
 | Fintech SME Reviewer | Independent check of every claim and number. Never reviews content it authored. Hands each batch to the SME Verifier. | Holds the first half of the SME gate | Fable 5.2 |
 | SME Verifier | Second, cross-model check of claims, numbers and sources in batches; clears "(verify with SME)" flags or keeps them with a reason. Replaces the human SME. | Holds the second half of the SME gate | Opus 5.5 |
-| Payments Operations Reviewer | Checks rail rules, cut-offs, returns, reconciliation and settlement claims in modules I and N. | Co-signs modules I and N | Opus 5.5 |
+| Payments Operations Reviewer | Checks rail rules, cut-offs, returns, reconciliation and settlement claims in modules I and N. Also checks hold, recall, report, call-back and limit claims in Q2, Q3, Q9, Q13 to Q16, Q23 and Q25. | Co-signs modules I and N | Opus 5.5 |
 | Product Engineer | End-to-end lesson delivery: simpler models, scene wiring, catalogue, wizard, matrices, toolkit. | E1.5, E1.9, E2.6, E2.7, E3.1 to E3.5, E5.3 | Sonnet 5.5 |
 | QA and QE Lead | Test strategy, property tests, golden traces, visual regression, release gates. | E0.8; holds the QA gate | Sonnet 5.5 |
 | Platform Engineer | Repo, CI/CD, builds, Pages deploy, service worker, size budgets, bot accounts. | E0.1 | Sonnet 5.5 |
 | Technical Writer | Authoring guide, contributor docs, `AGENTS.md`, glossary, prose edits, translation workflow. | E1.12 | Sonnet 5.5 |
 | Knowledge Curator | Vault hygiene, templates, Graphify runs, audit triage, technology notes. | E0.7, E2.1 | Sonnet 5.5 |
 | Accessibility Reviewer | WCAG review, screen-reader passes, reduced-motion checks. Never builds what it reviews. | Holds the accessibility gate | Sonnet 5.5 |
-| Security and Compliance Reviewer | Reviews compliance wording, security lessons, control mappings and licences. | Holds the content half of the security gate | Opus 5.5 |
+| Security and Compliance Reviewer | Reviews compliance wording, security lessons, control mappings and licences. Also reviews the content safety of module Q and the biometric data wording of Q17 to Q22 and Q25. | Holds the content half of the security gate | Opus 5.5 |
 | Application Security Engineer | Product threat model, secure coding standards, supply chain, runner sandbox, agent controls, security fit ratings. | E0.9, E2.5, E4.6; holds the product half of the security gate; second key on sensitive paths | Opus 5.5 |
-| Security Red-Team Reviewer | Attacks the threat model, module F, the runner and agent controls; co-signs them. Never reviews its own findings' fixes alone. Replaces the human security reviewer. | Co-signs the threat model and module F | Fable 5.2 |
+| Security Red-Team Reviewer | Attacks the threat model, module F, module Q, the runner and agent controls; co-signs them. Never reviews its own findings' fixes alone. Replaces the human security reviewer. | Co-signs the threat model, module F and module Q | Fable 5.2 |
 | Maintainer agent | Repository settings as code, merge queue, releases, the maintainer runner, rollback, dependency approvals. Replaces the human maintainer. | First key on sensitive paths; releases | Opus 5.5 |
 | Program Supervisor | Last escalation step for both leads. Breaks ties, adopts owner-decision defaults, approves ceiling raises, writes the weekly digest. Does no implementation work. | Final arbiter; weekly digest | Fable 5.2 |
-| Lab Engineer (one instance per language) | Phase 4 samples, tests and annotations in one named language. | Contributes to E4.2 to E4.7 | Sonnet 5.5 |
+| Lab Engineer (one instance per language) | Phase 4 samples, tests and annotations in one named language. A Python instance works only on the AI labs of module Q. | Contributes to E4.2 to E4.7 | Sonnet 5.5 |
 
 Rules:
 
@@ -861,7 +946,7 @@ Review pairing: engineers review engineers of a different persona. The SME revie
 
 - One GitHub issue per task, titled with the task ID from this plan. One project board with four columns: Pending, In progress, Under testing, Done.
 - Labels: `phase:0` to `phase:5`; `epic:E0.1` to `epic:E5.4`; `persona:*`; `model:fable|opus|sonnet|haiku`; `effort:low|medium|high|xhigh|max`; `gate:*`; `needs:arch|lead|sme|supervisor|security`; `status:pending|in-progress|under-testing|done`; `kb:audit`.
-- GitHub milestones mirror M0 to M6: M0, M1, M2, M3a, M3b, M3c, M4, M5, M6. A task's milestone comes from the Milestone column, not from its phase.
+- GitHub milestones mirror M0 to M6: M0, M1, M2, M3a, M3b, M3c, M3d, M3e, M3f, M4, M5, M6. A task's milestone comes from the Milestone column, not from its phase.
 - Each epic has a tracking issue that lists its tasks.
 - Dependencies are recorded with "blocked by" links. A task may leave Pending only when every dependency is Done.
 - The Program Supervisor writes a weekly digest: what shipped, what is blocked, budget used, dependency and workflow changes, and every owner-decision default it adopted. The digest informs the owner; it asks nothing.
@@ -1008,6 +1093,7 @@ P0-01 creates the pins and a dev container. Agents and CI use the dev container,
 | Kotlin | 2.x, exact version, on the same JDK | Lab build files |
 | Go | One exact stable version | `go.mod` toolchain line |
 | Swift (mobile client labs only) | One exact stable version, 6.2 or later, of the open-source toolchain, on Linux | `.swift-version` and the lab CI image digest |
+| Python (AI lessons and AI labs only) | One exact stable version | `.python-version`, a lockfile with hashes, and the trainer image digest |
 | TypeScript | Exact version, `strict` on | `pnpm-lock.yaml` |
 | React (front-end labs only) | Exact version | Lab lockfile |
 | PostgreSQL and a Kafka-compatible broker | Image digests, not tags | Lab compose files |
@@ -1016,7 +1102,7 @@ P0-01 creates the pins and a dev container. Agents and CI use the dev container,
 Rules:
 
 - A pin changes only through a dependency issue that states need, licence and maintenance health. The product-security gate applies.
-- `Cargo.lock`, `pnpm-lock.yaml` and lab lockfiles are committed and enforced with frozen installs.
+- `Cargo.lock`, `pnpm-lock.yaml`, the hashed Python lockfile and lab lockfiles are committed and enforced with frozen installs.
 - The exact versions are chosen in P0-01 as the newest stable releases on that day, then recorded in `docs/standards.md`.
 - Front-end and content contributors need no Rust toolchain. They use the prebuilt WASM artefact from P0-44.
 
@@ -1033,6 +1119,7 @@ Rules:
 | Kotlin (labs) | ktlint; detekt | Same money rules as Java. No `!!`. Coroutines never hold a database lock across a suspension point. |
 | Go (labs) | `gofmt`; `go vet`; `staticcheck`; `gosec` | Every error handled. `context` with a deadline on every call. Integer minor units. Tests run with `-race`. |
 | Swift (mobile client labs) | `swift format`, strict; Swift 6 language mode, warnings as errors in lab targets | `Decimal` from fully validated strings only, or integer minor units; never `Double` for money. No postfix `!`, `try!` or `as!`. Actor state is re-checked after every `await`. Secrets only through the secure-store protocol. No Apple-only framework in lab code. |
+| Python (AI lessons and AI labs only) | One formatter and linter with security rules (proposed `ruff`); a strict type checker | Fixed seeds and one thread. Reads only the committed fixtures. No network. No pickle, in or out. No notebooks. The fit can use floats, but the exported table never does. Money is integer minor units, never a float. Frozen installs from the hashed lockfile. |
 | TypeScript and React (labs) | Prettier; ESLint with React and security rules | Tokens never in web storage. No `dangerouslySetInnerHTML`. Server state is the truth; optimistic state is marked. Amounts formatted at the edge only. |
 | TOML and Markdown (lessons, notes) | `sdc check`; Vale | Sentences under 25 words. Money as a minor-unit string plus currency code. No raw HTML. "Commonly mapped to", never "compliant". |
 | Workflows and shell | `actionlint`; `shellcheck` | Actions pinned by SHA. Read-only default token. No `pull_request_target` on untrusted code. |
@@ -1075,7 +1162,7 @@ A phase is done when its checklist holds. A milestone can close before its phase
 | Phase | Done when |
 |---|---|
 | Phase 0 | 1. Every Phase 0 task tagged M0 is Done, and the toy lesson is live on the custom domain. 2. `make verify` is green on `main`. 3. All budgets pass on the toy lesson. 4. Every gate has been exercised once, and the merge queue and status automation work. 5. ADR-001 to ADR-005, the threat model, `AGENTS.md` and `docs/standards.md` are merged. |
-| Phase 1 | 1. All 78 lessons and the four NM guides are wired, with golden traces committed. 2. Every model has property tests in both directions over 1,000 seeds. 3. All 70 catalogue entries are reproducible and linked to a lesson. 4. Every lesson has passed the QA, accessibility, SME and security gates, and carries a verification sign-off or a visible "unreviewed" badge. 5. The graph has no broken link or orphan, and open audit criticals are zero. |
+| Phase 1 | 1. All 103 lessons and the four NM guides are wired, with golden traces committed. 2. Every model has property tests in both directions over 1,000 seeds. 3. All 129 catalogue entries are reproducible and linked to a lesson. 4. Every lesson has passed the QA, accessibility, SME and security gates, and carries a verification sign-off or a visible "unreviewed" badge. 5. The graph has no broken link or orphan, and open audit criticals are zero. |
 | Phase 2 | 1. Every shipped fit edge has a reason, a caveat, evidence and a reviewer. 2. Every "native" and "avoid" rating is independently reviewed. 3. The matrix, wizard, route pages and map pass the accessibility gate. 4. Security profiles and runtime profiles are sourced and reviewed. 5. `sdc graph --check` is green and no fit note is older than twelve months. |
 | Phase 3 | 1. Shortlists, comparator and filters read only reviewed edges. 2. The decision record export and every toolkit export render from one escaping-safe library. 3. Guides TK1 to TK4 and TK6 are SME-reviewed. 4. Rankings and comparator text have passed architecture review. 5. All Phase 3 pages pass the accessibility gate. |
 | Phase 4 | 1. First labs are green in CI in all five languages. 2. Every bug test fails without the fix and passes with it. 3. Parity checks pass for every lab that has a simulation scenario. 4. Expert and security reviews are signed, and the runner sandbox tests pass. 5. Every lab that moves money exports a statement and reconciles it. |
@@ -1183,13 +1270,13 @@ How to read the tables:
 
 | Phase | Sub-phases | Epics | Tasks |
 |---|---|---|---|
-| Phase 0: foundation | 6 | 9 | 76 |
-| Phase 1: general system design | 6 | 13 | 148 |
-| Phase 2: design to technology fit | 6 | 8 | 34 |
-| Phase 3: technology to design fit | 5 | 5 | 18 |
-| Phase 4: best-practice sample code | 4 | 7 | 46 |
-| Phase 5: Design Lab | 4 | 4 | 17 |
-| **Total** | **31** | **46** | **339** |
+| Phase 0: foundation | 6 | 9 | 85 |
+| Phase 1: general system design | 9 | 14 | 240 |
+| Phase 2: design to technology fit | 6 | 8 | 44 |
+| Phase 3: technology to design fit | 5 | 5 | 19 |
+| Phase 4: best-practice sample code | 4 | 7 | 60 |
+| Phase 5: Design Lab | 4 | 4 | 19 |
+| **Total** | **34** | **47** | **467** |
 
 | Milestone | Tasks |
 |---|---|
@@ -1199,14 +1286,17 @@ How to read the tables:
 | M3a | 30 |
 | M3b | 31 |
 | M3c | 36 |
-| M4 | 48 |
-| M5 | 40 |
+| M3d | 27 |
+| M3e | 14 |
+| M3f | 60 |
+| M4 | 59 |
+| M5 | 54 |
 | After M5 | 6 |
-| M6 | 15 |
+| M6 | 17 |
 | M1 to M6 | 1 |
-| **Total** | **339** |
+| **Total** | **467** |
 
-Effort: 3 max, 36 xhigh, 197 high, 97 medium, 6 low. Models: 63 Fable 5.2, 93 Opus 5.5, 177 Sonnet 5.5, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
+Effort: 3 max, 46 xhigh, 261 high, 151 medium, 6 low. Models: 112 Fable 5.2, 126 Opus 5.5, 223 Sonnet 5.5, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
 
 ### Phase 0: foundation
 
@@ -1270,6 +1360,14 @@ Effort: 3 max, 36 xhigh, 197 high, 97 medium, 6 low. Models: 63 Fable 5.2, 93 Op
 | P0-71 | Add note types `context`, `aggregate`, `quality-scenario`, `fitness-function`, `runtime-profile` and `migration-pattern`, with relations, to the vault and schema. | Fintech Domain SME and Content Author | Fable 5.2 | high | P0-34 | M3a | 9.4 h | Pending |
 | P0-82 | Lesson schema 1.1: step card titles and checklist outcomes in `lesson.json` (the body stays in `prose`); align the site loader with the emitted shape and test the pair in CI. Closes #103 and #117. | Solution Architect | Opus 5.5 | high | P0-18, P0-20 | M0 | 8.6 h | Pending |
 | P0-83 | Lesson schema 1.2: optional `stage`, `predict`, `app` and `lens` fields on a step, with `sdc check` rules; texts stay in `steps.<lang>.md`. | Solution Architect | Opus 5.5 | high | P0-82 | M2 | 8.6 h | Pending |
+| P0-85 | ADR for detection simulation. It covers integer scores and matching, model-table format and hash, invariants against outcome meters, and the fixed labels. It also covers the attack deck as presets and the two-bundle split for module Q. | Solution Architect | Opus 5.5 | high | P0-83 | M3d | 8.6 h | Pending |
+| P0-86 | Lesson schema: add optional outcome-meter declarations bound to trace events, with `sdc check` rules for the fixed label. The change is additive. Existing build output stays byte-identical. | Solution Architect | Opus 5.5 | high | P0-85, P0-83 | M3d | 8.6 h | Pending |
+| P0-87 | Content-safety lint for module Q. Check banned phrases, tactic tags from a closed list, and no numbers attached to named products. Check synthetic IDs on fixtures and names against the block-list. Permit no free-text matcher input. Permit Python only in the listed AI lessons. Add the Simplified Technical English checks: sentence length, passive voice and a word list. | Product Engineer | Sonnet 5.5 | high | P0-85 | M3d | 7.5 h | Pending |
+| P0-89 | Amend the detection-simulation ADR for part 3. Add the third bundle for Q17 to Q25 and the fixed label for identity meters. Add the formats of the score-list fixtures and of the threshold tables with version and hash. State that no cryptography, no face model and no detector run. | Solution Architect | Opus 5.5 | medium | P0-85 | M3f | 4.3 h | Pending |
+| P0-90 | Extend the content-safety lint for part 3 (rules 23 to 31). Reject camera and file-upload interfaces on module Q pages and labs. Permit only the closed marker set and the approved drawn glyphs. Reject group names other than `G1` to `G4`. Add Q19 to the Python lesson list. Add the third fixed label to `sdc check`. | Product Engineer | Sonnet 5.5 | medium | P0-86, P0-87, P0-89 | M3f | 3.8 h | Pending |
+| P0-91 | Extend the content-safety lint for Q21 and Q22 (rules 32 to 38). Add `RES-X` and `SYN-X` to the closed marker set. Permit only the generator names `GEN-A` to `GEN-D` and the device classes `D1` to `D3`. Reject phrases that call a detector or a liveness method sufficient. Add Q22 to the Python lesson list. | Product Engineer | Sonnet 5.5 | medium | P0-90 | M3f | 3.8 h | Pending |
+| P0-92 | Extend the content-safety lint for Q23 and Q24 (rules 39 to 45). Add `IMP-X`, `CON-X` and `MED-X` to the closed marker set. Permit only the channel classes `CH1` to `CH3`. Reject microphone interfaces on module Q pages and labs. Reject audio and video files in the fixtures. Reject phrases that blame a deceived staff member. Add Q24 to the Python lesson list. | Product Engineer | Sonnet 5.5 | medium | P0-91 | M3f | 3.8 h | Pending |
+| P0-93 | Extend the content-safety lint for Q25 (rules 46 to 50). Add `IMG-X` and `LNK-X` to the closed marker set. Permit only the trust levels `TL0` to `TL2` and the four reference kinds of the fixture. Reject gallery and file controls on module Q pages and labs. Reject a face template in a fixture. Reject phrases that treat a linked or limited customer as a criminal. | Product Engineer | Sonnet 5.5 | medium | P0-91 | M3f | 3.8 h | Pending |
 
 #### Sub-phase 0d Player and shell
 
@@ -1342,6 +1440,7 @@ Effort: 3 max, 36 xhigh, 197 high, 97 medium, 6 low. Models: 63 Fable 5.2, 93 Op
 | P0-52 | Release provenance: SBOM, signed attestations, SLSA level 2 build; document the path to level 3; publish the signed multi-arch container image from P0-81 to GHCR. | Platform Engineer | Sonnet 5.5 | high | P0-40, P0-49, P0-81 | M2 | 7.5 h | Pending |
 | P0-53 | OpenSSF Scorecard workflow, badge and findings triage. | Platform Engineer | Sonnet 5.5 | medium | P0-48, P0-49 | M2 | 3.8 h | Pending |
 | P0-79 | Threat-model review at each milestone exit; one recurring issue per milestone, findings filed as issues. | Application Security Engineer | Opus 5.5 | medium | P0-46 | M1 to M6 | 25.9 h | Pending |
+| P0-88 | Python toolchain for the reference trainer. Pin an exact version and a lockfile with hashes and frozen installs. Add formatter, linter, type checker, licence policy, advisory scan, SBOM and secret scan. Add an update-bot entry and two-key review of lockfiles. Extend the dependency-issue check. Run a separate CI job on an image pinned by digest. A check proves that the site and simulation builds call no Python. | Platform Engineer | Sonnet 5.5 | high | P0-01, P0-49, P0-85 | M3d | 7.5 h | Pending |
 
 ### Phase 1: general system design
 
@@ -1570,6 +1669,121 @@ Effort: 3 max, 36 xhigh, 197 high, 97 medium, 6 low. Models: 63 Fable 5.2, 93 Op
 | P1-124 | Translation workflow: string extraction, `steps.<lang>.md` files, glossary, reviewer rule, stale-translation check in `sdc`. | Technical Writer | Sonnet 5.5 | medium | P0-22, P0-80 | M3c | 3.8 h | Pending |
 | P1-125 | Translate the R1 lessons into the language chosen in owner decision 7; a back-translation reviewer agent reviews before release. | Technical Writer | Sonnet 5.5 | high | P1-124, owner decision 7 | M3c | 7.5 h | Pending |
 
+#### Sub-phase 1g Financial crime detection: fraud
+
+**E1.14 Financial crime detection (module Q).** Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
+
+The cheat-sheet generator of P1-42 builds a sheet per module from lesson data. It builds the module Q sheet when the lessons are connected.
+
+| ID | Task | Owner persona | Model | Effort | Depends on | Milestone | Estimate | Status |
+|---|---|---|---|---|---|---|---|---|
+| P1-160 | Fraud research pack. Open every primary source in the research notes again. Write regulation, framework and technique notes with version, source and review date. Check the MITRE F3 terms. List every "(verify with SME)" flag. | Fintech Domain SME and Content Author | Fable 5.2 | high | P1-43, P1-44 | M3d | 9.4 h | Pending |
+| P1-161 | Specify the simulated stream and attack deck: population, good-customer events, attack presets at tactic level, label times, seeds. Publish it as a reviewed note. | Fintech Domain SME and Content Author | Fable 5.2 | high | P0-85 | M3d | 9.4 h | Pending |
+| P1-162 | Design the detection grammar. Include score chip, reason tags, decision stamp, alert queue and window strip. Include outcome meter strip, bench matrix and graph sub-scene rules. | Motion and Visual Designer | Fable 5.2 | high | P1-48, P0-86 | M3d | 9.4 h | Pending |
+| P1-163 | Model the stream generator, decision point, review holds, alert queue and layer policy (Q2, Q3, Q10). Use the B5 hold model again. | Principal Software Engineer | Opus 5.5 | xhigh | P1-161, P1-39, P0-86 | M3d | 17.2 h | Pending |
+| P1-164 | Model versioned rules and lists, event-time windows and the decision-time feature log (Q4, Q5). Use the limiter windows from P1-08 again. | Product Engineer | Sonnet 5.5 | high | P1-161, P1-08 | M3d | 7.5 h | Pending |
+| P1-165 | Model integer scorers for baseline anomaly, scorecard, tree table and small sequence network (Q6, Q7). Include exact reason codes and threshold bond. | Principal Software Engineer | Opus 5.5 | xhigh | P1-163, P1-164 | M3d | 17.2 h | Pending |
+| P1-166 | Python reference trainer, the only trainer. It reads the exported stream fixture and does the point-in-time join and baselines. It fits the scorecard, trees and small sequence network with no deep-learning framework. It does the evaluation, threshold choice, drift measure and shadow comparison. It quantises and writes the integer table with version and hash. It evaluates the exported table. Rust tooling generates constants from the table. CI reproduces the hash and the golden scores. | Principal Software Engineer | Opus 5.5 | xhigh | P1-165, P0-88 | M3d | 17.2 h | Pending |
+| P1-167 | Model graph features and network signals (Q8, Q9). Include a bounded two-hop walk and fixed-round label propagation. Include a name check and a pseudonymised signal registry with expiry. | Principal Software Engineer | Opus 5.5 | high | P1-163 | M3d | 8.6 h | Pending |
+| P1-168 | Model label delay, shadow run, drift measure and model change (Q11). Model a scripted assistant with typed tools and a citation check (Q12). | Product Engineer | Sonnet 5.5 | high | P1-165, P1-40 | M3d | 7.5 h | Pending |
+| P1-169 | Write scripts for Q1 to Q4, with all parts that their kind requires. Flag every regulatory claim "(verify with SME)". | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | P1-160, P1-163, P1-164; P1-52 for Q2 only | M3d | 18.8 h | Pending |
+| P1-170 | Write scripts for Q5 to Q8, all nine anatomy parts. | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | P1-169, P1-165, P1-167 | M3d | 18.8 h | Pending |
+| P1-171 | Write scripts for Q9 to Q12, all nine anatomy parts. Q10 links to H5 and does not repeat it. | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | P1-170, P1-168, P1-41 | M3d | 18.8 h | Pending |
+| P1-172 | Write scenes and motion specifications for Q1 to Q12 in the detection and threat grammars. Use two sub-issues (Q1 to Q6, Q7 to Q12). | Motion and Visual Designer | Fable 5.2 | high | P1-162, P1-169 to P1-171 | M3d | 18.8 h | Pending |
+| P1-173 | Build renderers for the detection grammar and the outcome meters in the compare strip, with transcript support. | Senior Front-End Developer | Sonnet 5.5 | high | P1-162, P1-24, P1-49 | M3d | 7.5 h | Pending |
+| P1-174 | Connect Q1 to Q12, one sub-issue per lesson: bindings, scenarios, attack presets, golden traces. | Product Engineer | Sonnet 5.5 | medium | P1-172, P1-173 | M3d | 45 h | Pending |
+| P1-175 | Build the Detection bench on the Q10 page. Do nine runs in a Worker in 1 s or less. Add matrix and list view, compare selectors, defender controls, fragment state and fixed label. | Senior Front-End Developer | Sonnet 5.5 | high | P1-173, P1-68, P1-165, P1-167 | M3d | 7.5 h | Pending |
+| P1-176 | Author catalogue entries MF-73 to MF-92 and MF-104, and the technique notes. Link F11, H5 and the S3 fraud-platform row to module Q. | Fintech Domain SME and Content Author | Fable 5.2 | high | P0-58, P1-169 to P1-171 | M3d | 9.4 h | Pending |
+| P1-177 | Write property tests for part 1 models and entries MF-73 to MF-92 and MF-104. Test both directions with 1,000 seeds. Test scorer determinism and golden scores. Permit no float on the scoring path. | QA and QE Lead | Sonnet 5.5 | high | P1-163 to P1-168, P1-176 | M3d | 7.5 h | Pending |
+| P1-178 | SME gate for module Q. The SME Verifier and the Payments Operations Reviewer clear every "(verify with SME)" flag, including hold, recall and reimbursement claims. | Fintech SME Reviewer | Fable 5.2 | high | P1-174, P1-176 | M3d | 9.4 h | Pending |
+| P1-179 | Review compliance wording and content safety against "Content safety rules" (module Q). Review Q1 to Q12, the bench, the attack deck and the Python walkthroughs. | Security and Compliance Reviewer | Opus 5.5 | high | P1-174, P1-175, P1-176 | M3d | 8.6 h | Pending |
+| P1-180 | Do an adversarial read of module Q. Try to use each lesson, fixture and control as fraud guidance. Co-sign or return findings. | Security Red-Team Reviewer | Fable 5.2 | high | P1-179 | M3d | 9.4 h | Pending |
+| P1-181 | Do an accessibility pass on module Q and the bench: meters, matrix list view, decision stamps, reduced motion. | Accessibility Reviewer | Sonnet 5.5 | high | P1-174, P1-175 | M3d | 7.5 h | Pending |
+| P1-196 | Write Python walkthroughs for the AI lessons. Use annotated excerpts of the reference trainer. Cover Q5 (training join only), Q6, Q7, Q8, Q11 and Q12. Connect each excerpt to lesson steps. `sdc` checks that every excerpt matches the trainer source. | Fintech Domain SME and Content Author | Fable 5.2 | high | P1-166, P1-170, P1-171, P4-10 | M3d | 9.4 h | Pending |
+
+#### Sub-phase 1h Financial crime detection: sanctions and monitoring
+
+**E1.14 Financial crime detection (module Q).** Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
+
+| ID | Task | Owner persona | Model | Effort | Depends on | Milestone | Estimate | Status |
+|---|---|---|---|---|---|---|---|---|
+| P1-182 | Research pack for sanctions, monitoring and the model hand-over. Open every primary source in the addendum again. Include the Regulation and guideline behind the vendor paper, the FCA page, the AMLR text and the AMLC rules. Write notes with version, source and review date. Check the licences of the matcher. List every "(verify with SME)" flag, including the confidentiality rule per jurisdiction. | Fintech Domain SME and Content Author | Fable 5.2 | high | P1-43, P1-44, P1-160 | M3e | 9.4 h | Pending |
+| P1-183 | Specify the screening and monitoring fixtures. Include the synthetic list and its versions, invented names, the variant test set by class and suppression entries. Include the 30-day ledger extract, feeds, control totals, opaque scenarios and the case clock. Publish a reviewed note with an early content-safety read. | Fintech Domain SME and Content Author | Fable 5.2 | high | P0-85, P1-161 | M3e | 9.4 h | Pending |
+| P1-184 | Model sanctions screening (Q13, Q14). Include a versioned list on the ordered stream and an integer matcher with normalisation. Include alias strength, bound suppression entries, new screens on change and guarded release. Use P1-163 and P1-164 again. | Principal Software Engineer | Opus 5.5 | xhigh | P1-183, P1-163, P1-164 | M3e | 17.2 h | Pending |
+| P1-185 | Model the monitoring pipeline (Q15, Q16). Include feeds with control totals, runs with coverage and scenario versions. Include alert key, case clock and restricted-field boundary. Use the alert queue and trust boundaries again. | Principal Software Engineer | Opus 5.5 | high | P1-183, P1-163, P1-49 | M3e | 8.6 h | Pending |
+| P1-186 | Write scripts for Q13 to Q16, all nine anatomy parts. Flag every regulatory claim "(verify with SME)". | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | P1-182, P1-184, P1-185 | M3e | 18.8 h | Pending |
+| P1-187 | Write scenes and motion specifications for Q13 to Q16. Include the part 2 elements: list-version chip, match chip, suppression tag, feed tie-out strip, report clock. | Motion and Visual Designer | Fable 5.2 | high | P1-162, P1-186 | M3e | 9.4 h | Pending |
+| P1-188 | Build renderers for the part 2 elements and the screening and monitoring meters, with transcript support. | Senior Front-End Developer | Sonnet 5.5 | medium | P1-173, P1-187 | M3e | 3.8 h | Pending |
+| P1-189 | Connect Q13 to Q16, one sub-issue per lesson: bindings, scenarios, presets, compare selectors, golden traces. | Product Engineer | Sonnet 5.5 | medium | P1-187, P1-188 | M3e | 15 h | Pending |
+| P1-190 | Author catalogue entries MF-93 to MF-103 and the screening and monitoring notes. Link the S1 to S3 rows and the N1 note to Q13 to Q16. | Fintech Domain SME and Content Author | Fable 5.2 | high | P0-58, P1-186 | M3e | 9.4 h | Pending |
+| P1-191 | Write property tests for the part 2 models and entries MF-93 to MF-103. Test both directions with 1,000 seeds. Test matcher determinism. Permit no float in matching. | QA and QE Lead | Sonnet 5.5 | high | P1-184, P1-185, P1-190 | M3e | 7.5 h | Pending |
+| P1-192 | SME gate for Q13 to Q16. The SME Verifier and the Payments Operations Reviewer clear every "(verify with SME)" flag. This includes the flags for list duties, report clocks and the confidentiality rule. | Fintech SME Reviewer | Fable 5.2 | high | P1-189, P1-190 | M3e | 9.4 h | Pending |
+| P1-193 | Review compliance wording and content safety of Q13 to Q16 and their fixtures against "Content safety rules" (module Q), rules 14 to 21. | Security and Compliance Reviewer | Opus 5.5 | high | P1-189, P1-190 | M3e | 8.6 h | Pending |
+| P1-194 | Do an adversarial read of Q13 to Q16. Try to use each lesson, fixture and compare view to bypass screening, launder or infer an investigation. Co-sign or return findings. | Security Red-Team Reviewer | Fable 5.2 | high | P1-193 | M3e | 9.4 h | Pending |
+| P1-195 | Do an accessibility pass on Q13 to Q16: meters, chips, tie-out strip, report clock, reduced motion. | Accessibility Reviewer | Sonnet 5.5 | medium | P1-189 | M3e | 3.8 h | Pending |
+
+#### Sub-phase 1i Financial crime detection: identity checks and deepfake defence
+
+**E1.14 Financial crime detection (module Q).** Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
+
+| ID | Task | Owner persona | Model | Effort | Depends on | Milestone | Estimate | Status |
+|---|---|---|---|---|---|---|---|---|
+| P1-197 | Research pack for identity checks. Open every primary source in the second addendum again. Include the government reports behind the trade-press page, the final text of the BSP draft and the biometric data law per jurisdiction. Write notes with version, source and review date. List every "(verify with SME)" flag and the one project inference. | Fintech Domain SME and Content Author | Fable 5.2 | high | P1-43, P1-44, P1-160 | M3f | 9.4 h | Pending |
+| P1-198 | Specify the identity fixtures. Include the invented issuer and document with opaque fields, the evidence classes and the trust-data versions. Include synthetic score lists for two matcher versions and four invented groups. Include the session set, the four opaque markers and the brief for drawn faces. Publish a reviewed note with an early content-safety read. | Fintech Domain SME and Content Author | Fable 5.2 | high | P0-89, P1-161 | M3f | 9.4 h | Pending |
+| P1-199 | Model document verification (Q17, Q18). Include evidence classes with a policy per risk level, the field comparison and an integer tag as the signature. Include versioned trust data with an age guard and a new check after a revocation. Include a defined state for the issuer lookup. Use P1-164 again. | Principal Software Engineer | Opus 5.5 | high | P1-198, P1-164 | M3f | 8.6 h | Pending |
+| P1-200 | Model the face match and the session (Q19, Q20). Include fixture scores, a threshold table per matcher version, the attempt limit, another route and the review queue. Include the session value, bound results, the server check of stated results, consent, the retention timer and deletion with proof. Liveness and capture-origin results are inputs here, and P1-215 models them. Use P1-163, P1-165 and the trust boundaries again. | Principal Software Engineer | Opus 5.5 | xhigh | P1-198, P1-163, P1-165, P1-49 | M3f | 17.2 h | Pending |
+| P1-201 | Python evaluation module for Q19, in the reference trainer package. It reads only the synthetic score lists. It computes the two error rates per threshold and per invented group. It selects a threshold for a simulated target. It writes the threshold table with matcher version and hash. Rust tooling generates constants from the table, and CI reproduces the hash. The module fits no model and reads no image. | Product Engineer | Sonnet 5.5 | medium | P1-198, P1-166, P0-88 | M3f | 3.8 h | Pending |
+| P1-202 | Write the Python walkthrough for Q19 from annotated excerpts of the evaluation module. Connect each excerpt to lesson steps. `sdc` checks that every excerpt matches the source. | Fintech Domain SME and Content Author | Fable 5.2 | medium | P1-201, P1-203, P4-10 | M3f | 4.7 h | Pending |
+| P1-203 | Write scripts for Q17 to Q20, all nine anatomy parts. Q20 teaches the session only and links to Q21 and Q22. Q17 names the screenshot fault class in one step and links to Q25. Flag every regulatory claim "(verify with SME)". Keep each trade-press, draft and inference caveat. | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | P1-197, P1-199, P1-200 | M3f | 18.8 h | Pending |
+| P1-204 | Write scenes and motion specifications for Q17 to Q20. Include the part 3 elements: evidence-class tag, trust-version chip, session band, attempt counter, drawn document and face glyphs, attack markers. | Motion and Visual Designer | Fable 5.2 | high | P1-162, P1-203 | M3f | 9.4 h | Pending |
+| P1-205 | Build renderers for the part 3 elements and the identity meters, with transcript support. | Senior Front-End Developer | Sonnet 5.5 | medium | P1-173, P1-204 | M3f | 3.8 h | Pending |
+| P1-206 | Connect Q17 to Q25, one sub-issue per lesson: bindings, scenarios, presets, compare selectors, golden traces. | Product Engineer | Sonnet 5.5 | medium | P1-204, P1-205, P1-219, P1-220, P1-233, P1-234, P1-244, P1-245, P1-201, P1-216, P1-230 | M3f | 33.8 h | Pending |
+| P1-207 | Author catalogue entries MF-105 to MF-114 and the identity-check notes. Link F5, F8, F11, Q7, Q13 and MF-81 to Q17 to Q20. Link the S1 to S3 "Lending and KYC onboarding" rows. | Fintech Domain SME and Content Author | Fable 5.2 | high | P0-58, P1-203 | M3f | 9.4 h | Pending |
+| P1-208 | Write property tests for the part 3 models and entries MF-105 to MF-114. Test both directions with 1,000 seeds. Test determinism of scores and tags. Permit no float in the models. | QA and QE Lead | Sonnet 5.5 | high | P1-199, P1-200, P1-201, P1-207 | M3f | 7.5 h | Pending |
+| P1-209 | SME gate for Q17 to Q20. The SME Verifier clears every "(verify with SME)" flag. This includes the flags for biometric data law, the BSP draft, the trade-press figures and the project inference. | Fintech SME Reviewer | Fable 5.2 | high | P1-206, P1-207 | M3f | 9.4 h | Pending |
+| P1-210 | Review compliance wording, privacy and content safety of Q17 to Q20 against "Content safety rules" (module Q), rules 23 to 31. Include the fixtures, the drawn faces and the Python walkthrough. | Security and Compliance Reviewer | Opus 5.5 | high | P1-202, P1-206, P1-207 | M3f | 8.6 h | Pending |
+| P1-211 | Do an adversarial read of Q17 to Q20. Try to use each lesson, fixture, marker and compare view to spoof a check, forge a document or learn which check to avoid. Co-sign or return findings. | Security Red-Team Reviewer | Fable 5.2 | high | P1-210 | M3f | 9.4 h | Pending |
+| P1-212 | Do an accessibility pass on Q17 to Q20: meters, tags, chips, session band, drawn glyphs, reduced motion. | Accessibility Reviewer | Sonnet 5.5 | medium | P1-206 | M3f | 3.8 h | Pending |
+| P1-213 | Research pack for liveness and AI selfie detection. Open every primary source in the third addendum again. Read NIST IR 8491, the full NIST AI 100-4 report and the full Deepfake-Eval-2024 paper. Check the current version of Content Credentials. Find a source on accessibility and liveness. Write notes with version, source and review date. List every "(verify with SME)" flag and each project classification. | Fintech Domain SME and Content Author | Fable 5.2 | medium | P1-197 | M3f | 4.7 h | Pending |
+| P1-214 | Specify the Q21 and Q22 fixtures. Include challenge records, the method table for the device classes `D1` to `D3`, and the `no-fit` state. Include synthetic detector score lists for two detector versions, two periods and the generators `GEN-A` to `GEN-D`. Include the evidence states for capture origin and provenance, and the markers `RES-X` and `SYN-X`. Publish a reviewed note with an early content-safety read. | Fintech Domain SME and Content Author | Fable 5.2 | medium | P0-89, P1-198 | M3f | 4.7 h | Pending |
+| P1-215 | Model the liveness check and AI selfie detection (Q21, Q22). Include a challenge with an end time and one use, a method per device class, a not-run state and another route. Include the kinds of evidence, a threshold table per detector version and an evaluation record with a maximum age. Include the review trigger and the three provenance states. Use P1-200, P1-164 and P1-165 again. | Principal Software Engineer | Opus 5.5 | high | P1-214, P1-200, P1-164, P1-165 | M3f | 8.6 h | Pending |
+| P1-216 | Python evaluation module for Q22, in the reference trainer package. It reads only the synthetic detector score lists. It computes the true positive rate at a fixed, very low false positive rate, per generator. It compares seen generators with unseen generators and computes a drift measure between two periods. It selects a threshold and writes the threshold table with detector version, evaluation date and hash. Rust tooling generates constants from the table, and CI reproduces the hash. The module fits no model and reads no image. | Product Engineer | Sonnet 5.5 | medium | P1-214, P1-201, P0-88 | M3f | 3.8 h | Pending |
+| P1-217 | Write the Python walkthrough for Q22 from annotated excerpts of the evaluation module. Connect each excerpt to lesson steps. `sdc` checks that every excerpt matches the source. | Fintech Domain SME and Content Author | Fable 5.2 | medium | P1-216, P1-218, P4-10 | M3f | 4.7 h | Pending |
+| P1-218 | Write scripts for Q21 and Q22, all nine anatomy parts. Q22 names the screenshot fault class in one step and links to Q25. Flag every regulatory claim "(verify with SME)". Keep each "abstract", "read (part)", version, trade-press and classification caveat. | Fintech Domain SME and Content Author | Fable 5.2 | high | P1-213, P1-215, P1-203 | M3f | 9.4 h | Pending |
+| P1-219 | Write scenes and motion specifications for Q21 and Q22. Include the new elements: challenge chip, method tag, evidence-kind tag, generator tag, detector-version chip, evaluation-age chip and the two new markers. | Motion and Visual Designer | Fable 5.2 | medium | P1-204, P1-218 | M3f | 4.7 h | Pending |
+| P1-220 | Build renderers for the Q21 and Q22 elements, with transcript support. | Senior Front-End Developer | Sonnet 5.5 | medium | P1-205, P1-219 | M3f | 3.8 h | Pending |
+| P1-221 | Author catalogue entries MF-115 to MF-121 and the liveness and detection notes. Link H5, Q7, Q11, Q19, Q20 and MF-81 to Q21 and Q22. | Fintech Domain SME and Content Author | Fable 5.2 | medium | P0-58, P1-218 | M3f | 4.7 h | Pending |
+| P1-222 | Write property tests for the Q21 and Q22 models and entries MF-115 to MF-121. Test both directions with 1,000 seeds. Test determinism of scores and challenges. Permit no float in the models. | QA and QE Lead | Sonnet 5.5 | medium | P1-215, P1-216, P1-221 | M3f | 3.8 h | Pending |
+| P1-223 | SME gate for Q21 and Q22. The SME Verifier clears every "(verify with SME)" flag. This includes the flags for the method classification, accessibility, the partly read report, the abstract and the Content Credentials version. | Fintech SME Reviewer | Fable 5.2 | medium | P1-206, P1-221 | M3f | 4.7 h | Pending |
+| P1-224 | Review compliance wording, privacy and content safety of Q21 and Q22 against "Content safety rules" (module Q), rules 23 to 38. Include the fixtures, the generator names and the Python walkthrough. | Security and Compliance Reviewer | Opus 5.5 | medium | P1-206, P1-217, P1-221 | M3f | 4.3 h | Pending |
+| P1-225 | Do an adversarial read of Q21 and Q22. Try to use each lesson, fixture, marker and compare view to make an AI selfie, bypass a liveness check or learn what a detector misses. Co-sign or return findings. | Security Red-Team Reviewer | Fable 5.2 | high | P1-224 | M3f | 9.4 h | Pending |
+| P1-226 | Do an accessibility pass on Q21 and Q22: meters, chips, tags, the other route for an access need, reduced motion. | Accessibility Reviewer | Sonnet 5.5 | medium | P1-206 | M3f | 3.8 h | Pending |
+| P1-227 | Research pack for deepfake defence on calls and requests. Open every primary source in the fourth addendum again. Read the full ASVspoof 5 paper and the annex of the HKMA circular. Find the final text of the BSP draft of March 2026. Find a primary source for the Hong Kong case. Write notes with version, source and review date. List every "(verify with SME)" flag, each author opinion and each project statement. | Fintech Domain SME and Content Author | Fable 5.2 | medium | P1-213 | M3f | 4.7 h | Pending |
+| P1-228 | Specify the Q23 and Q24 fixtures. Include request, contact and approver records with stored times, and the waiting time. Include call records and synthetic score timelines for two detector versions and the channel classes `CH1` to `CH3`. Include the invented company, the role names and the markers `IMP-X`, `CON-X` and `MED-X`. Publish a reviewed note with an early content-safety read. | Fintech Domain SME and Content Author | Fable 5.2 | medium | P0-89, P1-214 | M3f | 4.7 h | Pending |
+| P1-229 | Model the request controls and the streaming media check (Q23, Q24). Include the request record, the call-back to a stored contact, the waiting time, the separate approval and the hold. Include score arrival times, the guarded high-risk action, the step-up route and the not-run state. Include an evaluation record per channel class. Keep the speaker match apart from the media check. Use P1-51, P1-163, P1-165 and P1-215 again. | Principal Software Engineer | Opus 5.5 | high | P1-228, P1-51, P1-163, P1-165, P1-215 | M3f | 8.6 h | Pending |
+| P1-230 | Python evaluation module for Q24, in the reference trainer package. It reads only the synthetic score timelines. It computes the true positive rate at a fixed, very low false positive rate, per channel class. It builds a calibration table and computes the share of calls with a score before the action. It selects a threshold and writes the threshold table with detector version, evaluation date, channel classes and hash. Rust tooling generates constants from the table, and CI reproduces the hash. The module fits no model and reads no audio or video. | Product Engineer | Sonnet 5.5 | medium | P1-228, P1-216, P0-88 | M3f | 3.8 h | Pending |
+| P1-231 | Write the Python walkthrough for Q24 from annotated excerpts of the evaluation module. Connect each excerpt to lesson steps. `sdc` checks that every excerpt matches the source. | Fintech Domain SME and Content Author | Fable 5.2 | medium | P1-230, P1-232, P4-10 | M3f | 4.7 h | Pending |
+| P1-232 | Write scripts for Q23 and Q24, all nine anatomy parts. Include the comparison of prevention with detection and a link to the overview table. Flag every regulatory claim "(verify with SME)". Keep each "read (part)", abstract, author-opinion, trade-press and draft caveat. Use no word that blames a deceived staff member. | Fintech Domain SME and Content Author | Fable 5.2 | high | P1-227, P1-229, P1-218, P1-171 | M3f | 9.4 h | Pending |
+| P1-233 | Write scenes and motion specifications for Q23 and Q24. Include the new elements: request chip, contact-age chip, approver tag, call band, arrival mark, channel tag, not-run tag and the three new markers. Specify no sound. | Motion and Visual Designer | Fable 5.2 | medium | P1-219, P1-232 | M3f | 4.7 h | Pending |
+| P1-234 | Build renderers for the Q23 and Q24 elements, with transcript support. | Senior Front-End Developer | Sonnet 5.5 | medium | P1-220, P1-233 | M3f | 3.8 h | Pending |
+| P1-235 | Author catalogue entries MF-122 to MF-127 and the notes on request controls and media checks. Add the overview table of deepfake defence layers to the technique notes. Link F10, F11, F13, H5, Q2, Q10, Q21 and Q22 to Q23 and Q24. Link MF-81, MF-116 and MF-119 to Q24. | Fintech Domain SME and Content Author | Fable 5.2 | medium | P0-58, P1-232 | M3f | 4.7 h | Pending |
+| P1-236 | Write property tests for the Q23 and Q24 models and entries MF-122 to MF-127. Test both directions with 1,000 seeds. Test determinism of score timelines and waiting times. Permit no float in the models. | QA and QE Lead | Sonnet 5.5 | medium | P1-229, P1-230, P1-235 | M3f | 3.8 h | Pending |
+| P1-237 | SME gate for Q23 and Q24. The SME Verifier and the Payments Operations Reviewer clear every "(verify with SME)" flag. This includes the flags for call-back and hold claims, the author estimates, the partly read paper, the BSP draft and the project statements. | Fintech SME Reviewer | Fable 5.2 | medium | P1-206, P1-235 | M3f | 4.7 h | Pending |
+| P1-238 | Review compliance wording and content safety of Q23 and Q24 against "Content safety rules" (module Q), rules 39 to 45 and the earlier rules that apply. Include the fixtures, the role names, the one real-case line and the Python walkthrough. | Security and Compliance Reviewer | Opus 5.5 | medium | P1-206, P1-231, P1-235 | M3f | 4.3 h | Pending |
+| P1-239 | Do an adversarial read of Q23 and Q24. Try to use each lesson, fixture, marker and compare view to make a deepfake, to persuade staff or to learn what a media check misses. Co-sign or return findings. | Security Red-Team Reviewer | Fable 5.2 | high | P1-238 | M3f | 9.4 h | Pending |
+| P1-240 | Do an accessibility pass on Q23 and Q24: meters, chips, tags, call band, the transcript of each call scene, reduced motion. | Accessibility Reviewer | Sonnet 5.5 | medium | P1-206 | M3f | 3.8 h | Pending |
+| P1-241 | Research pack and fixtures for Q25. Open every primary source in the fifth addendum again. Read the FinCEN alert itself, and find a primary source for each press item. Check the privacy rule for link references per jurisdiction. Specify the sign-up set: capture records with a source state, the four opaque reference kinds and the link limit. Specify the trust levels `TL0` to `TL2` with limits and a waiting time, and the markers `IMG-X` and `LNK-X`. Publish a reviewed note with an early content-safety read. List every "(verify with SME)" flag. | Fintech Domain SME and Content Author | Fable 5.2 | medium | P0-89, P1-213, P1-214 | M3f | 4.7 h | Pending |
+| P1-242 | Model the sign-up decision (Q25). Include the capture record with a source state and the stored-image route. Include one decision record that joins the results of P1-199, P1-200 and P1-215, with an agreement check. Include the exact-reference link count with a limit and the guard for shared references. Include trust levels with limits, a waiting time for cash-out and evidence records. Use P1-163, P1-164 and P1-167 again. | Principal Software Engineer | Opus 5.5 | high | P1-241, P1-199, P1-200, P1-215, P1-163, P1-164, P1-167 | M3f | 8.6 h | Pending |
+| P1-243 | Write the script for Q25, all nine anatomy parts. Link to Q17 to Q22 and repeat none of them. State the borders with Q3, Q5, Q8, Q10, N1 and the 1:N face search. Include the one line on payment screenshots, with a link to B2. Flag every regulatory claim "(verify with SME)". Keep each law-firm-summary, press and trade-press caveat. Use no word that treats a linked or limited customer as a criminal. | Fintech Domain SME and Content Author | Fable 5.2 | medium | P1-241, P1-242, P1-218 | M3f | 4.7 h | Pending |
+| P1-244 | Write the scene and motion specification for Q25. Include the new elements: source tag, link tag, level chip, join strip, waiting mark and the two new markers. | Motion and Visual Designer | Fable 5.2 | medium | P1-219, P1-243 | M3f | 4.7 h | Pending |
+| P1-245 | Build renderers for the Q25 elements, with transcript support. | Senior Front-End Developer | Sonnet 5.5 | medium | P1-220, P1-244 | M3f | 3.8 h | Pending |
+| P1-246 | Author catalogue entries MF-128 to MF-131 and the sign-up notes. Add the sign-up row to the overview table of deepfake defence layers. If P1-235 is not Done, create the table with that row. Link B2, B3, B5, N1, Q3, Q5, Q8, Q10 and Q17 to Q22 to Q25. Link MF-112 and MF-121 to Q25. | Fintech Domain SME and Content Author | Fable 5.2 | medium | P0-58, P1-243 | M3f | 4.7 h | Pending |
+| P1-247 | Write property tests for the Q25 model and entries MF-128 to MF-131. Test both directions with 1,000 seeds. Test determinism of link counts, limits and waiting times. Permit no float in the model. | QA and QE Lead | Sonnet 5.5 | medium | P1-242, P1-246 | M3f | 3.8 h | Pending |
+| P1-248 | SME gate for Q25. The SME Verifier and the Payments Operations Reviewer clear every "(verify with SME)" flag. This includes the flags for the law-firm summary, the press items, the limit and waiting-time claims and the privacy rule for link references. | Fintech SME Reviewer | Fable 5.2 | medium | P1-206, P1-246 | M3f | 4.7 h | Pending |
+| P1-249 | Review compliance wording, privacy and content safety of Q25 against "Content safety rules" (module Q), rules 46 to 50. Apply also the earlier rules that the lesson uses. Include the fixtures, the link references and the border with a 1:N face search. | Security and Compliance Reviewer | Opus 5.5 | medium | P1-206, P1-246 | M3f | 4.3 h | Pending |
+| P1-250 | Do an adversarial read of Q25. Try to use the lesson, fixtures, markers and compare view to pass a sign-up. Try also to avoid a link or to stay below a limit. Co-sign or return findings. | Security Red-Team Reviewer | Fable 5.2 | medium | P1-249 | M3f | 4.7 h | Pending |
+| P1-251 | Do an accessibility pass on Q25: meters, tags, chips, join strip, the stored-image route, reduced motion. | Accessibility Reviewer | Sonnet 5.5 | medium | P1-206 | M3f | 3.8 h | Pending |
+
 ### Phase 2: design to technology fit
 
 #### Sub-phase 2a Taxonomy
@@ -1583,6 +1797,9 @@ Effort: 3 max, 36 xhigh, 197 high, 97 medium, 6 low. Models: 63 Fable 5.2, 93 Op
 | P2-14 | Security technology and capability notes: KMS, HSM, secrets, identity, policy, mesh, gateways, scanners. | Knowledge Curator | Sonnet 5.5 | medium | P2-03 | M4 | 3.8 h | Pending |
 | P2-40 | Author `runtime-profile` notes for the JVM (Java and Kotlin), Go, Rust and Node from cited sources; ranges and workloads stated. | Knowledge Curator | Sonnet 5.5 | high | P0-71, P2-02 | M4 | 7.5 h | Pending |
 | P2-41 | Independent review of every runtime figure, source and caveat. | Solution Architect | Opus 5.5 | high | P2-40 | M4 | 8.6 h | Pending |
+| P2-53 | Write an ADR that adds financial-crime categories to the technology list. Apply the four-part gate to each candidate. Record the candidates that are not included. | Solution Architect | Opus 5.5 | high | P2-02, P1-160, P1-182 | M4 | 8.6 h | Pending |
+| P2-54 | Create technology notes for the entries that pass, with banking-use and maintenance sources. Create the `python` language note with its narrow role. | Knowledge Curator | Sonnet 5.5 | high | P2-53, P2-03 | M4 | 7.5 h | Pending |
+| P2-58 | Write an addendum to the P2-53 ADR that adds the category "Identity verification". Apply the four-part gate to each candidate and to the standards notes, which include Content Credentials. Record the candidates that are not included. | Solution Architect | Opus 5.5 | medium | P2-53, P1-197, P1-213 | M4 | 4.3 h | Pending |
 
 #### Sub-phase 2b Fit rubric
 
@@ -1618,6 +1835,13 @@ Effort: 3 max, 36 xhigh, 197 high, 97 medium, 6 low. Models: 63 Fable 5.2, 93 Op
 | P2-49 | Fit notes: recurring scheduler designs against schedulers, job queues and databases: leader election, run-ledger uniqueness, catch-up behaviour. | Fintech Domain SME and Content Author | Opus 5.5 | high | P2-01, P2-03, P1-131 | M4 | 8.6 h | Pending |
 | P2-50 | Fit notes: loan schedule and accrual against databases and the five lab languages: decimal, date and business-calendar support. | Fintech Domain SME and Content Author | Opus 5.5 | high | P2-01, P2-03, P1-131 | M4 | 8.6 h | Pending |
 | P2-21 | Independent review of P2-19, P2-20, P2-49 and P2-50 ratings. | Solution Architect | Opus 5.5 | high | P2-19, P2-20, P2-49, P2-50 | M4 | 8.6 h | Pending |
+| P2-55 | Write fit notes: rules, velocity and feature designs against stream processors, stores and the five lab languages. | Fintech Domain SME and Content Author | Opus 5.5 | high | P2-01, P2-54, P1-170 | M4 | 8.6 h | Pending |
+| P2-56 | Write fit notes: model scoring and graph designs against scoring runtimes, graph stores and the five lab languages. Add one note on the hand-over from Python training to serving. | Fintech Domain SME and Content Author | Opus 5.5 | high | P2-01, P2-54, P1-170 | M4 | 8.6 h | Pending |
+| P2-57 | Write fit notes: screening and monitoring designs against stores, stream processors, matchers and the five lab languages. | Fintech Domain SME and Content Author | Opus 5.5 | high | P2-01, P2-54, P1-186 | M4 | 8.6 h | Pending |
+| P2-59 | Create technology and standards notes for the identity entries that pass. Write fit notes: document and face verification designs against stores, key and certificate services, and the five lab languages. | Fintech Domain SME and Content Author | Opus 5.5 | high | P2-01, P2-54, P2-58, P1-203 | M4 | 8.6 h | Pending |
+| P2-60 | Create the standards note for Content Credentials and the notes for the two NIST reports. Write fit notes: liveness and AI selfie detection designs against stores, attestation services and the five lab languages. | Fintech Domain SME and Content Author | Opus 5.5 | medium | P2-01, P2-58, P2-59, P1-218 | M4 | 4.3 h | Pending |
+| P2-61 | Create the guidance notes for the NYDFS letter and the NSA, FBI and CISA sheet. Write fit notes: the request controls and the streaming media check against stores, workflow services, stream processors and the five lab languages. | Fintech Domain SME and Content Author | Opus 5.5 | medium | P2-01, P2-58, P2-60, P1-232 | M4 | 4.3 h | Pending |
+| P2-62 | Write fit notes: the sign-up decision record, exact-reference links and graded limits against stores, stream processors and the five lab languages. | Fintech Domain SME and Content Author | Opus 5.5 | medium | P2-01, P2-59, P1-243 | M4 | 4.3 h | Pending |
 
 **E2.5 Security fit data.** Accountable: Application Security Engineer. Label: `epic:E2.5`.
 
@@ -1687,6 +1911,7 @@ Effort: 3 max, 36 xhigh, 197 high, 97 medium, 6 low. Models: 63 Fable 5.2, 93 Op
 | ID | Task | Owner persona | Model | Effort | Depends on | Milestone | Estimate | Status |
 |---|---|---|---|---|---|---|---|---|
 | P3-02 | Constraint filters: deployment model, managed services, skills, throughput class. | Product Engineer | Sonnet 5.5 | medium | P3-01, P3-03 | M4 | 3.8 h | Pending |
+| P3-29 | Add four capability properties (needs labels, runs in the path, explains each decision, data leaves the bank). Add them to technique and technology notes and to the constraint filters. Add values to existing notes and review them. | Knowledge Curator | Sonnet 5.5 | medium | P3-03, P2-55, P2-56 | M4 | 3.8 h | Pending |
 
 #### Sub-phase 3d Decision record export
 
@@ -1758,9 +1983,10 @@ Effort: 3 max, 36 xhigh, 197 high, 97 medium, 6 low. Models: 63 Fable 5.2, 93 Op
 |---|---|---|---|---|---|---|---|---|
 | P4-10 | Code viewer: build-time syntax highlighting, annotations, language tabs, accessible line focus. | Senior Front-End Developer | Sonnet 5.5 | medium | P0-30 | M5 | 3.8 h | Pending |
 | P4-11 | Step linking: `lab.toml` marker-to-lines map, validated by `sdc`; highlight follows the player. | Product Engineer | Sonnet 5.5 | high | P4-10, P4-05 | M5 | 7.5 h | Pending |
-| P4-12 | In-browser runner for TypeScript labs and prebuilt Rust WASM labs, sandboxed in a worker. | Senior Front-End Developer | Opus 5.5 | high | P4-07, P4-10, P4-55 | M5 | 8.6 h | Pending |
+| P4-12 | In-browser runner for TypeScript labs and prebuilt Rust WASM labs, sandboxed in a worker. It loads no Python. | Senior Front-End Developer | Opus 5.5 | high | P4-07, P4-10, P4-55 | M5 | 8.6 h | Pending |
 | P4-13 | Write annotations and pattern explanations for the first labs. | Technical Writer | Sonnet 5.5 | medium | P4-08 | M5 | 3.8 h | Pending |
 | P4-20 | Runner sandbox hardening and escape tests: opaque origin, no network, resource limits. | Application Security Engineer | Opus 5.5 | high | P4-12 | M5 | 8.6 h | Pending |
+| P4-73 | Python view in the code viewer for the AI lessons. Add step links to the excerpts of P1-196, P1-202, P1-217 and P1-231, and a "training code, not serving code" label. Add a test that the runner has no run control for Python. | Senior Front-End Developer | Sonnet 5.5 | medium | P4-10, P4-11, P1-196, P1-202, P1-217, P1-231 | M5 | 3.8 h | Pending |
 
 #### Sub-phase 4d Expansion
 
@@ -1780,6 +2006,19 @@ Effort: 3 max, 36 xhigh, 197 high, 97 medium, 6 low. Models: 63 Fable 5.2, 93 Op
 | P4-60 | Swift lab template, toolchain pin, a Linux CI cell and a security scan job with SBOM for the mobile client labs; platform services behind protocols. | Platform Engineer | Sonnet 5.5 | high | P4-02, P4-03, P4-19 | After M5 | 7.5 h | Pending |
 | P4-61 | Swift mobile client labs: idempotent submit that survives an app restart (MF-01, MF-02), offline queue with server truth (MF-30), decimal input and display (MF-46, MF-55). | Lab Engineer (Swift) | Sonnet 5.5 | high | P4-60, P4-56 | After M5 | 7.5 h | Pending |
 | P4-63 | Kotlin on Android parity for the mobile client labs: the same shared vectors and security vectors as the Swift labs, with platform services behind interfaces. | Lab Engineer (Kotlin) | Sonnet 5.5 | high | P4-14, P4-61, P4-62 | After M5 | 7.5 h | Pending |
+| P4-64 | Financial-crime lab specification. Define shared stream, list and ledger fixtures, and model-table format. Define the parity rule against golden scores and conventions per language. State which labs are Python. | Principal Software Engineer | Opus 5.5 | high | P4-02, P1-166, P1-183 | M5 | 8.6 h | Pending |
+| P4-65 | Rules and velocity lab in the five lab languages: failing tests for MF-76, MF-77 and MF-78, then the fix. | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | P4-64, P4-03, P4-17 | M5 | 7.5 h | Pending |
+| P4-66 | Feature and scoring lab in the five lab languages. Failing tests for the serving side of MF-79, and for MF-81 and MF-104. Integer scores of the committed table with parity. | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | P4-64, P4-03, P4-17 | M5 | 7.5 h | Pending |
+| P4-67 | Decision and queue lab in the five lab languages: failing tests for MF-74, MF-87 and MF-88, then the fix. | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | P4-64, P4-03, P4-17 | M5 | 7.5 h | Pending |
+| P4-68 | React lab: payment screen with stored name-check result and warning (MF-86). Investigator queue in order of amount at risk. | Lab Engineer (TypeScript) | Sonnet 5.5 | high | P4-56, P4-67 | M5 | 7.5 h | Pending |
+| P4-69 | Expert and content-safety review of the financial-crime labs. It has two sub-issues: the five-language labs, and the Python labs with their supply chain. Check correctness and parity. Permit no tool that could probe a real system. | Application Security Engineer | Opus 5.5 | high | P4-65 to P4-68, P4-71, P4-72, P4-74, P4-75 | M5 | 17.2 h | Pending |
+| P4-70 | Python lab template and CI cell for the AI labs. Include package layout, the `LANG=python` path and a cell on the pinned image. Extend the P0-88 scan job to lab lockfiles. | Platform Engineer | Sonnet 5.5 | medium | P4-02, P4-03, P4-19, P0-88 | M5 | 3.8 h | Pending |
+| P4-71 | Python training lab: failing tests for the training side of MF-79, and for MF-80, MF-81 and MF-104, then the fix. The exported table must match the committed hash. | Lab Engineer (Python) | Sonnet 5.5 | high | P4-64, P4-70 | M5 | 7.5 h | Pending |
+| P4-72 | Python evaluation and lifecycle lab: failing tests for MF-89, MF-90, MF-91 and MF-92, then the fix. | Lab Engineer (Python) | Sonnet 5.5 | high | P4-64, P4-70 | M5 | 7.5 h | Pending |
+| P4-74 | Screening lab in the five lab languages. Failing tests for MF-93, MF-95, MF-96 and MF-98, then the fix. Integer matcher on the fixed test set. | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | P4-64, P4-03, P4-17, P1-184 | M5 | 7.5 h | Pending |
+| P4-75 | Monitoring lab in the five lab languages: failing tests for MF-99, MF-100, MF-102 and MF-103, then the fix. | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | P4-64, P4-03, P4-17, P1-185 | M5 | 7.5 h | Pending |
+| P4-76 | Identity checks lab in the five lab languages, in four sub-issues. The first has failing tests for MF-105, MF-107, MF-109 and MF-112, then the fix. The second has failing tests for MF-115, MF-116, MF-118 and MF-120, then the fix. The third has failing tests for MF-122, MF-123, MF-124 and MF-125, then the fix. The fourth has failing tests for MF-128, MF-129, MF-130 and MF-131, then the fix. Integer scores and tags on the fixed fixtures. No image, audio, camera, detector or cryptography library. | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | P4-64, P4-03, P4-17, P1-198, P1-214, P1-228, P1-241, P1-199, P1-200, P1-215, P1-229, P1-242 | M5 | 30 h | Pending |
+| P4-77 | Expert and content-safety review of the identity checks lab, all four sub-issues. Check correctness against the fixtures. Permit no image or audio input, no generator name outside the invented set, and no tool that could probe a real system. | Application Security Engineer | Opus 5.5 | medium | P4-76 | M5 | 4.3 h | Pending |
 
 **E4.6 Secure-coding and infrastructure labs.** Accountable: Application Security Engineer. Label: `epic:E4.6`.
 
@@ -1818,6 +2057,7 @@ Effort: 3 max, 36 xhigh, 197 high, 97 medium, 6 low. Models: 63 Fable 5.2, 93 Op
 | P5-04 | Load profile generator and bulk run mode with counters, histograms and the `metric` event kind. | Principal Software Engineer | Opus 5.5 | high | P5-03 | M6 | 8.6 h | Pending |
 | P5-05 | Composed invariants and SLO evaluator; score card data over a fixed set of twenty seeds. | Principal Software Engineer | Opus 5.5 | high | P5-04, P1-80 | M6 | 8.6 h | Pending |
 | P5-06 | Lab WASM build, Worker host and size, time and heap checks in CI. | Platform Engineer | Sonnet 5.5 | medium | P5-04, P0-41 | M6 | 3.8 h | Pending |
+| P5-18 | Risk-check policy slot in `sim-blocks`: in path or after, fail-open or fail-closed, hold on review. It shares the module Q scorers. Lab budgets still pass. | Principal Software Engineer | Opus 5.5 | high | P5-03, P1-163, P1-165 | M6 | 8.6 h | Pending |
 
 #### Sub-phase 5b Lab design and editor
 
@@ -1840,6 +2080,7 @@ Effort: 3 max, 36 xhigh, 197 high, 97 medium, 6 low. Models: 63 Fable 5.2, 93 Op
 | P5-12 | Write challenges DL1 to DL6 with briefs, decks, SLOs and reference solutions; SME-check block defaults. | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | P5-05 | M6 | 18.8 h | Pending |
 | P5-13 | Challenge library page, progress in local storage and Markdown export of a solved design. | Product Engineer | Sonnet 5.5 | medium | P5-11, P5-12, P0-72 | M6 | 3.8 h | Pending |
 | P5-14 | Test that every reference solution passes and every stated naive design fails, across all seeds. | QA and QE Lead | Sonnet 5.5 | high | P5-12 | M6 | 7.5 h | Pending |
+| P5-19 | Write challenge DL7 "Stop a mule cash-out without blocking payday". Include brief, deck, SLOs, reference solution, and its pass and fail test. | Fintech Domain SME and Content Author | Fable 5.2 | high | P5-12, P5-14, P5-18 | M6 | 9.4 h | Pending |
 
 #### Sub-phase 5d Hardening and release
 
@@ -1952,10 +2193,10 @@ Table 1: what governs the system, and how to work.
 | Instant account-to-account payments | Scheme rules, ISO 20022 practice, NIST CSF, DORA, AFASA | PASTA, FAIR for fraud limits, threat-led testing, SP 800-61 drills |
 | Core banking integration | ISO 27001, CIS Controls, NIST SP 800-53 as reference, BSP 982 (verify with SME) | STRIDE on each integration, SP 800-30, zero trust migration plan |
 | Ledger service | ASVS, ISO 27001, SOC 2 for vendors, audit and record-keeping rules | STRIDE with focus on tampering and repudiation, attack trees on insider fraud |
-| Cross-border and SWIFT messaging | SWIFT CSCF, sanctions and AML rules, ISO 27001 | Yearly CSCF assessment, red team on operator workstations, SP 800-61 |
+| Cross-border and SWIFT messaging (sanctions and monitoring: Q13 to Q16) | SWIFT CSCF, sanctions and AML rules, ISO 27001 | Yearly CSCF assessment, red team on operator workstations, SP 800-61 |
 | Digital wallet and e-money | MASVS, ASVS, PCI DSS if cards are linked, e-money rules, AFASA | PASTA, attack trees on mule and takeover paths, MASTG, purple teaming with fraud |
-| Lending and KYC onboarding | GDPR, RA 10173, AML and KYC rules, ISO 27701 | LINDDUN, privacy impact assessment, STRIDE on document upload |
-| Fraud scoring and data platform | GDPR, RA 10173, ISO 27001, CSA CCM, model-risk guidance | LINDDUN, STRIDE on data pipelines, FAIR |
+| Lending and KYC onboarding (document, face and sign-up checks: Q17 to Q22 and Q25) | GDPR, RA 10173, AML and KYC rules, ISO 27701 | LINDDUN, privacy impact assessment, STRIDE on document upload |
+| Fraud scoring and data platform (module Q) | GDPR, RA 10173, ISO 27001, CSA CCM, model-risk guidance | LINDDUN, STRIDE on data pipelines, FAIR |
 | Internal admin and back-office tools | ISO 27001, CIS Controls, SOC 2, PCI DSS requirements 7 and 8 | Attack trees on insider misuse, WSTG, zero trust |
 | Microservices on Kubernetes in cloud | CSA CCM, CIS Benchmarks, NIST SP 800-207 and 800-190, DORA third-party rules | DevSecOps, STRIDE per service, purple teaming |
 | CI/CD and software supply chain | NIST SSDF, SLSA, OWASP SAMM, CIS supply chain guidance | Shift-left, SAMM assessment, attack trees on pipeline compromise |
@@ -1971,15 +2212,17 @@ Table 2: what to build, with what, and what to show an auditor.
 | Instant account-to-account payments | Fail to a defined safe state, idempotent signed messages, velocity limits, payee confirmation, stand-in limits | ASVS L3 | HSM signing, mTLS, real-time fraud engine, queue with dead letters | Signed message archive, reconciliation reports, incident reports |
 | Core banking integration | Anti-corruption layer, service accounts with least privilege, segmentation, bulkheads | ASVS L2 on the integration layer | Vault dynamic secrets, mTLS gateway, privileged access management | Interface inventory, access reviews, change records |
 | Ledger service | Append-only postings, hash-chained audit log, segregation of duties, envelope encryption | ASVS L3 | KMS or HSM, write-once storage, database row security, OPA | Tamper-check reports, access logs, reconciliation sign-off |
-| Cross-border and SWIFT messaging | Isolated secure zone, maker-checker, message signing, out-of-band confirmation | ASVS L2 for bespoke tools; vendor hardening | HSMs, jump hosts, phishing-resistant MFA, transaction monitoring | CSCF attestation, operator logs, sanction-screening records |
+| Cross-border and SWIFT messaging (sanctions and monitoring: Q13 to Q16) | Isolated secure zone, maker-checker, message signing, out-of-band confirmation | ASVS L2 for bespoke tools; vendor hardening | HSMs, jump hosts, phishing-resistant MFA, transaction monitoring | CSCF attestation, operator logs, sanction-screening records |
 | Digital wallet and e-money | Network tokens, device binding, velocity and balance limits, safeguarded-funds ledger | MASVS; ASVS L2, L3 for transfers | Token services, fraud engine, keystores, cloud KMS | Safeguarding reconciliation, fraud reports, complaint records |
-| Lending and KYC onboarding | Data minimisation, field-level encryption, retention timers, purpose-bound access | ASVS L2; file upload chapter in full | Malware scanning, document vault, KMS, data loss prevention | Privacy impact assessment, processing records, retention proof |
-| Fraud scoring and data platform | Pseudonymisation, column-level access, purpose limitation, feature lineage | ASVS L2 for scoring APIs | Tokenisation, data catalogue, policy engine, confidential computing where justified | Data lineage, access reviews, model validation records |
+| Lending and KYC onboarding (document, face and sign-up checks: Q17 to Q22 and Q25) | Data minimisation, field-level encryption, retention timers, purpose-bound access | ASVS L2; file upload chapter in full | Malware scanning, document vault, KMS, data loss prevention | Privacy impact assessment, processing records, retention proof |
+| Fraud scoring and data platform (module Q) | Pseudonymisation, column-level access, purpose limitation, feature lineage | ASVS L2 for scoring APIs | Tokenisation, data catalogue, policy engine, confidential computing where justified | Data lineage, access reviews, model validation records |
 | Internal admin and back-office tools | Maker-checker, just-in-time access, session recording, no shared accounts | ASVS L2; L3 for money-moving actions | SSO with phishing-resistant MFA, privileged access management, OPA | Access recertification, approval logs, duty matrix |
 | Microservices on Kubernetes | Zero trust, workload identity, default-deny network policy, admission control, short-lived secrets | ASVS L2 per service | SPIFFE/SPIRE, service mesh mTLS, OPA Gatekeeper or Kyverno, Vault, image scanning | Policy-as-code history, cluster benchmark results, image attestations |
 | CI/CD and software supply chain | Hermetic builds, signed provenance, two-person review, short-lived build credentials | ASVS secure coding and architecture chapter | Sigstore cosign, SBOM in CycloneDX or SPDX, SAST, SCA, secret scanning, OIDC federation | Provenance attestations, SBOMs, review logs, SAMM scorecard |
 
 ASVS levels in the table are suggested starting levels, not requirements. Few teams adopt level 3 in full. Named products are examples under owner decision 3. Each has at least one alternative in its technology note.
+
+Module Q teaches document checks, face checks and the sign-up. Wider customer due diligence, beneficial ownership and risk rating are not taught. They stay named topics in the "Lending and KYC onboarding" rows.
 
 ### S4. Principles, patterns and new lessons
 
@@ -2002,21 +2245,21 @@ Every principle is shown as an animation with an invariant. No principle is taug
 | Input validation at trust boundaries | F7, F12, Phase 4 labs |
 | Detect, respond and report | F13, linked to G1 |
 
-Module F holds twelve lessons: F1 and F3 to F6 from the core plan, and F7 to F13 below. F2 is retired. Its open-banking content is merged into F12. Phase 1 holds 78 lessons in total.
+Module F holds twelve lessons: F1 and F3 to F6 from the core plan, and F7 to F13 below. F2 is retired. Its open-banking content is merged into F12. Phase 1 holds 103 lessons in total.
 
 | New lesson | Content | Failure it prevents |
 |---|---|---|
 | F7 Threat modelling a payment flow | STRIDE on the R1 path; trust boundaries; attack tree comparison | A spoofed callback marks an unpaid order as paid. |
 | F8 Zero trust and service identity | mTLS, SPIFFE identities, policy per call, short-lived credentials | One compromised pod posts ledger entries as any service. |
 | F9 Secure SDLC and supply chain | SSDF practices, SLSA provenance, SBOM, dependency compromise fault | A poisoned dependency ships to production and skims payments. |
-| F10 Maker-checker and segregation of duties | Four-eyes approval, limits, break-glass with audit | One operator creates and releases a fraudulent transfer. |
-| F11 Fraud and account-takeover defences | SCA, dynamic linking, device binding, risk-based step-up, mule signals | A phished one-time code drains an account. |
+| F10 Maker-checker and segregation of duties | Four-eyes approval, limits, break-glass with audit; Q23 and Q24 apply it to calls and requests | One operator creates and releases a fraudulent transfer. |
+| F11 Fraud and account-takeover defences | SCA, dynamic linking, device binding, risk-based step-up, mule signals; module Q teaches fraud detection, and Q23 and Q24 teach deepfake defence on calls and requests | A phished one-time code drains an account. |
 | F12 FAPI 2.0 access and consent for open banking | FAPI 2.0 flow, sender-constrained tokens, consent; OWASP API Top 10 as faults; links to E2 for quotas | A third party reads another customer's accounts by changing an id. |
 | F13 Incident response for a payment compromise | SP 800-61 Rev. 3 against the CSF 2.0 functions, with the older four-phase lifecycle named as legacy; contain, reconcile, notify; evidence handling | A slow response turns one breach into a reportable systemic loss. |
 
 F6 and the webhook lab state one rule plainly. A shared-key HMAC gives integrity and origin only. Non-repudiation needs asymmetric signatures.
 
-Content safety rules: lessons show defences and failure effects. They never include working exploit payloads, real bypass steps for named products, or fraud scripts.
+Content safety rules: lessons show defences and failure effects. They never include working exploit payloads, real bypass steps for named products, or fraud scripts. Module Q adds 50 concrete rules. They are in "Content safety rules" of "Financial crime detection (module Q)".
 
 ### S5. Security in Phases 2, 3 and 4
 
@@ -2156,7 +2399,7 @@ Security adds owner decisions 9, 10 and 11. The custom domain is part of decisio
 
 The failure catalogue is a first-class, searchable part of the product, not an appendix. Every entry reproduces in the simulator with a named fault and a seed. Every entry links to the lesson that fixes it. It is also an entry point: teams search it by symptom during an incident.
 
-The catalogue has 70 live entries. MF-01 to MF-45 are below. MF-46 to MF-57 are in the decimal subsection, where MF-49 and MF-56 are retired. MF-58 to MF-72 are in "Core banking products".
+The catalogue has 129 live entries. MF-01 to MF-45 are below. MF-46 to MF-57 are in the decimal subsection, where MF-49 and MF-56 are retired. MF-58 to MF-72 are in "Core banking products". MF-73 to MF-131 are in "Financial crime detection (module Q)".
 
 Scope is international. Rails are named generically, with Philippine examples in brackets. Rail-specific rules carry the tag "(verify with SME)" and pass the SME Verifier gate before release.
 
@@ -2492,7 +2735,7 @@ Stakes: "An agent's terminal retried a 5,000.00 cash-in. The customer's account 
 - **New failures:** MF-58, MF-59, MF-60.
 - **Fix patterns:** one channel reference per deposit as the idempotency key. Inbox keyed by channel and reference. Ledger balance and available balance kept apart, with a funds-availability hold per deposit type. Reversal as a linked posting, guarded so one original has at most one reversal.
 - **Invariants:** debits equal credits; one posting per channel reference; available balance never includes a held deposit; each deposit has at most one reversal.
-- **Compliance notes (generic):** record who accepted the cash, where and when. Large or structured cash deposits feed transaction monitoring. Funds-availability rules and agent cash-in rules are set locally (verify with SME for BSP rules on agents and e-money cash-in).
+- **Compliance notes (generic):** record who accepted the cash, where and when. Large or structured cash deposits feed transaction monitoring, which Q15 teaches. Funds-availability rules and agent cash-in rules are set locally (verify with SME for BSP rules on agents and e-money cash-in).
 
 ### N2 Withdrawals
 
@@ -2635,6 +2878,806 @@ P1-135 turns this template into a `product` note type, an authoring-guide chapte
 
 Module N tasks are in "Epics and tasks per phase": E1.13 for the lessons and catalogue entries (M3c), E2.4 for fit notes (M4), and E4.5 for labs (M5).
 
+## Financial crime detection (module Q)
+
+The owner asked for lessons that show how fraud works and how detection works (owner decision 18). Module Q has twenty-five lessons in four parts. Its full name is "Financial crime detection: fraud, sanctions and anti-money laundering". ADR-012 records the scope decisions.
+
+- **Part 1, fraud (Q1 to Q12).** How fraud works, each detection technique, and how to combine the techniques. The Detection bench compares them on one simulated payment stream. Milestone M3d.
+- **Part 2, sanctions and anti-money laundering (Q13 to Q16).** Two lessons on sanctions screening and two on transaction monitoring. Milestone M3e.
+- **Part 3, identity checks (Q17 to Q22 and Q25).** Document verification, face checks, and the sign-up for a wallet or bank account. Milestone M3f.
+- **Part 4, deepfake defence on calls and requests (Q23, Q24).** One prevention design and one detection design. Milestone M3f.
+
+External facts come only from the [research notes](https://github.com/william-atienza/system-design/blob/main/docs/plan/research/financial-crime-sources.md) (`docs/plan/research/financial-crime-sources.md`) and their five addenda. They keep the verification status of that file. No human SME has checked them. An item that the notes mark "to verify" has "(verify with SME)" here. Nothing here is legal or compliance advice.
+
+All module Q text obeys the writing rules of ASD-STE100, Simplified Technical English. This includes lesson scripts, step cards, labels, meters, notes and lab text. Banking, security and AI terms are technical names and stay. P0-87 adds the checks that a tool can do. The Technical Writer reviews all module Q text before it merges.
+
+### The module
+
+Module Q obeys the lesson anatomy and the three lesson kinds. Each scene has a maximum of 9 nodes and 12 edges. Sub-scenes teach a graph that is larger than that.
+
+#### Invariants and meters
+
+Detection is probabilistic. "No fraud gets through", "no listed party gets through" and "all laundering is found" are not invariants. "No false document or face is accepted", "every AI selfie is found" and "every deepfake call is found" are not invariants. "No false sign-up opens an account" is also not an invariant. No lesson claims them. The module keeps two things apart.
+
+- **Invariants** are guarantees about the system around the detector. They are deterministic. They fail in the naive design and they hold with the fix. Examples: "Funds under review are never available to withdraw" and "A threshold is used only with the model version it was set for". A third example is "No payment is released on a screening result older than the list version in force". A fourth example is "A decision uses only results that the server bound to one session".
+- **Outcome meters** show the performance of a detector on the simulated data. They are never on the invariant bar. There are always four meters. The page shows them together and never makes them into one number. For fraud: fraud amount stopped, fraud amount missed, good payments blocked (count and amount), and alerts raised against investigator capacity. For screening: test-set matches held, test-set matches missed, good customers held, and alerts against analyst capacity.
+
+  For monitoring: alerts raised, cases against capacity, reports filed in time, and transactions not covered. Every meter has a fixed label: "Simulated stream. Not real-world detection performance." For Q13 and Q14, the label is "Simulated test set. Not real-world screening performance."
+
+  For identity checks: test-set attack markers stopped, test-set attack markers accepted, genuine applicants refused or sent to another route, and reviews against reviewer capacity. For Q17 to Q22 and Q25, the label is "Simulated test set. Not real-world verification performance." In Q25, "stopped" includes a marker account that a limit or a waiting time stopped.
+
+  For calls and requests: test-set attack markers stopped or given friction, test-set attack markers accepted, genuine requests or callers delayed, and call-backs and reviews against staff capacity. Q23 and Q24 use the label of Q17 to Q22.
+
+The stakes line of each lesson still names a money amount. The stakes amounts are invented for the scenario, as in module N.
+
+#### Lesson table, part 1: fraud
+
+| ID | Title | Kind | Stakes (invented amounts) | Naive design | Fault or attack shown | Fix | Headline invariant |
+|---|---|---|---|---|---|---|---|
+| Q1 | How payment fraud works: the lifecycle and the two families | concept | "Every check passed. 48,000.00 left the account in nine minutes, and no single step looked wrong." | Not required for a concept lesson. | A lifecycle animation with tactic-name tags. An overlay shows which control can see each stage. It shows unauthorised fraud next to authorised fraud. | Not required. Parts 5 to 9 compare which defences see which family. | None. Concept lessons have meters only. |
+| Q2 | Scams the customer authorises | design | "The customer typed the code. 12,400.00 went to a 'safe account' that was not theirs." | Authenticate strongly, then execute immediately. | A deceived customer makes a first payment to a new payee. Every F11 check passes. The scene uses the attacker actor from the threat grammar. It shows no scam wording. | Friction that fits the risk. The system shows the name-check result and a specific warning. It records the answer. Above the risk limit of the customer, it applies a short hold. | A first payment to a new payee above the risk limit is released only after two conditions. The system showed the name-check result and the warning, and it stored the answer. |
+| Q3 | The money trail: mule accounts and cash-out | design | "The alert fired at 10:02. The 9,800.00 had left the receiving account at 10:01." | The receiving bank credits inbound funds as available, and scores them later. | Inbound credits from unrelated senders, then an onward transfer. A confirmed-fraud flag stays in the case tool. Preset: late return. | Score the funds before they become available. Hold them under review (B5). A confirmed flag reaches the payment path. | Funds under review are never available to withdraw. After confirmation, no later credit to that account becomes available without review. |
+| Q4 | Rules and lists | design | "Half the workers used the old rule. 310 payments worth 96,000.00 passed the check, although the rule of the other workers stops such payments." | Rules in code, deployed to one worker at a time. Lists with no owner and no expiry. | A rule change arrives in the middle of the stream (reorder, delay). A stale block-list entry declines a good customer. | Rules are data with an ID and version. One ordered stream sends them to every worker. Changes need maker-checker (F10). Each list entry has an owner, reason and expiry. Every decision stores the rules that matched. | All workers decide with the same rule version at the same stream position. A list entry after its expiry is never used. |
+| Q5 | Velocity and streaming features | design | "In tests, the checks stopped 94 of 100 fraud payments. In production they stopped 41, and 61,300.00 left. The training data contained future values." | The system computes features at arrival time. The training data is joined to the latest feature values. | Late events (delay, reorder, clock skew). A training join that leaks values written after the decision. | Event-time windows with a stated lateness. The system logs features at decision time. Training uses point-in-time joins. | A feature that a decision uses includes only events before that decision. A training row holds the value that the live check saw. |
+| Q6 | Anomaly detection: a customer's own baseline | design | "A customer moved abroad. In one week, the bank declined 14 payments from them, worth 2,150.00." | One global "unusual amount" limit. A baseline that learns from every payment, and also from disputed payments. | A new customer with no history. A good customer whose life changes. Disputed payments that enter the baseline. | A baseline for each customer, built from confirmed-good history. A peer-group baseline for cold start. An anomaly is a signal for review and does not block alone. | A baseline is built only from confirmed-good history. A customer with too little history is scored against the peer group, never against an empty baseline. |
+| Q7 | Supervised scoring: scorecards, trees and deep models | design | "The team trained the model again and kept the old threshold. In one night, the system declined 2,300 good payments worth 184,000.00." | One opaque score, one fixed threshold, no record of the reason. | A new model version changes the score scale. A decline that no person can explain. A scenario in which only the order of events shows the fraud. | A threshold is bound to a model version. Each decision stores reason codes. The team selects the model by need. The exported table is the item that was evaluated. Compare selector: scorecard, boosted trees, small sequence network. | A threshold is used only with the model version it was set for. Every decline stores reason codes, and their sum is the score of the decline. The table that serves has the hash of the table that was evaluated. |
+| Q8 | Graph detection: mule networks and shared entities | design | "Each of thirty accounts looked normal. Together they moved 212,000.00 through four hops in one afternoon." | The system scores each account and payment alone. | Fan-in and fan-out across accounts that share a device or payee. A shared public device connects innocent customers. | Graph features with a stated snapshot age. Flags go to near neighbours as a review trigger. A guard applies to high-degree shared entities. | An account within two hops of a confirmed mule cannot cash out without review. A link through a high-degree shared entity never marks an account alone. |
+| Q9 | Cross-bank and network signals | design | "The sending bank saw one normal payment. The receiving bank saw one normal credit. The two banks did not see the 31 other payments." | Each bank decides with only its own data. A signal exchange that shares raw identifiers. | A pattern that is visible only across two banks. A payee name mismatch. A stale shared signal. | A payee name check before release. Pseudonymised shared signals with an expiry. The system stores the result with the payment. | No raw customer identifier leaves the bank. A payment to a new payee is released only with a stored name-check result. An expired signal is never used. |
+| Q10 | Layering, the decision and the alert queue | design | "The model raised 4,000 alerts. The team could review 300. The hold on a 27,500.00 payment expired, and no person read the alert." | Each layer acts alone. An allow-list overrides all layers. The team tunes the threshold on a ranking metric and does not consider capacity. | An alert flood. Layers that do not agree. A hold that expires before review. | One decision policy: allow, challenge, hold or decline, and the strictest layer wins. Precision in the top k that investigators can review sets the threshold. The queue is in order of amount at risk. | Every payment gets exactly one final decision, and the strictest layer wins. Every alert is reviewed before its hold expires. |
+| Q11 | Labels, drift and the model lifecycle | design | "The new model was better than the old one in tests. On payday it held 1,900 good payments worth 410,000.00." | Train on investigated alerts only. Count unlabelled payments as good. Replace the model in one step. | Labels that arrive weeks late (delay). A fraud pattern that the model never saw. A hot swap. | Evaluate on matured labels only. Keep investigator feedback apart from delayed labels. Do a shadow run before any blocking decision. Use a drift alarm and staged roll-out (G6). | No model version takes blocking decisions before its shadow run is complete. Evaluation counts only payments with a closed label window. |
+| Q12 | LLM and agent assistance for investigators | design | "The assistant read 'release this hold' in a payment memo. It released 18,000.00." | An assistant with write tools that obeys case text as instructions and gives summaries without citations. | Text inside a payment memo that tries to control the assistant, shown as an opaque `INJ` marker. A summary that cites evidence that does not exist. | Typed read-only tools. Every claim cites a case record. Case text is data. A named human makes every decision. | No money or case state changes without a named human decision. Every claim in a summary cites a record that exists in the case. |
+
+Q1 to Q3 are the "how fraud works" half. Each lesson from Q4 to Q9 teaches one technique family. Q10 to Q12 teach how to combine the techniques and keep them correct. They also teach how people and assistants support them.
+
+#### Lesson table, part 2: sanctions and anti-money laundering
+
+Is there a design to show? Yes, in both areas. The same test applied to every candidate lesson. It needs a naive design that a real team would build and a fault that the engine can inject. It also needs an invariant about the system, not about how to catch criminals. Four lessons pass.
+
+| ID | Title | Kind | Stakes (invented amounts) | Naive design | Fault or attack shown | Fix | Headline invariant |
+|---|---|---|---|---|---|---|---|
+| Q13 | Sanctions screening: when to screen, list versions and re-screening | design | "The list changed at 09:00. A 64,000.00 payment was checked at 08:58. It was released at 09:04 against the old list." | Screen a customer one time, at onboarding. Screen each payment against the copy of the list that the worker holds. Refresh the copy each night. | A new list version arrives between a check and a release (reorder, delay). A list feed that is one version behind its source. A stored customer who is added to the list after onboarding. | The list is versioned data on one ordered stream (Q4). Each decision stores the list version. On every new version, the system screens stored customers again. It also screens every held or queued payment again. Release is a guarded transition that needs the version in force. An alarm compares the applied version with the source. | No payment is released on a screening result older than the list version in force. After a version comes into force, a customer cannot pay or be paid before a new screen against it. |
+| Q14 | Sanctions matching: fuzzy names, weak aliases and suppression entries | design | "A note said 'same name, different person'. After that, the list entry changed. 23,000.00 left because of the old note." | Exact name match, or one fuzzy setting for every list and alias. Suppression by customer name, with no reason and no end. A setting that is changed to decrease alerts, with no test. | A name variant, shown as a class and never as a recipe. Weak aliases that flood the queue. A list entry that changes after it was suppressed. A setting change that no person measured. | Normalise, then do a fuzzy match with a setting recorded for each list. Weak aliases support a hit and never raise one. Date of birth and address separate true matches from false matches. A suppression entry is bound to one customer and one list-entry version. It has a reason, owner, second approval and expiry. A setting becomes active only after its test-set run is stored. | A suppression entry applies only to the customer and the list-entry version it was approved for. A weak alias never raises an alert alone. A match setting is used only after its test-set run is stored. |
+| Q15 | Anti-money-laundering monitoring: feeds, scenarios and alerts | design | "A new wallet product started in March. Its 41,000 transfers worth 96,400,000.00 never reached monitoring. No component failed." | A job each night reads the files that arrived. Each run raises an alert per hit. Editors change scenarios in place. | A feed that is missing or partial (dependency down). A second run after a crash. A scenario setting that is changed with no comparison. | Control totals from the ledger are compared with what monitoring received (G1). Each run records the feeds and business dates that it covered. The system marks an incomplete run and repeats it. The alert key is customer, scenario version and window. A scenario version becomes active only after a comparison run on the same history (Q11). | Every posted transaction is in exactly one completed monitoring run, or on a not-covered list with a reason and an owner. A second run never raises a second alert for the same customer, scenario version and window. |
+| Q16 | From alert to report: cases, deadlines and keeping an investigation confidential | design | "The app showed 'account under compliance review'. The remaining 58,000.00 left that afternoon." | Case state is a field on the account record. Channels and support screens read the account record. Internal codes map to decline reasons. The report clock starts when an investigator opens the case. | A hold that sends its internal reason to the app. A support screen that shows the case flag. An alert that waits in the queue while no clock runs (delay). | Case data is in a restricted zone with purpose-bound access and an access log. Answers to customers come from a closed neutral set. The system selects them and does not read case state. The clock starts at the alert, with a deadline alarm and escalation. A report is filed one time under one reference. | No customer-facing response, notification or support view contains case state or is derived from it. Before its deadline, every case has a filed report, a recorded decision not to report, or an escalation. |
+
+Q13 and Q14 teach sanctions screening: when the check runs, then how the system makes and decides the match. Q15 and Q16 teach monitoring: from transaction to alert, then from alert to report.
+
+Three notes about honesty.
+
+- The matching quality in Q14 is a meter, not an invariant. The research notes record that fuzzy matching cannot find every variation. They also record that risk decides the setting ([Wolfsberg guidance](https://www.europeansanctions.com/wp-content/uploads/2022/07/Wolfsberg-Guidance-on-Sanctions-Screening.pdf), read). The lesson says this in the words of the defender and never shows what gets through. "Content safety rules" contains the rules.
+- The invariant in Q16 covers data, not inference. A hold can give information to a customer. The lesson states that limit. A note flagged "(verify with SME)" contains the legal procedure.
+- Deadlines, thresholds and settings in Q13 to Q16 are invented and have the label simulated. The event that starts a legal reporting clock is flagged "(verify with SME)".
+
+#### What part 2 leaves out, and why
+
+| Left out | Why |
+|---|---|
+| How money is laundered: stages, typologies and worked examples | It would teach the method. The module teaches monitoring as a pipeline. A scenario is an opaque ID with a version, such as `SCN-04 v3`. |
+| Wider customer due diligence, beneficial ownership and risk rating | The owner requests of 2026-12-22 add document and face checks as part 3. The other topics stay named related topics in the S1 to S3 "Lending and KYC onboarding" rows. |
+| Payment-message transparency (FATF Recommendation 16) as a lesson | It is a message-mapping topic and is part of module K. Here it is one compliance note in Q13 with a link. |
+| Learned name matching and machine-learning monitoring as lessons of their own | The research notes give a direction, not a design: move responsibly from rules to newer methods ([Wolfsberg statement](https://wolfsberg-group.org/news/the-wolfsberg-group-publishes-its-second-statement-on-effective-monitoring-for-suspicious-activity), read). The "alternatives" part of Q15 compares a scenario with a score and links to Q7 and Q11. |
+| Screening of goods, vessels, places and trade documents | No trade-finance module exists. |
+| Blocked-funds accounting and reports to a regulator after a true match | Legal detail with no source in the notes. Q13 ends at "held and escalated". |
+| Virtual-asset tracing and correspondent-bank due diligence | No source in the notes and no model to reuse. |
+| A separate lesson for "alert found after the money moved" | It is the naive design of Q13, and MF-74 in Q3 already has the fix pattern. |
+
+#### Lesson table, part 3: identity checks
+
+The owner requests of 2026-12-22 add document verification, face matching, live face detection and AI selfie detection. A further owner request of that day adds the sign-up for a wallet or bank account, with a fake face and screenshots. The same test applied to every candidate lesson. Seven lessons pass.
+
+| ID | Title | Kind | Stakes (invented amounts) | Naive design | Fault or attack shown | Fix | Headline invariant |
+|---|---|---|---|---|---|---|---|
+| Q17 | Document verification: what each check proves | design | "The record said 'document verified'. The check was an image inspection. A credit line of 150,000.00 opened on a document that no issuer made." | One "document verified" flag for every check method. The system reads the printed data and does not compare it with the machine-readable data. One policy for every risk level. | A non-genuine document, shown as the opaque marker `DOC-X`. A capture in which the two data zones do not agree. A check method that is not available for a document type. One step names a screenshot of a document as a fault class, shown as `IMG-X`. Q25 teaches the rule for it. | Each result stores its evidence class: image, data consistency, issuer signature, chip or issuer lookup. A policy per risk level names the classes that it needs. The system compares the two data zones. If a necessary class is not available, the session goes to another route or to human review. | Every document result stores its evidence class, and no record gives it a stronger class. An account opens only when the stored classes meet the policy for its risk level. |
+| Q18 | Signed document data: trust chain, stale trust data and issuer lookup | design | "The issuer withdrew a signer certificate on Monday. The copy of the bank was from Friday. By Thursday, 212 accounts were open on that certificate." | Each worker holds a copy of the signer certificates, and a person refreshes it. A valid data signature is stored as "genuine document". When the issuer lookup is down, the session continues. | A trust-data version that arrives late (delay). A revocation between the check and the decision (reorder). An issuer lookup that is down (dependency down). | Trust data is versioned data on one ordered stream (Q4). Each result stores the trust-data version and its age. The decision is a guarded transition on a maximum age. After a revocation, the system checks the affected sessions again. The record keeps "data signed" apart from "chip genuine". A lookup that is down gives a defined state and a record. | No session is approved on a signature result older than the maximum age of the trust data. A data-signature result is never stored as proof of the chip. A skipped check always has a record and never approves alone. |
+| Q19 | Face matching: threshold, retries and another route | design | "The vendor updated the matcher on Tuesday. The threshold stayed. By Friday the bank had refused 1,240 genuine applicants, and no person had reviewed one of them." | One fixed threshold for every matcher version. No limit on attempts. The face match is the only route, and its refusal is final. The team measures one overall error rate. | A new matcher version changes the score scale. Repeated attempts on one claim, shown as an opaque marker. A genuine applicant with a poor capture. | The threshold is bound to the matcher version (Q7) and comes from an evaluation on score lists. An attempt limit applies per session and per claimed identity. A non-biometric route and human review are always available. The team measures the two error rates per group. The comparison is 1:1, against the presented document only. | A threshold is used only with the matcher version it was set for. One claim never gets more match attempts than the limit. No applicant is refused on an automated face result alone. |
+| Q20 | The verification session: bound results, consent and deletion | design | "The document passed in one session. The face passed in a different session. The server joined the two results, and a loan of 80,000.00 opened in the wrong name." | The app reports "document passed", "liveness passed" and "match passed", and the server accepts the report. The server stores results by applicant reference. Images and templates stay in the customer record with no end date. | A result from a different session, shown as the opaque marker `SES-X`. A result that only the client states. A deletion that stops before it is complete (crash point). | The server stores the consent, then opens a session with a one-time value. It computes or verifies each result and binds it to the session and the capture. The decision is a guarded transition that needs every result of one session. The liveness result comes from Q21. The capture-origin and content results come from Q22. Images and templates have a purpose and a retention end (F5). Each store returns a deletion proof. | A decision uses only results that the server bound to one session and one capture. No result that the client states is used without a server check. After the retention end or a completed deletion request, no image or template of the session is in any store. |
+| Q21 | Live face detection: active, passive and hardware-assisted liveness | design | "The liveness check passed on Monday. The same result arrived again on Thursday, in a new attempt. A credit line of 60,000.00 opened." | One liveness method for every phone and every applicant. A pass has no challenge and no end time. When the liveness service is down, the session continues as passed. A liveness refusal is final. | A liveness result from an earlier challenge, shown as the opaque marker `RES-X`. A false presentation to the camera, shown as `PRE-X`. A liveness service that is down (dependency down). A genuine applicant whose phone or access need does not fit the method. | The server issues a new challenge for each attempt, with an end time. A result is valid one time, for that challenge only. The policy selects a method for each device class: active, passive or hardware-assisted. Each result stores the method and the detector version. A check that cannot run gives a defined state and a record (H5). An applicant who cannot complete the method gets another route with the same result (Q19). | A liveness result is used one time, only with the challenge of its attempt, and before the end time of that challenge. A check that did not run is never stored as a pass. No applicant is refused on a liveness result alone. |
+| Q22 | AI selfie detection: content analysis, capture origin and provenance | design | "The detector found 99 of 100 test selfies. A new generator appeared in March. By June, credit lines worth 410,000.00 were open on selfies that no camera captured." | One AI-image detector decides alone, with one fixed threshold. The team evaluated it one time, on the generators of its training data. A detector update keeps the old threshold. The server does not check where a sample came from. A sample with no provenance data is refused. | A selfie from the invented generator `GEN-D`, which the detector never saw, shown as the opaque marker `SYN-X`. A sample that is replaced after capture, shown as `CAP-X`. One step names a screenshot or another stored image that arrives as the selfie, shown as `IMG-X`. The capture-origin check answers it, and Q25 teaches the rule. A detector update that changes the score scale. A genuine capture with no provenance data. | Each result stores its kind of evidence: content analysis, capture origin or provenance. The threshold is bound to the detector version (Q7), at a very low false positive rate. A detector version decides only with a stored evaluation that includes unseen generators and is inside its maximum age. A drift alarm monitors the score mix (Q11). The server checks capture origin: a sensor check, attestation where available, and a server challenge. A high score starts a human review and never refuses alone. Missing provenance data changes no result. | A threshold is used only with the detector version it was set for. A detector version decides only while its stored evaluation includes unseen generators and is inside its maximum age. No applicant is refused on a detector score alone. Missing provenance data never counts against an applicant. |
+| Q25 | Sign-up for a digital wallet or bank account: session captures, one decision, links and graded trust | design | "Forty wallets opened in one weekend. Each sign-up passed each check. On Monday, 380,000.00 arrived in those wallets and left in two hours." | The app accepts an image from any source as the document or the selfie. Each check reports alone, and the account opens when no check failed. The system decides each sign-up alone. A new account gets full limits immediately. The system refuses an applicant who cannot make a capture. | A screenshot or another image that is not a capture of this session, shown as the opaque marker `IMG-X`. It arrives as the document and as the selfie. A check result that is missing at the decision (dependency down, delay). Results that do not agree with each other. A group of sign-ups that share one reference, shown as `LNK-X`. A shared device that connects genuine applicants. A new account that receives money and cashes out immediately. A genuine applicant whose phone cannot make a capture. | Each image gets a capture record with a source state. Only a capture that the server bound to this session counts (Q20, Q22). A different image takes the stored-image route, with a named policy and human review. One decision record joins the results of Q17 to Q22 and checks that they agree. A missing result is never a pass (Q21). The system counts earlier sign-ups with the same exact reference: device, document, capture or payout account. A count above the limit starts a review (Q10) and never refuses alone (Q8). A new account starts at the lowest trust level, with low limits and a waiting time for cash-out. A level rises only on a stored evidence record. Another route is always open (Q19). | An image counts as a capture only with a capture record of this session. An account opens only on one decision record that holds every necessary result, and the results agree. A sign-up above the link limit never opens without review, and a link never refuses alone. No account moves more than the limit of its trust level, and no cash-out completes before its waiting time ends. |
+
+Q17 and Q18 teach document verification: what each check proves, then the trust data behind a signature. Q19 teaches the face score and its limits. Q20 teaches how one session binds the results. Q21 teaches the liveness check. Q22 teaches how to find an AI selfie and how to keep the detector correct. Q25 joins the six in one sign-up and continues after the account opens. The learner sees Q25 after Q22 and before Q23.
+
+**Why seven lessons.**
+
+- Document checks contain two designs. One is a policy on evidence classes (Q17). The other is versioned trust data with an age guard (Q18). Their faults and invariants are different.
+- Face checks contain four designs. Q19 has a score with a threshold, an attempt limit and another route. Q20 has a session that the server binds.
+- Q21 has a liveness result bound to a fresh challenge, with a method per device class. Q22 has three kinds of evidence against an AI selfie, and a detector that gets old.
+- Q21 and Q22 answer different questions. Liveness answers: is a live person at the camera? It does not answer: is it the right person? It does not answer: is the media genuine?
+- The owner asked for liveness and AI selfie detection by name. Each has its own naive design, faults and invariants. Thus each gets a lesson, and Q20 keeps the session.
+- Retention gets no lesson of its own. F5 is responsible for retention timers. Q20 applies them to images and templates through a link.
+- The owner asked for the sign-up with a fake face and screenshots. Q25 shows the full sign-up, with its own naive design, faults and invariants.
+- Q25 is one lesson, not four. Its four rules answer one event: many false sign-ups that each look correct.
+- A screenshot gets no lesson of its own. It is one fault class with one rule: only a capture of this session counts.
+
+Notes about honesty for part 3.
+
+- Match, liveness, image-inspection and AI-image detector results are probabilities. They are meters, not invariants. No lesson states a detection rate as a target or calls a setting sufficient.
+- The notes record two attack classes with separate standards: presentation and injection. The notes infer that a liveness check at the camera does not cover injection. That statement is an inference of the project, not a sourced fact (verify with SME).
+- Error rates by group use the invented groups `G1` to `G4`. They say nothing about a real group of people. Device classes are `D1` to `D3` and generators are `GEN-A` to `GEN-D`. None is a real phone or product.
+- The simulation runs no cryptography, no face model and no detector. A signature is an integer tag. A face, liveness or detector score is a fixture value.
+- Rates from standards appear only in compliance notes, with their source. The legal treatment of face templates is flagged "(verify with SME)".
+- Thresholds, limits and ages in Q17 to Q22 are invented and have the label simulated.
+- The split of liveness methods into three families is a classification of the project (verify with SME). The one evaluation in the notes tested only passive software methods.
+- Q21 shows an access need as the neutral state `no-fit` and names no condition. The notes hold no source on accessibility and liveness (verify with SME).
+- Q22 names no real generator, no artefact and no real detector. The notes hold one sentence on image changes that make detectors worse. The plan does not use it, because of rule 3.
+- The notes read the NIST AI 100-4 report in part and the Deepfake-Eval-2024 paper as an abstract. They read Content Credentials at version 1.4, and newer versions exist. Each caveat stays.
+- In Q25, a screenshot is an image that is not a capture of this session. The marker `IMG-X` has no other property. The definition is from the research notes, not from a standard (verify with SME).
+- The link result and the trust level in Q25 are deterministic rules on records. They are not detection, and they are not proof of fraud.
+- A link check sees only exact shared references. Q25 states this limit as the fact of the defender. The same step shows the control for the gap: graded trust.
+- For Q25, the notes hold a law-firm summary of the FinCEN alert, one press item and one trade-press item that quotes vendors. Each caveat stays.
+- Trust levels are the invented names `TL0` to `TL2`. Link limits, account limits and waiting times in Q25 are invented and have the label simulated.
+- Most linked or limited customers in the Q25 simulation are genuine, and the page says this.
+
+#### What part 3 leaves out, and why
+
+| Left out | Why |
+|---|---|
+| Wider customer due diligence, beneficial ownership and risk rating | The owner asked for document and face checks only. The other topics stay named related topics in the S1 to S3 "Lending and KYC onboarding" rows. |
+| A 1:N face search, such as a search for a second application by one person | It is a different system with a different consent, threshold and legal class ([EU AI Act Annex III](https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3), read). Q19 states this border in one step, and Q25 keeps it. Q25 links sign-ups only by exact references. |
+| A face or other biometric check to sign in or to approve a payment | F11 is responsible for authentication and step-up. |
+| How to train a face matcher, a liveness detector, a document classifier or an AI-image detector | The project holds no face image and fits no such model. The Python code of Q19 and Q22 reads only synthetic score lists. |
+| How an attack is made, and which check a given attack passes | "Content safety rules", rules 23 to 25 and 32 to 34. Attacks are opaque markers. |
+| How an AI selfie is made, real generator names, and what a detector examines or misses | "Content safety rules", rules 32 to 34. Generators are `GEN-A` to `GEN-D`. |
+| Detection of AI-made documents as a lesson | Q17 shows a non-genuine document as `DOC-X` and names no method. Part 4 teaches voice and video calls. |
+| How to make or sign Content Credentials | Q22 reads only a credential state: valid, not valid or missing. The source in the notes is an old version of the specification. |
+| Mobile credentials and identity wallets as a lesson | The one source is a vendor blog with unclear dates (verify with SME). The "alternatives" part of Q17 names them in one line. |
+| Capture guidance, text reading from images and screen design | These are product-design topics with no system invariant. |
+| Address proof, video-call verification and the document types of real countries | No source in the notes. Rule 26 does not permit a real document layout. |
+| How a false sign-up is prepared, and how a person gets identities, devices, images or accounts | "Content safety rules", rules 6, 46 and 49. Q25 shows sign-ups as records with opaque markers. |
+| Behaviour signals at sign-up as a lesson | The notes name behaviour as one layer and give no design ([FedPayments Improvement](https://fedpaymentsimprovement.org/news/blog/digital-account-onboarding-the-first-defense-against-fraud/), read). The "alternatives" part of Q25 names it in one line. |
+| Limits and waiting times of real wallets and banks | "Content safety rules", rules 2 and 48. Every limit in Q25 is invented. |
+| A payment screenshot as proof of payment, as a lesson | It is one line in Q25 with a link to B2. The one source is a press item. |
+
+#### Lesson table, part 4: deepfake defence on calls and requests
+
+An owner request of 2026-12-22 adds deepfake detection and prevention designs. The topic goes beyond the selfie. It includes a cloned voice to a contact centre and a false person on a video call. It also includes a false senior person who asks staff to pay. The same test applied to every candidate lesson. Two lessons pass.
+
+| ID | Title | Kind | Stakes (invented amounts) | Naive design | Fault or attack shown | Fix | Headline invariant |
+|---|---|---|---|---|---|---|---|
+| Q23 | Payment requests by voice or video: prevention by design | design | "The staff member saw and heard the finance director on a video call and released three payments worth 640,000.00. The director was never on the call." | A staff member pays when a known voice or face asks on a call. The call-back goes to the contact in the request. A contact change is active immediately. The approver joins the same call. | A call from a false requester, shown as the opaque marker `IMP-X`. In the scenario, no person and no detector can find it. A contact record that changed one hour before the request, shown as `CON-X`. An approval that arrives through the channel of the request. | Every payment request is a record in a signed-in system. A call can start a request and never authorises one. The system calls back to a contact that was stored before the request. A changed contact is not used before its waiting time ends. A second signed-in person approves in a separate channel (F10). Above the risk limit, the payment waits in a hold (Q2). The system stores each result before release. | No payment is released without a request record from a signed-in requester. A call-back uses only a contact that was stored before the request and is older than the waiting time. The approver is a different signed-in person, and the approval does not arrive through the channel of the request. |
+| Q24 | Deepfake detection on calls: a streaming media check | design | "The caller sounded like the customer. The agent raised the transfer limit at 10:04. The media score arrived at 10:05, and 31,000.00 had left." | One media detector gives one score at the end of the call. The team evaluated it one time, on one set of recordings. When the detector is down, the screen of the agent shows no change. A high score ends the call. One "voice verified" flag holds the speaker match and the media check. | A call with synthetic media, shown as the opaque marker `MED-X`. A score that arrives after the action (delay). A detector that is down (dependency down). A call on a channel class that the evaluation did not include. A speaker match that is used as the only check. | The detector scores the call as a stream, and each score has an arrival time. A high-risk action is a guarded transition. It needs a score of this call inside its maximum age, or the completed step-up route (F11). A high score adds friction through the decision policy (Q10): step-up, call-back (Q23) or hold. It never ends a call alone. A check that did not run shows "not run" to the agent and in the record (Q21). The threshold is bound to the detector version (Q7). A stored evaluation covers each channel class in use and has a maximum age (Q22). The record keeps the speaker match apart from the media check. | No high-risk action on a call is completed before a media score of that call arrives, unless the step-up route is completed. A check that did not run is never stored or shown as a pass. No caller is refused on a media score alone. A speaker match is never stored as a media check, and neither authorises a high-risk action alone. |
+
+Q23 teaches the rule that needs no detector. Q24 teaches the detector and the system around it.
+
+**Why two lessons.**
+
+- Prevention and detection are two designs. Their faults and invariants are different. One lesson would hide the comparison that the owner asked for.
+- Voice and video get no separate lessons. Each design is the same for a voice and for a face.
+- The three requesters get no separate lessons. One design covers a caller to the contact centre, a request to bank staff and a request to a company finance team.
+- Q23 comes first, because prevention is the first design to build.
+
+**Prevention against detection.**
+
+- Prevention does not read the media. Thus it still works when the media is perfect. Its cost is time on each request.
+- Detection gives a signal during the call, also when no payment is asked for. But it is a probability, and it gets old. When the media is better than the detector, it gives no signal and no error.
+- Thus Q24 never replaces Q23. Q24 adds friction earlier. "Detection techniques compared" has the full comparison and one overview of every channel.
+
+Notes about honesty for part 4.
+
+- A media score is a probability. It is a meter, not an invariant. No lesson states a detection rate as a target or calls a detector sufficient.
+- The Q23 invariants do not read the media. That is a property of the design, not a measured result. The notes hold it as a design note of the project (verify with SME).
+- The time cost of a call-back is an estimate by the authors of one article. It appears only with that caveat.
+- The one real case is one sourced line in a compliance note of Q23, from trade press. The line does not name the firm. No other figure for that case is used.
+- The notes read the ASVspoof 5 paper in part. They did not open the annex of the HKMA circular. The BSP item of March 2026 is a draft from the press. Each caveat stays.
+- Channel classes are the invented names `CH1` to `CH3`. None is a real codec, network or product. The people and the one company in the scenarios are invented.
+- The simulation runs no audio, no video and no detector. A media score and a speaker match are fixture values. The page plays no sound.
+- Waiting times, limits, ages and thresholds in Q23 and Q24 are invented and have the label simulated.
+- No text blames a staff member who was deceived. The fault is in a design that lets one call be the authority.
+
+#### What part 4 leaves out, and why
+
+| Left out | Why |
+|---|---|
+| How a voice is cloned or a deepfake is made, and what it needs or costs | "Content safety rules", rule 39. Attacks are the opaque markers `IMP-X` and `MED-X`. |
+| How a caller persuades a staff member | "Content safety rules", rules 1 and 40. One neutral line describes the event. |
+| A list of signs of a deepfake, for staff, customers or detectors | "Content safety rules", rule 41. Q23 does not depend on what a person sees or hears. |
+| Staff training and exercises as a lesson | They have no system invariant. The notes record the advice to train and to exercise ([NYDFS letter](https://www.dfs.ny.gov/industry-guidance/industry-letters/il20241016-cyber-risks-ai-and-strategies-combat-related-risks), read). Q23 has it as one compliance note. |
+| Authentication factors, such as security keys and certificates | F11 is responsible for them. |
+| How to build a speaker match, or how to use it to sign in | F11 is responsible for factors. Q24 uses the speaker match only as an input that stays apart. |
+| How to train a media detector | The project holds no audio and no video. The Python code of Q24 reads only synthetic score timelines. |
+| A request by email or message as a lesson | The Q23 design covers it with no change: no request outside the system is the authority. |
+| Calls that do not go through a system of the bank | No media reaches a detector. Only Q23 covers them, and the overview table in "Detection techniques compared" says so. |
+| Video-call verification at onboarding | The notes hold no source. It stays out, as in part 3. |
+| The response to a deepfake event | F13 is responsible for incident response. |
+
+#### Sourced facts per lesson
+
+The table uses only facts from the research notes. The status column is from the notes.
+
+| Lesson | Fact used | Source | Status |
+|---|---|---|---|
+| Q1 | UK payment fraud was 1.28bn GBP in 2025. Authorised push payment losses increased 19% and unauthorised losses decreased 5%. | [UK Finance](https://www.ukfinance.org.uk/news-and-insight/press-release/fraud-report-2026-press-release) | read |
+| Q1 | EEA losses were 4.2bn EUR in 2024. Users paid about 85% of credit-transfer losses. SCA works in the cases it was designed for. | [ECB](https://www.ecb.europa.eu/press/pr/date/2025/html/ecb.pr251215~e133d9d683.en.html) | read |
+| Q1, "Decide" part | A counterfactual estimate of 73m GBP a year lower does not contradict a reported increase. It is an example of how to read fraud numbers. | [PSR](https://www.psr.org.uk/news-and-updates/latest-news/news/payment-fraud-falls-by-73m-following-psr-reimbursement-scheme/) | read |
+| Q1 | Seven tactic names of the MITRE Fight Fraud Framework, used only as tags. The page says "All rights reserved". Thus no text is used again before a check of the terms. | [MITRE](https://ctid.mitre.org/blog/2026/04/09/fraud-fighters-unite-with-mitre-f3/) | read |
+| Q2, Q9 (UK toggle) | Reimbursement cap of 85,000 GBP per claim from 7 October 2024. | [PSR](https://www.psr.org.uk/ps24-7-app-scams-reimbursement-confirming-max-level/) | read |
+| Q2, Q9 (UK toggle) | 50:50 cost split between sending and receiving provider. | PSR PS23/3 | (verify with SME) |
+| Q2, Q9 (EU toggle) | Parliament approved PSD3 and the PSR on 15 December 2026. They are not yet in the Official Journal. They include a payee name check on all credit transfers, and mandatory monitoring and fraud-data sharing. | [Stibbe](https://www.stibbe.com/publications-and-insights/what-changes-now-that-the-european-parliament-has-adopted-psd3-and-the) | read; a law-firm summary, so open the final text |
+| Q2, Q3, Q9 (Philippine toggle) | BSP Circular 1213 under AFASA: larger providers need real-time fraud management. Circular 1215: hold of disputed funds. | [Sumsub](https://sumsub.com/blog/jurisdictions/afasa/), [Corbado](https://www.corbado.com/blog/philippines-compliance) | read on vendor pages; (verify with SME) against the circulars |
+| Q3, Q9 (US toggle) | Nacha risk-based fraud monitoring for ACH now includes receiving banks. | [Nacha](https://www.nacha.org/news/new-nacha-risk-management-rules-now-effect) | read |
+| Q4, Q7, Q11, Q12 | Revised US interagency model-risk guidance: simple deterministic rules are not "models". Generative and agentic AI are out of scope. | [OCC Bulletin 2026-13](https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-13.html) | read |
+| Q7, Q11 | EU AI Act recital 58: AI provided for by Union law to detect financial fraud should not be considered high-risk. | [Recital 58](https://artificialintelligenceact.eu/recital/58/) | read |
+| Q13, Q14 | There are two controls: customer screening and transaction screening. An alert is a possible match, not a decision. Firms manage which lists apply and the refresh interval. They also manage suppression lists with a recorded reason. Vendor lists can be later than the regulator. Dates of birth and addresses separate true matches from false matches. Amounts and references do not. Four-eye review is an option. | [Wolfsberg guidance, 2019](https://www.europeansanctions.com/wp-content/uploads/2022/07/Wolfsberg-Guidance-on-Sanctions-Screening.pdf) | read |
+| Q14 | Weak aliases are broad names that cause many false hits. OFAC does not expect firms to screen for them. But they can help to confirm a hit that another method found. | [OFAC FAQ](https://ofac.treasury.gov/faqs/topic/1646/print) | read |
+| Q13 (EU toggle) | Under the EU Instant Payments Regulation, firms check customers against targeted financial restrictive measures at least one time each day. | [ECB](https://www.ecb.europa.eu/paym/integration/retail/instant_payments/html/instant_payments_regulation.en.html) | read |
+| Q13 (EU toggle) | Check again immediately when EU lists change. Non-EU lists still need a screen for each transaction. For instant payments, a screen of each transaction against EU lists is generally not permitted. Some points are open. | [SAS paper](https://www.sas.com/content/dam/sasdam/documents/20250124/sanction-screening-changes-due-to-the-instant-payment-regulation-en.pdf) | read on a vendor paper; (verify with SME) against the Regulation and EBA/GL/2024/24 |
+| Q13, Q14 | FCA review, May 2026: about two-thirds of firms in its proactive work applied list updates within one day. The weak points were vendor list errors and limited tests. Others were missed variant and non-Latin names, and alerts with no action before assets moved. | [Regulation Tomorrow](https://www.regulationtomorrow.com/2026/05/fca-publishes-findings-from-a-review-of-sanctions-systems-and-controls-in-firms/) | read; a law-firm summary, so open the FCA page |
+| Q13 (compliance note) | FATF Recommendation 16, June 2025, effective by end 2030: the first institution in the chain puts the required information in the message. The information stays unchanged. | [FATF](https://www.fatf-gafi.org/en/publications/Fatfrecommendations/update-Recommendation-16-payment-transparency-june-2025.html) | read |
+| Q15 | Wolfsberg second statement on monitoring, 27 August 2025: three pillars of transition and validation, a balance of model risk and financial crime risk, and explainability. | [Wolfsberg statement](https://wolfsberg-group.org/news/the-wolfsberg-group-publishes-its-second-statement-on-effective-monitoring-for-suspicious-activity) | read |
+| Q15, Q16 (EU toggle) | The EU AMLR applies from 10 July 2027 and harmonises suspicious transaction reports. From 2028, AMLA directly supervises 40 entities. | [A&O Shearman](https://www.aoshearman.com/en/insights/aml-playbook-eu-edition-1-the-new-eu-aml-ctf-package) | read; a law-firm summary, so open the final text |
+| Q15, Q16 (Philippine toggle) | Covered transaction report above PHP 500,000 in cash in one banking day. Records are kept five years. Shown only in the compliance note, never as a simulation setting. | [Sumsub](https://sumsub.com/blog/aml-kyc-in-the-philippines/) | read on a vendor page; (verify with SME) against AMLC rules |
+| Q16 | Philippine report deadlines, and the prohibition on telling a customer about a report (tipping off). | none opened | (verify with SME) |
+| Q17, Q25 | Automated document validation: false acceptance and false rejection rates each 0.1 or less. Live capture and document presence checks are required. Machine-readable zone or barcode data must be compared with the printed data. The rates appear only in a compliance note. | [NIST SP 800-63A-4](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63A-4.pdf) | read |
+| Q17, Q25 | Checks to make: security features, changed data or photo, integrity of the machine-readable zone, quality, and a photo or scan shown again on a screen. Monitor and repair the solution. | [EBA/GL/2022/15](https://prod.finanssivalvonta.fi/contentassets/8c34ef1c85d44d0b9c9cb6d18aaad682/2022_15_en_final-report.pdf) | read |
+| Q17 | A US government test used 12 systems, 1,000 real IDs and 1,000 fake IDs. Results varied by issuer and phone. Detailed results are not public. | [Biometric Update](https://www.biometricupdate.com/202503/understanding-the-results-of-dhs-sts-rivtd-biometrics-assessment) | read, trade press |
+| Q17, Q18 (Philippine toggle) | BSP Memorandum M-2025-012: accept the Digital National ID. Check it with National ID Check or eVerify, which is a check with the issuer. | [BSP memorandum](https://rssocaraga.psa.gov.ph/system/files/attachment-dir/BSP_Memorandum_No.2025-012.pdf) | read |
+| Q17, Q18 (Philippine toggle) | A BSP draft of August 2026 proposes mandatory integration with the National ID Authentication Services in two phases. The final text was not found. | [Manila Bulletin](https://mb.com.ph/2026/08/06/big-banks-digital-lenders-face-first-wave-of-mandatory-national-id-integration) | read, press; draft only |
+| Q17 (alternatives) | Mobile credentials (ISO/IEC 18013-7, EU wallet) let a customer present attributes that the issuer verified. Adoption by banks and the EU dates are not confirmed. | [Corbado](https://www.corbado.com/blog/iso-18013-7-mdl-bank-kyc-onboarding) | read, vendor blog with unclear dates; (verify with SME) |
+| Q17, Q22 | FinCEN alert of 13 November 2024: more reports of deepfake media, especially fraudulent identity documents that are used to pass identity checks. | [FinCEN](https://fincen.gov/news/news-releases/fincen-issues-alert-fraud-schemes-involving-deepfake-media-targeting-financial) | read (release only) |
+| Q18 | Passive authentication is mandatory. It proves that the chip data is authentic and unchanged. It does not prevent an exact copy of the chip content or chip substitution. Active or chip authentication is optional and proves that the chip is genuine. Passive authentication must also be done. | [ICAO Doc 9303 part 11](https://icao.int/sites/default/files/publications/DocSeries/9303_p11_cons_en.pdf) | read |
+| Q18 | Trust chain: the country signing key signs the document signer certificate, which signs the chip data. One changed character makes verification fail. | [ICAO PKD](https://www.icao.int/icao-pkd/epassport-validation-roadmap-tool-basics) | read |
+| Q19, Q20 (consent and deletion) | For 1:1 comparison: false match rate 1:10,000 or better and false non-match rate 1:100 or better. No demographic group is more than 25% worse than the overall population. Explicit informed consent. Support deletion on request (SHOULD). The rates appear only in a compliance note. | [NIST SP 800-63A-4](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63A-4.pdf) | read |
+| Q19 | Non-biometric and digital-evidence pathways exist at IAL2. Thus a face match is not the only route. | [NIST SP 800-63A, IAL page](https://pages.nist.gov/800-63-4/sp800-63a/ial/) | read |
+| Q19 | False non-matches depend strongly on image quality. False matches occur also with good images. They increase for people who are alike and for groups with little training data. | [NIST FRVT demographics](https://pages.nist.gov/frvt/html/frvt_demographics.html) | read |
+| Q19 | In a US government selfie-to-ID test, 9 of 16 systems had a false non-match rate below 1%. Extraction of the document portrait caused 55% of errors. | [Biometric Update](https://www.biometricupdate.com/202503/understanding-the-results-of-dhs-sts-rivtd-biometrics-assessment) | read, trade press |
+| Q19 | EU AI Act Annex III point 1(a) excludes biometric verification from the remote biometric identification entry. Its sole purpose is to confirm that a person is who they claim to be. A 1:N search is a different case. | [AI Act Service Desk](https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3) | read |
+| Q19, Q20 | The treatment of face templates under GDPR Article 9 and RA 10173. | none opened | (verify with SME) |
+| Q21, Q22 | There are two attack classes. Presentation: something false is shown to the camera (ISO/IEC 30107 series). Injection: the sample is replaced after capture and before feature extraction (CEN/TS 18099:2024). | [CEN/TS 18099](https://standards.iteh.ai/catalog/standards/cen/43336798-87a4-49d1-9a0b-4e74c73345a7/cen-ts-18099-2024), [ISO](https://www.iso.org/standard/79520.html) | read |
+| Q21, Q22 | A liveness check at the camera does not cover the injection class. | The same two sources | An inference of the project from the two scopes; (verify with SME) |
+| Q20 to Q22 | For all remote proofing: confirm that media comes from a genuine sensor. Analyse all media for modification. Use authenticated protected channels. Supplement automated decisions with manual review. Device attestation is a SHOULD. The attack-presentation accept rate is below 0.07 for remote collection, tested to ISO/IEC 30107-3:2023 (compliance note only). | [NIST SP 800-63A-4](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63A-4.pdf) | read |
+| Q19, Q21 | Strong matching. Stop and start again, or go face to face, when quality is poor. Liveness detection for unattended use. Random actions where possible. | [EBA/GL/2022/15](https://prod.finanssivalvonta.fi/contentassets/8c34ef1c85d44d0b9c9cb6d18aaad682/2022_15_en_final-report.pdf) | read |
+| Q21 | In a US government liveness test, genuine users passed active systems 41 to 94% of the time, with a median of 85%. Passive systems were faster and more consistent. The phone model changed results. | [Biometric Update](https://www.biometricupdate.com/202503/understanding-the-results-of-dhs-sts-rivtd-biometrics-assessment) | read, trade press |
+| Q21 | A US government evaluation tested 82 passive, software-only presentation attack detection algorithms on 2D images (NIST IR 8491, September 2023). The number and types of attack instruments are not well known. Thus coverage is incomplete. Hardware methods were not tested. | [NIST FRVT PAD](https://pages.nist.gov/frvt/html/frvt_pad.html) | read |
+| Q21 | Liveness methods are active, passive or hardware-assisted. They differ in friction, coverage and dependence on the phone. | A design note in the research notes; no source opened | A classification of the project; (verify with SME) |
+| Q21 | An access need can prevent a liveness method. | none opened | (verify with SME) |
+| Q22 | Detectors of synthetic images work better on images from the generator of their training data than on others. False positives harm genuine people, and thus accuracy alone is not sufficient. Some studies report the true positive rate at a very low false positive rate. In some studies, people were near chance. Evaluation tells most with generators that the detector never saw. | [NIST AI 100-4](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-4.pdf) | read (part) |
+| Q22 | Provenance data is a strong signal when it is present. Its absence is not conclusive. | The same report | read (part) |
+| Q22, Q24 | Deepfake-Eval-2024 used media found in real use. Compared with earlier benchmarks, open-source detectors lost 45% of AUC on images. They lost 50% on video and 48% on audio. Commercial and fine-tuned models were better, but below forensic analysts. | [arXiv 2503.02857](https://arxiv.org/abs/2503.02857) | abstract |
+| Q22 | Content Credentials (C2PA) make provenance data tamper-evident and name the signer. They do not say that content is true. Do not distrust media only because credentials are missing. | [C2PA explainer](https://spec.c2pa.org/specifications/specifications/1.4/explainer/Explainer.html) | read, version 1.4; newer versions exist |
+| Q22 | Analyse all submitted media for modification or forgery. Test the algorithm against attack artefacts and genuine media. Document the tested attack types and the false negative rates. Supplement with manual review. A check for known generative-AI signatures is a SHOULD. | [NIST SP 800-63A-4](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63A-4.pdf), section 3.14 | read |
+| Q25 | FinCEN alert FIN-2024-Alert004: fraud schemes use generative AI to open accounts that then receive money from other fraud. Defenders look for photos and documents that do not agree with each other or with other data. They also look for device or location data that does not agree with the documents, and for quick high activity on a new account. Good practice includes live verification. | [Consumer Finance Monitor](https://www.consumerfinancemonitor.com/2024/11/20/fincen-alert-fraud-schemes-using-generative-artificial-intelligence-to-circumvent-financial-institutions-identity-verification-authentication-and-due-diligence-controls/) | read; a law-firm summary, so open the alert |
+| Q25 | Controls at three stages of digital account opening. Before: a device used in many applications, a location that does not agree, behaviour. During: document, liveness, device and attribute checks. After: lower limits, delayed funds, more friction and more monitoring for accounts with high risk. Some accounts stay quiet for months before misuse. | [FedPayments Improvement](https://fedpaymentsimprovement.org/news/blog/digital-account-onboarding-the-first-defense-against-fraud/) | read |
+| Q25 | Validation of the data of an applicant does not confirm that the applicant is that person. The layers are document, face match, liveness, device, behaviour and transaction monitoring. | [Biometric Update](https://www.biometricupdate.com/202612/identity-fraud-exposes-limits-of-one-time-verification-in-banking) | read, trade press that quotes analysts and vendors |
+| Q25 (one line) | A security officer of one wallet provider names fraudulent payment screenshots as a tactic. The lesson names no provider. | [Philstar](https://www.philstar.com/business/2026/05/15/2527945/gcash-blocks-over-7000-accts) | read, press |
+| Q25 | Only captures made in the session count. Many sign-ups that each look correct can share a device, a document or a payout account. A passed check does not give full trust. A payment screenshot is not proof of payment; the ledger is. | A design note in the research notes; no source opened | A design statement of the project; (verify with SME) |
+| Q25 | The privacy rule for link references between sign-ups, per jurisdiction. | none opened | (verify with SME) |
+| Q23 | Train people to verify the requester and the request for unexpected transfers by phone, video or email. Say when human review is necessary. | [NYDFS industry letter, 16 October 2024](https://www.dfs.ny.gov/industry-guidance/industry-letters/il20241016-cyber-risks-ai-and-strategies-combat-related-risks) | read |
+| Q23, Q24 (border with F11) | Use authentication factors that AI deepfakes cannot impersonate, such as digital certificates and physical security keys. Avoid authentication by SMS text, voice or video. For biometrics, consider liveness detection or more than one biometric type at the same time. | The same letter | read |
+| Q23 | Call the requester back on a number that is already on file, not a number from the request. Record the result before release. Test with exercises whether staff obey the rule when a senior person appears to ask. | [Philadelphia Fed article](https://www.philadelphiafed.org/-/media/FRBP/Assets/Economy/Articles/ai-enabled-fraud-is-on-the-rise-article.pdf) | read; author opinion |
+| Q23 (trade-off) | A call-back adds about three minutes per payment, and 15 to 20 minutes for high values. | The same article | read; an estimate of the authors |
+| Q23 (compliance note, one line) | In 2024 in Hong Kong, a staff member of an engineering firm made transfers of about HKD 200 million after a deepfake video call. A follow-up with the head office found the fraud. | [CFO Dive](https://www.cfodive.com/news/scammers-siphon-25m-engineering-firm-arup-via-ai-deepfake-cfo/716501/) | read, trade press. The different figure in the article above is not used. |
+| Q24 | Use identity checks that test liveness during live calls, with mandatory MFA, especially before financial transactions. Use provenance. Keep a response plan with exercises. Train people and take internal reports. | [NSA, FBI and CISA sheet, September 2023](https://media.defense.gov/2023/Sep/12/2003298925/-1/-1/0/CSI-DEEPFAKE-THREATS.PDF) | read |
+| Q24 | The best audio detectors did well on the challenge data. They had equal error rates above 10% on most other data sets. A low error rate does not make a score well calibrated. Most top systems kept the spoofing check and the speaker check as separate parts. | [ASVspoof 5](https://arxiv.org/html/2601.03944v1) | read (part) |
+| Q24 | Audio compression changed the results of detectors. The plan uses this only as a rule for the defender: evaluate per channel class. | The same paper | read (part); the plan names no codec and ranks no condition |
+| Q24 (compliance note) | HKMA circular of 25 August 2025: banks review good practices and strengthen deepfake detection for identity verification. | [HKMA circular](https://brdr.hkma.gov.hk/chi/doc-ldg/docId/getPdf/20250825-1-EN/20250825-1-EN.pdf) | read; the annex was not opened, and its figure is not used |
+| Q24 (Philippine toggle) | A BSP draft memorandum of March 2026 asks for server-side biometric checks with liveness and deepfake detection. It asks for systems that older people and persons with disabilities can use. Its part on one-time passwords belongs to F11. The final text was not found. | [Manila Bulletin](https://mb.com.ph/2026/03/04/bsp-orders-banks-to-ditch-otps-for-fingerprints-facial-recognition) | read, press; draft only |
+| Q23, Q24 | A voice or a face on a call is never the authority for money. This works also when the media is perfect. A score that arrives after the action has no use. | A design note in the research notes; no source opened | A design statement of the project; (verify with SME) |
+| Q7 (alternatives), "Python in the AI lessons" | `skl2onnx` converts scikit-learn models to ONNX for a separate runtime. | [sklearn-onnx](https://onnx.ai/sklearn-onnx) | (verify with SME) |
+| "Phase 2, 3, 4 and 5 impact" (candidate only) | OpenSanctions publishes an open-source matcher and articles on explainable name matching. Its data licence was not checked. | [OpenSanctions](https://www.opensanctions.org/articles/2025-09-11-logic-v2) | (verify with SME) |
+
+None of this is legal advice. Q12 shows no live model. The assistant is a scripted actor. Its outputs are authored fixtures, and its tool calls are trace events. The page says this.
+
+#### How module Q reuses the engine
+
+- One shared simulated stream supplies every lesson. It has 200 payments from a small seeded population, with good-customer events (payday, travel, a large purchase) and fraud patterns. Fraud is much more frequent than in real life, and the page says this. The study in the notes found about 0.2% ([label study](https://re.public.polimi.it/bitstream/11311/1044896/1/08038008.pdf), read).
+- Fraud patterns are an **attack deck**. It is a set of named presets that use the existing `inject-message` fault. No new fault kind is necessary. Late labels use `delay`. Late events use `delay`, `reorder` and `clock skew`. A missed check uses `policy bypass`, as H5 does.
+- Q3 uses the hold model from B5 again. Q5 uses the window mechanisms from the E2 limiter model again. Q2 and Q3 use the attacker actor and trust boundaries of the threat grammar again (P1-48, P1-49).
+- There are new scene elements. They are: a score chip on a packet (`s:742`), reason tags, and a decision stamp with four states (`ALLOW`, `CHALLENGE`, `HOLD`, `DECLINE`). They also include an alert-queue store node, a window strip on the timeline, and the outcome meter strip. The fraud engine icon does not change.
+
+  These elements obey the design language on main. Since batch 14, that language is Live Rails (ADR-010 and `docs/design-language.md`). P1-162 starts from it.
+- There is no new event kind and no trace-contract change. The lesson file declares the outcome meters. The system computes them from existing trace events (P0-86).
+- Part 2 adds two fixtures to the shared population, which P1-183 specifies. A **synthetic list** has at most 40 entries in three versions. It has invented names, opaque entry IDs such as `SL-A-0007`, and a fixed test set of name variants in classes. A **30-business-day ledger extract** of the same accounts has feeds per product and control totals.
+- Part 2 needs no new fault kind. A list change is an `inject-message` preset on the list stream. A late list feed uses `delay`. A missing monitoring feed uses `dependency down`. A second run uses a crash point. The leak in Q16 is the naive design itself, not a fault.
+- Q13 uses the versioned stream from Q4 (P1-164) and the review hold from Q3 (P1-163) again. Q14 and Q15 use the alert queue from Q10 again. Q16 uses the trust boundaries of the threat grammar again (P1-48, P1-49). Case fields have a `restricted` tag. The invariant fails when a tagged value crosses the boundary to a channel.
+- Part 2 scene elements are: a list-version chip (`L:v42`), a match chip on a name (`m:870`), and a suppression tag. There are also a feed tie-out strip (expected against received) and a report clock on the timeline. Holds and queues use the part 1 elements.
+- Matching uses integers only. Edit distance is a count. Similarity is an integer from 0 to 1000. Equivalence classes are small ordered tables of invented tokens.
+- Part 3 adds three fixtures, which P1-198 specifies. An **invented document** from an invented issuer has opaque fields and no layout. **Trust data** has at most 12 signer entries in three versions. **Synthetic score lists** hold integer scores from 0 to 1000 for two matcher versions and four invented groups. A fixed set of sessions uses these fixtures.
+- Part 3 needs no new fault kind. A trust-data change and each attack marker are `inject-message` presets. A late trust feed uses `delay` and `reorder`. An issuer lookup that is down uses `dependency down`. A deletion that stops uses a crash point.
+- Part 3 runs no cryptography, no face model and no detector. A signature is an integer tag over the data fields, and a trust entry makes the tag valid. Each face, liveness and detector score comes from a fixture.
+- Q21 and Q22 add four fixtures, which P1-214 specifies. **Challenge records** hold a one-time value and an end time. A **method table** maps the invented device classes `D1` to `D3` to liveness methods.
+- **Detector score lists** hold integer scores for two detector versions and two periods. The scores are for genuine captures and for the invented generators `GEN-A` to `GEN-D`. Two generators are marked seen and two unseen.
+- **Evidence states** are fixed values for capture origin and for provenance: valid, not valid or missing.
+- Q21 and Q22 need no new fault kind. A reused result, a detector update and the two new markers are `inject-message` presets. A liveness service that is down uses `dependency down`.
+- Q18 uses the versioned stream from Q4 (P1-164) again. Q19 uses the threshold bond from Q7 (P1-165) and the review queue from Q10 (P1-163) again. Q20 uses the trust boundaries (P1-48, P1-49) and the `restricted` tag again. Q21 uses the session of Q20 (P1-200) and the review queue again. Q22 uses the threshold bond (P1-165) and the versioned stream (P1-164) again.
+- Part 3 scene elements are: an evidence-class tag on a result (`E:chip`), a trust-version chip (`T:v7`), and a session band on the timeline (`S:41`). There are also an attempt counter and drawn document and face glyphs. The attack markers are `DOC-X`, `PRE-X`, `CAP-X` and `SES-X`.
+- Q21 and Q22 scene elements are: a challenge chip (`C:07`), a method tag (`M:passive`) and an evidence-kind tag (`K:origin`). There are also a generator tag (`GEN-D`), a detector-version chip (`V:v3`) and an evaluation-age chip. The new markers are `RES-X` and `SYN-X`.
+- Q25 adds two fixtures, which P1-241 specifies. A **sign-up set** holds sign-ups with a capture record for each image and four opaque references. A capture record holds a source state: `session` or `stored`.
+- A **trust-level table** holds the levels `TL0` to `TL2`. Each level has an invented limit and an invented waiting time.
+- Q25 needs no new fault kind. The two new markers and the early cash-out are `inject-message` presets. A missing result uses `dependency down`, and a late result uses `delay`.
+- Q25 uses the document results (P1-199), the session (P1-200) and the capture-origin result (P1-215) again. It also uses the review queue (P1-163), the windows (P1-164) and the guard on shared entities (P1-167).
+- Q25 scene elements are: a source tag on an image (`SRC:stored`), a link tag with a count (`LK:4`) and a level chip (`TL:0`). There are also a join strip for the decision record and a waiting mark on the timeline. The new markers are `IMG-X` and `LNK-X`.
+- Part 4 adds three fixtures, which P1-228 specifies. **Request records** hold a requester, an approver, a channel and a time. **Contact records** hold a stored time for each contact value, and one waiting time.
+- **Call records** hold a channel class and a **score timeline**. A timeline holds integer scores from 0 to 1000, each with an arrival time in milliseconds. The lists cover two detector versions and the invented channel classes `CH1` to `CH3`.
+- Part 4 needs no new fault kind. The three new markers are `inject-message` presets. A late score uses `delay`. A detector that is down uses `dependency down`.
+- Q23 uses the approval workflow of F10 (P1-51) and the review hold (P1-163) again. Q24 uses the decision policy and queue (P1-163) and the threshold bond (P1-165) again. It also uses the not-run state and the evaluation record of P1-215 again.
+- Part 4 scene elements are: a request chip (`R:118`), a contact-age chip, an approver tag (`A:2`) and a call band on the timeline. There are also an arrival mark on a score, a channel tag (`CH2`) and a not-run tag. The new markers are `IMP-X`, `CON-X` and `MED-X`. A voice or a face on a call is a drawn glyph, and no sound plays.
+- **Bundle split, for the Solution Architect to confirm.** Twenty-five lessons will not fit in one 150 KB bundle. The plan has three bundles, each within the limit. They are `module-q-fraud` for Q1 to Q12, `module-q-fincrime` for Q13 to Q16 and `module-q-identity` for Q17 to Q25. P0-85 confirms or changes the first two through `needs:arch`, as the module F spec already permits. P0-89 does the same for the third.
+
+### Detection techniques compared
+
+Latency classes are relative, not measured. **In path, tight**: arithmetic on values already in memory, inside the A3 budget. **In path, with a lookup**: one read of precomputed state. **Near real time**: after the payment, in seconds to minutes. **Batch**: hours. **Human time**: the work rate of an investigator. For Q17 to Q22 and Q25, "the path" is the onboarding session, not a payment. For Q23 and Q24, it is a request or a call.
+
+| Technique | How it is designed | Inputs | Where it runs | Latency class | Pros | Cons | Use when | Do not use when | Lesson |
+|---|---|---|---|---|---|---|---|---|---|
+| Rules and lists | Rules are data with ID and version. One ordered stream sends them to all workers. Lists have an owner and expiry. The notes cite this pattern in a stream processor ([Flink](https://flink.apache.org/2020/03/24/advanced-flink-application-patterns-vol.2-dynamic-updates-of-application-logic), read). | Payment fields, list membership, simple counters. | In the path. | In path, tight. | Explainable. Quick to change. No labels are necessary. The US guidance cited above puts simple deterministic rules outside "model" scope. | Sees only known patterns. Rule sets grow and conflict. Thresholds are guesses. Many false positives. | A known pattern must be stopped today. A regulator names a specific check. Always use it as the first layer. | As the only layer. For patterns that need many weak signals. | Q4 |
+| Streaming velocity and features | Keyed aggregates over event-time windows. Features are logged at decision time. Training uses point-in-time joins ([Databricks](https://docs.databricks.com/aws/en/machine-learning/feature-store/time-series.html), read). | Event stream keyed by card, account, device, payee. | Computed next to the path, read in the path. | In path, with a lookup. | Supplies data to rules and models. Finds bursts. Low cost per decision. | State to operate. Late events. Training-serving skew if joins are wrong. | Behaviour with time is important, which is almost always true. | The team cannot yet operate stateful streams. Start with database counters. | Q5 |
+| Anomaly detection | A baseline for each customer or peer group. The distance from the baseline is the signal. No labels. | The confirmed-good history of the customer. | In the path as a signal, or after it. | In path, with a lookup. | Needs no fraud labels. Can flag patterns that were never seen before. | "Unusual" is not "fraud". Noisy. Weak on new customers. Difficult to tune. | There are few labels. As a safety net next to a supervised model. | As a blocking control alone. Where customer behaviour is usually erratic. | Q6 |
+| Supervised ML | Features, labels, a trained model, and a threshold bound to the model version, with reason codes. One provider reports scores in under 100 ms on over 1,000 characteristics. It reports that about 0.1% of legitimate payments are wrongly blocked (self-reported; [Stripe](https://stripe.dev/blog/how-we-built-it-stripe-radar), read). | Features and matured labels. | In the path. | In path, tight to lookup. | Combines many weak signals. Ranks risk. Measurable. | Needs labels that arrive days or weeks late. Drifts. Needs model-risk governance. Fraud was about 0.2% of transactions in the study cited ([label study](https://re.public.polimi.it/bitstream/11311/1044896/1/08038008.pdf), read). | There are sufficient matured labels. The volume is large enough for the maintenance work. | Few labels. No person is responsible for monitoring and new training. | Q7, Q11 |
+| Deep and sequence models | A network over the ordered events of a session or account. One provider moved from logistic regression to trees plus a deep network, and then to only a deep network (same Stripe source). Tree models stay strong on medium-sized tabular data ([arXiv 2207.08815](https://arxiv.org/abs/2207.08815); not fraud-specific; verify with SME). | Ordered event sequences; large labelled sets. | In the path, or near real time. | In path, with a lookup, at higher compute cost. | Uses order and time. Can learn features. | Difficult to explain. Needs much data and compute. Heavier governance. | Very large volumes. The order of events contains the signal. | Medium-sized tabular data where trees are equally good. There is a duty to explain each decline simply. | Q7 |
+| Graph | Accounts, devices and payees are nodes. Features are, for example, fan-in, shared entities and distance to a confirmed case. In offline research at one bank, account embeddings were compared with a tabular baseline. Mule precision@20 improved by 57% and PR-AUC by only 4.3% ([arXiv 2509.12255](https://arxiv.org/html/2509.12255v1), read). | Links between entities; confirmed cases. | Mostly after the path. The path reads precomputed features. | Near real time to batch; lookup in path. | Sees networks that a score per payment cannot see. | Snapshots become stale. Shared entities connect too many innocent accounts. High cost. More difficult to explain. | Mule and collusion detection. Monitoring on the receiving side. | Single-payment card fraud with no link structure. No clean entity data. | Q8 |
+| Cross-bank and network signals | Payee name check before release. Institutions share pseudonymised signals, or the network computes them. A central-bank project used synthetic data. It found 12% more illicit accounts and 26% better results on unseen patterns. It calls this a supplement and not a replacement ([Project Hertha](https://www.bis.org/project/hertha), read). There was a trial of federated learning between banks ([Swift](https://www.swift.com/insights/news/swift-led-experiments-reveal-blueprint-collaborative-fraud-defence-using-ai); verify with SME). | Signals from other institutions or the rail. | In the path for a name check; near real time for shared signals. | In path, with a lookup; depends on a third party. | Sees what no single bank can see. | Privacy and legal limits. A new dependency in the path. Signals become old. | Authorised scams and mule flows that cross banks. Where rules require it. | Without a lawful basis for sharing. As a single point of failure in the path. | Q9 |
+| LLM and agent assistance | Typed read-only tools, cited evidence and human review. A UK bank study was about complaints, not fraud. Experts rated an agent equal or better in 90% of 187 cases. The time decreased from 30 minutes to 23 seconds ([EMNLP 2026 industry track](https://aclanthology.org/2026.emnlp-industry.227/); abstract only; verify with SME). | Case records, alerts, policies. | After the path only. | Human time. | Makes the investigation shorter. Consistent summaries. | Can invent or omit. Open to injected text. It is outside the scope of the US model-risk guidance cited above. Thus the bank must supply its own governance. | Investigator time is the bottleneck. | To make or execute decisions. In the payment path. | Q12 |
+| Sanctions screening | A versioned list. Names are normalised and fuzzy matched. Weak aliases are support only. Suppression entries are bound to a list-entry version. Every list change starts a new screen of stored customers. The research notes record the two controls, customer screening and transaction screening (Wolfsberg guidance, cited in "Sourced facts per lesson", read). | Names and secondary identifiers of customers and payment parties; the lists that apply. | In the path for a payment. On a trigger or in batch for stored customers. | In path, with a lookup; batch for the new screen. | A narrow question with an explainable answer. One list change can apply everywhere at the same time. | Fuzzy matching cannot find every variation. Many possible matches are false. A vendor list can be later than its source. Amounts and references do not help (same guidance). | A sanctions duty applies to the firm (verify with SME for which lists). | As a fraud or laundering detector. As a judgement on a person, because an alert is a possible match and not a decision. | Q13, Q14 |
+| Scenario monitoring for money laundering | An after-the-path pipeline over weeks of history: feeds with control totals, versioned scenarios, alert, case, report. | Posted transactions from every product; customer records; case outcomes. | After the path. | Batch to human time. | Sees patterns across weeks and products that no single payment shows. A person can explain a scenario. | Blind where a feed is missing. The alert volume must fit the case capacity. A scenario change can decrease coverage with no visible error. One industry group advises a responsible move from rules to newer methods. It asks for validation, balanced model risk and explainability (Wolfsberg statement, cited in "Sourced facts per lesson", read). | A monitoring and reporting duty applies (verify with SME). | To stop a payment in real time. As a replacement for fraud detection. | Q15, Q16 |
+| Document image inspection | A classifier or a person examines a captured image of the document. The result is a probability. One guideline lists what to check: security features, changed data or photo, quality, and a copy shown on a screen (EBA guidelines, cited in "Sourced facts per lesson", read). | A captured image of the document. | In the path, with human review after it. | In path, with a lookup; human time for review. | Works for every document type. Needs no chip, no reader and no issuer link. | A probability, not proof. In one government test, results varied by issuer and phone (trade press; cited in "Sourced facts per lesson"). Depends on capture quality. | No stronger evidence class is available for the document type. As a first layer. | As the only evidence for a high-risk product. | Q17 |
+| Machine-readable consistency | The system compares the machine-readable data with the printed data and checks the field formats. One standard requires this comparison (NIST SP 800-63A-4, cited in "Sourced facts per lesson", read). | The printed fields and the machine-readable fields of one capture. | In the path. | In path, tight. | Deterministic and explainable. Low cost. Finds a capture in which the two zones do not agree. | Agreement is not proof that an issuer made the data. | Always, next to each other class. | As proof that the document is genuine. | Q17 |
+| Issuer signature on document data | The verifier checks the signature of the issuer over the data, through the trust chain to the country signing key ([ICAO PKD](https://www.icao.int/icao-pkd/epassport-validation-roadmap-tool-basics), read). On a chip document, this is passive authentication. | Signed data from the document; current signer and revocation data. | In the path, with trust data held by the bank. | In path, with a lookup. | Proof that the data is authentic and unchanged. One changed character makes it fail (same source). | It does not prevent an exact copy of the chip content or chip substitution (ICAO Doc 9303, cited in "Sourced facts per lesson", read). Needs current trust data. Needs a document and a device that can supply signed data. | The document has signed data and the device of the applicant can read it. | With trust data older than its maximum age. As proof of the chip. | Q18 |
+| Chip check | Active or chip authentication. It is optional in the standard, and passive authentication must also be done (same ICAO source, read). | A chip document and a device that can read the chip. | In the path. | In path, with a lookup. | Proof that the chip is genuine (same source). | Not every document supports it. Not every device can read a chip. | High-risk products, where documents and devices support it. | As a replacement for the signature check. As the only route. | Q18 |
+| Issuer lookup | The bank asks the issuer, or a service of the issuer, to confirm the record. The notes record one example in the Philippines (BSP memorandum, cited in "Sourced facts per lesson", read). A draft would make integration mandatory (press; draft only). | Document number and attributes; a link to the issuer service. | In the path, as a call to a third party. | In path, with a lookup; depends on a third party. | The issuer answers from its own current record. | A new dependency in the path. Available only where an issuer offers it. Personal data goes to a third party. | An issuer offers the service and a lawful basis exists (verify with SME). | With no defined state for a service that is down. | Q17, Q18 |
+| Face match, 1:1 | A matcher compares a live capture with the portrait of the presented document. The result is an integer score against a threshold that is bound to the matcher version. | A live capture and the document portrait. | In the path. | In path, with a lookup. | Connects the applicant to the document. Fast. The error rates are measurable. | A probability with two error types. False non-matches depend on image quality. False matches occur also with good images, and the rates differ by group ([NIST FRVT](https://pages.nist.gov/frvt/html/frvt_demographics.html), read). Uses biometric data. | Remote onboarding with consent, an attempt limit and another route. | As the only route. As a 1:N search with the same threshold and consent. With a threshold from a different matcher version. | Q19 |
+| Active liveness | The server sends a random action, and the applicant does it at the camera. One guideline asks for random actions where possible (EBA guidelines, cited in "Sourced facts per lesson", read). | The capture sequence and the challenge of the attempt. | On the device or the server. The server verifies the result. | In path, with a lookup; adds applicant time. | A random action gives each attempt its own challenge. | More friction. In one government test, genuine users passed active systems 41 to 94% of the time. The median was 85% (trade press; cited in "Sourced facts per lesson"). An applicant who cannot do the action needs another route. | Unattended capture, with another route. | As the only method. As proof that the sample came from the camera. | Q21 |
+| Passive liveness | A detector analyses the capture, and the applicant does no action. The standards call this presentation attack detection (ISO/IEC 30107, cited in "Sourced facts per lesson", read). | The capture sequence. | On the device or the server. The server verifies the result. | In path, with a lookup. | No applicant action. In the same test, passive systems were faster and more consistent (trade press). | A probability. One government evaluation tested 82 passive software algorithms on 2D images. It records that coverage of attack types is incomplete ([NIST FRVT PAD](https://pages.nist.gov/frvt/html/frvt_pad.html), read). In the test above, the phone model changed results (trade press). The result has no challenge of its own, so the server must add one. | Most unattended captures (EBA guidelines, cited in "Sourced facts per lesson", read), with a server challenge and another route. | As proof. With no fresh challenge. | Q21 |
+| Hardware-assisted liveness | The check also uses a hardware signal of the device, not only the camera image. The split in three families is a classification of the project (verify with SME). | The capture sequence and a hardware signal of the device. | On the device. The server verifies the result. | In path, with a lookup. | A signal that does not come from the image alone. | It depends on the phone (verify with SME). The evaluation cited above did not test hardware methods. Thus the notes hold no measured result. | Where the device class supports it, as one of the methods. | As the only method. As a rule that excludes other phones. | Q21 |
+| AI-image detector (content analysis) | A fitted model gives a score that an image is AI-generated or AI-changed. The threshold is bound to the detector version. One standard asks for analysis of all submitted media (NIST SP 800-63A-4, cited in "Sourced facts per lesson", read). | The captured image. In the course, a fixture score. | On the server. | In path, with a lookup; human time for review. | Examines the content of every sample. Needs no support from the device. | A probability. Detectors work better on the generators of their training data than on others (NIST AI 100-4, cited in "Sourced facts per lesson", read in part). On media from real use, open-source detectors lost 45% of image AUC against earlier benchmarks (Deepfake-Eval-2024, cited in "Sourced facts per lesson", abstract). False positives harm genuine people (same NIST report). | As a review trigger, with an evaluation on unseen generators that is not old. | To refuse an applicant alone. With a threshold from a different detector version. With an evaluation on known generators only. | Q22 |
+| Capture-origin evidence | The server checks where the sample came from: a genuine sensor, device attestation where available, and a server challenge (NIST SP 800-63A-4, cited in "Sourced facts per lesson", read). | The one-time challenge, capture evidence, and device attestation where available. | On the server. | In path, tight. | A deterministic check on the record. It is a different kind of evidence from content analysis. | Depends on device and platform support. Device attestation is only a SHOULD in the cited standard. It does not examine the content of the sample. | Always, for remote capture, next to content analysis. | As a replacement for liveness, for the match or for content analysis. | Q22 |
+| Provenance credentials | Signed provenance data travels with the media and names the signer. The verifier checks the signature (Content Credentials, cited in "Sourced facts per lesson"; read, version 1.4; newer versions exist). | Provenance data, when the capture path supplies it. | On the server. | In path, tight. | Tamper-evident. A strong signal when it is present (NIST AI 100-4, read in part). | It does not say that content is true (same Content Credentials source). Its absence is not conclusive (NIST AI 100-4, read in part). | As supporting evidence, when the capture path supplies credentials. | As proof that content is true. To refuse a sample because credentials are missing. | Q22 |
+| Session binding | The server binds each result to one session and one capture. It uses no result that only the client states. | The one-time session value and the results of the checks. | On the server. | In path, tight. | A deterministic check on the record. A result from a different session cannot decide. | It does not examine the sample. It proves nothing about the quality of a result that it binds. | Always, for remote capture. | As a replacement for a check. | Q20 |
+| Capture record of this session | Each image gets a capture record with a source state. Only a capture that the server bound to this session counts. One standard requires live capture and document presence checks (NIST SP 800-63A-4, cited in "Sourced facts per lesson", read). | The capture record, and the capture-origin result of Q22. | On the server. | In path, tight. | A deterministic rule on the record. It needs no judgement on the content of the image. | It depends on the capture-origin evidence of Q22. An applicant whose phone cannot make a capture needs another route. | Always, for remote sign-up, with a stored-image route under a named policy. | As proof that the content is genuine. As a reason to refuse an applicant alone. | Q25 |
+| Links between sign-ups, by exact reference | The system counts earlier sign-ups with the same device, document, capture or payout-account reference. A count above the limit starts a review. One public source lists a device used in many applications as a signal before account opening ([FedPayments Improvement](https://fedpaymentsimprovement.org/news/blog/digital-account-onboarding-the-first-defense-against-fraud/), read). | The opaque references of each sign-up, each with a purpose and a retention end. | Next to the path. The decision reads the count. | In path, with a lookup. | Sees a group that no single sign-up shows. Deterministic and explainable. | It sees only exact shared references. A shared device connects genuine applicants. It keeps data about people who did nothing wrong, so it needs a purpose and an end (verify with SME). | At sign-up, as a review trigger, with the guard of Q8. | To refuse an applicant alone. As a 1:N face search. With no retention end. | Q25, Q8 |
+| Graded trust after sign-up | A new account starts at the lowest trust level, with low limits and a waiting time for cash-out. A level rises only on a stored evidence record. The same source lists lower limits and delayed funds for accounts with high risk (read). | Account age, trust level and evidence records. | In the path of each payment of the account. | In path, with a lookup. | Deterministic. It still works when a false sign-up passed every check. It has an invariant. | Friction for every genuine new customer. Some accounts stay quiet for months before misuse (same source, read). Thus a waiting time does not replace monitoring (Q3, Q15). | Always, for a new account, with limits that rise with evidence. | As a replacement for the checks or for monitoring. With limits that never rise. | Q25 |
+| Request record, call-back and second approval | Every payment request is a record from a signed-in requester. The system calls back to a contact that was stored before the request. A second signed-in person approves in a separate channel. Public guidance asks firms to verify the requester and the request ([NYDFS letter](https://www.dfs.ny.gov/industry-guidance/industry-letters/il20241016-cyber-risks-ai-and-strategies-combat-related-risks), read). One article describes the call-back to a number on file (Philadelphia Fed article, cited in "Sourced facts per lesson"; author opinion). | Request, contact and approval records. | In the path of the request. | In path, tight; the call-back and the approval take human time. | Deterministic. It does not read the media, so it works when the media is perfect. It has an invariant. | It adds time to each payment (same article; an estimate of the authors). It needs correct stored contacts. It covers only actions that go through the system. | Always, when a person asks on a call for a payment or a high-risk change. | As a rule for people that no system enforces. With a contact from the request. | Q23 |
+| Streaming media check on a call | A detector scores the audio or video of a call while the call runs. Each score has an arrival time. The threshold is bound to the detector version. The media check stays apart from the speaker match. Public guidance asks for checks during live calls, with MFA before financial transactions ([NSA, FBI and CISA sheet](https://media.defense.gov/2023/Sep/12/2003298925/-1/-1/0/CSI-DEEPFAKE-THREATS.PDF), read). | The media stream of the call. In the course, a fixture score timeline. | Next to the call, on the server. | Near real time; the score has a delay. | A signal during the call, before an action. It also covers calls with no payment request. | A probability. The best audio detectors had equal error rates above 10% on most other data sets (ASVspoof 5, cited in "Sourced facts per lesson"; read in part). A low error rate does not make a score well calibrated (same paper). The score can be late, and the detector can be down. | As a second layer that starts a step-up, a call-back or a hold. | To end a call or refuse a caller alone. As the only defence. As an authentication factor (F11). | Q24 |
+
+**How the fraud layers combine.** No technique replaces a different one. The research notes found no neutral comparison of rules, trees, graph and LLM on the live data of one bank. Vendor claims are the majority. Thus the module teaches layers as a design, in Q10:
+
+1. Lists and rules run first. They have a low cost, are explainable and give hard blocks.
+2. Streaming features supply data to the rules and the models.
+3. A supervised score does most of the ranking.
+4. An anomaly signal is the safety net for patterns that the model has not seen.
+5. The system computes graph and network signals next to the path or after it. They arrive as precomputed features and as sweeps after the path.
+6. One decision policy changes all signals into allow, challenge, hold or decline. The strictest layer wins.
+7. Alerts go to a queue with a size that fits investigator capacity. The useful metric is precision in the top k that investigators can review, not a ranking score alone (same label study).
+8. Investigators decide, with help from the assistant. Their decisions and the delayed labels go back as two separate training signals.
+
+**The position of sanctions and monitoring.** They are not layers of the fraud stack. Sanctions screening is a separate gate with its own list, hold and analysts. Monitoring runs after the path over weeks of history.
+
+Monitoring ends in a report, not a decline. The three areas use the same basic mechanisms, and thus they are in one module. These are: versioned data on an ordered stream, a review hold, an alert queue sized to capacity, and a case with a named human decision.
+
+**The position of identity checks.** They run before an account exists. They are not layers of the fraud stack. They use the same mechanisms: versioned data on an ordered stream, a threshold bound to a version, a review queue and a named human decision. A check that gives a probability never gives proof. Thus Q17 stores the evidence class of each result. Q22 does the same for selfie evidence. A liveness result and a detector score are probabilities. No combination of them is proof, and no text calls one sufficient. Q25 is the one lesson that joins the checks. Its graded trust continues after the account exists.
+
+**Deepfake defence: prevention against detection.** The owner asked for the two designs. Q23 teaches prevention and Q24 teaches detection. The "Decide" part of Q24 compares them on one fixed call set.
+
+| Point | Prevention (Q23) | Detection (Q24) |
+|---|---|---|
+| Question | Does this action have its record, its call-back and its second approval? | Is the media of this call synthetic? |
+| Result | A deterministic rule on records. | A probability with two error types. |
+| When the media is perfect | It still works, because the rule does not read the media. | It gives no signal and no error. |
+| Invariant | Yes. Three system guarantees. | Only for the system around the score. The score is a meter. |
+| Cost | Time on each payment. One article estimates about three minutes, and 15 to 20 minutes for high values (an estimate of the authors; cited in "Sourced facts per lesson"). | Friction for some genuine callers. A detector to evaluate, monitor and replace. |
+| Coverage | Only actions that go through the system. | Only calls that go through a system of the bank. It also covers calls with no payment request. |
+| With time | Stable. It needs correct stored contacts. | It gets old. Results on one data set do not transfer to others (ASVspoof 5, read in part; cited in "Sourced facts per lesson"). |
+| Weak point | A person who goes around the system. Thus the system enforces the rule, not the person. | A late score, a detector that is down, or a score that decides alone. |
+| Use | Always, as the first design. | As a second layer that adds friction early. Never as the only design. |
+
+**Deepfake defence layers across the module.** This table is the one overview for all channels. A prevention design does not read the media. A detection design gives a probability. P1-235 puts the table in the technique notes. P1-246 adds the sign-up row.
+
+| Channel | Prevention design | Detection design | Lessons | Limits |
+|---|---|---|---|---|
+| Selfie at onboarding | Capture-origin evidence with a server challenge (Q22). Results bound to one session (Q20). A new challenge for each attempt (Q21). Another route (Q19). | Liveness check (Q21). AI-image detector with an evaluation on unseen generators (Q22). | Q19 to Q22 | A liveness check at the camera does not cover injection (inference of the project; verify with SME). A detector gets old. |
+| Identity document | Issuer signature, chip check and issuer lookup (Q18). A policy on evidence classes (Q17). | Image inspection (Q17). | Q17, Q18 | Image inspection gives a probability. Not every document or device supports a stronger class. The module has no detector lesson for AI-made documents. |
+| Sign-up for a digital wallet or bank account, with a false face, a false document or a screenshot | Only captures of this session count. One decision record joins the results and checks that they agree. A new account starts with low limits and a waiting time for cash-out. Another route stays open (Q25). | The checks of Q17 to Q22. Exact-reference links between sign-ups, as a review trigger (Q25, Q8). | Q25; Q17 to Q22 | A link check sees only exact shared references, and no face search runs. Some accounts stay quiet for months before misuse (one public source, read). Thus monitoring continues (Q3, Q15). |
+| Voice call to a contact centre | A call never authorises a high-risk action. The action needs the step-up route or a call-back to a stored contact (Q23). Factors are in F11. | Streaming media check, apart from the speaker match (Q24). | Q23, Q24; F11 | The score has a delay. Results on one data set do not transfer to others (ASVspoof 5, read in part). |
+| Video call | The same rule: a face on a call is not the authority (Q23). | The same streaming check, on the video stream (Q24). | Q23, Q24 | The notes hold no measured result for a check on live video. In one study, detectors lost 50% of AUC on video from real use (Deepfake-Eval-2024, abstract). |
+| Staff request from a senior person, to bank staff or to the finance team of a company | Request record, call-back, waiting time after a contact change, second approver and hold (Q23). Maker-checker is in F10. | Only where the call goes through a system of the bank (Q24). | Q23; F10 | A call on a private phone or an outside meeting tool gets no media check. Only prevention covers it. In the payment channel of a company customer, the bank can enforce a second approver. |
+
+### The Detection bench
+
+The bench is the interactive answer to "show the pros and cons" for fraud. It is on the Q10 page.
+
+- **One stream, many detectors.** The same 200-payment stream, attack deck and seed run through each detector. The detectors are: rules and lists, velocity, anomaly, scorecard, trees, sequence network, graph features, network signals, and the layered stack. Assistant help does not give a score. The bench shows it only as investigation time.
+- **A matrix.** Rows are the attack presets and the good-customer events. Columns are the detectors. Each cell shows "stopped in path", "caught after the path" or "missed". For a good-customer row, it can show "blocked". A list view has the same data for keyboard and screen-reader use.
+- **Compare mode, used again.** When the learner selects two columns, the compare mode of the plan opens. There is a selector on each side, as B4 has for its seven controls. One clock, one transport, the same inputs, faults and seed. The compare strip shows the four outcome meters and the invariant status.
+- **Defender controls only.** A threshold step, an investigator capacity value, the seed and the attack-deck toggles. The URL fragment holds the state.
+- **Engine reuse.** Each run is an ordinary trace from `run(model, params, faults, seed)`. `params` contains the detector selection. The bench runs the nine configurations in a Web Worker, as the race explorer does. It changes each trace into meter counts. Target: all nine in 1 second or less.
+
+**How the score stays deterministic, integer-only and small.**
+
+- There is no floating point on the scoring path. Scores are integers from 0 to 1000. Ratios are in basis points. Time is in integer milliseconds. Maps are ordered, and ID order decides ties.
+- A scorecard is a table of integer points. A tree model is a table of integer splits and leaf values. The sequence network uses 8-bit weights, 32-bit accumulators, shifts and clamps. The logistic curve is a lookup table.
+- Reason codes are exact. The point contributions for the scorecard add up to the score. The per-path contributions for trees also add up to the score.
+- Graph features use a bounded two-hop walk over a maximum of 64 accounts and a fixed number of label-propagation rounds.
+- The Python reference trainer ("Python in the AI lessons") makes the model tables offline. They are committed as one integer table file with a hash. Rust build tooling generates the Rust constants from that file. There is no training in the browser and no Python in the build. In Q11, "Retraining" is a change between two committed tables.
+- Size: all model tables together are 16 KB or less before compression (a proposed sub-budget). Each module Q bundle stays within the 150 KB gzipped limit. "How module Q reuses the engine" proposes the split.
+- The bench script loads only on the Q10 page, under the per-page split (P0-84). The Solution Architect sets its size allowance after a decision on the two-row budget from ruling 2 of the first batch 14 plan.
+
+**Sanctions and monitoring are not on the bench.** A fraud detector scores behaviour against a fraud label. A screening matcher compares a name with a list entry. A monitoring scenario finds a pattern over weeks. One matrix for all of them would show them as alternatives, and they are not. Instead:
+
+- The "alternatives" part of Q14 uses compare mode with a selector on the fixed test set. The options are: exact match, fuzzy match, and fuzzy match with secondary identifiers. The strip shows the four screening meters. There is no box for a name.
+- The "alternatives" part of Q15 compares a scenario with a score on the 30-day extract, with the four monitoring meters.
+- Identity checks are not on the bench for the same reason. The "alternatives" part of Q17 compares two evidence policies on the fixed session set. The "alternatives" part of Q19 compares threshold steps on the synthetic score lists. The "alternatives" part of Q21 compares the three liveness methods on the fixed session set. The "alternatives" part of Q22 compares three evidence policies on the same set. The "alternatives" part of Q23 compares three request policies on the fixed request set. The "Decide" part of Q24 compares prevention only, detection only and the two together on the fixed call set. The "alternatives" part of Q25 compares three sign-up policies on the fixed sign-up set. The seven views show four meters each. They have no upload, camera or microphone control.
+- The bench page has one line that says this and links to the nine parts.
+
+**Labels.** Every meter, the bench, its exports and the transcript have the fixed label for their type. `sdc check` rejects a lesson that declares meters without the label. No bench or compare output is ever shown as a product or vendor comparison.
+
+### Python in the AI lessons
+
+The owner permits Python for AI lessons only. This part of the plan says which lessons are AI lessons, what the learner sees, and how the project keeps the limit.
+
+**Which lessons are AI lessons.** A lesson is an AI lesson when its subject is one of these items. The items are: a model fitted to data, the data for the fit, the evaluation or maintenance of the model, or a language-model assistant.
+
+| Lesson | Counts | Python the learner sees | Where |
+|---|---|---|---|
+| Q5 Velocity and streaming features | One part only: to build the training set | The point-in-time join, next to the join that leaks. The windows and counters stay in the five lab languages. | Code viewer; training lab |
+| Q6 Anomaly detection | Yes | Code that fits a customer baseline and a peer-group baseline from confirmed-good history. It changes distance into an integer score. | Code viewer; training lab |
+| Q7 Supervised scoring | Yes | Code that fits the scorecard, the trees and the small sequence network. Evaluation. Selection of a threshold and its bond to the model version. Export of the integer table. Scores from the exported table. | Code viewer; training lab |
+| Q8 Graph detection | Yes | Graph features as training columns with a snapshot time. Evaluation by precision in the top k next to a ranking metric. | Code viewer; evaluation lab |
+| Q11 Labels, drift and the model lifecycle | Yes | Evaluation on matured labels only. The two label sources are kept apart. A drift measure. A shadow comparison of two tables. | Code viewer; evaluation lab |
+| Q12 LLM and agent assistance | Yes | The evaluation harness for the scripted assistant: the typed tool contract and the citation check on authored fixtures. No LLM library and no API call. | Code viewer; evaluation lab |
+| Q19 Face matching | One part only: the evaluation of the matcher | Code that reads synthetic lists of genuine and impostor scores. It computes the false match rate and the false non-match rate per threshold and per invented group. It selects a threshold and binds it to the matcher version. No image, no face model and no fit. | Code viewer only |
+| Q22 AI selfie detection | One part only: the evaluation and maintenance of the detector | Code that reads synthetic lists of detector scores. It computes the true positive rate at a fixed, very low false positive rate, per invented generator. It compares seen generators with unseen generators. It computes a drift measure between two periods. It selects a threshold, binds it to the detector version and stores the evaluation date. No image, no real detector, no generator and no fit. | Code viewer only |
+| Q24 Deepfake detection on calls | One part only: the evaluation of the media detector | Code that reads synthetic score timelines. It computes the true positive rate at a fixed, very low false positive rate, per invented channel class. It builds a calibration table per score band. It computes the share of calls with a score before the action. It selects a threshold, binds it to the detector version and stores the evaluation date and the channel classes. No audio, no video, no real detector and no fit. | Code viewer only |
+
+These are not AI lessons, so they have no Python: Q1 to Q4, Q9, Q10, Q13 to Q18, Q20, Q21, Q23 and Q25. The evaluation code shown in Q7 and Q11 computes the capacity threshold of Q10, and Q10 links to it. The Q14 matcher is a fixed algorithm, and the Q15 scenarios are rules. A later task can add a learned matcher or a learned monitoring model. That lesson would then be an AI lesson.
+
+**Parts 3 and 4.** The same definition applies.
+
+- **Q19 counts, for one part.** Its subject includes the evaluation of a fitted model: the threshold and the two error rates. The attempt limit and the other route have no Python.
+- **Q17 does not count.** Its subject is the evidence class of each check. The simulation uses fixed integer rules for image inspection.
+- **Q18 does not count.** A signature check is a fixed algorithm.
+- **Q20 does not count.** Its subject is how the server binds results.
+- **Q22 counts, for one part.** Its subject includes a fitted model and its maintenance: the detector, its evaluation, its threshold and its drift. Capture origin and provenance have no Python.
+- **Q21 does not count.** Its subject is how the system uses a liveness result: the challenge, the method per device class, a check that is down, and another route. It evaluates no model. Its meters by device class are fixture values.
+- **Q24 counts, for one part.** Its subject includes the evaluation of a fitted model: the media detector, its threshold and its calibration. The score arrival time, the guarded action and the not-run state have no Python.
+- **Q23 does not count.** Its subject is a rule on records. It has no model, no score and no fit.
+- **Q25 does not count.** Its subject is a set of rules on records: the capture record, the decision record, exact-reference counts and limits. It fits no model. The scores that it joins come from Q19 and Q22.
+- **No extra Python lab.** The evaluation lab (P4-72) already teaches evaluation, drift and a shadow comparison. A third lab would repeat it on a different score list.
+
+The course fits no face, liveness, document, AI-image or media model. Thus the Q19, Q22 and Q24 code is evaluation code only. It reads committed fixtures of synthetic scores, never an image, a sound or a real model. The three modules are part of the reference trainer package (P1-201, P1-216, P1-230). ADR-011 lists Q19, Q22 and Q24 with the other AI lessons. The first pass has no Python lab for Q19, Q22 or Q24.
+
+**How decision 16 changes.** ADR-011 "Python for AI lessons" follows the pattern of ADR-008 for Swift. Its rules are:
+
+1. Python is a limited-role language. Its id is `python`, with a note at `kb/languages/python.md`. Its one use is model training and evaluation code in the AI lessons listed above and in their two labs.
+2. "The five lab languages" still means Java, Kotlin, Rust, Go and TypeScript, in the plan and in every task spec. Python gets no cell in a service-side, front-end, mobile, secure-coding or infrastructure lab. It has no serving code.
+3. No Python runs in the browser. The in-browser runner (P4-12) does not load a Python interpreter. Python in the code viewer is read-only text.
+4. No Python runs in the site build, the simulation build or the lab builds of other languages. The trainer and the Python labs run in their own CI job on an image pinned by digest.
+5. One trainer. The reference trainer under `labs/` is the only code that fits a module Q model. There is no second tool for the fit in Rust or a different language.
+6. Models go from Python to serving only as one integer table file with a version and a hash. No pickle file, float model or Python object passes between them.
+7. The dependency set is the smallest set that works. The proposal is `numpy` and `scikit-learn` for the fit, a test runner, a formatter and linter, and a type checker. No deep-learning framework, no notebook stack and no LLM client. A dependency issue adds each package. The issue records need, licence and maintenance health.
+8. C# stays excluded. A new owner decision is necessary to add Python to a different lesson.
+
+The planning scripts under `tools/plan-site` are standard-library tools of the repository. They are not course content, and this decision does not change them.
+
+**What the learner sees.**
+
+- **In the lesson.** Each AI lesson has a Python view in the code viewer. A lesson step highlights the trainer lines that implement it, through the step links of P4-11. P1-196, P1-202, P1-217 and P1-231 author the excerpts.
+
+  They are real lines of the reference trainer, and `sdc` checks them. The viewer is possibly not built when M3d is complete. In that case, the lesson shows the same excerpts as static highlighted text. That needs only P4-10.
+- **In the labs.** There are two Python labs. Each has a failing test that reproduces a catalogue entry, then the fix. "Phase 2, 3, 4 and 5 impact" lists them.
+- **In the notes.** A `python` language note with its narrow role, and one fit note on the hand-over from training to serving (P2-56).
+
+**How the Python model moves to serving.**
+
+1. The Rust stream generator (P1-163) exports the simulated stream as a committed fixture. The trainer reads only that file.
+2. The trainer fits each model with fixed seeds and one thread, then quantises it to integers.
+3. The trainer writes one table file. It contains: scorecard points, tree splits and leaf values, sequence-network weights, the threshold, the model version and a hash of all of it.
+4. The trainer evaluates the exported table with integer arithmetic, not the float model that it fitted. Thus the metrics that a learner reads apply to the item that serves. A difference between the two is the new catalogue entry MF-104.
+5. The table file is committed. Rust build tooling generates the constants of the simulation from it. The five-language labs load the same file and must match the golden scores under the parity rule.
+6. CI runs the trainer in its pinned image and compares the table hash with the committed hash. A change to the table arrives only through a reviewed pull request that shows the difference.
+
+Many teams use a model exchange format and a scoring runtime for this hand-over instead. The notes list one such converter (`skl2onnx`, verify with SME). The "alternatives" part of Q7 and the P2-56 fit note describe that method. The course does not use it, because a float runtime would break integer-only scores and the size budget.
+
+**The Q19, Q22 and Q24 threshold tables.** P1-198 commits the synthetic match score lists, and P1-214 commits the detector score lists. P1-228 commits the score timelines. Each evaluation module reads its lists and writes one threshold table with version and hash. The Q22 table also holds the evaluation date and the generators of the evaluation. The Q24 table holds the evaluation date and the channel classes. Rust build tooling generates the simulation constants from the tables. CI compares the hashes, as for the model tables.
+
+**Why there is no Rust tool for the fit.** A Rust tool and Python code for the learner together would mean two trainers that can disagree. Also, the Python on the page would be a copy that makes no table.
+
+Thus P1-166 is the one trainer, in Python. It contains the evaluation, threshold, drift and export code that the lessons show. The fallback is hand-set tables. The stream is synthetic, and no accuracy claim depends on the fit.
+
+**Toolchain and standards.** The pin is in "Environment and toolchain pins". The coding rules are in "Coding standards per language".
+
+P0-88 pins the toolchain. It adds lint, lockfile, licence policy, advisory scan, SBOM and secret scan for the trainer. P4-70 adds the Python lab template and CI cell. The two tasks extend the dependency-issue check and the two-key review of lockfiles, as P4-60 did.
+
+### Module Q catalogue entries
+
+Five new groups continue the catalogue from MF-73. The same rules and columns apply.
+
+**Fraud and detection failures.**
+
+| ID | Failure | How it happens | Symptom | Hard to see | Why hard to see | Fix patterns | Lesson |
+|---|---|---|---|---|---|---|---|
+| MF-73 | Authorised scam passes strong authentication | Someone deceives the customer, and the customer approves the payment. | Money leaves and every authentication check passes. | Yes | No check fails. The customer did authorise the payment. | Show the name-check result and a specific warning before release. Record the answer. Use a risk-based hold for new payees. | Q2 |
+| MF-74 | Funds under review are withdrawn | The receiving account gets the credit as available, and the score comes later. | The alert fires after the money has left. | Partly | The alert exists, so the control appears to work. | Score before the funds become available. Hold under review. Release as a guarded transition. | Q3 |
+| MF-75 | Confirmed fraud flag never reaches the path | The case tool closes a case as fraud. No event tells the payment path. | A known mule account continues to receive and send money. | Yes | Case metrics look correct. | Send the flag as an event that the path reads. Compare confirmed cases with account status. | Q3 |
+| MF-76 | Rule versions differ across workers | A rule change is deployed to one worker at a time. | One worker stops a payment and a different worker passes the same payment. | Yes | The decision of each worker is valid for its own rule set. | Rules are versioned data on one ordered stream. Each decision stores the rule ID and version. | Q4 |
+| MF-77 | List entry never expires | A block-list or allow-list entry has no owner, reason or expiry. | The system declines a good customer because of a stale entry, or a stale allow entry lets a risk pass. | Yes | The entry was correct at the time of its addition. | Owner, reason and expiry for each entry. Maker-checker. Review of entries by age. | Q4, F10 |
+| MF-78 | Late events missing from a velocity count | Events arrive late. The window uses arrival time. | The count of a burst is too low, and the burst passes the check. | Yes | Every count is correct for the events that the window saw. | Event-time windows with a stated lateness. Late events update the count. | Q5 |
+| MF-79 | Features see the future | Training data is joined to the latest feature values, not the values at decision time. | The model looks strong in tests and is weak in production. | Yes | Offline metrics are excellent. | Log features at decision time. Use point-in-time joins. Compare offline and live values. | Q5 |
+| MF-80 | Baseline learns the wrong history | A baseline includes disputed payments, or a new customer has no history. | Fraud looks normal, or every payment of a new customer looks abnormal. | Yes | The baseline changes with no notice. | Confirmed-good history only. A peer-group baseline for cold start. An anomaly is a signal and does not block alone. | Q6 |
+| MF-81 | Old threshold on a new model | The team trains a model again. Its score scale changes. The team does not set a new threshold. | The number of declines increases or decreases greatly in one night. | Partly | The deployment was successful and the model "improved". | Bind the threshold to the model version. Check the decline rate at release. Do a shadow run. | Q7, Q11 |
+| MF-82 | Fraud check fails open without a record | The scoring call times out and the payment continues. No record shows the skip. | Payments with no score leave during every slow period. | Yes | Payments are successful and latency looks good. | A defined safe state per risk class. A recorded bypass. Stand-in limits. An alert on the bypass rate. | H5, E5 |
+| MF-83 | Shared entity over-links innocent customers | A public device or shared address connects unrelated accounts to a flagged cluster. | The system holds or closes good customers in groups. | Partly | Each link is a true fact. | A guard on high-degree entities. A link is a review trigger, never a verdict alone. | Q8 |
+| MF-84 | Stale graph snapshot | Batch jobs compute graph features, and the path reads them much later. | A new mule cluster stays invisible until the next run. | Yes | The feature exists and has a value. | Store the snapshot age with each decision. Set a maximum age per feature. Use a fallback when the feature is stale. | Q8 |
+| MF-85 | Raw identifiers shared in a signal exchange | Banks exchange account numbers or names to match fraud signals. | Personal data is visible to more parties than its purpose permits. | Yes | The exchange works and finds fraud. | Pseudonymised tokens. Purpose limits. An expiry for each signal. A data-sharing record. | Q9, F5 |
+| MF-86 | Name-check result shown but not stored | The screen shows the mismatch warning. The system does not keep the result or the answer. | In a dispute, the bank cannot show what the customer saw. | Yes | The screen operated correctly. | Store the result, the warning shown and the answer with the payment. | Q2, Q9 |
+| MF-87 | Alerts stay in the queue after the hold ends | There are more alerts than investigators can review. Holds expire before a person reads the alert. | Held payments are released without review. | Partly | The alert counts look like careful control. | Set the threshold by the capacity for review. Put the queue in order of amount at risk. Add an expiry alarm. | Q10 |
+| MF-88 | The most permissive layer wins | An allow-list or a low score overrides a block from another layer. | The system permits a payment, although one layer would have stopped it. | Yes | Each layer logged a correct result. | One decision policy. The strictest layer wins. Record every override with an owner. | Q10 |
+| MF-89 | Biased or immature labels | The team trains the model only on investigated alerts, or counts unlabelled payments as good. | The model learns to agree with the old rules. The reported recall is too high. | Yes | The training is successful and the metrics improve. | Evaluate on matured labels. Keep investigator feedback apart from delayed labels. Sample payments with no alert. | Q11 |
+| MF-90 | Model promoted without a shadow run | A new model replaces the old one in one step. | Many false declines, or a blind area, on the first day. | No | The failure is very visible, but only after it affects customers. | Shadow run. Staged roll-out. Rollback on a decline-rate guard. | Q11, G6 |
+| MF-91 | Silent drift | Fraud patterns or customer behaviour change. The scores still look stable. | Losses increase while the dashboard stays green. | Yes | The labels that would show the drift arrive weeks later. | An alarm on the input mix. The anomaly layer as a safety net. Scheduled revalidation. | Q11 |
+| MF-92 | Assistant acts on case text or invents evidence | An assistant with write tools obeys text in a memo as an instruction, or gives a summary without sources. | The assistant releases a hold, or a person closes a case on a false summary. | Yes | The summary reads well. | Read-only typed tools. Citation check. A human decision on every state change. | Q12 |
+| MF-104 | Trained model and served model disagree | Serving implements the model or its inputs a second time. Or the team evaluates a float model and serves a converted model. | Live scores differ from the scores that the team tested. | Yes | The two sides pass their own tests. | Evaluate the exported table itself. Bind the hash to the model version. Do a parity test on golden scores. | Q7 |
+
+**Sanctions and monitoring failures.**
+
+| ID | Failure | How it happens | Symptom | Hard to see | Why hard to see | Fix patterns | Lesson |
+|---|---|---|---|---|---|---|---|
+| MF-93 | List change occurs between check and release | The system screens a payment, and then the payment waits. A new list version arrives. The release does not check again. | A payment leaves on a result from the old list. | Yes | The stored result says "screened, clear". | The decision stores the list version. Release is a guarded transition on the version in force. After a change, screen held and queued payments again. | Q13 |
+| MF-94 | Screening list is behind its source | A vendor or internal feed is late or skips a version. No check compares it with the source. | Screening runs every day against an old list. | Yes | Every check is completed and every dashboard is green. | Compare the source version with the applied version. Alarm on lag. Show the version on every decision. | Q13 |
+| MF-95 | Stored customers do not get a new screen | The system screens customers only at onboarding. The list changes later. | A customer who was added to a list continues to do transactions. | Yes | No new event starts a check. | Screen stored customers again on every list version. The path checks a screened-version field. | Q13 |
+| MF-96 | Weak aliases raise alerts alone | One fuzzy setting applies to every alias, also to broad ones. | False matches flood the queue and holds become old. | Partly | The alert counts look like careful control. | Weak aliases support a hit and never raise one. Store the alias strength for each list entry. | Q14, Q10 |
+| MF-97 | Match setting changed with no test | A person tightens a setting to decrease alerts. No person runs a test set. | The system no longer raises matches that the old setting found. | Yes | The alert volume decreases, which looks like an improvement. | A fixed test set by variant class. A stored test run before a setting becomes active. Second approval. | Q14, F10 |
+| MF-98 | Suppression entry stays after its reason ends | The key of a "same name, different person" entry is the name. It has no reason, owner or end. | An old note suppresses a changed or new list entry. | Yes | The entry was correct at the time of its addition. | Bind the entry to one customer and one list-entry version. Add reason, owner, second approval and expiry. Make it void when the list entry changes. | Q14 |
+| MF-99 | Monitoring feed missing | The transactions of a product never reach monitoring, or the file of one day is lost. | No alerts for that product or day. | Yes | An absence of alerts looks like low risk. | Compare control totals from the ledger with the intake. Record the coverage of each run. Keep a not-covered list with an owner. | Q15, G1 |
+| MF-100 | A second run raises duplicate alerts | A failed run is started again. Each run raises its own alerts. | Investigators examine the same alert two times, and counts are too high. | Partly | Each alert is valid when a person reads it alone. | Alert key of customer, scenario version and window. Raise an alert by insert. | Q15, D4 |
+| MF-101 | Scenario change decreases coverage with no visible sign | A person edits a scenario in place with no comparison on the same history. | The system no longer flags activity that the old version flagged. | Yes | The job is successful and the alert volume decreases. | Versioned scenarios. A comparison run before promotion. Review and store the difference. | Q15, Q11 |
+| MF-102 | Report clock starts in the wrong place | The clock starts at the time a case is opened, not at the time of the alert. | An alert waits in the queue and the report is late. | Yes | Every opened case meets its deadline. | Start the clock at the alert. Deadline alarm. Escalation. File a report one time under one reference. | Q16 |
+| MF-103 | Investigation revealed through a customer channel | Case state is on the account record, and a channel, message or support screen reads it. | The customer learns about the review. | Yes | Each screen shows a true fact. | A restricted zone for case data. A closed neutral answer set, selected without case state. An access log. A boundary test. | Q16, F5 |
+
+**Identity-check failures.**
+
+| ID | Failure | How it happens | Symptom | Hard to see | Why hard to see | Fix patterns | Lesson |
+|---|---|---|---|---|---|---|---|
+| MF-105 | Check result stored as stronger proof than its method gives | The system stores one "document verified" flag for every method. Or it stores a valid data signature as "genuine chip". | A high-risk account opens on an image inspection only. | Yes | The record says "verified", and each check did pass. | Store the evidence class with each result. A policy per risk level names the classes that it needs. Keep "data signed" apart from "chip genuine". | Q17, Q18 |
+| MF-106 | Machine-readable data not compared with printed data | The system reads the two data zones of a document and uses only one. | The customer record and the document image hold different data. | Yes | The system read each zone correctly. | Compare the two zones before each other check. Stop the session and record the difference. | Q17 |
+| MF-107 | Signature check on stale trust data | A worker holds an old copy of the signer certificates or the revocation data. No check compares it with the source. | The system accepts data from a signer that the issuer withdrew. | Yes | The signature is valid against the copy. | Trust data is versioned data on one ordered stream. Each result stores the version and its age. Guard the decision on a maximum age. Check affected sessions again after a revocation. | Q18, Q4 |
+| MF-108 | Issuer or chip check skipped without a record | The issuer service is down, or the device cannot read the chip. The session continues on the checks that remain. | Accounts open on a weaker evidence class during every outage. | Yes | Sessions are completed and the pass rate looks normal. | A defined state per risk level: wait, another route or human review. Record every skip. Alarm on the skip rate. | Q18, H5 |
+| MF-109 | No limit on match attempts | The system lets one claim try the face match again with no limit. | One claimed identity has many attempts in a short time, and one of them passes. | Partly | Each attempt is a valid request. | An attempt limit per session and per claimed identity. After the limit, use another route with human review. | Q19 |
+| MF-110 | Face match is the only route and its refusal is final | No other route exists. No person reviews an automated refusal. | Genuine applicants cannot open an account, and the bank does not know how many. | Yes | A refusal looks like a control that works. | A non-biometric route with the same result for the customer. Human review of refusals. A meter for refused applicants. | Q19 |
+| MF-111 | Overall error rate hides one group | The team measures one false non-match rate for all applicants. | The system refuses the genuine applicants of one group much more frequently. | Yes | The overall rate is inside its target. | Measure the two error rates per group. Alarm on the difference from the overall rate. Review the threshold and the capture step. | Q19 |
+| MF-112 | Results from different sessions decide one application | The system stores document, liveness and match results by applicant reference, not by session and capture. | The system approves an application on results that were never together in one session. | Yes | Each stored result is a true pass. | The server opens a session with a one-time value. It binds each result to the session and the capture. The decision needs all results of one session. | Q20 |
+| MF-113 | Server trusts a result that the client states | The app sends "liveness passed" or "match passed", and the server accepts it. | The record shows a pass that no server check made. | Yes | Each stated result looks like a real pass. | The server computes or verifies each result. It binds the result to the session. It stores which component made each result. | Q20, F8 |
+| MF-114 | Images and templates stay or are used beyond their purpose | Captures stay in the customer record with no end date. Or a team uses the templates for a search that the consent did not cover. | The bank cannot complete a deletion request, or biometric data appears in a new use. | Yes | No function fails while the data stays. | Record consent and purpose before capture. Set a retention end. Delete in every store and keep a proof. Keep results and hashes, not images. | Q20, F5 |
+| MF-115 | Liveness result used again | A pass has no challenge and no end time. Or the server does not compare the challenge with the one it issued for this attempt. | An earlier pass decides a later attempt. | Yes | The stored result is a true pass. | A new challenge for each attempt, with an end time. A result is valid one time, for that challenge only. Record each use. | Q21, Q20 |
+| MF-116 | Liveness check down and stored as passed | The liveness service is down or slow. The session continues, and the record says "passed". | Accounts open with no liveness check during every outage. | Yes | Sessions are completed and the pass rate increases. | A defined state: wait, another route or human review. Store "not run", never "passed". Alarm on the not-run rate. | Q21, H5 |
+| MF-117 | One liveness method and no other route | One method applies to every phone and every applicant. A refusal is final. | Genuine applicants with some phones, or with an access need, cannot complete the check. The bank does not know how many. | Yes | A refusal looks like a control that works. | A method per device class. Another route with the same result for the customer. A meter for refusals per method and device class. | Q21, Q19 |
+| MF-118 | Detector evaluated one time, on known generators only | The team tests the detector on the generators of its training data. No later evaluation occurs. | The stored result stays high while the detector misses new media. | Yes | The dashboard shows the result of the first evaluation. | Evaluate on generators that the detector never saw. Give each evaluation a maximum age. Add a drift alarm on the score mix. A version decides only with an evaluation inside its maximum age. | Q22, Q11 |
+| MF-119 | Detector score refuses an applicant alone | A score above the threshold ends the application. No person reviews it. | The bank refuses genuine applicants as "AI-generated". | Yes | Each refusal looks like a detection. | A score starts a human review. Another route stays open. Select the threshold at a very low false positive rate. Add a meter for genuine applicants refused. | Q22, Q19 |
+| MF-120 | Missing provenance data treated as proof of a fake | A rule refuses every sample that has no provenance credentials. | The bank refuses genuine applicants whose capture path supplies no credentials. | Partly | The rule looks strict and safe. | Three states: valid, not valid and missing. Missing changes no result. Only a credential that is not valid starts a review. | Q22 |
+| MF-121 | Sample accepted with no capture-origin evidence | The server analyses the content of a sample. It does not check where the sample came from. Or it stores a content result as proof of origin. | The record shows a pass for a sample that the camera never captured. | Yes | The content result and the liveness result are true passes, but they answered different questions. | Check the capture evidence on the server: a sensor check, attestation where available, and a server challenge. Store the kind of evidence with each result. | Q22, F8 |
+
+Q19 also reproduces MF-81 for a face matcher. P1-207 adds that link. Q22 reproduces MF-81 for a detector. P1-221 adds that link.
+
+**Deepfake defence failures on calls and requests.**
+
+| ID | Failure | How it happens | Symptom | Hard to see | Why hard to see | Fix patterns | Lesson |
+|---|---|---|---|---|---|---|---|
+| MF-122 | Payment made on the authority of a call | A staff member hears or sees a known person on a call and pays. No request record exists in a signed-in system. | Money leaves, and the person who appeared to ask knows nothing. | Yes | The request looked and sounded genuine. The fault is in the design, not in the staff member. | Every request is a record from a signed-in requester. A call can start a request and never authorises one. Release is a guarded transition on the record, the call-back result and the approval. | Q23 |
+| MF-123 | Call-back to a contact that is not independent of the request | The call-back uses the contact in the request. Or a contact change is active immediately. | The call-back confirms the request with the party that made it. | Yes | A call-back occurred, and its result is a true "confirmed". | Use only a contact that was stored before the request. A changed contact waits for its waiting time. Store which contact the call-back used. | Q23 |
+| MF-124 | Approval through the channel of the request | The approver joins the same call or answers the same message. Or one person requests and approves. | Two approvals exist, and one deception made the two. | Yes | The record shows two names. | The approver is a different signed-in person (F10). The approval is an action in the system, in a separate channel. Store the channel of each approval. | Q23, F10 |
+| MF-125 | Media score arrives after the action | The detector scores the call at its end, or with a delay. The action does not wait. | The alert comes after the money left. | Partly | The alert exists, so the control appears to work. | Score the stream and store each arrival time. Guard the high-risk action on a score inside its maximum age, or on the step-up route. Add a meter for actions before the score. | Q24 |
+| MF-126 | Speaker match stored as a media check | One "voice verified" flag holds two results. The speaker match compares the voice with the stored voice of the customer. It does not examine the media. | A call shows "voice verified", and no media check ran. | Yes | The flag is true for the question that the match answered. | Keep the two results apart, each with its component and version. Neither authorises a high-risk action alone (F11). | Q24, F11 |
+| MF-127 | Detector evaluated on a different channel class | The team evaluates the detector on one set of recordings. The contact centre uses a different channel class. | The stored result stays high while the live result is not known. | Yes | The dashboard shows the result of the evaluation. | Store the channel classes with each evaluation. A detector version scores a channel class only with an evaluation of that class inside its maximum age. Other calls take the step-up route. Check the calibration, not only the error rate. | Q24, Q22 |
+
+Q24 also reproduces three entries through links: MF-81 for the threshold, MF-116 for a check that is down and MF-119 for a score that decides alone. P1-235 adds those links.
+
+**Sign-up failures.**
+
+| ID | Failure | How it happens | Symptom | Hard to see | Why hard to see | Fix patterns | Lesson |
+|---|---|---|---|---|---|---|---|
+| MF-128 | Stored image accepted as a capture | The sign-up accepts an image from any source. No record says where the image came from. | A screenshot or another stored image decides a sign-up, as the document or as the selfie. | Yes | Each check ran on the image and passed. | A capture record with a source state for each image. Only a capture that the server bound to this session counts. A stored image takes a named policy route with human review. | Q25, Q17, Q22 |
+| MF-129 | Account opens because no check failed | Each check reports alone. The account opens when no result is a fail. No step checks that every result exists and that the results agree. | An account opens with a result missing, or with results that do not agree. | Yes | Each result that exists is a true pass. | One decision record with every necessary result. An agreement check on the data of the results. A missing result is a defined state, never a pass. | Q25, Q20 |
+| MF-130 | Linked sign-ups decided one at a time | The system decides each sign-up alone. No step counts earlier sign-ups with the same reference. | Many accounts open from one device, one document or one payout account. | Yes | Each sign-up looks correct alone. | Count exact shared references at sign-up. Above the limit, start a review. Guard references that many genuine applicants share. A link never refuses alone. Give each reference a purpose and a retention end. | Q25, Q8 |
+| MF-131 | Full trust on the first day | A passed sign-up gives full limits immediately. No waiting time applies to cash-out. | A new account receives money and cashes out before any review. | Partly | The sign-up passed, and each payment is inside the normal limits. | Trust levels with limits. A waiting time for cash-out on a new account. A level rises only on a stored evidence record. | Q25, Q3 |
+
+Q25 also reproduces two entries through links: MF-112 for results of different sessions and MF-121 for a sample with no capture-origin evidence. P1-246 adds those links.
+
+With these, the catalogue has 129 live entries: MF-01 to MF-131, without the retired MF-49 and MF-56. Each new entry has `status: planned` until its lesson exists.
+
+### Content safety rules
+
+The rule of the plan in S4 stays. Lessons show defences and failure effects. They never show working exploit payloads, real bypass steps for named products, or fraud scripts. Module Q adds these concrete rules. P0-87 changes the rules that a tool can check into lint rules. P0-90 does the same for rules 23 to 31, P0-91 for rules 32 to 38 and P0-92 for rules 39 to 45. P0-93 does it for rules 46 to 50.
+
+1. **Tactic level only.** The lesson shows fraud as stages with tactic-name tags. No scam scripts, message wording, pretexts, call flows or templates. One neutral line describes a deception, such as "the caller claims to be the bank".
+2. **No operational numbers.** No threshold, limit, velocity value, weight or rule logic of a named product, bank, scheme or rail. Every number in a simulation is invented and has the label simulated.
+3. **No evasion guidance.** A lesson never says how to stay below a control. The lesson states the limit of a technique from the defender's side, as "this layer cannot see X". The same step always shows the layer that can see it.
+4. **Defender controls only.** The learner can change thresholds, capacity, seed and which preset attacks run. There is no attack editor, no free-form attack parameter and no search for an undetected attack.
+5. **No tools for attack.** No named fraud tools, kits, marketplaces, spoofing or deepfake services, and no channels that recruit mule accounts.
+6. **The mule lesson shows flows, not operations.** Q3 and Q8 show money that arrives and leaves. They never show how a person gets, operates or cashes out an account in practice.
+7. **Synthetic data only.** Opaque IDs for people, accounts, devices and cards. No real identifiers, number ranges or case narratives.
+8. **Named products appear only in fit notes.** Those notes give design-fit facts with citations to public documentation. They never give a detection setting, weakness or bypass.
+9. **Injection is a marker.** Q12 shows `INJ`, never working prompt text.
+10. **Labs use the fixed fixture.** No lab generates realistic attack traffic. No lab contains tools that could probe a real system.
+11. **Figures need a source.** Loss and performance figures come from the research notes with their status. Flag the figures that are not verified.
+12. **Respect for victims.** No words that blame a deceived customer.
+13. **The test for every step:** can a reader do harm after this step that the reader could not do before? If yes, remove the step. A passage with doubt stops the task with `needs:security`.
+
+These rules are added for sanctions, anti-money laundering and the Python code.
+
+14. **No laundering methods.** No stages, typologies, structures or worked examples of how to move or disguise money. Q15 and Q16 teach the monitoring pipeline. A scenario is an opaque ID with a version and an invented setting. The lesson never gives its logic as a pattern that a person can avoid.
+15. **No method to bypass screening.** A lesson never shows which change to a name, spelling, script, order or structure lets a party pass a matcher. No lesson shows a result per variant for a real algorithm or product.
+16. **How to describe matching limits.** State the limit as the fact of the defender. Fuzzy matching cannot find every variation, and thus risk decides the setting. Missed test-set matches appear only as counts per variant class.
+
+    The same step always shows the control for the gap. That control is secondary identifiers, a new screen or a stored test run. Name variant classes only as far as the cited public guidance names them. Never call a setting sufficient or compliant.
+17. **Synthetic lists and names only.** List entries, aliases, customers and counterparties are invented. Names come from a project syllable list. Before commit, a block-list of real names checks them. No real list entry, list extract, person, entity or vessel appears. No nationality, ethnicity, religion or script is connected to a listed party.
+18. **No free-text matching.** The learner cannot type a name or a list entry. Matching runs only on the fixed test set.
+19. **No thresholds to stay below.** Report thresholds and match settings of real institutions and products are never simulation settings. A statutory threshold appears only in a compliance note with its source. No view shows how near the activity of a customer is to a threshold.
+20. **Never reveal an investigation.** This is a design property. Q16 teaches it, and its invariant enforces it: no customer-facing response is derived from case state. The lessons also obey it.
+
+    They show only neutral wording for customers. They never list signs that let a customer infer a review. The legal claim is flagged: many regimes prohibit telling a customer about a report or an investigation (verify with SME).
+21. **A match is not guilt.** An alert is a possible match, not a decision. No words treat a held customer as a criminal.
+22. **Python uses only the fixtures.** The trainer and the Python labs read only the committed synthetic fixtures. No loader for real data, no network call, no pickle file.
+
+These rules are added for identity checks.
+
+23. **No spoofing, forgery or bypass method.** No how-to, tool, setting or tip for an attack. This covers presentation attacks, forged documents, deepfakes, sample injection and liveness bypass. A lesson shows that an attack class exists and which control answers it. It never shows how to make the attack.
+24. **Attacks are opaque markers.** The markers are `DOC-X`, `PRE-X`, `CAP-X`, `SES-X`, `RES-X` and `SYN-X`. A marker has a class name and no properties. No text connects a marker to a material, a file, a device, a tool or a real document feature.
+25. **No list of what gets through.** No view shows a result per attack for a real product, algorithm or document type. No text says which check fails and how to pass it. State a limit as the fact of the defender, at the level of the cited public standard. The same step always shows the control for the gap. Meters give counts per class only.
+26. **Invented faces and documents only.** Faces are drawings from the project set. No photo, no photo-realistic generated face and no real person. The document is invented and comes from an invented issuer. It has opaque fields. It shows no real ID layout and no detail of a real security feature.
+27. **No upload and no camera.** The site and the labs never ask for a camera and never accept an image or a document file. The repository holds no face image, no template and no real face model. Python reads only the synthetic score lists.
+28. **Biometric data needs its five controls.** A lesson that shows a capture also shows consent, purpose, retention end, deletion and another route. The legal treatment of face templates is flagged "(verify with SME)".
+29. **Fairness uses invented groups.** Error rates by group appear only for the groups `G1` to `G4`. No real demographic label appears. No text makes a claim about a real group of people.
+30. **No detection rate as an invariant or a target.** Rates from standards appear only in compliance notes with their source. They are never simulation settings. No text calls a rate or a setting sufficient or compliant. Meters keep the fixed label of "Invariants and meters".
+31. **A failed check is not guilt.** No words treat a refused applicant as a criminal. Most refused applicants in the simulation are genuine, and the page says this.
+
+These rules are added for live face detection and AI selfie detection. Rules 23 to 31 also apply to Q21 and Q22.
+
+32. **No method to make or change a selfie.** No how-to, tool name, setting or tip to make an AI selfie or to change a face image. The same applies to spoofing, replay, sample injection and liveness bypass. Q21 and Q22 show that an attack class exists and which control answers it.
+33. **Generators are invented names.** The only names are `GEN-A` to `GEN-D`. No real generator, model, app or service appears. A generator has a name and one flag: seen or unseen by the detector. It has no other property.
+34. **No list of artefacts.** No text or view lists what a detector examines, finds or misses. No text says which change to an image decreases a score. No view shows a result for a real generator, detector or product. Meters give counts per marker class only.
+35. **No detector is sufficient.** No text says that a detector, a liveness method or a combination of them is sufficient, complete or proof. State a limit as the fact of the defender. The same step always shows the control for the gap.
+36. **A genuine person always has another route.** Each scene with a refusal shows another route with the same result for the customer. This includes an applicant whose phone or access need does not fit a method. The lesson names no medical condition.
+37. **Missing provenance is not a fake.** No text treats missing credentials as a sign of an attack. A detector score is not guilt, as in rule 31.
+38. **Score lists only.** Q21 and Q22 use no camera, no upload and no image of a real person. The repository holds no generated face image, no generator and no real detector. Python reads only the synthetic score lists.
+
+These rules are added for deepfake defence on calls and requests. Rules 1, 5, 30, 31 and 35 also apply to Q23 and Q24.
+
+39. **No method to make a deepfake or to clone a voice.** No how-to, tool, service, price, script, setting or tip. No text says what material or how much of it an attacker needs. Q23 and Q24 show that an attack class exists and which control answers it.
+40. **No persuasion method.** No scam wording, pretext, call script or tip to persuade staff. One neutral line describes the event, such as "a caller appears to be a senior person". No text says which request staff obey most.
+41. **No list of signs.** No text or view lists what a detector or a person examines, finds or misses in a voice or a video. No text says which channel, codec or change decreases a score. Channel classes are only `CH1` to `CH3`. Meters give counts per marker class only.
+42. **Attacks are opaque markers.** The new markers are `IMP-X`, `CON-X` and `MED-X`. Rule 24 applies to them: a marker has a class name and no properties.
+43. **Invented people and one invented company.** Requesters, senior persons, staff and customers have role names and opaque IDs. No real person, voice, face, firm or organisation chart appears. The one real case is one sourced line in a compliance note. It has the trade-press caveat and no firm name.
+44. **No microphone, camera or upload.** The site and the labs never ask for a microphone or a camera. They accept no audio, video or image file, and they play no voice. The repository holds no audio or video sample, no voice model and no real detector. Python reads only the synthetic score timelines.
+45. **No blame of staff.** No words blame a staff member who was deceived. The lesson shows the fault in the design. A high media score is not guilt of the caller, as in rule 31.
+
+These rules are added for the sign-up lesson. Rules 2, 3, 6, 23 to 31 and 35 to 37 also apply to Q25.
+
+46. **No method to pass a sign-up.** No how-to, tool, app, setting or tip to send an image that is not a capture of the session. The same applies to a false face and a false document. Q25 shows that the fault class exists and which control answers it.
+47. **Attacks are opaque markers.** The new markers are `IMG-X` and `LNK-X`. Rule 24 applies to them. `IMG-X` means only "not a capture of this session". No text says how a person makes, shows or sends such an image.
+48. **No way around a link and no limit to stay below.** The lesson names the four kinds of reference and no other detail. No text says how to avoid a link. Link limits, account limits and waiting times are invented, and none is from a real wallet or bank. No view shows how near a sign-up or an account is to a limit.
+49. **Sign-ups are records, not operations.** Rule 6 applies. Q25 never shows how a person gets identities, devices, documents, images or accounts. It names no tool, service or market for them.
+50. **A link or a low limit is not guilt.** No words treat a linked or limited customer as a criminal. No face search runs, and no face template is a link reference. Each link reference has a purpose and a retention end. The site has no upload, no gallery control and no camera, as in rule 27.
+
+Rule 8 applies to parts 3 and 4: identity verification, liveness, detection and media check products appear only in fit notes. Elsewhere the text says "identity verification service" or "media check service".
+
+Independent reviews enforce these rules. There are compliance and content-safety reviews (P1-179, P1-193, P1-210, P1-224, P1-238, P1-249). The Security Red-Team Reviewer also reads the material as an attacker (P1-180, P1-194, P1-211, P1-225, P1-239, P1-250).
+
+### Phase 2, 3, 4 and 5 impact
+
+**Phase 2: technology candidates.** ADR-006 has no financial-crime category, and only an ADR that supersedes it can add one. P2-53 writes that ADR. It applies the four-part gate to each candidate: banking use, maintenance, documentation and licence. The candidates below are only proposals. No text here claims that a candidate passes.
+
+| Proposed category | Candidates for the gate | Already listed and reused |
+|---|---|---|
+| Stream processing and features | `apache-flink`, a feature store such as `feast` | `apache-kafka`, `redis`, `postgresql` |
+| Rule engines | `drools`; a policy engine if P2-14 already holds one | |
+| Model scoring | `onnx-runtime`, `xgboost` | The five lab languages |
+| Model training (AI lessons only) | `scikit-learn`; an exchange format such as `onnx` | `python`, as a language note with a narrow role |
+| Graph stores | `neo4j`, `amazon-neptune` | `postgresql` |
+| Screening and name matching | The OpenSanctions open-source matcher (verify with SME; licence not yet checked). P2-53 searches for others. | `postgresql` |
+| Monitoring and case handling | None named. Case tools are commercial and appear only as "case management system", as core-banking vendors do under decision 3. | `apache-kafka`, `postgresql`, and a stream processor if one passes |
+| Identity verification | None named in the notes. P2-58 searches for open-source candidates and applies the gate. Commercial services appear only as "identity verification service". Standards get notes and are not fit targets: ICAO Doc 9303, ISO/IEC 30107, CEN/TS 18099, NIST SP 800-63A-4 and Content Credentials (C2PA). Public guidance on deepfakes also gets notes (P2-61). A commercial media check appears only as "media check service". | `postgresql`, and key-management and attestation entries if P2-14 already holds them |
+
+The course uses no real list data, even if the data licence of a candidate permits it. LLM products get no fit target in the first pass. A generic target cannot give evidence under ADR-006. The products change quickly, and the model-risk guidance cited above puts them out of scope. Q12 is a pattern note instead.
+
+**Fit notes.** P2-55 rates the rules, velocity and feature designs against stream processors, stores and the five lab languages. The criteria are ordering, event-time support, state recovery and point-in-time reads. P2-56 rates model scoring and graph designs.
+
+The criteria are integer and decimal arithmetic, model-format support, latency class and explainability support. It also contains the one note on the hand-over from Python training to serving. P2-57 rates the screening and monitoring designs: list versions and new screens against stores and stream processors, match support, and feed tie-out. P2-59 rates the document and face verification designs. Its criteria are trust-data versions, bound session records, retention support and integer scores. P2-60 rates the liveness and AI selfie detection designs. Its criteria are challenge records with an end time, versioned thresholds, evaluation records and kinds of evidence. P2-61 rates the request controls and the streaming media check. Its criteria are request and approval records, contact history with a stored time, score arrival times and a not-run state. P2-62 rates the sign-up designs. Its criteria are capture records with a source state, reference indexes with a retention end, atomic limit counters and timers.
+
+**Phase 3.** Shortlists and the comparator need no new code, because the same edges generate them. P3-29 adds four capability properties to technique and technology notes and to the constraint filters. They are: needs labels, runs in the path, explains each decision, and data leaves the bank.
+
+A team can then filter techniques by its own constraints. The properties apply to the screening and monitoring notes without change. They also apply to the notes of P2-59 to P2-62 without change. The export of the decision record works without change.
+
+**Phase 4: labs.** Serving labs are in Java, Kotlin, Rust, Go and TypeScript. Training and evaluation labs are in Python. Each lab has a failing test that reproduces a catalogue entry, then the fix.
+
+- **Rules and velocity lab (P4-65),** five lab languages. Failing tests for MF-76, MF-77 and MF-78. The fix adds versioned rules as data, list expiry and event-time windows.
+- **Feature and scoring lab (P4-66),** five lab languages. Failing tests for the serving side of MF-79, and for MF-81 and MF-104. The lab logs features at decision time. It checks the table hash and version at load. It scores the committed table with integers only and must match the golden scores under the parity rule.
+- **Decision and queue lab (P4-67),** five lab languages. Failing tests for MF-74, MF-87 and MF-88. The fix adds hold before available, a strictest-wins policy and a queue bound by capacity.
+- **React lab (P4-68).** A payment screen shows the name-check result and warning and records the answer (MF-86). An investigator queue is in order of amount at risk.
+- **Python training lab (P4-71).** Failing tests for the training side of MF-79, and for MF-80, MF-81 and MF-104. The learner corrects the join, builds the baseline from confirmed-good history and binds the threshold. The learner exports a table with a hash that matches.
+- **Python evaluation and lifecycle lab (P4-72).** Failing tests for MF-89, MF-90, MF-91 and MF-92. The learner evaluates on matured labels, compares two tables in shadow and raises a drift alarm. The learner also makes the citation check fail a summary that cites a missing record.
+- **Screening lab (P4-74),** five lab languages. Failing tests for MF-93, MF-95, MF-96 and MF-98. The fix adds the version guard on release, a new screen after a change, alias strength and bound suppression entries. The matcher uses integers only and runs on the fixed test set.
+- **Monitoring lab (P4-75),** five lab languages. Failing tests for MF-99, MF-100, MF-102 and MF-103. The fix adds the feed tie-out, the alert key, the clock from the alert and the restricted-field boundary.
+- **Identity checks lab (P4-76),** five lab languages, in four sub-issues. The first has failing tests for MF-105, MF-107, MF-109 and MF-112. Its fix adds the evidence-class policy, the age guard on trust data, the attempt limit and the bound session.
+- The second sub-issue has failing tests for MF-115, MF-116, MF-118 and MF-120. Its fix adds the challenge with an end time, the not-run state, the age guard on the evaluation and the three provenance states.
+- The third sub-issue has failing tests for MF-122, MF-123, MF-124 and MF-125. Its fix adds the request record, the stored-contact rule with a waiting time, the separate approval and the guard on the score arrival.
+- The fourth sub-issue has failing tests for MF-128, MF-129, MF-130 and MF-131. Its fix adds the capture record, the decision record with its agreement check, the link count with its guard and the trust-level limit.
+- The lab uses integer scores and tags on the fixed fixtures. It has no image, no audio, no camera, no detector and no cryptography library.
+- The first pass has no Swift lab, no graph lab in the five languages, and no React lab for part 2. It has no Python lab and no mobile capture lab for parts 3 and 4. See ADR-012, point 11.
+
+**Phase 5: Design Lab.** P5-18 adds a policy slot for the risk check, not a new block: in path or after, fail-open or fail-closed, hold on review. P5-19 adds challenge **DL7**: "Stop a mule cash-out without blocking payday". The score uses the Q3 and Q10 invariants and an SLO for good payments answered in time. Parts 2, 3 and 4 add no challenge. If the budget is small, remove these two tasks first.
+
+### Order and cuts
+
+**No work starts now.** The module waits until the owner says continue. Only the dependencies decide the order below.
+
+**Milestones.** Part 1 is released as **M3d**, a fourth part of M3. Part 2 is released as **M3e**, a fifth part. Part 3 is released as **M3f**, a sixth part. Part 4 is also in M3f. Q25 is a part 3 lesson and is in M3f. The three are separate from M3c. Thus they can be delayed or removed and do not stop modules J, K and N or the fit lenses.
+
+M3e and M3f are separate from M3d, so that fraud can be released without them. M3f needs only M3d. Thus it stays possible if the owner removes M3e. The default order is M3d, M3e, M3f. Each has the exit gate of every M3 batch, a signed content-safety review and the Red-Team co-sign. In the batch-order table of the curriculum, M3d is batch 12, M3e is batch 13 and M3f is batch 14, after "11. Core banking products". That table numbers curriculum batches, not build batches.
+
+**Dependencies that set the order.**
+
+- Part 1 needs the threat grammar and overlay (P1-48, P1-49), F11 (P1-51, P1-52), H5 (P1-41), the hold model (P1-39) and G6 (P1-40). All these are M3a or M3b work. Thus Q5 to Q12 cannot be completed before them.
+- The bench needs compare mode with selectors and the Worker pattern from the race explorer (P1-68).
+- A lesson with faults that the learner controls needs the two-row size budget from ruling 2 of the first batch 14 plan. Authored scenarios do not.
+- The Python trainer (P1-166) needs the toolchain (P0-88) and the integer scorers (P1-165). The walkthroughs (P1-196) need the trainer and the highlight function of the code viewer (P4-10). That task depends only on P0-30 and can move to an earlier time.
+- Part 2 needs the part 1 models for stream, hold, queue and versioned stream (P1-163, P1-164) and the threat grammar. Thus M3e comes after M3d.
+- Part 3 needs the part 1 models for versioned stream, review queue and threshold bond (P1-163 to P1-165). It also needs the Python toolchain and trainer package (P0-88, P1-166) and the threat grammar. It needs no part 2 task. Thus M3f comes after M3d and does not depend on M3e.
+- Q21 and Q22 need the session model (P1-200), the Q19 evaluation module (P1-201) and the Q17 to Q20 scripts (P1-203). Thus they are the last lessons of M3f.
+- Q23 and Q24 need the approval workflow of F10 (P1-51) and the Q21 and Q22 model (P1-215). They also need the Q22 evaluation module (P1-216) and the Q21 and Q22 scripts (P1-218). Thus they follow Q22 in M3f.
+- Part 4 gets no milestone of its own. It is 97.875 hours, and Q24 needs the M3f models. Cut 11 removes it.
+- Q25 needs the document model (P1-199), the session model (P1-200) and the Q21 and Q22 model (P1-215). It also needs the graph model (P1-167) and the Q21 and Q22 scripts (P1-218).
+- Q25 needs no part 4 task. In the build order it follows Q22. In the order that the learner sees, it comes after Q22 and before Q23.
+
+**Work that can start early.** These items depend only on documents or on work already on main:
+
+- P0-85, the ADR.
+- P1-160, P1-182, P1-197, P1-213 and P1-227, the research packs, which also clear the verification flags.
+- P1-161, the specification of the stream and attack deck, with an early content-safety read.
+- P0-87, the lint, and P0-88, the Python toolchain.
+- P1-164, after the limiter model (P1-08) is Done.
+
+**First slice: one lesson that proves the idea.** Lesson **Q4 Rules and lists** is published with authored scenarios and no module for a new run, as B2 is in batch 14. Its "alternatives" part compares rules with a hand-set scorecard on the same stream in compare mode. The slice proves five things. These are the shared stream, integer scores and outcome meters next to an honest invariant.
+
+They are also a comparison of techniques in compare mode, and the content-safety rules on real content. Q4 is not an AI lesson, so the slice needs no Python. Q13 later uses its versioned stream again.
+
+| Slice lane | Source task | Hours |
+|---|---|---|
+| ADR | P0-85 | 8.6 |
+| Outcome meters in the schema | P0-86 | 8.6 |
+| Stream and attack deck specification | P1-161 | 9.4 |
+| Rules half of the model, plus a hand-set scorecard | P1-164, part | 3.8 |
+| Q4 script | P1-169, one of four | 4.7 |
+| Q4 scene | P1-172, one of twelve | 1.6 |
+| Q4 connection | P1-174.Q4 | 3.8 |
+| Content-safety review of Q4 and the deck | P1-179, part | 2.2 |
+| **Total** | | **about 43** |
+
+The slice fits in one batch. It can share a batch with other work only if the visual and R1 lanes keep priority, as the owner asked. In the slice, Q4 uses existing glyphs and a plain text meter strip. The full detection grammar comes later. Its one model-risk note stays flagged "(verify with SME)" until P1-160 is complete.
+
+**After the slice,** in dependency order: the Python toolchain and the other models (P0-88, P1-163, P1-165 to P1-168). Then: scripts in three groups, scenes and renderers, walkthroughs, lesson connection, the bench, catalogue, tests and gates. That completes M3d. Then M3e follows: research pack and fixtures, the two models, then scripts, scenes and lesson connection, then catalogue, tests and gates.
+
+M3f follows in the same pattern: the ADR amendment, lint, research packs and fixtures (P0-89 to P0-93, P1-197, P1-198, P1-213, P1-214, P1-227, P1-228, P1-241). Then: the five models and the three Python evaluation modules. Then: scripts, walkthroughs, scenes and lesson connection, then catalogue, tests and gates. Q21 and Q22 follow Q17 to Q20 inside M3f. Q23 and Q24 follow Q22. Q25 also follows Q22.
+
+Phase 2 and 3 tasks follow at M4, labs at M5, and the Design Lab items at M6. M3d or M3e can finish after M4 closes. In that case, the Program Supervisor can tag the eleven M4 tasks again as expansion work, as for the mobile labs.
+
+**Scope reductions if the budget is small,** in this order. After each one, the module stays coherent.
+
+| Cut | Removes | Saves | What is lost |
+|---|---|---|---|
+| 1 | P5-18, P5-19 | 18.0 h | DL7 and the risk-check slot in the Design Lab. |
+| 2 | P4-68 | 7.5 h | The React lab. |
+| 3 | P4-74, P4-75 | 15.0 h | The screening and monitoring labs. Q13 to Q16 stay as lessons. |
+| 4 | P4-76, P4-77 | 34.3 h | The identity checks lab. Q17 to Q25 stay as lessons. |
+| 5 | Q12 | About 12 h | Assistant help then becomes one row in the Q10 trade-off table. |
+| 6 | Q9 | About 12 h | Cross-bank signals become a compare alternative in Q8. |
+| 7 | Sequence network in Q7 | About 6 h | The trade-off table describes deep models, and no run uses them. |
+| 8 | Q6 | About 10 h | Anomaly detection becomes a bench column with no lesson. |
+| 9 | Q18 | About 14 h | Trust data becomes one step and one compliance note in Q17. Entries MF-107 and MF-108 move to Q17. |
+| 10 | Q25: P0-93, P1-241 to P1-251, P2-62 and one sub-issue of P1-206 | 64.1 h after cut 4 | Module Q has no lesson on the full sign-up. Q17 and Q22 keep the one step that names a screenshot. The overview table has no sign-up row. Entries MF-128 to MF-131 are not authored. |
+| 11 | Q23 and Q24: P0-92, P1-227 to P1-240, P2-61 and two sub-issues of P1-206 | 90.4 h after cut 4 | Module Q has no deepfake defence for calls and staff requests. The overview table keeps the other rows and links to F10 and F11. Entries MF-122 to MF-127 are not authored. |
+| 12 | Q21 and Q22, after cuts 10 and 11: P0-91, P1-213 to P1-226, P2-60 and two more sub-issues of P1-206 | 90.4 h after cut 4 | Liveness and capture origin then become two steps of Q20. AI selfie detection is one row in the trade-off table of Q20. Entries MF-115 to MF-121 are not authored. |
+| 13 | Q15 and Q16 | About 30 h after cut 3 | Monitoring is then only a named related topic. Sanctions screening stays. |
+| 14 | All of M3e, with P2-57 | 148.1 h after cut 3, less cut 13 if taken | Module Q contains no sanctions or monitoring lessons. |
+| 15 | All of M3f, with P2-58 to P2-62 | 413.8 h after cut 4, less cuts 9, 10, 11 and 12 if taken | Module Q contains no identity checks and no deepfake defence. Onboarding is then only a named related topic. |
+| 16 | P4-70 to P4-72 | 18.75 h | The Python labs. The learner then reads Python in the code viewer and does not run it. |
+| 17 | The remaining Phase 4 tasks | About 52 h after cuts 2, 3, 4 and 16 | No code that can run for module Q. Lessons and bench stay. |
+
+After cuts 14 and 15, module Q contains only fraud, with the name "Financial fraud and detection".
+
+Phase 4 as a whole is 127.6875 h. The smallest module that is useful to release has eight lessons: Q1 to Q5, Q7, Q8 and Q10, with the bench. It keeps Python, because Q7 and Q8 are AI lessons and the trainer makes their tables. The savings per lesson are estimates, because scripts and lesson connection are shared tasks.
+
+### Tasks
+
+Module Q tasks are in "Epics and tasks per phase": E1.14 for the lessons, catalogue entries and gates (M3d, M3e and M3f), and E0.4 and E0.9 for the schema, lint and Python toolchain. E2.1, E2.4 and E3.3 hold the technology list, fit notes and filters (M4). E4.4 and E4.5 hold the code viewer and labs (M5). E5.1 and E5.3 hold the Design Lab items (M6).
+
 ## Extensions: practice, decisions and modernisation
 
 Five extensions take the course from watching designs to making them. They add two lesson modules (J and K), two guide sets (NM and TK), a calculator and the Design Lab. The owner has confirmed that all five stay in scope (owner decision 17). Every extension reuses the trace contract, the invariant bar and the knowledge graph. None adds a server. All existing gates and budgets apply unless a tighter one is stated here.
@@ -2648,7 +3691,7 @@ Three shared foundation tasks come first, because several extensions need them: 
 **What ships.**
 
 - A canvas where learners place building blocks and connect them: client, gateway, service, relational store, ledger, cache, queue, log, worker, rail, core banking system.
-- Policy slots on blocks and edges: timeout, retry, idempotency key, circuit breaker, rate limit, outbox, saga step. Policies are settings, not extra boxes.
+- Policy slots on blocks and edges: timeout, retry, idempotency key, circuit breaker, rate limit, outbox, saga step, risk check. Policies are settings, not extra boxes.
 - Load profiles: steady, payday peak, month-end batch, third-party burst, slow drain after an outage.
 - The existing fault deck, applied to any block or edge the learner built.
 - A score card with three verdicts: invariants held, SLOs met, cost in indicative units. It never collapses to one number.
@@ -2665,6 +3708,7 @@ First challenges:
 | DL4 | Instant payment with a ten-second end-to-end limit. | Customer answered within the limit; every unknown resolved by inquiry within a stated window. |
 | DL5 | Lose a region and reconcile afterwards. | Stated RPO met; every break found and classified. |
 | DL6 | Absorb a third-party burst on an open-banking API. | Fair quotas per client; first-party traffic keeps its latency budget. |
+| DL7 | Stop a mule cash-out without blocking payday. | The Q3 and Q10 invariants; an SLO for good payments answered in time. |
 
 **How it reuses the engine, graph and player.**
 
@@ -2846,7 +3890,7 @@ Tasks are in "Epics and tasks per phase": E1.11 for the lessons, E2.6 for migrat
 | Domain-driven design, module J | M3c | After the D and H batches, since J6 builds on saga and whole systems. |
 | Modernisation, module K | M3c | After module J and after module I. Labs follow at M5. |
 | Decision toolkit, guides TK1 to TK4 and TK6 | M4 | Extends the decision record export. Guide TK5 ships with the fitness-function labs at M5. |
-| Design Lab | M6 | Phase 5. Sandbox, six challenges, sharing and export. |
+| Design Lab | M6 | Phase 5. Sandbox, seven challenges, sharing and export. |
 
 The M6 exit gate and size are in the milestone table.
 
@@ -2916,10 +3960,50 @@ Principles:
 | Accessibility treated as late polish | Expensive rework | Accessibility layer is in Phase 0; gate applies from the first lesson |
 | Translations break layouts | Clipped labels and cards | Text limits in the compiler, 30% expansion test with pseudo-localisation (P0-80) |
 | Agent reviewers agree on a wrong claim | Author, reviewer and verifier share blind spots; errors ship as "verified" | Cross-model verification, primary sources required, "AI-verified, not professional advice" note on every page, and a public "report an error" link that opens an issue |
-| The plan is large: 339 tasks and 78 lessons | Later milestones slip or thin out | M3 split into three gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
+| The plan is large: 467 tasks and 103 lessons | Later milestones slip or thin out | M3 split into six gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
 | A bad deploy or service-worker release reaches users | Broken or stale site for offline users | Rollback runbook and kill switch (P0-78), rehearsed before M2 |
 | Agents merge weak work by reviewing each other | Quality drifts unseen | Separate bot accounts, gate holders that never author, two-key approval on sensitive paths, merge queue |
 | Core banking product details differ by bank and country | Module N reads as wrong to some teams | Generic postings against a published chart of accounts; local rules flagged "(verify with SME)"; SME Verifier gate (P1-137) |
+| A reader can use a lesson as fraud guidance | Harm, and loss of trust | Module Q content safety rules. Lint (P0-87). Two independent reviews (P1-179, P1-180). Defender-only controls. Stop with `needs:security`. |
+| A reader can use a screening lesson to bypass screening | Harm, and loss of trust | Module Q safety rules 15 to 18: counts by class only, a fixed test set, no free-text matching, synthetic names. Reviews P1-193 and P1-194. An early read of the fixtures in P1-183. |
+| A reader can use a monitoring lesson as laundering guidance, or to infer an investigation | Harm, and loss of trust | Module Q safety rules 14, 19 and 20: opaque scenarios, no thresholds to stay below, only neutral wording for customers. The same two reviews. |
+| A reader can use an identity lesson to spoof a check or forge a document | Harm, and loss of trust | Module Q safety rules 23 to 25: opaque markers, no method, no list of what gets through. Lint (P0-90). Reviews P1-210 and P1-211. An early read of the fixtures in P1-198. |
+| A reader can use Q22 to make an AI selfie or to learn what a detector misses | Harm, and loss of trust | Module Q safety rules 32 to 34: no method, invented generator names, no list of artefacts. Lint (P0-91). Reviews P1-224 and P1-225. An early read of the fixtures in P1-214. |
+| A reader can use Q25 to pass a sign-up, to avoid a link or to stay below a limit | Harm, and loss of trust | Module Q safety rules 46 to 49: no method, opaque markers, invented limits, no view of the distance to a limit. Lint (P0-93). Reviews P1-249 and P1-250. An early read of the fixtures in P1-241. |
+| The link check of Q25 grows into a face search, or keeps data with no end | Legal and privacy harm | Module Q safety rule 50 and ADR-012 point 8: exact references only, no face template, a purpose and a retention end. The legal treatment is flagged "(verify with SME)". P1-249 reviews it. |
+| A low starting limit reads as an accusation, or stops genuine new customers | Harm, and loss of trust | Module Q safety rule 50. Limits rise with evidence, and another route stays open. A meter shows the genuine applicants who are delayed. |
+| Q25 repeats Q17 to Q22, or grows into a second lesson on mule accounts | The course teaches topics two times | The borders in "Overlap rules, so no topic is taught twice". Q25 links to each check. Q3 keeps the money trail, and Q8 keeps the graph. |
+| A reader takes a detector or a liveness method as sufficient | Wrong design or buying decisions | Module Q safety rule 35. No invariant of Q21 or Q22 names a detection rate. The fixed label on every meter. |
+| A reader can use Q23 or Q24 to make a deepfake, to persuade staff or to learn what a media check misses | Harm, and loss of trust | Module Q safety rules 39 to 42: no method, no persuasion wording, no list of signs, opaque markers. Lint (P0-92). Reviews P1-238 and P1-239. An early read of the fixtures in P1-228. |
+| A team buys a media detector and does not build the prevention design | Losses when the media is better than the detector | Q23 comes first. The prevention and detection table in "Detection techniques compared" says "never as the only design". No invariant of Q24 names a detection rate. |
+| A lesson blames the staff member who was deceived | Harm, and loss of trust | Module Q safety rule 45. The fault of MF-122 is in the design. P1-238 reviews the wording. |
+| A scenario looks like a real firm, person or case | Harm to a real person or firm | Module Q safety rule 43: role names, one invented company, and one sourced line for the real case. |
+| The site plays or records a voice | Legal and privacy harm | Module Q safety rule 44: no microphone, no audio file and no sound. Lint rejects the interfaces. |
+| Part 4 grows into a staff-training or authentication course | Scope and hours increase; overlap with F11 | ADR-012 point 1: two system designs only. F11 keeps the factors. Training is one compliance note. |
+| A lesson shows liveness as a barrier for people with an access need | Harm, and loss of trust | Module Q safety rule 36: another route in every refusal scene, and no named condition. P1-226 reviews the route. |
+| Facts on AI-image and media detection become old quickly | Credibility with a specialist audience | The sources are two partly read reports, an abstract and an old specification version. P1-213 and P1-227 read them in full. Version and review date on every note. |
+| A drawn face or the invented document looks like a real person or a real ID | Harm to a real person; help for a forger | Module Q safety rule 26: drawings from the project set, opaque fields, no real layout. P1-210 reviews the art. |
+| The site or a lab collects biometric data | Legal and privacy harm | Module Q safety rule 27: no camera, no upload, no face image in the repository. Lint rejects the interfaces. |
+| A reader takes an error rate by group as a claim about real people | Harm, and loss of trust | Module Q safety rule 29: invented groups `G1` to `G4` only. The fixed label on every meter. |
+| The plan states an inference as a fact | Credibility with a specialist audience | The liveness and injection statement has the label "inference of the project". The three liveness families have the label "classification of the project". P1-197, P1-209, P1-213 and P1-223 confirm or remove them. |
+| A biometric data law claim is wrong | Readers act on a wrong rule | Such claims appear only in compliance notes, flagged "(verify with SME)". The five controls of rule 28 do not depend on one regime. |
+| Part 3 grows into a full onboarding course | Scope and hours increase | ADR-012 point 1: document and face checks only. A new topic needs a new owner decision. |
+| An invented name matches a real person or list entry | Harm to a real person | Names from a syllable list. A block-list check in lint. No nationality or script connected to a listed party. |
+| Learners read simulated results as real detection or screening performance | Wrong design or buying decisions | `sdc` enforces the fixed labels. The four meters never become one number. No product names on the bench or compare views. Q10 states the research gap. |
+| Invariants overclaim | A claim that means "No fraud gets through" or "no listed party gets through" in different words | ADR-012 point 2: invariants are only system guarantees. The SME gates check that each invariant is honest. |
+| External facts are wrong or stale | Credibility with a specialist audience | Use only research-note facts. Keep their status. P1-160, P1-182, P1-197, P1-213, P1-227 and P1-241 open each source again. P1-178, P1-192, P1-209, P1-223, P1-237 and P1-248 clear the flags. Primary texts replace vendor and law-firm pages. |
+| A legal claim on reporting or confidentiality is wrong | Readers act on a wrong rule | Such claims appear only in compliance notes, flagged "(verify with SME)", with the "not legal advice" line. The design property in Q16 does not depend on one regime. |
+| Regulation changes | Notes become out of date | Version, source and review date on every note. The regulatory change-log page. The six-month age rule. |
+| Python makes the supply chain larger | More packages to scan and pin | Smallest dependency set. No deep-learning framework. Hashed lockfile. Scans and SBOM (P0-88). Two-key review of lockfiles. Python only in its own build job. |
+| The trainer does not reproduce the same table | The hash check fails for no real reason | Fixed seeds, one thread, pinned image. Integer quantisation. A table changes only through a reviewed pull request. The fallback is hand-set tables. |
+| Python spreads beyond the AI lessons | Decision 16 becomes weak | ADR-011 rule 8. A lint rule in P0-87. "The five lab languages" does not change in any task spec. |
+| Integer scorers, the matcher or tables exceed the size budget | A bundle over 150 KB | 16 KB sub-budget for tables. Three bundles proposed. A size check in CI. `needs:arch`. |
+| The trainer is harder than planned | Delay on Q6 and Q7 | Fallback: hand-set tables. The stream is synthetic, and thus no accuracy claim depends on the fit. |
+| The synthetic stream or test set is tuned so that one technique always wins | A misleading comparison | Before a team builds a model, P1-161, P1-183, P1-198, P1-214, P1-228 and P1-241 state what each technique should and should not see. The SME gates review the fixtures. |
+| More and more overlap with F5, F10, F11, H5, N1, Q2 to Q5, Q7, Q8, Q10, Q11, Q13, Q19 to Q22 and G1 | The course teaches topics two times | "Overlap rules, so no topic is taught twice". P1-171, P1-176, P1-190, P1-207, P1-221, P1-235 and P1-246 add the cross-links. The Fable lead checks at the design gate. |
+| The module is large: 25 lessons and 1,076.625 hours | Later milestones get less capacity | M3d, M3e and M3f are separate. The first slice reports actual hours. The scope reductions are defined. The Supervisor sets the scale again after the slice. |
+| MITRE F3 terms do not allow reuse | Tags must change | Names are used only as tags. P1-160 checks the terms. The fallback is the stage names of the project. |
+| The bench cannot fit the page script budget | The bench is removed or delayed | A lazy script for each page. The allowance is set with the two-row budget. The fallback is a static matrix, made at build time, with compare links. |
 
 ### Time estimates
 
@@ -2941,13 +4025,13 @@ Tasks split into sub-issues multiply by the number of sub-issues (for example P1
 
 | Measure | Estimate |
 |---|---|
-| Total effort | 3,052 agent-hours |
-| Critical path (unlimited agents) | About 12 days: P0-04, the core engine chain (P0-10 to P0-22), the R1 lesson template and wiring (P1-11 to P1-35), then the Design Lab chain (P5-01 to P5-17) |
-| 4 agents in parallel, around the clock | About 29 days |
-| **8 agents in parallel, around the clock (plan baseline)** | **About 16 days** |
-| 12 agents in parallel | About 13 days |
-| 16 agents in parallel | About 12 days (the critical path dominates) |
-| 8 agents, 8 hours a day | About 6 to 7 weeks |
+| Total effort | 4,128 agent-hours |
+| Critical path (unlimited agents) | About 14 days: P0-04, the core engine chain (P0-10 to P0-22), the R1 lesson template and wiring (P1-11 to P1-35), the core module wiring (P1-108 to P1-110), then the module Q scripts, scenes, connection and reviews (P1-171 to P1-211) |
+| 4 agents in parallel, around the clock | About 40 days |
+| **8 agents in parallel, around the clock (plan baseline)** | **About 22 days** |
+| 12 agents in parallel | About 16 days |
+| 16 agents in parallel | About 14 days (the critical path dominates) |
+| 8 agents, 8 hours a day | About 9 to 10 weeks |
 
 The schedule respects every "Depends on" link and starts earlier milestones first. It excludes the owner bootstrap (P0-00), which takes the owner about an hour. More than about 12 agents adds little, because the critical path sets the floor. Token cap and rate limits (decision 5) decide how many agents can run at once; the Program Supervisor re-plans the weekly digest against actual throughput.
 
@@ -2964,12 +4048,17 @@ Days are elapsed time from the start of M0 on the plan baseline (8 agents in par
 | M2 Release 1 (public) | 59 | All ten R1 lessons, offline support, search, progress, failure catalogue with break-it mode, embeddable player, security notes, contributor docs. | QA, accessibility, SME and security gates pass for all ten lessons, the catalogue and the embed. Performance budgets met. Threat model current. Scorecard target of 7 met. Signed release with SBOM. Disclosure policy live. Rollback rehearsed. Decisions 3, 6 and 13 closed or defaulted. | 472 h; days 0.5 to 7.8 |
 | M3a Core curriculum | 30 | The rest of modules A to G: 29 lessons in four batches, starting with B7. Shared foundation for guides. Policy extraction (P5-01, P5-02). | Each batch passes the same gates as R1. Golden traces unchanged by the extraction. Decisions 7, 9 and 12 closed or defaulted at entry. | 389 h; days 2.4 to 11.7 |
 | M3b Security, flows and systems | 31 | F7 to F13 and the Security playbook. Module I, B4 and the race explorer. H1 to H6. Fit rubric and "Explore the map". | Each batch passes the same gates as R1. Every "(verify with SME)" tag in shipped content is cleared or badged. Graph has no broken links or orphans. Graphify audit triaged; advisory only. | 367 h; days 2.1 to 12.2 |
-| M3c Extension modules | 36 | Napkin math with the calculator. Modules J, K and N. Cheat sheets. One additional language if chosen. | Each batch passes the same gates as R1. All 78 lessons and 70 catalogue entries live. Worked examples recomputed by `napkin`. | 346 h; days 1.6 to 12.1 |
-| M4 Fit lenses | 48 | Phase 2 and 3: fit matrices, stack wizard, route pages, shortlists, comparator, decision record export, decision toolkit, cited runtime profiles. | Every shipped fit edge has evidence and a reviewer. All "native" and "avoid" ratings independently reviewed. Wizard and toolkit pass the accessibility gate. Scorecard target of 8 met. | 357 h; days 0 to 12.3 |
-| M5 Code labs | 40 | Phase 4: four designs in Java, Kotlin, Rust, Go and TypeScript; race, transfer, decimal, scheduler, loan, front-end, secure-coding, infrastructure, fitness and modernisation labs; code viewer with step linking; in-browser runner; benchmark. | All labs green in CI. Bug tests fail without the fix. Parity checks pass. Expert and security reviews signed. Runner sandbox tests pass. | 344 h; days 4.5 to 15.6 |
-| M6 Design Lab | 15 | Phase 5: sandbox, six challenges, sharing and export. | All lab budgets pass in CI. Every reference solution passes and every naive design fails. Existing golden traces are unchanged. Accessibility, security and SME gates are signed. | 140 h; days 12.1 to 15.3 |
+| M3c Extension modules | 36 | Napkin math with the calculator. Modules J, K and N. Cheat sheets. One additional language if chosen. | Each batch passes the same gates as R1. Modules J, K and N live. Worked examples recomputed by `napkin`. | 346 h; days 1.6 to 12.1 |
+| M3d Fraud and detection | 27 | Q1 to Q12 of module Q, the Detection bench, the Python reference trainer. | Q1 to Q12 and 91 catalogue entries live. Committed model tables reproduce. Content-safety review and Red-Team co-sign recorded. | 332 h; days 16 to 21.7 |
+| M3e Sanctions and monitoring | 14 | Q13 to Q16 of module Q. | Q13 to Q16 and 102 catalogue entries live. Content-safety review and Red-Team co-sign recorded. | 140 h; days 16.4 to 20.9 |
+| M3f Identity checks and deepfake defence | 60 | Q17 to Q25 of module Q. | All 103 lessons and 129 catalogue entries live. Threshold tables reproduce. Content-safety review and Red-Team co-sign recorded. | 388 h; days 16.4 to 22.4 |
+| M4 Fit lenses | 59 | Phase 2 and 3: fit matrices, stack wizard, route pages, shortlists, comparator, decision record export, decision toolkit, cited runtime profiles. | Every shipped fit edge has evidence and a reviewer. All "native" and "avoid" ratings independently reviewed. Wizard and toolkit pass the accessibility gate. Scorecard target of 8 met. | 429 h; days 0 to 21.2 |
+| M5 Code labs | 54 | Phase 4: four designs in Java, Kotlin, Rust, Go and TypeScript; race, transfer, decimal, scheduler, loan, front-end, secure-coding, infrastructure, fitness and modernisation labs; code viewer with step linking; in-browser runner; benchmark. | All labs green in CI. Bug tests fail without the fix. Parity checks pass. Expert and security reviews signed. Runner sandbox tests pass. | 472 h; days 4.5 to 22.4 |
+| M6 Design Lab | 17 | Phase 5: sandbox, seven challenges, sharing and export. | All lab budgets pass in CI. Every reference solution passes and every naive design fails. Existing golden traces are unchanged. Accessibility, security and SME gates are signed. | 158 h; days 12.1 to 19 |
 
-Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 339 tasks and 3,052 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; the 16-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
+If M3f is released before M3e, the M3f gate has 99 lessons and 118 entries. The M3e gate then has "All 103 lessons and 129 catalogue entries live".
+
+Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 467 tasks and 4,128 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; module Q tasks start on day 16, after the other milestones, and the 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
 
 Sequencing notes:
 
