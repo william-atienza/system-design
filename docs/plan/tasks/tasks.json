@@ -2091,7 +2091,7 @@
  },
  {
   "ID": "P1-147",
-  "Task": "A scene camera under ADR-009 as amended: one WAAPI transform on the scene box inside a clipped viewport; Follow on by default, fit and zoom by key and menu entry, automatic target per step, in-step tracking on narrow screens; drag, pinch and the compare camera wait.",
+  "Task": "A scene camera under ADR-009: one WAAPI transform on the scene box inside a clipped viewport; Follow on by default, fit and zoom by key and menu entry, automatic target per step, in-step tracking on narrow screens; drag, pinch and the compare camera wait.",
   "Owner persona": "Senior Front-End Developer",
   "Model": "Opus 5.5",
   "Effort": "high",
@@ -2110,7 +2110,7 @@
  },
  {
   "ID": "P1-148",
-  "Task": "Rail motion under ADR-009 as amended: the rail fills with the packet, flow dashes run while it travels, one arrival ring with a node bump, one drop mark, a latency badge; transform and opacity only, at most 12 animating, still when paused.",
+  "Task": "Rail motion under ADR-010: the rail fills with the packet, flow dashes run while it travels, one arrival ring with a node bump, one drop mark, a latency badge; transform and opacity only, at most 12 animating, still when paused.",
   "Owner persona": "Senior Front-End Developer",
   "Model": "Sonnet 5.5",
   "Effort": "high",
@@ -2148,7 +2148,7 @@
  },
  {
   "ID": "P1-150",
-  "Task": "Write the Live Rails redesign into the design language, the token tables, the lesson companions and ADR-009 as rules with identifiers, and add or re-scope the tasks that build it (P1-139, P1-147 to P1-149, P1-151 to P1-153).",
+  "Task": "Write the Live Rails redesign into the design language, the token tables, the lesson companions and the new ADR-010 as rules with identifiers, and add or re-scope the tasks that build it (P1-139, P1-147 to P1-149, P1-151 to P1-153).",
   "Owner persona": "Motion and Visual Designer",
   "Model": "Fable 5.2",
   "Effort": "medium",

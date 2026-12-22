@@ -32,7 +32,7 @@ The design gate uses this checklist. The gate holder copies the parts that apply
 | A3  | Text roles are 4.5:1 or better on paper, stage, card and band in both themes (canvas and card before P1-149)      | PAL-5, A11Y-32  | Test    |
 | A4  | Ghost, the zone rule and the focus ring are 3:1 or better on every surface in both themes                         | PAL-6, A11Y-25  | Test    |
 | A5  | `on-state` is 4.5:1 or better on each of the five state colours in both themes                                    | PAL-7           | Test    |
-| A6  | `dim` is 4.5:1 or better on paper, stage and card in both themes, and no `dim` text sits on a band                | PAL-12, PAL-18  | Test    |
+| A6  | `dim` is 4.5:1 or better on paper, stage and card in both themes, and no `dim` text sits on a band or a mark      | PAL-12, PAL-18  | Test    |
 | A7  | The theme follows the system setting, and `data-theme` overrides it                                               | ID-19           | Test    |
 | A8  | The two themes differ in colour only: the same page in both themes has the same geometry                          | ID-21           | Inspect |
 | A9  | Under `prefers-reduced-motion`, the motion tokens take their reduced values                                       | A11Y-1          | Test    |
@@ -92,7 +92,7 @@ The design gate uses this checklist. The gate holder copies the parts that apply
 | D13 | The same key shows the same pattern everywhere. At most four keys are shown                                                        | MON-4 to MON-6          | Inspect |
 | D14 | The T-account, balance meter, hold marker, stamps and seal match their figures                                                     | MON-7 to MON-16         | Inspect |
 | D15 | No number counts up or down. A balance changes by one crossfade                                                                    | MON-11, MOT-9           | Test    |
-| D16 | A lit rail is a 3 px line as far as the message has come, lit until the step ends; a still shows static chevrons                   | NEP-22                  | Test    |
+| D16 | A lit rail is a 3 px line as far as the message has come, lit until the next step begins; a still shows static chevrons            | NEP-22                  | Test    |
 | D17 | A touched row has the mark fill and its gutter glyph, for one step                                                                 | NEP-15a                 | Test    |
 | D18 | A received hop shows its latency badge, a dropped one "lost" with a cross; none on a rail under 96 px                              | NEP-34                  | Test    |
 

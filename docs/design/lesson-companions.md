@@ -16,7 +16,7 @@ This page gives each companion numbered rules. A rule is a sentence with "must",
 Sources:
 
 - The batch 13 plan: rulings 1 to 7, and its two amendments (visual stack, player size).
-- [ADR-009](../adr/ADR-009-visual-stack.md), for the camera viewport and the elevation token.
+- [ADR-009](../adr/ADR-009-visual-stack.md), for the camera viewport, and [ADR-010](../adr/ADR-010-live-rails-visual-rules.md), for the plate that replaces the elevation token.
 - The design language: [`design-language.md`](../design-language.md), [`tokens.md`](../design-language/tokens.md) and [`kind-to-visual.md`](../design-language/kind-to-visual.md).
 - The notes on two reference sites. They teach in 2 to 10 numbered steps with a stage tag, ask before they advance, show a live app beside the diagram, and label the model as simplified. Their look is not copied: their paper colour fails this palette's contrast rule (**ID-23**).
 
@@ -233,9 +233,9 @@ The pane shows what the customer sees while the system works. It is an illustrat
 | `unknown`   | Checking your payment | Unknown; question mark | None or one                         | The app does not know the outcome and says so                   |
 | `statement` | Account activity      | None; ink              | One to three lines, one amount each | The customer looks at the account: what was taken, line by line |
 
-- **PANE-4** A status screen (the first six) must show, centred: the role's glyph at 16 px in the role's colour, the word in the card-title type role and `--ls-color-ink`, and the amount, when there is one, in the data type role (**PANE-6**) and `--ls-color-ink`. The glyph and the word carry the state; the colour only repeats it (**PAL-1**). The Unknown role takes `--ls-color-muted` and its question mark, as **K-25** gives it.
+- **PANE-4** A status screen (the first six) must show, centred: the role's glyph at 16 px in the role's colour, the word in the card-title type role and `--ls-color-ink`, and the amount, when there is one, in the data type role (**PANE-6**) and `--ls-color-ink`. The glyph and the word carry the state; the colour only repeats it (**PAL-1**). The Unknown role takes `--ls-color-muted` and its question mark, as **K-25** gives it. (Live Rails, P1-152: until then the amount is in the amount type role.)
 - **PANE-5** The `statement` screen must show its word as a heading and then one entry per line of the statement: a fixed label in the control type role and, on the line under it, the amount in the data type role, right-aligned on the decimal point (**TYP-5**). The label is "Payment taken" for a posted line and "Pending" for a held one that has not posted. A line is posted unless the lesson marks it pending; how the lesson marks it is P0-83's field. (Live Rails, P1-152: until then the label and the amount share one row.)
-- **PANE-6** An amount on a screen must be a run value, shown exactly as the string the build proved (**COM-3**, **TYP-10** to **TYP-13**), in the data type role. An amount must never take a state colour (**MON-3**) and must never be cut, shortened or wrapped inside. The phone holds 13 characters of the data type role on a line, which is "99 999.00 EUR"; a longer amount is an authoring error (Live Rails, P1-152: until then the amount type role and 22 characters).
+- **PANE-6** An amount on a screen must be a run value, shown exactly as the string the build proved (**COM-3**, **TYP-10** to **TYP-13**), in the data type role. An amount must never take a state colour (**MON-3**) and must never be cut, shortened or wrapped inside. The phone holds 13 characters of the data type role on a line, which is "99 999.00 EUR"; a longer amount is an authoring error. The build refuses it: P1-152 lowers the site's limit `APP_AMOUNT_MAX` from 22 to 13 (Live Rails, P1-152: until then the amount type role and 22 characters).
 - **PANE-7** A screen says what the app tells the customer, which may be wrong. When the app shows "Paid" once and the ledger holds two debits, the pane shows `done` and the scene and the invariant bar show the truth. The pane must never correct the app, and the step's card must say the difference in words.
 - **PANE-8** Nothing in the pane is a control. No part of a screen may look like a button, a field or a link, and nothing in the pane is focusable or answers a click.
 - **PANE-9** `sending` and `pending` are still screens. The hourglass does not turn, and no spinner, bar or dot animates (**MOT-7**).
@@ -251,9 +251,9 @@ The pane shows what the customer sees while the system works. It is an illustrat
 
 ### Place
 
-- **PANE-16** The pane must follow [Layout](#layout): the phone beside its caption, in the rail at 1000 px and wider and in the page's one column below that.
+- **PANE-16** The pane must follow [Layout](#layout): the phone beside its caption, in the rail at 1000 px and wider and in the page's one column below that (Live Rails, P1-152: until then a phone outline at 768 px and wider, and the one-line strip of **PANE-17** below 768 px).
 - **PANE-17** Withdrawn by Live Rails (P1-152): the pane has one form at every width, because a 112 px phone fits a 320 px page. Until P1-152 merges the pane is a one-line strip below 768 px: one row at least 44 px high with a 1 px `--ls-color-rule` outline and `--ls-radius-card`, holding "Customer's app", `ILLUSTRATION`, the glyph, the word and the amounts.
-- **PANE-18** In compare mode the pane must show no screen. The two designs can leave the customer with different screens, and a step has one app view. The phone shows the sentence "The app view is off in compare mode." in the control type role and `--ls-color-muted`, and the live sentence says it once.
+- **PANE-18** In compare mode the pane must show no screen. The two designs can leave the customer with different screens, and a step has one app view. The phone shows the sentence "The app view is off in compare mode." in the control type role and `--ls-color-muted`, and the live sentence says it once. (Live Rails, P1-152: until then the strip of **PANE-17** shows the sentence below 768 px.)
 - **PANE-19** The pane is present only on a lesson that has at least one app view (size amendment: 1.5 KB of site script).
 
 ## Lens
@@ -451,17 +451,18 @@ P1-150 changed this page on 2026-12-21 for the Live Rails redesign. Each changed
 | **STG-8**, **LAY-7**, **PANE-17**            | Withdrawn: there is no bottom sheet and no strip form of the pane                                  | P1-152            |
 | **SMP-1**, **SMP-2**                         | The label is a tag in the meta line; its sentence moves to the end of the script and describes it  | P1-152            |
 | **PANE-1**, **PANE-2**                       | The phone is 112 by at least 172 px, beside its caption                                            | P1-152            |
-| **PANE-5**, **PANE-6**                       | Amounts in the data role, 13 characters; a statement entry takes two lines                         | P1-152            |
+| **PANE-4** to **PANE-6**                     | Amounts in the data role, 13 characters; a statement entry takes two lines                         | P1-152            |
+| **PANE-16**, **PANE-18**                     | The pane is in the rail from 1000 px; the compare sentence is in the phone at every width          | P1-152            |
 | **PANE-11**                                  | The new screen also rises 8 px                                                                     | P1-152            |
 | **LAY-2** to **LAY-6**, **LAY-8**, **LAY-9** | The companion row is replaced by the rail; the predict question is the lower part of the step card | P1-152            |
 
-Not changed: **STG-3** (the stage stays plain text, with no box), **CARD-3** (only FAILURE takes a state colour), every **PRD** rule, **PANE-3**, **PANE-4**, **PANE-7** to **PANE-10**, **PANE-12** to **PANE-15**, **PANE-18**, **PANE-19**, every **LNS** rule and every **COM** rule. "Predict card" in the **PRD** rules now names the predict part of the step card. `--ls-color-canvas` in **PRD-17** is the stage token, which keeps its name. The amounts of the worked lessons fit 13 characters: the longest in A1, A2 and B1 is "120.00 EUR".
+Not changed: **STG-3** (the stage stays plain text, with no box), **CARD-3** (only FAILURE takes a state colour), every **PRD** rule, **PANE-3**, **PANE-7** to **PANE-10**, **PANE-12** to **PANE-15**, **PANE-19**, every **LNS** rule and every **COM** rule. "Predict card" in the **PRD** rules now names the predict part of the step card. `--ls-color-canvas` in **PRD-17** is the stage token, which keeps its name. The amounts of the worked lessons fit 13 characters: A1, A2 and B1 show "120.00 EUR" and B2 shows "500.00 EUR", which are 10 characters each.
 
 ## Open points
 
 The Product and Team Lead answered these at the design gate (review of 3fb67c6 on pull request 262). None blocks P0-83 or P1-142.
 
-1. **The pane is under the player, not beside the scene.** Accepted. At 1200 px the scene is at its smallest scale, and the page shell is 1232 px wide, so there is no third column (**LAY-3**). On a 1280 by 720 screen the pane is below the fold while the scene plays. A place beside the scene needs a slot in the player's card column, which is outside ruling 1 and the files of P1-144. A slot can be decided with the camera (P1-147), when the scene viewport can give up width without shrinking text.
+1. **The pane is under the player, not beside the scene.** Replaced on 2026-12-21 by **LAY-2**: with P1-152 the pane sits in the rail beside the stage card at 1000 px and wider. The ruling below holds only until P1-152 merges. The ruling was: accepted. At 1200 px the scene is at its smallest scale, and the page shell is 1232 px wide, so there is no third column (**LAY-3**). On a 1280 by 720 screen the pane is below the fold while the scene plays. A place beside the scene needs a slot in the player's card column, which is outside ruling 1 and the files of P1-144. A slot can be decided with the camera (P1-147), when the scene viewport can give up width without shrinking text.
 2. **The attacker note has no glyph of its own.** Accepted. It reuses the fault tag's broken box (**LNS-1**, **LNS-3**). A drawn glyph would be a new icon and waits for the threat grammar (P1-48).
 3. **The proof is the reveal step.** Closed. Schema 1.2 gives each question a `reveal` field: a later playing step of the same scenario. The first draft of this page asked to keep the proof on the next step; the decision went the other way. **PRD-3**, **PRD-5**, **PRD-13**, **PRD-22**, **PRD-25** and the strings now speak of the reveal step and carry its number.
 4. **The twelfth stage** stays open (**STG-9**). The candidates are `publish` and `clear`.

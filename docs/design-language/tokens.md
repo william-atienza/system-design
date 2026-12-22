@@ -431,9 +431,10 @@ Requirement key as above: **4.5** text, **3** a meaningful line, glyph or contro
 | canvas `#0D1C19`       | paper `#091412`        | 1.06  | none        | n/a    | The stage on the page. Its outline carries its edge                                         |
 | band `#172C27`         | canvas `#0D1C19`       | 1.19  | none        | n/a    | An even zone band. The zone rule carries its edge                                           |
 | plate `#000000`        | paper `#091412`        | 1.12  | none        | n/a    | A button plate. The button's outline carries its edge                                       |
-| Findings:              |
 
-- Every text role is 4.5:1 or better on paper, stage and card in both themes, and every text role but `dim` is 4.5:1 or better on the band too. The lowest text pair is `dim` on paper in Sheet, 4.70:1. `dim` on the band is 4.31:1 in Sheet, so `dim` text never sits on a band (**PAL-18**); a dimmed node keeps its card fill.
+Findings:
+
+- Every text role is 4.5:1 or better on paper, stage and card in both themes, and every text role but `dim` is 4.5:1 or better on the band too. The lowest text pair is `dim` on paper in Sheet, 4.70:1. `dim` on the band is 4.31:1 in Sheet, so `dim` text never sits on a band (**PAL-18**); a dimmed node keeps its card fill. `dim` on the mark is 4.23:1 in Sheet and 3.59:1 in Vault. That pair is not in the tables because it is not used: the mark is never drawn on a dimmed node (**PAL-18**).
 - Every meaningful line is 3:1 or better against what it touches. The lowest is `ghost` and `zone-rule` on the band in Sheet, 3.18:1.
 - LR-54 drew the idle rail line in the `zone-rule` value. On its bed that is 2.69:1 in Sheet and 2.70:1 in Vault, which fails 3:1, so the idle line stays Muted as **NEP-16** already had it: 4.60:1 and 5.05:1.
 - The accent is 1.11:1 on paper in Sheet, so an accent fill is never the only sign of anything: it carries an `accent-ink` outline (**PAL-17**).
