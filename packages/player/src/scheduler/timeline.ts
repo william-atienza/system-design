@@ -548,8 +548,8 @@ function build(input: TimelineInput, progress: { seq: number }): Timeline {
 }
 
 /**
- * Apply one step's events to a scene, one event at a time. This is the path continuous play
- * takes; seek reads `frames` instead. Both must give equal scenes, which the tests check.
+ * Apply one step's events to a scene, one event at a time. The player does not use this path:
+ * continuous play and seek both read `frames`. The tests check that both give equal scenes.
  */
 export function applyStep(timeline: Timeline, state: SceneState, index: number): SceneState {
   const step = timeline.steps[index];
