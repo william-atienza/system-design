@@ -61,8 +61,8 @@ fn assert_accounts_clear(f: &Finished<State>, what: &str) {
     for l in f.state.ledger().lines() {
         let r = l.transfer.as_str();
         if !open.contains(r) {
-            for account in ["rail-clearing", "suspense"] {
-                assert_eq!(balance(&f.state, account, r), 0, "{what}: {account} {r}");
+            for book in ["rail-clearing", "suspense"] {
+                assert_eq!(balance(&f.state, book, r), 0, "{what}: {book} {r}");
             }
         }
     }
