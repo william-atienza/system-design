@@ -1,0 +1,16 @@
+---
+source: crates/sim-models/tests/ledger.rs
+expression: "render(&run(ATOMIC, &[crash_after(1)]).run.trace)"
+---
+   0     0ms row-insert ledger [opening] RowInsert(RowInsertPayload { table: Slug("balances"), key: Text("wallet-a"), row: Fields({Slug("balance"): Money("50000" EUR)}) })
+   1     0ms row-insert ledger RowInsert(RowInsertPayload { table: Slug("balances"), key: Text("wallet-b"), row: Fields({Slug("balance"): Money("0" EUR)}) })
+   2     0ms row-insert ledger RowInsert(RowInsertPayload { table: Slug("balances"), key: Text("fee-income"), row: Fields({Slug("balance"): Money("0" EUR)}) })
+   3     0ms state app State(StatePayload { from: Slug("idle"), to: Slug("waiting"), caused_by_fault: false, reference: None, key: None })
+   4     0ms send app via app-to-transfers [start] Send(SendPayload { msg: MsgId(Slug("m1")), op: Slug("transfer"), reference: Some(Text("tr-1")), key: None, amount: Some("12000" EUR), attempt: None, injected: false, duplicate_of: None })
+   5     0ms invariant - Invariant(InvariantPayload { id: Slug("debits-equal-credits"), status: Holds, measured: "0" EUR, expected: "0" EUR, discrepancy: "0" EUR })
+   6     0ms invariant - Invariant(InvariantPayload { id: Slug("total-conserved"), status: Holds, measured: "50000" EUR, expected: "50000" EUR, discrepancy: "0" EUR })
+   7    20ms receive transfers via app-to-transfers Receive(ReceivePayload { msg: MsgId(Slug("m1")), delayed_by: None, duplicate: false, reordered: false })
+   8    20ms row-update ledger [balances-written] {commit-tr-1} RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-a"), changes: [Change { field: Slug("balance"), from: Money("50000" EUR), to: Money("38000" EUR) }] })
+   9    20ms row-update ledger {commit-tr-1} RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-b"), changes: [Change { field: Slug("balance"), from: Money("0" EUR), to: Money("12000" EUR) }] })
+  10    20ms state transfers State(StatePayload { from: Slug("up"), to: Slug("crashed"), caused_by_fault: true, reference: None, key: None })
+  11    20ms marker - [service-crashed] Marker
