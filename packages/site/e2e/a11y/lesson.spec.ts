@@ -23,7 +23,7 @@ async function state(page: Page): Promise<{ position: number; scenario: string |
 
 /** Journal legs drawn in the scene's ledger: each charge posts two. */
 const legs = (page: Page) => page.locator('sd-player .ls-scene-scroll [data-id^="leg:"]');
-const polite = (page: Page) => page.locator('sd-player [aria-live="polite"]');
+const polite = (page: Page) => page.locator('sd-player .ls-live[aria-live="polite"]');
 
 async function open(page: Page): Promise<void> {
   await page.goto(LESSON);

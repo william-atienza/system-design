@@ -108,11 +108,13 @@
   background: var(--ls-color-ink);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform var(--ls-motion-quick) var(--ls-ease-arrive);
 }
 
+/* Only the new current stop moves, its line and its dot, so a seek over many stops stays inside
+   the limit of MOT-13. */
 .ls-stop[data-at='now']::after {
   transform: scaleX(0.5);
+  transition: transform var(--ls-motion-quick) var(--ls-ease-arrive);
 }
 
 .ls-stop[data-at='done']::after {
@@ -142,7 +144,6 @@
   background: var(--ls-color-card);
   border: var(--ls-stroke-line) solid var(--ls-color-muted);
   border-radius: 50%;
-  transition: transform var(--ls-motion-quick) var(--ls-ease-arrive);
 }
 
 /* A step with a question is a diamond in each of the three forms. */
@@ -162,6 +163,7 @@
   border-color: var(--ls-color-accent-ink);
   box-shadow: 0 0 0 1px var(--ls-color-ink);
   transform: scale(1.5);
+  transition: transform var(--ls-motion-quick) var(--ls-ease-arrive);
 }
 
 .ls-stop[data-at='now'][data-ask] > .ls-stop-dot {
@@ -447,8 +449,8 @@
   }
 }
 
-[data-motion='reduce'] .ls-stop::after,
-[data-motion='reduce'] .ls-stop-dot,
+[data-motion='reduce'] .ls-stop[data-at='now']::after,
+[data-motion='reduce'] .ls-stop[data-at='now'] > .ls-stop-dot,
 [data-motion='reduce'] .ls-button {
   transition: none;
 }

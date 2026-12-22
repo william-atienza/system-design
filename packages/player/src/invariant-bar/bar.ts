@@ -58,17 +58,23 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
   root.appendChild(more);
   host.prepend(root);
 
-  /** Move one half of a gauge: a scale along the track, or a cut in reduced motion (INV-12). */
+  /**
+   * Move one half of a gauge: a scale along the track, or a cut in reduced motion (INV-12). The
+   * SVG attribute holds the value, so nothing animates at rest or in reduced motion (A11Y-1).
+   */
   const mover = (el: Element): ((to: number) => void) => {
     let at = 0;
     return (to) => {
-      if (to === at || typeof el.animate !== 'function') return;
-      const still = el.closest('[data-motion="reduce"]') !== null;
-      el.animate([{ transform: `scaleX(${String(at)})` }, { transform: `scaleX(${String(to)})` }], {
-        duration: still ? 0 : MOTION.settle,
-        easing: EASING.travel,
-        fill: 'forwards',
-      });
+      if (to === at) return;
+      el.setAttribute('transform', `scale(${String(to)} 1)`);
+      if (typeof el.animate === 'function' && !el.closest('[data-motion="reduce"]'))
+        el.animate(
+          [{ transform: `scaleX(${String(at)})` }, { transform: `scaleX(${String(to)})` }],
+          {
+            duration: MOTION.settle,
+            easing: EASING.travel,
+          },
+        );
       at = to;
     };
   };
@@ -81,7 +87,6 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
     const word = make('span', 'ls-gauge-word');
     word.textContent = 'expected';
     const track = make('span', 'ls-gauge-track');
-    const fill = make('span', 'ls-gauge-fill');
     // The part over the expected value: a 45 degree hatch, so it never reads by colour alone.
     const svg = (tag: string, attrs: Record<string, string>): Element => {
       const el = doc.createElementNS(SVG_NS, tag);
@@ -89,7 +94,12 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
       return el;
     };
     const hatch = `${id}-hatch-${String(index)}`;
-    const over = svg('svg', { class: 'ls-gauge-over', width: '100%', height: '100%' });
+    const meter = svg('svg', { width: '100%', height: '100%' });
+    const box = { width: '50%', height: '100%', transform: 'scale(0 1)' };
+    const fill = svg('rect', { ...box, class: 'ls-gauge-fill' });
+    // Its own viewport starts at the mark, so its scale starts there too.
+    const half = svg('svg', { x: '50%', width: '100%', height: '100%' });
+    const over = svg('rect', { ...box, class: 'ls-gauge-over', fill: `url(#${hatch})` });
     const pattern = svg('pattern', {
       id: hatch,
       width: '6',
@@ -98,10 +108,12 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
       patternTransform: 'rotate(45)',
     });
     pattern.appendChild(svg('rect', { width: '4', height: '6' }));
-    over.appendChild(pattern);
-    over.appendChild(svg('rect', { width: '100%', height: '100%', fill: `url(#${hatch})` }));
+    half.appendChild(pattern);
+    half.appendChild(over);
+    meter.appendChild(fill);
+    meter.appendChild(half);
     const mark = make('span', 'ls-gauge-mark');
-    for (const el of [fill, over, mark]) track.appendChild(el);
+    for (const el of [meter, mark]) track.appendChild(el);
     element.appendChild(word);
     element.appendChild(track);
     const moveFill = mover(fill);

@@ -92,37 +92,53 @@
   align-items: center;
 }
 
-/* Every view sits in the one cell; the one that is on fades in and rises over the one that goes.
-   `visibility` takes the others out of the reading order. */
+/* Every view sits in the one cell; the one that is on fades in and rises over the one that goes
+   (PANE-11). Each is one animation, for the limit of MOT-13. `visibility` takes the others out of
+   the reading order. */
 .app-view {
   grid-area: 1 / 1;
   min-width: 0;
-  opacity: 0;
   visibility: hidden;
-  transform: translateY(8px);
-  transition:
-    opacity var(--ls-motion-quick) var(--ls-ease-fade),
-    visibility 0s linear var(--ls-motion-quick),
-    transform 0s linear var(--ls-motion-quick);
 }
 
 .app-view[data-on] {
-  opacity: 1;
   visibility: visible;
-  transform: none;
-  transition:
-    opacity var(--ls-motion-quick) var(--ls-ease-fade),
-    transform var(--ls-motion-quick) var(--ls-ease-arrive);
+  animation: app-view-in var(--ls-motion-quick) var(--ls-ease-arrive);
+}
+
+.app-view[data-off] {
+  animation: app-view-out var(--ls-motion-quick) var(--ls-ease-fade);
+}
+
+@keyframes app-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes app-view-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes app-view-out {
+  from {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  to {
+    opacity: 0;
+    visibility: visible;
+  }
 }
 
 /* PANE-15: opacity only. The pane is outside the player, so this follows the system setting. */
 @media (prefers-reduced-motion: reduce) {
-  .app-view,
   .app-view[data-on] {
-    transform: none;
-    transition:
-      opacity var(--ls-motion-quick) var(--ls-ease-fade),
-      visibility 0s;
+    animation-name: app-view-fade;
   }
 }
 

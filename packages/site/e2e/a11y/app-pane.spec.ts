@@ -427,25 +427,22 @@ test('reduced motion: the crossfade is 120 ms, opacity only; full motion 240 ms'
   page,
 }) => {
   await open(page, { reduce: true });
-  const reduced = await page
-    .locator('.app-view')
-    .first()
-    .evaluate((v) => {
-      const s = getComputedStyle(v);
-      return { property: s.transitionProperty, duration: s.transitionDuration };
-    });
-  expect(reduced.property).toContain('opacity');
-  expect(reduced.duration.split(',')[0]?.trim()).toBe('0.12s');
+  const reduced = await page.locator('.app-view[data-on]').evaluate((v) => {
+    const s = getComputedStyle(v);
+    const [a] = v.getAnimations();
+    const frames = (a?.effect as KeyframeEffect | undefined)?.getKeyframes() ?? [];
+    return { duration: s.animationDuration, moved: frames.some((k) => 'transform' in k) };
+  });
+  expect(reduced).toEqual({ duration: '0.12s', moved: false });
   await page.close();
 });
 
 test('full motion: the crossfade lasts the quick duration of the tokens', async ({ page }) => {
   await open(page);
   const duration = await page
-    .locator('.app-view')
-    .first()
-    .evaluate((v) => getComputedStyle(v).transitionDuration);
-  expect(duration.split(',')[0]?.trim()).toBe('0.24s');
+    .locator('.app-view[data-on]')
+    .evaluate((v) => getComputedStyle(v).animationDuration);
+  expect(duration).toBe('0.24s');
 });
 
 for (const theme of THEMES) {

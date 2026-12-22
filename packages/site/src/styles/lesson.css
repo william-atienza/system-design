@@ -394,8 +394,9 @@ sd-player[data-compare] .first-play {
    ink outline on the card. On: an ink fill, the label in canvas and a tick before it. */
 .deck-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--ls-space-12);
-  justify-items: start;
+  align-items: start;
   margin-block-start: var(--ls-space-24);
   padding: var(--ls-space-16);
   background: var(--ls-color-card);
@@ -403,8 +404,20 @@ sd-player[data-compare] .first-play {
   border-radius: var(--ls-radius-card);
 }
 
+.deck-panel .ls-button {
+  font-size: var(--ls-text-14);
+}
+
 .deck-panel[hidden] {
   display: none;
+}
+
+.deck-status {
+  grid-column: 1 / -1;
+}
+
+.deck-status:empty {
+  margin-block-start: calc(-1 * var(--ls-space-12));
 }
 
 .deck-list {

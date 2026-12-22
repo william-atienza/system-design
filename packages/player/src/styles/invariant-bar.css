@@ -126,23 +126,15 @@
   background: var(--ls-color-rule);
 }
 
-.ls-gauge-fill,
-.ls-gauge-over {
-  position: absolute;
-  inset-block: 0;
-  inline-size: 50%;
-  block-size: 100%;
-  transform: scaleX(0);
-  transform-origin: left;
+.ls-gauge-track > svg {
+  display: block;
 }
 
 .ls-gauge-fill {
-  inset-inline-start: 0;
-  background: var(--ls-color-committed);
+  fill: var(--ls-color-committed);
 }
 
-.ls-gauge-over {
-  inset-inline-start: 50%;
+.ls-gauge pattern {
   fill: var(--ls-color-failed);
 }
 
@@ -182,12 +174,12 @@
 }
 
 @media (forced-colors: active) {
-  .ls-gauge-fill,
   .ls-gauge-mark {
     background: CanvasText;
   }
 
-  .ls-gauge-over {
+  .ls-gauge-fill,
+  .ls-gauge pattern {
     fill: CanvasText;
   }
 }

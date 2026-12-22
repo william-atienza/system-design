@@ -483,6 +483,11 @@ pre {
   --ls-leading-12: var(--ls-leading-14);
 }
 
+/* Room for the stage card's plate. */
+.hero-player .ls-stage {
+  margin-block-end: var(--ls-space-8);
+}
+
 .sample-label {
   font-size: var(--ls-text-14);
   line-height: var(--ls-leading-14);

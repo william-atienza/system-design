@@ -37,7 +37,11 @@ if (pane && el && live) {
     at = Math.max(step, 0);
     const next = view(el.hasAttribute('data-compare') ? 'off' : (map[at] ?? '') || 'none');
     if (!next || next === on) return;
+    // The view that goes fades out (`data-off`); one that went before it is done.
+    pane.querySelector('[data-off]')?.removeAttribute('data-off');
+    next.removeAttribute('data-off');
     on?.removeAttribute('data-on');
+    on?.setAttribute('data-off', '');
     next.setAttribute('data-on', '');
     on = next;
     say();
