@@ -310,3 +310,52 @@ Phone windows of the breaker model, each 520 by 442 scene px (RSP-5):
 | O      | 672, 0              | Shared pool and Circuit breaker with their chips                         | E1            |
 
 The source is the E1 scene ([`scenes/e1-circuit-breaker-bulkhead.md`](scenes/e1-circuit-breaker-bulkhead.md)), which gives the reasons in full.
+
+## Lessons on the reconciliation model
+
+G1 plays the reconciliation model (P1-09), not the payment path model. That model has no app, no API gateway and no core banking. It has the payments service with its ledger, an external processor, the reconciler and the table of breaks. The scene adds one actor that the model does not have: the auditor. Each row and each rule here is new; no row or rule above changes.
+
+```text
+x:   0     200       400       624        840              1200
+y184            [ Payments service ]   [ Reconciler ]
+                  |    |                     ^        rule y = 232
+y360 [ Ledger ] <-'    |     [ Breaks ]      :
+                       |                     :        rule y = 488
+y552                   '-------------> [ Payment processor ]
+y584                      [ Auditor ]
+```
+
+| Actor id     | Name on the node  | Icon               | Zone     | Kind                   | Centre x, y | Box at its tallest         | Used by |
+| ------------ | ----------------- | ------------------ | -------- | ---------------------- | ----------- | -------------------------- | ------- |
+| `payments`   | Payments service  | `payments-service` | services | node                   | 400, 184    | x 264 to 536, y 152 to 216 | G1      |
+| `reconciler` | Reconciler        | `worker`           | services | node                   | 840, 184    | x 704 to 976, y 152 to 216 | G1      |
+| `ledger`     | Ledger            | `ledger`           | data     | T-account, 4 lines     | 200, 360    | x 24 to 376, y 264 to 456  | G1      |
+| `breaks`     | Breaks            | `database`         | data     | store, 3 rows          | 624, 360    | x 448 to 800, y 276 to 444 | G1      |
+| `auditor`    | Auditor           | `regulator`        | external | node, not in the model | 544, 584    | x 408 to 680, y 552 to 616 | G1      |
+| `processor`  | Payment processor | `acquirer`         | external | node                   | 840, 552    | x 704 to 976, y 520 to 584 | G1      |
+
+| Order | Edge id                   | From, to                              | Route (scene px)                                        | Latency in P1-09 | Travel time (MOT-2) |
+| ----- | ------------------------- | ------------------------------------- | ------------------------------------------------------- | ---------------- | ------------------- |
+| 1     | `payments-to-processor`   | Payments service to Payment processor | x 400 from y 216 to 504; y 504 to x 840; x 840 to y 520 | 20 ms            | 360 ms              |
+| 2     | `payments-to-ledger`      | Payments service to Ledger            | x 400 from y 216 to 248; y 248 to x 200; x 200 to y 264 | 20 ms            | 360 ms              |
+| 3     | `processor-to-reconciler` | Payment processor to Reconciler       | x 840, y 520 to 216                                     | 20 ms            | 360 ms              |
+
+The rule numbers start at RP-35. RP-28 and RP-29 stay free.
+
+- **RP-35** A scene on the reconciliation model puts Payments service at 400, 184. This is an exception to RP-1: the service keeps its row and not its x. The model has two rails that cross the Data zone, and each needs an x clear of both tables. Ledger, the collect rail, Breaks, the statement rail and its tag rows fit in 1200 px in that order only. The row of Mobile app stays empty (RP-2).
+- **RP-36** The table of the payments service is "Ledger", at 200, 360, in the column of Payment records and at the centre of Wallet accounts (RP-14). It shows `Dr` and `Cr` in each run, so it has the word "ledger" (ST-12). RP-15 applies: this `ledger` is the reconciliation model's actor.
+- **RP-37** The statement column is at x 840: Reconciler at y 184 and Payment processor at y 552, with one straight rail. The processor is in External parties, at the y of Core banking ledger. At scale 0.72 the tag rows of the rail end at x 1120, and the tag of a `COL` at rest ends 26 px left of the label `EXTERNAL PARTIES`.
+- **RP-38** The table of the reconciler is "Breaks", at 624, 360, 40 px left of the statement rail. The reconciler writes Breaks and Ledger in place, so neither has an edge from it (ST-17). RP-7 keeps boxes out of x 376 to 824 for the path to core banking; a scene on the reconciliation model has no such path.
+- **RP-39** The auditor is "Auditor", at 544, 584, under Breaks and in External parties. It has no edge, because the model has no message to it. The collect rail runs between Breaks and Auditor at y 504.
+- **RP-40** Row budget: 4 lines in Ledger, then a `+n` count, and 3 rows in Breaks. The Data rule is at y 232 and the External parties rule at y 488 in each run. The Services rule is not drawn, because Services is the first zone with a box.
+- **RP-41** A later lesson on the reconciliation model (F10, K4) keeps these six actors in these places. A new actor goes in the row of Mobile app, which is free in each run of G1, or left of x 384 in External parties. The scene that adds it records it here (RP-10).
+
+Phone windows of the reconciliation model, each 520 by 442 scene px (RSP-5):
+
+| Window | Top-left (scene px) | Shows                                                                   | First used by |
+| ------ | ------------------- | ----------------------------------------------------------------------- | ------------- |
+| U      | 24, 136             | Payments service, all of Ledger, and the start of both rails            | G1            |
+| V      | 656, 136            | Reconciler, Payment processor, and the statement rail with its tag rows | G1            |
+| W      | 400, 190            | All of Breaks, Auditor, and the statement rail without its tag rows     | G1            |
+
+The source is the G1 scene ([`scenes/g1-reconciliation.md`](scenes/g1-reconciliation.md)), which gives the reasons in full.

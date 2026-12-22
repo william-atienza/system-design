@@ -66,3 +66,11 @@ dcdbaee96497bec2  10086 traces/e1/larger-pool-slow.json
 fcbb6f8263d935d6   3093 traces/toy/fixed-reply-lost.json
 f7a20218e0b956ba   2314 traces/toy/happy-path.json
 2137b0586941f198   3351 traces/toy/naive-reply-lost.json
+# P1-16.G1 added the draft lesson G1: its `lesson.json` and five traces are the lines below, and no
+# other line changed. The lines are at the end, away from the B2 lines that P1-18.B2 changes.
+0e8adacf263fa50c  27537 lessons/g1/lesson.json
+010148d4881f9133  12043 traces/g1/gross-three-faults.json
+7405d524d69e4ee6   7853 traces/g1/no-reconciliation-three-faults.json
+0d44efebffa150c5   6475 traces/g1/tolerance-good-day.json
+76bd8dd04900514d   9254 traces/g1/tolerance-three-faults.json
+d15ea44ff83de6c8   9172 traces/g1/zero-tolerance-three-faults.json
