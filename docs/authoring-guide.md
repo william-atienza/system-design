@@ -219,6 +219,13 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | pending            | recorded, and not yet complete                                | open, waiting                      |
 | captured           | in A1 and A2: the debit is complete                           | done, settled                      |
 | book of record     | the one record that proves the balance                        | source of truth, system of record  |
+| posting            | an entry that the ledger committed                            | booking, ledger write              |
+| event              | the message that tells other services of a posting            | notification, signal               |
+| publish            | to send an event to the broker                                | emit, produce                      |
+| checkpoint         | the mark of the last outbox row that the relay published      | offset, cursor                     |
+| at least once      | each event arrives one time or more                           | guaranteed delivery                |
+| duplicate          | a second copy of one event                                    | repeat, copy                       |
+| polling relay      | a relay that reads the outbox table on a timer                | poller, table scanner              |
 | idempotency key    | the key that makes a retry safe                               | dedupe key, idempotency token      |
 | the timer runs out | no reply came in the timeout                                  | the timer fires, the timer expires |
 | budget (time)      | how long the customer should wait                             | SLA                                |
