@@ -851,7 +851,7 @@ A task is Done when checks pass in CI, the reviewer approves, the gates are gree
 | Security and compliance: content | Module F lessons, compliance notes, control mappings, licences | Security and Compliance Reviewer | No unsupported regulatory claim; content-safety rules met; licences clean. |
 | Security and compliance: product | Any change to dependencies, lockfiles, workflows, CSP, service worker, embed API, WASM boundary or lab runner | Application Security Engineer | Threat model still true; checks green; no new unreviewed dependency. |
 | Design | New scenes, icons, tokens | Motion and Visual Designer | Conforms to the design language. |
-| Technical Writer | Every pull request that adds or changes learner text: lesson cards, questions, reasons, outcomes, app screen captions, transcript and narration sentences, interface strings | Technical Writer | The text follows the Simplified Technical English section of `docs/authoring-guide.md`; Vale reports no error; no number, amount, caveat or claim is lost. |
+| Technical Writer | Every pull request that adds or changes learner text: lesson cards, card titles, questions, options, reasons, outcomes, lens notes, app screen captions, transcript and narration sentences, and interface strings | Technical Writer | The text follows the Simplified Technical English section of `docs/authoring-guide.md`; Vale reports no error; no number, amount, caveat or claim is lost. |
 | Two-key approval | `.github/`, lockfiles, CSP, service worker, runner, licence files, security files | The Maintainer agent and the Application Security Engineer, through CODEOWNERS | Both bot accounts approved in the pull request. Neither authored it. |
 
 The Technical Writer gate, added 2026-12-21 at the owner's request:

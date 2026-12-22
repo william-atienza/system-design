@@ -26,7 +26,7 @@ Each request adds one write and one stored row.
 
 ## when-not: When you do not need a key
 
-A repeated request changes nothing more.
+You do not need a key if a repeated request changes nothing more.
 
 ## audit: What an auditor can check
 

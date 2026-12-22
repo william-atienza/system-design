@@ -138,7 +138,7 @@ for (const theme of THEMES) {
       await expect(cells.nth(1)).toHaveAttribute('data-status', 'holds');
       await expect(cells.nth(1)).toContainText('110 of 500 ms');
       await expect(page.locator('sd-player')).toContainText(
-        'Customer answered within the budget: holds, 110 of 500 ms.',
+        'Customer gets a reply within the budget: holds, 110 of 500 ms.',
       );
     });
   }

@@ -182,7 +182,7 @@
           "children": [
             {
               "kind": "text",
-              "text": "A repeated request changes nothing more."
+              "text": "You do not need a key if a repeated request changes nothing more."
             }
           ],
           "kind": "paragraph"

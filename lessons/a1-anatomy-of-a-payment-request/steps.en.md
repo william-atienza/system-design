@@ -8,7 +8,7 @@ If you cannot name it, you cannot tell a slow payment from a lost one. In the ne
 
 ## front-door: The gateway sends the payment on
 
-A real gateway checks the caller and limits the request rate. No money has moved yet.
+A real gateway checks the caller and limits the request rate. Here it only sends the payment on. No money has moved yet.
 
 ## recorded: The payments service writes a row first
 
@@ -24,11 +24,11 @@ Core banking posts one journal entry 55 ms after the tap: customer debit 120.00 
 
 ## captured: The row changes after the reply
 
-In this model, captured means a completed debit. The row said pending for 30 ms after the money moved.
+The service marks row p-1 captured. In this model, captured means a completed debit. The row said pending for 30 ms after the money moved.
 
 ## budget: The app shows "paid" after 110 ms
 
-Each way takes 20 ms to the gateway, 5 ms to the service and 30 ms to core banking. The 500 ms budget is how long the customer should wait. A timeout is how long one caller waits (verify with SME).
+Each way takes 20 ms to the gateway, 5 ms to the service and 30 ms to core banking. The sum of the hops, there and back, is 110 ms. The 500 ms budget is how long the customer should wait. A timeout is how long one caller waits (verify with SME).
 
 ## alt-nested-timeouts: Alternative: the app waits longest
 

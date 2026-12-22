@@ -192,7 +192,7 @@ for (const theme of THEMES) {
       // Two declared invariants, as in A1 (#241): `charged-once`, then `reply-in-budget`.
       await expect(page.locator('.ls-inv[data-status]')).toHaveCount(2);
       await expect(page.locator('.ls-inv[data-status]').nth(1)).toContainText(
-        'Customer answered within the budget',
+        'Customer gets a reply within the budget',
       );
       for (const id of ['good-day', 'answer-lost']) {
         await seek(page, at(id));

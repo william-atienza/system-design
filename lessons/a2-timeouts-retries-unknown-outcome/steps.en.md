@@ -24,7 +24,7 @@ After 50 ms the service sends a new debit with a new reference, p-1-r2, not p-1.
 
 ## held-unknown: A timeout means unknown, not failed
 
-The reply is lost again. The service marks payment p-1 unknown. The money may already have moved, so it sends nothing that can move it again.
+The reply is lost again. The service marks payment p-1 unknown. The money may already have moved, so the service sends nothing that can move it again.
 
 ## inquire: Ask before you retry
 
@@ -32,7 +32,7 @@ After 50 ms the service asks core banking about the same reference, p-1. An inqu
 
 ## found: Core banking already debited p-1
 
-In this run, the customer pays 120.00 EUR once. If core banking replies "not found", the service retries with the same reference, never a new one.
+Core banking replies "found", so the service marks the payment captured. In this run, the customer pays 120.00 EUR once. If the reply is "not found", the service retries with the same reference, never a new one.
 
 ## paid-once: One "paid", and one gap
 
@@ -62,7 +62,7 @@ Indicative, against the blind retry. Verify with SME before sizing.
 
 - The call moves no money and is safe to repeat, such as a balance read.
 - Core banking has no status inquiry. Hold the payment as unknown and settle it by reconciliation (verify with SME).
-- Core banking accepts a repeated reference. If the first debit is only late, a retry can charge twice (verify with SME).
+- Core banking accepts a repeated reference. If the first debit is only late, a retry with the same reference can charge twice (verify with SME).
 
 ## audit: What an auditor can check
 

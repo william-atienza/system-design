@@ -6,7 +6,7 @@ Sections so far: [Learner text](#learner-text), [Security](#security). Later tas
 
 ## Learner text
 
-Learner text is every text that a learner reads or hears. It includes lesson cards, questions, reasons, outcomes, app screen captions, transcript and narration sentences, and interface strings.
+Learner text is every text that a learner reads or hears. It includes lesson cards, card titles, questions, options, reasons, outcomes, lens notes, app screen captions, transcript and narration sentences, and interface strings.
 
 - Write it in Simplified Technical English. The rules and the word list are in the [authoring guide](authoring-guide.md#simplified-technical-english).
 - A pull request that adds or changes learner text needs the **Technical Writer key**. This is a gate in the plan ("Review gates"). It adds to the peer review and the other gates.

@@ -228,9 +228,9 @@ Add a word in the same pull request as the first text that uses it.
 
 Ask of each sentence: does the learner need it to decide, or to follow the animation? If not, cut it.
 
-- **Cut:** a fact that another card gives, scene-setting, an outcome that you already gave, and a description of what the animation shows.
+- **Cut:** a fact that another card gives, scene-setting, an outcome that you already gave, and a description of what the animation shows. Example of a cut: "The message moves along the line to core banking."
 - **Keep:** a number, a money amount, a caveat, a "(verify with SME)" tag, a disclaimer, and a fact that supports a decision.
-- **Do not cut the order of events.** A reader with reduced motion does not see the order ([Write for the scene](#write-for-the-scene)).
+- **Do not cut the order of events.** Example of text to keep: "The service charges the customer. Then its reply is lost." A reader with reduced motion does not see the order ([Write for the scene](#write-for-the-scene)).
 - **Do not change the meaning.** If a cut changes a claim, ask the author.
 
 | Before                                                                                 | After                                                  |
@@ -240,14 +240,14 @@ Ask of each sentence: does the learner need it to decide, or to follow the anima
 
 #### What Vale checks
 
-| Rule                 | Finds                              | Level                                       |
-| -------------------- | ---------------------------------- | ------------------------------------------- |
-| `SDA.SentenceLength` | a sentence of more than 20 words   | error in a rewritten lesson, else a warning |
-| `SDA.SimpleWords`    | a long word with a common synonym  | error in a rewritten lesson, else a warning |
-| `SDA.Terms`          | a word that the word list replaces | error in a rewritten lesson, else a warning |
-| `SDA.Compliant`      | "compliant"                        | error in lessons, notes and guides          |
+| Rule                 | Finds                                  | Level                                       |
+| -------------------- | -------------------------------------- | ------------------------------------------- |
+| `SDA.SentenceLength` | a sentence of more than 20 words       | error in lessons, except B1; else a warning |
+| `SDA.SimpleWords`    | a long word with a common synonym      | error in lessons, except B1; else a warning |
+| `SDA.Terms`          | some words that the word list replaces | error in lessons, except B1; else a warning |
+| `SDA.Compliant`      | "compliant"                            | error in lessons, notes and guides          |
 
-`.vale.ini` names the rewritten lessons: the toy lesson, A1 and A2. B1 still gives warnings. Add a lesson to that list in the pull request that rewrites it. Vale reads Markdown only. It does not check the active voice, `lesson.toml` or the interface strings. The Technical Writer checks those.
+These rules are errors for each lesson, also a new one. `.vale.ini` names one exception: B1, which gives warnings until its rewrite. Remove the exception in the pull request that rewrites B1. Do not add one. Vale reads Markdown only. It does not check the active voice, `lesson.toml` or the interface strings. The Technical Writer checks those.
 
 #### The Technical Writer gate
 
