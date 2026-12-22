@@ -15,6 +15,7 @@
   --ls-motion-settle: 480ms;
   --ls-motion-scene: 720ms;
   --ls-motion-gap: 80ms;
+  --ls-motion-loop: 6000ms;
   --ls-ease-travel: cubic-bezier(0.4, 0, 0.2, 1);
   --ls-ease-arrive: cubic-bezier(0, 0, 0.2, 1);
   --ls-ease-stop: cubic-bezier(0.4, 0, 1, 1);
@@ -30,6 +31,7 @@
     --ls-motion-settle: 120ms;
     --ls-motion-scene: 120ms;
     --ls-motion-gap: 80ms;
+    --ls-motion-loop: 0ms;
     --ls-ease-arrive: linear;
     --ls-ease-fade: linear;
   }
@@ -44,6 +46,7 @@
   --ls-motion-settle: 480ms;
   --ls-motion-scene: 720ms;
   --ls-motion-gap: 80ms;
+  --ls-motion-loop: 6000ms;
   --ls-ease-travel: cubic-bezier(0.4, 0, 0.2, 1);
   --ls-ease-arrive: cubic-bezier(0, 0, 0.2, 1);
   --ls-ease-stop: cubic-bezier(0.4, 0, 1, 1);
@@ -58,6 +61,7 @@
   --ls-motion-settle: 120ms;
   --ls-motion-scene: 120ms;
   --ls-motion-gap: 80ms;
+  --ls-motion-loop: 0ms;
   --ls-ease-arrive: linear;
   --ls-ease-fade: linear;
 }
