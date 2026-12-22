@@ -6,7 +6,7 @@
 - **Task:** none; plan, "Owner decisions"
 - **Review date:** 2027-06-01
 - **Supersedes / Superseded by:** none
-- **Amendments:** none (dated lines only; see README)
+- **Amendments:** 2026-12-22, decision 2: the owner changed the name to "System Design". This replaces the brand name in the text below. The domain rules do not change.
 
 ## Context
 

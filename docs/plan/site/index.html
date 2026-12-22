@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>System-Design Animator: Full Plan</title>
+<title>System Design: Full Plan</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600&family=Inter:wght@400;600&display=swap">
 <style>
 /* VOICE: a long working document, calm and exact, conclusion first.
@@ -42,14 +42,13 @@ code{font-size:.9em;background:var(--panel);padding:1px 4px;overflow-wrap:anywhe
 pre{overflow-x:auto;background:var(--panel);padding:12px}pre code{background:none;padding:0}
 .st{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border:1px solid var(--rule)}
 </style></head><body>
-<header class="top"><span class="tab">Full plan</span><h1>System-Design
-Animator: Full
+<header class="top"><span class="tab">Full plan</span><h1>System Design:
+Full
 Plan</h1><p>Consolidated plan after the Fable 5.2 review: 467 tasks, 103 lessons, phases 0 to 5.</p>
 <nav class="pages"><a href="index.html" class="on">Full plan</a> <a href="tracker.html">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html">Open questions</a> <a href="review.html">Review</a></nav></header>
 <div class="wrap"><nav id="TOC"><ul>
-<li><a href="#system-design-animator-full-plan"
-id="toc-system-design-animator-full-plan">System-Design Animator: Full
-Plan</a>
+<li><a href="#system-design-full-plan"
+id="toc-system-design-full-plan">System Design: Full Plan</a>
 <ul>
 <li><a href="#summary" id="toc-summary">Summary</a>
 <ul>
@@ -354,14 +353,14 @@ estimates</a></li>
 <li><a href="#milestones" id="toc-milestones">Milestones</a></li>
 </ul></li>
 </ul></li>
-</ul></nav><main><h1 id="system-design-animator-full-plan">System-Design
-Animator: Full Plan</h1>
+</ul></nav><main><h1 id="system-design-full-plan">System Design: Full
+Plan</h1>
 <p>This is the consolidated plan for an animated, open-source
 system-design course for Banking and Fintech teams. It merges the core
 plan, the security, failure-catalogue, decimal and extension sections,
 the independent review and the owner's decisions into one document that
-autonomous agents can execute. "System-Design Animator" is a working
-title; the brand name is part of owner decision 2. Target repo:
+autonomous agents can execute. The product name is "System Design"
+(owner decision 2; the owner set this name on 2026-12-22). Target repo:
 <code>github.com/william-atienza/system-design</code>.</p>
 <h2 id="summary">Summary</h2>
 <p>Build a deterministic simulation core in Rust, compiled to
@@ -682,7 +681,8 @@ artwork (the plan's default was Apache-2.0 for code).</td>
 repo name; choose the brand before M2.</td>
 <td>M0</td>
 <td>Brand and domain shape recommended 2026-12-01 (delegated); purchase
-is an owner action</td>
+is an owner action. The owner changed the name to "System Design" on
+2026-12-22</td>
 </tr>
 <tr class="odd">
 <td>3</td>
@@ -893,10 +893,10 @@ owner's delegation rule of 2026-12-01 (below, "Owner delegation rule").
 Each ruling is a recommendation the owner can override; an override
 becomes a normal task.</p>
 <ul>
-<li>Decision 2: brand "System-Design Animator"; one dedicated
-<code>.dev</code> domain, served only from <code>www</code>. Buying and
-verifying the domain stays an owner action; P0-76 stays Pending until
-then.</li>
+<li>Decision 2: brand "System Design". The owner set this name on
+2026-12-22, in place of the ruled name. One dedicated <code>.dev</code>
+domain, served only from <code>www</code>. Buying and verifying the
+domain stays an owner action; P0-76 stays Pending until then.</li>
 <li>Decision 5: the per-task ceilings in "Budget control", at most three
 <code>max</code> tasks per milestone, and a monthly cap of 600 million
 tokens. Recommended, owner to confirm.</li>
@@ -17449,7 +17449,7 @@ route (Q19).</td>
 generators (Q22).</td>
 <td>Q19 to Q22</td>
 <td>A liveness check at the camera does not cover injection (inference
-of the project; verify with SME). A detector gets old.</td>
+of the project; verify with SME). A detector goes out of date.</td>
 </tr>
 <tr class="even">
 <td>Identity document</td>
@@ -20462,8 +20462,9 @@ new owner decision.</td>
 <tr class="even">
 <td>An invented name matches a real person or list entry</td>
 <td>Harm to a real person</td>
-<td>Names from a syllable list. A block-list check in lint. No
-nationality or script connected to a listed party.</td>
+<td>Names from a syllable list. The author checks each name against a
+block-list outside the repository. Lint checks that the check has a
+record. No nationality or script connected to a listed party.</td>
 </tr>
 <tr class="odd">
 <td>Learners read simulated results as real detection or screening

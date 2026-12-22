@@ -1,5 +1,12 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-22: Product name "System Design" (owner request)
+
+- Source: on 2026-12-22 the owner asked to change the product name in all text to "System Design".
+- Decision 2 records the new name. ADR-007 has a dated amendment line.
+- Unchanged: the repository name, URLs, package names, container image names and custom element names. No task, estimate, dependency or status changes.
+- Also two wording fixes from pull request 292: the risk row on invented names and the "Selfie at onboarding" row.
+
 ## 2026-12-22: Module Q, financial crime detection (owner requests)
 
 - Source: the owner requests of 2026-12-21 and 2026-12-22, quoted under "Owner decisions" (decision 18); `plan/fraud/fraud-detection-plan.md` in the project files, approved by the owner on 2026-12-22 for the main plan; `docs/plan/research/financial-crime-sources.md` (research notes with five addenda; no SME has checked them). The Product and Team Lead decided the scope under delegation.
