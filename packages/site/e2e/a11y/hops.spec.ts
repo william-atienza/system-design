@@ -10,11 +10,11 @@ import { expect, test } from '../support/fixtures.ts';
 import { pressCompare } from '../support/more.ts';
 
 const B1 = '/en/lessons/b1-idempotency-keys/';
+const TOY = '/en/lessons/toy-request-response/';
 const LESSONS = {
   a1: '/en/lessons/a1-anatomy-of-a-payment-request/',
   a2: '/en/lessons/a2-timeouts-retries-unknown-outcome/',
   b1: B1,
-  toy: '/en/lessons/toy-request-response/',
 };
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const CAPTURES = process.env['HOPS_CAPTURES'];
@@ -59,7 +59,7 @@ test('seek, back, Restart and replay show only the messages of the steps played'
   page,
 }) => {
   await open(page);
-  const empty = page.getByText('No message is sent yet.');
+  const empty = page.getByText('This run has no messages yet.');
   await expect(empty).toBeVisible();
   await expect.poll(() => rows(page)).toEqual([]);
   await expect(meters(page)).toHaveText(['0 ms', '0', '0.00 EUR']);
@@ -87,6 +87,26 @@ test('seek, back, Restart and replay show only the messages of the steps played'
   await seek(page, 4);
   await expect.poll(() => rows(page)).toEqual(LOST);
   expect(await height(page)).toBe(before);
+});
+
+test('the word "lost" sits on the baseline of its row', async ({ page }) => {
+  await open(page);
+  await seek(page, 4);
+  await expect.poll(() => rows(page)).toEqual(LOST);
+  // The same font and line height, so the same bottom means the same baseline.
+  const bottom = async (part: string) => {
+    const box = await page.locator(`[data-hops] li[data-lost] ${part}`).boundingBox();
+    return (box?.y ?? 0) + (box?.height ?? 0);
+  };
+  expect(Math.abs((await bottom('.hop-end [data-t]')) - (await bottom('.hop-what')))).toBeLessThan(
+    1,
+  );
+});
+
+test('the toy page has no hop list and no meters', async ({ page }) => {
+  await page.goto(TOY);
+  await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+  await expect(page.locator('[data-hops]')).toHaveCount(0);
 });
 
 test('a step in play shows its messages when it ends', async ({ page }) => {
@@ -127,7 +147,7 @@ test('no live region, and nothing runs at rest', async ({ page }) => {
     .toBe(0);
 });
 
-/** The keyframes that the hop list and meters play on a seek to step 4. */
+/** The stylesheet and script animations of the hop list and meters on a seek to step 4. */
 const played = (page: Page) =>
   page.evaluate(async () => {
     const seen: string[] = [];
@@ -137,24 +157,39 @@ const played = (page: Page) =>
       if (this.closest('[data-hops]')) seen.push(JSON.stringify(frames));
       return animate.call(this, frames, options);
     };
+    document.querySelector('[data-hops]')?.addEventListener('animationstart', (e) => {
+      seen.push((e as AnimationEvent).animationName);
+    });
     (document.querySelector('sd-player') as HTMLElement & { seek(n: number): void }).seek(4);
-    await new Promise((done) => setTimeout(done, 300));
+    await new Promise((done) => setTimeout(done, 500));
     return seen;
   });
 
-test('full motion: a row drops in, and no bar animates', async ({ page }) => {
+test('full motion: each new row drops in, and no bar animates', async ({ page }) => {
   await open(page);
   const moved = await played(page);
-  expect(moved.filter((f) => f.includes('translateY'))).not.toEqual([]);
-  expect(moved.filter((f) => f.includes('scaleX'))).toEqual([]);
+  expect(moved.filter((f) => f === 'hop-in')).toHaveLength(5);
+  expect(moved.filter((f) => f.includes('scaleX') || f.includes('scale('))).toEqual([]);
+});
+
+test('a new message moves one row to the top, and only that row drops in', async ({ page }) => {
+  await open(page);
+  await seek(page, 4);
+  await expect.poll(() => rows(page)).toEqual(LOST);
+  await seek(page, 2);
+  await expect.poll(async () => (await rows(page)).length).toBe(3);
+  await page.waitForFunction(() => document.getAnimations().length === 0);
+  // Step 4 adds three messages to the three of step 2.
+  const moved = await played(page);
+  expect(moved.filter((f) => f === 'hop-in')).toHaveLength(3);
 });
 
 test('reduced motion: a row only fades, and the bars do not move', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
   const moved = await played(page);
-  expect(moved.length).toBeGreaterThan(0);
-  expect(moved.filter((f) => f.includes('scaleX') || f.includes('translate'))).toEqual([]);
+  expect(moved.filter((f) => f === 'hop-fade')).toHaveLength(5);
+  expect(moved.filter((f) => /hop-in|scaleX|scale\(|translate/.test(f))).toEqual([]);
 });
 
 for (const [name, url] of Object.entries(LESSONS)) {

@@ -18,6 +18,7 @@
 }
 
 .hops-panel {
+  contain: layout style;
   padding: var(--ls-space-16) var(--ls-space-16) var(--ls-space-12);
   background: var(--ls-color-card);
   border: var(--ls-stroke-hair) solid var(--ls-color-rule);
@@ -71,6 +72,33 @@
   border-block-start: 0;
 }
 
+/*
+ * M14: a new row fades in and drops 6 px. player/hops.ts moves a row to the top for each new
+ * message, and the move starts the animation again. Reduced motion only fades.
+ */
+.hops-list li[data-row] {
+  animation: hop-in var(--ls-motion-quick) var(--ls-ease-arrive);
+}
+
+@keyframes hop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes hop-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hops-list li[data-row] {
+    animation-name: hop-fade;
+  }
+}
+
 /* The sentence for no message takes the first row's place, until a row shows. */
 .hops-list .hops-empty {
   display: flex;
@@ -111,7 +139,7 @@
 .hop-end {
   display: inline-flex;
   grid-column: 3;
-  align-items: center;
+  align-items: baseline;
   gap: var(--ls-space-4);
   white-space: nowrap;
 }
@@ -119,6 +147,7 @@
 /* A lost message: the cross, the word and the colour. */
 .hop-end svg {
   display: none;
+  align-self: center;
   fill: none;
   stroke: currentcolor;
   stroke-width: 1.5;
@@ -204,6 +233,10 @@
 }
 
 @media (forced-colors: active) {
+  .meter-bar svg {
+    outline: var(--ls-stroke-hair) solid CanvasText;
+  }
+
   .meter-bar rect {
     fill: CanvasText;
   }
