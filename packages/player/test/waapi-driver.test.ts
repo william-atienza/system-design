@@ -147,6 +147,27 @@ void test('what joins a batch takes its rate and its clock, pauses and resumes w
   assert.equal(after.playState, 'idle', 'a batch that is over cancels what comes late');
 });
 
+void test('what joins a paused batch, or one that has just resumed, takes the position of its clock (P1-148)', () => {
+  const tl = new FakeTimeline();
+  const batch = createWaapiDriver({ clock: tl.clock }).play([], 1000, 1);
+  const [clock] = tl.animations;
+  assert.ok(clock);
+  clock.startTime = 40;
+  tl.advance(300);
+  // Web Animations: a paused animation has no start time, and `play` gives it one a frame later.
+  batch.pause();
+  clock.startTime = null;
+  const paused = tl.make(400);
+  batch.add?.(paused);
+  assert.equal(paused.currentTime, 300, 'not at its first frame');
+  batch.resume();
+  const resumed = tl.make(400);
+  batch.add?.(resumed);
+  assert.equal(resumed.currentTime, 300);
+  tl.advance(50);
+  assert.deepEqual([paused.currentTime, resumed.currentTime, clock.currentTime], [350, 350, 350]);
+});
+
 void test('the batch does not wait for what joined it', async () => {
   const tl = new FakeTimeline();
   const batch = createWaapiDriver({ clock: tl.clock }).play([], 100, 1);

@@ -41,7 +41,10 @@ export interface AnimationHandle {
 }
 
 /** What a batch needs of an animation it did not start (`add`). */
-export type BatchPart = Omit<AnimationHandle, 'finished' | 'currentTime'>;
+export type BatchPart = Omit<AnimationHandle, 'finished' | 'currentTime'> & {
+  /** Its own time, which a batch with no start time (paused, or about to resume) sets. */
+  currentTime?: unknown;
+};
 
 /**
  * The options the driver passes to `animate`: the part of the DOM's `KeyframeAnimationOptions`

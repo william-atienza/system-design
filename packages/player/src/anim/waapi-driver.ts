@@ -86,7 +86,9 @@ function batchOf(clock: AnimationHandle, started: AnimationHandle[], rate: numbe
       handles.push(h);
       h.playbackRate = clock.playbackRate;
       // On the clock's own time: a new animation would otherwise start a frame behind it.
+      // A clock that is paused, or that has just resumed, has no start time: then take its position.
       if (clock.startTime) h.startTime = clock.startTime;
+      else h.currentTime = clock.currentTime;
       if (settled) h.cancel();
       else if (paused) h.pause();
     },

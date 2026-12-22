@@ -181,7 +181,8 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
           ],
           start,
           MOTION.settle,
-          { easing: 'linear', iterations: duration / MOTION.settle },
+          // Its own duration, so not cut: it repeats a period for as long as the packet travels.
+          { easing: 'linear', duration: MOTION.settle, iterations: duration / MOTION.settle },
         );
       });
     });

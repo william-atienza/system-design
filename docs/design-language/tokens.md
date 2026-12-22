@@ -376,19 +376,23 @@ Every table above this heading is in force: the token tests compare those tables
 
 ### Live Rails constants
 
-Named constants, as in [Player constants](#player-constants). A row with "was" changes a constant of that table; the others are new.
+Named constants, as in [Player constants](#player-constants). A row with "was" changes a constant of that table; the others are new. The rows of P1-148 are in force, and [Player constants](#player-constants) has their values, except `NODE_BUMP_SCALE`: it stays reserved (**MOT-19**).
 
-| Name                                     | Value                            | Rule        | Moved up by |
-| ---------------------------------------- | -------------------------------- | ----------- | ----------- |
-| NODE_BUMP_SCALE                          | 1.035                            | **MOT-19**  | none yet    |
-| HOPS_MAX                                 | 5                                | **LSN-8**   | P1-153      |
-| CAMERA_AUTO_LEVELS, CAMERA_MANUAL_LEVELS | 1, 1.15, 1.3; 1, 1.25, 1.5       | **CAM-2**   | P1-147      |
-| CAMERA_LIT_PADDING                       | 56 px                            | **CAM-5**   | P1-147      |
-| HERO_SCENE_WIDTH, HERO_SCENE_HEIGHT      | 1200, 432 scene px               | **HOME-3**  | P1-139      |
-| HERO_RATE                                | 2 / 3 (every duration times 1.5) | **HOME-4**  | P1-139      |
-| HERO_END_HOLD                            | 4 times `--ls-motion-scene`      | **HOME-4**  | P1-139      |
-| PREVIEW_MOVES_MIN, PREVIEW_MOVES_MAX     | 3, 5                             | **HOME-9**  | P1-139      |
-| PREVIEW_IN_VIEW                          | 0.2                              | **HOME-9**  | P1-139      |
-| REVEAL_RISE                              | 16 px                            | **HOME-12** | P1-139      |
+| Name                                              | Value                            | Rule        | Moved up by |
+| ------------------------------------------------- | -------------------------------- | ----------- | ----------- |
+| ROW_ENTER_RISE                                    | 6 px                             | **NEP-14**  | P1-148      |
+| FLOW_DASH_GAP, FLOW_DASH_PERIOD, FLOW_SEGMENT_MIN | 5, 16, 24 px                     | **NEP-22a** | P1-148      |
+| RING_SIZE_FROM, RING_SIZE_TO                      | 16, 42 px                        | **MOT-16**  | P1-148      |
+| NODE_BUMP_SCALE                                   | 1.035                            | **MOT-19**  | P1-148      |
+| LATENCY_BADGE_RAIL_MIN, LATENCY_BADGE_OFFSET      | 96, 14 px                        | **NEP-34**  | P1-148      |
+| HOPS_MAX                                          | 5                                | **LSN-8**   | P1-153      |
+| CAMERA_AUTO_LEVELS, CAMERA_MANUAL_LEVELS          | 1, 1.15, 1.3; 1, 1.25, 1.5       | **CAM-2**   | P1-147      |
+| CAMERA_LIT_PADDING                                | 56 px                            | **CAM-5**   | P1-147      |
+| HERO_SCENE_WIDTH, HERO_SCENE_HEIGHT               | 1200, 432 scene px               | **HOME-3**  | P1-139      |
+| HERO_RATE                                         | 2 / 3 (every duration times 1.5) | **HOME-4**  | P1-139      |
+| HERO_END_HOLD                                     | 4 times `--ls-motion-scene`      | **HOME-4**  | P1-139      |
+| PREVIEW_MOVES_MIN, PREVIEW_MOVES_MAX              | 3, 5                             | **HOME-9**  | P1-139      |
+| PREVIEW_IN_VIEW                                   | 0.2                              | **HOME-9**  | P1-139      |
+| REVEAL_RISE                                       | 16 px                            | **HOME-12** | P1-139      |
 
 The node and store sizes, the grid, the routing constants and every limit (`NODES_MAX`, `SVG_ELEMENTS_MAX`, `ANIMATING_MAX` and the rest) do not change, so no lesson's `[scene]` block changes.

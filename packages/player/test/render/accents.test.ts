@@ -16,7 +16,7 @@ import type { StepTransition } from '../../src/render/renderer.ts';
 import type { PatchDocument } from '../../src/render/svg/patch.ts';
 import { createSvgRenderer, type SvgRenderer } from '../../src/render/svg/renderer.ts';
 import { buildTimeline, type Timeline } from '../../src/scheduler/timeline.ts';
-import type { MotionMode } from '../../src/scheduler/motion.ts';
+import { MOTION, type MotionMode } from '../../src/scheduler/motion.ts';
 import type { Lesson, Trace } from '../../src/types/index.ts';
 import { flush } from '../helpers.ts';
 import { cases, faulted, frameAt, transitionAt } from './cases.ts';
@@ -380,6 +380,8 @@ void test('dashes flow only on a sync rail, and only while its packet travels', 
           travels.some((t) => t.start === s.start && s.end <= t.start + t.duration + 0.001),
           `${c.name} step ${String(i)}`,
         );
+        // One period for each `settle`, also late in a step: more repeats, not a faster period.
+        assert.equal(s.el.played[0]?.options.duration, MOTION.settle);
         let edge: FakeElement | null = s.el;
         while (edge && !(edge.getAttribute('class') ?? '').includes('ls-edge')) edge = edge.parent;
         assert.match(edge?.getAttribute('class') ?? '', /ls-edge--sync/);
