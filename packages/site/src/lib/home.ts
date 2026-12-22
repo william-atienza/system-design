@@ -1,6 +1,8 @@
-// Data for the home page (P1-140): the lessons grid and the static sample flow. Pure functions,
-// so the tests run them without a build.
+// Data for the home page (P1-139): the lesson cards, the planned list, and the hero's lesson.
+// Pure functions, so the tests run them without a build.
+import type { CompiledLesson } from '@sda/player/core';
 import type { Trace } from '../../../player/src/generated/trace-v1.ts';
+import { formatAmount, parseMoney } from '../../../player/src/money.ts';
 import planned from '../data/planned-lessons.json' with { type: 'json' };
 import { isCurriculum, type SiteLesson } from './lessons.ts';
 
@@ -14,15 +16,15 @@ export interface PlannedLesson {
 /** The planned rows, in curriculum order. */
 export const PLANNED_LESSONS: readonly PlannedLesson[] = planned.lessons;
 
-/** A row of the lessons grid: a built lesson with its page, or a planned one with neither. */
+/** A row of the lessons section: a built lesson with its page, or a planned one with neither. */
 export type GridRow =
   | { readonly kind: 'built'; readonly lesson: SiteLesson }
   | { readonly kind: 'planned'; readonly planned: PlannedLesson };
 
 /**
- * The grid rows. Each planned lesson turns into the built lesson with the same id as soon as one
+ * The rows. Each planned lesson turns into the built lesson with the same id as soon as one
  * builds. Built curriculum lessons that are not in the planned list follow, in build order.
- * The sample lesson is not part of the grid.
+ * The sample lesson is not one of them.
  */
 export function gridRows(
   built: readonly SiteLesson[],
@@ -38,62 +40,100 @@ export function gridRows(
   return rows;
 }
 
+/** The published lessons, in curriculum order: the cards of the page (HOME-8). */
+export function publishedLessons(built: readonly SiteLesson[]): SiteLesson[] {
+  return gridRows(built).flatMap((r) => (r.kind === 'built' ? [r.lesson] : []));
+}
+
+/** The lessons that are only planned, in curriculum order: "Next on the line" (HOME-8). */
+export function plannedLessons(built: readonly SiteLesson[]): PlannedLesson[] {
+  return gridRows(built).flatMap((r) => (r.kind === 'planned' ? [r.planned] : []));
+}
+
+// ---- The hero (HOME-3, HOME-4) ----
+
+/** The lesson and the scenario that the hero plays. */
+export const HERO_LESSON = 'b1';
+export const HERO_SCENARIO = 'keyed-reply-lost';
+
+/** The markers at which the four chunks of the loop begin (HOME-4). */
+export const HERO_MARKERS = ['start', 'key-inserted', 'debit-sent', 'app-retry'] as const;
+
 /**
- * The steps of the toy lesson that tell the sample flow, in the order the trace plays them: the
- * amount at stake, the first attempt, the lost reply, and the retry that the key answers.
+ * The hero scene (HOME-3): the centre of each actor of B1, in scene px on the 8 px grid. The four
+ * nodes are on one line of rails, and the two stores are under them. Nodes keep the sizes of
+ * NEP-1 and NEP-10, so the line needs 1600 scene px: the hero's viewport shows x from -200 to 1400
+ * and y from 0 to 576 (25:9, home.css). The keys are at the left, so that a narrow window shows
+ * them with the app and its rail.
  */
-export const FLOW_STEP_IDS = ['stakes', 'first-attempt', 'reply-lost', 'key-found'] as const;
+export const HERO_VIEW = { x: -200, y: 0, width: 1600, height: 576 } as const;
+export const HERO_PLACES: Readonly<Record<string, { readonly x: number; readonly y: number }>> = {
+  app: { x: -40, y: 168 },
+  gateway: { x: 360, y: 168 },
+  payments: { x: 760, y: 168 },
+  'core-banking': { x: 1200, y: 168 },
+  keys: { x: 40, y: 400 },
+  ledger: { x: 640, y: 400 },
+};
 
-/** One step of the static sample flow, with the text the lesson page also shows. */
-export interface FlowStep {
-  readonly id: string;
-  readonly title: string;
-  readonly body: SiteLesson['prose']['steps'][string]['body'];
+/**
+ * The lesson that the hero hands to the player: the actors, icons, names and edges of B1, each
+ * actor at its place in the hero scene, and one step for each chunk. It has no text: the captions
+ * are strings of the page. An actor without a place fails the build.
+ */
+export function heroLesson(lesson: CompiledLesson): CompiledLesson {
+  return {
+    id: lesson.id,
+    title: lesson.title,
+    invariants: [],
+    prose: {},
+    scene: {
+      ...lesson.scene,
+      actors: lesson.scene.actors.map((actor) => {
+        const place = HERO_PLACES[actor.id];
+        if (place === undefined) throw new Error(`the hero scene has no place for "${actor.id}"`);
+        return { ...actor, ...place };
+      }),
+    },
+    steps: HERO_MARKERS.map((marker) => ({
+      id: `hero-${marker}`,
+      part: 'fix',
+      card: 'mechanism',
+      marker,
+      scenario: HERO_SCENARIO,
+    })),
+  } as unknown as CompiledLesson;
 }
 
-/** The static sequence for the reduced-motion variant. The build fails if a step is missing. */
-export function flowSteps(lesson: SiteLesson): FlowStep[] {
-  return FLOW_STEP_IDS.map((id) => {
-    const prose = lesson.prose.steps[id];
-    if (prose?.title === undefined) throw new Error(`sample flow: step "${id}" has no card text`);
-    return { id, title: prose.title, body: prose.body };
-  });
-}
-
-/** What the animation shows, read from the trace itself. */
-export interface FlowFacts {
-  /** The amount of the payment, as "120.00 EUR". */
+/** What a run shows, read from its trace. */
+export interface TraceFacts {
+  /** The amount of the first message that carries one, as "120.00 EUR". */
   readonly amount: string;
-  /** Replies the fault dropped. */
-  readonly lostReplies: number;
-  /** Requests the client sent again after a timeout. */
-  readonly retries: number;
-  /** Distinct payments posted to the ledger. */
+  /** Messages the fault dropped. */
+  readonly lost: number;
+  /** Messages sent again with a later attempt number. */
+  readonly resends: number;
+  /** Distinct transfers posted to the ledger. */
   readonly charges: number;
 }
 
-function money(minor: string, currency: string): string {
-  const digits = minor.padStart(3, '0');
-  return `${digits.slice(0, -2)}.${digits.slice(-2)} ${currency}`;
-}
-
-/** The facts of a trace of the toy request-response model. */
-export function flowFacts(trace: Trace): FlowFacts {
+/** The facts of a trace. The captions of the hero are tested against them. */
+export function traceFacts(trace: Trace): TraceFacts {
   let amount = '';
-  let lostReplies = 0;
-  let retries = 0;
+  let lost = 0;
+  let resends = 0;
   const transfers = new Set<string>();
   for (const event of trace.events) {
     const payload = event.payload as Record<string, unknown>;
-    if (event.kind === 'send' && amount === '') {
-      const a = payload['amount'] as { minor: string; currency: string } | undefined;
-      if (a) amount = money(a.minor, a.currency);
+    if (event.kind === 'send') {
+      const money = payload['amount'] as { minor: string; currency: string } | undefined;
+      if (money && amount === '') amount = formatAmount(parseMoney(money.minor, money.currency));
+      if (Number(payload['attempt'] ?? 1) > 1) resends += 1;
     }
-    if (event.kind === 'drop') lostReplies += 1;
-    if (event.kind === 'send' && event.marker === 'retry') retries += 1;
+    if (event.kind === 'drop') lost += 1;
     if (event.kind === 'post-entry' && payload['side'] === 'Dr') {
       transfers.add(String(payload['transfer']));
     }
   }
-  return { amount, lostReplies, retries, charges: transfers.size };
+  return { amount, lost, resends, charges: transfers.size };
 }

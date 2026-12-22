@@ -1,19 +1,27 @@
-// The home page (P1-140): the planned rows against the plan, the grid, and the reduced-motion
-// parity between the animated flow and the static sequence.
+// The data of the home page (P1-139): the planned rows against the plan, the rows of the lessons
+// section, the hero's scene, and the captions of the hero against the trace it plays.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Trace } from '../../player/src/generated/trace-v1.ts';
-import { flowFacts, flowSteps, gridRows, PLANNED_LESSONS } from '../src/lib/home.ts';
-import { loadLessons, type Block, type SiteLesson } from '../src/lib/lessons.ts';
+import type { CompiledLesson } from '@sda/player/core';
+import en from '../src/i18n/en.json' with { type: 'json' };
+import {
+  gridRows,
+  HERO_MARKERS,
+  HERO_PLACES,
+  HERO_VIEW,
+  heroLesson,
+  PLANNED_LESSONS,
+  plannedLessons,
+  publishedLessons,
+  traceFacts,
+} from '../src/lib/home.ts';
+import { loadLessons, type SiteLesson } from '../src/lib/lessons.ts';
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 const toy = loadLessons(here('../fixtures/lessons/'))[0] as SiteLesson;
-const trace = JSON.parse(
-  readFileSync(here('../fixtures/traces/toy/fixed-reply-lost.json'), 'utf8'),
-) as Trace;
-
 /** The R1 lesson ids named in the R1 task titles: the template script (P1-11) and the other scripts (P1-13 to P1-16). */
 function r1Ids(): string[] {
   const tasks = JSON.parse(readFileSync(here('../../../docs/plan/tasks/tasks.json'), 'utf8')) as {
@@ -28,18 +36,6 @@ function r1Ids(): string[] {
     for (const m of task.Title.matchAll(/\b[A-Z]\d\b/g)) ids.add(m[0]);
   }
   return [...ids].sort();
-}
-
-function plain(blocks: readonly Block[]): string {
-  const out: string[] = [];
-  const walk = (node: unknown): void => {
-    if (typeof node !== 'object' || node === null) return;
-    const n = node as { text?: unknown; children?: unknown };
-    if (typeof n.text === 'string') out.push(n.text);
-    if (Array.isArray(n.children)) n.children.forEach(walk);
-  };
-  blocks.forEach(walk);
-  return out.join(' ');
 }
 
 void test('the planned rows are exactly the ten R1 lessons of the plan', () => {
@@ -65,22 +61,65 @@ void test('a planned row has no lesson; a built lesson takes its row over', () =
   assert.equal(gridRows([extra]).at(-1)?.kind, 'built');
 });
 
-void test('reduced-motion parity: every fact the animation shows is in the static sequence', () => {
-  const facts = flowFacts(trace);
-  assert.deepEqual(facts, { amount: '120.00 EUR', lostReplies: 1, retries: 1, charges: 1 });
-  const text = flowSteps(toy)
-    .map((s) => `${s.title}. ${plain(s.body)}`)
-    .join(' ');
-  assert.ok(text.includes(facts.amount), 'the amount');
-  assert.match(text, /reply is lost/i, 'the lost reply');
-  assert.match(text, /The app retries/, 'the retry');
-  assert.match(text, /without a second charge/, 'the single charge');
-  assert.equal(text.match(/retries/g)?.length, facts.retries, 'one retry, said once');
+void test('the cards are the published lessons and the list is the rest, in curriculum order', () => {
+  const lesson = (id: string) => ({ ...toy, id, slug: `s-${id}` }) as SiteLesson;
+  const built = [toy, lesson('b1'), lesson('a1')];
+  assert.deepEqual(
+    publishedLessons(built).map((l) => l.id),
+    ['a1', 'b1'],
+  );
+  assert.deepEqual(
+    plannedLessons(built).map((p) => p.code),
+    PLANNED_LESSONS.map((p) => p.code).filter((c) => c !== 'A1' && c !== 'B1'),
+  );
 });
 
-void test('the static sequence keeps the order of the animation', () => {
+const actors = Object.keys(HERO_PLACES).map((id) => ({ id, name: id, icon: 'bank', x: 0, y: 0 }));
+const source = { id: 'b1', title: 'T', scene: { actors, edges: [] } } as unknown as CompiledLesson;
+
+void test('the hero scene is on the 8 px grid, inside its view, with four chunks at the markers', () => {
+  assert.equal(HERO_VIEW.width / HERO_VIEW.height, 25 / 9);
+  for (const [id, { x, y }] of Object.entries(HERO_PLACES)) {
+    assert.ok(Number.isInteger(x / 8), id);
+    assert.ok(Number.isInteger(y / 8), id);
+    assert.ok(x - 136 >= HERO_VIEW.x && x + 176 <= HERO_VIEW.x + HERO_VIEW.width, id);
+  }
+  const line = ['app', 'gateway', 'payments', 'core-banking'].map((id) => HERO_PLACES[id]?.y);
+  assert.equal(new Set(line).size, 1, 'one line of rails');
+  const lesson = heroLesson(source);
   assert.deepEqual(
-    flowSteps(toy).map((s) => s.id),
-    ['stakes', 'first-attempt', 'reply-lost', 'key-found'],
+    lesson.steps.map((s) => s.marker),
+    ['start', 'key-inserted', 'debit-sent', 'app-retry'],
   );
+  assert.equal(lesson.steps.length, HERO_MARKERS.length);
+});
+
+void test('an actor without a place in the hero scene fails the build', () => {
+  const extra = { ...source, scene: { actors: [{ id: 'new' }], edges: [] } };
+  assert.throws(() => heroLesson(extra as unknown as CompiledLesson), /no place for "new"/);
+});
+
+void test('the captions state what the B1 trace shows, and each chunk begins at a marker of it', () => {
+  const trace = JSON.parse(
+    readFileSync(
+      here('../../../lessons/b1-idempotency-keys/golden/keyed-reply-lost.snap.json'),
+      'utf8',
+    ),
+  ) as Trace;
+  assert.deepEqual(traceFacts(trace), { amount: '120.00 EUR', lost: 1, resends: 1, charges: 1 });
+  const at = HERO_MARKERS.map((marker) => trace.events.findIndex((e) => e.marker === marker));
+  assert.ok(at.every((i) => i >= 0));
+  assert.deepEqual(
+    at,
+    [...at].sort((x, y) => x - y),
+    'in trace order',
+  );
+  assert.match(en['hero.sent.body'], /\{amount\}/, 'the amount comes from the trace');
+  assert.match(en['hero.lost.body'], /\{amount\}/);
+  assert.match(en['hero.lost.title'], /moves once.*reply is lost/i);
+  assert.match(en['hero.replay.title'], /same key again/);
+  assert.match(en['hero.replay.body'], /\{amount\} once/);
+  for (const [key, text] of Object.entries(en)) {
+    if (key.startsWith('hero.')) assert.doesNotMatch(text, /\d/, `${key} has no typed number`);
+  }
 });

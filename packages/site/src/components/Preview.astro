@@ -1,0 +1,97 @@
+---
+// The living preview of a lesson card (HOME-9, P1-139): the lesson's actors as stops on one rail
+// and the slips of real messages. It is drawn at build time from the lesson's trace (lib/preview.ts)
+// and the generated stylesheet moves it. A preview is decoration of a card whose text names the
+// lesson, so it is hidden from assistive technology. The labels are HTML under the drawing, so
+// they keep their size at every width.
+import {
+  iconPath,
+  partClass,
+  PREVIEW_HEIGHT,
+  previewWidth,
+  RAIL_Y,
+  SLIP,
+  STOP_SIZE,
+  stopX,
+  type Preview,
+} from '../lib/preview.ts';
+interface Props {
+  preview: Preview;
+  card: number;
+}
+const { preview, card } = Astro.props;
+const sprite = process.env.SDA_ICON_SPRITE ?? '';
+const TILE = 28;
+const ICON = 18;
+const width = previewWidth(preview);
+const last = preview.stops.length - 1;
+const stops = preview.stops.map((stop, i) => ({
+  ...stop,
+  x: stopX(preview, i),
+  path: iconPath(sprite, stop.icon),
+}));
+// A slip is drawn around the origin of its group, and the stylesheet puts the group in its place.
+const slip = { x: -SLIP.width / 2, y: -SLIP.height / 2, rx: SLIP.height / 2, ...SLIP };
+---
+
+<div class="pv" data-preview aria-hidden="true">
+  <span class="pv-amount">{preview.amount}</span>
+  <svg class="pv-scene" viewBox={`0 0 ${String(width)} ${String(PREVIEW_HEIGHT)}`} focusable="false">
+    <path class="pv-bed" d={`M${String(stopX(preview, 0))} ${String(RAIL_Y)}H${String(stopX(preview, last))}`} />
+    <path class="pv-line" d={`M${String(stopX(preview, 0))} ${String(RAIL_Y)}H${String(stopX(preview, last))}`} />
+    {
+      stops.map((stop, i) => (
+        <g class={`pv-part ${partClass(card, 's', i)}`}>
+          <rect
+            class="pv-stop"
+            x={stop.x - STOP_SIZE / 2}
+            y={RAIL_Y - STOP_SIZE / 2}
+            width={STOP_SIZE}
+            height={STOP_SIZE}
+            rx="10"
+          />
+          <rect
+            class="pv-tile"
+            x={stop.x - TILE / 2}
+            y={RAIL_Y - TILE / 2}
+            width={TILE}
+            height={TILE}
+            rx="7"
+          />
+          <svg
+            class="pv-icon"
+            x={stop.x - ICON / 2}
+            y={RAIL_Y - ICON / 2}
+            width={ICON}
+            height={ICON}
+            viewBox="0 0 24 24"
+          >
+            <path d={stop.path} />
+          </svg>
+        </g>
+      ))
+    }
+    {
+      preview.moves.map((move, i) => (
+        <g class={`pv-part pv-slip ${partClass(card, 'm', i)}`}>
+          <rect {...slip} />
+          <path d={move.to > move.from ? 'M-2.5-5 2.5 0-2.5 5' : 'M2.5-5-2.5 0 2.5 5'} />
+        </g>
+      ))
+    }
+    {
+      preview.moves.map(
+        (move, i) =>
+          move.lost && (
+            <g class={`pv-part pv-lost ${partClass(card, 'x', i)}`}>
+              <rect {...slip} />
+              <path d="M-4-4 4 4M4-4-4 4" />
+            </g>
+          ),
+      )
+    }
+  </svg>
+  <span class="pv-names">
+    {stops.map((stop) => <span>{stop.name}</span>)}
+  </span>
+</div>
