@@ -60,7 +60,7 @@ have_ms="$(gh api --paginate "repos/$repo/milestones?state=all&per_page=100" --j
 for m in "${milestones[@]}"; do
   if ! grep -qx "$m" <<<"$have_ms"; then
     act create milestone "$m"
-    if [[ $dry_run -eq 0 ]]; then gh api -X POST "repos/$repo/milestones" -f title="$m" -f description="Milestone $m of the System-Design Animator plan" >/dev/null; fi
+    if [[ $dry_run -eq 0 ]]; then gh api -X POST "repos/$repo/milestones" -f title="$m" -f description="Milestone $m of the System Design plan" >/dev/null; fi
   fi
 done
 
