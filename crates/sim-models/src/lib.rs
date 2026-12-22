@@ -19,10 +19,14 @@ use sim_core::AnyModel;
 pub mod breaker;
 #[cfg(feature = "module-b")]
 pub mod idempotency;
-#[cfg(feature = "module-b")]
+// Module D's outbox model posts to the ledger component; only module B registers the ledger as a
+// model of its own.
+#[cfg(any(feature = "module-b", feature = "module-d"))]
 pub mod ledger;
 #[cfg(feature = "module-e")]
 pub mod limiter;
+#[cfg(feature = "module-d")]
+pub mod outbox;
 // Module B's idempotency model composes the payment path, so module B builds it too; only
 // module A registers it as a model of its own.
 #[cfg(any(feature = "module-a", feature = "module-b"))]
@@ -40,6 +44,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &idempotency::Idempotency,
     #[cfg(feature = "module-b")]
     &ledger::LedgerModel,
+    #[cfg(feature = "module-d")]
+    &outbox::TransactionalOutbox,
     #[cfg(feature = "module-e")]
     &limiter::RateLimiter,
     #[cfg(feature = "module-e")]
