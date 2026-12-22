@@ -31,7 +31,7 @@ const running = (page: Page, scope: string): Promise<number> =>
 
 /**
  * What is wrong in the still on screen: a slip, tag or marker that the edge of the viewport cuts,
- * a slip or tag that covers another one, and a slip or tag that covers a node's icon. Also the
+ * a slip or tag that covers another one, and a slip or tag that lies on a node. Also the
  * number of parts in view and the smallest text size, in px on the screen.
  */
 const stillFaults = (page: Page) =>
@@ -69,10 +69,10 @@ const stillFaults = (page: Page) =>
       )
         faults.push(`${b.name} is cut`);
     }
-    const icons = all('.ls-node__tile').map(box);
+    const nodes = all('.ls-node__box').map(box);
     slips.forEach((slip, i) => {
       for (const a of slip) {
-        for (const b of [...slips.slice(i + 1).flat(), ...icons])
+        for (const b of [...slips.slice(i + 1).flat(), ...nodes])
           if (meet(a, b)) faults.push(`${a.name} covers ${b.name}`);
       }
     });
@@ -122,6 +122,32 @@ test.describe('motion allowed', () => {
     await expect(page.locator('[data-chunk]').nth(1)).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('[data-chunk]').first()).toBeHidden();
   });
+
+  for (const width of [320, 335, 375]) {
+    test(`at ${String(width)} px the loop rests with its slips whole`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize({ width, height: 900 });
+      await open(page);
+      // Pause at the end of each chunk, so that the scene is at rest while it is measured.
+      await page.evaluate(() => {
+        type Host = HTMLElement & {
+          player: { on(e: 'step-complete', f: (step: { index: number }) => void): void };
+        };
+        const root = document.querySelector<HTMLElement>('[data-hero]');
+        root?.querySelector<Host>('sd-player')?.player.on('step-complete', ({ index }) => {
+          root.dataset['rest'] = String(index);
+          root.querySelector<HTMLElement>('[data-hero-toggle]')?.click();
+        });
+      });
+      await hero(page).scrollIntoViewIfNeeded();
+      for (let chunk = 0; chunk < 4; chunk += 1) {
+        await expect(hero(page)).toHaveAttribute('data-rest', String(chunk), { timeout: 20_000 });
+        await expect(toggle(page)).toHaveText('Play');
+        expect((await stillFaults(page)).faults, `chunk ${String(chunk + 1)}`).toEqual([]);
+        await toggle(page).click();
+      }
+    });
+  }
 
   test('the loop stops off screen, and goes on in view', async ({ page }) => {
     await open(page);
@@ -235,7 +261,8 @@ test.describe('reduced motion', () => {
 
   // One width or more in each range of home.css, and the ends of the ranges.
   for (const width of [
-    1280, 1232, 1231, 1024, 968, 967, 860, 768, 744, 743, 640, 524, 523, 430, 375, 360, 344,
+    1280, 1232, 1231, 1024, 934, 933, 860, 768, 730, 729, 640, 536, 535, 430, 400, 390, 375, 374,
+    360, 344, 340, 339, 334, 327, 320,
   ]) {
     test(`at ${String(width)} px every still shows its slips whole, in text of 12 px`, async ({
       page,

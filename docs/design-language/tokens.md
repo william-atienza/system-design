@@ -358,10 +358,11 @@ These are not CSS custom properties. The player and the content compiler use the
 | `CONTENT_RISE`                                                 | 8 px                        | **CARD-5**             |
 | `CROP_PADDING`                                                 | 16 scene px                 | **RSP-5**              |
 | `REDUCED_STEP_HOLD_MIN`                                        | 2000 ms                     | **A11Y-6**             |
-| `HERO_SCENE_WIDTH`, `HERO_SCENE_HEIGHT`                        | 1296, 416 scene px          | **HOME-3**             |
+| `HERO_SCENE_WIDTH`, `HERO_SCENE_HEIGHT`                        | 1248, 504 scene px          | **HOME-3**             |
 | `HERO_RATE`                                                    | 2 / 3                       | **HOME-4**             |
 | `HERO_END_HOLD`                                                | 4 times `--ls-motion-scene` | **HOME-4**             |
-| `PREVIEW_MOVES_MIN`, `PREVIEW_MOVES_MAX`                       | 3, 5                        | **HOME-9**             |
+| `PREVIEW_MOVES_MIN`, `PREVIEW_MOVES_MAX`                       | 1, 5                        | **HOME-9**             |
+| `NARROW_STOPS_MAX`                                             | 3                           | **HOME-9**             |
 | `PREVIEW_IN_VIEW`                                              | 0.2                         | **HOME-9**             |
 | `REVEAL_RISE`                                                  | 16 px                       | **HOME-12**            |
 

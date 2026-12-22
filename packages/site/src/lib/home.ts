@@ -60,21 +60,20 @@ export const HERO_SCENARIO = 'keyed-reply-lost';
 export const HERO_MARKERS = ['start', 'key-inserted', 'debit-sent', 'app-retry'] as const;
 
 /**
- * The hero scene (HOME-3): the centre of each actor of B1, in scene px on the 8 px grid. It is
- * 1296 px wide, so at the full shell its scale is 0.92 and its text has the full type roles. The
- * app, the gateway and the service are on one line of rails; the core banking ledger is under the
- * service, and the two stores of the service are at its left. A rail of 200 px has room at
- * every scale for the two slips that a still shows on it, clear of the receiver's icon and name. The keys are at the left, so that a narrow window shows
- * them with the app and its rail.
+ * The hero scene (HOME-3): the centre of each actor of B1, in scene px on the 8 px grid. It has
+ * two columns: the app, the gateway and the keys at the left, and the core banking ledger, the
+ * service and its payment records at the right. The gateway and the service share one long rail.
+ * The rail of the app is vertical, so its slips have their tags in a row at their right and a
+ * phone shows both slips of a still whole, with the keys under them.
  */
-export const HERO_VIEW = { x: 0, y: 0, width: 1296, height: 416 } as const;
+export const HERO_VIEW = { x: 0, y: 0, width: 1248, height: 504 } as const;
 export const HERO_PLACES: Readonly<Record<string, { readonly x: number; readonly y: number }>> = {
-  app: { x: 152, y: 80 },
-  gateway: { x: 624, y: 80 },
-  payments: { x: 1104, y: 80 },
-  'core-banking': { x: 1104, y: 304 },
-  keys: { x: 192, y: 304 },
-  ledger: { x: 624, y: 304 },
+  app: { x: 152, y: 48 },
+  gateway: { x: 152, y: 216 },
+  keys: { x: 192, y: 424 },
+  ledger: { x: 1056, y: 72 },
+  payments: { x: 1056, y: 216 },
+  'core-banking': { x: 1056, y: 416 },
 };
 
 /**

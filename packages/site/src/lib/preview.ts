@@ -13,9 +13,13 @@ import { EASING } from '../../../player/src/scheduler/motion.ts';
 import { publishedLessons, traceFacts } from './home.ts';
 import { loadLessons, type SiteLesson } from './lessons.ts';
 
-/** How many packet movements a preview shows (HOME-9). */
-export const PREVIEW_MOVES_MIN = 3;
+/** How many packet movements a preview shows (HOME-9). A short run shows the one or two it has. */
+export const PREVIEW_MOVES_MIN = 1;
 export const PREVIEW_MOVES_MAX = 5;
+/** The most stops that have room in a narrow card. */
+export const NARROW_STOPS_MAX = 3;
+/** The two actors of a lost message are enough for a preview from this number of movements. */
+const PAIR_MOVES_MIN = 3;
 
 /** One real message of the trace: from one stop to another, received or lost on the way. */
 export interface Move {
@@ -37,7 +41,7 @@ export interface Preview {
   readonly wide: boolean;
   readonly stops: readonly Stop[];
   readonly moves: readonly Move[];
-  /** The amount the trace carries, as "120.00 EUR". */
+  /** The amount the trace carries, as "120.00 EUR", or "" when no message carries one. */
   readonly amount: string;
 }
 
@@ -86,7 +90,8 @@ function messages(trace: Trace): Message[] {
 /**
  * The messages a preview shows. A run that loses a message shows the messages between the two
  * actors of the first lost one: the request, the loss, and what the design does next. A run that
- * loses none shows them all. Of more than five, the ones in the middle are left out.
+ * loses none shows them all. Of more than five, the ones in the middle are left out, but never the
+ * first lost one.
  */
 function chosen(trace: Trace): Message[] {
   const all = messages(trace);
@@ -97,23 +102,69 @@ function chosen(trace: Trace): Message[] {
           (m.from === lost.from && m.to === lost.to) || (m.from === lost.to && m.to === lost.from),
       )
     : all;
-  const pick = pair.length >= PREVIEW_MOVES_MIN ? pair : all;
+  const pick = pair.length >= PAIR_MOVES_MIN ? pair : all;
   if (pick.length <= PREVIEW_MOVES_MAX) return pick;
   const head = Math.ceil(PREVIEW_MOVES_MAX / 2);
+  // The loss is what such a run is about: when it is in the middle, the messages around it stay.
+  const at = pick.findIndex((m) => m.lost);
+  if (at >= head && at < pick.length - (PREVIEW_MOVES_MAX - head))
+    return pick.slice(at - head + 1, at - head + 1 + PREVIEW_MOVES_MAX);
   return [...pick.slice(0, head), ...pick.slice(head - PREVIEW_MOVES_MAX)];
+}
+
+const actorsIn = (list: readonly Message[]): Set<string> =>
+  new Set(list.flatMap((m) => [m.from, m.to]));
+
+/** The width of a character of a stop's name, and the space at the two sides of a name, in px. */
+const NAME_CHAR_WIDTH = 7.2;
+const NAME_PADDING = 4;
+
+/** Whether a narrow card has room for these stops: few enough, and each word fits its column. */
+export function narrowFits(names: readonly string[]): boolean {
+  const room = WIDTH.narrow / names.length - NAME_PADDING;
+  const words = names.flatMap((name) => name.split(/\s|(?<=-)/));
+  return names.length <= NARROW_STOPS_MAX && words.every((w) => w.length * NAME_CHAR_WIDTH <= room);
+}
+
+/**
+ * The messages of a narrow card. When it has no room for the actors of the chosen ones, it shows
+ * the longest part of the run, without a gap, whose actors fit. A part with the first lost message
+ * comes first. With no such part it shows one message.
+ */
+function chosenNarrow(trace: Trace, actors: readonly SceneActor[]): Message[] {
+  const fits = (list: readonly Message[]): boolean => {
+    const used = actorsIn(list);
+    return narrowFits(actors.filter((a) => used.has(a.id)).map((a) => a.name));
+  };
+  const pick = chosen(trace);
+  if (fits(pick)) return pick;
+  const all = messages(trace);
+  const lost = all.findIndex((m) => m.lost);
+  const one = Math.max(lost, 0);
+  let best = all.slice(one, one + 1);
+  let bestScore = 0;
+  for (let from = 0; from < all.length; from += 1) {
+    for (let to = from + 1; to <= Math.min(all.length, from + PREVIEW_MOVES_MAX); to += 1) {
+      const part = all.slice(from, to);
+      if (!fits(part)) continue;
+      const score = part.length + (lost >= from && lost < to ? PREVIEW_MOVES_MAX : 0);
+      if (score > bestScore) [best, bestScore] = [part, score];
+    }
+  }
+  return best;
 }
 
 /**
  * The preview of a trace. A wide card has every actor of the lesson as a stop; a narrow one has
- * the actors of its movements, so that a packet has a way to go. Throws when the trace has fewer
- * than three messages: the lesson then needs a decision, not an empty card.
+ * the actors of its movements, so that a packet has a way to go. Throws when the trace has no
+ * message: the lesson then needs a decision, not an empty card.
  */
 export function previewOf(trace: Trace, actors: readonly SceneActor[], wide: boolean): Preview {
-  const picked = chosen(trace);
+  const picked = wide ? chosen(trace) : chosenNarrow(trace, actors);
   if (picked.length < PREVIEW_MOVES_MIN) {
-    throw new Error(`a preview needs ${String(PREVIEW_MOVES_MIN)} messages: ${trace.scenario}`);
+    throw new Error(`a preview needs a message: ${trace.scenario}`);
   }
-  const used = new Set(picked.flatMap((m) => [m.from, m.to]));
+  const used = actorsIn(picked);
   const shown = actors.filter((a) => wide || used.has(a.id));
   const at = (id: string): number => {
     const i = shown.findIndex((a) => a.id === id);
@@ -160,6 +211,8 @@ export function stopX(p: Preview, i: number): number {
 const TURN = { start: 3, end: 84, clear: 97 } as const;
 /** A wait counts as this share of a movement. */
 const WAIT_SHARE = 0.7;
+/** The longest movement, so that a run of one or two messages keeps the pace of a run of three. */
+const MOVE_MAX = 24;
 /** The pause between two movements, as a share of a movement. */
 const GAP_SHARE = 0.22;
 /** A slip appears or goes in this share of the turn. */
@@ -174,7 +227,7 @@ interface Span {
 export function moveSpans(moves: readonly Move[]): Span[] {
   const gaps = moves.map((m, i) => (i === 0 ? 0 : m.waited ? WAIT_SHARE : GAP_SHARE));
   const units = moves.length + gaps.reduce((a: number, b) => a + b, 0);
-  const unit = (TURN.end - TURN.start) / units;
+  const unit = Math.min((TURN.end - TURN.start) / units, MOVE_MAX);
   let at: number = TURN.start;
   return moves.map((_, i) => {
     const start = at + (gaps[i] ?? 0) * unit;

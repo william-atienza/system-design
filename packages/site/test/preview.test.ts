@@ -2,11 +2,12 @@
 // and the generated CSS holds only numbers and names that the build made.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { checkStylesheet } from '../src/lib/dist-check.ts';
 import {
   moveSpans,
+  narrowFits,
   previewCss,
   previewOf,
   PREVIEW_MOVES_MAX,
@@ -46,7 +47,7 @@ const RULES = new RegExp(
     ')*$',
 );
 
-void test('a preview shows three to five messages of the trace, with the lost one', () => {
+void test('a preview shows messages of the trace, with the lost one', () => {
   const trace = toy();
   const preview = previewOf(trace, actorsOf(trace), false);
   assert.ok(preview.moves.length >= PREVIEW_MOVES_MIN && preview.moves.length <= PREVIEW_MOVES_MAX);
@@ -59,30 +60,100 @@ void test('a preview shows three to five messages of the trace, with the lost on
   assert.ok((spans.at(-1)?.end ?? 100) < 100);
 });
 
-for (const [lesson, scenario, moves] of [
-  ['a1-anatomy-of-a-payment-request', 'happy-path', 5],
-  ['a2-timeouts-retries-unknown-outcome', 'unknown-aware-answer-lost', 4],
-  ['b1-idempotency-keys', 'keyed-reply-lost', 4],
+const golden = (lesson: string, scenario: string): Trace => {
+  const file = new URL(`../../../lessons/${lesson}/golden/${scenario}.snap.json`, import.meta.url);
+  return JSON.parse(readFileSync(fileURLToPath(file), 'utf8')) as Trace;
+};
+
+/** What is true of every preview: real movements in the order of the trace, and safe CSS. */
+function checkPreview(trace: Trace, wide: boolean): void {
+  const preview = previewOf(trace, actorsOf(trace), wide);
+  const { moves } = preview;
+  assert.ok(moves.length >= PREVIEW_MOVES_MIN && moves.length <= PREVIEW_MOVES_MAX);
+  const sends = trace.events.filter((e) => e.kind === 'send').length;
+  assert.ok(
+    moves.length >= Math.min(sends, wide ? 3 : 2),
+    'enough movements where the run has them',
+  );
+  if (!wide) assert.ok(narrowFits(preview.stops.map((stop) => stop.name)), 'names have room');
+  // Each movement joins two actors that an edge of the trace joins, in the same direction.
+  for (const move of moves) {
+    const [from, to] = [preview.stops[move.from]?.name, preview.stops[move.to]?.name];
+    assert.ok(trace.edges.some((e) => e.from === from && e.to === to));
+  }
+  assert.equal(
+    moves.some((m) => m.lost),
+    trace.events.some((e) => e.kind === 'drop'),
+  );
+  const css = previewCss(preview, 1);
+  assert.match(css, RULES);
+  assert.deepEqual(checkStylesheet(css), []);
+}
+
+// The scenario each lesson opens with: the one its card shows.
+for (const [lesson, scenario, moves, amount] of [
+  ['a1-anatomy-of-a-payment-request', 'happy-path', 5, '120.00 EUR'],
+  ['a2-timeouts-retries-unknown-outcome', 'unknown-aware-answer-lost', 4, '120.00 EUR'],
+  ['b1-idempotency-keys', 'keyed-reply-lost', 4, '120.00 EUR'],
+  ['b2-money-types-double-entry-ledger', 'double-entry-crash', 1, '120.00 EUR'],
+  ['b2-money-types-double-entry-ledger', 'single-entry-happy', 2, '120.00 EUR'],
+  ['d1-dual-writes-outbox-cdc', 'outbox-crash', 3, '120.00 EUR'],
+  ['e1-circuit-breaker-bulkhead', 'breaker-bulkhead-slow', 5, '120.00 EUR'],
+  // No message of the rate limiting lesson carries an amount, so its card shows none.
+  ['e2-rate-limiting-open-banking', 'token-bucket-burst', 5, ''],
 ] as const) {
-  void test(`the preview of ${lesson} is built from its own trace`, () => {
-    const file = new URL(
-      `../../../lessons/${lesson}/golden/${scenario}.snap.json`,
-      import.meta.url,
-    );
-    const trace = JSON.parse(readFileSync(fileURLToPath(file), 'utf8')) as Trace;
-    const preview = previewOf(trace, actorsOf(trace), false);
+  void test(`the preview of ${lesson} is built from its own trace, ${scenario}`, () => {
+    // The first lesson has the wide card.
+    const wide = lesson.startsWith('a1-');
+    const trace = golden(lesson, scenario);
+    const preview = previewOf(trace, actorsOf(trace), wide);
     assert.equal(preview.moves.length, moves);
-    assert.equal(preview.amount, '120.00 EUR');
-    // Each movement joins two actors that an edge of the trace joins, in the same direction.
-    for (const move of preview.moves) {
-      const [from, to] = [preview.stops[move.from]?.name, preview.stops[move.to]?.name];
-      assert.ok(trace.edges.some((e) => e.from === from && e.to === to));
-    }
-    assert.equal(
-      preview.moves.some((m) => m.lost),
-      trace.events.some((e) => e.kind === 'drop'),
+    assert.equal(preview.amount, amount);
+  });
+}
+
+void test('the names under the stops of a narrow card fit their columns', () => {
+  assert.ok(narrowFits(['Mobile app', 'Payments service', 'Core banking ledger']));
+  assert.ok(narrowFits(['Message broker', 'Notifications']));
+  assert.ok(!narrowFits(['Relay', 'Message broker', 'Notifications']), 'a long word');
+  assert.ok(!narrowFits(['A', 'B', 'C', 'D']), 'too many stops');
+});
+
+void test('every recorded run of every lesson has a preview', () => {
+  const root = fileURLToPath(new URL('../../../lessons/', import.meta.url));
+  const files = globSync('*/golden/*.snap.json', { cwd: root });
+  for (const id of ['a1', 'a2', 'b1', 'b2', 'd1', 'e1', 'e2'])
+    assert.ok(
+      files.some((f) => f.startsWith(`${id}-`)),
+      id,
     );
-    assert.match(previewCss(preview, 1), RULES);
+  for (const file of files) {
+    const trace = JSON.parse(readFileSync(root + file, 'utf8')) as Trace;
+    for (const wide of [true, false]) checkPreview(trace, wide);
+  }
+});
+
+/** The toy run cut after its first `count` messages have ended. */
+function short(count: number): Trace {
+  const trace = toy();
+  const kept = trace.events.flatMap((e) => (e.kind === 'send' ? [e.payload.msg] : []));
+  const last = trace.events.findIndex(
+    (e) => (e.kind === 'receive' || e.kind === 'drop') && e.payload.msg === kept[count - 1],
+  );
+  return { ...trace, events: trace.events.slice(0, last + 1) };
+}
+
+for (const count of [1, 2, 3]) {
+  void test(`a run of ${String(count)} has a preview with as many movements`, () => {
+    const trace = short(count);
+    const preview = previewOf(trace, actorsOf(trace), false);
+    assert.equal(preview.moves.length, count);
+    assert.ok(preview.stops.length >= 2);
+    checkPreview(trace, true);
+    // No movement is slower than in a run of three, and the last frame has time to rest.
+    const spans = moveSpans(preview.moves);
+    for (const s of spans) assert.ok(s.end - s.start <= 24.01);
+    assert.ok((spans.at(-1)?.end ?? 100) <= 84.01);
   });
 }
 
@@ -149,8 +220,8 @@ void test('a number that is not finite fails the build', () => {
   assert.throws(() => previewCss(preview, 'x{}' as unknown as number), /finite/);
 });
 
-void test('a trace with fewer than three messages fails the build', () => {
+void test('a trace with no message fails the build', () => {
   const trace = toy();
-  const short = { ...trace, events: trace.events.slice(0, 2) } as Trace;
-  assert.throws(() => previewOf(short, actorsOf(trace), false), /needs 3 messages/);
+  const none = { ...trace, events: trace.events.filter((e) => e.kind !== 'send') } as Trace;
+  assert.throws(() => previewOf(none, actorsOf(trace), false), /needs a message/);
 });

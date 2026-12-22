@@ -88,9 +88,12 @@ void test('the hero scene is on the 8 px grid, inside its view, with four chunks
     const half = stores.includes(id) ? 176 : 136;
     assert.ok(x - half >= HERO_VIEW.x + 16 && x + half <= HERO_VIEW.x + HERO_VIEW.width - 16, id);
   }
-  const line = ['app', 'gateway', 'payments'].map((id) => HERO_PLACES[id]?.y);
-  assert.equal(new Set(line).size, 1, 'one line of rails');
-  assert.equal(HERO_PLACES['core-banking']?.x, HERO_PLACES['payments']?.x, 'a straight rail');
+  for (const [from, to, axis] of [
+    ['app', 'gateway', 'x'],
+    ['gateway', 'payments', 'y'],
+    ['payments', 'core-banking', 'x'],
+  ] as const)
+    assert.equal(HERO_PLACES[from]?.[axis], HERO_PLACES[to]?.[axis], `${from}: a straight rail`);
   const lesson = heroLesson(source);
   assert.deepEqual(
     lesson.steps.map((s) => s.marker),

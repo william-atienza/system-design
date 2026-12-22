@@ -35,7 +35,7 @@ const slip = { x: -SLIP.width / 2, y: -SLIP.height / 2, rx: SLIP.height / 2, ...
 ---
 
 <div class="pv" data-preview aria-hidden="true">
-  <span class="pv-amount">{preview.amount}</span>
+  {preview.amount !== '' && <span class="pv-amount">{preview.amount}</span>}
   <svg class="pv-scene" viewBox={`0 0 ${String(width)} ${String(PREVIEW_HEIGHT)}`} focusable="false">
     <path class="pv-bed" d={`M${String(stopX(preview, 0))} ${String(RAIL_Y)}H${String(stopX(preview, last))}`} />
     <path class="pv-line" d={`M${String(stopX(preview, 0))} ${String(RAIL_Y)}H${String(stopX(preview, last))}`} />
