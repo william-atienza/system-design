@@ -628,7 +628,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 
 #### P1-20 · Style edit of all R1 prose
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M2  ·  **Owner:** Technical Writer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 6.2
 - **Depends on:** P1-13 to P1-16
 - **Goal:** All R1 prose reads as one voice: short sentences, consistent terms, and a glossary entry for every term of art.

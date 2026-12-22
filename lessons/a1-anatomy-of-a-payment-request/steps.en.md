@@ -14,9 +14,9 @@ A real gateway checks the caller and limits the request rate. Here it only sends
 
 Row p-1 is pending, 120.00 EUR. It is working data, not the customer's balance or the book of record.
 
-## debit-sent: The service asks for a debit
+## debit-sent: The service requests a debit
 
-Core banking holds the customer's account and is the book of record. Only core banking can move the money. The service asks for a 120.00 EUR debit with its own reference, p-1.
+Core banking holds the customer's account and is the book of record. Only core banking can move the money. The service requests a 120.00 EUR debit with its own reference, p-1.
 
 ## money-moves: Core banking moves the money
 
@@ -88,9 +88,9 @@ A fraud check adds 80 ms each way. The budget stays 500 ms. Add it as it is, or 
 
 - recorded: Row p-1 says pending, and no money has moved. What does the payments service do next?
   - own-table: It lowers the customer's balance in its own table.
-  - ask-core: It asks core banking to debit the account.
+  - ask-core: It requests a debit from core banking.
   - reply-paid: It replies "paid" to the gateway.
-  - Reason: Only core banking holds the account. The service can only ask for a debit, then wait.
+  - Reason: Only core banking holds the account. The service can only request a debit, then wait.
 - money-moves: The journal entry is posted. When does the service mark row p-1 captured?
   - with-entry: When the entry posts.
   - on-app: When the app shows "paid".
