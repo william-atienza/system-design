@@ -15,6 +15,8 @@ extern crate alloc;
 
 use sim_core::AnyModel;
 
+#[cfg(feature = "module-e")]
+pub mod breaker;
 #[cfg(feature = "module-b")]
 pub mod idempotency;
 #[cfg(feature = "module-b")]
@@ -40,6 +42,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &ledger::LedgerModel,
     #[cfg(feature = "module-e")]
     &limiter::RateLimiter,
+    #[cfg(feature = "module-e")]
+    &breaker::CircuitBreaker,
 ];
 
 /// Every model built in with the enabled features, in a fixed order.
