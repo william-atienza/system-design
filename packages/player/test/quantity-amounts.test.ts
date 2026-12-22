@@ -36,6 +36,21 @@ function goldens(): [string, Trace][] {
   return out;
 }
 
+/**
+ * The trace version that each lesson's goldens say, by lesson folder. A trace says the lowest
+ * version that has what it uses: 1.1 for a quantity amount, 1.2 for an at-most bound. A new
+ * lesson adds one line. A folder that is not here must say 1.0.
+ */
+const goldenVersions = new Map<string, string>([
+  ['toy-request-response', '1.0'],
+  ['a1-anatomy-of-a-payment-request', '1.2'],
+  ['a2-timeouts-retries-unknown-outcome', '1.2'],
+  ['b1-idempotency-keys', '1.0'],
+  ['b2-money-types-double-entry-ledger', '1.0'],
+  ['e1-circuit-breaker-bulkhead', '1.1'],
+  ['e2-rate-limiting-open-banking', '1.1'],
+]);
+
 const budget = example('latency-budget.json');
 
 /** The last event of the latency example: answer-latency, violated, in milliseconds. */
@@ -59,10 +74,8 @@ void test('every trace written before 1.1 still checks and schedules', () => {
   const all = goldens();
   assert.ok(all.length >= 10, `found ${String(all.length)} goldens`);
   for (const [name, trace] of all) {
-    // The toy and B1 carry no quantity and still say 1.0; the payment path's reply-in-budget
-    // is an at-most bound, so A1 and A2 say 1.2 (#156 slice 2).
-    const paymentPath = name.startsWith('a1-') || name.startsWith('a2-');
-    assert.equal(trace.schema_version, paymentPath ? '1.2' : '1.0', name);
+    const folder = name.slice(0, name.indexOf('/'));
+    assert.equal(trace.schema_version, goldenVersions.get(folder) ?? '1.0', name);
     assert.doesNotThrow(() => checkTrace(trace), name);
   }
   for (const name of traceExamples()) {
