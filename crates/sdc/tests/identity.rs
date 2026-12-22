@@ -59,7 +59,10 @@ fn the_four_lessons_build_byte_identical_to_main_before_schema_1_2() {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/lesson-build-digests.txt"),
     )
     .unwrap();
-    let want: Vec<&str> = pinned.lines().filter(|l| !l.starts_with('#')).collect();
+    // The pinned lines are compared as a set with one order: a lesson can add its lines at any
+    // place in the file, so two open pull requests do not change the same lines.
+    let mut want: Vec<&str> = pinned.lines().filter(|l| !l.starts_with('#')).collect();
+    want.sort_by(|a, b| a.get(24..).cmp(&b.get(24..)));
     assert_eq!(
         got, want,
         "sdc build output differs from main before schema 1.2: a 1.0 or 1.1 lesson must compile to the same bytes"
