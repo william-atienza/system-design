@@ -17,7 +17,7 @@ status = "draft"
 duration_minutes = 10
 difficulty = "intermediate"
 prerequisites = ["a2"]
-# No failure mode yet: the catalogue entry for this failure comes with P1-58.
+# No failure mode: no entry of the catalogue (MF-01 to MF-57) names E1.
 mitigates = []
 supported_faults = ["delay", "dependency-slow", "dependency-down", "policy-bypass"]
 
@@ -130,7 +130,10 @@ designs = [
 
 [parts.when-not]
 
+# The records card compares the record of rejected payments with the ledger. That comparison is
+# the control `ledger-reconciliation`.
 [parts.compliance]
+controls = ["ledger-reconciliation"]
 
 # The final questions (P1-21, ruling 2 of batch 15). Each decide step has one question. The answer
 # of `no-reply` is "do not use this design".

@@ -2,7 +2,7 @@
 
 ## stakes: A slow system makes other payments late
 
-A slow core banking system can make other payments late. Here it is a wallet payment of 120.00 EUR.
+A slow core banking system can make a wallet payment of 120.00 EUR late.
 
 An account payment needs core banking. On a good day, it takes 60 ms.
 
@@ -24,7 +24,7 @@ The deadline passes. This breaks "Payments that do not need core banking meet th
 
 ## paid-late: Paid late, and 360.00 EUR unknown
 
-The wallet payment takes 140 ms, not 60 ms. Account payments 2 and 3 also get no reply in time. Three payments, 360.00 EUR, have an unknown outcome (lesson A2). Core banking debited all three.
+The wallet payment takes 140 ms, not 60 ms. Account payments 2 and 3 also get no reply in time. Core banking pays account payment 4. Three payments, 360.00 EUR, have an unknown outcome (lesson A2). Core banking debited all three.
 
 ## own-pools: The fix, part 1: a bulkhead
 
@@ -32,27 +32,27 @@ A bulkhead gives each called system its own pool. Each pool here has 1 slot. Cor
 
 ## rejected-full: A full pool rejects at once
 
-The core banking pool is full, so the service rejects account payment 2 at once. A reject is definite: the service sent nothing, so no money moves.
+The core banking pool is full. In this design a payment does not wait for a slot: the service rejects account payment 2 at once. A reject is definite: the service sent nothing, so no money moves.
 
 ## wallet-on-time: The wallet payment is on time
 
-The app sends the wallet payment. It takes the wallet slot, and the wallet pays it in 60 ms. The bulkhead alone keeps the deadline.
+The wallet payment takes the wallet slot, and the wallet pays it in 60 ms. The bulkhead alone keeps the deadline.
 
 ## breaker-open: The fix, part 2: a circuit breaker
 
-A circuit breaker counts calls to core banking with no reply. Its limit is 1. The timer of account payment 1 runs out, so the breaker opens. The app sends account payment 3.
+A circuit breaker starts closed: it allows each call to core banking. It counts the calls with no reply, and its limit here is 1. The timer of account payment 1 runs out, so the breaker opens. The app sends account payment 3.
 
 ## rejected-open: An open breaker rejects at once
 
-The service rejects account payment 3 at once. It takes no slot and makes no call to core banking. With the bulkhead alone, this payment waits 320 ms and its outcome is unknown.
+The service rejects account payment 3: it takes no slot and makes no call to core banking. With the bulkhead alone, this payment waits 320 ms and its outcome is unknown.
 
 ## half-open: The breaker is half-open
 
-Core banking is fast again. After 200 ms the breaker is half-open: it allows 1 payment as a probe. The app sends account payment 4.
+Core banking is fast again. The open time of the breaker is 200 ms. Then the breaker is half-open: it allows 1 payment as a probe. The app sends account payment 4.
 
 ## probe: The probe gets a reply, and the breaker closes
 
-Account payment 4 is the probe. Its reply comes in time, so the breaker closes. With no reply, the breaker opens again. Result: 1 account payment paid, 2 rejected, 1 unknown.
+The probe gets its reply in time, so the breaker closes. If a probe gets no reply, the breaker opens again. Result: 1 account payment paid, 2 rejected, 1 unknown.
 
 ## alt-bulkhead-only: Alternative: a bulkhead with no breaker
 
@@ -70,7 +70,7 @@ Indicative (verify with SME).
 | ----------- | -------------------------------------------------------- |
 | Consistency | A reject is definite; no reply is unknown                |
 | Latency     | A reject comes at once; a slow call takes the timeout    |
-| Capacity    | A full pool rejects; another pool has free slots         |
+| Capacity    | A full pool rejects while another pool has free slots    |
 | Operations  | Pool size, limit and open time for each system           |
 | Failure     | Low limit: rejects good payments. High limit: opens late |
 
@@ -94,7 +94,7 @@ Each day, 1 call in 100 to core banking gets no reply. Open the breaker after 1 
 
 ## decide-open-reply: Decide: the reply when the breaker is open
 
-The breaker is open. Hold the payment and send it later, or reject it? Reject it: no money moved, and the customer can send again. A held payment can debit the account after that.
+The breaker is open. Hold the payment and send it later, or reject it? Reject it: no money moved, and the customer can send again. A held payment can debit the account after the customer sends again.
 
 ## decide-no-reply: Decide: a payment with no reply
 

@@ -21,7 +21,7 @@ e454a61d662dbb19  20202 lessons/a1/lesson.json
 f5ab89890fc7685f  26176 lessons/b1/lesson.json
 874251a4c7c816b4  29237 lessons/b2/lesson.json
 9bcddbfd5dbf6413  25532 lessons/e2/lesson.json
-bc545c1cf1e76c54  30901 lessons/e1/lesson.json
+a3f187e8c55eca65  31069 lessons/e1/lesson.json
 54cf5b10ad1fc9ef   8344 lessons/toy/lesson.json
 61c39738b48f5a25   4242 traces/a1/happy-path.json
 422b7a58fb58ad71   4623 traces/a1/slow-core-flat-timeouts.json
