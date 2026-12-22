@@ -84,10 +84,10 @@ A hatched region marks regulated scope, for example the cardholder data environm
 
 ### Themes
 
-| Theme | Character                                                                                                   | When               |
-| ----- | ----------------------------------------------------------------------------------------------------------- | ------------------ |
-| Sheet | Green-grey bond paper, a near-white stage, white cards, green-black ink. Cool off-white until P1-149 merges | Light. The default |
-| Vault | Deep green-black, never neutral grey, pale ink. Blue-black until P1-149 merges                              | Dark               |
+| Theme | Character                                                                | When               |
+| ----- | ------------------------------------------------------------------------ | ------------------ |
+| Sheet | Green-grey bond paper, a near-white stage, white cards, green-black ink. | Light. The default |
+| Vault | Deep green-black, never neutral grey, pale ink.                          | Dark               |
 
 - **ID-18** Both themes must define every colour token. A component must never use a colour that is not a token.
 - **ID-19** The theme must follow the `prefers-color-scheme` setting unless the root element carries `data-theme="sheet"` or `data-theme="vault"`. The override must win.
@@ -96,7 +96,7 @@ A hatched region marks regulated scope, for example the cardholder data environm
 
 #### Surfaces, plate, shape and marker (Live Rails)
 
-ADR-010 point 3 lets both themes be retuned. These rules name the tokens and fix what they are for. The values are in [`tokens.md`](design-language/tokens.md#live-rails-values); P1-149 puts them in the token stylesheet and re-records nothing in a scene, because the scene's own look changes with P1-151.
+ADR-010 point 3 lets both themes be retuned. These rules name the tokens and fix what they are for. The values are in [`tokens.md`](design-language/tokens.md#colour). The scene's own look changes with P1-151.
 
 - **ID-22** There must be four surfaces, from back to front: `--ls-color-paper` (the page), `--ls-color-canvas` (the **stage**: the background of a scene and of the deck under it), `--ls-color-card` (nodes, cards and panels) and `--ls-color-band` (even zone bands and the current-step band). The stage keeps the token name `--ls-color-canvas`. The warm values that P1-141 proposed for the canvas and the paper are withdrawn before they were built (Live Rails, P1-149).
 - **ID-23** `--ls-color-paper` must be the background of every site page and the surface behind long prose. It must not be used inside a scene. Ink, Muted and the five state colours must reach 4.5:1 on it (Live Rails, P1-149).
@@ -140,7 +140,7 @@ The five roles from In-flight to Waiting are the **state colours**. Ghost is a n
 - **PAL-2** Colour must never show identity. Two actors, two accounts or two currencies must never differ by colour alone or by colour at all.
 - **PAL-3** Debit and credit must never be coloured red and green, or given any two different colours. They differ by side (debit left, credit right) and by the labels `Dr` and `Cr`.
 - **PAL-4** A negative amount must never be shown by colour or by parentheses. It carries a minus sign (U+2212).
-- **PAL-5** Ink, Muted and the five state colours must reach 4.5:1 or better as text on `--ls-color-paper`, `--ls-color-canvas`, `--ls-color-card` and `--ls-color-band`, in both themes. (Until P1-149 merges there is no paper, and the band needs 3:1.)
+- **PAL-5** Ink, Muted and the five state colours must reach 4.5:1 or better as text on `--ls-color-paper`, `--ls-color-canvas`, `--ls-color-card` and `--ls-color-band`, in both themes.
 - **PAL-6** Ghost must reach 3:1 or better as an outline on `--ls-color-paper`, `--ls-color-canvas`, `--ls-color-card` and `--ls-color-band`. Ghost must never colour text. A ghost element's label uses `--ls-color-muted`.
 - **PAL-7** Text on a solid state fill must use `--ls-color-on-state`, which reaches 4.5:1 or better on every state colour of its theme.
 - **PAL-8** At most three state colours may be lit in a scene at once. The focal element owns one of them. The invariant bar, the route, the hop list and the timeline are outside the scene and are not counted.

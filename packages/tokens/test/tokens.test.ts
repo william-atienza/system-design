@@ -64,7 +64,7 @@ void test('tokens.ts names exactly the tokens of tokens.md', () => {
 
 void test('every colour token has its Sheet and Vault value from tokens.md (ID-18)', () => {
   const colours = spec.filter((r) => r.section === 'Colour');
-  assert.equal(colours.length, 18);
+  assert.equal(colours.length, 24);
   for (const { name, cells } of colours) {
     assert.ok(same(sheet.decls.get(name), cells[0]), `Sheet ${name}`);
     assert.ok(same(vaultSystem.decls.get(name), cells[1]), `Vault (system) ${name}`);
@@ -97,7 +97,7 @@ void test('every type, space, radius, stroke and dash token has its tokens.md va
 
 void test('every motion token has its normal and reduced-motion value from tokens.md', () => {
   const rows = spec.filter((r) => r.section === 'Motion');
-  assert.equal(rows.length, 11);
+  assert.equal(rows.length, 12);
   for (const { name, cells } of rows) {
     assert.ok(same(motion.decls.get(name), cells[0]), `${name} normal`);
     const reduced = cells[1];
@@ -117,13 +117,32 @@ void test('every motion token has its normal and reduced-motion value from token
   );
   for (const { name, cells } of rows)
     assert.ok(same(motionFullAttr.decls.get(name), cells[0]), `${name} full`);
-  assert.equal(motionRules.length, 4, 'motion.css has a rule this test does not know');
+  assert.equal(motionRules.length, 6, 'motion.css has a rule this test does not know');
+});
+
+void test('the page transition is a root fade, only when motion is welcome (HOME-13)', () => {
+  const media = '(prefers-reduced-motion: no-preference)';
+  assert.deepEqual(
+    [...rule(motionRules, '@view-transition', media).decls],
+    [['navigation', 'auto']],
+  );
+  const fade = '::view-transition-old(root),::view-transition-new(root)';
+  assert.deepEqual(
+    [...rule(motionRules, fade, media).decls],
+    [
+      ['animation-duration', 'var(--ls-motion-quick)'],
+      ['animation-timing-function', 'var(--ls-ease-fade)'],
+    ],
+  );
+  assert.equal(motionRules.filter((r) => /view-transition/.test(r.selector)).length, 2);
+  assert.doesNotMatch(readPackageFile('src/tokens.css'), /view-transition/);
 });
 
 void test('under reduced motion travel collapses and state changes use the 120 ms fade', () => {
   for (const r of [motionReducedMedia, motionReducedAttr]) {
     assert.equal(r.decls.get('--ls-motion-travel-min'), '0ms');
     assert.equal(r.decls.get('--ls-motion-travel-max'), '0ms');
+    assert.equal(r.decls.get('--ls-motion-loop'), '0ms');
     for (const name of ['--ls-motion-quick', '--ls-motion-settle', '--ls-motion-scene']) {
       assert.equal(r.decls.get(name), '120ms', name);
     }

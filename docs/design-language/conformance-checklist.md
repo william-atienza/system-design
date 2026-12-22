@@ -29,7 +29,7 @@ The design gate uses this checklist. The gate holder copies the parts that apply
 | --- | ----------------------------------------------------------------------------------------------------------------- | --------------- | ------- |
 | A1  | Every token name and value equals [`tokens.md`](tokens.md), in both themes. No token is missing, added or renamed | ID-18           | Test    |
 | A2  | No colour, duration, easing, radius or dash value appears in code outside the token stylesheet                    | ID-18, MOT-1    | Test    |
-| A3  | Text roles are 4.5:1 or better on paper, stage, card and band in both themes (canvas and card before P1-149)      | PAL-5, A11Y-32  | Test    |
+| A3  | Text roles are 4.5:1 or better on paper, stage, card and band in both themes                                      | PAL-5, A11Y-32  | Test    |
 | A4  | Ghost, the zone rule and the focus ring are 3:1 or better on every surface in both themes                         | PAL-6, A11Y-25  | Test    |
 | A5  | `on-state` is 4.5:1 or better on each of the five state colours in both themes                                    | PAL-7           | Test    |
 | A6  | `dim` is 4.5:1 or better on paper, stage and card in both themes, and no `dim` text sits on a band or a mark      | PAL-12, PAL-18  | Test    |

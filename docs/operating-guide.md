@@ -2,7 +2,17 @@
 
 This guide is the long form of `AGENTS.md` (P0-73). It holds the rules every agent session follows. The full source is the plan's "Agent implementation guide" in `docs/plan/full-plan.md`; sections move here as tasks land. `AGENTS.md` repeats this guide in short form and never adds rules.
 
-Sections so far: [Security](#security). Later tasks add the session start, commands, gates, status workflow, escalation, budgets and commit rules.
+Sections so far: [Learner text](#learner-text), [Security](#security). Later tasks add the session start, commands, gates, status workflow, escalation, budgets and commit rules.
+
+## Learner text
+
+Learner text is every text that a learner reads or hears. It includes lesson cards, card titles, questions, options, reasons, outcomes, lens notes, app screen captions, transcript and narration sentences, and interface strings.
+
+- Write it in Simplified Technical English. The rules and the word list are in the [authoring guide](authoring-guide.md#simplified-technical-english).
+- A pull request that adds or changes learner text needs the **Technical Writer key**. This is a gate in the plan ("Review gates"). It adds to the peer review and the other gates.
+- The Technical Writer posts the verdict as a counted review on the current head SHA. Until P0-75, use the form in [Interim operation](security/agent-security-policy.md#interim-operation).
+- When the Technical Writer wrote the text, the Product and Team Lead holds the key.
+- A new push voids the verdict (ASP-32).
 
 ## Security
 

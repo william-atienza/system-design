@@ -90,10 +90,10 @@ export function rule(rules: Rule[], selector: string, media: string | null = nul
   return found[0];
 }
 
-export const SHEET = ":root,:root[data-theme='sheet']";
+export const SHEET = ":root,[data-theme='sheet']";
 export const VAULT_SYSTEM = ":root:not([data-theme='sheet'])";
 export const VAULT_SYSTEM_MEDIA = '(prefers-color-scheme: dark)';
-export const VAULT_OVERRIDE = ":root[data-theme='vault']";
+export const VAULT_OVERRIDE = "[data-theme='vault']";
 
 /** The colour declarations of each theme, from the CSS source. */
 export function themes(rules: Rule[]): { sheet: Rule; vaultSystem: Rule; vaultOverride: Rule } {
@@ -126,18 +126,25 @@ export function specTokens(): SpecRow[] {
   return rows;
 }
 
-/** A row of a "Measured contrast" table: the theme, foreground, background and documented ratio. */
+/** A row of a "Measured contrast" table: the theme, the pair, its ratio, requirement and values. */
 export interface SpecRatio {
   theme: 'Sheet' | 'Vault';
   fg: string;
   bg: string;
   ratio: string;
+  /** The requirement cell: '4.5', '3' or 'none', or a sentence in the surface tables. */
+  requirement: string;
+  fgValue: string;
+  /** Undefined in the surface tables, which name the surface in the column head only. */
+  bgValue: string | undefined;
 }
 
 /** Every documented contrast ratio in tokens.md, so the test can recompute each one. */
 export function specRatios(): SpecRatio[] {
   const md = readFileSync(new URL('../../docs/design-language/tokens.md', root), 'utf8');
   const out: SpecRatio[] = [];
+  const value = (cell: string | undefined): string =>
+    /`(#[0-9A-F]{6})`/.exec(cell ?? '')?.[1] ?? '';
   let heading = '';
   for (const line of md.split('\n')) {
     if (line.startsWith('#')) heading = line.replace(/^#+\s*/, '').trim();
@@ -154,11 +161,29 @@ export function specRatios(): SpecRatio[] {
     const role = (cell: string | undefined): string => /`([a-z-]+)`/.exec(cell ?? '')?.[1] ?? '';
     if (heading.endsWith('foreground on surface')) {
       const fg = role(cells[0]);
-      ['canvas', 'card', 'band'].forEach((bg, k) => {
-        out.push({ theme, fg, bg, ratio: cells[2 + k] ?? '' });
+      ['paper', 'canvas', 'card', 'band'].forEach((bg, k) => {
+        const ratio = cells[2 + k] ?? '';
+        const requirement = cells[6] ?? '';
+        out.push({
+          theme,
+          fg,
+          bg,
+          ratio,
+          requirement,
+          fgValue: value(cells[1]),
+          bgValue: undefined,
+        });
       });
     } else if (heading.endsWith('other pairs')) {
-      out.push({ theme, fg: role(cells[0]), bg: role(cells[1]), ratio: cells[2] ?? '' });
+      out.push({
+        theme,
+        fg: role(cells[0]),
+        bg: role(cells[1]),
+        ratio: cells[2] ?? '',
+        requirement: cells[3] ?? '',
+        fgValue: value(cells[0]),
+        bgValue: value(cells[1]),
+      });
     }
   }
   return out;
