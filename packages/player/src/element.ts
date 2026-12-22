@@ -14,7 +14,7 @@ import { mountTransport, type Transport } from './transport/transport.ts';
 import { mountCardPanel, type CardPanel } from './card/panel.ts';
 import type { CardContent } from './card/types.ts';
 import { swapRunValues } from './run-values.ts';
-import { mountTimeline, type Timeline } from './timeline/track.ts';
+import type { Timeline } from './timeline/track.ts';
 import { mountInvariantBar, type InvariantBar } from './invariant-bar/bar.ts';
 import { mountA11y, type A11yLayer } from './a11y/layer.ts';
 import { createReducedDriver } from './a11y/reduced-driver.ts';
@@ -62,6 +62,8 @@ export interface SdPlayerElement extends HTMLElement {
   onCompareKey: (() => boolean) | null;
   /** Compare mode, once the page mounted it (`mountCompare`, P1-24). */
   compare: Compare | null;
+  /** The timeline, once a page mounted it (`attachTimeline`, TL-15). No lesson page does. */
+  timeline: Timeline | null;
   /** The compiled prose of the lesson: card titles and bodies, and the checklist items. */
   loadContent(content: CardContent | undefined): void;
   setRenderer(renderer: Renderer): void;
@@ -108,6 +110,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     onFaultsKey: (() => boolean) | null = null;
     onCompareKey: (() => boolean) | null = null;
     compare: Compare | null = null;
+    timeline: Timeline | null = null;
 
     constructor() {
       super();
@@ -134,14 +137,13 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       }
     }
 
-    /** The step change split over frames (#188): the card, the timeline and the bar draw late. */
+    /** The step change split over frames (#188): the card, the transport and the bar draw late. */
     readonly #frames = new FrameQueue();
     #ownRenderer: SvgRenderer | null = null;
     #customRenderer = false;
     #resize: ResizeObserver | null = null;
     #transport: Transport | null = null;
     #card: CardPanel | null = null;
-    #timeline: Timeline | null = null;
     /** The card content as the lesson was compiled: with the literal of each run value. */
     #authored: CardContent | undefined;
     /** What the card, transcript and live text show: the authored content with this run's values. */
@@ -171,8 +173,8 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       this.#reflectMotion();
       // The element draws with the SVG renderer unless the host attached its own. Children may
       // only be added once connected, never in the constructor. The focus order is the DOM order
-      // (A11Y-11): the scene (which the renderer puts first), the card, the transport, the
-      // timeline, then the dialogs. Keys are heard on this element only.
+      // (A11Y-11): the scene (which the renderer puts first), the card, the transport, then the
+      // dialogs. Keys are heard on this element only.
       this.#mountBar();
       this.#mountCard();
       if (!this.#transport && this.getAttribute('controls') !== 'off') {
@@ -193,7 +195,6 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
             : {}),
         });
       }
-      this.#mountTimeline();
       this.#mountA11y();
       if (this.#customRenderer) return;
       // A move in the DOM disconnects and reconnects the element: keep the renderer, observe again.
@@ -299,7 +300,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
      */
     #showEvent(seq: number, index: number): void {
       if (this.player.timelineAt(index) !== this.player.timeline) this.player.seek(index + 1);
-      if (this.#timeline) this.#timeline.selectEvent(seq);
+      if (this.timeline) this.timeline.selectEvent(seq);
       else {
         const step = this.player.timeline?.stepOfSeq[seq];
         if (step !== undefined) this.player.seek(Math.min(this.player.stepCount, step + 1));
@@ -317,13 +318,6 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         document: this.ownerDocument,
         host: this,
         player: inFrame(this.player, this.#frames, STEP_FRAMES.bar),
-        // The flag of the violation, never a seek: the violation is already on the bar. Without
-        // a timeline there is no flag, so the bar offers no button.
-        ...(this.getAttribute('timeline') === 'off'
-          ? {}
-          : {
-              focusFlag: (seq: number) => this.#timeline?.focusMark(`flag:${String(seq)}`) ?? false,
-            }),
       });
     }
 
@@ -339,31 +333,6 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         onOutcome: (detail) => {
           this.dispatchEvent(
             new CustomEvent('sd-outcome', { detail, bubbles: true, composed: true }),
-          );
-        },
-      });
-    }
-
-    /** The timeline track below the scene; `timeline="off"` leaves it out. */
-    #mountTimeline(): void {
-      if (this.#timeline || this.getAttribute('timeline') === 'off') return;
-      this.#timeline = mountTimeline({
-        document: this.ownerDocument,
-        host: this,
-        player: inFrame(this.player, this.#frames, STEP_FRAMES.timeline),
-        focusNode: (id) => {
-          // The related node (TL-11).
-          this.#focusNode(id);
-        },
-        ...(this.#hasTranscript() ? { onTranscript: this.#openTranscript } : {}),
-        onSelect: (detail) => {
-          // A flag names an invariant: the way back from the timeline to the bar.
-          if (detail.id.startsWith('flag:')) {
-            const e = this.player.timeline?.checked.trace.events[detail.seq];
-            if (e?.kind === 'invariant') this.#bar?.focusViolation(e.payload.id);
-          }
-          this.dispatchEvent(
-            new CustomEvent('sd-select', { detail, bubbles: true, composed: true }),
           );
         },
       });

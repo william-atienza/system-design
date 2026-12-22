@@ -14,6 +14,7 @@ import type { CardContent } from '../../src/card/types.ts';
 import { ELEMENT_NAME, defineSdPlayer, type SdPlayerElement } from '../../src/element.ts';
 import { stateDiff } from '../../src/card/state-diff.ts';
 import { Player } from '../../src/player/player.ts';
+import { attachTimeline } from '../../src/timeline/attach.ts';
 import type { MotionSpec } from '../../src/render/renderer.ts';
 import { sceneTree } from '../../src/render/svg/scene.ts';
 import { attr, walk } from '../../src/render/svg/vtree.ts';
@@ -615,7 +616,8 @@ void test('with the layer on, the bar, the card and the timeline each open the t
   });
   withElement(
     {},
-    (_el, dom) => {
+    (el, dom) => {
+      attachTimeline(el);
       const button = dom.find(
         (e) => e.getAttribute('class')?.includes('ls-tl-more-button') === true,
       );
@@ -652,7 +654,8 @@ void test('with a11y="off" nothing offers a transcript that is not there', () =>
   });
   withElement(
     { a11y: 'off' },
-    (_el, dom) => {
+    (el, dom) => {
+      attachTimeline(el);
       assert.equal(
         dom.find((e) => e.getAttribute('class')?.includes('ls-tl-more-button') === true),
         null,
@@ -666,9 +669,10 @@ void test('with a11y="off" nothing offers a transcript that is not there', () =>
   );
 });
 
-void test('Show moves focus to the event node; with timeline="off" it still seeks first (2.4.3)', () => {
-  for (const attrs of [{}, { timeline: 'off' }]) {
-    withElement(attrs, (el, dom) => {
+void test('Show moves focus to the event node; with no timeline it still seeks first (2.4.3)', () => {
+  for (const track of [true, false]) {
+    withElement({}, (el, dom) => {
+      if (track) attachTimeline(el);
       const timeline = el.player.timeline;
       assert.ok(timeline);
       const e = timeline.checked.trace.events.find((x) => x.kind === 'post-entry');
@@ -679,7 +683,7 @@ void test('Show moves focus to the event node; with timeline="off" it still seek
       assert.ok(show);
       show.fire('click');
       assert.equal(dialogOf(dom).open, false);
-      assert.ok(el.player.position > 0, `${JSON.stringify(attrs)}: it seeked`);
+      assert.ok(el.player.position > 0, `timeline ${String(track)}: it seeked`);
       const node = dom.find((x) => x.getAttribute('data-id') === `node:${e.actor}`);
       assert.ok(node);
       assert.equal(dom.ownerDocument.activeElement, node, 'the node of the event has focus');

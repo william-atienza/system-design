@@ -3,7 +3,7 @@
 // A's value, side B's value and the difference, B against A, with its sign or in words. Colour
 // never says which side is better. Pure: it reads the two timelines and nothing else.
 import type { Timeline } from '../scheduler/timeline.ts';
-import { formatMs } from '../timeline/layout.ts';
+import { formatMs } from '../format-ms.ts';
 
 export interface StripRow {
   readonly label: string;

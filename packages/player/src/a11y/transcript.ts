@@ -7,7 +7,7 @@ import { renderBlocks } from '../card/prose.ts';
 import { proseOf } from '../card/missing.ts';
 import { CARD_STYLES, type CardContent } from '../card/types.ts';
 import type { Player } from '../player/player.ts';
-import { formatMs } from '../timeline/layout.ts';
+import { formatMs } from '../format-ms.ts';
 import { designName } from '../scheduler/scenarios.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
 import { sentenceFor } from './sentences.ts';
