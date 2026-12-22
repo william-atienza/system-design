@@ -199,6 +199,7 @@ Phone windows of the limiter model, each 520 by 442 scene px (RSP-5):
 | K      | 160, 136            | All of Client limits, and the two lower rails at the window's left edge | E2            |
 
 The source is the E2 scene ([`scenes/e2-rate-limiting-open-banking.md`](scenes/e2-rate-limiting-open-banking.md)), which gives the reasons in full.
+
 ## Lessons on the breaker model
 
 E1 plays the circuit breaker model (P1-07), not the payment path model. That model has no API gateway. It has two systems that the payments service calls, and four actors with no edge: three pools and the breaker. Each row and each rule here is new; no row or rule above changes.
@@ -247,7 +248,7 @@ Phone windows of the breaker model, each 520 by 442 scene px (RSP-5):
 | ------ | ------------------- | ------------------------------------------------------------------------ | ------------- |
 | L      | 456, 0              | Mobile app, Payments service, and the start of the rails to core banking | E1            |
 | M      | 0, 136              | Wallet ledger, Wallet pool, and the wallet rails as far as x 520         | E1            |
-| N      | 368, 232            | Core banking pool, Core banking ledger, and both rails to it             | E1            |
-| O      | 656, 0              | Shared pool and Circuit breaker with their chips                         | E1            |
+| N      | 376, 232            | Core banking pool, Core banking ledger, and both rails to it             | E1            |
+| O      | 672, 0              | Shared pool and Circuit breaker with their chips                         | E1            |
 
 The source is the E1 scene ([`scenes/e1-circuit-breaker-bulkhead.md`](scenes/e1-circuit-breaker-bulkhead.md)), which gives the reasons in full.

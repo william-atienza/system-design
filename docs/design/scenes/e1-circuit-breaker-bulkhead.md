@@ -136,14 +136,14 @@ Only existing tokens, icons and glyphs are used (ST-26).
 
 The state vocabulary (K-10) has no role for the words of this model. Today each chip is ink, with no glyph: the word carries the state. That is correct by K-10, and the lesson reads with it. This table proposes roles with existing tokens only. A word enters the vocabulary by a change to `kind-to-visual.md` (K-13); the issue is #302.
 
-| Word                     | On                  | Today         | Proposed role | Cue (existing token and glyph)                   | Why                                                                     |
-| ------------------------ | ------------------- | ------------- | ------------- | ------------------------------------------------ | ----------------------------------------------------------------------- |
-| `closed`                 | Circuit breaker     | ink, no glyph | none          | The word only                                    | The usual state. A colour here spends one of the three of PAL-8         |
-| `open`                   | Circuit breaker     | ink, no glyph | Waiting       | `--ls-color-waiting`, the hourglass, dashed line | The breaker waits for the open time. It is not a failure of the breaker |
-| `half-open`              | Circuit breaker     | ink, no glyph | In-flight     | `--ls-color-in-flight`, solid line               | One probe is in progress                                                |
-| `slow`                   | Core banking ledger | ink, no glyph | Waiting       | As `open`                                        | `lagging` is in the same row of the vocabulary                          |
-| `up`                     | Core banking ledger | ink, no glyph | none          | The word only                                    | The usual state                                                         |
-| `in-use-0` to `in-use-8` | The three pools     | ink, no glyph | none          | The word only                                    | The count is the message. The word does not say that the pool is full   |
+| Word                     | On                  | Today         | Proposed role | Cue (existing token and glyph)                      | Why                                                                     |
+| ------------------------ | ------------------- | ------------- | ------------- | --------------------------------------------------- | ----------------------------------------------------------------------- |
+| `closed`                 | Circuit breaker     | ink, no glyph | none          | The word only                                       | The usual state. A colour here spends one of the three of PAL-8         |
+| `open`                   | Circuit breaker     | ink, no glyph | Waiting       | `--ls-color-waiting`, the hourglass, dotted outline | The breaker waits for the open time. It is not a failure of the breaker |
+| `half-open`              | Circuit breaker     | ink, no glyph | In-flight     | `--ls-color-in-flight`, the chevron, solid outline  | One probe is in progress                                                |
+| `slow`                   | Core banking ledger | ink, no glyph | Waiting       | As `open`                                           | `lagging` is in the same row of the vocabulary                          |
+| `up`                     | Core banking ledger | ink, no glyph | none          | The word only                                       | The usual state                                                         |
+| `in-use-0` to `in-use-8` | The three pools     | ink, no glyph | none          | The word only                                       | The count is the message. The word does not say that the pool is full   |
 
 - With these roles a step lights at most Waiting and In-flight, so PAL-8 holds in each step.
 - `REJ` is In-flight while it travels (K-12). The reject differs from `PAID` by its label, never by colour alone.
@@ -307,8 +307,8 @@ Narrower than 864 px the camera shows a window of 520 by 442 scene px at 375 px 
 | ------ | -------- | ------------------------------------------------------------------------------------------------ |
 | L      | 456, 0   | Mobile app, Payments service, the upper rails, and the first 186 px of the rails to core banking |
 | M      | 0, 136   | All of Wallet ledger and Wallet pool, and the wallet rails as far as x 520                       |
-| N      | 368, 232 | Core banking pool, all of Core banking ledger, and both rails to it                              |
-| O      | 656, 0   | Shared pool and Circuit breaker with their chips, and the upper rails at the window's left       |
+| N      | 376, 232 | Core banking pool, all of Core banking ledger, and both rails to it                              |
+| O      | 672, 0   | Shared pool and Circuit breaker with their chips, and the upper rails at the window's left       |
 
 | Step                             | Focal region (RSP-5)                          | Window at the end | Move in the step (CAM-14)                                   | At 864 px and wider (CAM-5) |
 | -------------------------------- | --------------------------------------------- | ----------------- | ----------------------------------------------------------- | --------------------------- |
