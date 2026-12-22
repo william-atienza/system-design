@@ -1,0 +1,317 @@
+# E2 Rate limiting for open banking APIs (P1-16 slice E2, with the decide questions of P1-21 and
+# the scene of P1-17; batch 15 lane C). It follows the B1 template (docs/authoring-guide.md,
+# "Template notes from B1").
+#
+# Status `draft`: `sdc check` and `sdc build` check it, and the site does not publish it. The
+# wiring task (P1-18.E2) publishes it. The model, parameter and marker names are those of the rate
+# limiter model (P1-08, crates/sim-models/src/limiter.rs, `limiter::MARKERS`).
+# Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Every
+# playing step has a stage. `app` says what the bank's app shows where it changes; it names no
+# amount, because no message of this model carries one. No lens notes: P1-145 has not run.
+schema_version = "1.2"
+id = "e2"
+slug = "rate-limiting-open-banking"
+title = "Rate limiting for open banking APIs"
+kind = "design"
+status = "draft"
+duration_minutes = 10
+difficulty = "intermediate"
+prerequisites = ["a1"]
+# MF-43 is the catalogue entry that names E2. The lesson teaches its control for a request count
+# (check and count in one step) and sends a money limit to lesson B3.
+mitigates = ["mf-43"]
+supported_faults = ["drop", "delay"]
+
+# Scene: docs/design/scenes/e2-rate-limiting-open-banking.md (P1-17 slice E2). Positions are those
+# of docs/design/r1-actor-positions.md, "Lessons on the limiter model". The app is above the API
+# and the third party is below it, because each pair of edges needs one x (ST-15, SDC092). The API
+# writes Client limits in place, so that table has no edge (ST-17). The edge order is part of the
+# layout: each request line is left of its reply line (ST-16).
+[scene]
+actors = [
+  { id = "bank-app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
+  { id = "api", name = "Open banking API", icon = "api-gateway", zone = "services", x = 168, y = 184 },
+  { id = "limits", name = "Client limits", icon = "database", zone = "data", x = 488, y = 336 },
+  { id = "third-party", name = "Third-party provider", icon = "third-party-provider", zone = "external", x = 168, y = 488 },
+]
+edges = [
+  { id = "bank-app-to-api", from = "bank-app", to = "api", style = "sync" },
+  { id = "api-to-bank-app", from = "api", to = "bank-app", style = "sync" },
+  { id = "third-party-to-api", from = "third-party", to = "api", style = "sync" },
+  { id = "api-to-third-party", from = "api", to = "third-party", style = "sync" },
+]
+
+# One story, one seed. Each client may have 2 requests each second. The third-party provider sends
+# 4 requests at once at 900 ms, then one more 500 ms later and one more 500 ms after that. The
+# bank's app sends 2 requests, at 1,000 ms and at 1,200 ms. Only `variant` changes between the
+# break, the fix and the alternatives, so compare mode lines them up.
+#
+# The good day: the third party sends 2 requests and no more, so the shared limit of 4 holds.
+[[scenarios]]
+id = "shared-limit-quiet"
+model = "rate-limiter"
+seed = "42"
+params = { variant = "shared-limit", limit = { qty = "2", unit = "requests" }, burst = { qty = "2", unit = "requests" }, follow-ups = { qty = "0", unit = "requests" }, normal = { qty = "2", unit = "requests" } }
+
+[[scenarios]]
+id = "shared-limit-burst"
+model = "rate-limiter"
+seed = "42"
+params = { variant = "shared-limit", limit = { qty = "2", unit = "requests" }, burst = { qty = "4", unit = "requests" }, follow-ups = { qty = "2", unit = "requests" }, follow-up-gap = { qty = "500", unit = "milliseconds" }, normal = { qty = "2", unit = "requests" } }
+
+[[scenarios]]
+id = "token-bucket-burst"
+model = "rate-limiter"
+seed = "42"
+params = { variant = "token-bucket", limit = { qty = "2", unit = "requests" }, burst = { qty = "4", unit = "requests" }, follow-ups = { qty = "2", unit = "requests" }, follow-up-gap = { qty = "500", unit = "milliseconds" }, normal = { qty = "2", unit = "requests" } }
+
+[[scenarios]]
+id = "sliding-window-burst"
+model = "rate-limiter"
+seed = "42"
+params = { variant = "sliding-window", limit = { qty = "2", unit = "requests" }, burst = { qty = "4", unit = "requests" }, follow-ups = { qty = "2", unit = "requests" }, follow-up-gap = { qty = "500", unit = "milliseconds" }, normal = { qty = "2", unit = "requests" } }
+
+[[scenarios]]
+id = "fixed-quota-burst"
+model = "rate-limiter"
+seed = "42"
+params = { variant = "fixed-quota", limit = { qty = "2", unit = "requests" }, burst = { qty = "4", unit = "requests" }, follow-ups = { qty = "2", unit = "requests" }, follow-up-gap = { qty = "500", unit = "milliseconds" }, normal = { qty = "2", unit = "requests" } }
+
+# The fix with the clients exchanged: the bank's own app sends the burst, and the third party
+# sends 2 requests. The compliance part plays it, to show that one rule applies to both clients.
+# It has no later requests, so its second step holds 4 messages (NEP-32).
+[[scenarios]]
+id = "token-bucket-app-burst"
+model = "rate-limiter"
+seed = "42"
+params = { variant = "token-bucket", noisy = "bank-app", limit = { qty = "2", unit = "requests" }, burst = { qty = "4", unit = "requests" }, follow-ups = { qty = "0", unit = "requests" }, normal = { qty = "2", unit = "requests" } }
+
+# The two invariants of the rate limiter model.
+[[invariants]]
+id = "within-quota"
+label = "No client exceeds its quota"
+
+[[invariants]]
+id = "quota-not-reduced"
+label = "One client's burst never reduces another client's quota"
+
+# The stakes card plays the start of the good day: 2 payments of 120.00 EUR are what the break
+# stops.
+[parts.stakes]
+amount = { minor = "24000", currency = "EUR" }
+scenario = "shared-limit-quiet"
+
+[parts.naive]
+scenario = "shared-limit-quiet"
+
+[parts.break]
+scenario = "shared-limit-burst"
+
+[parts.fix]
+scenario = "token-bucket-burst"
+
+# The part plays no run of its own: both steps show the last frame of the fix (ST-29), as in B1.
+# Compare mode pairs the fix with the k-th design at the k-th step. Both steps bind
+# `follow-up-allowed`, a marker that the fix and both alternatives record.
+[parts.alternatives]
+designs = [
+  { id = "sliding-window", scenario = "sliding-window-burst" },
+  { id = "fixed-quota", scenario = "fixed-quota-burst" },
+]
+
+[parts.trade-offs]
+
+[parts.when-not]
+
+# The part plays the fix with the clients exchanged. No control note exists for it yet.
+[parts.compliance]
+scenario = "token-bucket-app-burst"
+
+# The final questions (P1-21, ruling 2 of batch 15). Each decide step has one question. The answer
+# of `daily-limit` is "do not use this design".
+[parts.decide]
+questions = [
+  { id = "third-party-limit", options = ["lower-limit", "same-rule", "block-at-peak"], answer = "same-rule" },
+  { id = "daily-limit", options = ["rate-limiter", "count-with-debit"], answer = "count-with-debit" },
+  { id = "reply-values", options = ["lower-limit", "block-client", "add-values"], answer = "add-values" },
+  { id = "strict-cap", options = ["token-bucket", "fixed-quota", "sliding-window"], answer = "sliding-window" },
+]
+
+# Steps, in part order. Each binds to the marker where its change first appears in the scenario
+# its part plays. The scene specification lists the events of each step.
+
+# 1. Stakes (shared-limit-quiet)
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "burst"
+stage = "request"
+app = { screen = "idle" }
+
+# 2. Naive design, on a good day (shared-limit-quiet)
+[[steps]]
+id = "good-day"
+part = "naive"
+card = "situation"
+marker = "normal-start"
+stage = "request"
+app = { screen = "done" }
+
+# 3. Break it (shared-limit-burst). `burst` plays the 4 requests and their replies, so its question
+# comes before the app sends. `app-rejected` plays the answer. The model has no marker on the send
+# of a later request, so `app-rejected` also holds the third party's next request, and its card
+# says so.
+[[steps]]
+id = "burst"
+part = "break"
+card = "failure"
+marker = "burst"
+stage = "request"
+predict = { options = ["allows-both", "rejects-both", "holds-both"], answer = "rejects-both", reveal = "app-rejected" }
+app = { screen = "idle" }
+
+[[steps]]
+id = "app-rejected"
+part = "break"
+card = "failure"
+marker = "normal-start"
+stage = "reply"
+app = { screen = "failed" }
+
+[[steps]]
+id = "payments-stopped"
+part = "break"
+card = "failure"
+marker = "follow-up-rejected"
+stage = "reply"
+
+# 4. The fix (token-bucket-burst). `own-bucket` plays the whole burst. `four-values` plays nothing
+# new: it shows the row of the rejection. Its question is the question of the break, and it comes
+# before the app sends. `app-allowed` plays the answer.
+[[steps]]
+id = "own-bucket"
+part = "fix"
+card = "mechanism"
+marker = "burst"
+stage = "request"
+app = { screen = "idle" }
+
+[[steps]]
+id = "four-values"
+part = "fix"
+card = "mechanism"
+marker = "burst"
+predict = { options = ["allows-both", "rejects-both", "holds-both"], answer = "allows-both", reveal = "app-allowed" }
+
+[[steps]]
+id = "app-allowed"
+part = "fix"
+card = "mechanism"
+marker = "normal-start"
+stage = "request"
+app = { screen = "done" }
+
+[[steps]]
+id = "refill"
+part = "fix"
+card = "mechanism"
+marker = "follow-up-allowed"
+stage = "retry"
+
+# 5. Alternatives: stills of the fix. The k-th step pairs the fix with the k-th design in compare
+# mode.
+[[steps]]
+id = "alt-sliding-window"
+part = "alternatives"
+card = "decision"
+marker = "follow-up-allowed"
+
+[[steps]]
+id = "alt-fixed-quota"
+part = "alternatives"
+card = "decision"
+marker = "follow-up-allowed"
+
+# 6. Trade-offs
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "follow-up-allowed"
+
+# 7. When not to use
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "follow-up-allowed"
+
+# 8. Compliance notes (token-bucket-app-burst)
+[[steps]]
+id = "same-rule"
+part = "compliance"
+card = "evidence"
+marker = "burst"
+stage = "request"
+
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "normal-start"
+stage = "request"
+
+# 9. Decide. The steps show the last frame of the fix.
+[[steps]]
+id = "decide-third-party-limit"
+part = "decide"
+card = "decision"
+marker = "follow-up-allowed"
+
+[[steps]]
+id = "decide-daily-limit"
+part = "decide"
+card = "decision"
+marker = "follow-up-allowed"
+
+[[steps]]
+id = "decide-reply-values"
+part = "decide"
+card = "decision"
+marker = "follow-up-allowed"
+
+[[steps]]
+id = "decide-strict-cap"
+part = "decide"
+card = "decision"
+marker = "follow-up-allowed"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "explain-shared-limit"
+step = "payments-stopped"
+
+[[outcomes]]
+id = "describe-token-bucket"
+step = "refill"
+
+[[outcomes]]
+id = "read-reply-values"
+step = "four-values"
+
+[[outcomes]]
+id = "compare-mechanisms"
+step = "alt-fixed-quota"
+
+[[outcomes]]
+id = "weigh-costs"
+step = "costs"
+
+[[outcomes]]
+id = "name-the-limits"
+step = "when-not"
+
+[[outcomes]]
+id = "name-the-evidence"
+step = "audit"
