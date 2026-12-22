@@ -1,5 +1,15 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-22: Cloud code for infrastructure parts (owner request)
+
+- Source: the owner request of 2026-12-22, quoted under "Owner decisions"; `docs/plan/research/cloud-code-sources.md` (the design record). The Product and Team Lead decided the details under delegation.
+- New section "Cloud code for infrastructure parts" in Phase 4: a demand test, four parts (object store, API gateway, key service, managed queue), the test method with no cloud account, and the safety rules CS-1 to CS-14.
+- New ADR-015, Accepted when this change merges with the architecture gate passed. It adds the category "Object stores" and three candidates to the technology list. ADR-006 has a dated amendment line. ADR-014 stays reserved for batch 16.
+- New tasks (9, all Pending): P2-63 and P2-64 (M4); P4-78 to P4-84 (M5). All new IDs are unused on `main`. No existing ID changes.
+- Changed dependencies: P2-06 gains P2-64. P4-16 gains P4-83 and P2-64. No planned day of an existing task moves. P4-84 waits for the security review P4-83.
+- No lesson, catalogue entry, icon, epic or sub-phase is new. Release 1, all M3 batches and the running batches 14 to 16 do not change. No new task starts until the owner says continue.
+- Counts are now 476 tasks (Phase 2: 46, Phase 4: 67; M4: 61, M5: 61) and 4,192.0625 agent-hours (4,128.125 + 63.9375: Phase 2 12.9375, Phase 4 51.0). Effort split: 268 high, 153 medium. Models: 130 Opus 5.5, 228 Sonnet 5.5.
+
 ## 2026-12-22: Product name "System Design" (owner request)
 
 - Source: on 2026-12-22 the owner asked to change the product name in all text to "System Design".

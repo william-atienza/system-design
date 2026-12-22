@@ -59,6 +59,10 @@ Suggestions</a></li>
 id="toc-changelog-mergedmd-to-full-planmd">Changelog: merged.md to
 full-plan.md</a>
 <ul>
+<li><a
+href="#2026-12-22-cloud-code-for-infrastructure-parts-owner-request"
+id="toc-2026-12-22-cloud-code-for-infrastructure-parts-owner-request">2026-12-22:
+Cloud code for infrastructure parts (owner request)</a></li>
 <li><a href="#2026-12-22-product-name-system-design-owner-request"
 id="toc-2026-12-22-product-name-system-design-owner-request">2026-12-22:
 Product name "System Design" (owner request)</a></li>
@@ -1114,6 +1118,36 @@ files and build before teaching them.</li>
 </ol>
 <h1 id="changelog-mergedmd-to-full-planmd">Changelog: merged.md to
 full-plan.md</h1>
+<h2
+id="2026-12-22-cloud-code-for-infrastructure-parts-owner-request">2026-12-22:
+Cloud code for infrastructure parts (owner request)</h2>
+<ul>
+<li>Source: the owner request of 2026-12-22, quoted under "Owner
+decisions"; <code>docs/plan/research/cloud-code-sources.md</code> (the
+design record). The Product and Team Lead decided the details under
+delegation.</li>
+<li>New section "Cloud code for infrastructure parts" in Phase 4: a
+demand test, four parts (object store, API gateway, key service, managed
+queue), the test method with no cloud account, and the safety rules CS-1
+to CS-14.</li>
+<li>New ADR-015, Accepted when this change merges with the architecture
+gate passed. It adds the category "Object stores" and three candidates
+to the technology list. ADR-006 has a dated amendment line. ADR-014
+stays reserved for batch 16.</li>
+<li>New tasks (9, all Pending): P2-63 and P2-64 (M4); P4-78 to P4-84
+(M5). All new IDs are unused on <code>main</code>. No existing ID
+changes.</li>
+<li>Changed dependencies: P2-06 gains P2-64. P4-16 gains P4-83 and
+P2-64. No planned day of an existing task moves. P4-84 waits for the
+security review P4-83.</li>
+<li>No lesson, catalogue entry, icon, epic or sub-phase is new. Release
+1, all M3 batches and the running batches 14 to 16 do not change. No new
+task starts until the owner says continue.</li>
+<li>Counts are now 476 tasks (Phase 2: 46, Phase 4: 67; M4: 61, M5: 61)
+and 4,192.0625 agent-hours (4,128.125 + 63.9375: Phase 2 12.9375, Phase
+4 51.0). Effort split: 268 high, 153 medium. Models: 130 Opus 5.5, 228
+Sonnet 5.5.</li>
+</ul>
 <h2 id="2026-12-22-product-name-system-design-owner-request">2026-12-22:
 Product name "System Design" (owner request)</h2>
 <ul>

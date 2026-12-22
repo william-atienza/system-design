@@ -500,9 +500,9 @@ same); planned finish day 17.3</li>
 <li><strong>Goal:</strong> An ADR adds financial-crime categories to the
 technology list and records a gate result for every candidate, accepted
 or not.</li>
-<li><strong>Context:</strong> "Financial crime detection (module Q):
-Phase 2, 3, 4 and 5 impact" (candidate table); "Phase 2: design to
-technology fit"; ADR-006 (rules 1, 2, 4 and 7); ADR-011;
+<li><strong>Context:</strong> ADR-015; "Financial crime detection
+(module Q): Phase 2, 3, 4 and 5 impact" (candidate table); "Phase 2:
+design to technology fit"; ADR-006 (rules 1, 2, 4 and 7); ADR-011;
 <code>docs/fit/technology-list.md</code>;
 <code>docs/plan/research/financial-crime-sources.md</code>; P1-160 and
 P1-182 (verified research, matcher licences).</li>
@@ -523,6 +523,8 @@ P2-57.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
+<li>ADR-015 already added the category "Object stores". Keep it, and
+state that this ADR adds to that list.</li>
 <li>Apply the four parts to each candidate: banking use, maintenance,
 documentation and licence. Record the source and date for each
 part.</li>
@@ -726,6 +728,82 @@ training data with unclear terms; label
 <li><strong>Open questions:</strong> The gate was written for products,
 and "banking use" does not fit a standard. Default: a standard needs one
 public source that shows its use in regulated identity proofing.</li>
+</ul>
+<h4
+id="p2-63--gate-check-and-list-update-for-the-cloud-infrastructure-entries">P2-63
+· Gate check and list update for the cloud infrastructure entries</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M4 · <strong>Owner:</strong> Solution
+Architect · <strong>Model:</strong> Opus 5.5 · <strong>Effort:</strong>
+medium · <strong>Estimate:</strong> 4.3 agent-hours (elapsed about the
+same); planned finish day 0.7</li>
+<li><strong>Depends on:</strong> P2-02</li>
+<li><strong>Goal:</strong> The technology list has the category "Object
+stores" and a recorded gate result for each ADR-015 candidate.</li>
+<li><strong>Context:</strong> "Cloud code for infrastructure parts";
+ADR-015 (rules 9 and 10); ADR-006 (rules 1, 2, 4 and 7); "Owner
+decisions" (3); <code>docs/fit/technology-list.md</code> ("Changing the
+list", "Considered and left out").</li>
+<li><strong>Scope:</strong> In: gate checks for the three ADR-015
+candidates, the new category, the list update, and the targets row for
+P2-64. Out: notes and fit ratings (P2-64), key services (P2-14), other
+clouds, a change to the first 28 entries.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>docs/fit/technology-list.md</code> updated: the section
+"Additions after the first list" holds the entries that pass. Each entry
+has its gate record and selection reason.</li>
+<li>The row "Amazon API Gateway, Apigee" in "Considered and left out"
+changed, if <code>amazon-api-gateway</code> passes.</li>
+<li>The "Targets per downstream task" table with a row for P2-64.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Apply the four parts to each candidate: banking use, maintenance,
+documentation and licence. Record the source and the date for each
+part.</li>
+<li>ADR-015 names candidates only. Write no text that says a candidate
+passed before the check.</li>
+<li>Keep the count of the first list at 28. The additions have their own
+section and their own count.</li>
+<li>Give each entry the deployment value "managed", so the P3-02 filter
+can read it.</li>
+<li>State the service tier and the API type that the notes
+describe.</li>
+<li>Name each product in plain text, with no logo and no benchmark
+figure. Cite each fact to the vendor documentation.</li>
+<li>The fifth condition of ADR-006 rule 4 (no use in a lab or CI image)
+is for the commercial self-managed entries. It does not apply to these
+cloud products (ADR-015 rule 10).</li>
+<li>If a candidate fails, record it in "Considered and left out" with
+the reason. The cloud lab stays, with no fit target.</li>
+<li>The P2-53 ADR adds its own categories later. Do not add them
+here.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>vale . &amp;&amp; lychee --offline .</code> passes.</li>
+<li>Manual: each of the three candidates has four gate results with
+sources, and one verdict.</li>
+<li>Manual: each target that P2-64 names exists in the list.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />List merged. Ids are stable
+filenames for P2-64.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer approved.</label></li>
+<li><label><input type="checkbox" />SME gate passed by the Fintech SME
+Reviewer and the SME Verifier for the banking-use claims.</label></li>
+<li><label><input type="checkbox" />Content-security gate passed by the
+Security and Compliance Reviewer for licences and naming.</label></li>
+<li><label><input type="checkbox" />Architecture gate countersigned by
+the Product and Team Lead.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> an object store fails the gate; label
+<code>needs:lead</code>, because the category then has one entry or
+none. A service term is unclear; label <code>needs:security</code>.</li>
 </ul>
 <h2 id="sub-phase-2b-fit-rubric">Sub-phase 2b Fit rubric</h2>
 <p>Purpose: one rubric that makes every fit rating comparable, evidenced
@@ -1360,6 +1438,85 @@ differs between iOS versions and no versioned source settles it, label
 Android needs its own fit target. Default: no; <code>kotlin</code> stays
 one id, and the Android difference is a line in each Swift cell.</li>
 </ul>
+<h4
+id="p2-64--notes-and-fit-notes-for-the-object-stores-and-the-added-gateway">P2-64
+· Notes and fit notes for the object stores and the added gateway</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M4 · <strong>Owner:</strong> Fintech
+Domain SME and Content Author · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 4.4</li>
+<li><strong>Depends on:</strong> P2-01, P2-03, P2-63</li>
+<li><strong>Goal:</strong> Each entry that P2-63 accepted has a sourced
+technology note. Each R1 design has a fit note or a not-applicable
+record against each new entry.</li>
+<li><strong>Context:</strong> "Cloud code for infrastructure parts";
+ADR-015; "First release slice and its order" (A1, A2, E1, E2, G1);
+<code>docs/fit-rubric.md</code>; P2-03 (note pattern); P2-45 (gateway
+criteria); MF-06, MF-18, MF-43;
+<code>docs/knowledge-model.md</code>.</li>
+<li><strong>Scope:</strong> In: technology notes for the accepted
+entries, the category value in the schema, and ten designs against each
+entry. Out: fit notes for F3, I5 and Q20, key services (P2-14), the
+existing gateway cells (P2-45), labs.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>kb/technologies/&lt;id&gt;.md</code> for each accepted entry,
+with the banking-use source and the maintenance source.</li>
+<li>The category value for "Object stores" in
+<code>crates/lesson-schema/</code>, with the regenerated schema and an
+updated <code>docs/knowledge-model.md</code>.</li>
+<li><code>kb/fits/&lt;design&gt;--&lt;target&gt;.md</code> for every
+cell, from <code>kb/templates/fit.md</code>.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The common rules of sub-phase 2c apply to each fit note.</li>
+<li>Object stores: G1 is the cell with content. Rate statement files,
+create-if-absent and retention. Record the other R1 designs as not
+applicable, with a reason.</li>
+<li>State that a ledger never uses an object store as its system of
+record. Cite the consistency and transaction scope from the
+documentation.</li>
+<li>Gateway: use the criteria of P2-45 for A1, A2, E1 and E2.</li>
+<li>For E2, state that the provider calls its limits approximate. The
+money limit stays in the service (MF-43).</li>
+<li>For A2, state the default and the maximum integration timeout, with
+the product version. A timeout is an unknown outcome (MF-18).</li>
+<li>Cite capability properties from the technology note. Do not state
+them again with different values.</li>
+<li>Do not cite the cloud labs as evidence here. P4-16 adds those links
+after the lab review.</li>
+<li>A technology note states only what it exposes its users to. It never
+mitigates a failure mode.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check</code> and
+<code>cargo run -p sdc -- graph --check</code> pass.</li>
+<li><code>cargo test -p lesson-schema</code> passes.</li>
+<li><code>vale . &amp;&amp; lychee --offline .</code> passes.</li>
+<li>Manual: the compiled matrix shows no empty cell for the new
+targets.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Notes and all cells merged with
+reason, caveat and evidence.</label></li>
+<li><label><input type="checkbox" />Peer review approved by a different
+bot account.</label></li>
+<li><label><input type="checkbox" />SME gate passed;
+<code>reviewed_by</code> set.</label></li>
+<li><label><input type="checkbox" />Architecture gate passed for the
+schema value.</label></li>
+<li><label><input type="checkbox" />"Native" and "avoid" ratings listed
+for P2-07.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a limit differs between product
+versions or API types; label <code>needs:sme</code>. P2-63 accepted no
+object store; label <code>needs:lead</code>.</li>
+</ul>
 <h4 id="p2-06--graphify-audit-of-fit-coverage">P2-06 · Graphify audit of
 fit coverage</h4>
 <ul>
@@ -1369,7 +1526,7 @@ Curator · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
 same); planned finish day 11.6</li>
 <li><strong>Depends on:</strong> P2-04, P2-05, P2-43 to P2-47, P2-51,
-P0-38</li>
+P2-64, P0-38</li>
 <li><strong>Goal:</strong> An audit lists missing cells, contradictions
 and unsupported claims in the fit data, and every finding is
 triaged.</li>
