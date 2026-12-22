@@ -5,6 +5,8 @@
  * carries data-motion="reduce" (the player's "Reduce motion" setting). Travel collapses to 0 ms;
  * settle and scene changes become a 120 ms crossfade; nothing changes position (A11Y-2).
  * Tokens whose reduced value is "n/a" in tokens.md keep their normal value.
+ *
+ * The page transition (HOME-13) is here because it must be in this external sheet only.
  */
 
 :root {
@@ -15,6 +17,7 @@
   --ls-motion-settle: 480ms;
   --ls-motion-scene: 720ms;
   --ls-motion-gap: 80ms;
+  --ls-motion-loop: 6000ms;
   --ls-ease-travel: cubic-bezier(0.4, 0, 0.2, 1);
   --ls-ease-arrive: cubic-bezier(0, 0, 0.2, 1);
   --ls-ease-stop: cubic-bezier(0.4, 0, 1, 1);
@@ -30,6 +33,7 @@
     --ls-motion-settle: 120ms;
     --ls-motion-scene: 120ms;
     --ls-motion-gap: 80ms;
+    --ls-motion-loop: 0ms;
     --ls-ease-arrive: linear;
     --ls-ease-fade: linear;
   }
@@ -44,6 +48,7 @@
   --ls-motion-settle: 480ms;
   --ls-motion-scene: 720ms;
   --ls-motion-gap: 80ms;
+  --ls-motion-loop: 6000ms;
   --ls-ease-travel: cubic-bezier(0.4, 0, 0.2, 1);
   --ls-ease-arrive: cubic-bezier(0, 0, 0.2, 1);
   --ls-ease-stop: cubic-bezier(0.4, 0, 1, 1);
@@ -58,6 +63,20 @@
   --ls-motion-settle: 120ms;
   --ls-motion-scene: 120ms;
   --ls-motion-gap: 80ms;
+  --ls-motion-loop: 0ms;
   --ls-ease-arrive: linear;
   --ls-ease-fade: linear;
+}
+
+/* HOME-13: a move to another page of the site fades the root. Not in reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--ls-motion-quick);
+    animation-timing-function: var(--ls-ease-fade);
+  }
 }

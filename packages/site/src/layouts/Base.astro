@@ -46,11 +46,10 @@ const pageTitle = title === s('site.name') ? title : `${title} · ${s('site.name
     <header class="site-header">
       <div class="shell header-inner">
         <a class="brand" href={cataloguePath(base, lang)} aria-label={s('nav.home')}>
-          <svg class="brand-mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
-            <rect class="brand-sheet" x="1" y="1" width="30" height="30" rx="8"></rect>
-            <path class="brand-rule" d="M16 7v18M8 12h16"></path>
-            <path class="brand-dr" d="M8 18h5M8 22h5"></path>
-            <path class="brand-cr" d="M19 18h5M19 22h5"></path>
+          <svg class="brand-mark" viewBox="0 0 28 28" width="28" height="28" aria-hidden="true" focusable="false">
+            <rect class="brand-tile" width="28" height="28" rx="8"></rect>
+            <path class="brand-rail" d="M6 14h16"></path>
+            <rect class="brand-dot" x="19" y="11" width="6" height="6" rx="3"></rect>
           </svg>
           <span class="brand-name">{s('site.name')}</span>
         </a>

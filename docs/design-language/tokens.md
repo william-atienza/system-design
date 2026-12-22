@@ -10,182 +10,265 @@ This page is the source of every token value. P0-06 copies each name verbatim in
 
 ## Colour
 
-| Token                     | Sheet                  | Vault              | Use                                                     |
-| ------------------------- | ---------------------- | ------------------ | ------------------------------------------------------- |
-| `--ls-color-canvas`       | `#F4F6F8`              | `#0D131C`          | The sheet: scene and page background                    |
-| `--ls-color-card`         | `#FFFFFF`              | `#151D29`          | Node boxes, step cards, panels                          |
-| `--ls-color-band`         | `#EAEEF2`              | `#172030`          | Current-step band on the timeline                       |
-| `--ls-color-ink`          | `#14202E`              | `#E6ECF2`          | Text, node outlines                                     |
-| `--ls-color-muted`        | `#5B6877`              | `#9AA7B5`          | Secondary text, idle edges                              |
-| `--ls-color-in-flight`    | `#1F5FD1`              | `#6EA8FF`          | A request or message travelling                         |
-| `--ls-color-committed`    | `#0B7A6B`              | `#3CCBB4`          | Success, durable write                                  |
-| `--ls-color-failed`       | `#C2360F`              | `#FF8A5C`          | Error, invariant broken                                 |
-| `--ls-color-compensating` | `#7B3FB8`              | `#C79BFF`          | Reversal, refund, rollback step                         |
-| `--ls-color-waiting`      | `#8A5A00`              | `#F2B544`          | Timeout, retry, backoff, queued                         |
-| `--ls-color-ghost`        | `#7D8793`              | `#626C78`          | Outline of a duplicate or discarded message. Never text |
-| `--ls-color-dim`          | `#64717F`              | `#7B8693`          | Text and lines of a dimmed element                      |
-| `--ls-color-on-state`     | `#FFFFFF`              | `#0D131C`          | Text and glyphs on a solid state fill                   |
-| `--ls-color-zone-rule`    | `#7D8793`              | `#626C78`          | Zone rules, edges of the current-step band              |
-| `--ls-color-focus-ring`   | `#14202E`              | `#E6ECF2`          | Keyboard focus ring                                     |
-| `--ls-color-rule`         | `#D3D9E0`              | `#2A3545`          | Decorative hairlines                                    |
-| `--ls-color-hatch`        | `#C9D1DA`              | `#313D4F`          | Regulated-scope hatch lines                             |
-| `--ls-color-scrim`        | `rgb(20 32 46 / 0.48)` | `rgb(0 0 0 / 0.6)` | The veil behind a modal dialog                          |
+| Token                     | Sheet                  | Vault              | Use                                                                                                                  |
+| ------------------------- | ---------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `--ls-color-paper`        | `#EEF1EC`              | `#091412`          | The page background and the surface behind long prose                                                                |
+| `--ls-color-canvas`       | `#F8FAF6`              | `#0D1C19`          | The stage: the background of a scene and of the deck. The name is kept, so the specification's `stage` is this token |
+| `--ls-color-card`         | `#FFFFFF`              | `#122420`          | Node boxes, cards, panels                                                                                            |
+| `--ls-color-band`         | `#E3E8E1`              | `#172C27`          | Even zone bands, the current-step band. No `dim` text sits on it                                                     |
+| `--ls-color-ink`          | `#0B1F1B`              | `#E8F1EC`          | Text, outlines, lit node plates, icon tiles                                                                          |
+| `--ls-color-muted`        | `#4E5F59`              | `#9FB3AB`          | Secondary text, idle rail lines                                                                                      |
+| `--ls-color-in-flight`    | `#1B56D0`              | `#7DB2FF`          | A request or message travelling                                                                                      |
+| `--ls-color-committed`    | `#086F60`              | `#3FD2B8`          | Success, durable write                                                                                               |
+| `--ls-color-failed`       | `#B9300C`              | `#FF906A`          | Error, invariant broken                                                                                              |
+| `--ls-color-compensating` | `#7437B3`              | `#CDA6FF`          | Reversal, refund, rollback step                                                                                      |
+| `--ls-color-waiting`      | `#7D5100`              | `#F4BC4E`          | Timeout, retry, backoff, queued                                                                                      |
+| `--ls-color-ghost`        | `#75837D`              | `#6A8279`          | Outline of a duplicate or discarded message. Never text                                                              |
+| `--ls-color-dim`          | `#5F6E68`              | `#7F938B`          | Text and lines of a dimmed element. Text only on paper, stage and card                                               |
+| `--ls-color-on-state`     | `#FFFFFF`              | `#091412`          | Text and glyphs on a solid state fill                                                                                |
+| `--ls-color-zone-rule`    | `#75837D`              | `#6A8279`          | Zone rules, edges of the current-step band                                                                           |
+| `--ls-color-focus-ring`   | `#0B1F1B`              | `#E8F1EC`          | Keyboard focus ring                                                                                                  |
+| `--ls-color-rule`         | `#CFD7D0`              | `#27403A`          | Hairlines, rail beds, card plates, the plate of a node at rest                                                       |
+| `--ls-color-hatch`        | `#C3CCC5`              | `#2E4942`          | Regulated-scope hatch lines                                                                                          |
+| `--ls-color-accent`       | `#D4F23E`              | `#D4F23E`          | The marker: primary button, play button, current route stop, the hero phrase. Never in a scene                       |
+| `--ls-color-accent-ink`   | `#0B1F1B`              | `#0B1F1B`          | Text, glyphs and the outline on an accent fill                                                                       |
+| `--ls-color-mark`         | `#D4F23E`              | `#2F3D0E`          | Fill of a touched row and of a marked fact in prose                                                                  |
+| `--ls-color-plate`        | `#0B1F1B`              | `#000000`          | The plate of a primary button and of the play button                                                                 |
+| `--ls-color-vault-band`   | `#0A1A17`              | `#050D0B`          | Background of the home hero band                                                                                     |
+| `--ls-color-scrim`        | `rgb(11 31 27 / 0.48)` | `rgb(0 0 0 / 0.6)` | The veil behind a modal dialog                                                                                       |
 
 The eight palette roles of the plan are `ink`, `muted`, `in-flight`, `committed`, `failed`, `compensating`, `waiting` and `ghost`. The other tokens are defined by this specification.
 
-How the derived values were chosen:
+How the values were chosen:
 
-- `ghost` is Muted mixed over the canvas, then fixed as an opaque colour: at 78% in Sheet and at 60% in Vault. The plan's 60% fails 3:1 in Sheet (2.41:1), so Sheet uses 78%. This is deviation D1 of the specification.
-- `zone-rule` has the same value as `ghost` in each theme. It is a separate token because its meaning is different: a solid structural line, not a discarded message.
-- `dim` is Muted mixed over the canvas at 94% in Sheet and at 78% in Vault. It is a colour that keeps text at 4.5:1 on both surfaces of its theme and is clearly weaker than Muted.
-- `on-state` is the card colour in Sheet and the canvas colour in Vault.
-- `focus-ring` has the value of `ink`. It is a separate token so that it can change without touching text.
-- `band`, `rule` and `hatch` are steps from the canvas towards Muted. They are texture and carry no meaning alone.
+- The values come from rule LR-1 of the redesign specification (P1-150). LR-1 gives no value for `ghost`, `focus-ring`, `hatch` and `scrim`. `ghost` has the value of `zone-rule`. `focus-ring` has the value of `ink`. `hatch` is one step from `rule` towards Muted. `scrim` is the Sheet ink at 48%; in Vault it is black at 60%.
+- `--ls-color-canvas` is the stage that a scene is drawn on. The page uses `--ls-color-paper`.
+- `ghost` and `zone-rule` are separate tokens because their meanings are different: a discarded message, and a solid structural line.
+- `on-state` is the card colour in Sheet and the paper colour in Vault.
+- `accent` and `accent-ink` are the same in both themes. `mark` is the accent in Sheet and a dark olive in Vault, where a chartreuse row would glare.
+- `plate` is the Sheet ink in Sheet and black in Vault. A node's plate does not use it: it is `ink` when the node is lit and `rule` at rest (**ID-24**).
+- Inside the home hero band every token takes its Vault value in both themes (**ID-26**). The background of the band is the `vault-band` value of the page theme.
+- `band`, `rule` and `hatch` are texture and carry no meaning alone.
 
 ## Measured contrast
 
-Ratios are WCAG 2.2 contrast ratios, computed from the sRGB relative luminance of the two hex values and rounded down to two decimals. P0-06's contrast test recomputes every row from the CSS source.
+Ratios are WCAG 2.2 contrast ratios, computed from the sRGB relative luminance of the two hex values and rounded down to two decimals. The contrast test recomputes every row from the CSS source.
 
 Requirement key: **4.5** is text (WCAG 1.4.3). **3** is a meaningful outline, glyph or control (WCAG 1.4.11). **none** is texture that carries no meaning alone; its ratio is listed for the record.
 
+A foreground on `vault-band` has its Vault value in both themes (**ID-26**).
+
 ### Sheet: foreground on surface
 
-| Foreground     | Value     | On canvas | On card | On band | Requirement                       | Result |
-| -------------- | --------- | --------- | ------- | ------- | --------------------------------- | ------ |
-| `ink`          | `#14202E` | 15.19     | 16.46   | 14.11   | 4.5 on canvas and card; 3 on band | Pass   |
-| `muted`        | `#5B6877` | 5.25      | 5.68    | 4.87    | 4.5 on canvas and card; 3 on band | Pass   |
-| `in-flight`    | `#1F5FD1` | 5.36      | 5.80    | 4.98    | 4.5 on canvas and card; 3 on band | Pass   |
-| `committed`    | `#0B7A6B` | 4.83      | 5.23    | 4.49    | 4.5 on canvas and card; 3 on band | Pass   |
-| `failed`       | `#C2360F` | 5.06      | 5.48    | 4.70    | 4.5 on canvas and card; 3 on band | Pass   |
-| `compensating` | `#7B3FB8` | 5.97      | 6.47    | 5.54    | 4.5 on canvas and card; 3 on band | Pass   |
-| `waiting`      | `#8A5A00` | 5.47      | 5.92    | 5.08    | 4.5 on canvas and card; 3 on band | Pass   |
-| `dim`          | `#64717F` | 4.60      | 4.98    | 4.27    | 4.5 on canvas and card; 3 on band | Pass   |
-| `ghost`        | `#7D8793` | 3.36      | 3.64    | 3.12    | 3 on all three                    | Pass   |
-| `zone-rule`    | `#7D8793` | 3.36      | 3.64    | 3.12    | 3 on all three                    | Pass   |
-| `focus-ring`   | `#14202E` | 15.19     | 16.46   | 14.11   | 3 on all three                    | Pass   |
-| `rule`         | `#D3D9E0` | 1.31      | 1.42    | 1.21    | none                              | n/a    |
-| `hatch`        | `#C9D1DA` | 1.42      | 1.54    | 1.32    | none                              | n/a    |
+| Foreground     | Value     | On paper | On canvas | On card | On band | Requirement                                                                             | Result |
+| -------------- | --------- | -------- | --------- | ------- | ------- | --------------------------------------------------------------------------------------- | ------ |
+| `ink`          | `#0B1F1B` | 15.03    | 16.30     | 17.12   | 13.78   | 4.5 on all four                                                                         | Pass   |
+| `muted`        | `#4E5F59` | 5.93     | 6.43      | 6.76    | 5.44    | 4.5 on all four                                                                         | Pass   |
+| `in-flight`    | `#1B56D0` | 5.60     | 6.08      | 6.38    | 5.13    | 4.5 on all four                                                                         | Pass   |
+| `committed`    | `#086F60` | 5.33     | 5.79      | 6.08    | 4.89    | 4.5 on all four                                                                         | Pass   |
+| `failed`       | `#B9300C` | 5.27     | 5.72      | 6.01    | 4.83    | 4.5 on all four                                                                         | Pass   |
+| `compensating` | `#7437B3` | 6.26     | 6.80      | 7.14    | 5.74    | 4.5 on all four                                                                         | Pass   |
+| `waiting`      | `#7D5100` | 6.04     | 6.55      | 6.88    | 5.54    | 4.5 on all four                                                                         | Pass   |
+| `dim`          | `#5F6E68` | 4.70     | 5.10      | 5.36    | 4.31    | 4.5 on paper, canvas and card. Not used as text on band (**PAL-18**); 3 as a line there | Pass   |
+| `ghost`        | `#75837D` | 3.47     | 3.77      | 3.96    | 3.18    | 3 on all four                                                                           | Pass   |
+| `zone-rule`    | `#75837D` | 3.47     | 3.77      | 3.96    | 3.18    | 3 on all four                                                                           | Pass   |
+| `focus-ring`   | `#0B1F1B` | 15.03    | 16.30     | 17.12   | 13.78   | 3 on all four                                                                           | Pass   |
+| `rule`         | `#CFD7D0` | 1.29     | 1.39      | 1.47    | 1.18    | none                                                                                    | n/a    |
+| `hatch`        | `#C3CCC5` | 1.44     | 1.56      | 1.64    | 1.32    | none                                                                                    | n/a    |
 
 ### Sheet: other pairs
 
-| Foreground           | Background               | Ratio | Requirement | Result | Where it occurs                                                  |
-| -------------------- | ------------------------ | ----- | ----------- | ------ | ---------------------------------------------------------------- |
-| `on-state` `#FFFFFF` | `in-flight` `#1F5FD1`    | 5.80  | 4.5         | Pass   | Text and glyph on a solid chip, packet or bar                    |
-| `on-state` `#FFFFFF` | `committed` `#0B7A6B`    | 5.23  | 4.5         | Pass   | Text and glyph on a solid chip, packet or bar                    |
-| `on-state` `#FFFFFF` | `failed` `#C2360F`       | 5.48  | 4.5         | Pass   | Text and glyph on a solid chip, packet or bar                    |
-| `on-state` `#FFFFFF` | `compensating` `#7B3FB8` | 6.47  | 4.5         | Pass   | Text and glyph on a solid chip, packet or bar                    |
-| `on-state` `#FFFFFF` | `waiting` `#8A5A00`      | 5.92  | 4.5         | Pass   | Text and glyph on a solid chip, packet or bar                    |
-| `canvas` `#F4F6F8`   | `ink` `#14202E`          | 15.19 | 4.5         | Pass   | Label of a fault toggle that is on                               |
-| `card` `#FFFFFF`     | `canvas` `#F4F6F8`       | 1.08  | none        | n/a    | A card on the sheet. The card's outline or rule carries its edge |
-| `band` `#EAEEF2`     | `canvas` `#F4F6F8`       | 1.07  | none        | n/a    | The band's two `zone-rule` edges carry its extent                |
+| Foreground               | Background               | Ratio | Requirement | Result | Where it occurs                                                                                                   |
+| ------------------------ | ------------------------ | ----- | ----------- | ------ | ----------------------------------------------------------------------------------------------------------------- |
+| `on-state` `#FFFFFF`     | `in-flight` `#1B56D0`    | 6.38  | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                                                    |
+| `on-state` `#FFFFFF`     | `committed` `#086F60`    | 6.08  | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                                                    |
+| `on-state` `#FFFFFF`     | `failed` `#B9300C`       | 6.01  | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                                                    |
+| `on-state` `#FFFFFF`     | `compensating` `#7437B3` | 7.14  | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                                                    |
+| `on-state` `#FFFFFF`     | `waiting` `#7D5100`      | 6.88  | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                                                    |
+| `canvas` `#F8FAF6`       | `ink` `#0B1F1B`          | 16.30 | 4.5         | Pass   | Label of a fault toggle that is on                                                                                |
+| `card` `#FFFFFF`         | `ink` `#0B1F1B`          | 17.12 | 3           | Pass   | The icon on a node's icon tile                                                                                    |
+| `card` `#FFFFFF`         | `dim` `#5F6E68`          | 5.36  | 3           | Pass   | The icon on a dimmed node's tile                                                                                  |
+| `accent-ink` `#0B1F1B`   | `accent` `#D4F23E`       | 13.51 | 4.5         | Pass   | Label and glyph of a primary button, the play button, the hero phrase                                             |
+| `ink` `#0B1F1B`          | `mark` `#D4F23E`         | 13.51 | 4.5         | Pass   | Text of a touched row; a marked amount or key in prose                                                            |
+| `muted` `#4E5F59`        | `mark` `#D4F23E`         | 5.33  | 4.5         | Pass   | Muted text of a touched row                                                                                       |
+| `in-flight` `#1B56D0`    | `mark` `#D4F23E`         | 5.03  | 4.5         | Pass   | A state word or glyph in a touched row                                                                            |
+| `committed` `#086F60`    | `mark` `#D4F23E`         | 4.79  | 4.5         | Pass   | A state word or glyph in a touched row                                                                            |
+| `failed` `#B9300C`       | `mark` `#D4F23E`         | 4.74  | 4.5         | Pass   | A state word or glyph in a touched row                                                                            |
+| `compensating` `#7437B3` | `mark` `#D4F23E`         | 5.63  | 4.5         | Pass   | A state word or glyph in a touched row                                                                            |
+| `waiting` `#7D5100`      | `mark` `#D4F23E`         | 5.43  | 4.5         | Pass   | A state word or glyph in a touched row                                                                            |
+| `muted` `#4E5F59`        | `rule` `#CFD7D0`         | 4.60  | 3           | Pass   | An idle rail line on its bed                                                                                      |
+| `dim` `#5F6E68`          | `rule` `#CFD7D0`         | 3.64  | 3           | Pass   | A dimmed rail line on its bed                                                                                     |
+| `in-flight` `#1B56D0`    | `rule` `#CFD7D0`         | 4.34  | 3           | Pass   | A lit rail line on its bed                                                                                        |
+| `committed` `#086F60`    | `rule` `#CFD7D0`         | 4.13  | 3           | Pass   | A lit rail line on its bed                                                                                        |
+| `failed` `#B9300C`       | `rule` `#CFD7D0`         | 4.09  | 3           | Pass   | A lit rail line on its bed                                                                                        |
+| `compensating` `#7437B3` | `rule` `#CFD7D0`         | 4.85  | 3           | Pass   | A lit rail line on its bed                                                                                        |
+| `waiting` `#7D5100`      | `rule` `#CFD7D0`         | 4.68  | 3           | Pass   | A lit rail line on its bed                                                                                        |
+| `zone-rule` `#75837D`    | `rule` `#CFD7D0`         | 2.69  | none        | n/a    | Not used. This pair is why an idle rail line is Muted, not the `zone-rule` value the redesign specification named |
+| `ink` `#E8F1EC`          | `vault-band` `#0A1A17`   | 15.53 | 4.5         | Pass   | Hero title and lead (Vault ink in both themes)                                                                    |
+| `muted` `#9FB3AB`        | `vault-band` `#0A1A17`   | 8.10  | 4.5         | Pass   | Hero caption (Vault Muted in both themes)                                                                         |
+| `accent` `#D4F23E`       | `vault-band` `#0A1A17`   | 14.12 | 3           | Pass   | The hero phrase and the primary button against the band                                                           |
+| `zone-rule` `#6A8279`    | `vault-band` `#0A1A17`   | 4.33  | 3           | Pass   | Outline of the secondary button on the band (Vault value)                                                         |
+| `accent` `#D4F23E`       | `paper` `#EEF1EC`        | 1.11  | none        | n/a    | The accent fill is told from the page by its `accent-ink` outline (**PAL-17**)                                    |
+| `accent` `#D4F23E`       | `card` `#FFFFFF`         | 1.26  | none        | n/a    | As above, on a card                                                                                               |
+| `mark` `#D4F23E`         | `card` `#FFFFFF`         | 1.26  | none        | n/a    | A touched row. Its gutter glyph carries it (**NEP-15a**)                                                          |
+| `card` `#FFFFFF`         | `paper` `#EEF1EC`        | 1.13  | none        | n/a    | A card on the page. Its outline carries its edge                                                                  |
+| `canvas` `#F8FAF6`       | `paper` `#EEF1EC`        | 1.08  | none        | n/a    | The stage on the page. Its outline carries its edge                                                               |
+| `band` `#E3E8E1`         | `canvas` `#F8FAF6`       | 1.18  | none        | n/a    | An even zone band. The zone rule carries its edge                                                                 |
+| `plate` `#0B1F1B`        | `paper` `#EEF1EC`        | 15.03 | none        | n/a    | A button plate. The button's outline carries its edge                                                             |
 
 ### Vault: foreground on surface
 
-| Foreground     | Value     | On canvas | On card | On band | Requirement                       | Result |
-| -------------- | --------- | --------- | ------- | ------- | --------------------------------- | ------ |
-| `ink`          | `#E6ECF2` | 15.65     | 14.23   | 13.72   | 4.5 on canvas and card; 3 on band | Pass   |
-| `muted`        | `#9AA7B5` | 7.60      | 6.91    | 6.66    | 4.5 on canvas and card; 3 on band | Pass   |
-| `in-flight`    | `#6EA8FF` | 7.72      | 7.02    | 6.77    | 4.5 on canvas and card; 3 on band | Pass   |
-| `committed`    | `#3CCBB4` | 9.22      | 8.38    | 8.08    | 4.5 on canvas and card; 3 on band | Pass   |
-| `failed`       | `#FF8A5C` | 8.02      | 7.29    | 7.03    | 4.5 on canvas and card; 3 on band | Pass   |
-| `compensating` | `#C79BFF` | 8.48      | 7.71    | 7.43    | 4.5 on canvas and card; 3 on band | Pass   |
-| `waiting`      | `#F2B544` | 10.17     | 9.25    | 8.91    | 4.5 on canvas and card; 3 on band | Pass   |
-| `dim`          | `#7B8693` | 5.03      | 4.57    | 4.41    | 4.5 on canvas and card; 3 on band | Pass   |
-| `ghost`        | `#626C78` | 3.49      | 3.17    | 3.06    | 3 on all three                    | Pass   |
-| `zone-rule`    | `#626C78` | 3.49      | 3.17    | 3.06    | 3 on all three                    | Pass   |
-| `focus-ring`   | `#E6ECF2` | 15.65     | 14.23   | 13.72   | 3 on all three                    | Pass   |
-| `rule`         | `#2A3545` | 1.50      | 1.36    | 1.31    | none                              | n/a    |
-| `hatch`        | `#313D4F` | 1.69      | 1.54    | 1.48    | none                              | n/a    |
+| Foreground     | Value     | On paper | On canvas | On card | On band | Requirement                                                                             | Result |
+| -------------- | --------- | -------- | --------- | ------- | ------- | --------------------------------------------------------------------------------------- | ------ |
+| `ink`          | `#E8F1EC` | 16.26    | 15.22     | 14.03   | 12.78   | 4.5 on all four                                                                         | Pass   |
+| `muted`        | `#9FB3AB` | 8.48     | 7.94      | 7.32    | 6.66    | 4.5 on all four                                                                         | Pass   |
+| `in-flight`    | `#7DB2FF` | 8.64     | 8.08      | 7.45    | 6.79    | 4.5 on all four                                                                         | Pass   |
+| `committed`    | `#3FD2B8` | 9.92     | 9.28      | 8.56    | 7.79    | 4.5 on all four                                                                         | Pass   |
+| `failed`       | `#FF906A` | 8.43     | 7.89      | 7.27    | 6.62    | 4.5 on all four                                                                         | Pass   |
+| `compensating` | `#CDA6FF` | 9.36     | 8.76      | 8.07    | 7.35    | 4.5 on all four                                                                         | Pass   |
+| `waiting`      | `#F4BC4E` | 10.84    | 10.14     | 9.35    | 8.52    | 4.5 on all four                                                                         | Pass   |
+| `dim`          | `#7F938B` | 5.75     | 5.38      | 4.96    | 4.52    | 4.5 on paper, canvas and card. Not used as text on band (**PAL-18**); 3 as a line there | Pass   |
+| `ghost`        | `#6A8279` | 4.53     | 4.24      | 3.91    | 3.56    | 3 on all four                                                                           | Pass   |
+| `zone-rule`    | `#6A8279` | 4.53     | 4.24      | 3.91    | 3.56    | 3 on all four                                                                           | Pass   |
+| `focus-ring`   | `#E8F1EC` | 16.26    | 15.22     | 14.03   | 12.78   | 3 on all four                                                                           | Pass   |
+| `rule`         | `#27403A` | 1.67     | 1.57      | 1.44    | 1.31    | none                                                                                    | n/a    |
+| `hatch`        | `#2E4942` | 1.91     | 1.79      | 1.65    | 1.50    | none                                                                                    | n/a    |
 
 ### Vault: other pairs
 
-| Foreground           | Background               | Ratio | Requirement | Result | Where it occurs                                                  |
-| -------------------- | ------------------------ | ----- | ----------- | ------ | ---------------------------------------------------------------- |
-| `on-state` `#0D131C` | `in-flight` `#6EA8FF`    | 7.72  | 4.5         | Pass   | Text and glyph on a solid chip, packet or bar                    |
-| `on-state` `#0D131C` | `committed` `#3CCBB4`    | 9.22  | 4.5         | Pass   | Text and glyph on a solid chip, packet or bar                    |
-| `on-state` `#0D131C` | `failed` `#FF8A5C`       | 8.02  | 4.5         | Pass   | Text and glyph on a solid chip, packet or bar                    |
-| `on-state` `#0D131C` | `compensating` `#C79BFF` | 8.48  | 4.5         | Pass   | Text and glyph on a solid chip, packet or bar                    |
-| `on-state` `#0D131C` | `waiting` `#F2B544`      | 10.17 | 4.5         | Pass   | Text and glyph on a solid chip, packet or bar                    |
-| `canvas` `#0D131C`   | `ink` `#E6ECF2`          | 15.65 | 4.5         | Pass   | Label of a fault toggle that is on                               |
-| `card` `#151D29`     | `canvas` `#0D131C`       | 1.09  | none        | n/a    | A card on the sheet. The card's outline or rule carries its edge |
-| `band` `#172030`     | `canvas` `#0D131C`       | 1.14  | none        | n/a    | The band's two `zone-rule` edges carry its extent                |
+| Foreground               | Background               | Ratio | Requirement | Result | Where it occurs                                                                                                   |
+| ------------------------ | ------------------------ | ----- | ----------- | ------ | ----------------------------------------------------------------------------------------------------------------- |
+| `on-state` `#091412`     | `in-flight` `#7DB2FF`    | 8.64  | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                                                    |
+| `on-state` `#091412`     | `committed` `#3FD2B8`    | 9.92  | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                                                    |
+| `on-state` `#091412`     | `failed` `#FF906A`       | 8.43  | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                                                    |
+| `on-state` `#091412`     | `compensating` `#CDA6FF` | 9.36  | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                                                    |
+| `on-state` `#091412`     | `waiting` `#F4BC4E`      | 10.84 | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                                                    |
+| `canvas` `#0D1C19`       | `ink` `#E8F1EC`          | 15.22 | 4.5         | Pass   | Label of a fault toggle that is on                                                                                |
+| `card` `#122420`         | `ink` `#E8F1EC`          | 14.03 | 3           | Pass   | The icon on a node's icon tile                                                                                    |
+| `card` `#122420`         | `dim` `#7F938B`          | 4.96  | 3           | Pass   | The icon on a dimmed node's tile                                                                                  |
+| `accent-ink` `#0B1F1B`   | `accent` `#D4F23E`       | 13.51 | 4.5         | Pass   | Label and glyph of a primary button, the play button, the hero phrase                                             |
+| `ink` `#E8F1EC`          | `mark` `#2F3D0E`         | 10.15 | 4.5         | Pass   | Text of a touched row; a marked amount or key in prose                                                            |
+| `muted` `#9FB3AB`        | `mark` `#2F3D0E`         | 5.29  | 4.5         | Pass   | Muted text of a touched row                                                                                       |
+| `in-flight` `#7DB2FF`    | `mark` `#2F3D0E`         | 5.39  | 4.5         | Pass   | A state word or glyph in a touched row                                                                            |
+| `committed` `#3FD2B8`    | `mark` `#2F3D0E`         | 6.19  | 4.5         | Pass   | A state word or glyph in a touched row                                                                            |
+| `failed` `#FF906A`       | `mark` `#2F3D0E`         | 5.26  | 4.5         | Pass   | A state word or glyph in a touched row                                                                            |
+| `compensating` `#CDA6FF` | `mark` `#2F3D0E`         | 5.84  | 4.5         | Pass   | A state word or glyph in a touched row                                                                            |
+| `waiting` `#F4BC4E`      | `mark` `#2F3D0E`         | 6.76  | 4.5         | Pass   | A state word or glyph in a touched row                                                                            |
+| `muted` `#9FB3AB`        | `rule` `#27403A`         | 5.05  | 3           | Pass   | An idle rail line on its bed                                                                                      |
+| `dim` `#7F938B`          | `rule` `#27403A`         | 3.42  | 3           | Pass   | A dimmed rail line on its bed                                                                                     |
+| `in-flight` `#7DB2FF`    | `rule` `#27403A`         | 5.14  | 3           | Pass   | A lit rail line on its bed                                                                                        |
+| `committed` `#3FD2B8`    | `rule` `#27403A`         | 5.91  | 3           | Pass   | A lit rail line on its bed                                                                                        |
+| `failed` `#FF906A`       | `rule` `#27403A`         | 5.02  | 3           | Pass   | A lit rail line on its bed                                                                                        |
+| `compensating` `#CDA6FF` | `rule` `#27403A`         | 5.57  | 3           | Pass   | A lit rail line on its bed                                                                                        |
+| `waiting` `#F4BC4E`      | `rule` `#27403A`         | 6.46  | 3           | Pass   | A lit rail line on its bed                                                                                        |
+| `zone-rule` `#6A8279`    | `rule` `#27403A`         | 2.70  | none        | n/a    | Not used. This pair is why an idle rail line is Muted, not the `zone-rule` value the redesign specification named |
+| `ink` `#E8F1EC`          | `vault-band` `#050D0B`   | 17.05 | 4.5         | Pass   | Hero title and lead (Vault ink in both themes)                                                                    |
+| `muted` `#9FB3AB`        | `vault-band` `#050D0B`   | 8.89  | 4.5         | Pass   | Hero caption (Vault Muted in both themes)                                                                         |
+| `accent` `#D4F23E`       | `vault-band` `#050D0B`   | 15.50 | 3           | Pass   | The hero phrase and the primary button against the band                                                           |
+| `zone-rule` `#6A8279`    | `vault-band` `#050D0B`   | 4.75  | 3           | Pass   | Outline of the secondary button on the band (Vault value)                                                         |
+| `accent` `#D4F23E`       | `paper` `#091412`        | 14.78 | none        | n/a    | The accent fill is told from the page by its `accent-ink` outline (**PAL-17**)                                    |
+| `accent` `#D4F23E`       | `card` `#122420`         | 12.75 | none        | n/a    | As above, on a card                                                                                               |
+| `mark` `#2F3D0E`         | `card` `#122420`         | 1.38  | none        | n/a    | A touched row. Its gutter glyph carries it (**NEP-15a**)                                                          |
+| `card` `#122420`         | `paper` `#091412`        | 1.15  | none        | n/a    | A card on the page. Its outline carries its edge                                                                  |
+| `canvas` `#0D1C19`       | `paper` `#091412`        | 1.06  | none        | n/a    | The stage on the page. Its outline carries its edge                                                               |
+| `band` `#172C27`         | `canvas` `#0D1C19`       | 1.19  | none        | n/a    | An even zone band. The zone rule carries its edge                                                                 |
+| `plate` `#000000`        | `paper` `#091412`        | 1.12  | none        | n/a    | A button plate. The button's outline carries its edge                                                             |
 
 Findings:
 
-- Every text role is 4.5:1 or better on both surfaces in both themes. The lowest is Committed in Sheet on the canvas, at 4.83:1. This confirms the plan's claim of 4.8:1 or better.
-- The state colours stay at 3:1 or better on the band, where they are used for marks only. Text must not sit on the band (**TL-8**).
-- Ghost is 3:1 or better as an outline on all three surfaces.
-- `dim` passes as text, so a dimmed element stays readable.
+- Every text role is 4.5:1 or better on paper, stage and card in both themes, and every text role but `dim` is 4.5:1 or better on the band too. The lowest text pair is `dim` on paper in Sheet, 4.70:1. `dim` on the band is 4.31:1 in Sheet, so `dim` text never sits on a band (**PAL-18**); a dimmed node keeps its card fill. `dim` on the mark is 4.23:1 in Sheet and 3.59:1 in Vault. That pair is not in the tables because it is not used: the mark is never drawn on a dimmed node (**PAL-18**).
+- Every meaningful line is 3:1 or better against what it touches. The lowest is `ghost` and `zone-rule` on the band in Sheet, 3.18:1.
+- LR-54 drew the idle rail line in the `zone-rule` value. On its bed that is 2.69:1 in Sheet and 2.70:1 in Vault, which fails 3:1, so the idle line stays Muted as **NEP-16** already had it: 4.60:1 and 5.05:1.
+- The accent is 1.11:1 on paper in Sheet, so an accent fill is never the only sign of anything: it carries an `accent-ink` outline (**PAL-17**).
+- `mark` on a card is 1.26:1 in Sheet and 1.38:1 in Vault. It is a highlight, not a signal: the gutter glyph carries a touched row, and the words carry a marked fact (**PAL-19**).
 
 ## Type
 
-| Token                 | Value                                                                                                                | Use                                        |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `--ls-font-sans`      | `"SDA Sans", "SDA Sans Fallback", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif` | Interface and prose                        |
-| `--ls-font-mono`      | `"SDA Mono", "SDA Mono Fallback", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace`     | Amounts, keys, identifiers, chips, code    |
-| `--ls-text-12`        | `12px`                                                                                                               | Chips, data, zone labels                   |
-| `--ls-text-14`        | `14px`                                                                                                               | Controls, node names, amounts              |
-| `--ls-text-16`        | `16px`                                                                                                               | Body                                       |
-| `--ls-text-20`        | `20px`                                                                                                               | Card titles                                |
-| `--ls-text-24`        | `24px`                                                                                                               | Section titles                             |
-| `--ls-text-32`        | `32px`                                                                                                               | Page titles                                |
-| `--ls-leading-12`     | `16px`                                                                                                               | Line height for 12 px text                 |
-| `--ls-leading-14`     | `20px`                                                                                                               | Line height for 14 px text                 |
-| `--ls-leading-16`     | `24px`                                                                                                               | Line height for 16 px text                 |
-| `--ls-leading-20`     | `28px`                                                                                                               | Line height for 20 px text                 |
-| `--ls-leading-24`     | `32px`                                                                                                               | Line height for 24 px text                 |
-| `--ls-leading-32`     | `40px`                                                                                                               | Line height for 32 px text                 |
-| `--ls-weight-regular` | `400`                                                                                                                | Body, controls, all mono text              |
-| `--ls-weight-strong`  | `600`                                                                                                                | Titles, node names, zone labels. Sans only |
-| `--ls-tracking-caps`  | `0.04em`                                                                                                             | Letter spacing of uppercase text           |
-| `--ls-measure-prose`  | `70ch`                                                                                                               | Greatest line length of prose              |
+| Token                   | Value                                                                                                                | Use                                                               |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `--ls-font-sans`        | `"SDA Sans", "SDA Sans Fallback", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif` | Interface and prose                                               |
+| `--ls-font-mono`        | `"SDA Mono", "SDA Mono Fallback", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace`     | Amounts, keys, identifiers, chips, code                           |
+| `--ls-text-12`          | `12px`                                                                                                               | Chips, data, zone labels                                          |
+| `--ls-text-14`          | `14px`                                                                                                               | Controls, node names, amounts                                     |
+| `--ls-text-16`          | `16px`                                                                                                               | Body                                                              |
+| `--ls-text-20`          | `20px`                                                                                                               | Card titles                                                       |
+| `--ls-text-24`          | `24px`                                                                                                               | Section titles                                                    |
+| `--ls-text-32`          | `32px`                                                                                                               | Page titles                                                       |
+| `--ls-text-36`          | `36px`                                                                                                               | Lesson title, home section titles; hero title below 640 px        |
+| `--ls-text-44`          | `44px`                                                                                                               | Hero title from 640 to 999 px                                     |
+| `--ls-text-60`          | `60px`                                                                                                               | Hero title at 1000 px and wider                                   |
+| `--ls-leading-12`       | `16px`                                                                                                               | Line height for 12 px text                                        |
+| `--ls-leading-14`       | `20px`                                                                                                               | Line height for 14 px text                                        |
+| `--ls-leading-16`       | `24px`                                                                                                               | Line height for 16 px text                                        |
+| `--ls-leading-20`       | `28px`                                                                                                               | Line height for 20 px text                                        |
+| `--ls-leading-24`       | `32px`                                                                                                               | Line height for 24 px text                                        |
+| `--ls-leading-32`       | `40px`                                                                                                               | Line height for 32 px text                                        |
+| `--ls-leading-36`       | `40px`                                                                                                               | Line height for 36 px text                                        |
+| `--ls-leading-44`       | `46px`                                                                                                               | Line height for 44 px text                                        |
+| `--ls-leading-60`       | `62px`                                                                                                               | Line height for 60 px text                                        |
+| `--ls-weight-regular`   | `400`                                                                                                                | Body, controls, all mono text                                     |
+| `--ls-weight-strong`    | `600`                                                                                                                | Titles, node names, zone labels. Sans only                        |
+| `--ls-tracking-caps`    | `0.04em`                                                                                                             | Letter spacing of uppercase text                                  |
+| `--ls-tracking-wide`    | `0.08em`                                                                                                             | Letter spacing of the zone-label role (zone labels, column heads) |
+| `--ls-tracking-display` | `-0.025em`                                                                                                           | Letter spacing of the three display sizes                         |
+| `--ls-measure-prose`    | `70ch`                                                                                                               | Greatest line length of prose                                     |
 
-The type roles that combine these tokens are in the specification's [Type roles](../design-language.md#type-roles) table.
+The type roles that combine these tokens are in the specification's [Type roles](../design-language.md#type-roles) table. No font file is added (**TYP-3**): the three files measure 53.2 KB of the 70 KB budget. The specification's 30, 28 and 22 px titles and its 15.5 px body are not in the scale; **TYP-15** and the type roles give the sizes used instead.
 
 ## Space and size
 
-| Token                  | Value  | Use                                       |
-| ---------------------- | ------ | ----------------------------------------- |
-| `--ls-grid`            | `8px`  | The scene grid step                       |
-| `--ls-space-4`         | `4px`  | Half-step, inside components only         |
-| `--ls-space-8`         | `8px`  | Padding inside nodes and chips            |
-| `--ls-space-12`        | `12px` | Half-step, inside components only         |
-| `--ls-space-16`        | `16px` | Page margin, gutter, card padding         |
-| `--ls-space-24`        | `24px` | Between blocks                            |
-| `--ls-space-32`        | `32px` | Between sections                          |
-| `--ls-space-48`        | `48px` | Between page regions                      |
-| `--ls-space-64`        | `64px` | Page top and bottom                       |
-| `--ls-size-target`     | `44px` | Smallest pointer target                   |
-| `--ls-size-icon`       | `24px` | Actor icon in a node                      |
-| `--ls-size-icon-small` | `16px` | Icons and glyphs outside nodes            |
-| `--ls-size-glyph`      | `12px` | Glyph inside a chip or a row gutter       |
-| `--ls-size-packet`     | `16px` | Height of a packet, a tag and a stamp     |
-| `--ls-size-chip`       | `20px` | Height of a state chip                    |
-| `--ls-focus-offset`    | `2px`  | Gap between an element and its focus ring |
+| Token                  | Value  | Use                                                         |
+| ---------------------- | ------ | ----------------------------------------------------------- |
+| `--ls-grid`            | `8px`  | The scene grid step                                         |
+| `--ls-space-4`         | `4px`  | Half-step, inside components only                           |
+| `--ls-space-8`         | `8px`  | Padding inside nodes and chips                              |
+| `--ls-space-12`        | `12px` | Half-step, inside components only                           |
+| `--ls-space-16`        | `16px` | Page margin, gutter, card padding                           |
+| `--ls-space-24`        | `24px` | Between blocks                                              |
+| `--ls-space-32`        | `32px` | Between sections                                            |
+| `--ls-space-48`        | `48px` | Between page regions                                        |
+| `--ls-space-64`        | `64px` | Page top and bottom                                         |
+| `--ls-size-target`     | `44px` | Smallest pointer target                                     |
+| `--ls-size-icon`       | `18px` | Actor icon inside its tile                                  |
+| `--ls-size-tile`       | `30px` | The icon tile of a node. 24 px in a store node's header row |
+| `--ls-size-icon-small` | `16px` | Icons and glyphs outside nodes                              |
+| `--ls-size-glyph`      | `12px` | Glyph inside a chip or a row gutter                         |
+| `--ls-size-packet`     | `22px` | Height of a packet                                          |
+| `--ls-size-stamp`      | `16px` | Height of a stamp and of a fault tag (they keep 16 px)      |
+| `--ls-size-chip`       | `20px` | Height of a state chip and of a tag                         |
+| `--ls-focus-offset`    | `2px`  | Gap between an element and its focus ring                   |
 
 ## Radius, stroke and dash
 
-| Token               | Value     | Use                                                                |
-| ------------------- | --------- | ------------------------------------------------------------------ |
-| `--ls-radius-node`  | `8px`     | Node and store-node corners                                        |
-| `--ls-radius-card`  | `8px`     | Step cards, panels, dialogs                                        |
-| `--ls-radius-edge`  | `8px`     | Corners of an edge route                                           |
-| `--ls-radius-pill`  | `8px`     | Packets, amount tags                                               |
-| `--ls-radius-chip`  | `4px`     | State chips, fault tags, toggles                                   |
-| `--ls-radius-bar`   | `2px`     | Timeline bars                                                      |
-| `--ls-stroke-hair`  | `1px`     | Zone rules, table rules, chip outlines, each line of a double      |
-| `--ls-stroke-line`  | `1.5px`   | Node outlines, edges, icons, violated outlines                     |
-| `--ls-stroke-ring`  | `2px`     | Focus ring, playhead, card accent rules                            |
-| `--ls-stroke-spine` | `4px`     | Node spine                                                         |
-| `--ls-dash-async`   | `6 4`     | Asynchronous edge                                                  |
-| `--ls-dash-broken`  | `12 4`    | Failed outline, fault tag                                          |
-| `--ls-dash-ghost`   | `4 4`     | Ghost outline, former scope outline                                |
-| `--ls-dash-dotted`  | `0 4`     | Waiting outline. Drawn with round line caps, so each dash is a dot |
-| `--ls-dash-unknown` | `8 3 2 3` | Unknown outline: a long dash, then a short dash                    |
-| `--ls-gap-double`   | `3px`     | Distance between the two lines of a replication edge               |
-| `--ls-hatch-pitch`  | `8px`     | Distance between hatch lines, measured across them                 |
+| Token                 | Value     | Use                                                                |
+| --------------------- | --------- | ------------------------------------------------------------------ |
+| `--ls-radius-node`    | `10px`    | Node and store-node corners                                        |
+| `--ls-radius-card`    | `18px`    | Cards, panels, dialogs, the stage card and the hero stage          |
+| `--ls-radius-control` | `12px`    | Buttons and inputs                                                 |
+| `--ls-radius-edge`    | `8px`     | Corners of an edge route                                           |
+| `--ls-radius-pill`    | `11px`    | Packets: fully rounded ends at 22 px                               |
+| `--ls-radius-chip`    | `5px`     | State chips, tags, fault tags, toggles, a marked fact              |
+| `--ls-radius-tile`    | `7px`     | The icon tile of a node                                            |
+| `--ls-radius-bar`     | `2px`     | Timeline bars                                                      |
+| `--ls-stroke-hair`    | `1px`     | Zone rules, table rules, chip outlines, each line of a double      |
+| `--ls-stroke-line`    | `1.5px`   | Node outlines, edges, icons, violated outlines                     |
+| `--ls-stroke-ring`    | `2px`     | Focus ring, playhead, card accent rules                            |
+| `--ls-stroke-lit`     | `3px`     | The lit line of a rail                                             |
+| `--ls-stroke-spine`   | `4px`     | Node spine                                                         |
+| `--ls-stroke-bed`     | `7px`     | The bed of a rail                                                  |
+| `--ls-dash-async`     | `6 4`     | Asynchronous edge                                                  |
+| `--ls-dash-broken`    | `12 4`    | Failed outline, fault tag                                          |
+| `--ls-dash-ghost`     | `4 4`     | Ghost outline, former scope outline                                |
+| `--ls-dash-dotted`    | `0 4`     | Waiting outline. Drawn with round line caps, so each dash is a dot |
+| `--ls-dash-unknown`   | `8 3 2 3` | Unknown outline: a long dash, then a short dash                    |
+| `--ls-dash-zone`      | `2 4`     | Zone rules                                                         |
+| `--ls-gap-double`     | `3px`     | Distance between the two lines of a replication edge               |
+| `--ls-hatch-pitch`    | `8px`     | Distance between hatch lines, measured across them                 |
+| `--ls-plate-card`     | `5px`     | Offset of a card's plate                                           |
+| `--ls-plate-control`  | `3px`     | Offset of a button's plate                                         |
+| `--ls-plate-node`     | `4px`     | Offset of a node's plate                                           |
 
-Dash tokens are `stroke-dasharray` values in px. They don't scale with the scene.
+Dash tokens are `stroke-dasharray` values in px. They don't scale with the scene. `--ls-stroke-spine` leaves with the node spine: P1-151 removes its row when no stylesheet uses it.
 
 ## Motion
 
@@ -198,6 +281,7 @@ Dash tokens are `stroke-dasharray` values in px. They don't scale with the scene
 | `--ls-motion-settle`     | `480ms`                        | `120ms`        | Layout change between steps, pan of a cropped scene      |
 | `--ls-motion-scene`      | `720ms`                        | `120ms`        | Entering or leaving compare mode, zooming to a sub-scene |
 | `--ls-motion-gap`        | `80ms`                         | `80ms`         | Pause between a cause and its effect                     |
+| `--ls-motion-loop`       | `6000ms`                       | `0ms`          | One turn of a lesson preview (**HOME-9**)                |
 | `--ls-ease-travel`       | `cubic-bezier(0.4, 0, 0.2, 1)` | n/a            | Packet travel, pans, layout changes                      |
 | `--ls-ease-arrive`       | `cubic-bezier(0, 0, 0.2, 1)`   | `linear`       | Elements that enter                                      |
 | `--ls-ease-stop`         | `cubic-bezier(0.4, 0, 1, 1)`   | n/a            | A dropped packet                                         |
@@ -206,6 +290,7 @@ Dash tokens are `stroke-dasharray` values in px. They don't scale with the scene
 - Reduced-motion values apply under `prefers-reduced-motion: reduce` and under the player's "Reduce motion" setting, which sets `data-motion="reduce"` on the player.
 - In reduced motion a `settle` or `scene` change is a cut with a 120 ms opacity crossfade. Nothing changes position (**A11Y-2**).
 - Travel time at normal motion is `min(900, 320 + 2 × latency)` in ms (**MOT-2**).
+- The redesign specification's other numbers are mapped onto these tokens, so no further duration enters the code (**MOT-1**): the arrival ring and one period of the flow dashes take `--ls-motion-settle` (the specification said 420 and 520 ms), the slip's fade takes `--ls-motion-instant` (160 ms), the pause between hero chunks takes `--ls-motion-scene` (700 ms), and the hold at the end of the hero loop is four times `--ls-motion-scene` (2,800 ms). The brand mark crosses once in `--ls-motion-scene` and does not loop.
 
 ## Player constants
 
@@ -263,228 +348,13 @@ Added by P1-150 on 2026-12-21. Source: the redesign specification of batch 14, r
 
 Every table above this heading is in force: the token tests compare those tables with the CSS (`packages/tokens/test/`, `packages/player/test/`), and they keep doing so. The tables below are the values each build task must reach. A task moves its rows into the tables above in the same pull request that changes the code, so the documented value and the CSS never disagree on `main`. The first cell of each row below is a plain name on purpose: a row that began with a token in backticks would be read by those tests as a value in force.
 
-| Rows                                                      | Moved up by |
-| --------------------------------------------------------- | ----------- |
-| Colour, both contrast tables, type, radius, space, motion | P1-149      |
-| Player constants of the scene                             | P1-151      |
-| Player constants of motion                                | P1-148      |
-| Player constants of the page layout                       | P1-152      |
-| Player constants of the camera                            | P1-147      |
-| Constants of the home page                                | P1-139      |
-
-### Live Rails colour
-
-| Name         | Token                     | Sheet                  | Vault              | Use                                                                                                                  |
-| ------------ | ------------------------- | ---------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| paper        | `--ls-color-paper`        | `#EEF1EC`              | `#091412`          | The page background and the surface behind long prose. New                                                           |
-| canvas       | `--ls-color-canvas`       | `#F8FAF6`              | `#0D1C19`          | The stage: the background of a scene and of the deck. The name is kept, so the specification's `stage` is this token |
-| card         | `--ls-color-card`         | `#FFFFFF`              | `#122420`          | Node boxes, cards, panels                                                                                            |
-| band         | `--ls-color-band`         | `#E3E8E1`              | `#172C27`          | Even zone bands, the current-step band. No `dim` text sits on it                                                     |
-| ink          | `--ls-color-ink`          | `#0B1F1B`              | `#E8F1EC`          | Text, outlines, lit node plates, icon tiles                                                                          |
-| muted        | `--ls-color-muted`        | `#4E5F59`              | `#9FB3AB`          | Secondary text, idle rail lines                                                                                      |
-| in-flight    | `--ls-color-in-flight`    | `#1B56D0`              | `#7DB2FF`          | A request or message travelling                                                                                      |
-| committed    | `--ls-color-committed`    | `#086F60`              | `#3FD2B8`          | Success, durable write                                                                                               |
-| failed       | `--ls-color-failed`       | `#B9300C`              | `#FF906A`          | Error, invariant broken                                                                                              |
-| compensating | `--ls-color-compensating` | `#7437B3`              | `#CDA6FF`          | Reversal, refund, rollback step                                                                                      |
-| waiting      | `--ls-color-waiting`      | `#7D5100`              | `#F4BC4E`          | Timeout, retry, backoff, queued                                                                                      |
-| ghost        | `--ls-color-ghost`        | `#75837D`              | `#6A8279`          | Outline of a duplicate or discarded message. Never text                                                              |
-| dim          | `--ls-color-dim`          | `#5F6E68`              | `#7F938B`          | Text and lines of a dimmed element. Text only on paper, stage and card                                               |
-| on-state     | `--ls-color-on-state`     | `#FFFFFF`              | `#091412`          | Text and glyphs on a solid state fill                                                                                |
-| zone-rule    | `--ls-color-zone-rule`    | `#75837D`              | `#6A8279`          | Zone rules, edges of the current-step band                                                                           |
-| focus-ring   | `--ls-color-focus-ring`   | `#0B1F1B`              | `#E8F1EC`          | Keyboard focus ring                                                                                                  |
-| rule         | `--ls-color-rule`         | `#CFD7D0`              | `#27403A`          | Hairlines, rail beds, card plates, the plate of a node at rest                                                       |
-| hatch        | `--ls-color-hatch`        | `#C3CCC5`              | `#2E4942`          | Regulated-scope hatch lines                                                                                          |
-| accent       | `--ls-color-accent`       | `#D4F23E`              | `#D4F23E`          | The marker: primary button, play button, current route stop, the hero phrase. Never in a scene. New                  |
-| accent-ink   | `--ls-color-accent-ink`   | `#0B1F1B`              | `#0B1F1B`          | Text, glyphs and the outline on an accent fill. New                                                                  |
-| mark         | `--ls-color-mark`         | `#D4F23E`              | `#2F3D0E`          | Fill of a touched row and of a marked fact in prose. New                                                             |
-| plate        | `--ls-color-plate`        | `#0B1F1B`              | `#000000`          | The plate of a primary button and of the play button. New                                                            |
-| vault-band   | `--ls-color-vault-band`   | `#0A1A17`              | `#050D0B`          | Background of the home hero band. New                                                                                |
-| scrim        | `--ls-color-scrim`        | `rgb(11 31 27 / 0.48)` | `rgb(0 0 0 / 0.6)` | The veil behind a modal dialog                                                                                       |
-
-How the values were chosen:
-
-- The values of LR-1 are copied. LR-1 gives no value for `ghost`, `focus-ring`, `hatch` and `scrim`, so they are derived as before: `ghost` has the value of `zone-rule`, `focus-ring` the value of `ink`, `hatch` is one step from `rule` towards Muted, and `scrim` is the Sheet ink at 48% (Vault keeps black at 60%).
-- `--ls-color-canvas` keeps its name and becomes the stage. LR-1 calls it `--ls-color-stage`; one name less changes in the player's stylesheets, and the token still means "the sheet a scene is drawn on". The page moves to `--ls-color-paper`.
-- `on-state` is the card colour in Sheet and the paper colour in Vault.
-- `accent` and `accent-ink` are the same in both themes. `mark` is the accent in Sheet and a dark olive in Vault, where a chartreuse row would glare.
-- `plate` is the Sheet ink in Sheet and black in Vault. A node's plate does not use it: it is `ink` when the node is lit and `rule` at rest (**ID-24**).
-- Inside the home hero band every token takes its Vault value in both themes (**ID-26**), and the band's own background is `vault-band`.
-
-### Live Rails measured contrast
-
-Computed on 2026-12-21 by the method of `packages/tokens/test/contrast.test.ts`: WCAG 2.2 relative luminance, ratio rounded down to two decimals. The redesign specification rounded to nearest, so six of its figures are 0.01 higher than here. P1-149 moves these tables up and its contrast test recomputes every row from the CSS.
-
-Requirement key as above: **4.5** text, **3** a meaningful line, glyph or control, **none** texture.
-
-#### Live Rails Sheet: foreground on surface
-
-| Foreground   | Value     | On paper | On stage | On card | On band | Requirement                                                                            | Result |
-| ------------ | --------- | -------- | -------- | ------- | ------- | -------------------------------------------------------------------------------------- | ------ |
-| ink          | `#0B1F1B` | 15.03    | 16.30    | 17.12   | 13.78   | 4.5 on all four                                                                        | Pass   |
-| muted        | `#4E5F59` | 5.93     | 6.43     | 6.76    | 5.44    | 4.5 on all four                                                                        | Pass   |
-| in-flight    | `#1B56D0` | 5.60     | 6.08     | 6.38    | 5.13    | 4.5 on all four                                                                        | Pass   |
-| committed    | `#086F60` | 5.33     | 5.79     | 6.08    | 4.89    | 4.5 on all four                                                                        | Pass   |
-| failed       | `#B9300C` | 5.27     | 5.72     | 6.01    | 4.83    | 4.5 on all four                                                                        | Pass   |
-| compensating | `#7437B3` | 6.26     | 6.80     | 7.14    | 5.74    | 4.5 on all four                                                                        | Pass   |
-| waiting      | `#7D5100` | 6.04     | 6.55     | 6.88    | 5.54    | 4.5 on all four                                                                        | Pass   |
-| dim          | `#5F6E68` | 4.70     | 5.10     | 5.36    | 4.31    | 4.5 on paper, stage and card. Not used as text on band (**PAL-18**); 3 as a line there | Pass   |
-| ghost        | `#75837D` | 3.47     | 3.77     | 3.96    | 3.18    | 3 on all four                                                                          | Pass   |
-| zone-rule    | `#75837D` | 3.47     | 3.77     | 3.96    | 3.18    | 3 on all four                                                                          | Pass   |
-| focus-ring   | `#0B1F1B` | 15.03    | 16.30    | 17.12   | 13.78   | 3 on all four                                                                          | Pass   |
-| rule         | `#CFD7D0` | 1.29     | 1.39     | 1.47    | 1.18    | none                                                                                   | n/a    |
-| hatch        | `#C3CCC5` | 1.44     | 1.56     | 1.64    | 1.32    | none                                                                                   | n/a    |
-
-#### Live Rails Sheet: other pairs
-
-| Foreground             | Background             | Ratio | Requirement | Result | Where it occurs                                                                             |
-| ---------------------- | ---------------------- | ----- | ----------- | ------ | ------------------------------------------------------------------------------------------- |
-| on-state `#FFFFFF`     | in-flight `#1B56D0`    | 6.38  | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                              |
-| on-state `#FFFFFF`     | committed `#086F60`    | 6.08  | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                              |
-| on-state `#FFFFFF`     | failed `#B9300C`       | 6.01  | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                              |
-| on-state `#FFFFFF`     | compensating `#7437B3` | 7.14  | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                              |
-| on-state `#FFFFFF`     | waiting `#7D5100`      | 6.88  | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                              |
-| canvas `#F8FAF6`       | ink `#0B1F1B`          | 16.30 | 4.5         | Pass   | Label of a fault toggle that is on                                                          |
-| card `#FFFFFF`         | ink `#0B1F1B`          | 17.12 | 3           | Pass   | The icon on a node's icon tile                                                              |
-| card `#FFFFFF`         | dim `#5F6E68`          | 5.36  | 3           | Pass   | The icon on a dimmed node's tile                                                            |
-| accent-ink `#0B1F1B`   | accent `#D4F23E`       | 13.51 | 4.5         | Pass   | Label and glyph of a primary button, the play button, the hero phrase                       |
-| ink `#0B1F1B`          | mark `#D4F23E`         | 13.51 | 4.5         | Pass   | Text of a touched row; a marked amount or key in prose                                      |
-| muted `#4E5F59`        | mark `#D4F23E`         | 5.33  | 4.5         | Pass   | Muted text of a touched row                                                                 |
-| in-flight `#1B56D0`    | mark `#D4F23E`         | 5.03  | 4.5         | Pass   | A state word or glyph in a touched row                                                      |
-| committed `#086F60`    | mark `#D4F23E`         | 4.79  | 4.5         | Pass   | A state word or glyph in a touched row                                                      |
-| failed `#B9300C`       | mark `#D4F23E`         | 4.74  | 4.5         | Pass   | A state word or glyph in a touched row                                                      |
-| compensating `#7437B3` | mark `#D4F23E`         | 5.63  | 4.5         | Pass   | A state word or glyph in a touched row                                                      |
-| waiting `#7D5100`      | mark `#D4F23E`         | 5.43  | 4.5         | Pass   | A state word or glyph in a touched row                                                      |
-| muted `#4E5F59`        | rule `#CFD7D0`         | 4.60  | 3           | Pass   | An idle rail line on its bed                                                                |
-| dim `#5F6E68`          | rule `#CFD7D0`         | 3.64  | 3           | Pass   | A dimmed rail line on its bed                                                               |
-| in-flight `#1B56D0`    | rule `#CFD7D0`         | 4.34  | 3           | Pass   | A lit rail line on its bed                                                                  |
-| committed `#086F60`    | rule `#CFD7D0`         | 4.13  | 3           | Pass   | A lit rail line on its bed                                                                  |
-| failed `#B9300C`       | rule `#CFD7D0`         | 4.09  | 3           | Pass   | A lit rail line on its bed                                                                  |
-| compensating `#7437B3` | rule `#CFD7D0`         | 4.85  | 3           | Pass   | A lit rail line on its bed                                                                  |
-| waiting `#7D5100`      | rule `#CFD7D0`         | 4.68  | 3           | Pass   | A lit rail line on its bed                                                                  |
-| zone-rule `#75837D`    | rule `#CFD7D0`         | 2.69  | none        | n/a    | Not used. This pair is why an idle rail line is Muted, not the `zone-rule` value LR-1 named |
-| ink `#E8F1EC`          | vault-band `#0A1A17`   | 15.53 | 4.5         | Pass   | Hero title and lead (Vault ink in both themes)                                              |
-| muted `#9FB3AB`        | vault-band `#0A1A17`   | 8.10  | 4.5         | Pass   | Hero caption (Vault Muted in both themes)                                                   |
-| accent `#D4F23E`       | vault-band `#0A1A17`   | 14.12 | 3           | Pass   | The hero phrase and the primary button against the band                                     |
-| zone-rule `#6A8279`    | vault-band `#0A1A17`   | 4.33  | 3           | Pass   | Outline of the secondary button on the band (Vault value)                                   |
-| accent `#D4F23E`       | paper `#EEF1EC`        | 1.11  | none        | n/a    | The accent fill is told from the page by its `accent-ink` outline (**PAL-17**)              |
-| accent `#D4F23E`       | card `#FFFFFF`         | 1.26  | none        | n/a    | As above, on a card                                                                         |
-| mark `#D4F23E`         | card `#FFFFFF`         | 1.26  | none        | n/a    | A touched row. Its gutter glyph carries it (**NEP-15a**)                                    |
-| card `#FFFFFF`         | paper `#EEF1EC`        | 1.13  | none        | n/a    | A card on the page. Its outline carries its edge                                            |
-| canvas `#F8FAF6`       | paper `#EEF1EC`        | 1.08  | none        | n/a    | The stage on the page. Its outline carries its edge                                         |
-| band `#E3E8E1`         | canvas `#F8FAF6`       | 1.18  | none        | n/a    | An even zone band. The zone rule carries its edge                                           |
-| plate `#0B1F1B`        | paper `#EEF1EC`        | 15.03 | none        | n/a    | A button plate. The button's outline carries its edge                                       |
-
-#### Live Rails Vault: foreground on surface
-
-| Foreground   | Value     | On paper | On stage | On card | On band | Requirement                                                                            | Result |
-| ------------ | --------- | -------- | -------- | ------- | ------- | -------------------------------------------------------------------------------------- | ------ |
-| ink          | `#E8F1EC` | 16.26    | 15.22    | 14.03   | 12.78   | 4.5 on all four                                                                        | Pass   |
-| muted        | `#9FB3AB` | 8.48     | 7.94     | 7.32    | 6.66    | 4.5 on all four                                                                        | Pass   |
-| in-flight    | `#7DB2FF` | 8.64     | 8.08     | 7.45    | 6.79    | 4.5 on all four                                                                        | Pass   |
-| committed    | `#3FD2B8` | 9.92     | 9.28     | 8.56    | 7.79    | 4.5 on all four                                                                        | Pass   |
-| failed       | `#FF906A` | 8.43     | 7.89     | 7.27    | 6.62    | 4.5 on all four                                                                        | Pass   |
-| compensating | `#CDA6FF` | 9.36     | 8.76     | 8.07    | 7.35    | 4.5 on all four                                                                        | Pass   |
-| waiting      | `#F4BC4E` | 10.84    | 10.14    | 9.35    | 8.52    | 4.5 on all four                                                                        | Pass   |
-| dim          | `#7F938B` | 5.75     | 5.38     | 4.96    | 4.52    | 4.5 on paper, stage and card. Not used as text on band (**PAL-18**); 3 as a line there | Pass   |
-| ghost        | `#6A8279` | 4.53     | 4.24     | 3.91    | 3.56    | 3 on all four                                                                          | Pass   |
-| zone-rule    | `#6A8279` | 4.53     | 4.24     | 3.91    | 3.56    | 3 on all four                                                                          | Pass   |
-| focus-ring   | `#E8F1EC` | 16.26    | 15.22    | 14.03   | 12.78   | 3 on all four                                                                          | Pass   |
-| rule         | `#27403A` | 1.67     | 1.57     | 1.44    | 1.31    | none                                                                                   | n/a    |
-| hatch        | `#2E4942` | 1.91     | 1.79     | 1.65    | 1.50    | none                                                                                   | n/a    |
-
-#### Live Rails Vault: other pairs
-
-| Foreground             | Background             | Ratio | Requirement | Result | Where it occurs                                                                             |
-| ---------------------- | ---------------------- | ----- | ----------- | ------ | ------------------------------------------------------------------------------------------- |
-| on-state `#091412`     | in-flight `#7DB2FF`    | 8.64  | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                              |
-| on-state `#091412`     | committed `#3FD2B8`    | 9.92  | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                              |
-| on-state `#091412`     | failed `#FF906A`       | 8.43  | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                              |
-| on-state `#091412`     | compensating `#CDA6FF` | 9.36  | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                              |
-| on-state `#091412`     | waiting `#F4BC4E`      | 10.84 | 4.5         | Pass   | Text and glyph on a solid chip, packet or disc                                              |
-| canvas `#0D1C19`       | ink `#E8F1EC`          | 15.22 | 4.5         | Pass   | Label of a fault toggle that is on                                                          |
-| card `#122420`         | ink `#E8F1EC`          | 14.03 | 3           | Pass   | The icon on a node's icon tile                                                              |
-| card `#122420`         | dim `#7F938B`          | 4.96  | 3           | Pass   | The icon on a dimmed node's tile                                                            |
-| accent-ink `#0B1F1B`   | accent `#D4F23E`       | 13.51 | 4.5         | Pass   | Label and glyph of a primary button, the play button, the hero phrase                       |
-| ink `#E8F1EC`          | mark `#2F3D0E`         | 10.15 | 4.5         | Pass   | Text of a touched row; a marked amount or key in prose                                      |
-| muted `#9FB3AB`        | mark `#2F3D0E`         | 5.29  | 4.5         | Pass   | Muted text of a touched row                                                                 |
-| in-flight `#7DB2FF`    | mark `#2F3D0E`         | 5.39  | 4.5         | Pass   | A state word or glyph in a touched row                                                      |
-| committed `#3FD2B8`    | mark `#2F3D0E`         | 6.19  | 4.5         | Pass   | A state word or glyph in a touched row                                                      |
-| failed `#FF906A`       | mark `#2F3D0E`         | 5.26  | 4.5         | Pass   | A state word or glyph in a touched row                                                      |
-| compensating `#CDA6FF` | mark `#2F3D0E`         | 5.84  | 4.5         | Pass   | A state word or glyph in a touched row                                                      |
-| waiting `#F4BC4E`      | mark `#2F3D0E`         | 6.76  | 4.5         | Pass   | A state word or glyph in a touched row                                                      |
-| muted `#9FB3AB`        | rule `#27403A`         | 5.05  | 3           | Pass   | An idle rail line on its bed                                                                |
-| dim `#7F938B`          | rule `#27403A`         | 3.42  | 3           | Pass   | A dimmed rail line on its bed                                                               |
-| in-flight `#7DB2FF`    | rule `#27403A`         | 5.14  | 3           | Pass   | A lit rail line on its bed                                                                  |
-| committed `#3FD2B8`    | rule `#27403A`         | 5.91  | 3           | Pass   | A lit rail line on its bed                                                                  |
-| failed `#FF906A`       | rule `#27403A`         | 5.02  | 3           | Pass   | A lit rail line on its bed                                                                  |
-| compensating `#CDA6FF` | rule `#27403A`         | 5.57  | 3           | Pass   | A lit rail line on its bed                                                                  |
-| waiting `#F4BC4E`      | rule `#27403A`         | 6.46  | 3           | Pass   | A lit rail line on its bed                                                                  |
-| zone-rule `#6A8279`    | rule `#27403A`         | 2.70  | none        | n/a    | Not used. This pair is why an idle rail line is Muted, not the `zone-rule` value LR-1 named |
-| ink `#E8F1EC`          | vault-band `#050D0B`   | 17.05 | 4.5         | Pass   | Hero title and lead (Vault ink in both themes)                                              |
-| muted `#9FB3AB`        | vault-band `#050D0B`   | 8.89  | 4.5         | Pass   | Hero caption (Vault Muted in both themes)                                                   |
-| accent `#D4F23E`       | vault-band `#050D0B`   | 15.50 | 3           | Pass   | The hero phrase and the primary button against the band                                     |
-| zone-rule `#6A8279`    | vault-band `#050D0B`   | 4.75  | 3           | Pass   | Outline of the secondary button on the band (Vault value)                                   |
-| accent `#D4F23E`       | paper `#091412`        | 14.78 | none        | n/a    | The accent fill is told from the page by its `accent-ink` outline (**PAL-17**)              |
-| accent `#D4F23E`       | card `#122420`         | 12.75 | none        | n/a    | As above, on a card                                                                         |
-| mark `#2F3D0E`         | card `#122420`         | 1.38  | none        | n/a    | A touched row. Its gutter glyph carries it (**NEP-15a**)                                    |
-| card `#122420`         | paper `#091412`        | 1.15  | none        | n/a    | A card on the page. Its outline carries its edge                                            |
-| canvas `#0D1C19`       | paper `#091412`        | 1.06  | none        | n/a    | The stage on the page. Its outline carries its edge                                         |
-| band `#172C27`         | canvas `#0D1C19`       | 1.19  | none        | n/a    | An even zone band. The zone rule carries its edge                                           |
-| plate `#000000`        | paper `#091412`        | 1.12  | none        | n/a    | A button plate. The button's outline carries its edge                                       |
-
-Findings:
-
-- Every text role is 4.5:1 or better on paper, stage and card in both themes, and every text role but `dim` is 4.5:1 or better on the band too. The lowest text pair is `dim` on paper in Sheet, 4.70:1. `dim` on the band is 4.31:1 in Sheet, so `dim` text never sits on a band (**PAL-18**); a dimmed node keeps its card fill. `dim` on the mark is 4.23:1 in Sheet and 3.59:1 in Vault. That pair is not in the tables because it is not used: the mark is never drawn on a dimmed node (**PAL-18**).
-- Every meaningful line is 3:1 or better against what it touches. The lowest is `ghost` and `zone-rule` on the band in Sheet, 3.18:1.
-- LR-54 drew the idle rail line in the `zone-rule` value. On its bed that is 2.69:1 in Sheet and 2.70:1 in Vault, which fails 3:1, so the idle line stays Muted as **NEP-16** already had it: 4.60:1 and 5.05:1.
-- The accent is 1.11:1 on paper in Sheet, so an accent fill is never the only sign of anything: it carries an `accent-ink` outline (**PAL-17**).
-- `mark` on a card is 1.26:1 in Sheet and 1.38:1 in Vault. It is a highlight, not a signal: the gutter glyph carries a touched row, and the words carry a marked fact (**PAL-19**).
-
-### Live Rails type
-
-| Name             | Token                   | Value      | Use                                                                    |
-| ---------------- | ----------------------- | ---------- | ---------------------------------------------------------------------- |
-| text 36          | `--ls-text-36`          | `36px`     | Lesson title, home section titles; hero title below 640 px. New        |
-| text 44          | `--ls-text-44`          | `44px`     | Hero title from 640 to 999 px. New                                     |
-| text 60          | `--ls-text-60`          | `60px`     | Hero title at 1000 px and wider. New                                   |
-| leading 36       | `--ls-leading-36`       | `40px`     | Line height for 36 px text. New                                        |
-| leading 44       | `--ls-leading-44`       | `46px`     | Line height for 44 px text. New                                        |
-| leading 60       | `--ls-leading-60`       | `62px`     | Line height for 60 px text. New                                        |
-| tracking display | `--ls-tracking-display` | `-0.025em` | Letter spacing of the three display sizes. New                         |
-| tracking wide    | `--ls-tracking-wide`    | `0.08em`   | Letter spacing of the zone-label role (zone labels, column heads). New |
-
-No font file is added (**TYP-3**): the three files measure 53.2 KB of the 70 KB budget. The specification's 30, 28 and 22 px titles and its 15.5 px body are not in the scale; **TYP-15** and the type roles give the sizes used instead.
-
-### Live Rails radius, stroke, dash and size
-
-| Name           | Token                 | Value  | Was    | Use                                                         |
-| -------------- | --------------------- | ------ | ------ | ----------------------------------------------------------- |
-| radius node    | `--ls-radius-node`    | `10px` | `8px`  | Node and store-node corners                                 |
-| radius card    | `--ls-radius-card`    | `18px` | `8px`  | Cards, panels, dialogs, the stage card and the hero stage   |
-| radius control | `--ls-radius-control` | `12px` | new    | Buttons and inputs                                          |
-| radius pill    | `--ls-radius-pill`    | `11px` | `8px`  | Packets: fully rounded ends at 22 px                        |
-| radius chip    | `--ls-radius-chip`    | `5px`  | `4px`  | State chips, tags, fault tags, toggles, a marked fact       |
-| radius tile    | `--ls-radius-tile`    | `7px`  | new    | The icon tile of a node                                     |
-| stroke lit     | `--ls-stroke-lit`     | `3px`  | new    | The lit line of a rail                                      |
-| stroke bed     | `--ls-stroke-bed`     | `7px`  | new    | The bed of a rail                                           |
-| dash zone      | `--ls-dash-zone`      | `2 4`  | new    | Zone rules                                                  |
-| size packet    | `--ls-size-packet`    | `22px` | `16px` | Height of a packet                                          |
-| size stamp     | `--ls-size-stamp`     | `16px` | new    | Height of a stamp and of a fault tag (they keep 16 px)      |
-| size tile      | `--ls-size-tile`      | `30px` | new    | The icon tile of a node. 24 px in a store node's header row |
-| size icon      | `--ls-size-icon`      | `18px` | `24px` | Actor icon inside its tile                                  |
-| plate card     | `--ls-plate-card`     | `5px`  | new    | Offset of a card's plate                                    |
-| plate control  | `--ls-plate-control`  | `3px`  | new    | Offset of a button's plate                                  |
-| plate node     | `--ls-plate-node`     | `4px`  | new    | Offset of a node's plate                                    |
-
-`--ls-radius-edge`, `--ls-radius-bar`, every other stroke and dash, `--ls-size-chip` (now also the height of a tag) and the space tokens keep their values. `--ls-stroke-spine` leaves with the spine (P1-151 removes the row when no stylesheet uses it). The specification's 20 px radius for the hero stage is not kept: the hero stage is a stage card and takes `--ls-radius-card`. `--ls-elevation-chrome` was named by P1-141 and never built; the plate replaces it (**ID-24**).
-
-### Live Rails motion
-
-| Name        | Token              | Value    | Reduced motion | Use                                            |
-| ----------- | ------------------ | -------- | -------------- | ---------------------------------------------- |
-| motion loop | `--ls-motion-loop` | `6000ms` | `0ms`          | One turn of a lesson preview (**HOME-9**). New |
-
-The eleven motion tokens above keep their values. The specification's other numbers are mapped onto them, so no further duration enters the code (**MOT-1**): the arrival ring and one period of the flow dashes take `--ls-motion-settle` (the specification said 420 and 520 ms), the slip's fade takes `--ls-motion-instant` (160 ms), the pause between hero chunks takes `--ls-motion-scene` (700 ms), and the hold at the end of the hero loop is four times `--ls-motion-scene` (2,800 ms). The brand mark crosses once in `--ls-motion-scene` and does not loop.
+| Rows                                | Moved up by |
+| ----------------------------------- | ----------- |
+| Player constants of the scene       | P1-151      |
+| Player constants of motion          | P1-148      |
+| Player constants of the page layout | P1-152      |
+| Player constants of the camera      | P1-147      |
+| Constants of the home page          | P1-139      |
 
 ### Live Rails constants
 

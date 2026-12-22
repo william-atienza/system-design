@@ -2,8 +2,10 @@
  * Ledger Sheet design tokens (P0-06), copied verbatim from docs/design-language/tokens.md (P0-05).
  *
  * Sheet (light) is the default. Vault (dark) applies when the reader's system prefers dark and
- * the root element carries no data-theme, or when the root carries data-theme="vault".
+ * the root element carries no data-theme, or when an element carries data-theme="vault".
  * data-theme="sheet" forces Sheet (ID-19). A theme changes colour tokens only (ID-21).
+ * The attribute also works on a part of a page: the home hero band is always Vault (ID-26).
+ * Such a part must set its own `color` and background, because it inherits the page's.
  *
  * The Vault colour block appears twice, once for the system preference and once for the override,
  * because plain CSS cannot share one declaration block between a media query and a selector.
@@ -30,15 +32,23 @@
   --ls-text-20: 20px;
   --ls-text-24: 24px;
   --ls-text-32: 32px;
+  --ls-text-36: 36px;
+  --ls-text-44: 44px;
+  --ls-text-60: 60px;
   --ls-leading-12: 16px;
   --ls-leading-14: 20px;
   --ls-leading-16: 24px;
   --ls-leading-20: 28px;
   --ls-leading-24: 32px;
   --ls-leading-32: 40px;
+  --ls-leading-36: 40px;
+  --ls-leading-44: 46px;
+  --ls-leading-60: 62px;
   --ls-weight-regular: 400;
   --ls-weight-strong: 600;
   --ls-tracking-caps: 0.04em;
+  --ls-tracking-wide: 0.08em;
+  --ls-tracking-display: -0.025em;
   --ls-measure-prose: 70ch;
 
   /* Space and size */
@@ -52,101 +62,129 @@
   --ls-space-48: 48px;
   --ls-space-64: 64px;
   --ls-size-target: 44px;
-  --ls-size-icon: 24px;
+  --ls-size-icon: 18px;
+  --ls-size-tile: 30px;
   --ls-size-icon-small: 16px;
   --ls-size-glyph: 12px;
-  --ls-size-packet: 16px;
+  --ls-size-packet: 22px;
+  --ls-size-stamp: 16px;
   --ls-size-chip: 20px;
   --ls-focus-offset: 2px;
 
-  /* Radius, stroke and dash. Dash values are stroke-dasharray lengths in px. */
-  --ls-radius-node: 8px;
-  --ls-radius-card: 8px;
+  /* Radius, stroke, dash and plate. Dash values are stroke-dasharray lengths in px. */
+  --ls-radius-node: 10px;
+  --ls-radius-card: 18px;
+  --ls-radius-control: 12px;
   --ls-radius-edge: 8px;
-  --ls-radius-pill: 8px;
-  --ls-radius-chip: 4px;
+  --ls-radius-pill: 11px;
+  --ls-radius-chip: 5px;
+  --ls-radius-tile: 7px;
   --ls-radius-bar: 2px;
   --ls-stroke-hair: 1px;
   --ls-stroke-line: 1.5px;
   --ls-stroke-ring: 2px;
+  --ls-stroke-lit: 3px;
   --ls-stroke-spine: 4px;
+  --ls-stroke-bed: 7px;
   --ls-dash-async: 6 4;
   --ls-dash-broken: 12 4;
   --ls-dash-ghost: 4 4;
   --ls-dash-dotted: 0 4;
   --ls-dash-unknown: 8 3 2 3;
+  --ls-dash-zone: 2 4;
   --ls-gap-double: 3px;
   --ls-hatch-pitch: 8px;
+  --ls-plate-card: 5px;
+  --ls-plate-control: 3px;
+  --ls-plate-node: 4px;
 }
 
 /* Sheet: the light theme and the default. */
 :root,
-:root[data-theme='sheet'] {
+[data-theme='sheet'] {
   color-scheme: light;
-  --ls-color-canvas: #f4f6f8;
+  --ls-color-paper: #eef1ec;
+  --ls-color-canvas: #f8faf6;
   --ls-color-card: #ffffff;
-  --ls-color-band: #eaeef2;
-  --ls-color-ink: #14202e;
-  --ls-color-muted: #5b6877;
-  --ls-color-in-flight: #1f5fd1;
-  --ls-color-committed: #0b7a6b;
-  --ls-color-failed: #c2360f;
-  --ls-color-compensating: #7b3fb8;
-  --ls-color-waiting: #8a5a00;
-  --ls-color-ghost: #7d8793;
-  --ls-color-dim: #64717f;
+  --ls-color-band: #e3e8e1;
+  --ls-color-ink: #0b1f1b;
+  --ls-color-muted: #4e5f59;
+  --ls-color-in-flight: #1b56d0;
+  --ls-color-committed: #086f60;
+  --ls-color-failed: #b9300c;
+  --ls-color-compensating: #7437b3;
+  --ls-color-waiting: #7d5100;
+  --ls-color-ghost: #75837d;
+  --ls-color-dim: #5f6e68;
   --ls-color-on-state: #ffffff;
-  --ls-color-zone-rule: #7d8793;
-  --ls-color-focus-ring: #14202e;
-  --ls-color-rule: #d3d9e0;
-  --ls-color-hatch: #c9d1da;
-  --ls-color-scrim: rgb(20 32 46 / 0.48);
+  --ls-color-zone-rule: #75837d;
+  --ls-color-focus-ring: #0b1f1b;
+  --ls-color-rule: #cfd7d0;
+  --ls-color-hatch: #c3ccc5;
+  --ls-color-accent: #d4f23e;
+  --ls-color-accent-ink: #0b1f1b;
+  --ls-color-mark: #d4f23e;
+  --ls-color-plate: #0b1f1b;
+  --ls-color-vault-band: #0a1a17;
+  --ls-color-scrim: rgb(11 31 27 / 0.48);
 }
 
 /* Vault: the dark theme, when the system prefers dark and no override says Sheet. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='sheet']) {
     color-scheme: dark;
-    --ls-color-canvas: #0d131c;
-    --ls-color-card: #151d29;
-    --ls-color-band: #172030;
-    --ls-color-ink: #e6ecf2;
-    --ls-color-muted: #9aa7b5;
-    --ls-color-in-flight: #6ea8ff;
-    --ls-color-committed: #3ccbb4;
-    --ls-color-failed: #ff8a5c;
-    --ls-color-compensating: #c79bff;
-    --ls-color-waiting: #f2b544;
-    --ls-color-ghost: #626c78;
-    --ls-color-dim: #7b8693;
-    --ls-color-on-state: #0d131c;
-    --ls-color-zone-rule: #626c78;
-    --ls-color-focus-ring: #e6ecf2;
-    --ls-color-rule: #2a3545;
-    --ls-color-hatch: #313d4f;
+    --ls-color-paper: #091412;
+    --ls-color-canvas: #0d1c19;
+    --ls-color-card: #122420;
+    --ls-color-band: #172c27;
+    --ls-color-ink: #e8f1ec;
+    --ls-color-muted: #9fb3ab;
+    --ls-color-in-flight: #7db2ff;
+    --ls-color-committed: #3fd2b8;
+    --ls-color-failed: #ff906a;
+    --ls-color-compensating: #cda6ff;
+    --ls-color-waiting: #f4bc4e;
+    --ls-color-ghost: #6a8279;
+    --ls-color-dim: #7f938b;
+    --ls-color-on-state: #091412;
+    --ls-color-zone-rule: #6a8279;
+    --ls-color-focus-ring: #e8f1ec;
+    --ls-color-rule: #27403a;
+    --ls-color-hatch: #2e4942;
+    --ls-color-accent: #d4f23e;
+    --ls-color-accent-ink: #0b1f1b;
+    --ls-color-mark: #2f3d0e;
+    --ls-color-plate: #000000;
+    --ls-color-vault-band: #050d0b;
     --ls-color-scrim: rgb(0 0 0 / 0.6);
   }
 }
 
-/* Vault: the manual override, whatever the system prefers. */
-:root[data-theme='vault'] {
+/* Vault: the manual override, whatever the system prefers, on the root or on a part of a page. */
+[data-theme='vault'] {
   color-scheme: dark;
-  --ls-color-canvas: #0d131c;
-  --ls-color-card: #151d29;
-  --ls-color-band: #172030;
-  --ls-color-ink: #e6ecf2;
-  --ls-color-muted: #9aa7b5;
-  --ls-color-in-flight: #6ea8ff;
-  --ls-color-committed: #3ccbb4;
-  --ls-color-failed: #ff8a5c;
-  --ls-color-compensating: #c79bff;
-  --ls-color-waiting: #f2b544;
-  --ls-color-ghost: #626c78;
-  --ls-color-dim: #7b8693;
-  --ls-color-on-state: #0d131c;
-  --ls-color-zone-rule: #626c78;
-  --ls-color-focus-ring: #e6ecf2;
-  --ls-color-rule: #2a3545;
-  --ls-color-hatch: #313d4f;
+  --ls-color-paper: #091412;
+  --ls-color-canvas: #0d1c19;
+  --ls-color-card: #122420;
+  --ls-color-band: #172c27;
+  --ls-color-ink: #e8f1ec;
+  --ls-color-muted: #9fb3ab;
+  --ls-color-in-flight: #7db2ff;
+  --ls-color-committed: #3fd2b8;
+  --ls-color-failed: #ff906a;
+  --ls-color-compensating: #cda6ff;
+  --ls-color-waiting: #f4bc4e;
+  --ls-color-ghost: #6a8279;
+  --ls-color-dim: #7f938b;
+  --ls-color-on-state: #091412;
+  --ls-color-zone-rule: #6a8279;
+  --ls-color-focus-ring: #e8f1ec;
+  --ls-color-rule: #27403a;
+  --ls-color-hatch: #2e4942;
+  --ls-color-accent: #d4f23e;
+  --ls-color-accent-ink: #0b1f1b;
+  --ls-color-mark: #2f3d0e;
+  --ls-color-plate: #000000;
+  --ls-color-vault-band: #050d0b;
   --ls-color-scrim: rgb(0 0 0 / 0.6);
 }
