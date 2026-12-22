@@ -30,52 +30,64 @@ sd-player {
 }
 
 /*
- * A scene drawn with a theme option (sheet or vault) carries data-theme on its <svg>. tokens.css
- * matches data-theme on the root element only, so an inline scene would keep the page's theme;
- * these blocks scope the colour tokens to the scene instead (ID-19, ID-21). They are copies of
- * the tokens.css blocks: test/render/theme.test.ts fails if a copy drifts.
+ * A scene drawn with a theme option (sheet or vault) carries data-theme on its <svg>. These
+ * blocks scope the colour tokens to the scene, also in a page that loads the player's stylesheet
+ * with other tokens (ID-19, ID-21). They are copies of the tokens.css blocks:
+ * test/render/theme.test.ts fails if a copy drifts.
  */
 .ls-scene[data-theme='sheet'] {
   color-scheme: light;
-  --ls-color-canvas: #f4f6f8;
+  --ls-color-paper: #eef1ec;
+  --ls-color-canvas: #f8faf6;
   --ls-color-card: #ffffff;
-  --ls-color-band: #eaeef2;
-  --ls-color-ink: #14202e;
-  --ls-color-muted: #5b6877;
-  --ls-color-in-flight: #1f5fd1;
-  --ls-color-committed: #0b7a6b;
-  --ls-color-failed: #c2360f;
-  --ls-color-compensating: #7b3fb8;
-  --ls-color-waiting: #8a5a00;
-  --ls-color-ghost: #7d8793;
-  --ls-color-dim: #64717f;
+  --ls-color-band: #e3e8e1;
+  --ls-color-ink: #0b1f1b;
+  --ls-color-muted: #4e5f59;
+  --ls-color-in-flight: #1b56d0;
+  --ls-color-committed: #086f60;
+  --ls-color-failed: #b9300c;
+  --ls-color-compensating: #7437b3;
+  --ls-color-waiting: #7d5100;
+  --ls-color-ghost: #75837d;
+  --ls-color-dim: #5f6e68;
   --ls-color-on-state: #ffffff;
-  --ls-color-zone-rule: #7d8793;
-  --ls-color-focus-ring: #14202e;
-  --ls-color-rule: #d3d9e0;
-  --ls-color-hatch: #c9d1da;
-  --ls-color-scrim: rgb(20 32 46 / 0.48);
+  --ls-color-zone-rule: #75837d;
+  --ls-color-focus-ring: #0b1f1b;
+  --ls-color-rule: #cfd7d0;
+  --ls-color-hatch: #c3ccc5;
+  --ls-color-accent: #d4f23e;
+  --ls-color-accent-ink: #0b1f1b;
+  --ls-color-mark: #d4f23e;
+  --ls-color-plate: #0b1f1b;
+  --ls-color-vault-band: #0a1a17;
+  --ls-color-scrim: rgb(11 31 27 / 0.48);
 }
 
 .ls-scene[data-theme='vault'] {
   color-scheme: dark;
-  --ls-color-canvas: #0d131c;
-  --ls-color-card: #151d29;
-  --ls-color-band: #172030;
-  --ls-color-ink: #e6ecf2;
-  --ls-color-muted: #9aa7b5;
-  --ls-color-in-flight: #6ea8ff;
-  --ls-color-committed: #3ccbb4;
-  --ls-color-failed: #ff8a5c;
-  --ls-color-compensating: #c79bff;
-  --ls-color-waiting: #f2b544;
-  --ls-color-ghost: #626c78;
-  --ls-color-dim: #7b8693;
-  --ls-color-on-state: #0d131c;
-  --ls-color-zone-rule: #626c78;
-  --ls-color-focus-ring: #e6ecf2;
-  --ls-color-rule: #2a3545;
-  --ls-color-hatch: #313d4f;
+  --ls-color-paper: #091412;
+  --ls-color-canvas: #0d1c19;
+  --ls-color-card: #122420;
+  --ls-color-band: #172c27;
+  --ls-color-ink: #e8f1ec;
+  --ls-color-muted: #9fb3ab;
+  --ls-color-in-flight: #7db2ff;
+  --ls-color-committed: #3fd2b8;
+  --ls-color-failed: #ff906a;
+  --ls-color-compensating: #cda6ff;
+  --ls-color-waiting: #f4bc4e;
+  --ls-color-ghost: #6a8279;
+  --ls-color-dim: #7f938b;
+  --ls-color-on-state: #091412;
+  --ls-color-zone-rule: #6a8279;
+  --ls-color-focus-ring: #e8f1ec;
+  --ls-color-rule: #27403a;
+  --ls-color-hatch: #2e4942;
+  --ls-color-accent: #d4f23e;
+  --ls-color-accent-ink: #0b1f1b;
+  --ls-color-mark: #2f3d0e;
+  --ls-color-plate: #000000;
+  --ls-color-vault-band: #050d0b;
   --ls-color-scrim: rgb(0 0 0 / 0.6);
 }
 
