@@ -9,7 +9,7 @@ import {
   type Money,
 } from '../money.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
-import { boundOf, quantityReading, type InvariantAmounts } from './quantity.ts';
+import { boundOf, quantityReading, type Bound, type InvariantAmounts } from './quantity.ts';
 
 /** The bar shows at most four invariants (the plan: "one to four"). */
 export const BAR_MAX = 4;
@@ -27,6 +27,8 @@ export interface BarItem {
   readonly keep: readonly string[];
   /** The gauge (INV-12): how full each half is, 0 to 1; null when there is nothing to compare to. */
   readonly gauge: readonly [number, number] | null;
+  /** What the gauge's mark stands for: the expected value, or a limit that the value may reach. */
+  readonly bound: Bound;
 }
 
 export interface BarState {
@@ -101,12 +103,11 @@ const integerOf = (a: InvariantAmounts['measured']): bigint =>
  * INV-12: the first half fills to the expected value, the second with what is over it. An
  * invariant with no expected value, or zero, has no gauge; before the first check it is empty.
  */
-function gaugeOf(list: readonly Occurrence[], last: Occurrence | undefined): BarItem['gauge'] {
-  const amounts = (last ?? list[0])?.amounts;
+function gaugeOf(amounts: InvariantAmounts | undefined, checked: boolean): BarItem['gauge'] {
   if (!amounts) return null;
   const expected = integerOf(amounts.expected);
   if (expected <= 0n) return null;
-  if (!last) return [0, 0];
+  if (!checked) return [0, 0];
   const measured = integerOf(amounts.measured);
   return [share(measured, expected), share(measured - expected, expected)];
 }
@@ -142,6 +143,7 @@ export function barState(timeline: Timeline, position: number): BarState {
     const last = list.findLast((o) => o.seq < applied);
     const status = !last ? 'unknown' : last.violated ? 'violated' : 'holds';
     const read = last && reading(last);
+    const amounts = (last ?? list[0])?.amounts;
     const word = { unknown: 'Not checked yet', holds: 'Holds', violated: 'Violated' }[status];
     return {
       id: spec.id,
@@ -149,7 +151,8 @@ export function barState(timeline: Timeline, position: number): BarState {
       status,
       line: read ? `${word} \u00b7 ${read.text}` : word,
       keep: read?.keep ?? [],
-      gauge: gaugeOf(list, last),
+      gauge: gaugeOf(amounts, last !== undefined),
+      bound: amounts ? boundOf(amounts) : 'exact',
     };
   });
   return { items, more: Math.max(0, specs.length - BAR_MAX) };

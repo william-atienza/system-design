@@ -129,7 +129,16 @@ for (const width of [320, 375, 768, 1280]) {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
-    for (const part of ['.brand', '.site-nav a', '.theme-option']) {
+    // The lessons link is in the footer at every width, and in the header from 640 px (LSN-1).
+    await expect(page.locator('.footer-links').getByText('Lessons', { exact: true })).toBeVisible();
+    const phone = width < 640;
+    await expect(page.locator('.site-nav')).toBeVisible({ visible: !phone });
+    await expect(page.locator('.brand-name')).toBeVisible({ visible: width >= 360 });
+    if (phone) {
+      const header = await page.locator('.site-header').boundingBox();
+      expect(header?.height ?? 0, 'one row').toBeLessThanOrEqual(65);
+    }
+    for (const part of ['.brand', ...(phone ? [] : ['.site-nav a']), '.theme-option']) {
       const box = await page.locator(part).first().boundingBox();
       expect(box?.height ?? 0, part).toBeGreaterThanOrEqual(44);
       expect((box?.x ?? 0) + (box?.width ?? 0), part).toBeLessThanOrEqual(width);

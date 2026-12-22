@@ -299,11 +299,24 @@ pre {
   color: var(--ls-color-canvas);
 }
 
-/* Below 640 px the switch has the second row to itself: three equal parts, and its legend stays
-   for assistive technology only. */
+/* Below 640 px the header is one row (LSN-1): the lessons link is in the footer only, and the legend
+   of the switch stays for assistive technology. Below 360 px the mark stands for the name, which
+   stays in the accessible name of the link. */
 @media (max-width: 639px) {
+  .header-inner {
+    column-gap: var(--ls-space-8);
+  }
+
+  .brand {
+    gap: var(--ls-space-8);
+  }
+
+  .site-nav {
+    display: none;
+  }
+
   .theme-switch {
-    flex: 1 1 100%;
+    margin-inline-start: auto;
   }
 
   .theme-switch legend {
@@ -315,16 +328,14 @@ pre {
     white-space: nowrap;
   }
 
-  .theme-options {
-    flex: 1;
-  }
-
-  .theme-option {
-    flex: 1;
-  }
-
   .theme-option span {
-    flex: 1;
+    padding-inline: var(--ls-space-8);
+  }
+}
+
+@media (max-width: 359px) {
+  .brand-name {
+    display: none;
   }
 }
 

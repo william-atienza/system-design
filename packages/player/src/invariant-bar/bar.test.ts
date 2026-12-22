@@ -7,7 +7,7 @@ import { Player } from '../player/player.ts';
 import { mountLive } from '../a11y/live.ts';
 import { example, lesson, twoViolations } from '../../test/helpers.ts';
 import { UiDocument, UiElement, html, htmlDoc, ui } from '../../test/ui-fake.ts';
-import { mountInvariantBar } from './bar.ts';
+import { gaugeWords, mountInvariantBar } from './bar.ts';
 import { BAR_MAX, barState, discrepancyOf, violationText } from './state.ts';
 import { parseMoney } from '../money.ts';
 import type { Trace } from '../types/index.ts';
@@ -20,7 +20,10 @@ function setup(trace: Trace | string = 'duplicate-without-key.json', withLesson 
   const doc = new UiDocument();
   const host = doc.createElement('sd-player');
   const player = new Player();
-  const bar = mountInvariantBar({ document: htmlDoc(doc), host: html(host), player });
+  host.setAttribute('data-gauge-exact', 'expected');
+  host.setAttribute('data-gauge-at-most', 'limit');
+  const words = gaugeWords(html(host));
+  const bar = mountInvariantBar({ document: htmlDoc(doc), host: html(host), player, words });
   player.load({
     trace: typeof trace === 'string' ? example(trace) : trace,
     lesson: withLesson ? lesson('b1-lesson.json') : undefined,
@@ -273,6 +276,11 @@ void test('the gauge: half full when it holds, both halves when doubled, none at
   assert.ok(quantity.timeline);
   // 610 ms against a limit of 500 ms: the excess is 110 of 500.
   assert.deepEqual(barState(quantity.timeline, quantity.stepCount).items[0]?.gauge, [1, 0.22]);
+  // The mark says what it stands for: an expected amount, or a limit.
+  const word = (el: UiElement) =>
+    el.find((e) => e.getAttribute('class') === 'ls-gauge-word')?.textContent;
+  assert.equal(word(s.el), 'expected');
+  assert.equal(word(ui(setup(atMost(), false).bar.element)), 'limit');
   // It repeats the value line, so assistive technology skips it (INV-13).
   const gauge = s.el.find((e) => e.getAttribute('class') === 'ls-gauge');
   assert.equal(gauge?.getAttribute('aria-hidden'), 'true');

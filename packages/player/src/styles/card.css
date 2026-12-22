@@ -157,6 +157,29 @@ sd-player {
   overflow-wrap: anywhere;
 }
 
+/* A table in the card: a rule under each row, and no word cut in its first column. */
+.ls-card-body table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+}
+
+.ls-card-body :is(th, td) {
+  padding: var(--ls-space-8) var(--ls-space-8) var(--ls-space-8) 0;
+  border-block-end: 1px solid var(--ls-color-rule);
+  text-align: start;
+  vertical-align: top;
+}
+
+.ls-card-body th {
+  font-weight: var(--ls-weight-strong);
+}
+
+.ls-card-body :is(th, td):first-child {
+  overflow-wrap: break-word;
+}
+
 /* TYP-16: an amount or a key in the prose is a marked fact. */
 .ls-card-body .ls-fact {
   padding: 1px var(--ls-space-4);

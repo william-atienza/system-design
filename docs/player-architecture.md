@@ -253,10 +253,10 @@ The timeline track (P0-27) is not in the player core (TL-15, P1-152). `attachTim
 
 ## Invariant bar
 
-`<sd-player>` adds an invariant bar above the scene (P1-22) unless `invariants="off"` is set. `mountInvariantBar` (`src/invariant-bar/`) reads `timeline.frames[position].invariants` and the trace, so the same position always gives the same bar and scrubbing cannot leave it stale. It redraws on `load`, `seek` and `step-complete`, and only when an item changed, so a still bar does no work.
+`<sd-player>` adds an invariant bar above the scene (P1-22) unless `invariants="off"` is set. `mountInvariantBar` (`src/invariant-bar/`) reads `timeline.frames[position].invariants` and the trace, so the same position always gives the same bar and scrubbing cannot leave it stale. It redraws on `load`, `seek`, `step-complete` and `design` (a change of run), and only when an item changed, so a still bar does no work.
 
 - **Items.** One row for each lesson invariant, at most four (the rest are counted in a line of text). A row has an icon, the label, a value line and a gauge. The icon is a tick on a disc, a cross in a broken ring, or a dash in a ring before the first `invariant` event. The rows stay in the page and change in place. The icons are drawn inside the bar, so it does not need the scene's sprite.
-- **Gauge.** 240 px wide, with a mark at its half for the expected amount (INV-12). It moves by `Element.animate` with `fill: forwards` on `transform`, so there is no style write, and it is hidden from assistive technology.
+- **Gauge.** 240 px wide, with a mark at its half for the expected amount, or for the limit of an at-most bound (INV-12). The page gives the two words as `data-gauge-exact` and `data-gauge-at-most`. The SVG `transform` attribute holds the value and `Element.animate` plays only the change (MOT-20), so there is no style write, and it is hidden from assistive technology.
 - **Violation text.** The value line reads `Violated · 240.00 EUR, expected 120.00 EUR (+120.00 EUR)`; the label is on the line above and is said once. The live region says the whole sentence of INV-5. Amounts go through `formatAmount` from the minor-unit strings; no amount is a JavaScript number.
 - **One announcement.** The bar has no live region. The assertive region of the accessibility layer already says each violation once and arms it again when the learner goes back before it, so the bar adds nothing to repeat.
 - **Compare mode.** The bar is a factory with its own `aria-label` option and ids, so P1-24 mounts one for each design.

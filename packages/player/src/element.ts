@@ -15,7 +15,7 @@ import { mountCardPanel, type CardPanel } from './card/panel.ts';
 import type { CardContent } from './card/types.ts';
 import { swapRunValues } from './run-values.ts';
 import type { Timeline } from './timeline/track.ts';
-import { mountInvariantBar, type InvariantBar } from './invariant-bar/bar.ts';
+import { gaugeWords, mountInvariantBar, type InvariantBar } from './invariant-bar/bar.ts';
 import { mountA11y, type A11yLayer } from './a11y/layer.ts';
 import { createReducedDriver } from './a11y/reduced-driver.ts';
 import type { AnimationDriver } from './anim/driver.ts';
@@ -345,6 +345,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         document: this.ownerDocument,
         host: stage,
         player: inFrame(this.player, this.#frames, STEP_FRAMES.bar),
+        words: gaugeWords(this),
       });
     }
 

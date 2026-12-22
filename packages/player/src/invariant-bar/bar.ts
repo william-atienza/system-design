@@ -7,6 +7,7 @@
 import { iconNode } from '../icon.ts';
 import type { Player } from '../player/player.ts';
 import { EASING, MOTION } from '../scheduler/motion.ts';
+import type { Bound } from './quantity.ts';
 import { barState, type BarItem, type BarStatus } from './state.ts';
 
 export interface InvariantBarOptions {
@@ -15,7 +16,15 @@ export interface InvariantBarOptions {
   readonly player: Player;
   /** The accessible name of the bar. Two bars on a page need two names. */
   readonly label?: string;
+  /** The word at the gauge's mark for each bound (INV-12), in the page's language. */
+  readonly words?: Readonly<Record<Bound, string>>;
 }
+
+/** The gauge words of a player element: the page writes them as attributes, from its strings. */
+export const gaugeWords = (el: Element): Record<Bound, string> => ({
+  exact: el.getAttribute('data-gauge-exact') ?? '',
+  'at-most': el.getAttribute('data-gauge-at-most') ?? '',
+});
 
 export interface InvariantBar {
   readonly element: HTMLElement;
@@ -79,13 +88,10 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
     };
   };
 
-  const createGauge = (
-    index: number,
-  ): { element: HTMLElement; draw(g: BarItem['gauge']): void } => {
+  const createGauge = (index: number): { element: HTMLElement; draw(item: BarItem): void } => {
     const element = make('span', 'ls-gauge');
     element.setAttribute('aria-hidden', 'true');
     const word = make('span', 'ls-gauge-word');
-    word.textContent = 'expected';
     const track = make('span', 'ls-gauge-track');
     // The part over the expected value: a 45 degree hatch, so it never reads by colour alone.
     const svg = (tag: string, attrs: Record<string, string>): Element => {
@@ -120,7 +126,8 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
     const moveOver = mover(over);
     return {
       element,
-      draw(gauge) {
+      draw({ gauge, bound }) {
+        word.textContent = options.words?.[bound] ?? '';
         if (gauge) element.removeAttribute('hidden');
         else element.setAttribute('hidden', '');
         moveFill(gauge?.[0] ?? 0);
@@ -176,7 +183,7 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
           value = valueLine(item);
           text.appendChild(value);
         }
-        gauge.draw(item.gauge);
+        gauge.draw(item);
       },
     };
   };
@@ -213,6 +220,8 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
     player.on('load', draw),
     player.on('seek', draw),
     player.on('step-complete', draw),
+    // The next step may play another run: its rows must not keep the last run's violation.
+    player.on('design', draw),
   ];
   draw();
 

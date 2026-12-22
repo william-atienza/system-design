@@ -161,6 +161,29 @@
   display: none;
 }
 
+/* INV-2: two rows stand side by side, each with its gauge under its value line. */
+@media (min-width: 1000px) {
+  sd-player:not([data-compare]) .ls-inv-list:has(> :nth-child(2):last-child) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  sd-player:not([data-compare]) .ls-inv:nth-child(2):last-child {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--ls-color-rule);
+  }
+
+  sd-player:not([data-compare]) .ls-inv-list:has(> :nth-child(2):last-child) > .ls-inv {
+    grid-template-columns: 24px minmax(0, 1fr);
+    align-content: start;
+  }
+
+  sd-player:not([data-compare]) .ls-inv-list:has(> :nth-child(2):last-child) .ls-gauge {
+    grid-column: 2;
+    max-inline-size: 100%;
+  }
+}
+
 @media (max-width: 639px) {
   .ls-inv {
     grid-template-columns: 24px minmax(0, 1fr);

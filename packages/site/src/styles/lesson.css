@@ -595,10 +595,9 @@ sd-player[data-compare] .first-play {
 
 .step-seek {
   display: block;
-  min-height: var(--ls-size-target);
-  /* The 44 px target takes no more room on the page than the title does. */
-  margin-block: -10px;
-  padding: 0;
+  /* A 44 px target or higher that takes no more room than the title does, on one line or more. */
+  margin-block: calc((var(--ls-leading-16) - var(--ls-size-target)) / 2);
+  padding: calc((var(--ls-size-target) - var(--ls-leading-16)) / 2) 0;
   background: none;
   border: 0;
   color: inherit;

@@ -12,7 +12,7 @@ import { STEP_FRAMES, FrameQueue, inFrame } from '../player/frames.ts';
 import { Player } from '../player/player.ts';
 import { driverFor, motionOf, type SdPlayerElement } from '../element.ts';
 import { createSvgRenderer, sceneScale } from '../render/svg/renderer.ts';
-import { mountInvariantBar } from '../invariant-bar/bar.ts';
+import { gaugeWords, mountInvariantBar } from '../invariant-bar/bar.ts';
 import { mountLive } from '../a11y/live.ts';
 import type { Trace } from '../types/index.ts';
 import { compareDesigns, defaultPair, type CompareDesign } from './designs.ts';
@@ -200,7 +200,9 @@ export function mountCompare(host: SdPlayerElement): Compare {
     b.setRenderer(renderer);
     const queue = new FrameQueue();
     const late = inFrame(b, queue, STEP_FRAMES.bar);
-    const bar = x.bar ? mountInvariantBar({ document: doc, host: y.section, player: late }) : null;
+    const bar = x.bar
+      ? mountInvariantBar({ document: doc, host: y.section, player: late, words: gaugeWords(host) })
+      : null;
     y.bar = bar?.element ?? null;
     // Side B's violations, said once each and beginning with its design (live.ts, CMP-9). The
     // step itself is said once, by side A: B's polite region is not on the page.

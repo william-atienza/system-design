@@ -278,3 +278,56 @@ test('without script the page holds the whole lesson: steps, outcomes and the mo
   await expect(page.locator('.lesson button:visible, .lesson input:visible')).toHaveCount(0);
   await context.close();
 });
+
+for (const name of ['a1', 'a2'] as const) {
+  test(`${name}: the two invariants stand side by side at 1280 and 1000 px (INV-2)`, async ({
+    page,
+  }) => {
+    for (const width of [1280, 1000, 999]) {
+      await open(page, LESSONS[name], width);
+      const [a, b] = await page
+        .locator('.ls-inv')
+        .evaluateAll((rows) => rows.map((r) => r.getBoundingClientRect().toJSON() as DOMRect));
+      expect(b?.x, String(width)).toBe(width >= 1000 ? a?.right : a?.x);
+      expect(b?.y, String(width)).toBe(width >= 1000 ? a?.y : a?.bottom);
+    }
+    await expect(page.locator('.ls-gauge-word').last()).toHaveText('limit');
+  });
+}
+
+for (const [name, url] of Object.entries(LESSONS)) {
+  test(`${name} at 375 px: a script title of two lines does not touch the text`, async ({
+    page,
+  }) => {
+    await open(page, url, 375);
+    const gaps = await page.locator('.lesson-steps .step').evaluateAll((steps) =>
+      steps.map((step) => {
+        const range = document.createRange();
+        // The words themselves: the 44 px target around them may reach over the gap.
+        const title = step.querySelector('[data-step-title]') as Element;
+        range.selectNodeContents(title.querySelector('button') ?? title);
+        const body = step.querySelector('.prose') as Element;
+        return body.getBoundingClientRect().top - range.getBoundingClientRect().bottom;
+      }),
+    );
+    expect(gaps.length).toBeGreaterThan(0);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4);
+  });
+}
+
+test('b1: a step of another run does not keep the violation of the last run', async ({ page }) => {
+  await open(page, B1);
+  const statuses = await page.evaluate(async () => {
+    const { player } = document.querySelector('sd-player') as unknown as {
+      player: { seek(p: number): void; step(): Promise<void>; pause(): void };
+    };
+    const status = () => document.querySelector('.ls-inv')?.getAttribute('data-status');
+    player.seek(5);
+    const before = status();
+    void player.step();
+    for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done));
+    return [before, status()];
+  });
+  expect(statuses[0]).toBe('violated');
+  expect(statuses[1]).not.toBe('violated');
+});
