@@ -210,7 +210,7 @@ void test('a hold stops continuous play after a step as a pause, and refuses ste
   player.on('step-complete', ({ index }) => {
     if (index === 1) holding = true;
   });
-  player.hold = (request) => {
+  player.hold = ({ request }) => {
     asked.push(request);
     return holding;
   };

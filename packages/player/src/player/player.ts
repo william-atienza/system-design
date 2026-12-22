@@ -114,11 +114,11 @@ export class Player {
   gate: ((index: number) => Promise<void> | undefined) | null = null;
   /**
    * The hold of a predict question (P1-143, PRD-10, PRD-11): true while the page holds the player
-   * at the end of a step. Asked with `false` after a step completes (and after `step-complete`),
-   * it stops continuous play there as a pause; asked with `true` when a call to step or play would
+   * at the end of a step. Asked with `request: false` after a step completes (and after `step-complete`),
+   * it stops continuous play there as a pause; asked with `request: true` when a call to step or play would
    * advance, it refuses the call. The site script owns the answer; the player knows nothing else.
    */
-  hold: ((request: boolean) => boolean) | null = null;
+  hold: ((ask: { request: boolean }) => boolean) | null = null;
 
   constructor(options: PlayerOptions = {}) {
     this.#renderer = options.renderer ?? nullRenderer;
@@ -439,7 +439,7 @@ export class Player {
 
   #start(continuous: boolean): Promise<void> {
     const timeline = this.#require();
-    if (this.hold?.(true)) return Promise.resolve();
+    if (this.hold?.({ request: true })) return Promise.resolve();
     if (this.#status === 'playing') {
       this.#continuous = continuous;
       return Promise.resolve();
@@ -595,7 +595,7 @@ export class Player {
         this.#emitter.emit('finish', { position: this.#position });
         return;
       }
-      if (this.hold?.(false)) this.#continuous = false;
+      if (this.hold?.({ request: false })) this.#continuous = false;
       if (!this.#continuous) {
         this.#drawEndFrame();
         this.#prefetch.pause();
