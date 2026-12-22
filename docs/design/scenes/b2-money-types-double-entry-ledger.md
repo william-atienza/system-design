@@ -156,7 +156,7 @@ A node with `post-entry` events is drawn as a T-account, and it then draws no ta
 | Distinct keys               | 4     | 0                                                  | Count                                                                                                                                                            |
 
 - Compare mode draws two scenes. Twice the count is 174 today and 294 with the Live Rails allowances. Both are under 400, and the limit applies to each scene (CMP-10).
-- Animating in `alt-no-journal`: two cell crossfades of two elements each, two mark fills, the card, the band and the camera. Animating on an arrival: the slip, the rail fill, one flow-dash group, the ring, the node bump, the camera, the card and the band (MOT-16 to MOT-19). The limit of MOT-13 applies to the page in compare mode.
+- Animating in `alt-no-journal`: two cell crossfades of two elements each, two mark fills, the card, the band and the camera. Animating on an arrival: the slip, the rail fill, one flow-dash group, the ring, the camera, the card and the band (MOT-16 to MOT-18). The limit of MOT-13 applies to the page in compare mode.
 - The wiring task must measure the Live Rails counts on the renderer after P1-151 and P1-148 (ST-39).
 
 ## Per-step table
