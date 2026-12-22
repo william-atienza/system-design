@@ -186,8 +186,16 @@ function bezier(token: EasingToken): [number, number, number, number] | null {
   return [x1, y1, x2, y2];
 }
 
-/** Eased progress (0 to 1) at time fraction `x` for an easing token: a cubic Bézier, solved by bisection. */
+/** What `ease` gave: every travel is sampled at the same few fractions. */
+const eased: Record<string, number> = {};
+
+/** Eased progress (0 to 1) at time fraction `x` for an easing token. */
 export function ease(token: EasingToken, x: number): number {
+  return (eased[token + String(x)] ??= solve(token, x));
+}
+
+/** The cubic Bézier of an easing token at `x`, solved by bisection. */
+function solve(token: EasingToken, x: number): number {
   const c = bezier(token);
   if (!c) return x;
   const [x1, y1, x2, y2] = c;

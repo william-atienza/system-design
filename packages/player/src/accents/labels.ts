@@ -40,25 +40,21 @@ export const labels: NonNullable<Accents['labels']> = (ctx) => {
     out.set(edge, {
       width: w * k,
       height: TAG_HEIGHT * k,
-      across:
-        r.axis === 'vertical'
-          ? { x: side * (LATENCY_BADGE_OFFSET + w / 2), y: 0 }
-          : { x: 0, y: side * (LATENCY_BADGE_OFFSET + TAG_HEIGHT / 2) },
+      across: side * (LATENCY_BADGE_OFFSET + (r.axis === 'vertical' ? w : TAG_HEIGHT) / 2),
       draw: (centre) =>
         h(
           'g',
           {
             class: `ls-edge__badge ls-role--${lost ? 'failed' : role}`,
             'data-id': badgeId(edge),
-            transform: spriteAt(ctx, centre.x, centre.y),
+            transform: spriteAt(ctx, centre.x - (w * k) / 2, centre.y),
           },
           h('rect', {
             class: 'ls-latency__box',
-            x: -w / 2,
             width: w,
           }),
-          glyph && useGlyph(ctx, glyph, PAD - w / 2, -GLYPH_SIZE / 2, GLYPH_SIZE, 'ls-glyph'),
-          dataText({ class: 'ls-latency__text', x: x - w / 2, y: 4 }, text),
+          glyph && useGlyph(ctx, glyph, PAD, -GLYPH_SIZE / 2, GLYPH_SIZE, 'ls-glyph'),
+          dataText({ class: 'ls-latency__text', x, y: 4 }, text),
         ),
     });
   }

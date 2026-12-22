@@ -240,15 +240,17 @@ export function edgeBadgeSpots(
       continue;
     const taken = [...packets, ...placed, ...nodes, ...routeLines(ctx, edge.id)];
     const { x: dx, y: dy } = r.midDir;
-    const shape = label ?? {
-      width: size,
-      height: size,
-      across: { x: -dy * pitch, y: dx * pitch },
-    };
+    const shape = label ?? { width: size, height: size };
+    /** One step across the rail. */
+    const across = !label
+      ? { x: -dy * pitch, y: dx * pitch }
+      : r.axis === 'vertical'
+        ? { x: label.across, y: 0 }
+        : { x: 0, y: label.across };
     const slot = ([a, b]: Offset): BadgeSpot => ({
       ...shape,
-      x: r.mid.x + dx * a * pitch + shape.across.x * b,
-      y: r.mid.y + dy * a * pitch + shape.across.y * b,
+      x: r.mid.x + dx * a * pitch + across.x * b,
+      y: r.mid.y + dy * a * pitch + across.y * b,
     });
     const free = (o: Offset) => {
       const b = centred(slot(o));

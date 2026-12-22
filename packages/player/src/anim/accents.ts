@@ -11,8 +11,8 @@ import type { AnimationBatch } from './driver.ts';
 export interface BadgeLabel {
   readonly width: number;
   readonly height: number;
-  /** From the rail's midpoint to the badge's centre, on the side it takes first. */
-  readonly across: Point;
+  /** From the rail to the badge's centre on the side it takes first: right of or below is above 0. */
+  readonly across: number;
   draw(centre: Point): VNode;
 }
 

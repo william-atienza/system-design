@@ -8,8 +8,8 @@
   display: none;
 }
 
-/* While the line fills, its arrowhead waits for the packet. */
-.ls-edge__lit[clip-path] ~ .ls-edge__arrow {
+/* Until its line is full, its arrowhead waits for the packet. */
+.ls-edge__lit:is([clip-path], [display]) ~ .ls-edge__arrow {
   fill: var(--ls-color-muted);
 }
 

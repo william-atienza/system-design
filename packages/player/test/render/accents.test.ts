@@ -42,7 +42,12 @@ class AccentElement extends FakeElement {
   }
   /** Compare mode's mark is on the player element, above the scene. */
   closest(selector: string): FakeElement | null {
-    return comparing && selector === 'sd-player[data-compare]' ? this : null;
+    if (selector === 'sd-player[data-compare]') return comparing ? this : null;
+    // Any other selector here is one class.
+    let el: FakeElement | null = this.parent;
+    while (el && !(el.getAttribute('class') ?? '').split(' ').includes(selector.slice(1)))
+      el = el.parent;
+    return el;
   }
 }
 class AccentDocument extends FakeDocument {
@@ -96,6 +101,8 @@ interface Played {
   /** The scene as the renderer staged it, and during the step. */
   readonly staged: string;
   readonly during: string;
+  /** The scene in the commit frame, before the first wait ends. */
+  readonly committed: string;
   cancel(): void;
 }
 
@@ -132,6 +139,7 @@ async function playStep(timeline: Timeline, index: number): Promise<Played> {
   }
   const parts: BatchPart[] = [];
   play(tr, { add: (h: BatchPart) => parts.push(h) } as unknown as AnimationBatch, renderer);
+  const committed = host.html;
   walk(host, (el) => {
     assert.equal(el.played.length, 0, 'no accent starts in the commit frame (MOT-18)');
   });
@@ -156,6 +164,7 @@ async function playStep(timeline: Timeline, index: number): Promise<Played> {
     accents: own,
     staged,
     during: host.html,
+    committed,
     cancel: () => {
       for (const p of parts) p.cancel();
     },
@@ -269,6 +278,48 @@ void test('when the step ends or is left, the scene is again what the renderer d
   }
 });
 
+void test('the commit frame only hides the lines and the latency badges that come later (PERF-1)', async () => {
+  let hidden = 0;
+  for (const c of all()) {
+    for (let i = 0; i < c.timeline.steps.length; i++) {
+      const p = await playStep(c.timeline, i);
+      const where = `${c.name} step ${String(i)}`;
+      assert.equal(p.committed.replaceAll(' display="none"', ''), p.staged, where);
+      hidden += p.committed.split(' display="none"').length - 1;
+      assert.ok(!p.during.includes(' display="none"'), `${where}: each has its turn`);
+    }
+  }
+  assert.ok(hidden > 0);
+});
+
+void test('a latency badge fades in at the arrival of its hop, once', async () => {
+  let count = 0;
+  for (const c of all()) {
+    for (let i = 0; i < c.timeline.steps.length; i++) {
+      const p = await playStep(c.timeline, i);
+      const seen = new Set<string>();
+      for (const s of p.accents) {
+        const id = s.el.getAttribute('data-id') ?? '';
+        if (!id.startsWith('badge:')) continue;
+        count++;
+        assert.ok(!seen.has(id), `${c.name} step ${String(i)} ${id}`);
+        seen.add(id);
+        const edge = id.slice('badge:'.length);
+        const last = p.tr.step.intents
+          .filter((n) => n.kind === 'absorb')
+          .filter((n) => {
+            const m = p.tr.after.messages.get(n.target.split(/[:#]/)[1] ?? '');
+            return m?.edge === edge && !m.ghost;
+          })
+          .at(-1);
+        assert.equal(s.start, last?.start);
+        assert.deepEqual(s.keyframes, [{ offset: 0, opacity: 0 }]);
+      }
+    }
+  }
+  assert.ok(count > 0);
+});
+
 void test('in reduced motion there is no accent', async () => {
   for (const c of [...cases('reduce'), { name: 'bends', timeline: bends('reduce') }]) {
     for (let i = 0; i < c.timeline.steps.length; i++) {
@@ -293,16 +344,17 @@ void test('no accent holds a paint layer while it waits: a clock with no element
   const was = g.KeyframeEffect;
   g.KeyframeEffect = class {
     readonly target = null;
-    constructor(target: null, _: null, start: number) {
+    constructor(target: null, _: [], { duration }: { duration: number }) {
       assert.equal(target, null);
-      waits.push(start);
+      waits.push(duration);
     }
   };
   try {
     const p = await playStep(bends(), 1);
     // The first wait is past the frames of the card, the timeline and the bar.
     assert.ok((waits.shift() ?? 0) > (1000 / 60) * Math.max(...Object.values(STEP_FRAMES)));
-    assert.deepEqual(waits.sort(), p.accents.map((s) => s.start).sort());
+    const sorted = (all: number[]) => [...new Set(all)].sort((a, b) => a - b);
+    assert.deepEqual(sorted(waits), sorted(p.accents.map((s) => s.start)));
     p.cancel();
     assert.equal(p.host.html, p.staged);
   } finally {
@@ -310,11 +362,12 @@ void test('no accent holds a paint layer while it waits: a clock with no element
   }
 });
 
-void test('while two scenes play side by side, a step keeps the motion of the core alone (MOT-13)', async () => {
+void test('while two scenes play side by side, a step keeps the motion of the core and its badges alone (MOT-13)', async () => {
   comparing = true;
   try {
     const p = await playStep(bends(), 1);
-    assert.equal(p.accents.length, 0);
+    assert.ok(p.accents.length > 0);
+    for (const s of p.accents) assert.match(s.el.getAttribute('data-id') ?? '', /^badge:/);
     assert.equal(p.during, p.staged);
   } finally {
     comparing = false;

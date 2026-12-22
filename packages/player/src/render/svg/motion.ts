@@ -3,7 +3,6 @@
 // merged from its intents, so two fills never fight. Travel follows the route: the eased
 // progress is sampled and laid along the polyline, so the packet turns at the bends and never
 // rotates (NEP-27).
-import { accents } from '../../anim/accents.ts';
 import type { Intent } from '../../scheduler/timeline.ts';
 import { easings, type EasingToken } from '../../scheduler/motion.ts';
 import type { PacketState, RowState, SceneState } from '../../scene/types.ts';
@@ -146,8 +145,6 @@ export function stageTree(
         if (i.kind === 'appear') fade(i.target, n, i, 0, 1);
         else if (i.kind === 'absorb') {
           if (!(reduce && resting.has(id))) fade(i.target, n, i, 1, 0);
-          // NEP-34: the badge of the hop comes with the last arrival on the rail.
-          if (accents.labels && !reduce && !packet.ghost) badge(packet.edge, n, i);
         } else if (i.kind === 'travel' && !reduce && i.from && i.to) {
           add(i.target, {
             kind: 'transform',
