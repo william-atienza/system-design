@@ -100,7 +100,8 @@ if (box && el) {
       shares[i] = to;
       const bar = bars[i] as Element;
       bar.setAttribute('transform', `scale(${String(to)} 1)`);
-      if (!still && to !== from)
+      // A cut in compare mode too: with two scenes, this animation breaks the frame row.
+      if (!still && to !== from && !el.hasAttribute('data-compare'))
         bar.animate(
           { transform: [`scaleX(${String(from)})`, `scaleX(${String(to)})`] },
           MOTION.settle,
