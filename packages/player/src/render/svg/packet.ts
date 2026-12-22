@@ -1,8 +1,9 @@
-// A packet (NEP-23 to NEP-28): pill, notched pill or hexagon, 16 px high and 12 + 8 px per label
-// character wide, with its amount tag and key tag (MON-2), a sequence stamp for a retry, and the
+// A packet (NEP-23 to NEP-28): pill, notched pill or hexagon, 22 px high and 28 + 8 px per label
+// character wide, with its role's glyph before the label, its amount tag and key tag (MON-2), a sequence stamp for a retry, and the
 // INJECTED fault tag. It is drawn at device size, anchored on its route.
-import type { PacketState } from '../../scene/types.ts';
+import type { PacketState, Role } from '../../scene/types.ts';
 import {
+  CHIP_PADDING_X,
   GLYPH_SIZE,
   MONO_CHAR_WIDTH,
   PACKET_HEIGHT,
@@ -12,13 +13,14 @@ import {
   PACKET_WIDTH_PER_CHAR,
   STAMP_SIZE,
   TAG_GAP,
+  TAG_HEIGHT,
 } from './constants.ts';
 import { classes, dimClass, spriteAt, type DrawContext } from './context.ts';
 import { along, placeDistance, type Box, type Point } from './edge-router.ts';
 import { ARROWHEAD_LENGTH } from './constants.ts';
 import { keyTag } from '../../glyphs/key-tag.ts';
 import { stamp, stampWidth } from '../../glyphs/stamps.ts';
-import { amountTag, useGlyph } from './glyphs.ts';
+import { ROLE_GLYPH, amountTag, useGlyph } from './glyphs.ts';
 import { codePoints, h, num, t, type VNode } from './vtree.ts';
 
 export function packetWidth(label: string): number {
@@ -76,12 +78,17 @@ function reach(
 
 /** How far (scene px) a rest is tried, each way from the first place, and the step between tries. */
 const REST_STEP = 2;
+/**
+ * How far past the route's end, in px, the centre of a packet may rest when no place on the route
+ * is free: the 56 px pair at scale 0.72 is 40 px long, and holds a packet of 22 px on its midpoint.
+ */
+export const REST_PAST = 4;
 
 /**
  * A11Y-33: the distance along a route of a packet at rest at its `to` end. Its leading edge, tags
  * included, lies TAG_GAP clear of the arrowhead, so it stays off the receiving node (its name and
  * its chip). `rest` moves it along the route from there: positive further back, negative toward
- * the node. The least is the packet centred on the route's end, where the old rest was.
+ * the node. The least is the packet centred REST_PAST beyond the route's end.
  */
 function restDistance(ctx: DrawContext, packet: RestingPacket): number {
   const r = ctx.routes.get(packet.edge);
@@ -89,7 +96,7 @@ function restDistance(ctx: DrawContext, packet: RestingPacket): number {
   const k = Math.round(ctx.sprite * 1000) / 1000;
   const { ahead, behind } = reach(ctx, packet, along(r.points, r.length).dir);
   const clear = (ARROWHEAD_LENGTH + TAG_GAP) * k;
-  const rest = Math.max(-clear - ahead * k, packet.rest ?? 0);
+  const rest = Math.max(-clear - (ahead + REST_PAST) * k, packet.rest ?? 0);
   return Math.max(Math.min(behind * k, r.length), r.length - ahead * k - clear - rest);
 }
 
@@ -112,8 +119,9 @@ function crowds(a: readonly Box[], b: readonly Box[], gap: number): boolean {
  * that keeps TAG_GAP from them all, toward the node first and then back along the route; if none
  * does, the first that touches none. Only when a route is too short for that, the packet takes
  * the place nearest the node where it covers no packet, even over the node's side (it then may
- * cover the node's name or chip: the lesser loss, because a packet under another one is lost),
- * else, after trying the reverse order, all rest centred on their route's end. Other packets pass through unchanged.
+ * cover the node's name: the lesser loss, because a packet under another one is lost), else, after
+ * trying the reverse order and then the packets of short routes nearer their nodes, all rest
+ * at their route's end. Other packets pass through unchanged.
  */
 export function stackResting(
   ctx: DrawContext,
@@ -124,26 +132,37 @@ export function stackResting(
   const clear = (ARROWHEAD_LENGTH + TAG_GAP) * k;
   const step = REST_STEP * k;
   const gap = TAG_GAP * k - 0.01;
-  /** Place the packets in `order`; null when one has no place that covers no packet. */
-  const place = (order: readonly PacketState[]): Map<PacketState, RestingPacket> | null => {
+  /** A route too short for two packets, one short of each end. */
+  const short = 2 * (clear + PACKET_HEIGHT * k);
+  /**
+   * Place the packets in `order`; null when one has no place that covers no packet. With `near`,
+   * a packet on a short route starts that far (scene px) toward the node and goes back from there.
+   * `least` is the least gap between two packets.
+   */
+  const place = (
+    order: readonly PacketState[],
+    near = 0,
+    least = 0,
+  ): Map<PacketState, RestingPacket> | null => {
     const taken: Box[] = fixed.flatMap((p) => packetBoxes(ctx, p));
     const out = new Map<PacketState, RestingPacket>();
     for (const packet of order) {
       const r = ctx.routes.get(packet.edge);
       if (packet.place !== 'to' || !r) continue;
-      const tries: number[] = [0];
+      const { ahead } = reach(ctx, packet, along(r.points, r.length).dir);
+      const tries: number[] = [r.length < short ? -near : 0];
       for (let d = step; d <= clear; d += step) tries.push(-d);
       for (let d = step; d <= r.length; d += step) tries.push(d);
       // Last resort: toward the node and over its side, as far as the route's end.
-      const { ahead } = reach(ctx, packet, along(r.points, r.length).dir);
       const over: number[] = [];
-      for (let d = clear + step; d < clear + ahead * k; d += step) over.push(-d);
-      over.push(-clear - ahead * k);
+      const most = clear + (ahead + REST_PAST) * k;
+      for (let d = clear + step; d < most; d += step) over.push(-d);
+      over.push(-most);
       const at = (rest: number) => packetBoxes(ctx, { ...packet, rest });
       const rest =
         tries.find((t) => !crowds(at(t), taken, gap)) ??
-        tries.find((t) => !crowds(at(t), taken, 0)) ??
-        over.find((t) => !crowds(at(t), taken, 0));
+        tries.find((t) => !crowds(at(t), taken, least)) ??
+        over.find((t) => !crowds(at(t), taken, least));
       if (rest === undefined) return null;
       const next: RestingPacket = { ...packet, rest };
       taken.push(...packetBoxes(ctx, next));
@@ -152,8 +171,12 @@ export function stackResting(
     return out;
   };
   // The step's order first, then the reverse: a packet placed first takes the best place, so the
-  // order can decide whether the last one fits.
-  const placed = place(packets) ?? place([...packets].reverse());
+  // order can decide whether the last one fits. Then with the packets of short routes nearer the
+  // node, as little as a full gap takes, and last centred on their ends with what gap there is.
+  let placed = place(packets) ?? place([...packets].reverse());
+  for (let near = step; !placed && near < short / 2; near += step)
+    placed = place(packets, near, gap);
+  placed ??= place(packets, short / 2);
   // None fits with the others: every one rests centred on its route's end, where the old rest was.
   return packets.map((p) =>
     p.place !== 'to' ? p : (placed?.get(p) ?? { ...p, rest: Number.NEGATIVE_INFINITY }),
@@ -168,15 +191,21 @@ export function packetPoint(
 ): { p: Point; dir: Point } | null {
   const r = ctx.routes.get(packet.edge);
   if (!r) return null;
-  return along(r.points, place === 'to' ? restDistance(ctx, packet) : placeDistance(r, place));
+  const at = place === 'to' ? restDistance(ctx, packet) : placeDistance(r, place);
+  const { p, dir } = along(r.points, at);
+  const past = Math.max(0, at - r.length);
+  return { p: { x: p.x + dir.x * past, y: p.y + dir.y * past }, dir };
 }
 
-export function packetState(p: PacketState): string {
+export function packetState(p: PacketState): Role | 'ghost' {
   if (p.ghost) return 'ghost';
   if (p.form === 'failed') return 'failed';
   if (p.form === 'waiting') return 'waiting';
   return p.role;
 }
+
+/** The centre of a label, right of the packet's centre by half the glyph and its gap. */
+const LABEL_X = (GLYPH_SIZE + TAG_GAP) / 2;
 
 const FAULT_LABEL = 'INJECTED';
 /** FLT-5: the fault label is in the chip type role, so it has the chip word's advance. */
@@ -188,21 +217,32 @@ interface TagSlot {
   readonly x: number;
   readonly y: number;
   readonly width: number;
+  readonly height: number;
 }
 
-/** MON-2: a row to the right on a route through top and bottom ports, a stack below otherwise. */
+/**
+ * MON-2: a row to the right on a route through top and bottom ports; otherwise a stack below,
+ * centred on the packet. A fault tag keeps the height of a stamp (FLT-5).
+ */
 function tagSlots(ctx: DrawContext, packet: PacketState, width: number, row: boolean): TagSlot[] {
   const kinds: [TagSlot['kind'], number][] = [];
-  if (packetState(packet) === 'compensating') kinds.push(['back', PACKET_HEIGHT]);
+  if (packetState(packet) === 'compensating') kinds.push(['back', TAG_HEIGHT]);
   if (packet.amount) kinds.push(['amount', amountTag(packet.amount, 0, 0).width]);
   if (packet.key !== null) kinds.push(['key', keyTag(ctx, packet.key, 0, 0, false).width]);
   if (packet.injected) kinds.push(['fault', 12 + FAULT_LABEL_WIDTH]);
   let x = width / 2 + TAG_GAP;
-  let y = PACKET_HEIGHT + TAG_GAP;
+  let y = PACKET_HEIGHT / 2 + TAG_GAP;
   return kinds.map(([kind, w]) => {
-    const slot = row ? { kind, x, y: 0, width: w } : { kind, x: -width / 2, y, width: w };
-    if (row) x += w + TAG_GAP;
-    else y += PACKET_HEIGHT + TAG_GAP;
+    const height = kind === 'fault' ? STAMP_SIZE : TAG_HEIGHT;
+    const slot = {
+      kind,
+      x: row ? x : -w / 2,
+      y: row ? 0 : y + height / 2,
+      width: w,
+      height,
+    };
+    x += w + TAG_GAP;
+    y += height + TAG_GAP;
     return slot;
   });
 }
@@ -230,7 +270,7 @@ export function packetBoxes(ctx: DrawContext, packet: RestingPacket): Box[] {
     out.push(box(-width / 2 - sw - TAG_GAP, -STAMP_SIZE / 2, sw, STAMP_SIZE));
   }
   for (const slot of tagSlots(ctx, packet, width, r.axis === 'vertical'))
-    out.push(box(slot.x, slot.y - PACKET_HEIGHT / 2, slot.width, PACKET_HEIGHT));
+    out.push(box(slot.x, slot.y - slot.height / 2, slot.width, slot.height));
   return out;
 }
 
@@ -276,14 +316,14 @@ export function drawPacket(
           h('rect', {
             class: 'ls-tag__box',
             x: 0,
-            y: -PACKET_HEIGHT / 2,
-            width: PACKET_HEIGHT,
-            height: PACKET_HEIGHT,
+            y: -TAG_HEIGHT / 2,
+            width: TAG_HEIGHT,
+            height: TAG_HEIGHT,
           }),
           useGlyph(
             ctx,
             'back',
-            (PACKET_HEIGHT - GLYPH_SIZE) / 2,
+            (TAG_HEIGHT - GLYPH_SIZE) / 2,
             -GLYPH_SIZE / 2,
             GLYPH_SIZE,
             'ls-glyph',
@@ -300,9 +340,9 @@ export function drawPacket(
           h('rect', {
             class: 'ls-tag__box',
             x: 0,
-            y: -PACKET_HEIGHT / 2,
+            y: -STAMP_SIZE / 2,
             width: slot.width,
-            height: PACKET_HEIGHT,
+            height: STAMP_SIZE,
           }),
           t(
             'text',
@@ -318,23 +358,34 @@ export function drawPacket(
         );
     }
   });
+  const state = packetState(packet);
   return h(
     'g',
     {
       class: classes(
         'ls-packet',
         `ls-packet--${packet.shape}`,
-        `ls-packet--${packetState(packet)}`,
+        `ls-packet--${state}`,
         dim && 'ls-dim',
       ),
       'data-id': id,
       transform: spriteAt(ctx, at.p.x, at.p.y),
     },
     h('path', { class: 'ls-packet__shape', d: packetPath(packet.shape, width, at.dir.x >= 0) }),
+    // NEP-23: the role's glyph, a gap, then the label, both in the label's colour.
+    useGlyph(
+      ctx,
+      ROLE_GLYPH[state === 'ghost' ? packet.role : state],
+      CHIP_PADDING_X - width / 2,
+      -GLYPH_SIZE / 2,
+      GLYPH_SIZE,
+      'ls-glyph ls-packet__glyph',
+    ),
     t(
       'text',
       {
         class: 'ls-packet__label',
+        x: LABEL_X,
         y: 4,
         textLength: codePoints(packet.label).length * MONO_CHAR_WIDTH,
         lengthAdjust: 'spacingAndGlyphs',

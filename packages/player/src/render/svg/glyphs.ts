@@ -5,7 +5,7 @@ import { formatAmount, type Money } from '../../money.ts';
 import type { Role } from '../../scene/types.ts';
 import { ICONS as SCHEMA_ICONS } from '../../generated/lesson-v1.ts';
 import type { Icon } from '../../types/index.ts';
-import { DATA_CHAR_WIDTH, PACKET_HEIGHT } from './constants.ts';
+import { DATA_CHAR_WIDTH, TAG_HEIGHT } from './constants.ts';
 import type { DrawContext } from './context.ts';
 import { codePoints, h, t, type VNode } from './vtree.ts';
 
@@ -90,14 +90,14 @@ export function dataText(
   );
 }
 
-/** MON-1: an amount tag, a pill with the amount then the currency code. Left edge at x. */
+/** MON-1: an amount tag, a box with the amount then the currency code. Left edge at x. */
 export function amountTag(money: Money, x: number, y: number): { node: VNode; width: number } {
   const text = formatAmount(money);
   const width = 12 + dataWidth(text);
   const node = h(
     'g',
     { class: 'ls-tag ls-tag--amount', transform: `translate(${String(x)} ${String(y)})` },
-    h('rect', { class: 'ls-tag__box', x: 0, y: -PACKET_HEIGHT / 2, width, height: PACKET_HEIGHT }),
+    h('rect', { class: 'ls-tag__box', x: 0, y: -TAG_HEIGHT / 2, width, height: TAG_HEIGHT }),
     dataText({ class: 'ls-tag__text ls-amount', x: 6, y: 4 }, text),
   );
   return { node, width };

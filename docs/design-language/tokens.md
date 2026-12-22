@@ -316,14 +316,23 @@ These are not CSS custom properties. The player and the content compiler use the
 | `BREAKPOINT_MEDIUM`, `BREAKPOINT_WIDE`                 | 768, 1200 px                | **RSP-1**              |
 | `NODE_X_MIN`, `NODE_X_MAX`, `NODE_Y_MIN`, `NODE_Y_MAX` | 136, 1064, 32, 640 scene px | **NEP-33**             |
 | `STORE_X_MIN`, `STORE_X_MAX`                           | 176, 1024 scene px          | **NEP-33**             |
-| `ZONE_LABEL_X`, `FIRST_ZONE_TOP_MIN`                   | 8, 24 scene px              | **ID-10**, **ID-12**   |
+| `FIRST_ZONE_TOP_MIN`                                   | 24 scene px                 | **ID-10**              |
+| `ZONE_BAND_OPACITY`                                    | 0.55                        | **ID-11**              |
+| `ZONE_LABEL_INSET`, `ZONE_LABEL_DROP`                  | 12, 18 px                   | **ID-12**              |
+| `NODE_PLATE_OFFSET`                                    | 4 px                        | **ID-24**              |
+| `ICON_TILE_SIZE`, `ICON_TILE_SIZE_STORE`               | 30, 24 px                   | **NEP-2**, **NEP-10**  |
+| `TILE_ICON_SIZE`                                       | 18 px                       | **ICO-2**              |
+| `CHIP_HANG_INSET`                                      | 10 px                       | **NEP-7a**             |
+| `RAIL_BED_WIDTH`, `RAIL_LIT_WIDTH`                     | 7, 3 px                     | **NEP-16**, **NEP-22** |
 | `EDGE_BEND_OFFSET`                                     | 16 scene px                 | **NEP-18**             |
 | `CHIP_PADDING_X`, `CHIP_GLYPH_GAP`, `CHIP_WORD_MAX`    | 6 px, 4 px, 14 characters   | **NEP-7**, **NEP-8**   |
 | `DOUBLE_OUTLINE_GAP`                                   | 2 px                        | **PAL-15**             |
-| `ARROWHEAD_LENGTH`, `ARROWHEAD_WIDTH`                  | 8, 6 px                     | **NEP-20**             |
+| `ARROWHEAD_LENGTH`, `ARROWHEAD_WIDTH`                  | 8, 9 px                     | **NEP-20**             |
 | `CHEVRON_SIZE`, `CHEVRON_PITCH`, `CHEVRON_COUNT`       | 6 px, 16 px, 3              | **NEP-22**             |
 | `EDGE_BADGE_SIZE`                                      | 16 px                       | **PAL-16**             |
-| `PACKET_WIDTH_BASE`, `PACKET_WIDTH_PER_CHAR`           | 12, 8 px                    | **NEP-23**             |
+| `PACKET_HEIGHT`                                        | 22 px                       | **NEP-23**             |
+| `PACKET_WIDTH_BASE`, `PACKET_WIDTH_PER_CHAR`           | 28, 8 px                    | **NEP-23**             |
+| `TAG_HEIGHT`                                           | 20 px                       | **MON-1**              |
 | `PACKET_NOTCH`, `PACKET_POINT`                         | 4, 4 px                     | **NEP-26**             |
 | `TAG_GAP`                                              | 4 px                        | **MON-2**              |
 | `KEY_SWATCH_SIZE`, `KEY_HASH_LENGTH`                   | 12 px, 4 characters         | **MON-4**              |
@@ -350,7 +359,6 @@ Every table above this heading is in force: the token tests compare those tables
 
 | Rows                                | Moved up by |
 | ----------------------------------- | ----------- |
-| Player constants of the scene       | P1-151      |
 | Player constants of motion          | P1-148      |
 | Player constants of the page layout | P1-152      |
 | Player constants of the camera      | P1-147      |
@@ -362,17 +370,7 @@ Named constants, as in [Player constants](#player-constants). A row with "was" c
 
 | Name                                                     | Value                                                 | Rule                   | Moved up by |
 | -------------------------------------------------------- | ----------------------------------------------------- | ---------------------- | ----------- |
-| ZONE_BAND_OPACITY                                        | 0.55                                                  | **ID-11**              | P1-151      |
-| ZONE_LABEL_INSET, ZONE_LABEL_DROP                        | 12, 18 px (replace ZONE_LABEL_X)                      | **ID-12**              | P1-151      |
-| ICON_TILE_SIZE, ICON_TILE_SIZE_STORE, TILE_ICON_SIZE     | 30, 24, 18 px                                         | **NEP-2**, **NEP-10**  | P1-151      |
-| NODE_PLATE_OFFSET                                        | 4 px                                                  | **ID-24**              | P1-151      |
-| CHIP_HANG_INSET                                          | 10 px                                                 | **NEP-7a**             | P1-151      |
-| RAIL_BED_WIDTH, RAIL_LIT_WIDTH                           | 7, 3 px                                               | **NEP-16**, **NEP-22** | P1-151      |
-| ARROWHEAD_LENGTH, ARROWHEAD_WIDTH                        | 8, 9 px (was 8, 6)                                    | **NEP-20**             | P1-151      |
-| PACKET_HEIGHT                                            | 22 px (was 16)                                        | **NEP-23**             | P1-151      |
-| PACKET_WIDTH_BASE, PACKET_WIDTH_PER_CHAR                 | 28, 8 px (was 12, 8)                                  | **NEP-23**             | P1-151      |
-| TAG_HEIGHT                                               | 20 px (was 16)                                        | **MON-1**              | P1-151      |
-| ROW_ENTER_RISE                                           | 6 px                                                  | **NEP-14**             | P1-151      |
+| ROW_ENTER_RISE                                           | 6 px                                                  | **NEP-14**             | P1-148      |
 | FLOW_DASH_GAP, FLOW_DASH_PERIOD, FLOW_SEGMENT_MIN        | 5, 16, 24 px                                          | **NEP-22a**            | P1-148      |
 | RING_SIZE_FROM, RING_SIZE_TO                             | 16, 42 px                                             | **MOT-16**             | P1-148      |
 | NODE_BUMP_SCALE                                          | 1.035                                                 | **MOT-19**             | P1-148      |

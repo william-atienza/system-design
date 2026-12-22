@@ -17,6 +17,7 @@ import { stampWidth } from '../../src/glyphs/stamps.ts';
 import {
   ARROWHEAD_LENGTH,
   EDGE_BADGE_SIZE,
+  PACKET_HEIGHT,
   STAMP_SIZE,
   TAG_GAP,
 } from '../../src/render/svg/constants.ts';
@@ -165,7 +166,7 @@ void test('item 5: each packet of the step rests at its to end with its amount a
     const k = Math.round((1 / scale) * 1000) / 1000;
     assert.deepEqual(translate(byId(tree, 'packet:m1')), [
       160,
-      152 - (ARROWHEAD_LENGTH + TAG_GAP + 8) * k,
+      Math.round((152 - (ARROWHEAD_LENGTH + TAG_GAP + PACKET_HEIGHT / 2) * k) * 100) / 100,
     ]);
     const m2 = translate(byId(tree, 'packet:m2'));
     assert.equal(m2[1], 176);
@@ -206,7 +207,10 @@ void test('item 3: a resend keeps its rest with stamp 2, on its lit route', () =
     const tree = sceneTree(frameAt(b1(run), after(run, step)), {});
     const resend = byId(tree, 'packet:m7');
     assert.ok(resend, `${step}: the resend rests`);
-    assert.deepEqual(translate(resend), [160, 152 - ARROWHEAD_LENGTH - TAG_GAP - 8]);
+    assert.deepEqual(translate(resend), [
+      160,
+      152 - ARROWHEAD_LENGTH - TAG_GAP - PACKET_HEIGHT / 2,
+    ]);
     const stamp = all(resend, (n) => classOf(n).includes('ls-stamp'))[0];
     assert.equal(texts(stamp), '2', `${step}: attempt stamp`);
     assert.ok(packets(tree).length <= PACKETS_VISIBLE_MAX);
@@ -252,10 +256,10 @@ void test('item 3: a ghost route is lit with the ghost cue and its ghost packet 
     Math.hypot(gx - (end?.x ?? NaN), gy - (end?.y ?? NaN)) >= ARROWHEAD_LENGTH + TAG_GAP,
     'the ghost rests clear of the node',
   );
-  // In full motion the same route is not lit by the ghost and nothing rests.
+  // In full motion the route is lit until the next step begins too (NEP-22), and nothing rests.
   const full = buildTimeline({ trace, lesson: f.lesson, motion: 'full' });
   const fullTree = sceneTree(frameAt(full, last), {});
-  assert.ok(!classOf(byId(fullTree, 'edge:client-to-api') ?? fullTree).includes('ls-edge--ghost'));
+  assert.ok(classOf(byId(fullTree, 'edge:client-to-api') ?? fullTree).includes('ls-edge--ghost'));
   assert.equal(byId(fullTree, 'packet:m5'), undefined);
 });
 
@@ -277,12 +281,15 @@ void test('item 4: each order badge sits at its own route from end on the 56 px 
             // Down from the app (x 160, y 96): left of its line, away from x 176. Round 3: or on
             // the tag row of its own packet when the free slot sat level with the reply's row
             // (B1 steps 5 and 9, "1 PAID" read as one badge), then before its stamp.
-            assert.ok(at[0] + half <= 160, `${where}: ${String(at)} left of its line`);
             const o = orders(timeline, p, scale);
             const own = o.shown.find((q) => q.id === msg);
             const row = own ? packetBoxes(o.ctx, own)[0] : undefined;
             const onRow = row !== undefined && Math.abs(at[1] - (row.y + row.height / 2)) < 0.01;
-            if (!onRow) assert.ok(at[1] <= 130, `${where}: at the from end, in the from half`);
+            // A11Y-3: a badge on its own row may be at either end of it.
+            if (!onRow) {
+              assert.ok(at[0] + half <= 160, `${where}: ${String(at)} left of its line`);
+              assert.ok(at[1] <= 130, `${where}: at the from end, in the from half`);
+            }
           }
           if (edge === 'gateway-to-app') {
             // Up from the gateway (x 176, y 152): right of its line, away from x 160.
@@ -433,17 +440,11 @@ void test('A11Y-3, A11Y-33: the request badge is not on another packet row (B1 s
             return level && along < 28 / scale;
           })
           .map((q) => q.id);
-        // Known defect #233: at 0.72 the request's own row is under the gateway's keep-out and
-        // the slots left of the line reach the services zone label, so the badge stays beside
-        // the reply's row. It must still fail here, so a fix removes this case.
-        if (run === 'keyed-reply-lost' && scale === 0.72)
-          assert.ok(rows.length > 0, `${where}: #233 is fixed, remove its case`);
-        else
-          assert.deepEqual(
-            rows,
-            [],
-            `${where}: badge of ${p.id} at ${String([x, y])} is on the tag row of ${rows.join()}`,
-          );
+        assert.deepEqual(
+          rows,
+          [],
+          `${where}: badge of ${p.id} at ${String([x, y])} is on the tag row of ${rows.join()}`,
+        );
       }
     }
   }

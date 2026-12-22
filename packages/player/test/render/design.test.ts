@@ -7,15 +7,16 @@ import { renderFrameSvg } from '../../src/render/svg/renderer.ts';
 import { sceneTree } from '../../src/render/svg/scene.ts';
 import { motionSpecs, stageTree } from '../../src/render/svg/motion.ts';
 import { attr, walk, type VNode } from '../../src/render/svg/vtree.ts';
-import { chipY } from '../../src/render/svg/node.ts';
-import { COMPACT_SCALE } from '../../src/render/svg/context.ts';
+import { litShare } from '../../src/render/svg/edge.ts';
+import { makeContext } from '../../src/render/svg/context.ts';
 import {
   CHIP_GLYPH_GAP,
+  CHIP_HANG_INSET,
   CHIP_HEIGHT,
   CHIP_PADDING_X,
   GLYPH_SIZE,
   MONO_CHAR_WIDTH,
-  NODE_HEIGHT,
+  NODE_PLATE_OFFSET,
   SCENE_SCALE_MIN,
 } from '../../src/render/svg/constants.ts';
 import { easings } from '../../src/scheduler/motion.ts';
@@ -65,8 +66,15 @@ void test('1. an idle edge has no role: it draws in muted', () => {
   const edges = find(tree, byClass('ls-edge'));
   assert.ok(edges.length > 0);
   for (const e of edges) assert.ok(!classOf(e).some((c) => c.startsWith('ls-role--')));
-  assert.match(rule('.ls-edge__line'), /stroke: var\(--ls-role, var\(--ls-color-muted\)\)/);
-  assert.match(rule('.ls-edge__arrow'), /fill: var\(--ls-role, var\(--ls-color-muted\)\)/);
+  // NEP-16, PAL-16: every rail has its bed and a muted line, and an idle one has no lit line.
+  for (const e of edges) {
+    assert.ok(classOf(e.children[0] ?? e).includes('ls-edge__bed'), 'the bed is under the line');
+    assert.equal(find(e, byClass('ls-edge__lit')).length, 0);
+  }
+  assert.match(rule('.ls-edge__bed'), /stroke: var\(--ls-color-rule\)/);
+  assert.match(rule('.ls-edge__bed'), /stroke-width: var\(--ls-stroke-bed\)/);
+  assert.match(rule('.ls-edge__line'), /stroke: var\(--ls-color-muted\)/);
+  assert.match(rule('.ls-edge__arrow'), /fill: var\(--ls-color-muted\)/);
 });
 
 void test('2. chips follow the cue table, Mono 12 at 400, and the box fits its word', () => {
@@ -139,11 +147,22 @@ void test('5. dimming is colour only and reaches every element of a dimmed subtr
     'waiting',
   ])
     assert.match(dim, new RegExp(`--ls-color-${token}: var\\(--ls-color-dim\\)`), token);
-  assert.doesNotMatch(css, /opacity/, 'nothing in player.css uses opacity');
-  // Nor does dimming change geometry: no rule on a dimmed subtree sets a stroke width.
-  for (const m of css.matchAll(/([^{}]+)\{([^}]*)\}/g))
-    if ((m[1] ?? '').includes('.ls-dim'))
-      assert.doesNotMatch(m[2] ?? '', /stroke-width|stroke-dasharray/, (m[1] ?? '').trim());
+  // The one opacity of player.css is the texture of a zone band (ID-11).
+  assert.match(rule('.ls-zone__band'), /opacity: 0\.55/);
+  assert.equal(css.match(/opacity/g)?.length, 1, 'nothing else in player.css uses opacity');
+  // Nor does dimming change geometry or line style: only a node's outline gets thinner, and its
+  // plate goes (PAL-12).
+  for (const m of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    const selector = (m[1] ?? '').trim();
+    if (!selector.includes('.ls-dim')) continue;
+    assert.doesNotMatch(m[2] ?? '', /stroke-dasharray/, selector);
+    if (selector !== '.ls-dim > .ls-node__box')
+      assert.doesNotMatch(m[2] ?? '', /stroke-width/, selector);
+  }
+  assert.match(rule('.ls-dim > .ls-node__box'), /stroke-width: var\(--ls-stroke-hair\)/);
+  assert.match(rule('.ls-dim > .ls-node__plate'), /fill: none/);
+  assert.match(rule('.ls-lit > .ls-node__plate'), /fill: var\(--ls-color-ink\)/);
+  assert.match(rule('.ls-node__plate'), /fill: var\(--ls-color-rule\)/);
   const b1 = named(all, 'b1');
   let dimmed = 0;
   for (let p = 1; p < b1.frames.length; p++) {
@@ -159,29 +178,53 @@ void test('5. dimming is colour only and reaches every element of a dimmed subtr
   assert.ok(dimmed > 0);
 });
 
-void test('6. an edge goes idle once its message is received; reduced motion keeps the lit route', () => {
-  const toy = named(all, 'toy');
-  // After the last step every message has arrived: no edge has a role or chevrons.
-  const end = sceneTree(frameAt(toy, toy.steps.length));
-  assert.equal(find(end, byClass('ls-edge__chevrons')).length, 0);
-  for (const e of find(end, byClass('ls-edge')))
-    assert.ok(!classOf(e).some((c) => c.startsWith('ls-role--')));
-  // In reduced motion nothing travels, so the lit route carries the role and its chevrons.
-  const r = named(reduced, 'toy');
-  let lit = 0;
-  for (let p = 1; p < r.frames.length; p++) {
-    const frame = frameAt(r, p);
-    for (const e of find(sceneTree(frame), byClass('ls-edge'))) {
-      if (!frame.state.lit.has(attr(e, 'data-id') ?? '')) continue;
-      assert.ok(
-        classOf(e).some((c) => c.startsWith('ls-role--')),
-        'a lit edge has a role',
-      );
-      assert.ok(e.children.some(byClass('ls-edge__chevrons')), 'and chevrons, not colour alone');
-      lit++;
+void test('6. a rail stays lit until the next step begins, as far as its message has come (NEP-22)', () => {
+  for (const list of [all, reduced]) {
+    let whole = 0;
+    let half = 0;
+    for (const name of ['toy', 'b1', 'faulted']) {
+      const t = named(list, name);
+      for (let p = 1; p < t.frames.length; p++) {
+        const frame = frameAt(t, p);
+        const ctx = makeContext(frame.spec, frame.state, frame.motion, frame.step, 'ls-', 1);
+        for (const e of find(sceneTree(frame), byClass('ls-edge'))) {
+          const id = (attr(e, 'data-id') ?? '').slice('edge:'.length);
+          const lit = find(e, byClass('ls-edge__lit'));
+          const where = `${name} ${t.motion} frame ${String(p)}: ${id}`;
+          const cued = classOf(e).some((c) => c.startsWith('ls-role--') || c === 'ls-edge--ghost');
+          assert.equal(lit.length, cued ? 1 : 0, `${where}: a lit line where there is a state`);
+          if (frame.state.lit.has(`edge:${id}`)) assert.equal(lit.length, 1, `${where} is lit`);
+          assert.equal(find(e, byClass('ls-edge__chevrons')).length, lit.length, where);
+          if (!lit[0]) continue;
+          // The hook of the rail motion (P1-148).
+          assert.equal(attr(lit[0], 'data-id'), `lit:${id}`);
+          const edge = frame.spec.edges.find((x) => x.id === id);
+          assert.ok(edge);
+          const share = litShare(ctx, edge);
+          const reached = find(e, byClass('ls-edge__arrow--lit')).length === 1;
+          assert.equal(reached, share === 1, `${where}: the arrowhead has its line's colour`);
+          if (share === 1) whole++;
+          else half++;
+        }
+      }
     }
+    assert.ok(whole > 0 && half > 0, `${String(whole)} whole, ${String(half)} half`);
   }
-  assert.ok(lit > 0);
+  // A dropped message keeps its half in the failed colour.
+  const drop = sceneTree(frameAt(named(all, 'faulted'), 4));
+  const rail = find(drop, (n) => attr(n, 'data-id') === 'edge:api-to-broker')[0];
+  assert.ok(rail && classOf(rail).includes('ls-role--failed'));
+  const r = makeContext(
+    named(all, 'faulted').spec,
+    frameAt(named(all, 'faulted'), 4).state,
+    'full',
+    null,
+    'ls-',
+    1,
+  ).routes.get('api-to-broker');
+  const [lit] = find(rail, byClass('ls-edge__lit'));
+  assert.ok(r && lit);
+  assert.match(attr(lit, 'd') ?? '', new RegExp(`L${String(r.mid.x)},${String(r.mid.y)}$`));
 });
 
 void test('7. a compensating message has a back-arrow tag and its edge a back-arrow badge', () => {
@@ -191,7 +234,8 @@ void test('7. a compensating message has a back-arrow tag and its edge a back-ar
   assert.ok(find(packet, byClass('ls-tag--back')).length === 1);
   const edge = find(tree, (n) => attr(n, 'data-id') === 'edge:api-to-wallets')[0];
   assert.ok(edge && classOf(edge).includes('ls-role--compensating'));
-  const badge = find(edge, byClass('ls-edge__badge'))[0];
+  // ID-4: rail badges are above every rail.
+  const badge = find(tree, (n) => attr(n, 'data-id') === 'badge:api-to-wallets')[0];
   assert.ok(badge);
   assert.match(attr(badge.children[0] ?? badge, 'href') ?? '', /glyph-back$/);
 });
@@ -220,14 +264,30 @@ void test('9. below scale 1: frames keep their stroke, sprites scale, content st
   const frame = frameAt(b1, 2);
   const small = sceneTree(frame, { scale: SCENE_SCALE_MIN });
   const sprites = (cls: string) => find(small, byClass(cls)).map((n) => attr(n, 'transform') ?? '');
-  for (const cls of ['ls-edge__arrow', 'ls-node__content']) {
+  for (const cls of ['ls-edge__arrow', 'ls-node__content', 'ls-zone__label']) {
     assert.ok(sprites(cls).length > 0, cls);
     for (const t of sprites(cls)) assert.match(t, /scale\(1\.389\)/, cls);
   }
-  // Node content in device px: the chip's bottom stays inside the box at every scale.
-  for (const scale of [SCENE_SCALE_MIN, 0.8, COMPACT_SCALE - 0.01, COMPACT_SCALE, 0.9, 1]) {
-    const ctx = { scale, sprite: 1 / scale } as Parameters<typeof chipY>[0];
-    assert.ok(chipY(ctx) + CHIP_HEIGHT <= NODE_HEIGHT * scale, `scale ${String(scale)}`);
+  // NEP-7a, ID-24: the chip hangs by half its height, 10 px inside the right side, and the plate
+  // lies 4 px lower, at every scale.
+  for (const scale of [SCENE_SCALE_MIN, 0.8, 1]) {
+    const tree = sceneTree(frameAt(b1, b1.steps.length), { scale });
+    const chips = find(tree, byClass('ls-chip'));
+    assert.ok(chips.length > 0);
+    for (const node of find(tree, byClass('ls-node'))) {
+      const box = node.children.find(byClass('ls-node__box'));
+      const plate = node.children.find(byClass('ls-node__plate'));
+      assert.ok(box && plate);
+      assert.ok(Math.abs(Number(attr(plate, 'y')) * scale - NODE_PLATE_OFFSET) < 0.01);
+      const chip = find(node, byClass('ls-chip'))[0];
+      if (!chip) continue;
+      const [, x = '', y = ''] =
+        /translate\(([-\d.]+) ([-\d.]+)\)/.exec(attr(chip, 'transform') ?? '') ?? [];
+      const width = Number(attr(chip.children[0] ?? chip, 'width'));
+      const right = Number(attr(box, 'width')) * scale - (Number(x) + width);
+      assert.ok(Math.abs(right - CHIP_HANG_INSET) < 0.02, `scale ${String(scale)}`);
+      assert.equal(Number(y), -CHIP_HEIGHT / 2);
+    }
   }
   const names = find(small, byClass('ls-node__name'));
   assert.ok(names.length > 0);
@@ -275,6 +335,48 @@ void test('13. the hold marker stays ink, in brackets', () => {
   const hold = find(tree, byClass('ls-hold'))[0];
   assert.ok(hold?.text);
   assert.match(hold.text, /^\[.*\]$/);
+});
+
+void test('14. a touched row has the mark and its glyph, for one step only (NEP-15a, PAL-19)', () => {
+  let marks = 0;
+  for (const name of ['b1', 'faulted']) {
+    const t = named(all, name);
+    for (let p = 0; p < t.frames.length; p++) {
+      const frame = frameAt(t, p);
+      const tree = sceneTree(frame);
+      for (const node of find(tree, byClass('ls-node')))
+        for (const row of find(node, byClass('ls-row'))) {
+          if (find(row, byClass('ls-row__mark')).length === 0) continue;
+          marks++;
+          assert.ok(!classOf(node).includes('ls-dim'), 'no mark on a dimmed node (PAL-18)');
+          assert.equal(find(row, byClass('ls-table__glyph')).length, 1, 'never the mark alone');
+        }
+      const touched = [...frame.state.rows.values()].flat().filter((r) => r.glyph !== null).length;
+      const fresh = [...frame.state.journal.values()].flat().filter((l) => l.fresh).length;
+      assert.equal(find(tree, byClass('ls-row__mark')).length, touched + fresh);
+    }
+  }
+  assert.ok(marks > 0);
+  assert.match(rule('.ls-row__mark'), /fill: var\(--ls-color-mark\)/);
+  assert.match(rule('.ls-row__mark ~ .ls-table__cell'), /fill: var\(--ls-color-ink\)/);
+});
+
+void test('15. bands under the second and fourth zones, a label at the right edge of each (ID-11, ID-12)', () => {
+  const frame = frameAt(named(all, 'b1'), 0);
+  const tree = sceneTree(frame);
+  const bands = find(tree, byClass('ls-zone__band'));
+  assert.equal(bands.length, Math.floor(frame.spec.zones.length / 2));
+  for (const b of bands) assert.equal(attr(b, 'width'), '1200');
+  const rules = find(tree, byClass('ls-zone__rule')).map((r) => Number(attr(r, 'y1')));
+  assert.equal(rules.length, frame.spec.zones.length - 1);
+  assert.equal(Number(attr(bands[0] ?? tree, 'y')), rules[0]);
+  const labels = find(tree, byClass('ls-zone__label'));
+  assert.deepEqual(
+    labels.map((l) => attr(l, 'transform')),
+    [0, ...rules].map((y) => `translate(1200 ${String(y)})`),
+  );
+  assert.match(rule('.ls-zone__label'), /text-anchor: end/);
+  assert.match(rule('.ls-zone__rule'), /stroke-dasharray: var\(--ls-dash-zone\)/);
 });
 
 void test('rows and legs with an accessible name are groups', () => {

@@ -1,9 +1,16 @@
-// A node (NEP-1 to NEP-6) and a store node (NEP-10 to NEP-12): box, spine, icon, name, chip,
-// and the table or T-account. The box is a frame (scene px); its content is drawn at device size
+// A node (NEP-1 to NEP-6) and a store node (NEP-10 to NEP-12): plate, box, icon tile,
+// name, hanging chip, and the table or T-account. The box is a frame (scene px); its content is drawn at device size
 // from the box's top-left corner (ID-6, ID-8).
 import type { Chip, NodeSpec } from '../../scene/types.ts';
-import { CHIP_HEIGHT, DOUBLE_OUTLINE_GAP, ICON_SIZE } from './constants.ts';
-import { classes, compact, dimClass, px, spriteAt, type DrawContext } from './context.ts';
+import {
+  DOUBLE_OUTLINE_GAP,
+  ICON_TILE_SIZE,
+  ICON_TILE_SIZE_STORE,
+  NODE_HEIGHT,
+  NODE_PLATE_OFFSET,
+  TILE_ICON_SIZE,
+} from './constants.ts';
+import { classes, compact, litClass, px, spriteAt, type DrawContext } from './context.ts';
 import { drawChip } from './chip.ts';
 import { nodeBox } from './edge-router.ts';
 import { dataWidth, useIcon } from './glyphs.ts';
@@ -11,20 +18,13 @@ import { storeTable, tAccount } from './store-table.ts';
 import { STORE_ROWS_MAX } from '../../scene/spec.ts';
 import { codePoints, cut, h, t, type VNode } from './vtree.ts';
 
-export const NAME_X = 48;
-/** Name baseline and chip top, in px from the box's top: at scale 1, and below 0.86 (ID-8). */
-export const NAME_Y = 26;
-export const CHIP_Y = 34;
-export const NAME_Y_COMPACT = 17;
-export const CHIP_Y_COMPACT = 22;
+/** The icon tile's left edge, and the px from its right edge to the name. */
+const TILE_X = 8;
+const NAME_GAP = 10;
 
-export function chipY(ctx: DrawContext): number {
-  return compact(ctx) ? CHIP_Y_COMPACT : CHIP_Y;
-}
-
-/** The px from the chip's left edge to the node's right edge. */
-export function chipRoom(ctx: DrawContext, node: NodeSpec): number {
-  return px(ctx, nodeBox(node).width) - NAME_X;
+/** A node's chip, placed from the node's size at the scene scale (NEP-7a). */
+export function nodeChip(ctx: DrawContext, node: NodeSpec, chip: Chip, id: string): VNode {
+  return drawChip(ctx, chip, px(ctx, nodeBox(node).width), px(ctx, NODE_HEIGHT), id);
 }
 
 /**
@@ -116,19 +116,38 @@ export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | n
   const chip = ctx.state.nodes.get(node.id)?.chip ?? null;
   const role = roleOf(chip);
   const small = compact(ctx);
-  const nameY = small ? NAME_Y_COMPACT : NAME_Y;
+  // The name row: the whole of a node, the part above the table of a store (NEP-2, NEP-10).
+  const row = px(ctx, NODE_HEIGHT);
+  const tile = node.kind === 'node' ? ICON_TILE_SIZE : ICON_TILE_SIZE_STORE;
+  const nameX = TILE_X + tile + NAME_GAP;
+  // The baseline that centres the 14 px role, or the 12 px one, in the row.
+  const nameY = row / 2 + (small ? 4 : 5);
   const hidden = node.kind === 'node' ? 0 : hiddenRows(ctx, node);
   const hiddenText = hidden > 0 ? `+${String(hidden)}` : '';
   // The name ends 8 px inside the box, or 4 px before the hidden-row count (NEP-12).
   const nameEnd = px(ctx, box.width) - (hidden > 0 ? HIDDEN_END + dataWidth(hiddenText) + 4 : 8);
   const content: VNode[] = [
-    useIcon(ctx, node.icon, 16, small ? 8 : 12, ICON_SIZE),
-    nameText(node.name, NAME_X, nameY, nameEnd - NAME_X, small),
+    h('rect', {
+      class: 'ls-node__tile',
+      x: TILE_X,
+      y: (row - tile) / 2,
+      width: tile,
+      height: tile,
+    }),
+    useIcon(
+      ctx,
+      node.icon,
+      TILE_X + (tile - TILE_ICON_SIZE) / 2,
+      (row - TILE_ICON_SIZE) / 2,
+      TILE_ICON_SIZE,
+    ),
+    nameText(node.name, nameX, nameY, nameEnd - nameX, small),
   ];
-  if (chip)
-    content.push(drawChip(ctx, chip, NAME_X, chipY(ctx), chipId(node.id), chipRoom(ctx, node)));
-  if (extraChip) content.push(extraChip);
   if (node.kind !== 'node') {
+    // NEP-10: a rule in ink between the name row and the table.
+    content.push(
+      h('line', { class: 'ls-node__rule', x1: 0, y1: row, x2: px(ctx, box.width), y2: row }),
+    );
     if (hidden > 0)
       content.push(
         h(
@@ -155,14 +174,15 @@ export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | n
       content.push(...storeTable(ctx, node.id, ctx.state.rows.get(node.id) ?? []));
     else content.push(...tAccount(ctx, node.id, ctx.state.journal.get(node.id) ?? [], node.rows));
   }
+  // The chip hangs over the outline and is drawn last.
+  if (chip) content.push(nodeChip(ctx, node, chip, chipId(node.id)));
+  if (extraChip) content.push(extraChip);
   // PAL-15: a double outline is a second 1 px line inside the first, 2 px apart (device px).
   const gap = DOUBLE_OUTLINE_GAP * ctx.sprite;
-  // ID-6: the spine's 4 px thickness is a sprite, so it is drawn at 1 / scale across.
-  const k = Math.round(ctx.sprite * 1000) / 1000;
   return h(
     'g',
     {
-      class: classes('ls-node', `ls-node--${node.kind}`, `ls-role--${role}`, dimClass(ctx, id)),
+      class: classes('ls-node', `ls-node--${node.kind}`, `ls-role--${role}`, litClass(ctx, id)),
       'data-id': id,
       transform: `translate(${String(box.x)} ${String(box.y)})`,
       // A11Y-12: a focusable group named by its actor, icon, zone and state. A name cut by the
@@ -171,6 +191,13 @@ export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | n
       tabindex: '0',
       'aria-label': nodeName(ctx, node, chip),
     },
+    // ID-24, ID-6: the plate is the box's shape, a fixed px lower at every scene scale.
+    h('rect', {
+      class: 'ls-node__plate',
+      y: NODE_PLATE_OFFSET * ctx.sprite,
+      width: box.width,
+      height: box.height,
+    }),
     h('rect', { class: 'ls-node__box', width: box.width, height: box.height }),
     role === 'compensating'
       ? h('rect', {
@@ -181,15 +208,6 @@ export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | n
           height: box.height - 2 * gap,
         })
       : null,
-    k === 1
-      ? h('rect', { class: 'ls-node__spine', x: 0, y: 8, height: box.height - 16 })
-      : h(
-          'g',
-          { transform: `scale(${String(k)} 1)` },
-          h('rect', { class: 'ls-node__spine', x: 0, y: 8, height: box.height - 16 }),
-        ),
     h('g', { class: 'ls-node__content', transform: spriteAt(ctx, 0, 0) }, ...content),
   );
 }
-
-export { CHIP_HEIGHT };

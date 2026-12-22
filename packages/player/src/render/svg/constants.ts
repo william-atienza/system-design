@@ -9,23 +9,27 @@ export const STORE_ROW_HEIGHT = 24;
 export const STORE_GUTTER_WIDTH = 16;
 export const STORE_COLUMNS_MAX = 3;
 export const ZONE_RULE_OFFSET = 32;
-export const ZONE_LABEL_X = 8;
+/** ID-12: a zone label ends this far inside the scene's right edge, this far below its rule. */
+export const ZONE_LABEL_INSET = 12;
+export const ZONE_LABEL_DROP = 18;
 export const EDGE_PORT_SHIFT = 8;
 export const EDGE_BEND_OFFSET = 16;
 /** NEP-18 rule 1: |dy| of at least this uses the top and bottom sides. */
 export const EDGE_VERTICAL_MIN = 48;
 export const EDGE_RADIUS = 8;
 export const ARROWHEAD_LENGTH = 8;
-export const ARROWHEAD_WIDTH = 6;
+export const ARROWHEAD_WIDTH = 9;
 export const CHEVRON_SIZE = 6;
 export const CHEVRON_PITCH = 16;
 export const CHEVRON_COUNT = 3;
 export const EDGE_BADGE_SIZE = 16;
-export const PACKET_HEIGHT = 16;
-export const PACKET_WIDTH_BASE = 12;
+export const PACKET_HEIGHT = 22;
+export const PACKET_WIDTH_BASE = 28;
 export const PACKET_WIDTH_PER_CHAR = 8;
 export const PACKET_NOTCH = 4;
 export const PACKET_POINT = 4;
+/** MON-1: the height of an amount tag and of a key tag. */
+export const TAG_HEIGHT = 20;
 export const TAG_GAP = 4;
 export const KEY_SWATCH_SIZE = 12;
 export const KEY_HASH_LENGTH = 4;
@@ -36,9 +40,15 @@ export const CHIP_HEIGHT = 20;
 export const CHIP_PADDING_X = 6;
 export const CHIP_GLYPH_GAP = 4;
 export const CHIP_WORD_MAX = 14;
+/** NEP-7a: from the right end of a node's chip to the node's right side. */
+export const CHIP_HANG_INSET = 10;
 export const GLYPH_SIZE = 12;
-export const ICON_SIZE = 24;
-export const SPINE_WIDTH = 4;
+/** NEP-2, NEP-10: the icon tile of a node and of a store, and the icon inside it. */
+export const ICON_TILE_SIZE = 30;
+export const ICON_TILE_SIZE_STORE = 24;
+export const TILE_ICON_SIZE = 18;
+/** ID-24: how far a node's plate lies below the node. */
+export const NODE_PLATE_OFFSET = 4;
 /** PAL-15: a double outline is two 1 px lines this far apart. */
 export const DOUBLE_OUTLINE_GAP = 2;
 /** Width of one character in the 12 px mono roles, with caps tracking (0.6 em + 0.04 em). */
