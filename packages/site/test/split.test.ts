@@ -72,6 +72,10 @@ void test('each feature script is emitted only where the page uses the feature',
   // The accents (P1-148) go on every mount but one with a re-run, which has no room for them.
   assert.match(page, /^const accents = !wasm;$/m);
   assert.match(page, /^\{accents && <AccentScript \/>\}$/m);
+  // The home page mounts the player itself, with the same script and the class of its style sheet.
+  const home = read('../src/pages/[lang]/index.astro');
+  assert.match(home, /\{hero && <MountScript \/>\}\s+\{hero && <AccentScript \/>\}/);
+  assert.match(home, /class="hero-view has-accents"/);
   const scripts: readonly (readonly [string, string])[] = [
     ['RerunScript', 'rerun'],
     ['CompareScript', 'compare'],

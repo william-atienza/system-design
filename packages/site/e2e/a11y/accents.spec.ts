@@ -1,4 +1,4 @@
-// The motion accents in a real browser (P1-148), on the B1 page: dashes flow on a rail only while
+// The motion accents in a real browser (P1-148), on the B1 page and in the hero of the home page: dashes flow on a rail only while
 // its packet travels and the transport plays; paused or at rest no animation runs (MOT-7a); a new
 // row rises; reduced motion shows the same facts with static chevrons (MOT-24). Only transform and
 // opacity move, no element has a style attribute, and the scene stays under 400 elements.
@@ -221,4 +221,28 @@ test('reduced motion: nothing moves, the lit rail has its chevrons, and the badg
   }
   expect(seen.at(-1)?.chevrons).toBeGreaterThan(0);
   await expect(page.locator('.ls-latency__text')).toHaveText(['5 ms', '5 ms', '30 ms', '30 ms']);
+});
+
+test('the hero of the home page has the accents, and Pause stops them', async ({ page }) => {
+  await page.goto('/en/');
+  const pause = page.locator('[data-hero-toggle]');
+  await expect(pause).toBeVisible();
+  const count = (selector: string) => page.locator(`.hero-view ${selector}`).count();
+  await expect.poll(() => count('.ls-flow'), { intervals: [30] }).toBeGreaterThan(0);
+  await pause.click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document
+            .querySelector('sd-player')
+            ?.getAnimations({ subtree: true })
+            .filter((a) => a.playState === 'running').length,
+      ),
+    )
+    .toBe(0);
+  expect(await count('.ls-flow'), 'the dashes hold their place').toBeGreaterThan(0);
+  await pause.click();
+  await expect.poll(() => count('.ls-ring'), { intervals: [30] }).toBeGreaterThan(0);
+  await expect.poll(() => count('.ls-latency__text')).toBeGreaterThan(0);
 });

@@ -1,5 +1,5 @@
 // Player constants of the motion accents (docs/design-language/tokens.md, "Player constants"), then
-// two of the script's own. The build puts each value where it is used.
+// three of the script's own. The build puts each value where it is used.
 /** NEP-14: a row enters from this far below its place, in px. */
 export const ROW_ENTER_RISE = 6;
 /** NEP-22a: the gap a flow dash leaves in the lit line, its period, and the least segment. */
@@ -12,6 +12,8 @@ export const RING_SIZE_TO = 42;
 /** NEP-34: the shortest rail with a badge, and from its line to the badge's near side. */
 export const LATENCY_BADGE_RAIL_MIN = 96;
 export const LATENCY_BADGE_OFFSET = 14;
+/** From a badge's side to its text, in px. At 6 the crop of the home hero cuts a badge on a phone. */
+export const PAD = 5;
 /**
  * When the rest starts, in ms: past the frames in which the card, the timeline and the invariant bar
  * draw (STEP_FRAMES in player/frames.ts), and before the first packet moves.

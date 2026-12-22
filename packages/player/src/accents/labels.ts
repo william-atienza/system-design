@@ -7,10 +7,7 @@ import { spriteAt } from '../render/svg/context.ts';
 import { badgeId } from '../render/svg/edge.ts';
 import { dataText, dataWidth, useGlyph } from '../render/svg/glyphs.ts';
 import { h } from '../render/svg/vtree.ts';
-import { LATENCY_BADGE_OFFSET, LATENCY_BADGE_RAIL_MIN } from './constants.ts';
-
-/** From a badge's side to its text, in px. */
-const PAD = 6;
+import { LATENCY_BADGE_OFFSET, LATENCY_BADGE_RAIL_MIN, PAD } from './constants.ts';
 
 export const labels: NonNullable<Accents['labels']> = (ctx) => {
   const out = new Map<string, BadgeLabel>();
