@@ -121,6 +121,27 @@
     fill: none;
   }
 
+  /* The table of a store sits on the same canvas: its text, rules and gutter glyphs follow. The
+     mark of a touched row is not drawn: the gutter glyph is its sign (PAL-19). */
+  .ls-row__mark {
+    fill: none;
+  }
+
+  .ls-chip__ref,
+  .ls-table__head,
+  .ls-row .ls-table__cell {
+    fill: CanvasText;
+  }
+
+  .ls-scene .ls-row > .ls-table__glyph {
+    color: CanvasText;
+  }
+
+  .ls-row > line,
+  .ls-taccount__rule {
+    stroke: CanvasText;
+  }
+
   /* The stamp's ring takes the system canvas too, or its CanvasText number sits on the card fill
      (white on white under a dark palette with the Sheet theme). */
   .ls-stamp__ring {
