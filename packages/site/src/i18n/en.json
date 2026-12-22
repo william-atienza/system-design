@@ -200,6 +200,8 @@
   "stage.reverse": "Reverse",
   "stage.settle": "Settle",
   "stage.reconcile": "Reconcile",
+  "parts.indicative": "Indicative",
+  "parts.when-not": "Do not use it in these cases",
   "model.label": "Simplified model",
   "model.sentence": "This lesson plays a simplified model of a payment system. Real systems have more parties, more states and more rules.",
   "disclaimer.label": "Disclaimer",
