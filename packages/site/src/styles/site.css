@@ -3,8 +3,8 @@
  * Strict 2D: no shadows, gradients or blur (ID-1). Colour carries state, never identity (PAL-2):
  * state colours appear only on the scene, chips, always with a glyph or line cue.
  * Sizes come from tokens. The only px values are player constants of tokens.md:
- *   BREAKPOINT_MEDIUM 768, BREAKPOINT_WIDE 1200 (and SCENE_WIDTH 1200 as the content cap),
- *   CARD_COLUMN_MIN 288, CHIP_PADDING_X 6, DOUBLE_OUTLINE_GAP 2,
+ *   768 and 1200, the home page's own breakpoints until P1-139 (and SCENE_WIDTH 1200 as the content
+ *   cap), 288, CHIP_PADDING_X 6, DOUBLE_OUTLINE_GAP 2,
  *   and the home hero's own 1024 (BREAKPOINT_HERO: from there the scene and its transport bar fit);
  * plus the 1 px box of the standard visually-hidden utility.
  */
@@ -584,7 +584,7 @@ pre {
   list-style: none;
 }
 
-/* BREAKPOINT_MEDIUM (768 px): two columns; BREAKPOINT_WIDE (1200 px): four. */
+/* 768 px: two columns; 1200 px: four. */
 @media (min-width: 768px) {
   .step-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

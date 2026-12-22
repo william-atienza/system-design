@@ -1,11 +1,12 @@
 // Browser test of the seed control and the URL fragment (P1-23, docs/url-state.md), on the built
 // site (`pnpm e2e`): change the seed on the toy lesson with the keyboard alone, share the link,
 // reload, and get the same trace bytes; hostile fragments change nothing in the page; a lesson
-// with no module reference (B1), and a browser with no WebAssembly, keep the control disabled
-// with its reason while the authored traces play.
+// with no module reference (B1) has no control (FLT-9), and a browser with no WebAssembly keeps it
+// disabled with its reason, while the authored traces play.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
+import { openMore } from '../support/more.ts';
 
 const LESSON = '/en/lessons/toy-request-response/';
 const B1 = '/en/lessons/b1-idempotency-keys/';
@@ -81,6 +82,7 @@ test('change the seed with the keyboard, share, reload: the same trace bytes', a
   await open(page, LESSON);
 
   // The control is labelled, enabled and 44 px; the keyboard is the whole path.
+  await openMore(page);
   await expect(seed(page)).toBeEnabled();
   await expect(seed(page)).toHaveValue('42');
   for (const box of [
@@ -137,6 +139,7 @@ test('change the seed with the keyboard, share, reload: the same trace bytes', a
 
   // The seed is part of the run: another seed gives other bytes, and 42 gives the first ones.
   expect(first.text).toContain('"seed":"43"');
+  await openMore(page);
   await seed(page).fill('42');
   await seed(page).press('Enter');
   const back = await nthRun(page, 2);
@@ -149,6 +152,7 @@ test('change the seed with the keyboard, share, reload: the same trace bytes', a
 
 test('an invalid seed is refused in words and nothing runs', async ({ page }) => {
   await open(page, LESSON);
+  await openMore(page);
   for (const bad of ['', 'abc', '-1', '1.5', '18446744073709551616']) {
     await seed(page).fill(bad);
     await seed(page).press('Enter');
@@ -213,6 +217,7 @@ for (const hash of HOSTILE) {
     expect(dialogs).toEqual([]);
     expect(await page.evaluate(() => (window as unknown as Seen).__csp)).toEqual([]);
     // The page still works: the seed control re-runs and the fragment is the learner's now.
+    await openMore(page);
     await seed(page).fill('7');
     await seed(page).press('Enter');
     expect((await nthRun(page, 1)).source).toBe('wasm');
@@ -253,17 +258,12 @@ test('a fragment can name a scenario and switch its faults off', async ({ page }
   expect(dropped).toEqual({ scenario: 'naive-reply-lost', drops: 0 });
 });
 
-test('B1 has no module reference: the control is disabled with its reason, the authored run plays', async ({
+test('B1 has no module reference: it has no seed control, and the authored run plays', async ({
   page,
 }) => {
   await open(page, `${B1}#v=1&seed=43`);
   await expect(page.locator('[data-wasm-src]')).toHaveCount(0);
-  await expect(seed(page)).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Re-run at this seed' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Copy link to this run' })).toBeDisabled();
-  await expect(page.locator('[data-seed-note]')).toHaveText(
-    'This lesson plays its authored run. Re-running it is not available yet.',
-  );
+  await expect(page.locator('[data-seed-control]')).toHaveCount(0);
   await expect(notice(page)).toHaveText(
     'This lesson cannot be re-run, so the link’s run is not shown. The default run is shown.',
   );
@@ -275,11 +275,6 @@ test('B1 has no module reference: the control is disabled with its reason, the a
     };
     await el.player.step();
   });
-  const axe = await new AxeBuilder({ page })
-    .include('[data-seed-control]')
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    .analyze();
-  expect(axe.violations).toEqual([]);
 });
 
 // S3 of P0-84 (decision 1 of PR #264): a page with no module loads a stub, not the fragment
@@ -311,10 +306,11 @@ test('with no WebAssembly the control is disabled with its reason and the author
     Object.defineProperty(window, 'WebAssembly', { value: undefined, configurable: true });
   });
   await open(page, `${LESSON}#v=1&seed=43`);
+  await openMore(page);
   await expect(seed(page)).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Re-run at this seed' })).toBeDisabled();
   await expect(page.locator('[data-seed-note]')).toHaveText(
-    'This browser cannot run the simulation, so the seed cannot change. The authored run plays.',
+    'This browser cannot run the simulation. You cannot change the seed.',
   );
   expect(await runs(page)).toEqual([]);
   expect((await played(page)).every((l) => l.seed === '42')).toBe(true);
@@ -375,6 +371,7 @@ test('a hashchange to the state already shown re-runs nothing', async ({ page })
 
 test('the status line is a rendered, empty live region the field points at', async ({ page }) => {
   await open(page, LESSON);
+  await openMore(page);
   const status = page.locator('[data-seed-status]');
   await expect(status).toHaveText('');
   expect(await status.evaluate((el) => getComputedStyle(el).display)).not.toBe('none');

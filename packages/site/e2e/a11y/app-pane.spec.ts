@@ -2,12 +2,13 @@
 // fixtures/app-pane; tools/preview/build-site.sh builds it into dist/_fixtures/app-pane, because no
 // published lesson uses schema 1.2 yet). Covers: the view follows step-start, seek and design;
 // the polite sentence is sent once per change and never while the scrubber moves; compare mode
-// shows no screen; without script the views read in step order; the layouts of LAY-3 and PANE-17
+// shows no screen; without script the views read in step order; the layouts of LAY-3 and LAY-4
 // at 1200, 768 and 375 px; both themes; reduced motion; nothing in the pane takes focus; no axe
 // violation. Captures for the pull request are written when PANE_CAPTURES names a folder.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
+import { pressCompare } from '../support/more.ts';
 
 const LESSON = '/_fixtures/app-pane/en/lessons/pane-app-pane/';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -278,13 +279,13 @@ test('compare mode shows no screen and says so once', async ({ page }) => {
   await open(page);
   await seek(page, 4);
   await listen(page);
-  await page.getByRole('button', { name: 'Compare designs' }).click();
+  await pressCompare(page);
   await expect(page.locator('sd-player')).toHaveAttribute('data-compare', /.+/);
   expect(await shown(page)).toContain('The app view is off in compare mode.');
   await seek(page, 6);
   expect(await shown(page)).toContain('The app view is off in compare mode.');
   expect(await said(page)).toEqual(['The app view is off in compare mode.']);
-  await page.getByRole('button', { name: 'Compare designs' }).click();
+  await pressCompare(page);
   await expect(page.locator('sd-player')).not.toHaveAttribute('data-compare');
   expect(await shown(page)).toContain(VIEWS[5]);
 });
@@ -325,53 +326,51 @@ test('with script the text forms are hidden, so no view is read twice; print sho
   await expect(page.locator('[data-app-text]').first()).toBeHidden();
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('[data-app-text]').first()).toBeVisible();
-  await expect(page.locator('.companion-row')).toBeHidden();
+  await expect(page.locator('.bench')).toBeHidden();
 });
 
 for (const width of WIDTHS) {
-  test(`layout at ${String(width)} px: under the player, before the steps, ${
-    width >= 768 ? 'a 264 px panel with a 224 px phone' : 'a strip'
-  }`, async ({ page }) => {
+  test(`layout at ${String(width)} px: after the step card, before the script, a 112 px phone beside its caption`, async ({
+    page,
+  }) => {
     await open(page, { width });
     await seek(page, 2);
     const box = await page.evaluate(() => {
-      const rect = (s: string): DOMRect | undefined =>
-        document.querySelector(s)?.getBoundingClientRect();
+      const rect = (s: string): { x: number; y: number; r: number; b: number } => {
+        const r = (document.querySelector(s) as Element).getBoundingClientRect();
+        return { x: r.left, y: r.top, r: r.right, b: r.bottom };
+      };
       const follows = (first: string, then: string): boolean => {
         const a = document.querySelector(first);
         const b = document.querySelector(then);
         return Boolean(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
       };
-      const pane = rect('.app-pane');
-      const phone = rect('.app-phone');
-      const player = rect('.lesson-player');
-      const steps = rect('.lesson-steps');
-      const strip = getComputedStyle(document.querySelector('.app-phone') as Element);
       return {
-        pane: pane && { x: pane.x, y: pane.y, w: pane.width, h: pane.height },
-        phone: phone && { w: phone.width, h: phone.height },
-        player: player && { bottom: player.bottom, x: player.x },
-        steps: steps && { top: steps.top },
-        display: strip.display,
+        pane: rect('.app-pane'),
+        phone: rect('.app-phone'),
+        caption: rect('.app-pane-caption'),
+        card: rect('.ls-card-panel'),
+        stage: rect('.ls-stage'),
+        script: rect('.lesson-steps'),
         scrollX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-        order:
-          follows('.lesson-player', '.companion-row') && follows('.companion-row', '.lesson-steps'),
+        order: follows('.ls-card-panel', '.app-pane') && follows('.app-pane', '.lesson-steps'),
       };
     });
-    expect(box.order, 'document order: player, pane, steps').toBe(true);
+    expect(box.order, 'document order: card, pane, script').toBe(true);
     expect(box.scrollX).toBe(false);
-    expect(box.pane && box.player && box.pane.y >= box.player.bottom - 1).toBe(true);
-    expect(box.pane && box.steps && box.pane.y + box.pane.h <= box.steps.top).toBe(true);
-    if (width >= 768) {
-      expect(box.pane?.w).toBe(264);
-      expect(box.phone?.w).toBe(224);
-      expect(box.phone?.h).toBeGreaterThanOrEqual(288);
-      // The pane takes the start of the row; no third column beside the scene (LAY-3).
-      expect(box.pane?.x).toBeLessThan(box.player?.x === undefined ? 0 : box.player.x + 40);
+    expect(box.pane.y).toBeGreaterThanOrEqual(box.card.b);
+    expect(box.pane.b).toBeLessThanOrEqual(box.script.y);
+    // One form at every width (PANE-1, PANE-2, LAY-4).
+    expect(box.phone.r - box.phone.x).toBeCloseTo(112, 0);
+    expect(box.phone.b - box.phone.y).toBeGreaterThanOrEqual(172);
+    expect(box.caption.x).toBeGreaterThan(box.phone.r);
+    if (width >= 1000) {
+      // The rail, 320 px wide, beside the stage card (LSN-2, LAY-3).
+      expect(box.pane.r - box.pane.x).toBeCloseTo(320, 0);
+      expect(box.pane.x).toBeGreaterThan(box.stage.r);
     } else {
-      expect(box.display).toBe('contents');
-      expect(box.pane?.h).toBeGreaterThanOrEqual(44);
-      expect(box.pane?.w).toBeGreaterThan(width - 40);
+      expect(box.pane.y).toBeGreaterThan(box.stage.b);
+      expect(box.pane.r - box.pane.x).toBeCloseTo(box.stage.r - box.stage.x, 0);
     }
   });
 }
@@ -400,17 +399,14 @@ test('the amount is never cut or wrapped, and an amount never takes a state colo
 test('the longest amount of a statement stays inside the phone, on one line, at the right edge', async ({
   page,
 }) => {
-  // 22 characters is what the build lets through (PANE-6); the fixture's own amount is shorter.
+  // 13 characters is what the build lets through (PANE-6); the fixture's own amount is shorter.
   for (const width of WIDTHS) {
     await open(page, { width });
     await seek(page, 3);
     const rows = await page.evaluate(() => {
-      const strip = getComputedStyle(document.querySelector('.app-phone') as Element);
-      const box = document
-        .querySelector(strip.display === 'contents' ? '.app-pane' : '.app-phone')
-        ?.getBoundingClientRect();
+      const box = document.querySelector('.app-phone')?.getBoundingClientRect();
       const amounts = [...document.querySelectorAll('.app-view[data-on] .app-line .app-amount')];
-      for (const a of amounts) a.textContent = '999\u202f999\u202f999\u202f999.00 PHP';
+      for (const a of amounts) a.textContent = '99\u202f999.00 EUR';
       return amounts.map((a) => {
         const r = a.getBoundingClientRect();
         const line = a.parentElement?.getBoundingClientRect();
@@ -462,7 +458,9 @@ for (const theme of THEMES) {
         for (let step = 1; step <= VIEWS.length; step++) {
           await seek(page, step);
           // The crossfade settles before the check reads the colours.
-          await page.waitForFunction(() => document.getAnimations().length === 0);
+          await page.waitForFunction(() =>
+            document.getAnimations().every((a) => a.playState !== 'running'),
+          );
           const result = await new AxeBuilder({ page })
             .withTags(TAGS)
             .include('.app-pane')
@@ -474,7 +472,7 @@ for (const theme of THEMES) {
             `step ${String(step)}`,
           ).toEqual([]);
           if (CAPTURES && step % 2 === 1 && (step === 3 || step === 6 || step === 1)) {
-            await page.locator('.companion-row').screenshot({
+            await page.locator('.app-pane').screenshot({
               path: `${CAPTURES}/pane-${theme}-${String(width)}${reduce ? '-reduced' : ''}-step${String(step)}.png`,
             });
           }

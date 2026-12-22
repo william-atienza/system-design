@@ -20,6 +20,8 @@ const WIDTHS = [1280, 768, 375] as const;
 const CAPTURES = process.env['CAPTURE_DIR'];
 const SENTENCE =
   'Customer charged exactly once: violated. 240.00 EUR, expected 120.00 EUR (+120.00 EUR).';
+/** The row's value line (INV-3): the label is said once, above it. */
+const VALUE_LINE = /Violated · 240\.00 EUR, expected 120\.00 EUR \(\+120\.00 EUR\)/;
 const FIX = 'unknown-aware-answer-lost';
 
 /** Each step of the lesson, in order, with the scenario its part plays (lesson.toml). */
@@ -205,8 +207,8 @@ for (const theme of THEMES) {
       await seek(page, at('charged-twice'));
       const violated = row(page);
       await expect(violated).toHaveAttribute('data-status', 'violated');
-      await expect(violated).toContainText(SENTENCE);
-      await expect(violated.locator('.ls-glyph-cross')).toHaveCount(1);
+      await expect(violated).toContainText(VALUE_LINE);
+      await expect(violated.locator('.ls-mark-cross')).toHaveCount(1);
       await expect(page.locator('sd-player [role="alert"]')).toContainText(SENTENCE);
 
       for (const id of ['held-unknown', 'inquire', 'found', 'paid-once']) {

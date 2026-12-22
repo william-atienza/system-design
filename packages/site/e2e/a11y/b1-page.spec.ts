@@ -17,6 +17,8 @@ const MOTION = ['no-preference', 'reduce'] as const;
 const WIDTHS = [1280, 768, 375] as const;
 const SENTENCE =
   'Customer charged exactly once: violated. 240.00 EUR, expected 120.00 EUR (+120.00 EUR).';
+/** The row's value line (INV-3): the label is said once, above it. */
+const VALUE_LINE = /Violated · 240\.00 EUR, expected 120\.00 EUR \(\+120\.00 EUR\)/;
 
 /** Each step of the lesson, in order, with the scenario its part plays (lesson.toml). */
 const PLAYS: readonly (readonly [id: string, scenario: string])[] = [
@@ -248,11 +250,11 @@ for (const theme of THEMES) {
       await seek(page, at('charged-twice'));
       const violated = row(page);
       await expect(violated).toHaveAttribute('data-status', 'violated');
-      await expect(violated).toContainText(SENTENCE);
-      await expect(violated.locator('.ls-glyph-cross')).toHaveCount(1);
-      expect(await violated.locator('.ls-glyph').evaluate((g) => getComputedStyle(g).color)).toBe(
-        tokens.failed,
-      );
+      await expect(violated).toContainText(VALUE_LINE);
+      await expect(violated.locator('.ls-mark-cross')).toHaveCount(1);
+      expect(
+        await violated.locator('.ls-inv-icon').evaluate((g) => getComputedStyle(g).color),
+      ).toBe(tokens.failed);
       await expect(page.locator('sd-player [role="alert"]')).toContainText(SENTENCE);
 
       // The fix: the same story with a key holds, one charge of 120.00 EUR.
@@ -262,10 +264,10 @@ for (const theme of THEMES) {
       }
       const holds = row(page);
       await expect(holds).toContainText('120.00 EUR');
-      await expect(holds.locator('.ls-glyph-tick')).toHaveCount(1);
-      expect(await holds.locator('.ls-glyph').evaluate((g) => getComputedStyle(g).color)).toBe(
-        tokens.committed,
-      );
+      await expect(holds.locator('.ls-mark-tick')).toHaveCount(1);
+      expect(
+        await holds.locator('.ls-inv-icon').evaluate((g) => getComputedStyle(g).backgroundColor),
+      ).toBe(tokens.committed);
     });
   }
 }

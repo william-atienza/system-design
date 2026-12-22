@@ -81,7 +81,7 @@ test.describe('motion allowed', () => {
   });
 });
 
-test('Back, the scrubber and the timeline cross a part boundary and keep focus', async ({
+test('Back, the scrubber and a stop of the route cross a part boundary and keep focus', async ({
   page,
 }) => {
   await open(page);
@@ -102,19 +102,10 @@ test('Back, the scrubber and the timeline cross a part boundary and keep focus',
   await expect.poll(async () => (await state(page)).scenario).toBe('naive-reply-lost');
   await expect(scrubber).toBeFocused();
   await expect(polite(page)).toHaveText(/^Now showing the naive design\. Step 3 of 9\./);
-  // The timeline: Enter on a mark of the naive run keeps the naive design. A shortcut key from
-  // the timeline then crosses to the fixed design: the track is redrawn with the fixed run's
-  // marks, and focus moves to the matching stop of the new track, never to the page.
-  const mark = page.locator('sd-player .ls-timeline [data-seq][tabindex="0"]');
-  await mark.focus();
-  await page.keyboard.press('End');
-  await expect(page.locator('sd-player .ls-timeline [data-seq]').last()).toBeFocused();
-  await page.keyboard.press('Enter');
-  expect((await state(page)).scenario).toBe('naive-reply-lost');
-  await page.locator('sd-player .ls-timeline [data-seq][tabindex="0"]').focus();
-  await page.keyboard.press('5');
+  // A stop of the route is a pointer target only (LSN-5): a press on step 5 shows the fixed design.
+  await page.locator('sd-player .ls-stop').nth(4).click();
   await expect.poll(async () => (await state(page)).scenario).toBe('fixed-reply-lost');
-  await expect(page.locator('sd-player .ls-timeline [data-seq][tabindex="0"]')).toBeFocused();
+  expect((await state(page)).position).toBe(5);
   await expect(polite(page)).toHaveText(/^Now showing the fixed design\. Step 5 of 9\./);
 });
 

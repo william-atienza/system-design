@@ -6,6 +6,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
+import { openMore } from '../support/more.ts';
 
 const PAGE = '/en/lessons/toy-request-response/';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -91,9 +92,11 @@ test('every lesson page shows "Simplified model" and its fixed sentence, as text
   await open(page);
   const label = page.locator('.lesson-head .model-label');
   await expect(label).toHaveText('Simplified model');
-  await expect(page.locator('.lesson-head .model-note')).toHaveText(
+  await expect(page.locator('.lesson-steps .model-note')).toHaveText(
     'This lesson plays a simplified model of a payment system. Real systems have more parties, more states and more rules.',
   );
+  // The tag names the sentence, which is at the end of the script (SMP-2).
+  await expect(label).toHaveAttribute('aria-describedby', 'model-note');
   // Beside the status badge, in the same row.
   const [badge, model] = await Promise.all([
     page.locator('.lesson-head .badge').boundingBox(),
@@ -191,9 +194,11 @@ test('the Replay step button and the key list show R and P', async ({ page }) =>
   await stage(page);
   await seek(page, 3);
   const button = page.getByRole('button', { name: 'Replay step' });
+  await openMore(page);
   await expect(button).toBeVisible();
   await button.click();
   await expect.poll(() => position(page)).toBeGreaterThanOrEqual(2);
+  await openMore(page);
   await page.getByRole('button', { name: /Keyboard shortcuts/ }).click();
   const dialog = page.locator('dialog.ls-key-dialog');
   await expect(

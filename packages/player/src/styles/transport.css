@@ -399,6 +399,7 @@
     content: '';
     order: 1;
     flex-basis: 100%;
+    margin-block-start: calc(-1 * var(--ls-space-8));
   }
 
   .ls-controls > :is([data-wide], [data-control='more']) {

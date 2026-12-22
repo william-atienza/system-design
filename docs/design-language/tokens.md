@@ -296,51 +296,56 @@ Dash tokens are `stroke-dasharray` values in px. They don't scale with the scene
 
 These are not CSS custom properties. The player and the content compiler use them as named constants. The names are for P0-23 and P0-24. Every size that a rule of the specification states in px is in this table (**ID-3**).
 
-| Constant                                               | Value                       | Rule                   |
-| ------------------------------------------------------ | --------------------------- | ---------------------- |
-| `SCENE_WIDTH`, `SCENE_HEIGHT`                          | 1200, 675 scene px          | **ID-2**               |
-| `SCENE_SCALE_MIN`, `SCENE_SCALE_MAX`                   | 0.72, 1                     | **ID-5**               |
-| `NODE_WIDTH`, `NODE_HEIGHT`                            | 272, 64 scene px            | **NEP-1**              |
-| `STORE_WIDTH`                                          | 352 scene px                | **NEP-10**             |
-| `STORE_ROW_HEIGHT`, `STORE_ROWS_MAX`                   | 24 scene px, 4              | **NEP-10**             |
-| `ZONE_GAP_MIN`, `ZONE_RULE_OFFSET`                     | 48, 32 scene px             | **ID-10**, **ID-11**   |
-| `EDGE_PORT_SHIFT`                                      | 8 scene px                  | **NEP-18**             |
-| `NODES_MAX`, `EDGES_MAX`                               | 9, 12                       | **NEP-31**             |
-| `PACKETS_VISIBLE_MAX`, `PACKETS_TRAVELLING_MAX`        | 4, 2                        | **NEP-32**             |
-| `STATE_COLOURS_MAX`                                    | 3                           | **PAL-8**              |
-| `KEY_PATTERNS_MAX`                                     | 4                           | **MON-6**              |
-| `SVG_ELEMENTS_MAX`, `ANIMATING_MAX`                    | 400, 12                     | **PERF-1**, **MOT-13** |
-| `CARD_WORDS_MAX`                                       | 60                          | **TYP-6**              |
-| `LABEL_PX_MIN`                                         | 12 px                       | **TYP-4**              |
-| `SPEEDS`                                               | 0.5, 1, 2                   | **MOT-11**             |
-| `BREAKPOINT_MEDIUM`, `BREAKPOINT_WIDE`                 | 768, 1200 px                | **RSP-1**              |
-| `NODE_X_MIN`, `NODE_X_MAX`, `NODE_Y_MIN`, `NODE_Y_MAX` | 136, 1064, 32, 640 scene px | **NEP-33**             |
-| `STORE_X_MIN`, `STORE_X_MAX`                           | 176, 1024 scene px          | **NEP-33**             |
-| `ZONE_LABEL_X`, `FIRST_ZONE_TOP_MIN`                   | 8, 24 scene px              | **ID-10**, **ID-12**   |
-| `EDGE_BEND_OFFSET`                                     | 16 scene px                 | **NEP-18**             |
-| `CHIP_PADDING_X`, `CHIP_GLYPH_GAP`, `CHIP_WORD_MAX`    | 6 px, 4 px, 14 characters   | **NEP-7**, **NEP-8**   |
-| `DOUBLE_OUTLINE_GAP`                                   | 2 px                        | **PAL-15**             |
-| `ARROWHEAD_LENGTH`, `ARROWHEAD_WIDTH`                  | 8, 6 px                     | **NEP-20**             |
-| `CHEVRON_SIZE`, `CHEVRON_PITCH`, `CHEVRON_COUNT`       | 6 px, 16 px, 3              | **NEP-22**             |
-| `EDGE_BADGE_SIZE`                                      | 16 px                       | **PAL-16**             |
-| `PACKET_WIDTH_BASE`, `PACKET_WIDTH_PER_CHAR`           | 12, 8 px                    | **NEP-23**             |
-| `PACKET_NOTCH`, `PACKET_POINT`                         | 4, 4 px                     | **NEP-26**             |
-| `TAG_GAP`                                              | 4 px                        | **MON-2**              |
-| `KEY_SWATCH_SIZE`, `KEY_HASH_LENGTH`                   | 12 px, 4 characters         | **MON-4**              |
-| `ORDER_BADGE_OFFSET`                                   | 8 px                        | **NEP-30**             |
-| `STORE_GUTTER_WIDTH`, `STORE_COLUMNS_MAX`              | 16 px, 3                    | **NEP-13**, **NEP-15** |
-| `BALANCE_BAR_HEIGHT`                                   | 2 px                        | **MON-10**             |
-| `FAULT_TAG_HEIGHT`                                     | 16 px                       | **FLT-5**              |
-| `INVARIANT_CELL_HEIGHT_MIN`, `INVARIANTS_MAX`          | 44 px, 4                    | **INV-2**, **INV-3**   |
-| `LANE_HEIGHT`, `BAR_HEIGHT`, `BAR_WIDTH_MIN`           | 24, 12, 8 px                | **TL-2**, **TL-3**     |
-| `BAR_GLYPH_INSIDE_MIN`, `BAR_GLYPH_GAP`                | 16, 4 px                    | **TL-4**               |
-| `DIAMOND_SIZE`, `PENNANT_SIZE`, `STATE_TICK_HEIGHT`    | 12, 12, 8 px                | **TL-5**, **TL-6**     |
-| `TIMELINE_TARGET_MIN`                                  | 24 px                       | **TL-11**              |
-| `CARD_ACCENT_WIDTH`, `STATE_DIFF_LINES_MAX`            | 2 px, 6                     | **CARD-3**, **CARD-6** |
-| `CARD_COLUMN_MIN`, `CARD_COLUMN_MAX`                   | 288, 400 px                 | **RSP-2**              |
-| `CROP_PADDING`                                         | 16 scene px                 | **RSP-5**              |
-| `SHEET_COLLAPSED_MAX`                                  | 96 px                       | **RSP-9**              |
-| `REDUCED_STEP_HOLD_MIN`                                | 2000 ms                     | **A11Y-6**             |
+| Constant                                                       | Value                       | Rule                   |
+| -------------------------------------------------------------- | --------------------------- | ---------------------- |
+| `SCENE_WIDTH`, `SCENE_HEIGHT`                                  | 1200, 675 scene px          | **ID-2**               |
+| `SCENE_SCALE_MIN`, `SCENE_SCALE_MAX`                           | 0.72, 1                     | **ID-5**               |
+| `NODE_WIDTH`, `NODE_HEIGHT`                                    | 272, 64 scene px            | **NEP-1**              |
+| `STORE_WIDTH`                                                  | 352 scene px                | **NEP-10**             |
+| `STORE_ROW_HEIGHT`, `STORE_ROWS_MAX`                           | 24 scene px, 4              | **NEP-10**             |
+| `ZONE_GAP_MIN`, `ZONE_RULE_OFFSET`                             | 48, 32 scene px             | **ID-10**, **ID-11**   |
+| `EDGE_PORT_SHIFT`                                              | 8 scene px                  | **NEP-18**             |
+| `NODES_MAX`, `EDGES_MAX`                                       | 9, 12                       | **NEP-31**             |
+| `PACKETS_VISIBLE_MAX`, `PACKETS_TRAVELLING_MAX`                | 4, 2                        | **NEP-32**             |
+| `STATE_COLOURS_MAX`                                            | 3                           | **PAL-8**              |
+| `KEY_PATTERNS_MAX`                                             | 4                           | **MON-6**              |
+| `SVG_ELEMENTS_MAX`, `ANIMATING_MAX`                            | 400, 12                     | **PERF-1**, **MOT-13** |
+| `CARD_WORDS_MAX`                                               | 60                          | **TYP-6**              |
+| `LABEL_PX_MIN`                                                 | 12 px                       | **TYP-4**              |
+| `SPEEDS`                                                       | 0.5, 1, 2                   | **MOT-11**             |
+| `BREAKPOINT_MEDIUM`, `BREAKPOINT_WIDE`                         | 640, 1000 px                | **RSP-1**              |
+| `NODE_X_MIN`, `NODE_X_MAX`, `NODE_Y_MIN`, `NODE_Y_MAX`         | 136, 1064, 32, 640 scene px | **NEP-33**             |
+| `STORE_X_MIN`, `STORE_X_MAX`                                   | 176, 1024 scene px          | **NEP-33**             |
+| `ZONE_LABEL_X`, `FIRST_ZONE_TOP_MIN`                           | 8, 24 scene px              | **ID-10**, **ID-12**   |
+| `EDGE_BEND_OFFSET`                                             | 16 scene px                 | **NEP-18**             |
+| `CHIP_PADDING_X`, `CHIP_GLYPH_GAP`, `CHIP_WORD_MAX`            | 6 px, 4 px, 14 characters   | **NEP-7**, **NEP-8**   |
+| `DOUBLE_OUTLINE_GAP`                                           | 2 px                        | **PAL-15**             |
+| `ARROWHEAD_LENGTH`, `ARROWHEAD_WIDTH`                          | 8, 6 px                     | **NEP-20**             |
+| `CHEVRON_SIZE`, `CHEVRON_PITCH`, `CHEVRON_COUNT`               | 6 px, 16 px, 3              | **NEP-22**             |
+| `EDGE_BADGE_SIZE`                                              | 16 px                       | **PAL-16**             |
+| `PACKET_WIDTH_BASE`, `PACKET_WIDTH_PER_CHAR`                   | 12, 8 px                    | **NEP-23**             |
+| `PACKET_NOTCH`, `PACKET_POINT`                                 | 4, 4 px                     | **NEP-26**             |
+| `TAG_GAP`                                                      | 4 px                        | **MON-2**              |
+| `KEY_SWATCH_SIZE`, `KEY_HASH_LENGTH`                           | 12 px, 4 characters         | **MON-4**              |
+| `ORDER_BADGE_OFFSET`                                           | 8 px                        | **NEP-30**             |
+| `STORE_GUTTER_WIDTH`, `STORE_COLUMNS_MAX`                      | 16 px, 3                    | **NEP-13**, **NEP-15** |
+| `BALANCE_BAR_HEIGHT`                                           | 2 px                        | **MON-10**             |
+| `FAULT_TAG_HEIGHT`                                             | 16 px                       | **FLT-5**              |
+| `INVARIANT_CELL_HEIGHT_MIN`, `INVARIANTS_MAX`                  | 44 px, 4                    | **INV-2**, **INV-3**   |
+| `LANE_HEIGHT`, `BAR_HEIGHT`, `BAR_WIDTH_MIN`                   | 24, 12, 8 px                | **TL-2**, **TL-3**     |
+| `BAR_GLYPH_INSIDE_MIN`, `BAR_GLYPH_GAP`                        | 16, 4 px                    | **TL-4**               |
+| `DIAMOND_SIZE`, `PENNANT_SIZE`, `STATE_TICK_HEIGHT`            | 12, 12, 8 px                | **TL-5**, **TL-6**     |
+| `TIMELINE_TARGET_MIN`                                          | 24 px                       | **TL-11**              |
+| `CARD_ACCENT_WIDTH`, `STATE_DIFF_LINES_MAX`                    | 2 px, 6                     | **CARD-3**, **CARD-6** |
+| `SHELL_WIDTH_MAX`, `SHELL_PADDING`                             | 1264, 24 px                 | **LSN-2**              |
+| `RAIL_COLUMN`, `BENCH_GAP`                                     | 320, 24 px                  | **LSN-2**              |
+| `GAUGE_WIDTH`                                                  | 240 px                      | **INV-12**             |
+| `ROUTE_STOP_WIDTH`, `ROUTE_STOP_HEIGHT`, `ROUTE_CURRENT_SCALE` | 28, 24 px, 1.5              | **LSN-5**              |
+| `PLAY_BUTTON_WIDTH`                                            | 112 px                      | **LSN-6**              |
+| `PHONE_WIDTH`, `PHONE_HEIGHT_MIN`, `PHONE_AMOUNT_CHARS`        | 112, 172 px, 13 characters  | **PANE-1**, **PANE-6** |
+| `CONTENT_RISE`                                                 | 8 px                        | **CARD-5**             |
+| `CROP_PADDING`                                                 | 16 scene px                 | **RSP-5**              |
+| `REDUCED_STEP_HOLD_MIN`                                        | 2000 ms                     | **A11Y-6**             |
 
 ## Live Rails values
 
@@ -348,52 +353,42 @@ Added by P1-150 on 2026-12-21. Source: the redesign specification of batch 14, r
 
 Every table above this heading is in force: the token tests compare those tables with the CSS (`packages/tokens/test/`, `packages/player/test/`), and they keep doing so. The tables below are the values each build task must reach. A task moves its rows into the tables above in the same pull request that changes the code, so the documented value and the CSS never disagree on `main`. The first cell of each row below is a plain name on purpose: a row that began with a token in backticks would be read by those tests as a value in force.
 
-| Rows                                | Moved up by |
-| ----------------------------------- | ----------- |
-| Player constants of the scene       | P1-151      |
-| Player constants of motion          | P1-148      |
-| Player constants of the page layout | P1-152      |
-| Player constants of the camera      | P1-147      |
-| Constants of the home page          | P1-139      |
+| Rows                           | Moved up by |
+| ------------------------------ | ----------- |
+| Player constants of the scene  | P1-151      |
+| Player constants of motion     | P1-148      |
+| Player constants of the camera | P1-147      |
+| Constants of the home page     | P1-139      |
 
 ### Live Rails constants
 
 Named constants, as in [Player constants](#player-constants). A row with "was" changes a constant of that table; the others are new.
 
-| Name                                                     | Value                                                 | Rule                   | Moved up by |
-| -------------------------------------------------------- | ----------------------------------------------------- | ---------------------- | ----------- |
-| ZONE_BAND_OPACITY                                        | 0.55                                                  | **ID-11**              | P1-151      |
-| ZONE_LABEL_INSET, ZONE_LABEL_DROP                        | 12, 18 px (replace ZONE_LABEL_X)                      | **ID-12**              | P1-151      |
-| ICON_TILE_SIZE, ICON_TILE_SIZE_STORE, TILE_ICON_SIZE     | 30, 24, 18 px                                         | **NEP-2**, **NEP-10**  | P1-151      |
-| NODE_PLATE_OFFSET                                        | 4 px                                                  | **ID-24**              | P1-151      |
-| CHIP_HANG_INSET                                          | 10 px                                                 | **NEP-7a**             | P1-151      |
-| RAIL_BED_WIDTH, RAIL_LIT_WIDTH                           | 7, 3 px                                               | **NEP-16**, **NEP-22** | P1-151      |
-| ARROWHEAD_LENGTH, ARROWHEAD_WIDTH                        | 8, 9 px (was 8, 6)                                    | **NEP-20**             | P1-151      |
-| PACKET_HEIGHT                                            | 22 px (was 16)                                        | **NEP-23**             | P1-151      |
-| PACKET_WIDTH_BASE, PACKET_WIDTH_PER_CHAR                 | 28, 8 px (was 12, 8)                                  | **NEP-23**             | P1-151      |
-| TAG_HEIGHT                                               | 20 px (was 16)                                        | **MON-1**              | P1-151      |
-| ROW_ENTER_RISE                                           | 6 px                                                  | **NEP-14**             | P1-151      |
-| FLOW_DASH_GAP, FLOW_DASH_PERIOD, FLOW_SEGMENT_MIN        | 5, 16, 24 px                                          | **NEP-22a**            | P1-148      |
-| RING_SIZE_FROM, RING_SIZE_TO                             | 16, 42 px                                             | **MOT-16**             | P1-148      |
-| NODE_BUMP_SCALE                                          | 1.035                                                 | **MOT-19**             | P1-148      |
-| LATENCY_BADGE_RAIL_MIN, LATENCY_BADGE_OFFSET             | 96, 14 px                                             | **NEP-34**             | P1-148      |
-| BREAKPOINT_MEDIUM, BREAKPOINT_WIDE                       | 640, 1000 px (was 768, 1200)                          | **RSP-1**              | P1-152      |
-| SHELL_WIDTH_MAX, SHELL_PADDING                           | 1264, 24 px                                           | **LSN-2**              | P1-152      |
-| RAIL_COLUMN, BENCH_GAP                                   | 320, 24 px (replace CARD_COLUMN_MIN, CARD_COLUMN_MAX) | **LSN-2**              | P1-152      |
-| GAUGE_WIDTH                                              | 240 px                                                | **INV-12**             | P1-152      |
-| ROUTE_STOP_WIDTH, ROUTE_STOP_HEIGHT, ROUTE_CURRENT_SCALE | 28, 24 px, 1.5                                        | **LSN-5**              | P1-152      |
-| PLAY_BUTTON_WIDTH                                        | 112 px                                                | **LSN-6**              | P1-152      |
-| PHONE_WIDTH, PHONE_HEIGHT_MIN, PHONE_AMOUNT_CHARS        | 112, 172 px, 13 characters                            | **PANE-1**, **PANE-6** | P1-152      |
-| CONTENT_RISE                                             | 8 px                                                  | **CARD-5**             | P1-152      |
-| HOPS_MAX                                                 | 5                                                     | **LSN-8**              | P1-153      |
-| CAMERA_AUTO_LEVELS, CAMERA_MANUAL_LEVELS                 | 1, 1.15, 1.3; 1, 1.25, 1.5                            | **CAM-2**              | P1-147      |
-| CAMERA_LIT_PADDING                                       | 56 px                                                 | **CAM-5**              | P1-147      |
-| HERO_SCENE_WIDTH, HERO_SCENE_HEIGHT                      | 1200, 432 scene px                                    | **HOME-3**             | P1-139      |
-| HERO_RATE                                                | 2 / 3 (every duration times 1.5)                      | **HOME-4**             | P1-139      |
-| HERO_END_HOLD                                            | 4 times `--ls-motion-scene`                           | **HOME-4**             | P1-139      |
-| PREVIEW_MOVES_MIN, PREVIEW_MOVES_MAX                     | 3, 5                                                  | **HOME-9**             | P1-139      |
-| PREVIEW_IN_VIEW                                          | 0.2                                                   | **HOME-9**             | P1-139      |
-| REVEAL_RISE                                              | 16 px                                                 | **HOME-12**            | P1-139      |
-| SHEET_COLLAPSED_MAX                                      | removed with the bottom sheet                         | **RSP-9**              | P1-152      |
+| Name                                                 | Value                            | Rule                   | Moved up by |
+| ---------------------------------------------------- | -------------------------------- | ---------------------- | ----------- |
+| ZONE_BAND_OPACITY                                    | 0.55                             | **ID-11**              | P1-151      |
+| ZONE_LABEL_INSET, ZONE_LABEL_DROP                    | 12, 18 px (replace ZONE_LABEL_X) | **ID-12**              | P1-151      |
+| ICON_TILE_SIZE, ICON_TILE_SIZE_STORE, TILE_ICON_SIZE | 30, 24, 18 px                    | **NEP-2**, **NEP-10**  | P1-151      |
+| NODE_PLATE_OFFSET                                    | 4 px                             | **ID-24**              | P1-151      |
+| CHIP_HANG_INSET                                      | 10 px                            | **NEP-7a**             | P1-151      |
+| RAIL_BED_WIDTH, RAIL_LIT_WIDTH                       | 7, 3 px                          | **NEP-16**, **NEP-22** | P1-151      |
+| ARROWHEAD_LENGTH, ARROWHEAD_WIDTH                    | 8, 9 px (was 8, 6)               | **NEP-20**             | P1-151      |
+| PACKET_HEIGHT                                        | 22 px (was 16)                   | **NEP-23**             | P1-151      |
+| PACKET_WIDTH_BASE, PACKET_WIDTH_PER_CHAR             | 28, 8 px (was 12, 8)             | **NEP-23**             | P1-151      |
+| TAG_HEIGHT                                           | 20 px (was 16)                   | **MON-1**              | P1-151      |
+| ROW_ENTER_RISE                                       | 6 px                             | **NEP-14**             | P1-151      |
+| FLOW_DASH_GAP, FLOW_DASH_PERIOD, FLOW_SEGMENT_MIN    | 5, 16, 24 px                     | **NEP-22a**            | P1-148      |
+| RING_SIZE_FROM, RING_SIZE_TO                         | 16, 42 px                        | **MOT-16**             | P1-148      |
+| NODE_BUMP_SCALE                                      | 1.035                            | **MOT-19**             | P1-148      |
+| LATENCY_BADGE_RAIL_MIN, LATENCY_BADGE_OFFSET         | 96, 14 px                        | **NEP-34**             | P1-148      |
+| HOPS_MAX                                             | 5                                | **LSN-8**              | P1-153      |
+| CAMERA_AUTO_LEVELS, CAMERA_MANUAL_LEVELS             | 1, 1.15, 1.3; 1, 1.25, 1.5       | **CAM-2**              | P1-147      |
+| CAMERA_LIT_PADDING                                   | 56 px                            | **CAM-5**              | P1-147      |
+| HERO_SCENE_WIDTH, HERO_SCENE_HEIGHT                  | 1200, 432 scene px               | **HOME-3**             | P1-139      |
+| HERO_RATE                                            | 2 / 3 (every duration times 1.5) | **HOME-4**             | P1-139      |
+| HERO_END_HOLD                                        | 4 times `--ls-motion-scene`      | **HOME-4**             | P1-139      |
+| PREVIEW_MOVES_MIN, PREVIEW_MOVES_MAX                 | 3, 5                             | **HOME-9**             | P1-139      |
+| PREVIEW_IN_VIEW                                      | 0.2                              | **HOME-9**             | P1-139      |
+| REVEAL_RISE                                          | 16 px                            | **HOME-12**            | P1-139      |
 
 The node and store sizes, the grid, the routing constants and every limit (`NODES_MAX`, `SVG_ELEMENTS_MAX`, `ANIMATING_MAX` and the rest) do not change, so no lesson's `[scene]` block changes.

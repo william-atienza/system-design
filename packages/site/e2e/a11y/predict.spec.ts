@@ -77,7 +77,7 @@ const focused = (page: Page): Promise<string> =>
       : '';
   });
 const settle = (page: Page): Promise<unknown> =>
-  page.waitForFunction(() => document.getAnimations().length === 0);
+  page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
 
 /** Clicks Next and waits until the step it plays has completed, at `position`. */
 async function step(page: Page, position: number): Promise<void> {
@@ -134,9 +134,6 @@ test('without script the question, its answer and the reason read as prose, and 
   );
   // No radio, no button of the card and no hidden answer: the cards are not on the screen.
   await expect(page.locator('[data-predict-card]').first()).toBeHidden();
-  expect(await page.locator('.companion-row').evaluate((r) => getComputedStyle(r).display)).toBe(
-    'none',
-  );
   await context.close();
 });
 
@@ -146,9 +143,7 @@ test('with script the prose is hidden, no card shows, and nothing takes focus at
   await open(page);
   await expect(page.locator('[data-predict-card]:visible')).toHaveCount(0);
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
-  expect(
-    await page.locator('.companion-row').evaluate((r) => getComputedStyle(r).display),
-  ).not.toBe('none'); // the pane shows on this lesson
+  await expect(page.locator('.app-pane')).toBeVisible();
 });
 
 test('the question is asked when its step completes: a named group, a radio group, Check then Skip', async ({
@@ -172,14 +167,12 @@ test('the question is asked when its step completes: a named group, a radio grou
     expect(box?.height).toBeGreaterThanOrEqual(44);
   }
   await expect(status(page)).toHaveText(WAITS1);
-  // The card is in the companion row, after the pane, before the step list.
+  // The reading order of the rail (LAY-2): the step card, the question, the pane.
   expect(
-    await page.evaluate(() => {
-      const row = document.querySelector('.companion-row');
-      const kids = [...(row?.querySelectorAll('.app-pane, .predict-card') ?? [])];
-      return kids.map((k) => k.className.split(' ')[0]);
-    }),
-  ).toEqual(['app-pane', 'predict-card', 'predict-card']);
+    await page
+      .locator('.bench :is(.ls-card-panel, .app-pane, .predict-card)')
+      .evaluateAll((kids) => kids.map((k) => k.getAttribute('class')?.split(' ')[0])),
+  ).toEqual(['ls-card-panel', 'predict-card', 'predict-card', 'app-pane']);
   // The question does not show the answer or the reason.
   await expect(q).not.toContainText(R1, { useInnerText: true });
   await expect(q).not.toContainText('What happens', { useInnerText: true });
@@ -641,7 +634,10 @@ test('the idle row stays clean while a question waits: no animation, no timer, n
         w.requestAnimationFrame = count('frames', original.requestAnimationFrame);
         st(() => {
           Object.assign(w, original);
-          resolve({ ...calls, animations: document.getAnimations().length });
+          resolve({
+            ...calls,
+            animations: document.getAnimations().filter((a) => a.playState === 'running').length,
+          });
         }, 1000);
       }),
   );
@@ -667,72 +663,61 @@ test('in play the card changes in the frame of the card, not in the event that c
   expect(await page.evaluate(() => (window as unknown as { __at: string | null }).__at)).toBeNull();
 });
 
+/** The boxes of the rail, in page coordinates, with the question's card as the visible one. */
+const rail = (page: Page) =>
+  page.evaluate(() => {
+    const rect = (s: string) => {
+      const r = document.querySelector(s)?.getBoundingClientRect();
+      return r && { x: r.x, y: r.y + scrollY, w: r.width, r: r.right, b: r.bottom + scrollY };
+    };
+    return {
+      stage: rect('.ls-stage'),
+      step: rect('.ls-card-panel'),
+      question: rect('.predict'),
+      pane: rect('.app-pane'),
+      script: rect('.lesson-steps'),
+      scrollX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    };
+  });
+
 for (const width of WIDTHS) {
-  test(`layout at ${String(width)} px: in the row under the player, before the steps; ${
-    width >= 768 ? 'the card beside the 264 px pane' : 'one column'
-  }`, async ({ page }) => {
+  test(`layout at ${String(width)} px: the question is the lower part of the step card, the pane under it`, async ({
+    page,
+  }) => {
     await open(page, { width });
     await ask(page);
-    const box = await page.evaluate(() => {
-      const rect = (s: string): DOMRect | undefined =>
-        document.querySelector(s)?.getBoundingClientRect();
-      const follows = (first: string, then: string): boolean => {
-        const a = document.querySelector(first);
-        const b = document.querySelector(then);
-        return Boolean(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-      };
-      const pane = rect('.app-pane');
-      const card = rect('.predict-card:not([hidden])');
-      const player = rect('.lesson-player');
-      const steps = rect('.lesson-steps');
-      return {
-        pane: pane && { x: pane.x, y: pane.y, w: pane.width, h: pane.height, r: pane.right },
-        card: card && { x: card.x, y: card.y, w: card.width, h: card.height },
-        player: player && { bottom: player.bottom },
-        steps: steps && { top: steps.top },
-        scrollX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-        order:
-          follows('.lesson-player', '.companion-row') &&
-          follows('.companion-row', '.lesson-steps') &&
-          follows('.app-pane', '.predict-card'),
-        measure: getComputedStyle(document.documentElement).getPropertyValue('--ls-measure-prose'),
-      };
-    });
-    expect(box.order, 'document order: player, pane, card, steps').toBe(true);
-    expect(box.scrollX).toBe(false);
-    expect(box.card && box.player && box.card.y >= box.player.bottom - 1).toBe(true);
-    expect(box.card && box.steps && box.card.y + box.card.h <= box.steps.top).toBe(true);
-    if (box.card && box.pane) {
-      if (width >= 768) {
-        expect(box.pane.w).toBe(264);
-        // The card takes the rest of the row, after a 16 px gutter, level with the pane's top.
-        expect(box.card.x).toBeCloseTo(box.pane.r + 16, 0);
-        expect(Math.abs(box.card.y - box.pane.y)).toBeLessThan(2);
-      } else {
-        // One column: the pane's strip, then the card at full width.
-        expect(box.card.y).toBeGreaterThanOrEqual(box.pane.y + box.pane.h);
-        expect(box.card.w).toBeGreaterThan(width - 40);
-      }
+    const { stage, step, question, pane, script, scrollX } = await rail(page);
+    expect(scrollX).toBe(false);
+    if (!stage || !step || !question || !pane || !script) throw new Error('a part is missing');
+    // One box (LSN-7): the same edges, and nothing between the two parts.
+    expect(question.x).toBeCloseTo(step.x, 0);
+    expect(question.w).toBeCloseTo(step.w, 0);
+    expect(question.y).toBeCloseTo(step.b, 0);
+    expect(pane.y - question.b).toBeCloseTo(24, 0);
+    expect(pane.b).toBeLessThanOrEqual(script.y);
+    if (width >= 1000) {
+      expect(step.w).toBeCloseTo(320, 0);
+      expect(step.x - stage.r).toBeCloseTo(24, 0);
+      expect(step.y).toBeCloseTo(stage.y, 0);
+    } else {
+      expect(step.w).toBeCloseTo(stage.w, 0);
+      expect(step.y).toBeGreaterThan(stage.b);
     }
   });
 }
 
-test('the row does not change size when no question is in view; the pane keeps its place', async ({
+test('with no question in view the step card ends after its body, and the pane follows it (LAY-5)', async ({
   page,
 }) => {
   await open(page, { width: 1200 });
-  const pane = (): Promise<number[]> =>
-    page.evaluate(() => {
-      const r = document.querySelector('.app-pane')?.getBoundingClientRect();
-      return r ? [r.x, r.y + window.scrollY, r.width, r.height] : [];
-    });
-  await seek(page, 3);
-  const before = await pane();
-  await ask(page);
-  expect(await pane()).toEqual(before);
-  await seek(page, 8);
-  await expect(page.locator('[data-predict-card]:visible')).toHaveCount(0);
-  expect(await pane()).toEqual(before);
+  for (const position of [3, 8]) {
+    await seek(page, position);
+    await expect(page.locator('[data-predict-card]:visible')).toHaveCount(0);
+    const { step, question, pane } = await rail(page);
+    expect(question && question.b - question.y).toBe(0);
+    expect(step && pane && pane.y - step.b).toBeCloseTo(24, 0);
+    expect(pane?.w).toBeCloseTo(320, 0);
+  }
 });
 
 test('reduced motion: a state change is an opacity fade of 120 ms; full motion 240 ms', async ({
@@ -799,10 +784,7 @@ for (const theme of THEMES) {
       }`, async ({ page }) => {
         await open(page, { theme, width, reduce });
         await eachState(page, async (name) => {
-          const result = await new AxeBuilder({ page })
-            .withTags(TAGS)
-            .include('.companion-row')
-            .analyze();
+          const result = await new AxeBuilder({ page }).withTags(TAGS).include('.bench').analyze();
           expect(
             result.violations.map(
               (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
@@ -810,7 +792,7 @@ for (const theme of THEMES) {
             name,
           ).toEqual([]);
           if (CAPTURES) {
-            await page.locator('.companion-row').screenshot({
+            await page.locator('.bench').screenshot({
               path: `${CAPTURES}/predict-${name}-${theme}-${String(width)}${reduce ? '-reduced' : ''}.png`,
             });
           }

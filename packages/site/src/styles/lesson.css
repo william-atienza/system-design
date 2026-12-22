@@ -1,8 +1,8 @@
 /*
  * The lesson page (P1-152; LSN-1 to LSN-12): a compact head, the bench (the stage card with its
  * rail) and the script. Linked from pages/[lang]/lessons/[id].astro, so no other page carries it.
- * Token variables only. The widths 1264, 1000, 640, 320 and 24 px are SHELL_WIDTH_MAX, the bench's
- * breakpoint, BREAKPOINT_MEDIUM, RAIL_COLUMN and BENCH_GAP (docs/design-language/tokens.md).
+ * Token variables only. The widths 1264, 1000, 640, 320 and 24 px are SHELL_WIDTH_MAX, BREAKPOINT_WIDE,
+ * BREAKPOINT_MEDIUM, RAIL_COLUMN and BENCH_GAP (docs/design-language/tokens.md).
  */
 .lesson {
   box-sizing: border-box;
@@ -461,11 +461,11 @@ sd-player[data-compare] .first-play {
 }
 
 /* LSN-10: the script, a reading list. */
-.script {
+.lesson-steps {
   margin-block-start: var(--ls-space-64);
 }
 
-.script > h2 {
+.lesson-steps > h2 {
   letter-spacing: var(--ls-tracking-display);
 }
 

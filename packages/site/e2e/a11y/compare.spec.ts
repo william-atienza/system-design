@@ -7,6 +7,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
+import { pressCompare } from '../support/more.ts';
 
 const B1 = '/en/lessons/b1-idempotency-keys/';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -51,7 +52,7 @@ test('C turns compare mode on only with the player focused; the toggle button sa
   await page.getByRole('button', { name: 'Next', exact: true }).focus();
   await page.keyboard.press('c');
   await expect(player).toHaveAttribute('data-compare', 'wide');
-  const button = page.getByRole('button', { name: 'Compare designs' });
+  const button = page.getByRole('button', { name: 'Compare', exact: true });
   await expect(button).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('status').filter({ hasText: 'Compare mode on' })).toHaveText(
     'Compare mode on. Compare: Naive design and Fixed design.',
@@ -135,7 +136,7 @@ test('the strip matches both traces at the end of the run', async ({ page }) => 
   await expect(strip.getByRole('row', { name: /Invariants/ })).toContainText('1 violatedHolds');
   // Each bar has its own name (#164), and the naive side's violation is said with its name.
   await expect(page.getByRole('region', { name: 'Invariants: Naive design' })).toContainText(
-    'violated. 240.00 EUR',
+    'Violated · 240.00 EUR',
   );
   await expect(page.getByRole('region', { name: 'Invariants: Fixed design' })).toContainText(
     'Holds',
@@ -151,25 +152,27 @@ for (const theme of THEMES) {
       }) => {
         await page.emulateMedia({ reducedMotion: motion });
         await open(page, theme, width);
-        await page.getByRole('button', { name: 'Compare designs' }).click();
+        await pressCompare(page);
         const player = page.locator('sd-player');
         await expect(player).toHaveAttribute('data-compare', layout);
         // CMP-11: the document order is the visual order of the layout.
-        const order = await player.evaluate((el) =>
-          [...el.children]
-            .map((c) =>
-              c.matches('.ls-cmp-side')
-                ? `side-${c.getAttribute('data-side') ?? ''}`
-                : c.matches('.ls-cmp-strip')
-                  ? 'strip'
-                  : c.matches('.ls-cmp-summary')
-                    ? 'summary'
-                    : c.matches('.ls-cmp-tabs')
-                      ? 'tabs'
-                      : '',
-            )
-            .filter(Boolean),
-        );
+        const order = await player
+          .locator('.ls-stage')
+          .evaluate((el) =>
+            [...el.children]
+              .map((c) =>
+                c.matches('.ls-cmp-side')
+                  ? `side-${c.getAttribute('data-side') ?? ''}`
+                  : c.matches('.ls-cmp-strip')
+                    ? 'strip'
+                    : c.matches('.ls-cmp-summary')
+                      ? 'summary'
+                      : c.matches('.ls-cmp-tabs')
+                        ? 'tabs'
+                        : '',
+              )
+              .filter(Boolean),
+          );
         expect(order).toEqual(
           layout === 'wide'
             ? ['side-a', 'side-b', 'strip']
@@ -222,7 +225,7 @@ test('a selector picks another design; picking the other side’s design swaps t
   page,
 }) => {
   await open(page, 'sheet', WIDTHS.wide);
-  await page.getByRole('button', { name: 'Compare designs' }).click();
+  await pressCompare(page);
   await page
     .getByRole('combobox', { name: 'Design B' })
     .selectOption('unique-reference-reply-lost');
@@ -237,7 +240,7 @@ test('a selector picks another design; picking the other side’s design swaps t
   );
   await expect(page.getByRole('combobox', { name: 'Design B' })).toHaveValue('naive-reply-lost');
   // Leaving restores the lesson's own runs at the same step.
-  await page.getByRole('button', { name: 'Compare designs' }).click();
+  await pressCompare(page);
   const scenarios = await page.evaluate(() => {
     const el = document.querySelector('sd-player') as unknown as {
       player: { traces: { scenario: string }[] };

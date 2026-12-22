@@ -1,0 +1,16 @@
+// The "More" menu of the deck (LSN-6): what the default view no longer shows is one press away.
+import type { Page } from '@playwright/test';
+import { expect } from './fixtures.ts';
+
+/** Opens the "More" menu, or leaves it open. */
+export async function openMore(page: Page): Promise<void> {
+  const more = page.locator('sd-player [data-control="more"]');
+  if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+}
+
+/** Presses Compare: in the deck, or in "More" below 640 px, where the deck has no room for it. */
+export async function pressCompare(page: Page): Promise<void> {
+  if ((page.viewportSize()?.width ?? 1280) < 640) await openMore(page);
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+}
