@@ -36,6 +36,11 @@
   border-block-start: 1px solid var(--ls-color-rule);
 }
 
+/* Two rows or more stand closer, so the deck stays near the window's end at 1280 by 800 px. */
+.ls-inv:not(:only-child) {
+  padding-block: var(--ls-space-4);
+}
+
 /* INV-4: a dash in a ring, a tick on a disc, a cross in a broken ring. */
 .ls-inv-icon {
   box-sizing: border-box;

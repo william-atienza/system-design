@@ -379,6 +379,8 @@
   max-block-size: min(32rem, 70vh);
   padding: var(--ls-space-8);
   overflow-y: auto;
+  /* Its focus brings the whole panel into view, also from the start of its rise. */
+  scroll-margin-block: var(--ls-space-16);
   background: var(--ls-color-card);
   border: var(--ls-stroke-line) solid var(--ls-color-ink);
   border-radius: var(--ls-radius-control);
@@ -423,6 +425,11 @@
 
   .ls-controls > :is([data-wide], [data-control='more']) {
     order: 2;
+  }
+
+  /* Under its menu, which opens at the end of the deck. */
+  .ls-controls > [data-control='more'] {
+    margin-inline-start: auto;
   }
 }
 

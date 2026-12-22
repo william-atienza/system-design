@@ -105,6 +105,10 @@ for (const width of [1280, 768, 375]) {
   }) => {
     await open(page, TOY, width);
     await openMore(page);
+    // A button that rises on hover has a rounded box on the way: measure it at rest.
+    await page.waitForFunction(() =>
+      document.getAnimations().every((a) => a.playState !== 'running'),
+    );
     const small = await page
       .locator('.ls-transport :is(button, input:not(.ls-scrubber))')
       .evaluateAll((all) =>
