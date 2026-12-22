@@ -49,6 +49,8 @@ export interface Transport {
   readonly controls: HTMLElement;
   /** Run a key-map action, as its key or its control would. Returns whether it did anything. */
   run(action: KeyAction, from?: HTMLElement | null): boolean;
+  /** Follow the width of the route while the deck is in the document (Route). */
+  watch(on: boolean): void;
   sync(): void;
   destroy(): void;
 }
@@ -359,12 +361,14 @@ export function mountTransport(options: TransportOptions): Transport {
     menu,
     controls,
     run,
+    watch: route.watch,
     sync() {
       // The step titles may have changed with the card's content.
       route.build();
       sync();
     },
     destroy() {
+      route.watch(false);
       heard.removeEventListener('keydown', onKey);
       for (const u of unsubscribe) u();
       bar.remove();

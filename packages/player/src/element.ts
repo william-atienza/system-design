@@ -210,6 +210,8 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
             : {}),
         });
       }
+      // Also after a move in the DOM, which disconnects the element.
+      this.#transport?.watch(true);
       this.#mountCard();
       this.#mountA11y();
       if (this.#customRenderer) return;
@@ -410,6 +412,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       this.player.pause();
       this.#resize?.disconnect();
       this.#resize = null;
+      this.#transport?.watch(false);
       this.#query?.removeEventListener('change', this.#onQuery);
       this.#query = null;
     }
