@@ -340,6 +340,141 @@
           </article>
         </div>
       </section>
+      <section class="sg-section" id="surfaces" aria-labelledby="surfaces-h">
+        <h2 id="surfaces-h">Surfaces and markers</h2>
+        <p class="sg-note">
+          Four surfaces go from back to front: paper, stage, card and band (ID-22). The accent marks
+          the next action (PAL-17). It has no state meaning.
+        </p>
+        <div class="sg-grid sg-grid--roles">
+          <article class="sg-role" data-specimen="surface-paper">
+            <div class="sg-swatch sg-swatch--paper" aria-hidden="true"></div>
+            <h3>Paper</h3>
+            <dl>
+              <dt>Token</dt>
+              <dd><code>--ls-color-paper</code></dd>
+              <dt>Meaning</dt>
+              <dd>The page background and the surface behind long prose</dd>
+            </dl>
+          </article>
+          <article class="sg-role" data-specimen="surface-canvas">
+            <div class="sg-swatch sg-swatch--canvas" aria-hidden="true"></div>
+            <h3>Stage</h3>
+            <dl>
+              <dt>Token</dt>
+              <dd><code>--ls-color-canvas</code></dd>
+              <dt>Meaning</dt>
+              <dd>The background of a scene and of the deck</dd>
+            </dl>
+          </article>
+          <article class="sg-role" data-specimen="surface-card">
+            <div class="sg-swatch sg-swatch--card" aria-hidden="true"></div>
+            <h3>Card</h3>
+            <dl>
+              <dt>Token</dt>
+              <dd><code>--ls-color-card</code></dd>
+              <dt>Meaning</dt>
+              <dd>Node boxes, cards and panels</dd>
+            </dl>
+          </article>
+          <article class="sg-role" data-specimen="surface-band">
+            <div class="sg-swatch sg-swatch--band" aria-hidden="true"></div>
+            <h3>Band</h3>
+            <dl>
+              <dt>Token</dt>
+              <dd><code>--ls-color-band</code></dd>
+              <dt>Meaning</dt>
+              <dd>Even zone bands and the current-step band</dd>
+            </dl>
+          </article>
+          <article class="sg-role" data-specimen="surface-accent">
+            <div class="sg-swatch sg-swatch--accent" aria-hidden="true"></div>
+            <h3>Accent</h3>
+            <dl>
+              <dt>Token</dt>
+              <dd><code>--ls-color-accent</code></dd>
+              <dt>Meaning</dt>
+              <dd>The marker for the next action. Never in a scene</dd>
+            </dl>
+          </article>
+          <article class="sg-role" data-specimen="surface-mark">
+            <div class="sg-swatch sg-swatch--mark" aria-hidden="true"></div>
+            <h3>Mark</h3>
+            <dl>
+              <dt>Token</dt>
+              <dd><code>--ls-color-mark</code></dd>
+              <dt>Meaning</dt>
+              <dd>The fill of a touched row and of a marked fact</dd>
+            </dl>
+          </article>
+          <article class="sg-role" data-specimen="surface-plate">
+            <div class="sg-swatch sg-swatch--plate" aria-hidden="true"></div>
+            <h3>Plate</h3>
+            <dl>
+              <dt>Token</dt>
+              <dd><code>--ls-color-plate</code></dd>
+              <dt>Meaning</dt>
+              <dd>The plate of a primary button</dd>
+            </dl>
+          </article>
+          <article class="sg-role" data-specimen="surface-vault-band">
+            <div class="sg-swatch sg-swatch--vault-band" aria-hidden="true"></div>
+            <h3>Vault band</h3>
+            <dl>
+              <dt>Token</dt>
+              <dd><code>--ls-color-vault-band</code></dd>
+              <dt>Meaning</dt>
+              <dd>The background of the home hero band</dd>
+            </dl>
+          </article>
+        </div>
+      </section>
+      <section class="sg-section" id="display-type" aria-labelledby="display-type-h">
+        <h2 id="display-type-h">Display type</h2>
+        <p class="sg-note">Page chrome only: never in a scene, a card or a control (TYP-15).</p>
+        <figure class="sg-spec" data-specimen="text-60">
+          <p class="sg-display sg-display--60">120.00 EUR moves once</p>
+          <figcaption>60 px: Hero title at 1000 px and wider</figcaption>
+        </figure>
+        <figure class="sg-spec" data-specimen="text-44">
+          <p class="sg-display sg-display--44">120.00 EUR moves once</p>
+          <figcaption>44 px: Hero title from 640 to 999 px</figcaption>
+        </figure>
+        <figure class="sg-spec" data-specimen="text-36">
+          <p class="sg-display sg-display--36">120.00 EUR moves once</p>
+          <figcaption>36 px: Page title</figcaption>
+        </figure>
+        <figure class="sg-spec" data-specimen="text-32">
+          <p class="sg-display sg-display--32">120.00 EUR moves once</p>
+          <figcaption>32 px: Page title below 640 px</figcaption>
+        </figure>
+      </section>
+      <section class="sg-section" id="plates" aria-labelledby="plates-h">
+        <h2 id="plates-h">Buttons, corners and plates</h2>
+        <p class="sg-note">
+          The plate is the only depth cue: a solid offset with no blur (ID-24). The outline always
+          carries the edge. On the site, a press moves a primary button down onto its plate
+          (HOME-10).
+        </p>
+        <div class="sg-row-wrap">
+          <figure class="sg-spec" data-specimen="button-primary">
+            <button class="sg-button sg-button--primary" type="button">Open the lesson</button>
+            <figcaption>Primary button: accent, 12 px corners, 3 px plate</figcaption>
+          </figure>
+          <figure class="sg-spec" data-specimen="button-secondary">
+            <button class="sg-button" type="button">Browse lessons</button>
+            <figcaption>Secondary button: card fill, no plate</figcaption>
+          </figure>
+          <figure class="sg-spec" data-specimen="plate-card">
+            <div class="sg-plate">Card</div>
+            <figcaption>Card: ink outline, 18 px corners, 5 px plate</figcaption>
+          </figure>
+          <figure class="sg-spec" data-specimen="plate-card-ink">
+            <div class="sg-plate sg-plate--ink">Lesson card</div>
+            <figcaption>Lesson card with focus or under the pointer: ink plate</figcaption>
+          </figure>
+        </div>
+      </section>
       <section class="sg-section" id="nodes" aria-labelledby="nodes-h">
         <h2 id="nodes-h">Node</h2>
         <p class="sg-note">
