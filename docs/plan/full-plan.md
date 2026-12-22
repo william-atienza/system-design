@@ -95,7 +95,7 @@ This is the only owner-decision table in the plan. Other sections cite it by num
 | # | Decision | Recommended default | Needed before | Status |
 |---|---|---|---|---|
 | 1 | Licence | Decided 2026-11-30: MIT for code, CC BY 4.0 for lesson content and artwork (the plan's default was Apache-2.0 for code). | M0 | Decided |
-| 2 | Domain and brand name | A custom domain, chosen before M0, for origin isolation. Keep the repo name; choose the brand before M2. | M0 | Brand and domain shape recommended 2026-12-01 (delegated); purchase is an owner action. The owner changed the name to "System Design" on 2026-12-22 |
+| 2 | Domain and brand name | A custom domain, chosen before M0, for origin isolation. Keep the repo name; choose the brand before M2. | M0 | Brand and domain shape recommended 2026-12-01 (delegated); purchase is an owner action. The owner changed the name to "System Design" on 2026-12-22 (ADR-013) |
 | 3 | Naming vendor products | Allow open-source and cloud products by name; describe core-banking vendors generically as "core banking system". | M2 | Adopted default 2026-12-01 (delegated) |
 | 4 | Fintech SME review | No human SME. The Fintech SME Reviewer (Fable 5.2) and an independent SME Verifier on a different model (Opus 5.5) review every lesson. Content shows an "AI-verified, not professional advice" note. | Decided | Decided |
 | 5 | Agent budget and compute | Set a monthly token cap and a per-task ceiling; allow at most three `max` effort tasks per milestone. | M0 | Numbers recommended 2026-12-01 (delegated); owner confirms |
@@ -145,7 +145,7 @@ Signed: Program Supervisor (delegated by owner rule of 2026-12-01)
 **Rulings of 2026-12-01.** The Program Supervisor ruled on the open owner decisions and on issues #17 and #21.
 Basis: the owner's delegation rule of 2026-12-01 (below, "Owner delegation rule"). Each ruling is a recommendation the owner can override; an override becomes a normal task.
 
-- Decision 2: brand "System Design". The owner set this name on 2026-12-22, in place of the ruled name. One dedicated `.dev` domain, served only from `www`. Buying and verifying the domain stays an owner action; P0-76 stays Pending until then.
+- Decision 2: brand "System Design". The owner set this name on 2026-12-22, in place of the ruled name (ADR-013). One dedicated `.dev` domain, served only from `www`. Buying and verifying the domain stays an owner action; P0-76 stays Pending until then.
 - Decision 5: the per-task ceilings in "Budget control", at most three `max` tasks per milestone, and a monthly cap of 600 million tokens. Recommended, owner to confirm.
 - Decisions 6, 7, 9 and 13: the recommended defaults are adopted. Decision 7 names no second language yet.
 - Decision 12: the recommended default is adopted; the second region at M4 is the EU (SEPA Instant and SEPA Credit Transfer).

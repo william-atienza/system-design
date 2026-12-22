@@ -3,7 +3,7 @@
 ## 2026-12-22: Product name "System Design" (owner request)
 
 - Source: on 2026-12-22 the owner asked to change the product name in all text to "System Design".
-- Decision 2 records the new name. ADR-007 has a dated amendment line.
+- Decision 2 records the new name. ADR-013 records it and supersedes the brand name in ADR-007.
 - Unchanged: the repository name, URLs, package names, container image names and custom element names. No task, estimate, dependency or status changes.
 - Also two wording fixes from pull request 292: the risk row on invented names and the "Selfie at onboarding" row.
 
