@@ -144,6 +144,40 @@ test('the strip matches both traces at the end of the run', async ({ page }) => 
   await expect(page.getByRole('alert').filter({ hasText: 'Naive design: ' })).toHaveCount(1);
 });
 
+test('at 375 px a long word of the strip breaks only at a soft hyphen', async ({ page }) => {
+  await open(page, 'sheet', WIDTHS.tabs);
+  await page.evaluate(() => {
+    (
+      document.querySelector('sd-player') as unknown as { compare: { toggle(): void } }
+    ).compare.toggle();
+  });
+  const words = await page.locator('.ls-cmp-strip th').evaluateAll((cells) =>
+    cells.flatMap((cell) => {
+      const text = cell.firstChild;
+      if (!text?.textContent?.includes('\u00ad')) return [];
+      const value = text.textContent;
+      const top = (i: number): number => {
+        const range = document.createRange();
+        range.setStart(text, i);
+        range.setEnd(text, i + 1);
+        // The first character of a line also has an empty box at the end of the line before.
+        return Array.from(range.getClientRects()).at(-1)?.top ?? 0;
+      };
+      const bad = Array.from(value).flatMap((c, i) =>
+        i > 0 && c !== '\u00ad' && value[i - 1] !== '\u00ad' && top(i) > top(i - 1) + 4
+          ? [value.slice(0, i)]
+          : [],
+      );
+      return [{ word: value.replaceAll('\u00ad', ''), bad }];
+    }),
+  );
+  expect(words).toEqual([
+    { word: 'Difference', bad: [] },
+    { word: 'Messages', bad: [] },
+    { word: 'Invariants', bad: [] },
+  ]);
+});
+
 for (const theme of THEMES) {
   for (const motion of ['no-preference', 'reduce'] as const) {
     for (const [layout, width] of Object.entries(WIDTHS)) {

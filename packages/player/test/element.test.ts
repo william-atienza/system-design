@@ -119,7 +119,6 @@ void test('<sd-player> sets the scene scale from the scene viewport with a Resiz
     };
     el.setAttribute('controls', 'off');
     el.setAttribute('card', 'off');
-    el.setAttribute('timeline', 'off');
     el.setAttribute('a11y', 'off');
     el.setAttribute('invariants', 'off');
     el.connectedCallback();

@@ -167,13 +167,14 @@ export function mountFaultDeck(options: DeckOptions): FaultDeck | undefined {
       sync(scenario);
     }
     // Focus went with the old items: put it back on the same fault while the scenario is the same,
-    // else on `back`. A fault id can recur in another scenario with another pressed
+    // else on Close, which stays in view: focus on `back` would close the sheet below 640 px
+    // (FLT-11). A fault id can recur in another scenario with another pressed
     // state (after a re-run the player returns to the first step, FLT-7), so focus never lands on a
     // toggle the learner did not just press.
     const same = scenario === built;
     built = scenario;
     const target = focused === null || !same ? undefined : items.get(focused);
-    if (hadFocus) (target ?? back).focus();
+    if (hadFocus) (target ?? shut ?? back).focus();
   };
 
   const refresh = (): void => {

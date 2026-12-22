@@ -95,9 +95,9 @@ void test('the strip matches both traces, at the end and part way', () => {
   assert.deepEqual(tally(b, end), counted(keyed));
   assert.deepEqual(stripRows(a, b, end), [
     { label: 'Latency', a: '2 110 ms', b: '2 050 ms', diff: '−60 ms' },
-    { label: 'Messages', a: '12 messages', b: '10 messages', diff: '−2 messages' },
+    { label: 'Mes\u00adsages', a: '12 messages', b: '10 messages', diff: '−2 messages' },
     { label: 'Storage writes', a: '8 writes', b: '6 writes', diff: '−2 writes' },
-    { label: 'Invariants', a: '1 violated', b: 'Holds', diff: '−1 violated' },
+    { label: 'In\u00advari\u00adants', a: '1 violated', b: 'Holds', diff: '−1 violated' },
   ]);
   // After `reply-lost`, before either resend: same time and messages, the key table's two writes.
   const p = b1.steps.findIndex((s) => s.id === 'reply-lost') + 1;

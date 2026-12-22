@@ -656,7 +656,7 @@ The [motion table](#motion-table) gives the same forms row by row.
 
 ### Live regions
 
-- **A11Y-15** There must be exactly one polite and one assertive live region for each player. There is one exception: the status line of the seed form (**FLT-9**) is a polite region of its own. It sits in the "More" menu under the field that it speaks for, and it speaks only after the learner presses a button of that form.
+- **A11Y-15** There must be exactly one polite and one assertive live region for each player. Three controls have a polite region of their own, and each speaks only after the learner uses its control. The status line of the seed form (**FLT-9**) sits in the "More" menu under its field. The status line of the fault deck sits in the deck's panel and speaks when a fault toggle starts or ends a re-run (**FLT-8**). The status region of compare mode speaks when the learner turns compare mode on or off, or changes a design (**CMP-9**).
 - **A11Y-16** When a step begins, the polite region must announce the step number, the step count, the card type and the card title, for example "Step 4 of 12. Failure. The reply is lost." Nothing else about the step is announced. A step with a stage (**CARD-9**) adds the stage's label in sentence case after the count: "Step 4 of 12. Reply. Failure. The reply is lost."
 - **A11Y-17** A single trace event must never be announced on its own. Packets, chips and rows are silent.
 - **A11Y-18** The assertive region must be used only for a change to violated (**INV-8**). Each such change is announced once.

@@ -146,6 +146,11 @@
   }
 }
 
+/* The learner's own setting, where a parent carries it (A11Y-1). */
+[data-motion='reduce'] .predict-opt input::before {
+  transition: none;
+}
+
 /* The system draws the radio in its own colours. */
 @media (forced-colors: active) {
   .predict-opt input {

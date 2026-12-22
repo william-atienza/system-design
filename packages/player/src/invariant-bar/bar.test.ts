@@ -250,6 +250,19 @@ void test('two invariants violated at once: each row has its own value line', ()
   assert.match(rows(s.el)[1]?.textContent ?? '', /\(\+240\.00 EUR\)/);
 });
 
+void test('the list says when it has exactly two rows, for the side-by-side form (INV-2)', () => {
+  const list = (el: UiElement) => el.children[0];
+  // With no lesson, the rows are the invariants that the trace checks.
+  const s = setup(undefined, false);
+  assert.equal(rows(s.el).length, 1);
+  assert.equal(list(s.el)?.getAttribute('data-pair'), null);
+  // The next run has two invariants, and the one after it has one again.
+  s.player.load({ trace: twoViolations() });
+  assert.equal(list(s.el)?.getAttribute('data-pair'), '');
+  s.player.load({ trace: example('duplicate-without-key.json') });
+  assert.equal(list(s.el)?.getAttribute('data-pair'), null);
+});
+
 void test('a row shows its label once and its amounts on the value line (INV-3, INV-11)', () => {
   const s = setup();
   s.player.seek((s.player.timeline?.stepOfSeq[7] ?? 0) + 1);

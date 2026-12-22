@@ -804,6 +804,25 @@ for (const theme of THEMES) {
   }
 }
 
+test('the disc of a radio does not move with reduced motion from the system or from `data-motion`', async ({
+  page,
+}) => {
+  await open(page, { width: 1280 });
+  const radio = (await ask(page)).getByRole('radio').first();
+  const transition = () =>
+    radio.evaluate((e) => getComputedStyle(e, '::before').transitionProperty);
+  expect(await transition()).toBe('transform');
+  await page.evaluate(() => {
+    document.documentElement.setAttribute('data-motion', 'reduce');
+  });
+  expect(await transition()).toBe('none');
+  await page.evaluate(() => {
+    document.documentElement.removeAttribute('data-motion');
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await transition()).toBe('none');
+});
+
 for (const theme of THEMES) {
   test(`the options are lettered rows with radios drawn in ink, not in a system grey: ${theme}`, async ({
     page,

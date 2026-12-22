@@ -319,17 +319,20 @@ test('b1: a step of another run does not keep the violation of the last run', as
   await open(page, B1);
   const statuses = await page.evaluate(async () => {
     const { player } = document.querySelector('sd-player') as unknown as {
-      player: { seek(p: number): void; step(): Promise<void>; pause(): void };
+      player: { seek(p: number): void; step(): Promise<void>; readonly status: string };
     };
     const status = () => document.querySelector('.ls-inv')?.getAttribute('data-status');
     player.seek(5);
     const before = status();
     void player.step();
-    for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done));
-    return [before, status()];
+    // Wait for the new state itself. The end of the step also redraws the bar, so it is the limit.
+    while (status() === before && player.status === 'playing')
+      await new Promise((done) => requestAnimationFrame(done));
+    return [before, status(), player.status];
   });
   expect(statuses[0]).toBe('violated');
   expect(statuses[1]).not.toBe('violated');
+  expect(statuses[2]).toBe('playing');
 });
 
 test('b1: the gauge shows its empty track and its labels from the first frame (INV-12)', async ({

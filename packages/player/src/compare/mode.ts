@@ -128,7 +128,7 @@ export function mountCompare(host: SdPlayerElement): Compare {
     const names = pair.map((p) => list.find((d) => d.scenario === p)?.name ?? p);
     caption.textContent = `Compare: ${names.join(' and ')}`;
     head.replaceChildren(
-      ...['', ...names, 'Difference'].map((t) => make('th', '', { scope: 'col' }, t)),
+      ...['', ...names, 'Differ\u00adence'].map((t) => make('th', '', { scope: 'col' }, t)),
     );
     sides.forEach((s, k) => {
       const name = names[k] ?? '';

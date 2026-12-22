@@ -53,6 +53,7 @@ const deck = (page: Page) => page.locator('[data-fault-deck]');
 const toggle = (page: Page) => page.locator('[data-deck-toggle]');
 /** Focus comes back here when the deck closes: the entry is hidden with its menu. */
 const more = (page: Page) => page.locator('sd-player [data-control="more"]');
+const close = (page: Page) => page.locator('[data-deck-close]');
 async function pressDeck(page: Page): Promise<void> {
   await openMore(page);
   await page.getByRole('button', { name: 'Fault deck' }).click();
@@ -121,8 +122,8 @@ test('F opens the deck only while the player has focus; toggle, re-run, share, r
   const first = await nthRun(page, 1);
   expect(first.source).toBe('wasm');
   // The first step plays another scenario, whose toggle of the same fault id has its own state,
-  // so focus goes to "More" and never to a toggle the learner did not press.
-  await expect(more(page)).toBeFocused();
+  // so focus goes to Close and never to a toggle the learner did not press.
+  await expect(close(page)).toBeFocused();
   // FLT-7: the new run starts at the first step, paused.
   expect(await naive(page)).toEqual({
     scenario: 'naive-reply-lost',
@@ -132,7 +133,7 @@ test('F opens the deck only while the player has focus; toggle, re-run, share, r
   });
   await seek(page, 2);
   await expect(faultOff(page)).toHaveAttribute('aria-pressed', 'false');
-  await expect(more(page)).toBeFocused();
+  await expect(close(page)).toBeFocused();
   // FLT-8: announced once in the deck's status region, with the invariant verdict.
   await expect(page.locator('[data-deck-status]')).toHaveText(
     /^Scenario re-run with no faults\. \d+ events\. .+: (holds|violated)\.$/,
@@ -275,10 +276,10 @@ test('a step change keeps focus on the toggle and the fieldset keeps its name', 
   // The legend is still the fieldset's name after every update.
   await expect(same).toHaveCount(1);
   await expect(page.getByRole('group', { name: 'Fault deck' })).toBeVisible();
-  // A seek to another scenario rebuilds the list while open; focus goes to "More",
+  // A seek to another scenario rebuilds the list while open; focus goes to Close,
   // not to the body and not to a toggle of the other scenario.
   await seek(page, 0);
-  await expect(more(page)).toBeFocused();
+  await expect(close(page)).toBeFocused();
 });
 
 test('with no WebAssembly the deck is disabled with its reason', async ({ page }) => {
@@ -290,6 +291,33 @@ test('with no WebAssembly the deck is disabled with its reason', async ({ page }
   await expect(page.locator('[data-deck-note]')).toHaveText(
     'This browser cannot run the simulation. You cannot switch faults.',
   );
+});
+
+test('below 640 px a fault toggled from the keyboard keeps the sheet open and focus in view', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 640 });
+  await open(page, LESSON);
+  await seek(page, 2);
+  await pressDeck(page);
+  await expect(fault(page)).toBeFocused();
+  await page.keyboard.press('Space');
+  await nthRun(page, 1);
+  // The new run starts at the first step, whose own faults replace the toggle that had focus.
+  await expect(page.locator('[data-deck-status]')).toHaveText(/^Scenario re-run with no faults\./);
+  await expect(close(page)).toBeFocused();
+  await expect(page.locator('[data-deck-panel]')).toBeVisible();
+  const at = await page.evaluate(() => {
+    const e = document.activeElement as Element;
+    const r = e.getBoundingClientRect();
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return {
+      ring: e.matches(':focus-visible') && getComputedStyle(e).outlineStyle !== 'none',
+      inWindow: r.top >= 0 && r.bottom <= innerHeight && r.height > 0,
+      clear: top !== null && e.contains(top),
+    };
+  });
+  expect(at).toEqual({ ring: true, inWindow: true, clear: true });
 });
 
 test('below 640 px the sheet closes when focus goes on to the page behind it (A11Y-26)', async ({

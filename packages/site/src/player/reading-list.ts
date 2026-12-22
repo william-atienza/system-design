@@ -5,6 +5,7 @@
 // - the current step is marked, in the card's frame during play and never in the commit frame of
 //   the scene (#188);
 // - an outcome is ticked when the player says its step is complete (`sd-outcome`);
+// - the bench says that the player is ready and that compare mode is on, for lesson.css;
 // - "Play the lesson" sits over the scene until the first play, seek or compare mode.
 //
 // No HTML sink and no style write. No timer and no animation-frame callback of its own.
@@ -15,6 +16,11 @@ const el = root?.querySelector<SdPlayerElement>('sd-player');
 
 if (root && el) {
   const p = el.player;
+  const bench = root.closest('.bench');
+  bench?.setAttribute('data-ready', '');
+  el.addEventListener('sd-compare', () => {
+    bench?.toggleAttribute('data-comparing', el.hasAttribute('data-compare'));
+  });
   const items = [...document.querySelectorAll<HTMLElement>('[data-step-item]')];
 
   // The current step.

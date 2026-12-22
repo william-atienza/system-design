@@ -104,7 +104,7 @@
   "lesson.deck.none": "The run of this step declares no faults.",
   "lesson.deck.busy": "Re-running with the new faults.",
   "lesson.deck.failed": "The run could not be replaced. The authored run plays.",
-  "lesson.steps": "Script",
+  "lesson.steps": "Steps",
   "part.stakes": "What is at stake",
   "part.naive": "The naive design",
   "part.break": "How it breaks",

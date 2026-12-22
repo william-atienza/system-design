@@ -18,7 +18,7 @@
 //             the player's menu by mount.ts. Without `rerun` the deck's entry is disabled and says
 //             why: only lessons in RERUN_LESSONS carry a module reference
 //   first     the first-frame "Play the lesson" button over the scene (LSN-11; lesson pages only)
-//   card, timeline, controls, a11y   "off" passes through to <sd-player> to leave that part out
+//   card, controls, a11y             "off" passes through to <sd-player> to leave that part out
 //   motion    "reduce" or "full" overrides prefers-reduced-motion (the learner's setting)
 //   class     extra classes on the wrapper
 // Slot "fallback": what shows until the player has loaded, and without script. By default, one
@@ -55,7 +55,6 @@ interface Props {
   first?: boolean;
   label: string;
   card?: 'off';
-  timeline?: 'off';
   controls?: 'off';
   a11y?: 'off';
   motion?: 'reduce' | 'full';
@@ -72,7 +71,6 @@ const {
   first,
   label,
   card,
-  timeline,
   controls,
   a11y,
   motion,
@@ -131,7 +129,6 @@ const deckId = `deck-${lesson.id}`;
     class="player"
     aria-label={label}
     card={card}
-    timeline={timeline}
     controls={controls}
     a11y={a11y}
     motion={motion}

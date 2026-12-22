@@ -208,6 +208,9 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
       list.textContent = '';
       rows = items.map((_, i) => createRow(i));
       for (const row of rows) list.appendChild(row.element);
+      // INV-2: two rows can stand side by side. An attribute costs less than `:has()` in the sheet.
+      if (rows.length === 2) list.setAttribute('data-pair', '');
+      else list.removeAttribute('data-pair');
     }
     items.forEach((item, i) => rows[i]?.draw(item));
     more.textContent =

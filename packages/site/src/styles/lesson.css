@@ -132,8 +132,9 @@
   scroll-margin-block: var(--ls-space-64);
 }
 
-/* LSN-7: the step card and the question are one box, drawn behind both. */
-.bench:has([data-state='ready'])::before {
+/* LSN-7: the step card and the question are one box, drawn behind both. reading-list.ts sets
+   `data-ready` and `data-comparing`: with `:has()` a change in the scene could restyle the bench. */
+.bench[data-ready]::before {
   content: '';
   grid-row: 2 / span 2;
   grid-column: 1;
@@ -287,7 +288,7 @@
     grid-row: 1 / span 3;
   }
 
-  .bench:has([data-state='ready'])::before {
+  .bench[data-ready]::before {
     grid-row: 1 / span 2;
     grid-column: 2;
     margin-block-start: 0;
@@ -311,23 +312,23 @@
   }
 
   /* Compare mode: the stage card spans the shell and the rail is under it (CMP-2, LAY-9). */
-  .bench:has(sd-player[data-compare]) {
+  .bench[data-comparing] {
     grid-template-rows: none;
   }
 
-  .bench:has(sd-player[data-compare]) .ls-stage {
+  .bench[data-comparing] .ls-stage {
     grid-row: 1;
     grid-column: 1 / -1;
   }
 
-  .bench:has(sd-player[data-compare])::before,
-  .bench:has(sd-player[data-compare]) .ls-card-panel {
+  .bench[data-comparing]::before,
+  .bench[data-comparing] .ls-card-panel {
     grid-row: 2;
     grid-column: 1;
     margin-block-start: var(--ls-space-24);
   }
 
-  .bench:has(sd-player[data-compare]) > .app-pane {
+  .bench[data-comparing] > .app-pane {
     grid-row: 2;
     grid-column: 2;
   }
