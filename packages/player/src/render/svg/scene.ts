@@ -18,6 +18,7 @@ import {
   KEY_PATTERNS_MAX,
   NODE_PLATE_OFFSET,
   ORDER_BADGE_OFFSET,
+  REST_PAST,
   STAMP_SIZE,
   TAG_GAP,
 } from './constants.ts';
@@ -27,7 +28,7 @@ import { nodeBox, type Box, type Point } from './edge-router.ts';
 import { stamp, stampWidth } from '../../glyphs/stamps.ts';
 import { charsIn } from './glyphs.ts';
 import { drawNode } from './node.ts';
-import { REST_PAST, drawPacket, packetBoxes, stackResting, tagRowEnd } from './packet.ts';
+import { drawPacket, packetBoxes, stackResting, tagRowEnd } from './packet.ts';
 import { restingPackets } from './rest.ts';
 import { drawZones } from './zones.ts';
 import { SVG_NS, countElements, h, type VNode } from './vtree.ts';

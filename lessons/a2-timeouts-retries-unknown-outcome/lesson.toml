@@ -98,7 +98,7 @@ label = "Customer charged exactly once"
 # is within the 500 ms budget. Declared as in A1; its label is A1's.
 [[invariants]]
 id = "reply-in-budget"
-label = "Customer answered within the budget"
+label = "Customer gets a reply within the budget"
 
 # The stakes card plays the happy path of the naive design (#161), so the `held-unknown` card of
 # the fix owns the first events of its own run.

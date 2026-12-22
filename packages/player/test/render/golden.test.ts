@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { renderFrameSvg } from '../../src/render/svg/renderer.ts';
-import { cases, frameAt } from './cases.ts';
+import { cases, frameAt, mirrored } from './cases.ts';
 
 const golden = new URL('./golden/', import.meta.url);
 const update = process.env['UPDATE_GOLDEN'] === '1';
@@ -85,6 +85,18 @@ void test('golden frames: every step of a faulted run (async, replication, drop,
       pretty(
         renderFrameSvg(frameAt(faulted.timeline, p), { theme: 'sheet', label: 'Faulted scene' }),
       ),
+    );
+  }
+});
+
+void test('golden frames: two stills of the faulted run with every message to the left (NEP-23)', () => {
+  const still = cases('reduce').find((c) => c.name === 'faulted');
+  assert.ok(still);
+  for (const p of [3, 7]) {
+    const frame = mirrored(frameAt(still.timeline, p));
+    check(
+      `faulted-mirrored-${String(p)}.svg`,
+      pretty(renderFrameSvg(frame, { theme: 'sheet', label: 'Faulted scene, mirrored' })),
     );
   }
 });

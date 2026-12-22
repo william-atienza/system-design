@@ -294,7 +294,7 @@ Figures: [node](design-language/figures/node-sheet.svg), [state chips](design-la
 ### State chip
 
 - **NEP-7** A chip must be one word in the chip type role, in a box 20 px high with `--ls-radius-chip` and 6 px of horizontal padding. A glyph, when the role has one, sits 4 px before the word.
-- **NEP-7a** A node's chip must hang on the node's top edge: its right end 10 px inside the node's right side, and half of its 20 px height above the edge. It keeps a `--ls-color-card` fill under any outline-only form, so the node's outline never shows through it (Live Rails, P1-151).
+- **NEP-7a** A node's chip must hang on the node's top edge: its right end 10 px inside the node's right side, and half of its 20 px height above the edge. It keeps a `--ls-color-card` fill under any outline-only form, so the node's outline never shows through it. A chip's reference must sit inside the node, under the name, at the right end of the name row. Its right end is 10 px inside the node's right side, in line with the chip (Live Rails, P1-151).
 - **NEP-8** The chip word must be the state's slug in upper case with hyphens shown as spaces, for example `IN PROGRESS`. It must be 14 characters or fewer.
 - **NEP-9** A chip must change by a crossfade of `--ls-motion-instant`. The old and new words must never be readable at the same time for longer than that.
 
@@ -340,12 +340,12 @@ An edge of the lesson is drawn as a rail: a bed with a line on it. "Edge" stays 
 | Response | Notched pill: a 4 px V notch cut into the trailing end | A message on a `sync` edge that answers an open request |
 | Event    | Hexagon: both ends pointed, 4 px deep                  | A message on an `async` or `replication` edge           |
 
-- **NEP-23** A packet (a **slip**) must be 22 px high with fully rounded ends (`--ls-radius-pill`). It holds its role's glyph at 12 px (**PAL-15**; the chevron for a message in flight), a gap of 4 px, and its label, both in the label's colour. Its width must be 28 px plus 8 px for each label character: 44 px for two characters, 52 for three and 60 for four. The specification's separate "back chevron" for a reply is not used: the notch of **NEP-26** marks a reply (Live Rails, P1-151: until then 16 px high, 12 px plus 8 px a character, and no glyph).
+- **NEP-23** A packet (a **slip**) must be 22 px high with fully rounded ends (`--ls-radius-pill`). It holds its role's glyph at 12 px (**PAL-15**; the chevron for a message in flight), a gap of 4 px, and its label, both in the label's colour. Its width must be 28 px plus 8 px for each label character: 44 px for two characters, 52 for three and 60 for four. The chevron must point to the slip's leading end, so it is mirrored when the slip travels to the left. On a vertical rail the slip keeps its left-to-right form. The chevron shows the direction only: the notch of **NEP-26** marks a reply (Live Rails, P1-151: until then 16 px high, 12 px plus 8 px a character, and no glyph).
 - **NEP-24** A packet label must be two to four characters in the chip type role. It is made from the message's `op` this way: an `op` of four characters or fewer without a hyphen is shown in upper case (`pay` gives `PAY`). Any other `op` gives the first letter of each hyphen-separated part, at most four (`get-balance` gives `GB`). If that is one letter, the label is the first three letters of the `op` (`balance` gives `BAL`).
 - **NEP-25** Two different `op` values in one lesson must not give the same label. The lesson author must rename one.
 - **NEP-26** A packet's shape must follow the table above. [`kind-to-visual.md`](design-language/kind-to-visual.md#which-shape-a-message-gets) defines "answers an open request".
 - **NEP-27** A packet must travel along its edge's route, centred on the line, without rotating. Its label must stay upright and readable for the whole journey.
-- **NEP-28** A duplicate message must be drawn as a ghost packet for its whole life: no fill, a `--ls-dash-ghost` outline in `--ls-color-ghost`, and its label in `--ls-color-muted`.
+- **NEP-28** A duplicate message must be drawn as a ghost packet for its whole life: no fill, a `--ls-dash-ghost` outline in `--ls-color-ghost`, and its label in `--ls-color-muted`. A rail that only ghost messages light must take `--ls-color-muted` for its lit line, because `--ls-color-ghost` is under 3:1 on the rail's bed.
 
 ### Direction and order
 

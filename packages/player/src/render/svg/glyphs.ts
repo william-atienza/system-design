@@ -29,6 +29,7 @@ export function useGlyph(
   y: number,
   size: number,
   cls: string,
+  transform?: string,
 ): VNode {
   return h('use', {
     class: cls,
@@ -37,6 +38,7 @@ export function useGlyph(
     y,
     width: size,
     height: size,
+    transform,
     'aria-hidden': 'true',
   });
 }

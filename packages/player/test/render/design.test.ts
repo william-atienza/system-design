@@ -22,7 +22,7 @@ import {
 import { easings } from '../../src/scheduler/motion.ts';
 import type { Animatable } from '../../src/anim/driver.ts';
 import { FakeTimeline } from '../helpers.ts';
-import { cases, frameAt, transitionAt } from './cases.ts';
+import { cases, frameAt, mirrored, transitionAt } from './cases.ts';
 
 const css = readFileSync(new URL('../../src/styles/player.css', import.meta.url), 'utf8').replace(
   /\/\*[\s\S]*?\*\//g,
@@ -394,4 +394,33 @@ void test('scene frames carry no opacity attribute (dimming is by token)', () =>
   for (const c of all)
     for (let p = 0; p < c.timeline.frames.length; p++)
       assert.doesNotMatch(renderFrameSvg(frameAt(c.timeline, p)), /opacity=/);
+});
+
+void test('the chevron of a slip points to its leading end (NEP-23)', () => {
+  let left = 0;
+  let right = 0;
+  for (const c of reduced)
+    for (let p = 0; p <= c.timeline.steps.length; p++) {
+      const shown = frameAt(c.timeline, p);
+      for (const { spec, state, ...rest } of [shown, mirrored(shown)]) {
+        const { routes } = makeContext(spec, state, 'reduce', null, 'ls-', 1);
+        const tree = sceneTree({ spec, state, ...rest });
+        for (const packet of state.packets.values()) {
+          const drawn = find(tree, (n) => attr(n, 'data-id') === `packet:${packet.id}`)[0];
+          const glyph = drawn && find(drawn, byClass('ls-packet__glyph'))[0];
+          const points = routes.get(packet.edge)?.points;
+          if (!glyph || !points || !String(attr(glyph, 'href')).endsWith('glyph-chevron')) continue;
+          // Every route that this check meets keeps one sign of x from its start to its end.
+          const dx = (points.at(-1)?.x ?? 0) - (points[0]?.x ?? 0);
+          const transform = attr(glyph, 'transform');
+          assert.equal(transform, dx < 0 ? 'scale(-1 1)' : undefined, `${c.name} ${packet.id}`);
+          // Mirrored or not, the glyph stands at the left of the label.
+          const x = Number(attr(glyph, 'x'));
+          assert.ok((dx < 0 ? -x - 12 : x) < 0, `${c.name} ${packet.id}: left of the label`);
+          if (dx < 0) left++;
+          else right++;
+        }
+      }
+    }
+  assert.ok(left > 0 && right > 0, `${String(left)} to the left, ${String(right)} to the right`);
 });

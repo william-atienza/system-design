@@ -11,6 +11,7 @@ import {
   PACKET_POINT,
   PACKET_WIDTH_BASE,
   PACKET_WIDTH_PER_CHAR,
+  REST_PAST,
   STAMP_SIZE,
   TAG_GAP,
   TAG_HEIGHT,
@@ -78,11 +79,6 @@ function reach(
 
 /** How far (scene px) a rest is tried, each way from the first place, and the step between tries. */
 const REST_STEP = 2;
-/**
- * How far past the route's end, in px, the centre of a packet may rest when no place on the route
- * is free: the 56 px pair at scale 0.72 is 40 px long, and holds a packet of 22 px on its midpoint.
- */
-export const REST_PAST = 4;
 
 /**
  * A11Y-33: the distance along a route of a packet at rest at its `to` end. Its leading edge, tags
@@ -305,6 +301,8 @@ export function drawPacket(
   if (!at || !r) return null;
   const width = packetWidth(packet.label);
   const dim = dimClass(ctx, `packet:${packet.id}`) !== null;
+  // The slip's leading end is its right end, except on a rail that runs to the left.
+  const leadsRight = at.dir.x >= 0;
   const tags = tagSlots(ctx, packet, width, r.axis === 'vertical').map((slot) => {
     switch (slot.kind) {
       // PAL-15: a compensating packet carries a back-arrow tag, so it differs from in-flight by
@@ -359,6 +357,9 @@ export function drawPacket(
     }
   });
   const state = packetState(packet);
+  const glyph = ROLE_GLYPH[state === 'ghost' ? packet.role : state];
+  const glyphX = CHIP_PADDING_X - width / 2;
+  const mirrored = glyph === 'chevron' && !leadsRight;
   return h(
     'g',
     {
@@ -371,15 +372,17 @@ export function drawPacket(
       'data-id': id,
       transform: spriteAt(ctx, at.p.x, at.p.y),
     },
-    h('path', { class: 'ls-packet__shape', d: packetPath(packet.shape, width, at.dir.x >= 0) }),
-    // NEP-23: the role's glyph, a gap, then the label, both in the label's colour.
+    h('path', { class: 'ls-packet__shape', d: packetPath(packet.shape, width, leadsRight) }),
+    // NEP-23: the role's glyph, a gap, then the label, both in the label's colour. The chevron
+    // points to the leading end, so it is mirrored where it stands when that end is at the left.
     useGlyph(
       ctx,
-      ROLE_GLYPH[state === 'ghost' ? packet.role : state],
-      CHIP_PADDING_X - width / 2,
+      glyph,
+      mirrored ? -glyphX - GLYPH_SIZE : glyphX,
       -GLYPH_SIZE / 2,
       GLYPH_SIZE,
       'ls-glyph ls-packet__glyph',
+      mirrored ? 'scale(-1 1)' : undefined,
     ),
     t(
       'text',

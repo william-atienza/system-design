@@ -1,0 +1,16 @@
+extends: substitution
+message: "Use '%s', not '%s' (docs/authoring-guide.md, Simplified Technical English)."
+level: warning
+ignorecase: true
+swap:
+  commence(?:s|d)?: start
+  due to the fact that: because
+  e\.g\.: for example
+  facilitate(?:s|d)?: help
+  i\.e\.: that is
+  in order to: to
+  in the event that: if
+  leverag(?:e|es|ed|ing): use
+  prior to: before
+  subsequently: then
+  utili[sz](?:e|es|ed|ing): use

@@ -11,6 +11,7 @@ import {
   GLYPH_SIZE,
   ICON_TILE_SIZE,
   MONO_CHAR_WIDTH,
+  REF_BASELINE,
 } from './constants.ts';
 import { classes, type DrawContext } from './context.ts';
 import { keyHash } from '../../glyphs/key-tag.ts';
@@ -101,8 +102,6 @@ export function drawChip(
 
 /** Space on each side of the icon tile, which the reference keeps clear of. */
 const REF_MARGIN = 8;
-/** The reference's baseline as a share of its row: clear of the name at every scene scale. */
-const REF_BASELINE = 0.91;
 
 /** The reference, ending at x. */
 function refText(ref: string | null, x: number, y: number, room: number): VNode | null {
