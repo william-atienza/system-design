@@ -26,7 +26,7 @@ When the payment screen opens, the app creates one random key, such as k-1578. E
 
 ## key-inserted: The service writes the key first
 
-Before any money moves, the service inserts the key as in-progress, with a request fingerprint, such as a hash. A unique rule on customer and key accepts only one insert (MF-13).
+Before any money moves, the service inserts the key into the key table. The row says in-progress and holds a request fingerprint, such as a hash. A unique rule on customer and key accepts only one insert (MF-13).
 
 ## reply-stored: The service stores the reply with the key
 
@@ -108,7 +108,7 @@ Two requests with one key arrive at the same moment. Check for the key and then 
   - debit-first: It requests the debit, then stores the key.
   - insert-first: It inserts the key as in-progress, before any money moves.
   - ask-core: It asks core banking if it knows the key.
-  - Reason: The unique rule accepts one insert for each key. A second request with the same key finds the row and cannot start a second debit.
+  - Reason: The service writes the key first, under a unique rule. A second request with the same key finds the row and cannot start a second debit.
 - reply-stored: The app retries with the same key. What does the service return?
   - debit-again: A new "paid", after a second debit.
   - refuse: A "duplicate" error with no result.

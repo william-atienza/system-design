@@ -125,7 +125,7 @@
           "insert-first": "It inserts the key as in-progress, before any money moves."
         },
         "question": "The request arrives with its key. What does the service do first?",
-        "reason": "The unique rule accepts one insert for each key. A second request with the same key finds the row and cannot start a second debit."
+        "reason": "The service writes the key first, under a unique rule. A second request with the same key finds the row and cannot start a second debit."
       },
       "reply-lost": {
         "options": {
@@ -365,7 +365,7 @@
           "children": [
             {
               "kind": "text",
-              "text": "Before any money moves, the service inserts the key as in-progress, with a request fingerprint, such as a hash. A unique rule on customer and key accepts only one insert (MF-13)."
+              "text": "Before any money moves, the service inserts the key into the key table. The row says in-progress and holds a request fingerprint, such as a hash. A unique rule on customer and key accepts only one insert (MF-13)."
             }
           ],
           "kind": "paragraph"

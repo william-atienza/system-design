@@ -360,7 +360,7 @@ companionTests({
       question: 'The request arrives with its key. What does the service do first?',
       answer: 'It inserts the key as in-progress, before any money moves.',
       other: 'It requests the debit, then stores the key.',
-      reason: 'The unique rule accepts one insert for each key.',
+      reason: 'The service writes the key first, under a unique rule.',
     },
     {
       step: 7,

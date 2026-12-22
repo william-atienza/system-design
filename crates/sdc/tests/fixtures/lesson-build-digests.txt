@@ -14,7 +14,7 @@
 # debit, not "ask for" one). Every trace is the same.
 e454a61d662dbb19  20202 lessons/a1/lesson.json
 220ba7f857d118fb  23489 lessons/a2/lesson.json
-d74cb1925721cef8  26136 lessons/b1/lesson.json
+f5ab89890fc7685f  26176 lessons/b1/lesson.json
 874251a4c7c816b4  29237 lessons/b2/lesson.json
 54cf5b10ad1fc9ef   8344 lessons/toy/lesson.json
 61c39738b48f5a25   4242 traces/a1/happy-path.json
