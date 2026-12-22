@@ -129,8 +129,9 @@ function crowds(a: readonly Box[], b: readonly Box[], gap: number): boolean {
  * shares (`fixed`: the packets the state keeps, such as a dropped one at its midpoint, then the
  * resting packets before it). A packet takes the first place, nearest its clear spot at the end,
  * that keeps TAG_GAP from them all and is off the chip of the node it left, toward the node first
- * and then back along the route; if none does, the first that keeps TAG_GAP; if none does, the first that touches none. Only when a route is too short for that, the packet takes
- * the place nearest the node where it covers no packet, even over the node's side (it then may
+ * and then back along the route. If none does, it takes the first that keeps TAG_GAP, and so it
+ * covers that chip; if none does, the first that touches no packet. Only when a route is too short
+ * for that, the packet takes the place nearest the node where it covers no packet, even over the node's side (it then may
  * cover the node's name: the lesser loss, because a packet under another one is lost), else, after
  * trying the reverse order and then the packets of short routes nearer their nodes, all rest
  * at their route's end. Other packets pass through unchanged.

@@ -316,3 +316,18 @@ companionTests({
     ...Array<'sending'>(7).fill('sending'),
   ],
 });
+
+// Here and not in home.spec.ts, which P1-139 writes again.
+test('the B2 card of the home page links to the lesson and carries its unreviewed badge', async ({
+  page,
+}) => {
+  await page.goto('/en/');
+  await expect(page.locator('[data-lesson="b2"][data-planned]')).toHaveCount(0);
+  const card = page.locator('.lesson-grid [data-lesson="b2"]');
+  await expect(card).toHaveCount(1);
+  await expect(
+    card.getByRole('link', { name: 'Money types and the double-entry ledger' }),
+  ).toHaveAttribute('href', PAGE);
+  await expect(card.locator('.badge[data-status="unreviewed"]')).toContainText('Unreviewed');
+  await expect(card).not.toContainText('Planned');
+});

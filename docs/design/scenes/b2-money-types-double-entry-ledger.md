@@ -6,7 +6,7 @@ This page fixes where each actor of the B2 lesson sits, and what each step light
 
 Sources:
 
-- The script: `lessons/b2-money-types-double-entry-ledger/` on branch `task/P1-14.B2-script-money-types-ledger` at d442702 (pull request #283): 23 steps and six golden traces. P1-18.B2 split `alt-reconcile` into `alt-no-journal` and `alt-reconcile`, and removed the run `reconcile-later-crash`, a copy of `single-entry-crash`: It also split `refused` into `fee-leg` and `refused`: two packets at rest do not fit on the 56 px pair beside the `REJECTED` chip at scale 0.72 in reduced motion. The lesson now has 25 steps and five golden traces.
+- The script: `lessons/b2-money-types-double-entry-ledger/` on branch `task/P1-14.B2-script-money-types-ledger` at d442702 (pull request #283): 23 steps and six golden traces. P1-18.B2 split `alt-reconcile` into `alt-no-journal` and `alt-reconcile`, and removed the run `reconcile-later-crash`, a copy of `single-entry-crash`. It also split `refused` into `fee-leg` and `refused`: two packets at rest do not fit on the 56 px pair beside the `REJECTED` chip at scale 0.72 in reduced motion. The lesson now has 25 steps and five golden traces.
 - The ledger model (P1-03, `crates/sim-models/src/ledger.rs` on `main`, with the `one-transaction` design of #288).
 - The design language: [`design-language.md`](../../design-language.md), [`kind-to-visual.md`](../../design-language/kind-to-visual.md) and [`tokens.md`](../../design-language/tokens.md).
 
@@ -355,7 +355,7 @@ Done in this lane:
 
 Not done in this lane, and left to the wiring task (P1-18.B2) with its captures (ST-40):
 
-- Chromium captures at 1280, 768 and 375 px, in Sheet and Vault, in full and reduced motion. So no label was checked for fit by eye at 0.72 (ST-37). The longest table text is `settlement bank`, 15 characters.
+- Chromium captures at 1280, 768 and 375 px, in Sheet and Vault, in full and reduced motion. At scale 0.72 the ACCOUNT cell shows `settleme…` (NEP-13).
 - The Live Rails forms: the renderer of `main` at this commit draws the earlier forms of the node, the rail and the packet. The bands, the plates, the lit rail, the rings and the gauges on this page follow the rules, and no frame of them exists yet.
 - The camera windows G and H.
 - The Live Rails element and animation counts.

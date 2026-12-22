@@ -31,6 +31,8 @@ export function stepScenarios(
  * - before it, the naive design, also when an alternative keeps that run ("reconcile later");
  * - else an alternative of part 5 by its id, hyphens as spaces ("the unique reference design");
  * - after it, the fixed design: a second run of the fix, such as another fault or a bad input.
+ * The rule looks at the place only: a second run of the fix that a step plays before the first fix
+ * step would be called the naive design. No lesson does that.
  * A scenario that no step plays, and a lesson with no fix part, keep "the naive design".
  */
 export function designName(lesson: Lesson | undefined, scenario: string): string {
