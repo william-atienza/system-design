@@ -15,6 +15,7 @@ import {
 import { classes, dimClass, spriteAt, type DrawContext } from './context.ts';
 import { along, routePath, type Box, type Point } from './edge-router.ts';
 import { useGlyph, type GlyphName } from './glyphs.ts';
+import { reuse } from './reuse.ts';
 import { h, num, type VNode } from './vtree.ts';
 
 /** Whether the step lit a packet of the message, one of its redeliveries (`#2`) included. */
@@ -118,6 +119,8 @@ function strokes(
   ];
 }
 
+const rails = reuse<VNode>();
+
 /**
  * A rail. The lit line is one path with the id `lit:<edge>`, drawn from the `from` end (NEP-22),
  * so that the rail motion (P1-148) can find it and hold it back while its packet travels.
@@ -135,48 +138,51 @@ export function drawEdge(
   const role = edgeRole(ctx, edge, travelling);
   const ghost = ghostRoute(ctx, edge, role);
   const share = role || ghost ? litShare(ctx, edge) : 0;
-  const line = r.length - ARROWHEAD_LENGTH;
-  const { dir } = along(r.points, r.length);
-  const centre = along(r.points, (r.length * share) / 2);
-  // A node's plate lies below it (ID-24): an arrowhead that comes from below points at the plate.
-  const drop = dir.y < 0 ? NODE_PLATE_OFFSET * ctx.sprite : 0;
-  return h(
-    'g',
-    {
-      class: classes(
-        'ls-edge',
-        `ls-edge--${channel}`,
-        role && `ls-role--${role}`,
-        ghost && 'ls-edge--ghost',
-        dimClass(ctx, id),
-      ),
-      'data-id': id,
-    },
-    h('path', { class: 'ls-edge__bed', d: routePath(r, r.length) }),
-    ...strokes('ls-edge__line', channel, routePath(r, line)),
-    ...(share > 0
-      ? strokes(
-          'ls-edge__lit',
-          channel,
-          routePath(r, Math.min(line, r.length * share)),
-          `lit:${edge.id}`,
-        )
-      : []),
-    // Arrowhead and chevrons are sprites: drawn in px at their anchor (ID-6). The arrowhead has
-    // the colour of the line it ends (NEP-20), so it is lit when the lit line reaches it.
-    h('path', {
-      class: classes('ls-edge__arrow', share === 1 && 'ls-edge__arrow--lit'),
-      d: arrowhead(dir),
-      transform: spriteAt(ctx, tip.x, tip.y + drop),
-    }),
-    share > 0
-      ? h('path', {
-          class: 'ls-edge__chevrons',
-          d: chevrons(centre.dir),
-          transform: spriteAt(ctx, centre.p.x, centre.p.y),
-        })
-      : null,
-  );
+  const dim = dimClass(ctx, id);
+  return rails(edge, [r, ctx.scale, role, ghost, share, dim], () => {
+    const line = r.length - ARROWHEAD_LENGTH;
+    const { dir } = along(r.points, r.length);
+    const centre = along(r.points, (r.length * share) / 2);
+    // A node's plate lies below it (ID-24): an arrowhead that comes from below points at the plate.
+    const drop = dir.y < 0 ? NODE_PLATE_OFFSET * ctx.sprite : 0;
+    return h(
+      'g',
+      {
+        class: classes(
+          'ls-edge',
+          `ls-edge--${channel}`,
+          role && `ls-role--${role}`,
+          ghost && 'ls-edge--ghost',
+          dim,
+        ),
+        'data-id': id,
+      },
+      h('path', { class: 'ls-edge__bed', d: routePath(r, r.length) }),
+      ...strokes('ls-edge__line', channel, routePath(r, line)),
+      ...(share > 0
+        ? strokes(
+            'ls-edge__lit',
+            channel,
+            routePath(r, Math.min(line, r.length * share)),
+            `lit:${edge.id}`,
+          )
+        : []),
+      // Arrowhead and chevrons are sprites: drawn in px at their anchor (ID-6). The arrowhead has
+      // the colour of the line it ends (NEP-20), so it is lit when the lit line reaches it.
+      h('path', {
+        class: classes('ls-edge__arrow', share === 1 && 'ls-edge__arrow--lit'),
+        d: arrowhead(dir),
+        transform: spriteAt(ctx, tip.x, tip.y + drop),
+      }),
+      share > 0
+        ? h('path', {
+            class: 'ls-edge__chevrons',
+            d: chevrons(centre.dir),
+            transform: spriteAt(ctx, centre.p.x, centre.p.y),
+          })
+        : null,
+    );
+  });
 }
 
 /** A rail badge's centre and size, in scene px. The accents' label for it also draws itself. */

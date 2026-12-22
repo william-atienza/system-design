@@ -219,6 +219,7 @@ const SHARED: readonly string[] = [
   'packages/player/src/render/svg/patch.ts',
   'packages/player/src/render/svg/renderer.ts',
   'packages/player/src/render/svg/rest.ts',
+  'packages/player/src/render/svg/reuse.ts',
   'packages/player/src/render/svg/scene.ts',
   'packages/player/src/render/svg/store-table.ts',
   'packages/player/src/render/svg/vtree.ts',

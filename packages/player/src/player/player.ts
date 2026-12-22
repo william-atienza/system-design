@@ -29,7 +29,7 @@ import {
 import { beginStep } from '../scene/reducer.ts';
 import type { SceneState } from '../scene/types.ts';
 import { REDUCED_STEP_HOLD_MIN, SPEEDS, type MotionMode, type Speed } from '../scheduler/motion.ts';
-import { applyStep, buildTimeline, type Timeline } from '../scheduler/timeline.ts';
+import { buildTimeline, type Timeline } from '../scheduler/timeline.ts';
 import type { Lesson, Trace } from '../types/index.ts';
 import { stepScenarios } from '../scheduler/scenarios.ts';
 import { NO_RUN_VALUES, runValueTable, type RunValueTable } from '../run-values.ts';
@@ -492,8 +492,8 @@ export class Player {
 
   /**
    * While step `index` plays, prepare step `index + 1`, and only that step, on its own timeline.
-   * Its scene before is that timeline's frame: in play the scene `applyStep` gives equals it
-   * (tested), and a step of another scenario starts from that frame (#146).
+   * Its scene before is that timeline's frame, which play shows at the end of the step before, and
+   * from which a step of another scenario starts (#146).
    */
   #prefetchNext(index: number): void {
     const next = index + 1;
@@ -572,11 +572,9 @@ export class Player {
       this.#active = null;
       if (active.kind === 'hold') continue;
       const timeline = this.#require();
-      const scene = this.#scene;
-      if (!scene) return;
-      // Continuous play applies the step event by event; seek reads the precomputed frame.
-      // Both give the same scene (tested), so a seek after play never jumps.
-      this.#scene = applyStep(timeline, scene, active.index);
+      // The same precomputed frame that a seek reads, so a seek after play never jumps, and what the
+      // next step's staging drew from it is drawn again as it is (#250, render/svg/reuse.ts).
+      this.#scene = this.#frame(active.index + 1);
       this.#position = active.index + 1;
       const step = timeline.steps[active.index] ?? null;
       // In continuous play in full motion the next step's staging replaces this end frame in the

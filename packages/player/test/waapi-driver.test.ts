@@ -2,7 +2,7 @@
 // reach every animation, and only transform and opacity may be animated (MOT-8).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createWaapiDriver } from '../src/anim/waapi-driver.ts';
+import { createWaapiDriver, documentClock } from '../src/anim/waapi-driver.ts';
 import { nullDriver } from '../src/anim/null-driver.ts';
 import { isPlayerError } from '../src/errors.ts';
 import type { MotionKeyframe } from '../src/anim/driver.ts';
@@ -205,4 +205,29 @@ void test('resume does not play again an animation that has ended', () => {
   batch.resume();
   assert.equal(replayed, 0);
   assert.equal(clock.playState, 'running');
+});
+
+void test('the browser clock waits in its delay, so it asks for no frame before its end (#250)', () => {
+  const g = globalThis as unknown as Record<string, unknown>;
+  const saved = ['KeyframeEffect', 'Animation', 'document'].map((k) => [k, g[k]] as const);
+  const made: unknown[] = [];
+  let played = 0;
+  g['KeyframeEffect'] = function (...args: unknown[]): void {
+    made.push(args);
+  };
+  g['Animation'] = class {
+    play(): void {
+      played++;
+    }
+  };
+  g['document'] = { timeline: {} };
+  try {
+    documentClock(400);
+    assert.deepEqual(made, [[null, [], { delay: 400, duration: 0 }]]);
+    assert.equal(played, 1);
+  } finally {
+    for (const [k, v] of saved)
+      if (v === undefined) Reflect.deleteProperty(g, k);
+      else g[k] = v;
+  }
 });

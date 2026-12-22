@@ -4,6 +4,7 @@ import type { TimelineStep } from '../../scheduler/timeline.ts';
 import type { NodeSpec, RowState, SceneSpec, SceneState } from '../../scene/types.ts';
 import { route, type Route } from './edge-router.ts';
 import { SCENE_SCALE_MAX, SCENE_SCALE_MIN } from './constants.ts';
+import { reuse } from './reuse.ts';
 
 export interface DrawContext {
   readonly spec: SceneSpec;
@@ -27,6 +28,9 @@ export interface DrawContext {
   readonly twinRows?: ReadonlyMap<string, readonly RowState[]>;
 }
 
+/** What a scene spec alone gives: it is worked out once for each spec. */
+const geometry = reuse<Pick<DrawContext, 'nodes' | 'routes' | 'keys'>>();
+
 export function makeContext(
   spec: SceneSpec,
   state: SceneState,
@@ -35,14 +39,16 @@ export function makeContext(
   prefix: string,
   scale: number,
 ): DrawContext {
-  const nodes = new Map(spec.nodes.map((n) => [n.id, n]));
-  const routes = new Map<string, Route>();
-  for (const e of spec.edges) {
-    const from = nodes.get(e.from);
-    const to = nodes.get(e.to);
-    if (from && to) routes.set(e.id, route(from, to, e.shift));
-  }
-  const keys = new Map(spec.keys.map((k, i) => [k, i]));
+  const { nodes, routes, keys } = geometry(spec, [], () => {
+    const nodes = new Map(spec.nodes.map((n) => [n.id, n]));
+    const routes = new Map<string, Route>();
+    for (const e of spec.edges) {
+      const from = nodes.get(e.from);
+      const to = nodes.get(e.to);
+      if (from && to) routes.set(e.id, route(from, to, e.shift));
+    }
+    return { nodes, routes, keys: new Map(spec.keys.map((k, i) => [k, i])) };
+  });
   return { spec, state, motion, step, nodes, routes, keys, prefix, sprite: 1 / scale, scale };
 }
 

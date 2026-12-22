@@ -344,9 +344,11 @@ void test('no accent holds a paint layer while it waits: a clock with no element
   const was = g.KeyframeEffect;
   g.KeyframeEffect = class {
     readonly target = null;
-    constructor(target: null, _: [], { duration }: { duration: number }) {
+    constructor(target: null, _: [], { delay, duration }: { delay: number; duration: number }) {
       assert.equal(target, null);
-      waits.push(duration);
+      // The time is in the delay: a clock that is active asks for a frame at every refresh (#250).
+      assert.equal(duration, 0);
+      waits.push(delay);
     }
   };
   try {
