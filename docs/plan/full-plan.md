@@ -1,6 +1,6 @@
-# System-Design Animator: Full Plan
+# System Design: Full Plan
 
-This is the consolidated plan for an animated, open-source system-design course for Banking and Fintech teams. It merges the core plan, the security, failure-catalogue, decimal and extension sections, the independent review and the owner's decisions into one document that autonomous agents can execute. "System-Design Animator" is a working title; the brand name is part of owner decision 2. Target repo: `github.com/william-atienza/system-design`.
+This is the consolidated plan for an animated, open-source system-design course for Banking and Fintech teams. It merges the core plan, the security, failure-catalogue, decimal and extension sections, the independent review and the owner's decisions into one document that autonomous agents can execute. The product name is "System Design" (owner decision 2; the owner set this name on 2026-12-22). Target repo: `github.com/william-atienza/system-design`.
 
 ## Summary
 
@@ -95,7 +95,7 @@ This is the only owner-decision table in the plan. Other sections cite it by num
 | # | Decision | Recommended default | Needed before | Status |
 |---|---|---|---|---|
 | 1 | Licence | Decided 2026-11-30: MIT for code, CC BY 4.0 for lesson content and artwork (the plan's default was Apache-2.0 for code). | M0 | Decided |
-| 2 | Domain and brand name | A custom domain, chosen before M0, for origin isolation. Keep the repo name; choose the brand before M2. | M0 | Brand and domain shape recommended 2026-12-01 (delegated); purchase is an owner action |
+| 2 | Domain and brand name | A custom domain, chosen before M0, for origin isolation. Keep the repo name; choose the brand before M2. | M0 | Brand and domain shape recommended 2026-12-01 (delegated); purchase is an owner action. The owner changed the name to "System Design" on 2026-12-22 (ADR-013) |
 | 3 | Naming vendor products | Allow open-source and cloud products by name; describe core-banking vendors generically as "core banking system". | M2 | Adopted default 2026-12-01 (delegated) |
 | 4 | Fintech SME review | No human SME. The Fintech SME Reviewer (Fable 5.2) and an independent SME Verifier on a different model (Opus 5.5) review every lesson. Content shows an "AI-verified, not professional advice" note. | Decided | Decided |
 | 5 | Agent budget and compute | Set a monthly token cap and a per-task ceiling; allow at most three `max` effort tasks per milestone. | M0 | Numbers recommended 2026-12-01 (delegated); owner confirms |
@@ -145,7 +145,7 @@ Signed: Program Supervisor (delegated by owner rule of 2026-12-01)
 **Rulings of 2026-12-01.** The Program Supervisor ruled on the open owner decisions and on issues #17 and #21.
 Basis: the owner's delegation rule of 2026-12-01 (below, "Owner delegation rule"). Each ruling is a recommendation the owner can override; an override becomes a normal task.
 
-- Decision 2: brand "System-Design Animator"; one dedicated `.dev` domain, served only from `www`. Buying and verifying the domain stays an owner action; P0-76 stays Pending until then.
+- Decision 2: brand "System Design". The owner set this name on 2026-12-22, in place of the ruled name (ADR-013). One dedicated `.dev` domain, served only from `www`. Buying and verifying the domain stays an owner action; P0-76 stays Pending until then.
 - Decision 5: the per-task ceilings in "Budget control", at most three `max` tasks per milestone, and a monthly cap of 600 million tokens. Recommended, owner to confirm.
 - Decisions 6, 7, 9 and 13: the recommended defaults are adopted. Decision 7 names no second language yet.
 - Decision 12: the recommended default is adopted; the second region at M4 is the EU (SEPA Instant and SEPA Credit Transfer).
@@ -3270,7 +3270,7 @@ Monitoring ends in a report, not a decline. The three areas use the same basic m
 
 | Channel | Prevention design | Detection design | Lessons | Limits |
 |---|---|---|---|---|
-| Selfie at onboarding | Capture-origin evidence with a server challenge (Q22). Results bound to one session (Q20). A new challenge for each attempt (Q21). Another route (Q19). | Liveness check (Q21). AI-image detector with an evaluation on unseen generators (Q22). | Q19 to Q22 | A liveness check at the camera does not cover injection (inference of the project; verify with SME). A detector gets old. |
+| Selfie at onboarding | Capture-origin evidence with a server challenge (Q22). Results bound to one session (Q20). A new challenge for each attempt (Q21). Another route (Q19). | Liveness check (Q21). AI-image detector with an evaluation on unseen generators (Q22). | Q19 to Q22 | A liveness check at the camera does not cover injection (inference of the project; verify with SME). A detector goes out of date. |
 | Identity document | Issuer signature, chip check and issuer lookup (Q18). A policy on evidence classes (Q17). | Image inspection (Q17). | Q17, Q18 | Image inspection gives a probability. Not every document or device supports a stronger class. The module has no detector lesson for AI-made documents. |
 | Sign-up for a digital wallet or bank account, with a false face, a false document or a screenshot | Only captures of this session count. One decision record joins the results and checks that they agree. A new account starts with low limits and a waiting time for cash-out. Another route stays open (Q25). | The checks of Q17 to Q22. Exact-reference links between sign-ups, as a review trigger (Q25, Q8). | Q25; Q17 to Q22 | A link check sees only exact shared references, and no face search runs. Some accounts stay quiet for months before misuse (one public source, read). Thus monitoring continues (Q3, Q15). |
 | Voice call to a contact centre | A call never authorises a high-risk action. The action needs the step-up route or a call-back to a stored contact (Q23). Factors are in F11. | Streaming media check, apart from the speaker match (Q24). | Q23, Q24; F11 | The score has a delay. Results on one data set do not transfer to others (ASVspoof 5, read in part). |
@@ -4001,7 +4001,7 @@ Principles:
 | The plan states an inference as a fact | Credibility with a specialist audience | The liveness and injection statement has the label "inference of the project". The three liveness families have the label "classification of the project". P1-197, P1-209, P1-213 and P1-223 confirm or remove them. |
 | A biometric data law claim is wrong | Readers act on a wrong rule | Such claims appear only in compliance notes, flagged "(verify with SME)". The five controls of rule 28 do not depend on one regime. |
 | Part 3 grows into a full onboarding course | Scope and hours increase | ADR-012 point 1: document and face checks only. A new topic needs a new owner decision. |
-| An invented name matches a real person or list entry | Harm to a real person | Names from a syllable list. A block-list check in lint. No nationality or script connected to a listed party. |
+| An invented name matches a real person or list entry | Harm to a real person | Names from a syllable list. The author checks each name against a block-list outside the repository. Lint checks that the check has a record. No nationality or script connected to a listed party. |
 | Learners read simulated results as real detection or screening performance | Wrong design or buying decisions | `sdc` enforces the fixed labels. The four meters never become one number. No product names on the bench or compare views. Q10 states the research gap. |
 | Invariants overclaim | A claim that means "No fraud gets through" or "no listed party gets through" in different words | ADR-012 point 2: invariants are only system guarantees. The SME gates check that each invariant is honest. |
 | External facts are wrong or stale | Credibility with a specialist audience | Use only research-note facts. Keep their status. P1-160, P1-182, P1-197, P1-213, P1-227 and P1-241 open each source again. P1-178, P1-192, P1-209, P1-223, P1-237 and P1-248 clear the flags. Primary texts replace vendor and law-firm pages. |

@@ -1,0 +1,958 @@
+/*
+ * The home page in Live Rails (P1-139; HOME-1 to HOME-12), built only from the design tokens. The
+ * rules that move a lesson preview are generated from the lessons' traces (lib/preview.ts) and
+ * join this sheet; this file holds their look, duration and play state. One gradient is here,
+ * with hard stops: the dot grid of the hero band (HOME-1).
+ */
+
+/* ---- Hero band (HOME-1). `data-theme="vault"` on the band gives it the Vault tokens (ID-26). ---- */
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--ls-color-vault-band);
+  color: var(--ls-color-ink);
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle, var(--ls-color-rule) 1px, transparent 1px) 0 0 / 24px 24px;
+  opacity: 0.6;
+}
+
+.hero-inner {
+  display: grid;
+  gap: var(--ls-space-32);
+  padding-block: var(--ls-space-48) var(--ls-space-48);
+}
+
+.hero-top {
+  display: grid;
+  gap: var(--ls-space-24);
+}
+
+.hero-title {
+  /* The mark is painted behind the text of the whole title. */
+  isolation: isolate;
+  max-width: 13em;
+  font-size: var(--ls-text-36);
+  line-height: var(--ls-leading-36);
+  letter-spacing: var(--ls-tracking-display);
+}
+
+/*
+ * HOME-2: the fill stays inside its own line. A plain background is as high as the font's box,
+ * 1.3 em, and cuts the line above. This one runs from the cap line (0.698 em above the baseline) to
+ * 0.24 em under it, so the descenders of the phrase stay on it and the next line keeps its own space.
+ * The font's box is 1.025 em above and 0.275 em under the baseline.
+ */
+.hero-mark {
+  position: relative;
+  white-space: nowrap;
+  margin-inline: 0.06em;
+  color: var(--ls-color-accent-ink);
+}
+
+.hero-mark::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-block: calc(1.025em - 0.698em) calc(0.275em - 0.24em);
+  inset-inline: -0.09em;
+  border-radius: var(--ls-radius-chip);
+  background: var(--ls-color-accent);
+}
+
+.hero-side {
+  display: grid;
+  gap: var(--ls-space-24);
+  align-content: end;
+}
+
+.hero-lead {
+  max-width: 32em;
+  color: var(--ls-color-muted);
+}
+
+.button-quiet,
+.button-quiet:hover:not(:disabled) {
+  background: transparent;
+  border: var(--ls-stroke-hair) solid var(--ls-color-muted);
+}
+
+.button-quiet:hover:not(:disabled) {
+  background: var(--ls-color-band);
+  border-color: var(--ls-color-ink);
+}
+
+/* ---- Hero stage (HOME-3) ---- */
+.hero-stage {
+  overflow: hidden;
+  border: var(--ls-stroke-hair) solid var(--ls-color-zone-rule);
+  border-radius: var(--ls-radius-card);
+  background: var(--ls-color-canvas);
+}
+
+/*
+ * The viewport shows HERO_VIEW (lib/home.ts): 1248 by 504 scene px, the whole scene from 934 px.
+ * `--hero-scene` is the width at which the player draws its 1200 px grid. The wrapper that the
+ * player observes has that width, so the player's scale is the scale the reader sees (ID-5, TYP-4).
+ * The scene goes on 48 px at the right of the grid. In a narrower window the scale is at least
+ * 0.72, 864 of 1200, and the viewport shows the left part: the app, the gateway and the keys.
+ */
+.hero-view {
+  --hero-scene: 864px;
+  --hero-start: -6px;
+  position: relative;
+  /* 504 scene px at the smallest scale. */
+  height: 363px;
+  overflow: hidden;
+  scroll-padding: var(--ls-space-8);
+}
+
+.hero-view .ls-stage {
+  position: static;
+}
+
+.hero-view .ls-scene-scroll {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: var(--hero-start);
+  inline-size: var(--hero-scene);
+  overflow: visible;
+}
+
+/* A11Y-26: the scene's width can scroll, so a node outside the crop shows when it has the focus. */
+.hero-view::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: calc(var(--hero-scene) * 1248 / 1200);
+  block-size: 1px;
+}
+
+/* HOME-3: no zone band, rule or label in this scene. */
+.hero-view .ls-layer--zones {
+  display: none;
+}
+
+/* ---- Hero bar ---- */
+.hero-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-8) var(--ls-space-24);
+  min-height: var(--ls-space-64);
+  padding: var(--ls-space-8) var(--ls-space-12) var(--ls-space-8) var(--ls-space-16);
+  border-block-start: var(--ls-stroke-hair) solid var(--ls-color-rule);
+  background: var(--ls-color-card);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+}
+
+/* The label is true only while the loop runs. It keeps its place, so a pause moves nothing. */
+.hero-live {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ls-space-8);
+  color: var(--ls-color-muted);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+  letter-spacing: var(--ls-tracking-caps);
+  text-transform: uppercase;
+}
+
+.hero-stage:not([data-motion='run']) .hero-live {
+  visibility: hidden;
+}
+
+.hero-stage[data-motion='still'] .hero-live {
+  display: none;
+}
+
+.hero-dot {
+  width: var(--ls-space-8);
+  height: var(--ls-space-8);
+  border-radius: 50%;
+  background: var(--ls-color-ink);
+}
+
+.hero-captions {
+  flex: 1;
+  display: grid;
+  gap: var(--ls-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.hero-captions li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ls-space-12);
+}
+
+.hero-captions li[hidden] {
+  display: none;
+}
+
+.hero-captions strong {
+  font-size: var(--ls-text-16);
+  font-weight: var(--ls-weight-strong);
+}
+
+.hero-captions span {
+  color: var(--ls-color-muted);
+}
+
+.hero-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ls-space-8);
+  min-height: var(--ls-size-target);
+  min-width: 104px;
+  padding-inline: var(--ls-space-16);
+  border: var(--ls-stroke-hair) solid var(--ls-color-muted);
+  border-radius: var(--ls-radius-control);
+  background: transparent;
+  color: var(--ls-color-ink);
+  font: inherit;
+  font-weight: var(--ls-weight-strong);
+  cursor: pointer;
+}
+
+.hero-toggle:hover {
+  background: var(--ls-color-band);
+  border-color: var(--ls-color-ink);
+}
+
+.hero-icon path {
+  display: none;
+  fill: currentColor;
+}
+
+[data-motion='run'] .hero-icon-pause,
+[data-motion='stop'] .hero-icon-play,
+[data-motion='still'] .hero-icon-next {
+  display: inline;
+}
+
+.hero-failed {
+  padding: var(--ls-space-24);
+  color: var(--ls-color-muted);
+}
+
+/* No script, or a player that failed: no scene and no button. The four captions tell the story. */
+.hero-view[data-state='failed'] {
+  height: auto;
+  aspect-ratio: auto;
+}
+
+.hero-view[data-state='failed'] ~ .hero-bar .hero-toggle,
+.hero-view[data-state='failed'] sd-player,
+.hero-view[data-state='failed']::after {
+  display: none;
+}
+
+/* The button keeps its place until the script gives it a function. */
+.hero-toggle[hidden] {
+  display: inline-flex;
+  visibility: hidden;
+}
+
+/* With script the first caption shows from the start, so the bar does not change its height. */
+@media (scripting: enabled) {
+  .hero-stage[data-motion='wait'] .hero-view:not([data-state='failed']) + .hero-bar li + li {
+    display: none;
+  }
+}
+
+@media (scripting: none) {
+  .hero-view,
+  .hero-live,
+  .hero-toggle {
+    display: none;
+  }
+}
+
+/* ---- Sections ---- */
+.home-section {
+  padding-block: var(--ls-space-48);
+}
+
+.section-head {
+  display: grid;
+  gap: var(--ls-space-8);
+}
+
+.section-head h2 {
+  font-size: var(--ls-text-32);
+  line-height: var(--ls-leading-32);
+}
+
+.section-head p {
+  color: var(--ls-color-muted);
+}
+
+/* ---- Four moves (HOME-7) ---- */
+.moves {
+  display: grid;
+  margin-block-start: var(--ls-space-32);
+  padding: 0;
+  list-style: none;
+}
+
+.move {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--ls-size-target) minmax(0, 1fr);
+  gap: var(--ls-space-4) var(--ls-space-16);
+  align-content: start;
+  padding-block-end: var(--ls-space-32);
+}
+
+/* The rail: a bed and a line on it, from this stop to the next one. The last stop ends it. */
+.move::before,
+.move::after {
+  content: '';
+  position: absolute;
+  inset-block: calc(var(--ls-size-target) / 2) calc(var(--ls-size-target) / -2);
+  inset-inline-start: calc(var(--ls-size-target) / 2);
+  width: var(--ls-stroke-bed);
+  margin-inline-start: calc(var(--ls-stroke-bed) / -2);
+  background: var(--ls-color-rule);
+}
+
+.move::after {
+  width: var(--ls-stroke-line);
+  margin-inline-start: calc(var(--ls-stroke-line) / -2);
+  background: var(--ls-color-muted);
+}
+
+.move:last-child {
+  padding-block-end: 0;
+}
+
+.move:last-child::before,
+.move:last-child::after {
+  content: none;
+}
+
+.move-stop {
+  position: relative;
+  z-index: 1;
+  grid-row: 1 / span 3;
+  display: grid;
+  place-items: center;
+  width: var(--ls-size-target);
+  height: var(--ls-size-target);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: 50%;
+  background: var(--ls-color-card);
+  box-shadow: 0 var(--ls-plate-control) 0 0 var(--ls-color-rule);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-14);
+}
+
+.move h3 {
+  margin-block-start: var(--ls-space-8);
+}
+
+.move p {
+  max-width: 32em;
+  color: var(--ls-color-muted);
+}
+
+.move .move-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ls-space-8);
+  margin-block-start: var(--ls-space-8);
+}
+
+/* ---- Lessons (HOME-8) ---- */
+.catalogue {
+  display: grid;
+  gap: var(--ls-space-32);
+  padding-block-end: var(--ls-space-64);
+}
+
+.section-head .catalogue-count {
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+}
+
+.lesson-grid {
+  display: grid;
+  gap: var(--ls-space-24);
+  padding: 0;
+  list-style: none;
+}
+
+.lesson-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: var(--ls-color-card);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-card);
+  box-shadow: 0 var(--ls-plate-card) 0 0 var(--ls-color-rule);
+}
+
+.lesson-text {
+  display: grid;
+  align-content: start;
+  gap: var(--ls-space-8);
+  padding: var(--ls-space-16) var(--ls-space-24) var(--ls-space-24);
+}
+
+.lesson-text p {
+  color: var(--ls-color-muted);
+}
+
+.lesson-code,
+.lesson-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ls-space-8) var(--ls-space-12);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+}
+
+.lesson-tag {
+  padding: var(--ls-space-4) var(--ls-space-8);
+  border-radius: var(--ls-radius-chip);
+  background: var(--ls-color-ink);
+  color: var(--ls-color-paper);
+  font-weight: var(--ls-weight-regular);
+}
+
+.lesson-facts {
+  margin-block-start: var(--ls-space-4);
+}
+
+.lesson-card-wide h3 {
+  font-size: var(--ls-text-24);
+  line-height: var(--ls-leading-24);
+}
+
+.lesson-card a {
+  text-decoration: none;
+}
+
+/* The whole card is the link target (A11Y-27). */
+.lesson-card a::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--ls-stroke-line));
+  border-radius: var(--ls-radius-card);
+}
+
+.lesson-card a:focus-visible {
+  outline: none;
+}
+
+.lesson-card a:focus-visible::after {
+  outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
+  outline-offset: var(--ls-focus-offset);
+}
+
+/* ---- A lesson's preview (HOME-9) ---- */
+.pv {
+  position: relative;
+  display: grid;
+  align-content: center;
+  padding-block: var(--ls-space-24) var(--ls-space-16);
+  overflow: hidden;
+  background: var(--ls-color-canvas);
+  border-block-end: var(--ls-stroke-hair) solid var(--ls-color-rule);
+  border-start-start-radius: calc(var(--ls-radius-card) - var(--ls-stroke-line));
+  border-start-end-radius: calc(var(--ls-radius-card) - var(--ls-stroke-line));
+}
+
+.pv-amount {
+  position: absolute;
+  inset-block-start: var(--ls-space-12);
+  inset-inline-start: var(--ls-space-12);
+  padding: 1px 6px;
+  border: var(--ls-stroke-hair) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-chip);
+  background: var(--ls-color-card);
+}
+
+.pv-amount,
+.pv-names {
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+}
+
+.pv-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.pv-names {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  color: var(--ls-color-muted);
+  text-align: center;
+}
+
+.pv-names span {
+  padding-inline: 2px;
+  overflow-wrap: anywhere;
+}
+
+.pv-bed,
+.pv-line {
+  fill: none;
+  stroke: var(--ls-color-rule);
+  stroke-width: var(--ls-stroke-bed);
+}
+
+.pv-line {
+  stroke: var(--ls-color-muted);
+  stroke-width: var(--ls-stroke-line);
+}
+
+.pv-stop {
+  fill: var(--ls-color-card);
+  stroke: var(--ls-color-ink);
+  stroke-width: var(--ls-stroke-line);
+}
+
+.pv-tile {
+  fill: var(--ls-color-ink);
+}
+
+.pv-icon {
+  fill: none;
+  stroke: var(--ls-color-card);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pv-slip rect {
+  fill: var(--ls-color-in-flight);
+}
+
+.pv-slip path,
+.pv-lost path {
+  fill: none;
+  stroke: var(--ls-color-on-state);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pv-lost rect {
+  fill: var(--ls-color-card);
+  stroke: var(--ls-color-failed);
+  stroke-width: var(--ls-stroke-line);
+  stroke-dasharray: 6 3;
+}
+
+.pv-lost path {
+  stroke: var(--ls-color-failed);
+}
+
+/* One turn of a preview. The generated rules name the keyframes of each part. */
+.pv-part {
+  animation-duration: var(--ls-motion-loop);
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+  animation-play-state: paused;
+}
+
+.pv[data-run] .pv-part,
+.lesson-card:hover .pv-part,
+.lesson-card:focus-within .pv-part {
+  animation-play-state: running;
+}
+
+/* HOME-5: the hero's Pause stops the previews too, also under the pointer. */
+:root[data-paused] .lesson-card .pv-part {
+  animation-play-state: paused;
+}
+
+/* ---- Next on the line ---- */
+.line {
+  display: grid;
+  gap: var(--ls-space-12);
+}
+
+.line-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--ls-space-12);
+}
+
+.line-head span {
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+  font-weight: var(--ls-weight-regular);
+  color: var(--ls-color-muted);
+}
+
+.line-list {
+  display: grid;
+  column-gap: var(--ls-space-48);
+  padding: 0;
+  list-style: none;
+}
+
+.line-list li {
+  display: grid;
+  grid-template-columns: auto 2.5em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ls-space-12);
+  padding-block: var(--ls-space-12);
+  border-block-start: var(--ls-stroke-hair) solid var(--ls-color-rule);
+}
+
+.line-stop {
+  width: var(--ls-space-12);
+  height: var(--ls-space-12);
+  border: var(--ls-stroke-line) solid var(--ls-color-muted);
+  border-radius: 50%;
+}
+
+.line-title {
+  font-weight: var(--ls-weight-strong);
+}
+
+.line-code,
+.line-state {
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+  color: var(--ls-color-muted);
+}
+
+.line-state {
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+}
+
+.sample-link {
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+  color: var(--ls-color-muted);
+}
+
+.sample-link a {
+  color: var(--ls-color-ink);
+}
+
+.empty-state {
+  display: grid;
+  gap: var(--ls-space-8);
+  padding: var(--ls-space-24);
+  border: var(--ls-stroke-hair) solid var(--ls-color-rule);
+  border-radius: var(--ls-radius-card);
+}
+
+/* ---- 640 px and wider ---- */
+@media (min-width: 640px) {
+  .hero-title {
+    font-size: var(--ls-text-44);
+    line-height: var(--ls-leading-44);
+  }
+
+  .section-head h2 {
+    font-size: var(--ls-text-36);
+    line-height: var(--ls-leading-36);
+    letter-spacing: var(--ls-tracking-display);
+  }
+
+  .section-head-split {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--ls-space-24);
+  }
+
+  .section-head-split h2 {
+    grid-column: 1 / -1;
+  }
+
+  /* A row card: its preview is 200 px wide, at the left. */
+  .lesson-card:not(.lesson-card-wide) {
+    grid-template: 1fr / 200px minmax(0, 1fr);
+  }
+
+  .lesson-card:not(.lesson-card-wide) .pv {
+    border-block-end: 0;
+    border-inline-end: var(--ls-stroke-hair) solid var(--ls-color-rule);
+    border-start-end-radius: 0;
+    border-end-start-radius: calc(var(--ls-radius-card) - var(--ls-stroke-line));
+  }
+
+  .line-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Below 640 px a row card stacks, and its drawing keeps its size. */
+@media (max-width: 639px) {
+  .hero-inner {
+    gap: var(--ls-space-24);
+    padding-block: var(--ls-space-32);
+  }
+
+  .hero-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hero-live {
+    order: -1;
+  }
+
+  .hero-captions li {
+    display: grid;
+    /* Room for the longest caption, so the page under it does not move. */
+    min-height: calc(var(--ls-leading-16) + 2 * var(--ls-leading-14));
+    align-content: start;
+  }
+
+  .hero-captions li[hidden] {
+    display: none;
+  }
+
+  /* The amount stays clear of a slip above the stops. */
+  .pv {
+    padding-block-start: var(--ls-space-32);
+  }
+
+  .lesson-card:not(.lesson-card-wide) :is(.pv-scene, .pv-names) {
+    width: 240px;
+    margin-inline: auto;
+  }
+}
+
+/* ---- 1000 px and wider ---- */
+@media (min-width: 1000px) {
+  .hero-inner {
+    padding-block-start: var(--ls-space-64);
+  }
+
+  .hero-top {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--ls-space-48);
+  }
+
+  .hero-title {
+    font-size: var(--ls-text-60);
+    line-height: var(--ls-leading-60);
+  }
+
+  .home-section {
+    padding-block: var(--ls-space-64);
+  }
+
+  .moves {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .move {
+    display: block;
+    padding-inline-end: var(--ls-space-32);
+    padding-block-end: 0;
+  }
+
+  .move::before,
+  .move::after {
+    inset-block: calc((var(--ls-size-target) - var(--ls-stroke-bed)) / 2) auto;
+    inset-inline: 0;
+    width: auto;
+    height: var(--ls-stroke-bed);
+    margin: 0;
+  }
+
+  .move::after {
+    inset-block-start: calc((var(--ls-size-target) - var(--ls-stroke-line)) / 2);
+    height: var(--ls-stroke-line);
+  }
+
+  .move h3 {
+    margin-block-start: var(--ls-space-16);
+  }
+
+  .move p {
+    margin-block-start: var(--ls-space-4);
+  }
+
+  .move .move-chips {
+    margin-block-start: var(--ls-space-12);
+  }
+
+  .lesson-card-wide {
+    grid-template-rows: 1fr auto;
+  }
+
+  /* The wide card takes 6 of 11 parts, beside the next two; the cards after them are in halves. */
+  .lesson-grid {
+    grid-template-columns: repeat(22, minmax(0, 1fr));
+  }
+
+  .lesson-card {
+    grid-column: span 11;
+  }
+
+  .lesson-card:nth-child(2),
+  .lesson-card:nth-child(3) {
+    grid-column: 13 / -1;
+  }
+
+  .lesson-card-wide {
+    grid-column: 1 / span 12;
+    grid-row: 1 / span 2;
+  }
+
+  .lesson-card-wide:only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/*
+ * Two edges are clear of every slip, tag and marker: x 696, on the long rail, and x 964, in the
+ * service. The scale grows with the window so that the crop ends on one of them.
+ */
+@media (min-width: 536px) {
+  .hero-view {
+    --hero-scene: calc(100% * 1200 / 696);
+    --hero-start: 0px;
+    height: auto;
+    aspect-ratio: 696 / 504;
+  }
+}
+
+@media (min-width: 730px) {
+  .hero-view {
+    --hero-scene: calc(100% * 1200 / 964);
+    aspect-ratio: 964 / 504;
+  }
+}
+
+/* The window from which the whole scene fits at its smallest scale. */
+@media (min-width: 934px) {
+  .hero-view {
+    --hero-scene: calc(100% * 1200 / 1248);
+    aspect-ratio: 1248 / 504;
+  }
+}
+
+/* A small phone: the stage takes the window's full width, so the tags of the app's rail are whole. */
+@media (max-width: 374px) {
+  .hero-stage {
+    margin-inline: calc(-1 * var(--ls-space-16));
+    border-inline: 0;
+    border-radius: 0;
+  }
+}
+
+/*
+ * The last tag of the app's rail ends 324 px from the scene's left edge, and a marker after it
+ * takes px 328 to 344. Below 340 px the marker has no room, so the crop always ends between the two.
+ */
+@media (max-width: 339px) {
+  .hero-view {
+    --hero-start: calc(100% - 326px);
+  }
+}
+
+/* ---- Motion: transform and opacity only (MOT-8) ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .lesson-card {
+    transition: transform var(--ls-motion-quick) var(--ls-ease-arrive);
+  }
+
+  .lesson-card:hover,
+  .lesson-card:focus-within {
+    transform: translateY(-4px);
+    box-shadow: 0 calc(var(--ls-plate-card) + 4px) 0 0 var(--ls-color-ink);
+  }
+
+  .hero-captions li {
+    animation: caption-in var(--ls-motion-quick) var(--ls-ease-fade);
+  }
+
+  /* HOME-12. The script sets `wait` on a part that is below the view, and `in` once it is seen. */
+  [data-reveal='wait'] {
+    opacity: 0;
+  }
+
+  [data-reveal='in'] {
+    animation: reveal var(--ls-motion-settle) var(--ls-ease-arrive) backwards;
+  }
+
+  .lesson-card[data-reveal='in']:nth-child(2) {
+    animation-delay: var(--ls-motion-gap);
+  }
+
+  .lesson-card[data-reveal='in']:nth-child(3) {
+    animation-delay: calc(2 * var(--ls-motion-gap));
+  }
+}
+
+@media print {
+  [data-reveal='wait'] {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-card:hover,
+  .lesson-card:focus-within {
+    box-shadow: 0 var(--ls-plate-card) 0 0 var(--ls-color-ink);
+  }
+}
+
+@keyframes caption-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@media (forced-colors: active) {
+  .hero-mark {
+    color: inherit;
+  }
+
+  .hero-mark::before,
+  .hero::before {
+    content: none;
+  }
+
+  .lesson-card,
+  .lesson-card:hover,
+  .lesson-card:focus-within,
+  .move-stop {
+    box-shadow: none;
+  }
+
+  .hero-dot {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

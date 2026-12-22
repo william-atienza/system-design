@@ -10,6 +10,7 @@ import Base from '../../../layouts/Base.astro';
 import AppPane from '../../../components/AppPane.astro';
 import AppScript from '../../../components/AppScript.astro';
 import Glyph from '../../../components/Glyph.astro';
+import Hops from '../../../components/Hops.astro';
 import LessonPlayer from '../../../components/LessonPlayer.astro';
 import Predict from '../../../components/Predict.astro';
 import Prose from '../../../components/Prose.astro';
@@ -135,6 +136,8 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
       {pane && <AppPane lang={lang} model={pane} />}
     </div>
     {pane && <AppScript />}
+    {/* PERF-10: the page with the re-run script has no hop list and no meters. */}
+    {!mayRerun(lesson.id) && <Hops lang={lang} />}
 
     <section class="lesson-steps" aria-labelledby="steps-heading">
       <h2 id="steps-heading">{s('lesson.steps')}</h2>

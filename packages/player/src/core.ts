@@ -33,6 +33,7 @@ export {
   setBalance,
   type BalanceMeterState,
 } from './glyphs/balance-meter.ts';
+export { formatMs } from './format-ms.ts';
 export * from './scheduler/motion.ts';
 export * from './scheduler/budgets.ts';
 export {
