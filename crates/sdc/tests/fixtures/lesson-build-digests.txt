@@ -12,10 +12,13 @@
 # line changed. One trace is `one-transaction-crash`, the run of the `one-transaction` design (#288).
 # The second slice of P1-20 updated the B1 line (its text is rewritten) and the A1 line ("request" a
 # debit, not "ask for" one). Every trace is the same.
+# P1-16.E2 added the draft lesson E2: its `lesson.json` and six traces are new lines, and no other
+# line changed.
 e454a61d662dbb19  20202 lessons/a1/lesson.json
 220ba7f857d118fb  23489 lessons/a2/lesson.json
 f5ab89890fc7685f  26176 lessons/b1/lesson.json
 874251a4c7c816b4  29237 lessons/b2/lesson.json
+9bcddbfd5dbf6413  25532 lessons/e2/lesson.json
 54cf5b10ad1fc9ef   8344 lessons/toy/lesson.json
 61c39738b48f5a25   4242 traces/a1/happy-path.json
 422b7a58fb58ad71   4623 traces/a1/slow-core-flat-timeouts.json
@@ -36,6 +39,12 @@ fed770f1d90f3f3b   2111 traces/b2/double-entry-fee-leg-missing.json
 e026978df8cc3723   3240 traces/b2/reconcile-later-crash.json
 288ed541f2f59cf9   3237 traces/b2/single-entry-crash.json
 e99d0e50609bd976   3491 traces/b2/single-entry-happy.json
+db44313dec1ecd81   8173 traces/e2/fixed-quota-burst.json
+70d0d7fcc3d40d0e   9452 traces/e2/shared-limit-burst.json
+873d5e4b5d23b323   5083 traces/e2/shared-limit-quiet.json
+ce9759d84e6f5bad   8233 traces/e2/sliding-window-burst.json
+e07bed6bf29dde06   6427 traces/e2/token-bucket-app-burst.json
+f336b8d04e721cec   7772 traces/e2/token-bucket-burst.json
 fcbb6f8263d935d6   3093 traces/toy/fixed-reply-lost.json
 f7a20218e0b956ba   2314 traces/toy/happy-path.json
 2137b0586941f198   3351 traces/toy/naive-reply-lost.json

@@ -223,6 +223,10 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | the timer runs out | no reply came in the timeout                                  | the timer fires, the timer expires |
 | budget (time)      | how long the customer should wait                             | SLA                                |
 | timeout            | how long one caller waits                                     | time limit                         |
+| allow, reject      | what an API does with a request at a rate limit               | admit, pass, refuse, throttle      |
+| send again         | to send a request again after a reply that rejected it        | retry                              |
+| quota              | one client's part of a limit                                  | fair share, allowance              |
+| burst              | many requests from one client at one time                     | spike, flood                       |
 
 Add a word in the same pull request as the first text that uses it.
 
