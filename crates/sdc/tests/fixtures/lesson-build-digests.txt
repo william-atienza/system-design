@@ -8,9 +8,11 @@
 # values. A1, A2, the toy lesson and every trace keep their bytes, which proves the change additive.
 # P1-20 updated the A1, A2 and toy `lesson.json` lines: their text is now in Simplified Technical
 # English, with one word for one meaning in the A1 and A2 budget label. Every trace is the same.
-9287686865b41bea  20206 lessons/a1/lesson.json
+# The second slice of P1-20 updated the B1 line (its text is rewritten) and the A1 line ("request" a
+# debit, not "ask for" one). Every trace is the same.
+e454a61d662dbb19  20202 lessons/a1/lesson.json
 220ba7f857d118fb  23489 lessons/a2/lesson.json
-9202d3ea22c23c0d  27142 lessons/b1/lesson.json
+d74cb1925721cef8  26136 lessons/b1/lesson.json
 54cf5b10ad1fc9ef   8344 lessons/toy/lesson.json
 61c39738b48f5a25   4242 traces/a1/happy-path.json
 422b7a58fb58ad71   4623 traces/a1/slow-core-flat-timeouts.json

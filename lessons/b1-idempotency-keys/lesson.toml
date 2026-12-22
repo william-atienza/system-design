@@ -47,7 +47,7 @@ edges = [
   { id = "core-to-payments", from = "core-banking", to = "payments", style = "sync" },
 ]
 
-# One story, one seed: a customer pays 120.00 EUR; the reply to the app is lost; the app resends
+# One story, one seed: a customer pays 120.00 EUR; the reply to the app is lost; the app retries
 # once. Only `design` changes between scenarios, so compare mode lines them up step for step.
 [[scenarios]]
 id = "naive-happy"
@@ -104,9 +104,9 @@ scenario = "keyed-reply-lost"
 
 # Each alternative is compared with the fix, one pair at a time (P1-24 compare mode). The names
 # are the `design` values P1-02 is asked to provide. Until compare mode lands, the part's narration
-# steps play the unique-reference run, so the scene shows what both cards describe: the resend is
+# steps play the unique-reference run, so the scene shows what both cards describe: the retry is
 # refused, Payments service shows REJECTED, and the app's run ends rejected. Both alternatives
-# refuse this resend the same way, so one run serves both cards.
+# refuse this retry the same way, so one run serves both cards.
 [parts.alternatives]
 scenario = "unique-reference-reply-lost"
 designs = [
@@ -209,7 +209,7 @@ marker = "app-retry"
 stage = "retry"
 app = { screen = "done" }
 
-# 5. Alternatives: bound to the app's resend, which the fix and both alternatives share, so the
+# 5. Alternatives: bound to the app's retry, which the fix and both alternatives share, so the
 # two sides of compare mode meet at the same moment.
 [[steps]]
 id = "alt-unique-reference"
