@@ -1,6 +1,7 @@
 extends: occurrence
-message: 'Keep sentences under 25 words.'
+message: 'Keep sentences to 20 words or fewer (docs/authoring-guide.md, Simplified Technical English).'
 scope: sentence
 level: warning
-max: 25
-token: \b(\w+)\b
+max: 20
+# One token is one word as a reader counts it: "120.00", "p-1" and "customer's" are one word each.
+token: \w+(?:[.,'’/-]\w+)*

@@ -1,5 +1,12 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-21: Technical Writer gate and Simplified Technical English (owner request)
+
+- The owner asked for Simplified Technical English in all texts, and for a Technical Writer review of all lesson texts.
+- New row in "Review gates": the Technical Writer key, for each pull request that adds or changes learner text. The Product and Team Lead holds it when the Technical Writer wrote the text.
+- The sentence limit for learner text is 20 words, not 24. The coding standards row and the P1-20 spec now say so. Older task specs that say "under 25 words" stay as they are; the lower limit satisfies them.
+- Open: the Technical Writer and the Content Author share `sda-content-bot`. P0-75 must separate them for this gate.
+
 ## 2026-12-21: Batch 14, the Live Rails redesign (lane S, P1-150)
 
 - Source: the owner's request of batch 14 for a more appealing and more animated product; `batch14/design/redesign-spec.md` in the project files (rules LR-1 to LR-92); `plan/batch14-plan.md`, `plan/batch14-plan-v2.md` and `plan/batch14-plan-v3.md`, where the later file wins.

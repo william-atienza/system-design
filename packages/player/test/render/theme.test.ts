@@ -31,8 +31,8 @@ void test('the scene-scoped theme blocks are verbatim copies of the tokens.css t
   const colours = (list: string[]) =>
     list.filter((d) => d.startsWith('--ls-color-') || d.startsWith('color-scheme'));
   for (const theme of ['sheet', 'vault'] as const) {
-    const source = colours(declarations(tokens, `:root[data-theme='${theme}']`));
-    assert.ok(source.length >= 18, `${theme}: tokens.css has its colour block`);
+    const source = colours(declarations(tokens, `[data-theme='${theme}']`));
+    assert.ok(source.length >= 24, `${theme}: tokens.css has its colour block`);
     assert.deepEqual(declarations(player, `.ls-scene[data-theme='${theme}']`), source, theme);
   }
 });

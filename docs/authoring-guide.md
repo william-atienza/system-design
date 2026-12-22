@@ -132,7 +132,7 @@ How each piece connects:
 | Item                            | Limit                 | Code                        |
 | ------------------------------- | --------------------- | --------------------------- |
 | Words in one step card body     | 60 or fewer           | SDC033                      |
-| Words in one sentence           | under 25 (Vale warns) | Vale                        |
+| Words in one sentence           | 20 or fewer, per Vale | Vale                        |
 | Actors (nodes) in the scene     | 9                     | SDC013                      |
 | Edges                           | 12                    | SDC013                      |
 | Outcomes (checklist items)      | 8                     | SDC013                      |
@@ -184,9 +184,79 @@ The site shows a short summary of each lesson. There is no summary field. The si
 
 So, in the first step (the `stakes` step):
 
-1. Start with one plain paragraph that states the stakes in money: "A resend can charge a customer twice: 120.00 EUR becomes 240.00 EUR."
+1. Start with one plain paragraph that states the stakes in money: "A retry can charge 240.00 EUR for a 120.00 EUR payment."
 2. Put nothing before it: no heading, no list, no image.
-3. Keep it under 25 words. This is guidance: Vale warns on a longer sentence, and nothing on the site cuts the summary.
+3. Keep each sentence to 20 words or fewer. Nothing on the site cuts the summary.
+
+### Simplified Technical English
+
+All learner text follows this section. It uses the principles of ASD-STE100 Simplified Technical English. It does not copy the standard, and it does not claim to meet it. The Technical Writer checks it ([gate](#the-technical-writer-gate)).
+
+**Learner text** is every text that a learner reads or hears: lesson cards, card titles, questions, options, reasons, outcomes, lens notes, app screen captions, transcript and narration sentences, and interface strings.
+
+1. **Write short sentences.** Use 20 words or fewer in each sentence. "120.00", "p-1" and "customer's" are one word each.
+2. **Give one idea in each sentence.** Write the condition first: "If the reply is lost, the app retries."
+3. **Use the active voice.** Name the actor: "The service sends the debit", not "The debit is sent".
+4. **Use simple tenses.** Use the simple present for the run, and the simple past for an event that is complete.
+5. **Use common words.** Use "use", "start", "stop", "help" and "before", not longer words. Explain a technical term where it first appears.
+6. **Use one word for one meaning.** Use the word list below. Do not change a word for variety.
+7. **Do not use idioms, metaphors or filler.** Write what happens: "The timer runs out", not "The timer fires".
+
+#### Project word list
+
+| Use                | Meaning                                                       | Do not use                         |
+| ------------------ | ------------------------------------------------------------- | ---------------------------------- |
+| reply              | the message that a called system sends back                   | answer, response                   |
+| answer             | what a learner gives to a question                            | none                               |
+| retry              | to send a request again after no reply                        | resend, try again                  |
+| blind retry        | a retry with a new reference and no check of the first result | unsafe retry                       |
+| inquiry            | a question about the state of a payment; it moves no money    | lookup, status check               |
+| debit, credit      | the two sides of a journal entry                              | take, put                          |
+| charge             | what the customer pays                                        | bill                               |
+| unknown            | the state of a payment when no reply came                     | uncertain, in doubt                |
+| pending            | recorded, and not yet complete                                | open, waiting                      |
+| captured           | in A1 and A2: the debit is complete                           | done, settled                      |
+| book of record     | the one record that proves the balance                        | source of truth, system of record  |
+| idempotency key    | the key that makes a retry safe                               | dedupe key, idempotency token      |
+| the timer runs out | no reply came in the timeout                                  | the timer fires, the timer expires |
+| budget (time)      | how long the customer should wait                             | SLA                                |
+| timeout            | how long one caller waits                                     | time limit                         |
+
+Add a word in the same pull request as the first text that uses it.
+
+#### How to cut
+
+Ask of each sentence: does the learner need it to decide, or to follow the animation? If not, cut it.
+
+- **Cut:** a fact that another card gives, scene-setting, an outcome that you already gave, and a description of what the animation shows. Example of a cut: "The message moves along the line to core banking."
+- **Keep:** a number, a money amount, a caveat, a "(verify with SME)" tag, a disclaimer, and a fact that supports a decision.
+- **Do not cut the order of events.** Example of text to keep: "The service charges the customer. Then its reply is lost." A reader with reduced motion does not see the order ([Write for the scene](#write-for-the-scene)).
+- **Do not change the meaning.** If a cut changes a claim, ask the author.
+
+| Before                                                                                 | After                                                  |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| An inquiry only reads. It moves no money, so it is safe to send again.                 | An inquiry moves no money, so it is safe to repeat.    |
+| Every hop spends from one budget, so set every timeout again with the new hop counted. | All hops share one budget, so set every timeout again. |
+
+#### What Vale checks
+
+| Rule                 | Finds                                  | Level                                       |
+| -------------------- | -------------------------------------- | ------------------------------------------- |
+| `SDA.SentenceLength` | a sentence of more than 20 words       | error in lessons, except B1; else a warning |
+| `SDA.SimpleWords`    | a long word with a common synonym      | error in lessons, except B1; else a warning |
+| `SDA.Terms`          | some words that the word list replaces | error in lessons, except B1; else a warning |
+| `SDA.Compliant`      | "compliant"                            | error in lessons, notes and guides          |
+
+These rules are errors for each lesson, also a new one. `.vale.ini` names one exception: B1, which gives warnings until its rewrite. Remove the exception in the pull request that rewrites B1. Do not add one. Vale reads Markdown only. It does not check the active voice, `lesson.toml` or the interface strings. The Technical Writer checks those.
+
+#### The Technical Writer gate
+
+A pull request that adds or changes learner text needs the Technical Writer key before it merges. The rule is in the plan ([Review gates](plan/full-plan.md#operating-model)). The Technical Writer checks that:
+
+- the text follows this section, and Vale reports no error;
+- the text uses the word list;
+- each sentence helps the learner to decide or to follow the animation;
+- no number, amount, caveat, tag, disclaimer or claim changed by accident.
 
 ### Review states, badges and `draft`
 
@@ -218,6 +288,7 @@ Before you open a pull request:
 - [ ] Money is `{ minor = "...", currency = "..." }` everywhere. Amounts in prose carry a currency code.
 - [ ] Between one and four invariants, and three to five decide questions.
 - [ ] The scene has at most 9 nodes and 12 edges, on the 8 px grid.
+- [ ] The text follows [Simplified Technical English](#simplified-technical-english), and the Technical Writer key is requested.
 - [ ] No "compliant". Uncertain rail or regulatory facts say "(verify with SME)".
 - [ ] `cargo run --locked -p sdc -- check` and `cargo run --locked -p sdc -- build` exit 0.
 - [ ] `make docs-lint` is clean (Vale and lychee).
@@ -286,7 +357,7 @@ The checklist under the card reads "You will be able to", then one item per outc
 1. In `lesson.toml`, add one `[[outcomes]]` table per item, with a stable `id` and the `step` that teaches it. At most eight.
 2. In each `steps.<lang>.md`, add one `## Outcomes` section, best at the end, with a bulleted list: `- <outcome-id>: <text>`.
 
-Write each text as something a reader can do at work, starting with a verb: "Explain how a resend after a lost reply can charge a customer twice." Keep it under 160 characters and under 25 words. Plain text only. Do not rename an outcome id once the lesson is published: stored progress keys on it.
+Write each text as something a reader can do at work, starting with a verb: "Explain how a retry can charge a customer twice." Keep it under 160 characters and to 20 words or fewer. Plain text only. Do not rename an outcome id once the lesson is published: stored progress keys on it.
 
 ### Stage, predict, app view and lens
 
@@ -405,7 +476,7 @@ A decision-toolkit guide must leave the decision with the reader. For each optio
 
 ### Prose rules
 
-- Sentences under 25 words. Plain words. No raw HTML.
+- Sentences of 20 words or fewer, in [Simplified Technical English](#simplified-technical-english). No raw HTML.
 - Paragraphs, emphasis, headings from level 3, lists, code, links and tables only. Images, block quotes, thematic breaks and hard line breaks are errors in a guide (SDC068).
 - Titles and figure values are plain text, never Markdown.
 
