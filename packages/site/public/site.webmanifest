@@ -1,6 +1,6 @@
 {
-  "name": "System-Design Animator",
-  "short_name": "System-Design",
+  "name": "System Design",
+  "short_name": "System Design",
   "description": "An animated, interactive system-design course for banking and fintech architecture teams.",
   "start_url": "./",
   "scope": "./",

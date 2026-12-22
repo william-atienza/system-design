@@ -109,6 +109,13 @@
     fill: CanvasText;
   }
 
+  /* The glyphs of the step card are lines beside forced text, so they take its colour. */
+  .ls-card .ls-card-label .ls-glyph,
+  .ls-card .ls-diff .ls-glyph {
+    fill: none;
+    color: CanvasText;
+  }
+
   /* Node names take the system text colour on the system canvas: the card fill is replaced by
      Canvas, so the ink token would draw dark on dark (#187). */
   .ls-node__box {
@@ -137,7 +144,7 @@
     color: CanvasText;
   }
 
-  .ls-row > line,
+  .ls-scene .ls-row > line,
   .ls-taccount__rule {
     stroke: CanvasText;
   }

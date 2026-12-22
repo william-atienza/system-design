@@ -279,7 +279,7 @@ export function checkBlock(value: unknown, where: string): Block {
 }
 
 /** The most characters an amount may have on a screen: what the phone holds on a line (PANE-6). */
-export const APP_AMOUNT_MAX = 22;
+export const APP_AMOUNT_MAX = 13;
 
 /**
  * The text of a run value (#267): its literal, or its money by the player's own formatter

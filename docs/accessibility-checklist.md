@@ -12,15 +12,15 @@ How to use it: open the toy lesson and a lesson with a violation (the idempotenc
 
 ## Keyboard only
 
-- [ ] Tab from the top of the page reaches the player. The order is: scene nodes (by zone, then left to right), step card, transport bar, timeline, then the rest of the page (A11Y-11).
+- [ ] Tab from the top of the page reaches the player. The order is: "Play the lesson" (before the first play), scene nodes (by zone, then left to right), the deck, step card, question, then the script (A11Y-11).
 - [ ] The player takes no focus on load and binds no key on the host page (A11Y-22).
-- [ ] Focus is visible on every control and node: a 2 px ring, offset 2 px, not hidden by the bottom sheet or a sticky bar (A11Y-25, A11Y-26).
+- [ ] Focus is visible on every control and node: a 2 px ring, offset 2 px, not hidden by a sticky bar (A11Y-25, A11Y-26).
 - [ ] Right and Left step; Space plays and pauses; Home restarts; End goes to the last step; 1 to 9 jump; T opens the transcript; ? lists the keys (A11Y-20).
 - [ ] With the cursor in a text field inside the page, none of those keys act (A11Y-21). With "single-key shortcuts" off, none of them act, and every control still works with Tab, Enter and Space.
 - [ ] On the scrubber, the arrows move the playhead and do not step the player twice (A11Y-23).
 - [ ] Every action that can be done by dragging can be done by a click and by the keyboard (A11Y-28).
-- [ ] The timeline's marks are one tab stop: Tab enters the track once, the arrows, Home and End move along the marks, and Enter or Space selects. Those keys do not also step the player.
-- [ ] Enter on a timeline mark seeks to its step and moves focus to the related node (TL-11).
+- [ ] Where a page shows the timeline, its marks are one tab stop: Tab enters the track once, the arrows, Home and End move along the marks, and Enter or Space selects. Those keys do not also step the player.
+- [ ] Where a page shows the timeline, Enter on a mark seeks to its step and moves focus to the related node (TL-11).
 - [ ] Every control, node and timeline mark has a pointer target of at least 24 by 24 CSS px, or has 24 px clear around it (WCAG 2.5.8). Check the marks of a dense track (the idempotency lesson), at 100% and at 200% zoom.
 
 ## Reflow, spacing and contrast
@@ -29,7 +29,7 @@ How to use it: open the toy lesson and a lesson with a violation (the idempotenc
 - [ ] With text spacing raised (line height 1.5, paragraph spacing 2 times the size, letter spacing 0.12 em, word spacing 0.16 em, for example with a bookmarklet or extension), no text is cut off or overlaps (WCAG 1.4.12).
 - [ ] Text has a contrast of 4.5 to 1 at least (3 to 1 for text of 24 px or more), and the parts of a control, a mark or a node that show its state have 3 to 1 against what is behind them, in both themes. A mark not yet reached is still readable (WCAG 1.4.3, 1.4.11).
 - [ ] Anything that appears on hover or focus (a tooltip, an abbreviation's expansion) can be dismissed with Escape, can be hovered over without it vanishing, and stays until dismissed (WCAG 1.4.13).
-- [ ] The visible text of each control is part of its accessible name: say "Transcript", "Show", "Hide timeline" to a voice-control tool and the control answers (WCAG 2.5.3). The `?` button's name contains "?".
+- [ ] The visible text of each control is part of its accessible name: say "Transcript", "Next", "More" to a voice-control tool and the control answers (WCAG 2.5.3).
 
 ## Screen reader
 

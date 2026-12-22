@@ -105,7 +105,7 @@ const ATTRIBUTES = new Set([
   'lang', 'dir', 'charset', 'name', 'content', 'http-equiv', 'rel', 'href', 'src', 'type',
   'class', 'id', 'tabindex', 'hidden', 'role', 'value', 'start', 'scope', 'lesson',
   'viewBox', 'width', 'height', 'x', 'y', 'rx', 'd', 'focusable', 'integrity', 'sizes',
-  'card', 'timeline', 'controls', 'a11y', 'motion',
+  'card', 'controls', 'a11y', 'motion',
   // The seed control (P1-23): a labelled text field and disabled buttons. None carries a URL.
   'for', 'disabled', 'inputmode', 'autocomplete', 'spellcheck', 'maxlength',
 ]); // prettier-ignore

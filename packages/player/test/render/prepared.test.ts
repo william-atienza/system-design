@@ -1,7 +1,8 @@
 // Prepared and direct staging are the same staging (P0-41 slice 4, #201). A step prepared ahead,
 // in units, then committed, draws the same live tree and binds the same keyframes to the same
 // elements as a step staged in one go. This is what keeps the captures byte-identical. The same
-// holds when the animations' effects are built ahead too, and only played in the commit (#234).
+// holds when the animations' effects are built ahead too, and only played in the commit (#234),
+// and when the elements a step adds are built ahead and only put in place in the commit.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -92,10 +93,10 @@ for (const motion of ['full', 'reduce'] as const) {
         const tr = transitionAt(c.timeline, i);
         const prepared = ahead.renderer.prepare?.(tr);
         assert.ok(prepared, 'the SVG renderer prepares');
-        // Alternate a fully prepared step and a half-prepared one: the commit finishes the rest.
-        const units = i % 2 === 0 ? 2 : 1;
+        // Alternate a fully prepared step and a part-prepared one: the commit finishes the rest.
+        const units = i % 2 === 0 ? 3 : 1 + (i % 4 === 1 ? 1 : 0);
         for (let u = 0; u < units; u++) assert.equal(prepared.advance(), true);
-        assert.equal(prepared.done, units === 2);
+        assert.equal(prepared.done, units === 3);
         const a = snapshot(direct, direct.renderer.stage(tr));
         const b = snapshot(ahead, ahead.renderer.stage(tr, prepared));
         assert.equal(b, a, `${c.name} stage ${String(i)}`);
@@ -127,15 +128,15 @@ void test('a preparation made before a scale or label change is not used', () =>
   );
 });
 
-void test('a preparation has two units and then nothing to do', () => {
+void test('without an effect builder a preparation has three units and then nothing to do', () => {
   const [c] = cases();
   assert.ok(c);
   const prepared = mount().renderer.prepare?.(transitionAt(c.timeline, 0));
   assert.ok(prepared);
-  assert.equal(prepared.done, false);
-  assert.equal(prepared.advance(), true);
-  assert.equal(prepared.done, false);
-  assert.equal(prepared.advance(), true);
+  for (let u = 0; u < 3; u++) {
+    assert.equal(prepared.done, false);
+    assert.equal(prepared.advance(), true);
+  }
   assert.equal(prepared.done, true);
   assert.equal(prepared.advance(), false);
 });
@@ -153,9 +154,9 @@ for (const motion of ['full', 'reduce'] as const) {
         const prepared = ahead.renderer.prepare?.(tr);
         assert.ok(prepared);
         // Odd steps stop before the effects' unit: the commit then uses el.animate.
-        const units = i % 2 === 0 ? 3 : 2;
+        const units = i % 2 === 0 ? 4 : 2;
         for (let u = 0; u < units; u++) assert.equal(prepared.advance(), true);
-        assert.equal(prepared.done, units === 3);
+        assert.equal(prepared.done, units === 4);
         const before = effects.played;
         const specs = ahead.renderer.stage(tr, prepared);
         const b = snapshot(ahead, specs);
@@ -164,7 +165,7 @@ for (const motion of ['full', 'reduce'] as const) {
           snapshot(direct, direct.renderer.stage(tr)),
           `${c.name} stage ${String(i)}`,
         );
-        assert.equal(effects.played - before, units === 3 ? specs.length : 0);
+        assert.equal(effects.played - before, units === 4 ? specs.length : 0);
         direct.renderer.render(frameAt(c.timeline, i + 1));
         ahead.renderer.render(frameAt(c.timeline, i + 1));
       }
@@ -173,7 +174,7 @@ for (const motion of ['full', 'reduce'] as const) {
   });
 }
 
-void test('with an effect builder a preparation has three units; on demand nothing is built', () => {
+void test('with an effect builder a preparation has four units; on demand nothing is built', () => {
   const b1 = cases().find((c) => c.name === 'b1');
   assert.ok(b1);
   // The first step that moves something.
@@ -189,7 +190,7 @@ void test('with an effect builder a preparation has three units; on demand nothi
   const tr = transitionAt(b1.timeline, at);
   const prepared = m.renderer.prepare?.(tr);
   assert.ok(prepared);
-  for (let u = 0; u < 3; u++) {
+  for (let u = 0; u < 4; u++) {
     assert.equal(prepared.done, false);
     assert.equal(prepared.advance(), true);
   }
@@ -209,6 +210,51 @@ void test('with an effect builder a preparation has three units; on demand nothi
   m.renderer.render(frameAt(b1.timeline, at + 1));
   m.renderer.stage(transitionAt(b1.timeline, at + 1));
   assert.equal(effects.built, built);
+});
+
+void test('the elements a step adds are built before the commit, which creates only the rest', () => {
+  let ahead = 0;
+  let commit = 0;
+  let direct = 0;
+  for (const c of cases()) {
+    const doc = new FakeDocument();
+    let made = 0;
+    const counted = {
+      createElementNS: (ns: string, tag: string) => {
+        made += 1;
+        return doc.createElementNS(ns, tag);
+      },
+    };
+    const count = (run: () => void): number => {
+      const from = made;
+      run();
+      return made - from;
+    };
+    const renderers = [0, 1].map(() =>
+      createSvgRenderer({
+        document: counted as unknown as PatchDocument,
+        host: new FakeElement('http://www.w3.org/1999/xhtml', 'div') as unknown as Element,
+        effects: null,
+      }),
+    );
+    const [a, b] = renderers;
+    assert.ok(a && b);
+    for (const r of renderers) r.render(frameAt(c.timeline, 0));
+    for (let i = 0; i < c.timeline.steps.length; i++) {
+      const tr = transitionAt(c.timeline, i);
+      const prepared = a.prepare?.(tr);
+      assert.ok(prepared);
+      ahead += count(() => {
+        while (prepared.advance());
+      });
+      commit += count(() => a.stage(tr, prepared));
+      direct += count(() => b.stage(tr));
+      for (const r of renderers) r.render(frameAt(c.timeline, i + 1));
+    }
+  }
+  assert.ok(ahead > 0);
+  assert.equal(ahead + commit, direct, 'no element is built twice or for nothing');
+  assert.ok(commit < direct / 2, `${String(commit)} of ${String(direct)} left to the commit`);
 });
 
 void test('documentEffects needs the Web Animations API: none in Node', () => {

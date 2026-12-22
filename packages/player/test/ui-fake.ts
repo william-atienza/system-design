@@ -133,6 +133,9 @@ export class UiElement {
   focus(): void {
     this.ownerDocument.activeElement = this;
   }
+  click(): void {
+    this.fire('click');
+  }
   showModal(): void {
     this.open = true;
   }

@@ -10,7 +10,7 @@ import type {
 import type { Frame, MotionSpec, PreparedStage, Renderer, StepTransition } from '../renderer.ts';
 import { motionKeyframes, stageTree, type MotionKeyframes } from './motion.ts';
 import type { VNode } from './vtree.ts';
-import { build, patch, type PatchDocument } from './patch.ts';
+import { build, buildAhead, patch, type PatchDocument } from './patch.ts';
 import { sceneTree, type SceneOptions } from './scene.ts';
 import { renderFrameSvg } from './frame-svg.ts';
 import { SCENE_SCALE_MAX, SCENE_SCALE_MIN } from './constants.ts';
@@ -139,12 +139,15 @@ function builtFrom(
  * then, with an effect builder, each animation's effect with no target (#234). It is made for one
  * set of scene options and is used only with those. The commit needs the first two (complete);
  * the effects are only made ahead, a unit of their own, and a commit without them uses
- * `el.animate`.
+ * `el.animate`. The last unit builds the elements that the step adds to the scene; a commit
+ * without it builds them itself.
  */
 class SvgPrepared implements PreparedStage {
   readonly transition: StepTransition;
   readonly options: SceneOptions;
   readonly #builder: EffectBuilder | null;
+  /** Builds the elements of a tree that are not drawn yet; null once it has run. */
+  #elements: ((tree: VNode) => void) | null;
   tree: VNode | null = null;
   #segments: ReturnType<typeof stageTree>['segments'] | null = null;
   animations: MotionKeyframes[] | null = null;
@@ -154,14 +157,24 @@ class SvgPrepared implements PreparedStage {
    */
   #effects: unknown[] | null = null;
 
-  constructor(transition: StepTransition, options: SceneOptions, builder: EffectBuilder | null) {
+  constructor(
+    transition: StepTransition,
+    options: SceneOptions,
+    builder: EffectBuilder | null,
+    elements: ((tree: VNode) => void) | null = null,
+  ) {
+    this.#elements = elements;
     this.transition = transition;
     this.options = options;
     this.#builder = builder;
   }
 
   get done(): boolean {
-    return this.animations !== null && (this.#builder === null || this.#effects !== null);
+    return (
+      this.animations !== null &&
+      (this.#builder === null || this.#effects !== null) &&
+      this.#elements === null
+    );
   }
 
   advance(): boolean {
@@ -181,6 +194,11 @@ class SvgPrepared implements PreparedStage {
       this.#effects = this.animations.map((a) =>
         builder.build(a.keyframes, animationOptions(a.timing)),
       );
+      return true;
+    }
+    if (this.#elements !== null) {
+      this.#elements(this.tree);
+      this.#elements = null;
       return true;
     }
     return false;
@@ -229,8 +247,11 @@ export function createSvgRenderer(options: SvgRendererOptions): SvgRenderer {
   };
   let root: Element | null = null;
   let last: Frame | null = null;
+  /** The elements drawn now, by `data-id`. */
+  let drawn: ReadonlyMap<string, Element> = new Map();
 
-  const draw = (tree: ReturnType<typeof sceneTree>): Map<string, Element> => {
+  const draw = (tree: VNode): ReadonlyMap<string, Element> => (drawn = write(tree));
+  const write = (tree: VNode): Map<string, Element> => {
     if (root === null) {
       const built = build(doc, tree);
       root = built.root;
@@ -250,7 +271,9 @@ export function createSvgRenderer(options: SvgRendererOptions): SvgRenderer {
       draw(sceneTree(frame, scene));
     },
     prepare(transition: StepTransition): PreparedStage {
-      return new SvgPrepared(transition, scene, effects);
+      return new SvgPrepared(transition, scene, effects, (tree) => {
+        if (root !== null) buildAhead(doc, tree, drawn);
+      });
     },
     stage(transition: StepTransition, prepared?: PreparedStage): readonly MotionSpec[] {
       // A preparation made elsewhere or for other options (a scale or label change) is not used.
@@ -262,7 +285,7 @@ export function createSvgRenderer(options: SvgRendererOptions): SvgRenderer {
           ? prepared
           : new SvgPrepared(transition, scene, null);
       const { tree, animations } = work.complete();
-      const drawn = draw(tree);
+      draw(tree);
       const specs: MotionSpec[] = [];
       animations.forEach((a, i) => {
         const el = drawn.get(a.id);

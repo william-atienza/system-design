@@ -1,14 +1,13 @@
 // The invariant bar (P1-22): state from the trace at a position, text and glyph for each status,
-// violations as money from minor units, the keyboard path to the timeline flag and back, no
-// live region of its own, and two bars on one host for compare mode.
+// the value line and the gauge as money from minor units, no live region of its own, and two bars
+// on one host for compare mode.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Player } from '../player/player.ts';
 import { mountLive } from '../a11y/live.ts';
-import { mountTimeline } from '../timeline/track.ts';
 import { example, lesson, twoViolations } from '../../test/helpers.ts';
 import { UiDocument, UiElement, html, htmlDoc, ui } from '../../test/ui-fake.ts';
-import { mountInvariantBar } from './bar.ts';
+import { gaugeWords, mountInvariantBar } from './bar.ts';
 import { BAR_MAX, barState, discrepancyOf, violationText } from './state.ts';
 import { parseMoney } from '../money.ts';
 import type { Trace } from '../types/index.ts';
@@ -21,34 +20,17 @@ function setup(trace: Trace | string = 'duplicate-without-key.json', withLesson 
   const doc = new UiDocument();
   const host = doc.createElement('sd-player');
   const player = new Player();
-  const timelineFocus: string[] = [];
-  let timeline: ReturnType<typeof mountTimeline> | null = null;
-  const bar = mountInvariantBar({
-    document: htmlDoc(doc),
-    host: html(host),
-    player,
-    focusFlag: (seq) => {
-      timelineFocus.push(`flag:${String(seq)}`);
-      return timeline?.focusMark(`flag:${String(seq)}`) ?? false;
-    },
-  });
-  timeline = mountTimeline({
-    document: htmlDoc(doc),
-    host: html(host),
-    player,
-    narrow: null,
-    onSelect: (d) => {
-      // As the element does: the flag's event names the invariant whose button gets focus.
-      const e = player.timeline?.checked.trace.events[d.seq];
-      if (d.id.startsWith('flag:') && e?.kind === 'invariant') bar.focusViolation(e.payload.id);
-    },
-  });
+  host.setAttribute('data-gauge-exact', 'expected');
+  host.setAttribute('data-gauge-at-most', 'limit');
+  host.setAttribute('data-gauge-from', '0');
+  host.setAttribute('data-gauge-to', '2x');
+  const words = gaugeWords(html(host));
+  const bar = mountInvariantBar({ document: htmlDoc(doc), host: html(host), player, words });
   player.load({
     trace: typeof trace === 'string' ? example(trace) : trace,
     lesson: withLesson ? lesson('b1-lesson.json') : undefined,
   });
-  const active = (): UiElement | null => doc.activeElement;
-  return { doc, host, player, bar, tl: timeline, el: ui(bar.element), timelineFocus, active };
+  return { doc, host, player, bar, el: ui(bar.element) };
 }
 
 const rows = (el: UiElement): UiElement[] => el.children[0]?.children ?? [];
@@ -129,7 +111,7 @@ void test('the bar derives from the position: violated at the break, clear when 
   assert.equal(status(r[0] as UiElement), 'violated');
   assert.match(
     r[0]?.textContent ?? '',
-    /Customer charged exactly once: violated\. 240\.00 EUR, expected 120\.00 EUR \(\+120\.00 EUR\)\./,
+    /Customer charged exactly onceViolated \u00b7 240\.00 EUR, expected 120\.00 EUR \(\+120\.00 EUR\)/,
   );
   assert.equal(s.el.getAttribute('data-state'), 'violated');
   s.player.seek(at);
@@ -146,7 +128,7 @@ void test('a holding invariant shows a tick glyph, the word and the measured val
   const first = rows(s.el)[0];
   assert.ok(first);
   assert.equal(status(first), 'holds');
-  assert.ok(first.find((e) => e.getAttribute('class')?.includes('ls-glyph-tick') === true));
+  assert.ok(first.find((e) => e.getAttribute('class')?.includes('ls-mark-tick') === true));
   assert.ok(first.textContent.includes('Holds'));
   assert.match(first.textContent, /\d+\.\d\d EUR/);
 });
@@ -158,7 +140,7 @@ void test('the glyph is never the only signal: every row has a word', () => {
   for (let p = 0; p <= s.player.stepCount; p++) {
     s.player.seek(p);
     for (const row of rows(s.el)) {
-      assert.match(row.textContent, /Not checked yet|Holds|: violated\./);
+      assert.match(row.textContent, /Not checked yet|Holds \u00b7|Violated \u00b7/);
     }
   }
 });
@@ -190,41 +172,6 @@ void test('the bar has no live region and sets no style or HTML', () => {
     s.el.find((e) => e.getAttribute('role') === 'alert' || e.getAttribute('style') !== null),
     null,
   );
-});
-
-void test('Show on timeline focuses the flag; selecting the flag focuses the button again', () => {
-  const s = setup();
-  const timeline = s.player.timeline;
-  assert.ok(timeline);
-  s.player.seek((timeline.stepOfSeq[7] ?? 0) + 1);
-  const button = s.el.find((e) => e.tagName === 'BUTTON');
-  assert.ok(button);
-  button.fire('click');
-  assert.deepEqual(s.timelineFocus, ['flag:7']);
-  assert.equal(s.active()?.getAttribute('data-id'), 'flag:7');
-  // Back: selecting the flag from the keyboard puts focus on the bar's button.
-  s.doc.activeElement = null;
-  s.tl.select('flag:7');
-  assert.equal(s.active()?.tagName, 'BUTTON');
-  assert.equal(s.active()?.getAttribute('data-seq'), '7');
-});
-
-void test('a flag selected from the end of the run seeks back to the violation and still finds the button', () => {
-  const s = setup();
-  s.player.seek(s.player.stepCount);
-  s.tl.select('flag:7');
-  assert.equal(s.active()?.getAttribute('data-seq'), '7');
-});
-
-void test('focus stays on the button when a step completes with nothing changed', () => {
-  const s = setup();
-  const timeline = s.player.timeline;
-  assert.ok(timeline);
-  s.player.seek((timeline.stepOfSeq[7] ?? 0) + 1);
-  s.bar.focusViolation('charged-once');
-  const focused = s.doc.activeElement;
-  s.bar.sync();
-  assert.equal(s.doc.activeElement, focused);
 });
 
 void test('exactly one assertive announcement per violation, however often the learner scrubs', () => {
@@ -295,33 +242,90 @@ void test('two bars can share a page for compare mode, each with its own name an
   assert.equal(host.children.includes(ui(barA.element)), false);
 });
 
-void test('two invariants violated at once: each button holds its own flag and focus returns to it', () => {
+void test('two invariants violated at once: each row has its own value line', () => {
   const s = setup(twoViolations());
   s.player.seek(s.player.stepCount);
-  const all = (el: UiElement): UiElement[] => [el, ...el.children.flatMap(all)];
-  const buttons = all(s.el).filter((e) => e.tagName === 'BUTTON');
-  assert.equal(buttons.length, 2);
-  const seqs = buttons.map((b) => b.getAttribute('data-seq'));
-  assert.deepEqual(seqs, ['7', '8']);
-  assert.deepEqual(
-    buttons.map((b) => b.getAttribute('data-id')),
-    ['charged-once', 'debits-equal-credits'],
-  );
+  assert.deepEqual(rows(s.el).map(status), ['violated', 'violated']);
   // Computed from the minor units (360.00 less 120.00), not read from the trace's discrepancy field.
   assert.match(rows(s.el)[1]?.textContent ?? '', /\(\+240\.00 EUR\)/);
-  // Out from either button, and back from either flag, lands on the same invariant's button.
-  for (const [seq, id] of [
-    ['8', 'debits-equal-credits'],
-    ['7', 'charged-once'],
-  ] as const) {
-    s.doc.activeElement = null;
-    s.tl.select(`flag:${seq}`);
-    assert.equal(s.active()?.tagName, 'BUTTON');
-    assert.equal(s.active()?.getAttribute('data-id'), id);
-    assert.equal(s.active()?.getAttribute('data-seq'), seq);
+});
+
+void test('the list says when it has exactly two rows, for the side-by-side form (INV-2)', () => {
+  const list = (el: UiElement) => el.children[0];
+  // With no lesson, the rows are the invariants that the trace checks.
+  const s = setup(undefined, false);
+  assert.equal(rows(s.el).length, 1);
+  assert.equal(list(s.el)?.getAttribute('data-pair'), null);
+  // The next run has two invariants, and the one after it has one again.
+  s.player.load({ trace: twoViolations() });
+  assert.equal(list(s.el)?.getAttribute('data-pair'), '');
+  s.player.load({ trace: example('duplicate-without-key.json') });
+  assert.equal(list(s.el)?.getAttribute('data-pair'), null);
+});
+
+void test('a row shows its label once and its amounts on the value line (INV-3, INV-11)', () => {
+  const s = setup();
+  s.player.seek((s.player.timeline?.stepOfSeq[7] ?? 0) + 1);
+  const row = rows(s.el)[0];
+  assert.ok(row);
+  const text = (cls: string): string | undefined =>
+    row.find((e) => e.getAttribute('class') === cls)?.textContent;
+  assert.equal(text('ls-inv-label'), 'Customer charged exactly once');
+  assert.equal(
+    text('ls-inv-value'),
+    'Violated \u00b7 240.00 EUR, expected 120.00 EUR (+120.00 EUR)',
+  );
+});
+
+void test('the gauge: half full when it holds, both halves when doubled, none at zero (INV-12)', () => {
+  const s = setup();
+  const t = s.player.timeline;
+  assert.ok(t);
+  const at = (t.stepOfSeq[7] ?? 0) + 1;
+  assert.deepEqual(barState(t, 0).items[0]?.gauge, [0, 0], 'empty before the first check');
+  assert.deepEqual(barState(t, at).items[0]?.gauge, [1, 1], '240 of 120: full, and as much over');
+  const held = setup('idempotent-retry.json').player;
+  assert.ok(held.timeline);
+  assert.deepEqual(barState(held.timeline, held.stepCount).items[0]?.gauge, [1, 0]);
+  const quantity = setup(atMost(), false).player;
+  assert.ok(quantity.timeline);
+  // 610 ms against a limit of 500 ms: the excess is 110 of 500.
+  assert.deepEqual(barState(quantity.timeline, quantity.stepCount).items[0]?.gauge, [1, 0.22]);
+  // The mark says what it stands for: an expected amount, or a limit.
+  const word = (el: UiElement) =>
+    el.find((e) => e.getAttribute('class') === 'ls-gauge-word')?.textContent;
+  assert.equal(word(s.el), 'expected');
+  assert.equal(word(ui(setup(atMost(), false).bar.element)), 'limit');
+  // It repeats the value line, so assistive technology skips it (INV-13).
+  const gauge = s.el.find((e) => e.getAttribute('class') === 'ls-gauge');
+  assert.equal(gauge?.getAttribute('aria-hidden'), 'true');
+  // The labels of the ends are the page's words.
+  assert.equal(gauge.textContent, '0expected2x');
+  // The run expects zero at first and more later: the track is there, empty, at every position.
+  const rise = atMost();
+  const early = rise.events.find((e) => e.kind === 'invariant');
+  assert.ok(early);
+  (early.payload as unknown as Record<string, { qty: string }>)['expected'] = {
+    ...(early.payload as unknown as Record<string, { qty: string }>)['expected'],
+    qty: '0',
+  };
+  const rising = setup(rise, false).player;
+  assert.ok(rising.timeline);
+  assert.deepEqual(barState(rising.timeline, 0).items[0]?.gauge, [0, 0]);
+  assert.deepEqual(barState(rising.timeline, 1).items[0]?.gauge, [0, 0]);
+  // A run that expects zero at every check has no gauge.
+  const zero = atMost();
+  for (const e of zero.events) {
+    if (e.kind !== 'invariant') continue;
+    const p = e.payload as unknown as Record<string, { qty: string }>;
+    const measured = p['measured'];
+    if (!measured || !p['expected'] || !p['discrepancy']) continue;
+    p['expected'].qty = '0';
+    p['discrepancy'].qty = measured.qty;
+    (p as Record<string, unknown>)['status'] = measured.qty === '0' ? 'holds' : 'violated';
   }
-  assert.equal(s.bar.focusViolation('debits-equal-credits'), true);
-  assert.equal(s.active()?.getAttribute('data-seq'), '8');
+  const none = setup(zero, false);
+  assert.equal(barState(none.player.timeline as never, 0).items[0]?.gauge, null);
 });
 
 function atMost(): Trace {
@@ -346,11 +350,11 @@ void test('a quantity against its bound: "110 of 500 ms", the limit when violate
   const text = rows(s.el).map((r) => r.textContent);
   assert.match(
     text[0] ?? '',
-    /reply in budget: violated\. Past the 500 ms limit \(610 ms measured\)\./,
+    /reply in budgetViolated \u00b7 past the 500 ms limit \(610 ms measured\)/,
   );
   assert.match(
     text[1] ?? '',
-    /queue wait: violated\. Past the 1\u202f000 ms limit \(1\u202f200 ms measured\)\./,
+    /queue waitViolated \u00b7 past the 1\u202f000 ms limit \(1\u202f200 ms measured\)/,
   );
   assert.doesNotMatch(text.join(' '), /[A-Z]{3}\b/);
   assert.doesNotMatch(text.join(' '), /\d of \d|over by/);
@@ -380,31 +384,6 @@ void test('a quantity against its bound: "110 of 500 ms", the limit when violate
   ]);
 });
 
-void test('two quantity invariants violated at once: each button focuses its own flag', () => {
-  const s = setup(atMost(), false);
-  s.player.seek(s.player.stepCount);
-  const all = (el: UiElement): UiElement[] => [el, ...el.children.flatMap(all)];
-  const buttons = all(s.el).filter((e) => e.tagName === 'BUTTON');
-  assert.deepEqual(
-    buttons.map((b) => [b.getAttribute('data-id'), b.getAttribute('data-seq')]),
-    [
-      ['reply-in-budget', '9'],
-      ['queue-wait', '10'],
-    ],
-  );
-  for (const [seq, id] of [
-    ['10', 'queue-wait'],
-    ['9', 'reply-in-budget'],
-  ] as const) {
-    s.doc.activeElement = null;
-    s.tl.select(`flag:${seq}`);
-    assert.equal(s.active()?.getAttribute('data-id'), id);
-    assert.equal(s.active()?.getAttribute('data-seq'), seq);
-  }
-  assert.equal(s.bar.focusViolation('queue-wait'), true);
-  assert.equal(s.active()?.getAttribute('data-seq'), '10');
-});
-
 void test('without a bound a quantity is an equality, and the bar says expected and the gap', () => {
   // The same trace read as exact (1.1): no bound, and the gap is measured minus expected, which
   // the trace check re-derives (#221), so every invariant is restated under the exact rule.
@@ -426,6 +405,6 @@ void test('without a bound a quantity is an equality, and the bar says expected 
   s.player.seek(s.player.stepCount);
   assert.match(
     rows(s.el)[0]?.textContent ?? '',
-    /reply in budget: violated\. 610 ms, expected 500 ms \(\+110 ms\)\./,
+    /reply in budgetViolated \u00b7 610 ms, expected 500 ms \(\+110 ms\)/,
   );
 });

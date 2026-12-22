@@ -1,36 +1,24 @@
 /* The predict card (P1-143; design docs/design/lesson-companions.md, PRD-5 to PRD-26, LAY-2 to
    LAY-8). Linked from Predict.astro, so only a lesson with a predict step carries it. The cards are
    `hidden` until the script shows one, so without script the page holds the static prose of
-   PRD-24 and the companion row is empty. A card's state is one attribute, `data-state`; the parts
+   PRD-24 and no card. A card's state is one attribute, `data-state`; the parts
    in `data-s` are the states they show in. No colour carries a verdict (PRD-6), and nothing moves:
    a change of state is an opacity fade of --ls-motion-quick, 120 ms in reduced motion (PRD-9,
    PRD-23). */
-.companion-row {
-  display: grid;
-  gap: var(--ls-space-16);
-  align-items: start;
-}
-
-/* The row is in the document only while something in it shows (LAY-5). */
-.companion-row:not(:has(.predict-card:not([hidden]), .app-pane:not([hidden]))) {
-  display: none;
-}
-
 .predict {
-  display: contents;
+  box-sizing: border-box;
+  min-width: 0;
 }
 
+/* The lower part of the step card (LSN-7): under a dashed rule, in the same box (lesson.css). */
 .predict-card {
   display: grid;
   gap: var(--ls-space-8);
-  box-sizing: border-box;
   min-width: 0;
-  max-width: var(--ls-measure-prose);
-  padding: var(--ls-space-16);
-  background: var(--ls-color-card);
+  margin-inline: 20px;
+  padding-block: var(--ls-space-16) var(--ls-space-24);
   color: var(--ls-color-ink);
-  border: var(--ls-stroke-hair) solid var(--ls-color-rule);
-  border-radius: var(--ls-radius-card);
+  border-block-start: var(--ls-stroke-hair) dashed var(--ls-color-zone-rule);
 }
 
 .predict-card[hidden] {
@@ -60,7 +48,7 @@
 }
 
 /* Chip role: upper case by style only (TYP-7). */
-.predict-head {
+.predict-card .predict-head {
   font-family: var(--ls-font-mono);
   font-size: var(--ls-text-12);
   line-height: var(--ls-leading-12);
@@ -94,21 +82,84 @@
   font-weight: var(--ls-weight-strong);
 }
 
-/* The whole row is the label and at least 44 px high (PRD-16, A11Y-27). */
+/* The whole row is the label and at least 44 px high (PRD-16, A11Y-27): an outlined box with the
+   radio, its letter and the text. The chosen row has an ink outline on the stage colour. */
 .predict-opt {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--ls-space-12);
+  gap: var(--ls-space-8);
   min-height: 44px;
+  padding: var(--ls-space-8) var(--ls-space-12);
+  border: var(--ls-stroke-line) solid var(--ls-color-zone-rule);
+  border-radius: var(--ls-radius-control);
+  background: var(--ls-color-card);
   cursor: pointer;
 }
 
+.predict-opt:hover {
+  border-color: var(--ls-color-ink);
+}
+
+.predict-opt:has(:checked) {
+  border-color: var(--ls-color-ink);
+  background: var(--ls-color-canvas);
+}
+
+.predict-key {
+  color: var(--ls-color-muted);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-14);
+}
+
+/* A native radio, drawn with tokens (PRD-16): a ring, and an ink disc of 12 px when chosen. */
 .predict-opt input {
-  flex: none;
+  display: grid;
+  place-content: center;
+  box-sizing: border-box;
   width: var(--ls-space-24);
   height: var(--ls-space-24);
   margin: 0;
-  accent-color: var(--ls-color-ink);
+  appearance: none;
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: 50%;
+  background: var(--ls-color-card);
+}
+
+.predict-opt input::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ls-color-ink);
+  transform: scale(0);
+  transition: transform var(--ls-motion-instant) var(--ls-ease-arrive);
+}
+
+.predict-opt input:checked::before {
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .predict-opt input::before {
+    transition: none;
+  }
+}
+
+/* The learner's own setting, where a parent carries it (A11Y-1). */
+[data-motion='reduce'] .predict-opt input::before {
+  transition: none;
+}
+
+/* The system draws the radio in its own colours. */
+@media (forced-colors: active) {
+  .predict-opt input {
+    appearance: auto;
+  }
+
+  .predict-opt input::before {
+    content: none;
+  }
 }
 
 /* Control role. */
@@ -138,7 +189,7 @@
   background: var(--ls-color-card);
   color: var(--ls-color-ink);
   border: var(--ls-stroke-hair) solid var(--ls-color-ink);
-  border-radius: var(--ls-radius-chip);
+  border-radius: var(--ls-radius-control);
   cursor: pointer;
 }
 
@@ -199,19 +250,7 @@
   padding-inline-start: var(--ls-space-24);
 }
 
-@media (min-width: 768px) {
-  /* The pane takes the first column, 264 px, and the card the rest (LAY-3); a lesson with no pane
-     has one column and the card starts at the row's start. */
-  .companion-row:has(.app-pane) {
-    grid-template-columns: 264px minmax(0, 1fr);
-  }
-}
-
 @media print {
-  .companion-row {
-    display: none;
-  }
-
   .predict-text[hidden] {
     display: grid;
   }
