@@ -3,7 +3,6 @@
 import type { EdgeSpec, NodeSpec } from '../../scene/types.ts';
 import { EASING, type EasingToken } from '../../scheduler/motion.ts';
 import {
-  ARROWHEAD_LENGTH,
   EDGE_BEND_OFFSET,
   EDGE_PORT_SHIFT,
   EDGE_RADIUS,
@@ -43,10 +42,8 @@ export interface Route {
   /** Polyline: the from port, the bends, the to port. */
   readonly points: readonly Point[];
   readonly axis: RouteAxis;
-  /** SVG path data, with rounded corners, ending one arrowhead short of the to port. */
-  readonly d: string;
-  /** The filled arrowhead at the to port (NEP-20). */
-  readonly arrow: string;
+  /** The corner radius (NEP-18 rule 4). */
+  readonly radius: number;
   readonly length: number;
   readonly mid: Point;
   /** Unit direction of the route's middle: where chevrons point (NEP-22). */
@@ -92,7 +89,7 @@ function polylineLength(points: readonly Point[]): number {
 }
 
 /** Path data for a polyline with corners rounded to `r` (NEP-17, NEP-18 rule 4). */
-function roundedPath(points: readonly Point[], r: number): string {
+function roundedPath(points: readonly Point[], radius: number): string {
   const first = points[0];
   if (!first) return '';
   let d = `M${num(first.x)},${num(first.y)}`;
@@ -100,6 +97,8 @@ function roundedPath(points: readonly Point[], r: number): string {
     const p = points[i];
     if (!p) break;
     const next = points[i + 1];
+    // A path cut short after a corner bends inside what is left of it.
+    const r = next ? Math.min(radius, dist(p, next)) : 0;
     if (!next || r <= 0) {
       d += ` L${num(p.x)},${num(p.y)}`;
       continue;
@@ -112,6 +111,27 @@ function roundedPath(points: readonly Point[], r: number): string {
     d += ` L${num(a.x)},${num(a.y)} a${num(r)},${num(r)} 0 0 ${cross > 0 ? '1' : '0'} ${num(din.x * r + dout.x * r)},${num(din.y * r + dout.y * r)}`;
   }
   return d;
+}
+
+/**
+ * SVG path data, with rounded corners, from a route's `from` port along its first `length` scene
+ * px: the bed runs the whole way, the line stops short of the arrowhead, and the lit line stops
+ * where the message is (NEP-16, NEP-22).
+ */
+export function routePath(r: Pick<Route, 'points' | 'radius'>, length: number): string {
+  const kept: Point[] = [];
+  let left = length;
+  r.points.forEach((p, i) => {
+    const before = r.points[i - 1];
+    if (left <= 0) return;
+    if (before) {
+      const len = dist(before, p);
+      const { x, y } = unit(before, p);
+      kept.push(left < len ? { x: before.x + x * left, y: before.y + y * left } : p);
+      left -= len;
+    } else kept.push(p);
+  });
+  return roundedPath(kept, r.radius);
 }
 
 /**
@@ -149,15 +169,8 @@ export function route(from: NodeSpec, to: NodeSpec, shift: EdgeSpec['shift']): R
     r = Math.min(EDGE_RADIUS, Math.abs(dy) / 2);
   }
   const length = polylineLength(points);
-  const end = along(points, length - ARROWHEAD_LENGTH);
-  const tip = points[points.length - 1] ?? end.p;
-  const lineEnd = [...points.slice(0, -1), end.p];
-  const dir = unit(end.p, tip);
-  const nx = -dir.y * 3;
-  const ny = dir.x * 3;
-  const arrow = `M${num(tip.x)},${num(tip.y)} L${num(end.p.x + nx)},${num(end.p.y + ny)} L${num(end.p.x - nx)},${num(end.p.y - ny)} Z`;
   const mid = along(points, length / 2);
-  return { points, axis, d: roundedPath(lineEnd, r), arrow, length, mid: mid.p, midDir: mid.dir };
+  return { points, axis, radius: r, length, mid: mid.p, midDir: mid.dir };
 }
 
 /** Distance along a route of a packet place. */
