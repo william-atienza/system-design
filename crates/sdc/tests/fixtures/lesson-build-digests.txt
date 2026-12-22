@@ -10,6 +10,8 @@
 # English, with one word for one meaning in the A1 and A2 budget label. Every trace is the same.
 # P1-14.B2 added the draft lesson B2: its `lesson.json` and six traces are new lines, and no other
 # line changed. One trace is `one-transaction-crash`, the run of the `one-transaction` design (#288).
+# P1-15.D1 added the draft lesson D1: its `lesson.json` and seven traces are new lines, and no other
+# line changed.
 # The second slice of P1-20 updated the B1 line (its text is rewritten) and the A1 line ("request" a
 # debit, not "ask for" one). Every trace is the same.
 # P1-16.E2 added the draft lesson E2: its `lesson.json` and six traces are new lines, and no other
@@ -20,6 +22,7 @@ e454a61d662dbb19  20202 lessons/a1/lesson.json
 220ba7f857d118fb  23489 lessons/a2/lesson.json
 f5ab89890fc7685f  26176 lessons/b1/lesson.json
 874251a4c7c816b4  29237 lessons/b2/lesson.json
+e92b9efab3de541e  28639 lessons/d1/lesson.json
 9bcddbfd5dbf6413  25532 lessons/e2/lesson.json
 a3f187e8c55eca65  31069 lessons/e1/lesson.json
 54cf5b10ad1fc9ef   8344 lessons/toy/lesson.json
@@ -42,6 +45,13 @@ fed770f1d90f3f3b   2111 traces/b2/double-entry-fee-leg-missing.json
 e026978df8cc3723   3240 traces/b2/reconcile-later-crash.json
 288ed541f2f59cf9   3237 traces/b2/single-entry-crash.json
 e99d0e50609bd976   3491 traces/b2/single-entry-happy.json
+6998c5103b4ec189   2552 traces/d1/dual-write-crash.json
+3b0c01ae45c629f8   3473 traces/d1/dual-write-good.json
+7c2f6aa071d71bea   4266 traces/d1/outbox-crash.json
+8762461a977d4235   5099 traces/d1/outbox-publish-lost.json
+3ed898a6087f6549   6451 traces/d1/outbox-relay-crash.json
+6eaf8ccebfddd50b   4289 traces/d1/polling-relay-crash.json
+2d28d8b41ac65fcc   3201 traces/d1/publish-first-crash.json
 db44313dec1ecd81   8173 traces/e2/fixed-quota-burst.json
 70d0d7fcc3d40d0e   9452 traces/e2/shared-limit-burst.json
 873d5e4b5d23b323   5083 traces/e2/shared-limit-quiet.json
