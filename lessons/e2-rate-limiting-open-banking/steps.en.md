@@ -8,7 +8,7 @@ A third-party provider, a company that acts for the bank's customers, sends 2 re
 
 ## good-day: The naive design: one limit for all clients
 
-The API has one limit for all clients: 4 requests each second. The limit keeps the API available and stops abuse. The bank's app sends 2 payment requests of 120.00 EUR each, and the API allows both.
+The API has one limit for all clients: 4 requests each second. The bank's app sends 2 payment requests of 120.00 EUR each, and the API allows both.
 
 ## burst: The third party sends 4 requests at once
 
@@ -30,13 +30,13 @@ Give each client a bucket of 2 tokens. A request takes 1 token. The third party 
 
 The reply carries four values: limit 2, remaining 0, reset 1,000 ms, retry-after 500 ms. After 500 ms, 1 token is back; after 1,000 ms, the bucket is full. Over HTTP, a common form is status 429 with a Retry-After header in whole seconds.
 
-## app-allowed: The burst does not touch the app
+## app-allowed: The API allows the app's payments
 
 The app sends its 2 payment requests. The API allows both from the app's own bucket: payments of 240.00 EUR start. Then the third party sends one more request, 500 ms after the burst.
 
 ## refill: The bucket gets 1 token back each 500 ms
 
-So the API allows that request, and one more 500 ms later. Both invariants hold. Of the third party's 6 requests, the API allowed 4.
+So the API allows that request, and one more 500 ms later. Of the third party's 6 requests, the API allowed 4.
 
 ## alt-sliding-window: Alternative: a sliding window
 
@@ -56,7 +56,7 @@ Indicative (verify with SME).
 | Latency     | One read and one write for each request                     |
 | Storage     | Two numbers for each client                                 |
 | Operations  | A limit for each client; an alert on rejected requests      |
-| Failure     | Count store down: allow all, or reject all                  |
+| Failure     | Client limits down: allow all, or reject all                |
 
 ## when-not: When not to use a rate limit
 
