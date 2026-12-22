@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"rate-limiter","scenario":"sliding-window","seed":"42","params":{"variant":"sliding-window"},"faults":[]}

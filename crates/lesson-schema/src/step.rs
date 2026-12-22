@@ -9,7 +9,9 @@
 
 use core::fmt;
 
-use serde::{Deserialize, Serialize};
+use serde::de::{Error as _, MapAccess, Visitor};
+use serde::ser::SerializeMap as _;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::ident::{List, Slug};
 use crate::limits::{MAX_APP_AMOUNTS, MAX_LENS_NOTES, MAX_OPTIONS, MIN_OPTIONS};
@@ -204,7 +206,77 @@ pub struct AppView {
     /// The amounts the screen shows, as names of the lesson's `[[run_values]]`, in screen order.
     /// A name may repeat: a statement of two equal lines shows a double charge.
     #[serde(default, skip_serializing_if = "List::is_empty")]
-    pub amounts: List<Slug, 0, MAX_APP_AMOUNTS>,
+    pub amounts: List<AppAmount, 0, MAX_APP_AMOUNTS>,
+}
+
+/// One amount of an app view: the name of a run value, written `"charged-amount"`, or
+/// `{ value = "held-amount", pending = true }` for a statement line that is held and has not
+/// posted (design PANE-5; `Rule::AppAmounts` refuses it on any other screen).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AppAmount {
+    /// The name of the run value.
+    pub value: Slug,
+    /// Whether the line is held: "Pending" in place of "Payment taken".
+    pub pending: bool,
+}
+
+/// The `expecting` text for one app amount.
+const APP_AMOUNT_FORM: &str =
+    "the name of a run value, or { value = \"<name>\", pending = true } for a held statement line";
+
+impl Serialize for AppAmount {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        if !self.pending {
+            return self.value.serialize(s);
+        }
+        let mut map = s.serialize_map(Some(2))?;
+        map.serialize_entry("value", &self.value)?;
+        map.serialize_entry("pending", &true)?;
+        map.end()
+    }
+}
+
+struct AppAmountVisitor;
+
+impl<'de> Visitor<'de> for AppAmountVisitor {
+    type Value = AppAmount;
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(APP_AMOUNT_FORM)
+    }
+
+    fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<AppAmount, E> {
+        Ok(AppAmount {
+            value: Slug::parse(v).map_err(E::custom)?,
+            pending: false,
+        })
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<AppAmount, A::Error> {
+        #[derive(Deserialize)]
+        #[serde(rename = "AppAmount", deny_unknown_fields)]
+        struct Held {
+            value: Slug,
+            pending: bool,
+        }
+        let held = Held::deserialize(serde::de::value::MapAccessDeserializer::new(map))?;
+        if !held.pending {
+            return Err(A::Error::custom(format!(
+                "pending is only written as true: for a posted line write the name alone, \"{}\"",
+                held.value
+            )));
+        }
+        Ok(AppAmount {
+            value: held.value,
+            pending: true,
+        })
+    }
+}
+
+impl<'de> Deserialize<'de> for AppAmount {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        d.deserialize_any(AppAmountVisitor)
+    }
 }
 
 /// The three kinds of lens note (schema 1.2; plan finding 6 and lane G).
@@ -237,6 +309,15 @@ impl LensKind {
             Self::Scope => "scope",
             Self::Audit => "audit",
         }
+    }
+
+    /// The word with its article, for messages: "an `attacker`", "a `scope`".
+    pub(crate) fn with_article(self) -> String {
+        let article = match self {
+            Self::Attacker | Self::Audit => "an",
+            Self::Scope => "a",
+        };
+        format!("{article} `{self}`")
     }
 }
 

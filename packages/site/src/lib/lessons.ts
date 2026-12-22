@@ -14,6 +14,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Block, Inline } from '../../../player/src/generated/guide-v1.ts';
 import { STAGES } from '../../../player/src/generated/lesson-v1.ts';
+import { formatAmount, parseMoney } from '../../../player/src/money.ts';
 import type {
   LessonJson,
   ReviewState,
@@ -75,7 +76,8 @@ export type SiteLesson = Pick<
 > & {
   readonly prose: LessonProse;
   readonly outcomes: readonly SiteOutcome[];
-  /** The lesson's run values: name to the literal the cards and the app screens show (P1-144). */
+  /** The lesson's run values: name to the text the cards or the app screens show: a literal, or
+   *  money as the player formats it, such as "120.00 EUR" (P1-144, #267). */
   readonly runValues: Readonly<Record<string, string>>;
   /** The predict questions in step order (schema 1.2, at most three; P1-143). */
   readonly predicts: readonly SitePredict[];
@@ -280,8 +282,27 @@ export function checkBlock(value: unknown, where: string): Block {
 export const APP_AMOUNT_MAX = 22;
 
 /**
+ * The text of a run value (#267): its literal, or its money by the player's own formatter
+ * (TYP-10 to TYP-13). `sdc check` has proved either against the default golden.
+ */
+function runValueText(item: Json, where: string): string {
+  if (item.money === undefined) return text(item.literal, `${where}.literal`);
+  if (item.literal !== undefined) fail(where, 'has both a literal and money');
+  const w = `${where}.money`;
+  const money = object(item.money, w);
+  const minor = text(money.minor, `${w}.minor`);
+  const currency = text(money.currency, `${w}.currency`);
+  try {
+    return formatAmount(parseMoney(minor, currency));
+  } catch {
+    return fail(w, `${minor} ${currency} is not an amount the site can show`);
+  }
+}
+
+/**
  * Checks the `app` view of a step (schema 1.2): a screen of the closed set, and amounts that each
- * name a run value, so the pane shows only what the build proved (PANE-3, PANE-6).
+ * name a run value, so the pane shows only what the build proved (PANE-3, PANE-6). An amount is a
+ * name, or `{ value, pending: true }` on a statement (PANE-5).
  */
 function checkApp(
   value: unknown,
@@ -297,7 +318,10 @@ function checkApp(
   }
   amounts.forEach((a, i) => {
     const w = `${where}.amounts[${String(i)}]`;
-    const name = text(a, w);
+    const held = typeof a === 'object' && a !== null;
+    if (held && (object(a, w).pending !== true || screen !== 'statement'))
+      fail(w, 'only a statement line can be pending');
+    const name = held ? text(object(a, w).value, `${w}.value`) : text(a, w);
     const literal = Object.hasOwn(runValues, name) ? runValues[name] : undefined;
     if (literal === undefined) fail(w, `${name} is not a run value`);
     if (literal.length > APP_AMOUNT_MAX) {
@@ -310,8 +334,12 @@ function checkApp(
 const MAX_PREDICTS = 3;
 const QUESTION_MAX = 140;
 const OPTION_MAX = 80;
-// The authoring limit is 40 words; the compiled text is bounded by characters, as sdc does.
+// The authoring limit is 40 words; characters bound the compiled text, as in sdc.
+const REASON_WORDS = 40;
 const REASON_MAX = 320;
+/** Words as sdc counts them: tokens between spaces with at least one letter or digit. */
+const words = (s: string): number =>
+  s.split(/\s+/).filter((w) => /[\p{Alphabetic}\p{N}]/u.test(w)).length;
 
 /**
  * Reads the predict questions of a lesson (schema 1.2): the structure on each step and the plain
@@ -338,6 +366,9 @@ function checkPredicts(steps: readonly Step[], texts: Json, where: string): read
       ? object(texts[step.id], `${where}.predict_texts.${step.id}`)
       : undefined;
     if (t === undefined) fail(`${where}.predict_texts.${LESSON_LANGUAGE}.${step.id}`, 'missing');
+    const why = `${where}.predict_texts.${step.id}.reason`;
+    const reason = plain(t.reason, REASON_MAX, why);
+    if (words(reason) > REASON_WORDS) fail(why, `longer than ${String(REASON_WORDS)} words`);
     const named = object(t.options, `${where}.predict_texts.${step.id}.options`);
     out.push({
       step: i,
@@ -348,7 +379,7 @@ function checkPredicts(steps: readonly Step[], texts: Json, where: string): read
         text: plain(named[id], OPTION_MAX, `${where}.predict_texts.${step.id}.options.${id}`),
       })),
       answer,
-      reason: plain(t.reason, REASON_MAX, `${where}.predict_texts.${step.id}.reason`),
+      reason,
     });
   });
   if (out.length > MAX_PREDICTS)
@@ -381,7 +412,7 @@ export function checkLesson(value: unknown, where: string): SiteLesson {
     (v, i) => {
       const w = `${where}.run_values[${String(i)}]`;
       const item = object(v, w);
-      runValues[text(item.name, `${w}.name`)] = text(item.literal, `${w}.literal`);
+      runValues[text(item.name, `${w}.name`)] = runValueText(item, w);
     },
   );
   const steps = array(raw.steps, `${where}.steps`).map((s, i): Step => {

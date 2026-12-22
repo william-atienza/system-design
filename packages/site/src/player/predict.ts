@@ -63,7 +63,7 @@ if (el && status && qs.length > 0) {
     // A focused control that this state no longer shows hands focus to the result line (PRD-20).
     const where = active && c.contains(active) ? active.closest<HTMLElement>('[data-s]') : null;
     if (where && !where.dataset['s']?.split(' ').includes(q.st))
-      part(q, q.st === 'skipped' ? 'skipped' : 'res')?.focus();
+      part(q, q.st === 'asked' ? 'head' : q.st === 'skipped' ? 'skipped' : 'res')?.focus();
   };
 
   const render = (): void => {
@@ -125,7 +125,7 @@ if (el && status && qs.length > 0) {
   };
 
   // The hold (PRD-10, PRD-11): a request to advance moves focus to the question, once says why.
-  p.hold = (request) => {
+  p.hold = ({ request }) => {
     if (!held || compare()) return false;
     if (request && !held.c.hidden) {
       (
@@ -171,7 +171,8 @@ if (el && status && qs.length > 0) {
     for (const r of qs) if (r.st === 'answered' && d.position - 1 >= r.to) r.st = 'revealed';
     go(d.position - 1, true);
   });
-  // A re-run ends every question (PRD-4). Compare mode loads the player too, and says so with
+  // A re-run ends every question (PRD-4); a card that holds focus is left as it is (PRD-26), and
+  // a question asked again is cleared then. Compare mode loads the player too, and says so with
   // `sd-compare` in the same task, so a load that no `sd-compare` follows is a re-run.
   let fresh = false;
   on('load', () => {
@@ -185,7 +186,6 @@ if (el && status && qs.length > 0) {
         q.pick = null;
         q.nag = false;
         q.msg = '';
-        reset(q);
       }
       go(p.position - 1, true);
     });

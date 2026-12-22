@@ -5,8 +5,11 @@
 - **Deciders:** Solution Architect (author), Product and Team Lead (decided the owner question under the [ADR-007](ADR-007-adopted-owner-defaults.md) delegation and countersigns this ADR), Motion and Visual Designer (design rules), Application Security Engineer (second key on `docs/adr/`)
 - **Task:** none; batch 13 lane A2. Builds are P1-147, P1-148 and P1-149 in batch 14.
 - **Review date:** 2027-06-12
-- **Supersedes / Superseded by:** none. Amends the reading of [ADR-001](ADR-001-stack.md) point 3; reverses nothing in it.
-- **Amendments:** none (dated lines only; see README)
+- **Supersedes / Superseded by:** Superseded in part by [ADR-010](ADR-010-live-rails-visual-rules.md). Amends the reading of [ADR-001](ADR-001-stack.md) point 3; reverses nothing in it.
+- **Amendments:**
+  - 2026-12-21 (P1-150): fills the open point "Whether Follow is on by default above 864 px". The design gate decided from the captures of the Live Rails prototype: Follow is on by default at every width, and its setting is stored ([`docs/design-language.md`](../design-language.md#scene-camera), CAM-6). The body allowed this without a new ADR.
+  - 2026-12-21 (P1-150): fills the open point "Exact token values". The exact values are in [`docs/design-language/tokens.md`](../design-language/tokens.md#live-rails-values); the wider changes are decided in ADR-010.
+  - 2026-12-21 (P1-150): records where the camera rule of point 2 now lives. The automatic camera zoom stops at 1.3 inside the body's range of fit to 1.5 times fit (CAM-2), and P1-147 builds the camera without drag, pinch and the shared compare camera, which stay specified (CAM-15).
 
 ## Context
 

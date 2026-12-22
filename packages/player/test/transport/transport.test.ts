@@ -412,3 +412,20 @@ void test('keymap edges: Back is one step, chords and text fields are left alone
   key(s.host, 't');
   assert.equal(s.transcripts(), 1);
 });
+
+void test('the replay button is disabled before the first step and enabled once one has begun', () => {
+  const s = setup();
+  const replay = s.bar.querySelector('[data-control="replay"]');
+  const off = (): string | null | undefined => replay?.getAttribute('aria-disabled');
+  assert.equal(off(), 'true');
+  // While the first step plays, and when it is paused in the middle, R has a step to replay.
+  key(s.host, 'ArrowRight');
+  assert.equal(off(), 'false');
+  s.player.pause();
+  assert.equal(s.player.position, 0);
+  assert.equal(off(), 'false');
+  s.player.seek(0);
+  assert.equal(off(), 'true');
+  s.player.seek(1);
+  assert.equal(off(), 'false');
+});

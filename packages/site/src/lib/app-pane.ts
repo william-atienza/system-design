@@ -3,8 +3,8 @@
 // builds, and the lesson page prints each step's text form. The script (src/player/app-pane.ts)
 // only shows one of them.
 //
-// A screen is a fixed word from i18n; its amounts are the literals of run values, shown as the
-// strings they are (PANE-6). Nothing is computed: the pane never does arithmetic and never
+// A screen is a fixed word from i18n; its amounts are run values, shown as the strings lib/lessons.ts
+// gives them, money as the player formats it (PANE-6, #267). Nothing is computed: the pane never does arithmetic and never
 // totals, so it cannot correct what the app tells the customer (PANE-7).
 import { strings, type Locale, type StringKey } from '../i18n/index.ts';
 import type { SiteLesson } from './lessons.ts';
@@ -38,14 +38,20 @@ const ROLE: Readonly<Record<AppScreenId, { role: AppRole; glyph?: PaneGlyph }>> 
   statement: { role: 'none' },
 };
 
+/** One amount as shown, and the label of its line on a statement (PANE-5). */
+export interface AppAmountModel {
+  readonly text: string;
+  readonly label: string;
+}
+
 /** One distinct view: a screen and its amounts. Steps that show the same thing share it. */
 export interface AppViewModel {
   readonly screen: AppScreenId;
   readonly word: string;
   readonly role: AppRole;
   readonly glyph: PaneGlyph | undefined;
-  /** The amounts as shown: the literals of the run values, in screen order. */
-  readonly amounts: readonly string[];
+  /** The amounts in screen order. */
+  readonly amounts: readonly AppAmountModel[];
   /** PANE-13: what the polite live region says when this view appears. */
   readonly live: string;
   /** PANE-14: the text form, which is also the view's accessible text. */
@@ -69,14 +75,20 @@ export function appPane(lesson: SiteLesson, lang: Locale): AppPaneModel | null {
     const app = step.app;
     if (app === undefined) return undefined;
     const screen = app.screen;
-    const amounts = (app.amounts ?? []).map((name) => lesson.runValues[name] ?? '');
-    const key = `${screen}|${amounts.join('|')}`;
+    const lineTexts: string[] = [];
+    const amounts = (app.amounts ?? []).map((a): AppAmountModel => {
+      const held = typeof a === 'object';
+      const amount = lesson.runValues[held ? a.value : a] ?? '';
+      lineTexts.push(s(held ? 'app.text.line.pending' : 'app.text.line', { amount }));
+      return { text: amount, label: s(held ? 'app.line.pending' : 'app.line.taken') };
+    });
+    const lines = lineTexts.join('; ');
+    const key = `${screen}|${lines}`;
     const known = index.get(key);
     if (known !== undefined) return known;
     const word = s(WORD[screen]);
     const { role, glyph } = ROLE[screen];
-    const lines = amounts.map((amount) => s('app.text.line', { amount })).join('; ');
-    const first = amounts[0];
+    const first = amounts[0]?.text;
     const sentence = (plain: StringKey, withAmount: StringKey, statement: StringKey): string =>
       screen === 'statement'
         ? s(statement, { lines })

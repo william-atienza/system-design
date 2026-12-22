@@ -19,6 +19,8 @@ use sim_core::AnyModel;
 pub mod idempotency;
 #[cfg(feature = "module-b")]
 pub mod ledger;
+#[cfg(feature = "module-e")]
+pub mod limiter;
 // Module B's idempotency model composes the payment path, so module B builds it too; only
 // module A registers it as a model of its own.
 #[cfg(any(feature = "module-a", feature = "module-b"))]
@@ -36,6 +38,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &idempotency::Idempotency,
     #[cfg(feature = "module-b")]
     &ledger::LedgerModel,
+    #[cfg(feature = "module-e")]
+    &limiter::RateLimiter,
 ];
 
 /// Every model built in with the enabled features, in a fixed order.

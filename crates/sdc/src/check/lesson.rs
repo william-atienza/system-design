@@ -520,6 +520,7 @@ fn rule_code(rule: Rule) -> Code {
         Rule::DuplicateOutcome => Code::DuplicateOutcome,
         Rule::PredictCount => Code::PredictCount,
         Rule::PredictReveal => Code::PredictReveal,
+        Rule::PredictOverlap => Code::PredictOverlap,
         Rule::StageCoverage => Code::StageCoverage,
         Rule::LensControl => Code::LensControl,
         Rule::AppAmounts => Code::AppAmounts,

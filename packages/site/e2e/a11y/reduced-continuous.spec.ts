@@ -3,7 +3,7 @@
 // effects included (#234), so the step is staged from its preparation, not on demand as after a
 // seek. Under `prefers-reduced-motion` the reduced driver rewrites every animation to opacity only,
 // at most 120 ms, linear (a11y/reduced-driver.ts); a prepared effect must not bypass it. The spec
-// plays B1 and A2 through from the first step in reduced motion and records every animation the
+// plays A1, B1 and A2 through from the first step in reduced motion and records every animation the
 // page starts on an element, through `el.animate` or through `new Animation` on a prepared effect:
 // each must animate opacity only and last at most 120 ms. It also checks that the prepared path
 // ran (effects were built ahead), and, on the toy lesson in full motion, that prepared effects are
@@ -15,6 +15,7 @@ import { expect, test } from '../support/fixtures.ts';
 const REDUCED_MAX_MS = 120;
 
 const LESSONS = {
+  a1: '/en/lessons/a1-anatomy-of-a-payment-request/',
   b1: '/en/lessons/b1-idempotency-keys/',
   a2: '/en/lessons/a2-timeouts-retries-unknown-outcome/',
 } as const;

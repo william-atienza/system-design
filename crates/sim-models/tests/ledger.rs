@@ -1,10 +1,11 @@
 //! The ledger model (P1-03): the naive single-entry design loses money when the service
 //! crashes between the debit and the credit, and the double-entry design holds under the same
-//! fault and seed; the double-entry design refuses an unbalanced posting set with a typed
-//! error and posts nothing; the ledger component's checks, balances and chart behave as
+//! fault and seed; the one-transaction design survives the crash too, but commits wrong
+//! balances from a defect and keeps no record of the transfer; the double-entry design refuses
+//! an unbalanced posting set with a typed error and posts nothing; the ledger component's checks, balances and chart behave as
 //! documented; every marker is reachable; runs are deterministic. Snapshots (`insta`) pin a
-//! balanced transfer, the crash between debit and credit in both designs, and the unbalanced
-//! set in both designs. Snapshot money is written as a minor-unit string and a currency code,
+//! balanced transfer, the crash after the first commit in every design, and the unbalanced set
+//! in every design. Snapshot money is written as a minor-unit string and a currency code,
 //! never a number.
 //!
 //! Every test sits in module `ledger`, so `cargo test -p sim-models ledger` selects them all.
@@ -26,7 +27,7 @@ mod ledger {
         CurrencyCode, FaultEcho, Fields, InvariantPayload, InvariantStatus, Payload, Quantity,
         Side, Value, WireMoney,
     };
-    use sim_core::{ActorId, Currency, Error, Money, Slug, Text, Trace};
+    use sim_core::{ActorId, Currency, Error, Money, Rng, Slug, Text, Trace};
     use sim_models::ledger::{
         ACCOUNTS, AMOUNT, Account, AccountSpec, AccountType, Chart, FEE, FEE_LEG, LATENCY, Ledger,
         LedgerError, LedgerModel, Leg, MARKERS, MAX_LEGS, OPENING, State, TotalConserved, VARIANT,
@@ -35,6 +36,7 @@ mod ledger {
 
     const SEED: u64 = 7;
     const SINGLE: &str = "single-entry";
+    const ATOMIC: &str = "one-transaction";
     const DOUBLE: &str = "double-entry";
     const DEC: &str = "debits-equal-credits";
     const CONSERVED: &str = TotalConserved::ID;
@@ -202,7 +204,7 @@ mod ledger {
         assert_eq!(p.discrepancy, m(discrepancy), "discrepancy");
     }
 
-    // ---- The two designs -------------------------------------------------------------------
+    // ---- The three designs -----------------------------------------------------------------
 
     #[test]
     fn balanced_transfer_holds_and_derives_balances() {
@@ -290,7 +292,7 @@ mod ledger {
 
     #[test]
     fn crash_before_the_first_commit_writes_nothing() {
-        for variant in [SINGLE, DOUBLE] {
+        for variant in [SINGLE, ATOMIC, DOUBLE] {
             let f = run(variant, &[crash_before(1)]);
             holds_throughout(&f);
             assert_eq!(transfer_lines(&f.run.trace), vec![], "{variant}");
@@ -331,6 +333,144 @@ mod ledger {
         assert_money(last_check(&f.run.trace, DEC), 62_100, 62_000, 100);
     }
 
+    /// The `row-update` events, as (key, marker, group).
+    fn updates(t: &Trace) -> Vec<(String, Option<String>, Option<String>)> {
+        let text = |s: &Option<Slug>| s.as_ref().map(|s| s.as_str().to_owned());
+        t.events()
+            .iter()
+            .filter_map(|e| match &e.payload {
+                Payload::RowUpdate(p) => Some((
+                    p.key.as_str().to_owned(),
+                    text(&e.annotations.marker),
+                    text(&e.annotations.concurrent),
+                )),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The stored balances of wallet A, wallet B and the fee account, in minor units.
+    fn stored(f: &Finished<State>) -> [i128; 3] {
+        ["wallet-a", "wallet-b", "fee-income"].map(|a| f.state.stored_balance(a).unwrap().minor())
+    }
+
+    #[test]
+    fn one_transaction_writes_every_balance_in_one_commit() {
+        let f = run(ATOMIC, &[]);
+        holds_throughout(&f);
+        assert_eq!(stored(&f), [38_000, 12_000, 0]);
+        let group = Some("commit-tr-1".to_owned());
+        assert_eq!(
+            updates(&f.run.trace),
+            vec![
+                (
+                    "wallet-a".to_owned(),
+                    Some("balances-written".to_owned()),
+                    group.clone()
+                ),
+                ("wallet-b".to_owned(), None, group),
+            ]
+        );
+        assert_eq!(f.state.app_state(), "done");
+    }
+
+    #[test]
+    fn one_transaction_crash_applies_both_writes_or_neither() {
+        // After the commit: both balances are in. Before it: both are rolled back.
+        for (crash, balances, writes) in [
+            (crash_after(1), [38_000, 12_000, 0], 2),
+            (crash_before(1), [50_000, 0, 0], 0),
+        ] {
+            let f = run(ATOMIC, &[crash]);
+            holds_throughout(&f);
+            assert_eq!(stored(&f), balances);
+            assert_eq!(updates(&f.run.trace).len(), writes);
+            assert_money(last_check(&f.run.trace, CONSERVED), 50_000, 50_000, 0);
+            assert_eq!(f.state.app_state(), "waiting");
+            assert!(markers(&f.run.trace).contains(&"service-crashed"));
+            assert_eq!(f.run.faults.outcomes[0].effects, 1);
+        }
+    }
+
+    #[test]
+    fn one_transaction_has_one_commit_point() {
+        // No second commit exists, so a crash aimed at it never strikes.
+        for crash in [crash_after(2), crash_before(2)] {
+            let f = run(ATOMIC, &[crash]);
+            assert_eq!(f.run.faults.outcomes[0].effects, 0);
+            assert_eq!(f.state.app_state(), "done");
+        }
+    }
+
+    #[test]
+    fn one_transaction_commits_a_defect_and_keeps_no_record_of_it() {
+        let f = run_with(ATOMIC, &[], &fee_leg_missing());
+        assert_eq!(stored(&f), [37_900, 12_000, 0]);
+        let conserved = last_check(&f.run.trace, CONSERVED);
+        assert_eq!(conserved.status, InvariantStatus::Violated);
+        assert_money(conserved, 49_900, 50_000, -100);
+        // The customer is told that all is well.
+        assert_eq!(f.state.app_state(), "done");
+        assert_eq!(f.state.rejection(), None);
+        // No journal, so there is nothing for "debits equal credits" to check.
+        assert_eq!(f.state.ledger().lines(), []);
+        assert_money(last_check(&f.run.trace, DEC), 0, 0, 0);
+        // Each row holds an account's balance and nothing else: no row names the transfer.
+        let rows: Vec<(&str, Vec<&str>)> = f
+            .state
+            .balances()
+            .rows()
+            .map(|(k, row)| (k.as_str(), row.iter().map(|(f, _)| f.as_str()).collect()))
+            .collect();
+        assert_eq!(
+            rows,
+            vec![
+                ("wallet-a", vec!["balance"]),
+                ("wallet-b", vec!["balance"]),
+                ("fee-income", vec!["balance"]),
+            ]
+        );
+    }
+
+    /// Over random amounts, fees, openings and one crash at a random commit point: the
+    /// one-transaction design holds the total whenever the set it is given balances, is off by
+    /// exactly the missing fee when it commits a set that does not, and never posts an entry.
+    /// The double-entry design always holds.
+    #[test]
+    fn property_a_crash_never_splits_one_transaction() {
+        for case in 0..1_000 {
+            let mut rng = Rng::from_seed(0x1ed9_0000 ^ case);
+            let mut minor = |lo, hi| i128::from(rng.between(lo, hi).unwrap());
+            let fee = minor(0, 500);
+            let missing = minor(0, 1) == 1;
+            let nth = minor(1, 3);
+            let crash = minor(0, 2);
+            let params = [
+                (AMOUNT, wire(minor(1, 100_000), "EUR")),
+                (OPENING, wire(minor(0, 200_000), "EUR")),
+                (FEE, wire(fee, "EUR")),
+                (FEE_LEG, word(if missing { "missing" } else { "present" })),
+            ];
+            let faults = match crash {
+                0 => vec![],
+                1 => vec![crash_before(nth)],
+                _ => vec![crash_after(nth)],
+            };
+            holds_throughout(&run_with(DOUBLE, &faults, &params));
+
+            let f = run_with(ATOMIC, &faults, &params);
+            let rolled_back = crash == 1 && nth == 1;
+            let lost = if missing && !rolled_back { fee } else { 0 };
+            let legs = f.state.legs().unwrap().len();
+            let writes = updates(&f.run.trace).len();
+            assert_eq!(writes, if rolled_back { 0 } else { legs }, "case {case}");
+            let check = last_check(&f.run.trace, CONSERVED);
+            let expected = sim_core::trace::Amount::Money(WireMoney::new(-lost, eur().code()));
+            assert_eq!(check.discrepancy, expected, "case {case}");
+            assert!(f.state.ledger().lines().is_empty(), "case {case}");
+        }
+    }
+
     #[test]
     fn a_fee_with_its_leg_balances_in_three_legs() {
         let f = run_with(DOUBLE, &[], &[(FEE, wire(100, "EUR"))]);
@@ -342,7 +482,7 @@ mod ledger {
 
     #[test]
     fn every_variant_conserves_without_faults_in_other_currencies() {
-        for variant in [SINGLE, DOUBLE] {
+        for variant in [SINGLE, ATOMIC, DOUBLE] {
             let f = run_with(
                 variant,
                 &[],
@@ -383,6 +523,7 @@ mod ledger {
             run(DOUBLE, &[]),
             run(SINGLE, &[]),
             run(SINGLE, &[crash_after(1)]),
+            run(ATOMIC, &[]),
             run_with(DOUBLE, &[], &fee_leg_missing()),
         ];
         let seen: BTreeSet<&str> = runs.iter().flat_map(|f| markers(&f.run.trace)).collect();
@@ -392,7 +533,7 @@ mod ledger {
 
     #[test]
     fn runs_are_deterministic() {
-        for variant in [SINGLE, DOUBLE] {
+        for variant in [SINGLE, ATOMIC, DOUBLE] {
             for faults in [vec![], vec![crash_after(1)]] {
                 for seed in [1, 42, 99] {
                     let a =
@@ -426,6 +567,7 @@ mod ledger {
         let m = sim_models::find("double-entry-ledger").unwrap();
         assert_eq!(m.info().markers, MARKERS);
         assert_eq!(f_variant(SINGLE), Variant::SingleEntry);
+        assert_eq!(f_variant(ATOMIC), Variant::OneTransaction);
         assert_eq!(f_variant(DOUBLE), Variant::DoubleEntry);
     }
 
@@ -683,6 +825,16 @@ mod ledger {
     #[test]
     fn snapshot_double_entry_unbalanced_rejected() {
         insta::assert_snapshot!(render(&run_with(DOUBLE, &[], &fee_leg_missing()).run.trace));
+    }
+
+    #[test]
+    fn snapshot_one_transaction_crash_after_commit() {
+        insta::assert_snapshot!(render(&run(ATOMIC, &[crash_after(1)]).run.trace));
+    }
+
+    #[test]
+    fn snapshot_one_transaction_unbalanced_written() {
+        insta::assert_snapshot!(render(&run_with(ATOMIC, &[], &fee_leg_missing()).run.trace));
     }
 
     #[test]

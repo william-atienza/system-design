@@ -161,14 +161,17 @@
   width: 100%;
 }
 
+/* An amount too long to share the line with its label takes the next one, at the same edge. */
 .app-line {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
   gap: var(--ls-space-8);
 }
 
 .app-line .app-amount {
+  margin-inline-start: auto;
   text-align: right;
 }
 

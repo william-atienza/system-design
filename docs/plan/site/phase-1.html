@@ -125,8 +125,8 @@ id="toc-e112-curriculum-completion">E1.12 Curriculum completion</a></li>
 </ul></nav><main><h1
 id="phase-1-general-system-design-part-1-of-3">Phase 1: general system
 design (part 1 of 3)</h1>
-<p>Covers sub-phases 1a and 1b: 56 tasks (P1-01 to P1-35, P1-53, P1-56
-to P1-61, P1-69, P1-118, P1-119, P1-139, P1-140, P1-141 to P1-149).
+<p>Covers sub-phases 1a and 1b: 60 tasks (P1-01 to P1-35, P1-53, P1-56
+to P1-61, P1-69, P1-118, P1-119, P1-139, P1-140, P1-141 to P1-153).
 Source of truth: <code>full-plan.md</code>. Task IDs, owners, models,
 effort, dependencies and milestones are copied from the plan and must
 not change.</p>
@@ -2667,286 +2667,743 @@ script: <code>needs:lead</code>. A note reads as an attack recipe: stop,
 Security and Compliance Reviewer, <code>needs:lead</code>.</li>
 </ul>
 <h4
-id="p1-147--scene-camera-focus-pan-zoom-fit-narrow-screen-follow">P1-147
-· Scene camera: focus, pan, zoom, fit, narrow-screen follow</h4>
+id="p1-147--scene-camera-follow-fit-zoom-and-in-step-tracking">P1-147 ·
+Scene camera: follow, fit, zoom and in-step tracking</h4>
 <ul>
 <li><strong>Status:</strong> Pending</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
-Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
-<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
-agent-hours (elapsed about the same); planned finish day 6.4</li>
-<li><strong>Depends on:</strong> P0-84, P1-141, P0-43</li>
-<li><strong>Goal:</strong> The player has a camera: step focus, drag
-pan, zoom and fit, so store tables are readable on a laptop and the
+Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 7.4</li>
+<li><strong>Depends on:</strong> P0-84, P1-150, P1-148</li>
+<li><strong>Goal:</strong> The player has a camera: it follows the lit
+actors of each step, tracks the packet on a phone, fits and zooms by key
+and by menu entry, so store tables are readable on a laptop and the
 narrow layout works. It is view state, never lesson state.</li>
-<li><strong>Context:</strong> ADR-009 (Accepted; "Camera rules");
-<code>plan/visual-stack-recommendation.md</code>; batch 13 ruling 6 as
-amended ("It returns with P1-147 under ADR-009"); design-language RSP-5
-to RSP-7, ID-5, ID-7, TYP-4, PERF-5, A11Y-1; P1-141 (camera rules and
-key map); WCAG 2.1.1 and 2.5.7. Built in batch 14, after P0-43 slice 2.
-Size plan, not decided yet: ADR-009 adds about 4 KB (about 3 KB camera,
-about 1 KB accents), and after P0-84 that does not fit on B1 or toy
-(about 62.9 K against the 60,000 B limit). The options are (a) a
-per-page script with its own allowance, emitted only on pages that use
-it, or (b) offsetting savings elsewhere. A reviewed
-<code>budgets.json</code> edit that cites the plan is a third option for
-the owner. No lane edits the limit. The spec of the build lane names the
-chosen plan; the lead asks Fable to choose before batch 14 starts.</li>
+<li><strong>Context:</strong> Re-scoped on 2026-12-21: Follow is on by
+default, the automatic zoom stops at 1.3, and the first build is
+trimmed. ADR-009 (Accepted; "Camera rules"; amended 2026-12-21);
+<code>docs/design-language.md</code>: CAM-1 to CAM-15, RSP-3, RSP-5 to
+RSP-8, ID-5, ID-7, TYP-4, PERF-5, PERF-8 to PERF-10, A11Y-1, A11Y-20,
+A11Y-21, A11Y-23, A11Y-26, LSN-6, HOME-3, the motion table row M10 and
+the pending rows of the key map; WCAG 2.1.1. The model is Opus 5.5
+(ruling 7 of the first batch 14 plan): the task must hold the size,
+frame and idle budgets at once and has an open compositing question.
+This task no longer waits for P0-43.</li>
 <li><strong>Scope:</strong>
 <ul>
-<li>In: A camera module in the player: one WAAPI transform on the
-scene's <code>&lt;svg&gt;</code> box inside a clipped viewport, driven
-by the existing driver (a wrapper element if Chromium does not composite
-the <code>&lt;svg&gt;</code> box; measure first); range fit to 1.5 times
-fit, never below fit; automatic target is a pure function of the step
-(the focal region RSP-5 defines); follow below 864 px, and a "Follow"
-control above it, off by default and remembered in settings; drag pans;
-pinch and Ctrl or Command plus wheel zoom, a plain wheel never zooms;
-double-click and <code>0</code> fit; <code>+</code> and <code>-</code>
-zoom; Shift plus arrows pan; visible zoom in, zoom out, pan and fit
-controls so no gesture is needed (WCAG 2.5.7); <code>F</code> stays the
-fault deck.</li>
-<li>Out: Putting zoom or pan in the trace, the URL fragment or the
-progress store; motion accents (P1-148); tokens (P1-149); any library; a
-<code>viewBox</code> tween.</li>
+<li>In: new <code>packages/player/src/camera/</code>, new
+<code>CameraScript.astro</code>, one line each in
+<code>LessonPlayer.astro</code> and
+<code>pages/[lang]/index.astro</code>, <code>transport/keymap.ts</code>,
+<code>key-dialog.ts</code>, i18n, new
+<code>e2e/a11y/camera.spec.ts</code>,
+<code>docs/player-architecture.md</code>. One WAAPI transform on the
+scene's <code>&lt;svg&gt;</code> box inside a clipped viewport (a
+wrapper element if Chromium does not composite the
+<code>&lt;svg&gt;</code> box; measure first); Follow, on by default and
+stored; "Fit view", "Zoom in" and "Zoom out" by the keys <code>0</code>,
+<code>+</code> and <code>-</code> and by entries of the "More" menu; the
+automatic target of CAM-5; in-step tracking below 864 px (CAM-14); the
+pan that brings a focused node into the window (CAM-9); the "Whole
+scene" entry of the "More" menu and its still overview, while the scene
+is cropped (RSP-8); the home hero following the packet below 864
+px.</li>
+<li>Out: drag, pinch, wheel zoom, double click, the Shift and arrow pan
+with its buttons, and the shared compare camera (CAM-12, CAM-15), unless
+the first four fit as below; camera state in the trace, the URL fragment
+or the progress store; toy; any library; a <code>viewBox</code>
+tween.</li>
 </ul></li>
 <li><strong>Deliverables:</strong>
 <ul>
-<li>Camera module and controls in <code>packages/player/src/</code>, in
-the per-page script or the offset plan the lead chooses.</li>
-<li>Key dialog entries; i18n strings; unit tests and e2e specs (zoomed,
-followed, fitted).</li>
-<li>A measurement of the transform compositing, and the size figure per
-page in the pull request.</li>
+<li>The camera script and its hook, with unit tests and e2e specs
+(followed, fitted, zoomed, tracked at 375 px); the key rows moved from
+the pending table into the key map of
+<code>docs/design-language.md</code> and
+<code>docs/player-architecture.md</code>, as the key-map test requires;
+the rows of "Live Rails constants" marked P1-147 moved up in
+<code>tokens.md</code>.</li>
+<li>A note on the issue with the compositing measurement, before the
+build.</li>
+<li>The API note in <code>docs/player-architecture.md</code>, which also
+documents <code>Player.shownStep</code> (#275).</li>
+<li>Real-Chromium captures at 1280, 768 and 375 px, Sheet and Vault,
+motion and reduced, of home, A1, A2 and B1, with followed, fitted and
+zoomed states.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
-<li>Size: the spec of this task names the plan before any build.
-Escalate <code>needs:lead</code> before build; nobody starts on a
-guess.</li>
+<li>Size plan (ruling 1 of the first batch 14 plan, as the redesign
+updated it): the camera is its own script of at most 3,000 B with a hook
+of at most 200 B in the core, emitted on the home page and on lesson
+pages that carry no re-run script. Lesson pages stay at or under 59,800
+B and the home page at or under 56,000 B. The page limit of 60,000 B is
+unchanged and no budget file is edited. Drag and pinch, with the pan
+keys and buttons that are their keyboard equivalent, may be added only
+if the lesson page stays at or under 59,800 B.</li>
 <li>PERF-5: no <code>style</code> attribute and no style set through
 script. The camera is a WAAPI animation; do not call
-<code>commitStyles</code> and do not write <code>style</code>. The
-resting camera is held by the animation or by classes and data
-attributes, and the idle check stays clean.</li>
-<li>The "Follow" setting is parsed as a boolean: only a stored
-<code>true</code> enables it; strings such as "false" or "0" do
-not.</li>
-<li>Reduced motion: no automatic camera move above 864 px; below it a
-cut (A11Y-1 table); a manual zoom is a cut.</li>
+<code>commitStyles</code>. The resting camera is held by the animation
+or by classes and data attributes, and the idle check stays clean.</li>
+<li>Follow is on unless the stored setting is exactly
+<code>false</code>.</li>
+<li>The window of RSP-5 has the ratio of the viewport on the page
+(RSP-3: 20:17 below 640 px). Read the ratio from the viewport's box; do
+not assume 16:9.</li>
+<li>"Whole scene" is a class on the viewport and a still: no animation,
+node names only, no text below 12 px. The camera keys do nothing while
+it is open (CAM-3).</li>
+<li>Reduced motion: no automatic move at 864 px and wider; a cut below
+it; a zoom by hand is a cut (CAM-10).</li>
 <li>The camera animation starts in the card's frame, never the scene's
 commit frame.</li>
+<li>In compare mode the camera stays at zoom 1 and the zoom entries are
+disabled (CAM-12).</li>
 <li>Start only while the 1x frame rows are no worse than their
-baselines, and leave them no worse. A2 1x (#250 frame risk) is the row
-most at risk: record A2, A1 and B1 at 1x before and after.</li>
-<li>No text below 12 px (TYP-4) at any zoom.</li>
-<li>UI changes: real-Chromium captures at 1280, 768 and 375 px in both
-themes and in reduced motion, saved under the batch capture folder and
-listed in the pull request. Add zoomed, followed and fitted
-captures.</li>
+baselines, and leave them no worse. Record A2, A1 and B1 at 1x before
+and after (A2 first: #250).</li>
+<li>No text below 12 px at any zoom (TYP-4).</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
 <li><code>pnpm -r typecheck &amp;&amp; pnpm -r lint &amp;&amp; pnpm --filter player test</code>:
 clean.</li>
-<li><code>pnpm e2e</code>: every pointer gesture has a key and a visible
-control; focus order and names pass axe in both themes; reduced-motion
-cuts as specified; zoom never goes below fit or above 1.5 times fit; the
-follow setting rejects non-boolean stored values.</li>
+<li><code>pnpm e2e</code>: A1 and B1 at 375 px keep the receiving node
+in view at the end of every step (closes #255); every camera action has
+a key and a visible control; "Whole scene" is in "More" only while the
+scene is cropped, opens the overview, and Escape closes it and returns
+focus to "More"; focus brings a node into the window; reduced-motion
+behaviour as CAM-10; zoom never below 1 or above 1.5; the automatic
+level is 1, 1.15 or 1.3; the Follow setting treats only a stored
+<code>false</code> as off; axe clean in both themes.</li>
 <li>Idle check clean with the camera at rest; no <code>style</code>
-write and no <code>commitStyles</code> (lint and a test); element-count
-cap of 12 animating holds.</li>
+write and no <code>commitStyles</code> (lint and a test); the cap of 12
+animating holds.</li>
 <li><code>pnpm budget:perf</code> and the frame rows: A2, A1 and B1 at
 1x no worse than baseline.</li>
-<li><code>pnpm budget:size</code> per page within the plan the lead
-chose; <code>budgets.json</code> and <code>tools/budget/</code>
+<li><code>pnpm budget:size</code>: camera script 3,000 B or less, hook
+200 B or less, lesson pages at or under 59,800 B, home at or under
+56,000 B; <code>budgets.json</code> and <code>tools/budget/</code>
 untouched.</li>
 </ul></li>
 <li><strong>Definition of done:</strong>
 <ul class="task-list">
-<li><label><input type="checkbox" />Size plan named in this spec and
-approved by the Product and Team Lead before build.</label></li>
 <li><label><input type="checkbox" />Camera merged with tests and
 captures.</label></li>
 <li><label><input type="checkbox" />Peer review by the Principal
 Software Engineer (<code>sda-engine-bot</code>).</label></li>
 <li><label><input type="checkbox" />Design, accessibility, QA and
-architecture gates passed.</label></li>
+architecture gates passed; the Design key confirms Follow on by default
+from the captures.</label></li>
 <li><label><input type="checkbox" />Frame rows no worse than
 baseline.</label></li>
 </ul></li>
-<li><strong>Escalate if:</strong> before build: the size plan is not
-decided, <code>needs:lead</code>. The 1x frame rows are worse than
+<li><strong>Escalate if:</strong> the 1x frame rows are worse than
 baseline before or after the change (A2 #250 first): stop,
 <code>needs:arch</code>. Chromium does not composite the transform and
-the wrapper also fails: <code>needs:arch</code>. Any need to store
-camera state: <code>needs:lead</code>.</li>
+the wrapper also fails: <code>needs:arch</code>. A page would pass its
+line: <code>needs:lead</code>. The "Whole scene" overview does not fit
+in the 3,000 B of the camera script: <code>needs:lead</code>. Any need
+to store camera state: <code>needs:lead</code>.</li>
 </ul>
 <h4
-id="p1-148--motion-accents-travelling-chevrons-arrival-ring-drop-mark">P1-148
-· Motion accents: travelling chevrons, arrival ring, drop mark</h4>
+id="p1-148--rail-motion-fill-flow-dashes-arrival-ring-drop-mark-latency-badge">P1-148
+· Rail motion: fill, flow dashes, arrival ring, drop mark, latency
+badge</h4>
 <ul>
 <li><strong>Status:</strong> Pending</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
 Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
-<strong>Effort:</strong> medium · <strong>Estimate:</strong> 3.8
-agent-hours (elapsed about the same); planned finish day 6.3</li>
-<li><strong>Depends on:</strong> P0-84, P1-141, P0-43</li>
-<li><strong>Goal:</strong> The active edge and the arrival and failure
-of a packet read as alive, without loops, and with a still form in
-reduced motion that loses nothing.</li>
-<li><strong>Context:</strong> ADR-009 ("Motion-accent limits");
-design-language NEP-22, MOT-6, MOT-7, MOT-8, PERF-7, A11Y-5 as amended
-by P1-141; <code>docs/design-language.md</code> motion tokens
-<code>--ls-motion-quick</code>, <code>--ls-ease-arrive</code>. Built in
-batch 14. Size plan, not decided yet: ADR-009 adds about 4 KB (about 3
-KB camera, about 1 KB accents), and after P0-84 that does not fit on B1
-or toy (about 62.9 K against the 60,000 B limit). The options are (a) a
-per-page script with its own allowance, emitted only on pages that use
-it, or (b) offsetting savings elsewhere. A reviewed
-<code>budgets.json</code> edit that cites the plan is a third option for
-the owner. No lane edits the limit. The spec of the build lane names the
-chosen plan; the lead asks Fable to choose before batch 14 starts.</li>
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 7</li>
+<li><strong>Depends on:</strong> P0-84, P1-150, P1-151</li>
+<li><strong>Goal:</strong> A message is felt on its rail: the rail fills
+as the slip travels, dashes flow while it is on the way, an arrival
+rings and bumps the node, a drop stops and is marked, and the time of
+the hop is stamped beside the rail. In reduced motion the still forms
+say the same.</li>
+<li><strong>Context:</strong> Re-scoped on 2026-12-21 from "Motion
+accents: travelling chevrons, arrival ring, drop mark": the travelling
+chevrons were never built and the rail fill replaces them.
+<code>docs/design-language.md</code>: NEP-22, NEP-22a, NEP-34, MOT-6,
+MOT-7, MOT-7a, MOT-8, MOT-13, MOT-16 to MOT-25, A11Y-1, A11Y-4, A11Y-5,
+PERF-5, PERF-8 to PERF-10, the motion table rows M2 to M6; ADR-010 point
+1 (the flow dashes are the one loop in a lesson scene); ADR-009 for the
+motion-accent limits that stand (transform and opacity only, at most 12
+animating). This task no longer waits for P0-43.</li>
 <li><strong>Scope:</strong>
 <ul>
-<li>In: The three chevrons of NEP-22 move along the route for the
-packet's travel time, then rest centred as today; one arrival ring at
-the receiving node (scale and opacity, <code>--ls-motion-quick</code>,
-<code>--ls-ease-arrive</code>, once); one drop mark, a single ring in
-the failure role on the failed twin of a dropped packet, once. Reduced
-motion keeps the still forms of today.</li>
-<li>Out: Looping particles, glow, parallax, filters, stroke-dash
-animation (MOT-8), shake, flash or overshoot; the camera (P1-147);
-tokens (P1-149).</li>
+<li>In: new <code>packages/player/src/accents/</code>, one hook in
+<code>anim/</code>, new <code>AccentScript.astro</code>, one line each
+in <code>LessonPlayer.astro</code> and
+<code>pages/[lang]/index.astro</code>, <code>styles/accents.css</code>.
+The rail fill revealed per straight segment; flow dashes by
+<code>transform</code> inside a <code>clipPath</code> on
+<code>sync</code> rails; the arrival ring (16 to 42 px,
+<code>--ls-motion-settle</code>) and the node bump; the drop mark; the
+latency badge and the "lost" badge, none on a rail under 96 px.</li>
+<li>Out: the camera (P1-147); the hop list (P1-153); tokens (P1-149);
+glow, parallax, particles, filters, an animated dash offset (MOT-8),
+shake, flash or overshoot; toy, if it does not fit (PERF-10).</li>
 </ul></li>
 <li><strong>Deliverables:</strong>
 <ul>
-<li>Accent code in the player's scene animation modules, in the per-page
-script or the offset plan the lead chooses.</li>
-<li>Unit tests, golden-frame review, e2e and idle checks.</li>
+<li>The accent script and its hook, with unit tests, golden-frame
+review, e2e and idle checks; the rows of "Live Rails constants" marked
+P1-148 moved into the Player constants table of
+<code>tokens.md</code>.</li>
+<li>Real-Chromium captures at 1280, 768 and 375 px, Sheet and Vault,
+motion and reduced, of home, A1, A2 and B1.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
-<li>About 1 KB. Size: this task names the plan with P1-147 before build,
-<code>needs:lead</code>.</li>
-<li>Each accent starts from a trace event, ends with its step and never
-loops. When the packet rests, the chevrons rest.</li>
-<li>Transform and opacity only; at most 12 elements animating, counted
-with packets and rings (worked case: two packets, six chevrons, two
-rings, ten). No <code>style</code> write and no
-<code>commitStyles</code> (PERF-5).</li>
-<li>Starts in the card's frame, never the scene's commit frame. Starts
-only while the 1x frame rows are no worse than their baselines and
-leaves them no worse.</li>
-<li>UI changes: real-Chromium captures at 1280, 768 and 375 px in both
-themes and in reduced motion, saved under the batch capture folder and
-listed in the pull request.</li>
+<li>Size plan (ruling 1 of the first batch 14 plan, as the redesign
+updated it): the accents are their own script of at most 1,800 B with a
+hook of at most 200 B in the core, emitted on the home page and on
+lesson pages that carry no re-run script. The page limit of 60,000 B is
+unchanged and no budget file is edited.</li>
+<li>The dash loop is the one loop in a lesson scene. It runs only while
+a packet is on that rail and the transport plays; it is removed when the
+packet is absorbed, dropped or at rest. With the player paused or at
+rest no animation is running.</li>
+<li>Every accent starts from a trace event, in the card's frame and
+never in the scene's commit frame, and ends inside its step. At most 12
+elements animate at once, counted with slips, fill segments, dashes,
+rings and the bump.</li>
+<li>No <code>style</code> write and no <code>commitStyles</code>
+(PERF-5).</li>
+<li>Start only while the 1x frame rows are no worse than their
+baselines. If a row gets worse, remove the node bump first, then the
+flow dashes, and say so in the pull request (MOT-19).</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
 <li><code>pnpm --filter player test</code>: accents start from trace
-events and stop with the step; the cap of 12 holds in the worked
-case.</li>
-<li><code>pnpm e2e</code>: reduced motion shows the still forms with no
-information lost; idle check clean; axe clean in both themes.</li>
+events and end with the step; a rail stays lit until the next step
+begins (NEP-22); the cap of 12 holds in the worked case; the fill
+follows a route with two bends.</li>
+<li><code>pnpm e2e</code>: with the player paused, and at rest after a
+step, <code>document.getAnimations()</code> has no running animation;
+reduced motion shows the lit line with static chevrons, the badge and
+the failed slip, with no information lost; axe clean in both
+themes.</li>
 <li>Golden traces unchanged
 (<code>cargo insta test --workspace --check</code>); golden frames
 reviewed.</li>
 <li><code>pnpm budget:perf</code> and the frame rows: no worse than
-baseline at 1x. <code>pnpm budget:size</code> within the chosen
-plan.</li>
+baseline at 1x. <code>pnpm budget:size</code>: accent script 1,800 B or
+less, hook 200 B or less, lesson pages at or under 59,800 B.</li>
 </ul></li>
 <li><strong>Definition of done:</strong>
 <ul class="task-list">
-<li><label><input type="checkbox" />Accents merged with tests and
+<li><label><input type="checkbox" />Rail motion merged with tests and
 captures.</label></li>
-<li><label><input type="checkbox" />Size plan approved before
-build.</label></li>
 <li><label><input type="checkbox" />Design, accessibility and QA gates
 passed.</label></li>
 <li><label><input type="checkbox" />Frame rows no worse than
 baseline.</label></li>
 </ul></li>
-<li><strong>Escalate if:</strong> the size plan is not decided:
-<code>needs:lead</code>. A frame row rises: <code>needs:arch</code>. A
-cause cannot be tied to a trace event: <code>needs:arch</code>.</li>
+<li><strong>Escalate if:</strong> a frame row is still worse without the
+bump and the dashes: <code>needs:arch</code>. A cause cannot be tied to
+a trace event: <code>needs:arch</code>. A page would pass its line:
+<code>needs:lead</code>.</li>
 </ul>
-<h4 id="p1-149--paper-tokens-and-css-view-transitions">P1-149 · Paper
-tokens and CSS view transitions</h4>
+<h4
+id="p1-149--live-rails-tokens-page-chrome-and-css-view-transitions">P1-149
+· Live Rails tokens, page chrome and CSS view transitions</h4>
 <ul>
 <li><strong>Status:</strong> Pending</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
-same); planned finish day 6.3</li>
-<li><strong>Depends on:</strong> P1-141, P0-06, P0-43</li>
-<li><strong>Goal:</strong> Reading pages feel like paper and scenes like
-a ledger sheet, and page changes get a calm transition, at zero
-script.</li>
-<li><strong>Context:</strong> ADR-009 ("Token refresh and view
-transitions"); design-language PAL, ID-18 to ID-21, ID-1, PERF-5,
-PERF-7, A11Y-5; P1-141 (token names and rules);
-<code>packages/tokens</code>. Built in batch 14. Zero script, so no size
-effect.</li>
+same); planned finish day 6.5</li>
+<li><strong>Depends on:</strong> P1-150, P0-06</li>
+<li><strong>Goal:</strong> The token stylesheet holds the Live Rails
+values, and the page chrome every page shares (header, buttons, focus
+ring, footer) wears them: bond paper, green-black ink, plates and one
+marker. Page changes get a calm transition, at zero script.</li>
+<li><strong>Context:</strong> Re-scoped on 2026-12-21 from "Paper tokens
+and CSS view transitions": the warm-paper values were never built and
+Live Rails replaces them. <code>docs/design-language/tokens.md</code>
+("Live Rails values": colour, both contrast tables, type, radius,
+stroke, dash, size, motion); <code>docs/design-language.md</code>: ID-18
+to ID-27, PAL-5, PAL-6, PAL-17 to PAL-19, TYP-4, TYP-15, HOME-10,
+HOME-11, HOME-13, A11Y-25; ADR-010 points 2 and 3 (the plate, the
+retuned themes and the new colours); ADR-009 point 6 (view transitions).
+This task no longer waits for P0-43: the screenshot baselines are
+recorded after the look has landed (batch 14 plan, version 3).</li>
 <li><strong>Scope:</strong>
 <ul>
-<li>In: Sheet canvas a few points warmer, the card stays white, Vault
-unchanged; a prose surface token for lesson text; one elevation token (a
-soft shadow) for HTML chrome only (step card, app pane, dialogs), never
-inside the scene; exact values set by the designer under the existing
-contrast rules; the contrast table re-run in both themes; golden frames
-and captures re-recorded; CSS <code>@view-transition</code> between site
-pages, off under reduced motion, ignored where unsupported. The
-<code>@view-transition</code> rule lives only in the external token
-stylesheet: none in a page <code>&lt;style&gt;</code>, no inline style,
-no script.</li>
-<li>Out: A texture image; a theme beyond Sheet and Vault (a theme
-changes colour only, ID-21); any shadow or gradient in the scene;
-script; animation libraries.</li>
+<li>In: <code>packages/tokens/</code> (tokens, motion, styleguide,
+tests), <code>packages/site/src/styles/site.css</code> (base, header,
+buttons, footer only), <code>layouts/Base.astro</code>,
+<code>components/ThemeSwitch.astro</code>. Every value of the Live Rails
+tables; the new tokens (<code>paper</code>, <code>accent</code>,
+<code>accent-ink</code>, <code>mark</code>, <code>plate</code>,
+<code>vault-band</code>, the display type tokens, the radius, stroke,
+dash, size and plate tokens, <code>--ls-motion-loop</code>); the page on
+<code>--ls-color-paper</code>; buttons with their plate and the lift and
+press of HOME-10; the brand mark that moves once (HOME-11); the
+<code>@view-transition</code> rule.</li>
+<li>Out: scene drawing and the player's stylesheets (P1-151); page
+layouts (P1-139, P1-152); a new font file; any script; a texture
+image.</li>
 </ul></li>
 <li><strong>Deliverables:</strong>
 <ul>
-<li><code>packages/tokens</code> changes and the token stylesheet with
-the <code>@view-transition</code> rule inside a
-<code>prefers-reduced-motion: no-preference</code> block.</li>
-<li>Re-run contrast tables; re-recorded golden frames and captures; a
-CSP check result.</li>
+<li><code>packages/tokens</code> changes. In the same pull request the
+Live Rails rows of <code>tokens.md</code> for colour, contrast, type,
+radius, stroke, dash, size and motion move up into the tables in force,
+so the documented values and the CSS agree at every commit. The token
+tests keep their logic; only the lists and counts that name tokens and
+surfaces grow (for example the paper column of the contrast
+tables).</li>
+<li>The Vault block stays in two equal copies. The theme blocks may
+match any element that carries <code>data-theme</code>, so that the home
+hero band can take the Vault values (ID-26); the scoped copy in
+<code>player.css</code> stays verbatim, as its test requires.</li>
+<li>Real-Chromium captures at 1280, 768 and 375 px, Sheet and Vault,
+motion and reduced, of home and one lesson; a CSP check result.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
-<li>Theme names stay Sheet and Vault.</li>
-<li>Theme switch and print are unaffected.</li>
-<li>UI changes: real-Chromium captures at 1280, 768 and 375 px in both
-themes and in reduced motion, saved under the batch capture folder and
-listed in the pull request.</li>
+<li><code>--ls-color-canvas</code> keeps its name and takes the stage
+value; the page moves to <code>--ls-color-paper</code>.</li>
+<li>Until P1-151 merges the scene still draws the earlier skin in the
+new colours. Say so in the pull request, with a capture.</li>
+<li>The <code>@view-transition</code> rule lives only in the external
+token stylesheet, inside a
+<code>prefers-reduced-motion: no-preference</code> block: none in a page
+<code>&lt;style&gt;</code>, no inline style, no script.</li>
+<li>The brand mark does not loop, and it is still under reduced
+motion.</li>
+<li>An accent fill off the hero band carries its <code>accent-ink</code>
+outline (PAL-17).</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
-<li><code>pnpm --filter tokens test</code>: contrast ratios meet the PAL
-rules in both themes.</li>
+<li><code>pnpm --filter tokens test</code>: token values equal
+<code>tokens.md</code>; every row of both contrast tables is recomputed
+from the CSS and meets its requirement; the two Vault blocks are
+equal.</li>
+<li><code>pnpm --filter player test</code>: the scoped theme blocks
+still equal the token blocks.</li>
 <li><code>grep -R "view-transition" packages/site/src packages/site/dist</code>
-finds the rule only in the external token stylesheet, never in a page
-<code>&lt;style&gt;</code>.</li>
+finds the rule only in the external token stylesheet.</li>
 <li><code>pnpm --filter site build &amp;&amp; pnpm csp:check</code>:
-clean. <code>pnpm e2e</code>: axe clean in both themes and reduced
-motion; no transition under reduced motion.</li>
-<li>Golden frames and captures re-recorded and reviewed; golden traces
+clean. <code>pnpm e2e</code>: axe clean on home and one lesson in both
+themes; no transition and no brand-mark motion under reduced
+motion.</li>
+<li><code>pnpm budget:size</code>: unchanged. Golden traces
 unchanged.</li>
-<li><code>pnpm budget:size</code>: unchanged.</li>
 </ul></li>
 <li><strong>Definition of done:</strong>
 <ul class="task-list">
-<li><label><input type="checkbox" />Tokens and view transitions merged;
-contrast tables recorded.</label></li>
+<li><label><input type="checkbox" />Tokens, chrome and view transitions
+merged; the tables of <code>tokens.md</code> moved up.</label></li>
 <li><label><input type="checkbox" />Design, accessibility and QA gates
 passed.</label></li>
-<li><label><input type="checkbox" />Re-recorded captures listed in the
-pull request.</label></li>
+<li><label><input type="checkbox" />Captures listed in the pull
+request.</label></li>
 </ul></li>
 <li><strong>Escalate if:</strong> a token cannot meet a contrast rule:
 <code>needs:lead</code>. A browser needs inline style or script for the
 transition: <code>needs:arch</code>. A golden trace changes:
 <code>needs:arch</code>.</li>
+</ul>
+<h4 id="p1-150--live-rails-design-language-and-build-specs">P1-150 ·
+Live Rails design language and build specs</h4>
+<ul>
+<li><strong>Status:</strong> Under testing</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Motion and
+Visual Designer · <strong>Model:</strong> Fable 5.2 ·
+<strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
+agent-hours (elapsed about the same); planned finish day 6.3</li>
+<li><strong>Depends on:</strong> P1-141</li>
+<li><strong>Goal:</strong> The Live Rails redesign is written into the
+repository as rules with identifiers, so that P1-139, P1-147 to P1-149
+and P1-151 to P1-153 build against one source and no rule of the earlier
+text contradicts a new one.</li>
+<li><strong>Context:</strong> Owner request of batch 14 ("re-designing
+the UI and make it more appealing and animated");
+<code>batch14/design/redesign-spec.md</code> in the project files (rules
+LR-1 to LR-92), its prototype and captures;
+<code>plan/batch14-plan.md</code>, <code>plan/batch14-plan-v2.md</code>
+and <code>plan/batch14-plan-v3.md</code>; ADR-009 (Accepted);
+<code>docs/adr/README.md</code> (an amendment never reverses a
+decision); <code>docs/design-language.md</code> and its companion pages;
+<code>docs/design/lesson-companions.md</code>.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: every LR rule placed in <code>docs/design-language.md</code>
+under an existing or a new rule identifier, with the table of changed
+rules, a table of where each LR rule lives and a table of the places
+where the specification was settled;
+<code>docs/design-language/tokens.md</code> with the Live Rails values
+and both contrast tables re-run by script;
+<code>kind-to-visual.md</code>; <code>conformance-checklist.md</code>;
+<code>docs/design/lesson-companions.md</code>; the new ADR-010, which
+supersedes ADR-009 in part, with its row in
+<code>docs/adr/README.md</code>; three dated amendment lines and the
+"Superseded in part" header in ADR-009, whose body stays as accepted;
+the reference widths in the P0-43 spec; the plan records of P1-150 to
+P1-153 and the re-scoped P1-139 and P1-147 to P1-149.</li>
+<li>Out: any file under <code>packages/</code>, <code>crates/</code> or
+<code>lessons/</code>; the figures under
+<code>docs/design-language/figures/</code> (redrawn after P1-151); any
+budget file.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The documents above, with one form in force for every rule at every
+commit: a Live Rails rule names the task that builds it and the form
+that holds until then.</li>
+<li>Eight task specs in every plan record; <code>schedule.py</code>
+re-run and the plan site rebuilt.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Three tests read these documents: <code>packages/tokens/test/</code>
+compares the token and contrast tables of <code>tokens.md</code> with
+the CSS, <code>packages/player/test/render/theme.test.ts</code> compares
+the Player constants table with the code, and
+<code>packages/player/test/transport/transport.test.ts</code> compares
+the key map. The tables in force stay as they are. The Live Rails values
+go under their own heading in rows that those parsers do not read, and
+each build task moves its rows up with its code. No test is changed,
+skipped or weakened.</li>
+<li>Where the specification disagrees with itself, with a rule it keeps
+or with a measurement, the rule is settled here and the choice is
+recorded. The hero's marked phrase must not cover the descenders of the
+line above.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm --filter tokens test &amp;&amp; pnpm --filter player test</code>:
+green with no test file changed.</li>
+<li>Every text pair of the Live Rails contrast tables is 4.5:1 or better
+and every meaningful line 3:1 or better, in both themes, with the pairs
+that are not used named.</li>
+<li><code>python3 tools/plan-site/schedule.py --check</code>,
+<code>make plan-check</code>: clean. <code>tasks.csv</code> keeps CRLF
+line ends.</li>
+<li><code>pnpm format:check</code>, <code>vale docs</code> and
+<code>lychee --offline .</code>: clean.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Documents and plan records
+merged.</label></li>
+<li><label><input type="checkbox" />Two keys (<code>docs/adr/</code>,
+<code>docs/plan/</code>): Maintainer and Application Security
+Engineer.</label></li>
+<li><label><input type="checkbox" />Architecture gate on ADR-010 and on
+the ADR-009 header lines (Solution Architect); accessibility gate on the
+contrast tables, the route and the reduced-motion column; design
+sign-off by the Product and Team Lead.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the Solution Architect asks for a
+change to a decision of ADR-010: <code>needs:arch</code>. A Live Rails
+value cannot meet a contrast rule: <code>needs:lead</code>.</li>
+</ul>
+<h4 id="p1-151--scene-skin-rails-plates-slips-and-zone-bands">P1-151 ·
+Scene skin: rails, plates, slips and zone bands</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
+Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 6.7</li>
+<li><strong>Depends on:</strong> P1-150, P0-84</li>
+<li><strong>Goal:</strong> Every scene is drawn in the Live Rails skin,
+as a still: bands, plates, icon tiles, hanging chips, rails with beds,
+slips and touched rows. No lesson's scene data changes.</li>
+<li><strong>Context:</strong> <code>docs/design-language.md</code>:
+ID-1, ID-4, ID-11, ID-12, ID-24, PAL-12, PAL-15, PAL-16, PAL-18, PAL-19,
+ICO-2, ICO-3, NEP-1 to NEP-3, NEP-7a, NEP-10, NEP-14, NEP-15a, NEP-16,
+NEP-19, NEP-20, NEP-22 (the still form), NEP-23, MON-1, MON-2, MON-4,
+PERF-1, PERF-2, PERF-8, and the amendments table of 2026-12-21; ADR-010
+point 2 (the plate is the one depth cue);
+<code>docs/design-language/tokens.md</code> ("Live Rails values");
+<code>docs/design-language/kind-to-visual.md</code>. The prototype and
+captures of the batch 14 design folder illustrate the look; where they
+differ from a rule, the rule wins. Token names are fixed by P1-150;
+rebase on P1-149 when it merges.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: <code>packages/player/src/render/svg/</code>,
+<code>packages/player/src/glyphs/</code>,
+<code>styles/player.css</code>, <code>styles/glyphs.css</code>, the
+render and glyph golden frames. Zone bands with the dashed rule and the
+right-aligned Mono label; the node's plate, icon tile and centred name,
+with no spine; the chip hanging on the top edge; the store's ink rule
+and Mono column heads; the rail's bed, line and 8 by 9 px arrowhead; the
+lit line as far as the message has come, with static chevrons, in stills
+and in reduced motion; the 22 px slip with its glyph and centred tags;
+the touched-row mark with its gutter glyph; dimmed nodes with a 1 px
+outline and no plate; the layer order of ID-4.</li>
+<li>Out: any motion (P1-148); the camera (P1-147); page chrome and
+layout (P1-149, P1-152); <code>lesson.toml</code> of any lesson; new
+icons or glyphs.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Renderer and stylesheet changes; the rows of "Live Rails constants"
+marked P1-151 moved into the Player constants table of
+<code>tokens.md</code> in the same pull request, so the constants test
+stays green without a change to the test's logic.</li>
+<li>Golden frames re-recorded once, with the reason; the element count
+per frame for toy, A1, A2 and B1.</li>
+<li>Real-Chromium captures at 1280, 768 and 375 px, Sheet and Vault,
+motion and reduced, of toy, A1, A2 and B1, beside the matching
+<code>after-*.png</code>.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The idle rail line is Muted, not the <code>zone-rule</code> value of
+the specification (2.69:1 on the bed).</li>
+<li>A plate is a second <code>rect</code>, never a filter (PERF-7). No
+<code>style</code> attribute (PERF-5).</li>
+<li>No <code>dim</code> text sits on a band or on a mark (PAL-18): the
+mark is not drawn on a dimmed node.</li>
+<li>Check every published lesson for a zone label under a node, chip or
+rail (NEP-19) at scales 0.72 and 1 before re-recording; a clash is an
+escalation, not a moved node.</li>
+<li>Size: at most 600 B of growth in the core (PERF-8). No budget file
+changes.</li>
+<li>Start only while the 1x frame rows are no worse than their
+baselines, and leave them no worse.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm -r typecheck &amp;&amp; pnpm -r lint &amp;&amp; pnpm --filter player test</code>:
+clean; golden frames re-recorded once and reviewed by the Design
+key.</li>
+<li><code>pnpm e2e</code>: the every-step run passes on toy, A1, A2 and
+B1 with no new known-defect row; axe clean in both themes.</li>
+<li>Element count per frame stated, 400 or fewer; each component inside
+its allowance (PERF-2).</li>
+<li><code>cargo insta test --workspace --check</code>: golden traces
+unchanged. Scene data of every lesson unchanged
+(<code>git diff --stat lessons/</code> is empty).</li>
+<li><code>pnpm budget:size</code> per page stated, growth 600 B or less;
+idle check clean; frame rows at 1x no worse than baseline from hosted
+runs.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Skin merged with tests, re-recorded
+frames and captures.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer (<code>sda-engine-bot</code>).</label></li>
+<li><label><input type="checkbox" />Design, accessibility and QA gates
+passed.</label></li>
+<li><label><input type="checkbox" />Frame rows no worse than
+baseline.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a zone label, chip or rail clashes in
+a published lesson: <code>needs:lead</code>. A frame row gets worse:
+<code>needs:arch</code>. The count passes 400 or the growth passes 600
+B: <code>needs:arch</code>.</li>
+</ul>
+<h4 id="p1-152--lesson-bench-stage-card-deck-rail-and-script">P1-152 ·
+Lesson bench: stage card, deck, rail and script</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
+Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 6.9</li>
+<li><strong>Depends on:</strong> P1-150, P0-84, P1-142 to P1-144</li>
+<li><strong>Goal:</strong> The lesson page is the Live Rails bench: one
+stage card with the invariant strip, the scene and a deck, a 320 px rail
+with the step card and the customer's app, and the script as a reading
+list. The page is shorter, and the Gantt timeline no longer costs bytes
+on first load.</li>
+<li><strong>Context:</strong> <code>docs/design-language.md</code>:
+LSN-1 to LSN-7 and LSN-10 to LSN-12, INV-1 to INV-13 (INV-5 and INV-11
+give the exact text of a violated row), CARD-2, CARD-5, CARD-7, CARD-9,
+TYP-16, TL-15, FLT-9, FLT-11, CMP-2, RSP-1 to RSP-3, RSP-9, RSP-10,
+A11Y-27, A11Y-30, CAM-13, PERF-8, PERF-9, the motion table rows M11 to
+M13 and M15; <code>docs/design/lesson-companions.md</code> as amended
+(STG-4, STG-5, SMP-1, SMP-2, PANE-1, PANE-2, PANE-4 to PANE-6, PANE-11,
+PANE-16 to PANE-18, LAY-2 to LAY-9);
+<code>docs/design-language/tokens.md</code> ("Live Rails values").
+Rebase on the batch 14 lanes that own <code>AppPane.astro</code>,
+<code>predict.ts</code>, <code>Predict.astro</code> and
+<code>transport.ts</code> (#267, #275) when they merge.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: <code>packages/site/src/pages/[lang]/lessons/[id].astro</code>,
+new <code>styles/lesson.css</code>, <code>styles/app-pane.css</code>,
+<code>styles/predict.css</code>,
+<code>components/LessonPlayer.astro</code>, <code>AppPane.astro</code>,
+<code>Predict.astro</code>; <code>packages/player/src/element.ts</code>,
+<code>transport/transport.ts</code>, <code>styles/transport.css</code>,
+<code>card/</code>, <code>styles/card.css</code>,
+<code>invariant-bar/</code>, <code>styles/invariant-bar.css</code>,
+<code>timeline/</code> (moved out of the core as its own script); i18n;
+the <code>e2e/a11y/</code> specs the change breaks. The compact head;
+the bench; the invariant strip with its gauge; the deck with the route
+and the regrouped controls and the "More" menu; the predict question as
+the lower part of the step card; the phone pane; marked facts; the
+script; the first-frame Play button; compare mode with the stage card
+across the shell.</li>
+<li>Out: the hop list and run meters (P1-153); scene drawing (P1-151);
+the camera and its menu entries (P1-147); the timeline's "More" entry (a
+later task, TL-15); new copy.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>First, as a note on the issue: the timeline out of the core, and the
+measured saving per page (PERF-9).</li>
+<li>The page and player changes with unit and e2e tests; the rows of
+"Live Rails constants" marked P1-152 moved into the Player constants
+table of <code>tokens.md</code>.</li>
+<li>Real-Chromium captures at 1280, 768 and 375 px, Sheet and Vault,
+motion and reduced, of toy, A1, A2 and B1, with no clipped text.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The route is the one scrubber for assistive technology: one slider.
+Its stops are pointer targets only, not tab stops (LSN-5).</li>
+<li>The gauge and the route move by <code>Element.animate</code> with
+<code>fill: forwards</code> or by classes; no <code>style</code> write
+(MOT-20, PERF-5).</li>
+<li>The predict question stays site HTML outside
+<code>&lt;sd-player&gt;</code> (COM-6); the document order is card,
+question, pane.</li>
+<li>The stage is plain text and the type label is ink, FAILURE in the
+failed role: not the boxed and coloured forms of the prototype
+(CARD-9).</li>
+<li>Text forms with script off keep their content and the order of
+COM-5.</li>
+<li>A violated row shows its label once and the value line "Violated ·
+240.00 EUR, expected 120.00 EUR (+120.00 EUR)". The assertive live
+region still says the whole sentence of INV-5, with the label (INV-8,
+INV-11).</li>
+<li>If "Play the lesson" holds focus when it is removed, move focus to
+the deck's Play or Pause button (LSN-11).</li>
+<li>Lower <code>APP_AMOUNT_MAX</code> in
+<code>packages/site/src/lib/lessons.ts</code> from 22 to 13 (PANE-6),
+and do not keep the statement wrap of pull request 285. Reason: the 112
+px phone holds 13 characters of the data type role, and PANE-5 now gives
+each amount its own line, so the wrap has nothing left to do. A loud
+build error is safer than a cut amount. B2 shows "500.00 EUR", which is
+10 characters, and 13 characters hold amounts up to "99 999.00
+EUR".</li>
+<li>An a11y spec changes only where the layout it pins changed, and the
+pull request gives the reason for each.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li>The saving of the timeline split is stated.
+<code>pnpm budget:size</code>: A1, A2 and B1 at or under 56,000 B, toy
+at or under 59,800 B.</li>
+<li><code>pnpm -r typecheck &amp;&amp; pnpm -r lint &amp;&amp; pnpm -r test</code>:
+clean; a lesson with an app amount of 14 characters fails the site
+build, and every published lesson still builds.</li>
+<li><code>pnpm e2e</code>: axe clean in both themes; the slider keeps
+its keys and its value text; every control of the deck is 44 px high;
+"More" opens and closes by keyboard and returns focus; the first-frame
+button is gone after the first play, and focus is then on the deck's
+Play or Pause button when the button held it; with script off the script
+holds the whole lesson.</li>
+<li>At 1280 px the scene is whole (scale 0.72 or more) beside the rail;
+at 768 and 375 px the page is one column with no sideways scroll outside
+the scene and the route.</li>
+<li><code>pnpm --filter site build &amp;&amp; pnpm csp:check</code>:
+clean. Idle check clean.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Bench merged with tests and
+captures.</label></li>
+<li><label><input type="checkbox" />Architecture gate on the element API
+(Solution Architect).</label></li>
+<li><label><input type="checkbox" />Design, accessibility and QA gates
+passed.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the timeline split frees less than
+3,500 B: say so on the issue and go on; <code>needs:lead</code> decides
+P1-153 and the camera's allowance. A page cannot reach its line:
+<code>needs:lead</code>. The route cannot stay one slider:
+<code>needs:lead</code> (accessibility). A lesson needs an app amount
+longer than 13 characters: <code>needs:lead</code>; do not raise the
+limit or wrap the amount.</li>
+</ul>
+<h4 id="p1-153--hop-list-and-run-meters">P1-153 · Hop list and run
+meters</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Product
+Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
+same); planned finish day 7.1</li>
+<li><strong>Depends on:</strong> P1-152</li>
+<li><strong>Goal:</strong> Under the bench a learner reads the last hops
+of the run, with what each carried and how long it took, and three
+meters of the run so far.</li>
+<li><strong>Context:</strong> <code>docs/design-language.md</code>:
+LSN-8, LSN-9, TL-13, NEP-34, MOT-9, MOT-20, ID-27, PERF-8, PERF-9, the
+motion table row M14; <code>docs/design-language/tokens.md</code> ("Live
+Rails values").</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: new <code>packages/site/src/components/Hops.astro</code>,
+<code>src/player/hops.ts</code>, <code>styles/hops.css</code>, one line
+in <code>pages/[lang]/lessons/[id].astro</code>, new
+<code>e2e/a11y/hops.spec.ts</code>, i18n. The last five hops, newest
+first, each with its number, "from → to", the packet label with its
+amount, and the latency; a lost message with a cross and the word
+"lost". Three meters: elapsed simulated time, messages sent and money
+moved.</li>
+<li>Out: concurrency brackets; the Gantt timeline; any change inside
+<code>&lt;sd-player&gt;</code>.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The component, its own script and tests.</li>
+<li>Real-Chromium captures at 1280, 768 and 375 px, Sheet and Vault,
+motion and reduced, of A1, A2 and B1.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Both parts are derived only from trace events already played; a seek
+back shortens the list.</li>
+<li>Not a live region: the step announcement and the transcript already
+speak.</li>
+<li>With script off nothing is shown; the static script and the
+transcript carry the same facts.</li>
+<li>Numbers crossfade and never count. Bars are set with
+<code>Element.animate</code> and <code>fill: forwards</code>, never a
+<code>style</code> write, and the script starts no timer of its own
+(COM-7).</li>
+<li>"Money moved" follows the definition of TL-13; the specification's
+"money debited" is not used.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm --filter site test &amp;&amp; pnpm e2e</code>: the list
+holds at most five hops, newest first; a dropped message reads "lost";
+no live region is added; axe clean in both themes; idle check
+clean.</li>
+<li>Own script 900 B or less. <code>pnpm budget:size</code>: A1, A2 and
+B1 at or under 59,800 B. Toy gets the hop list only if it stays at or
+under 59,800 B (PERF-10).</li>
+<li><code>pnpm --filter site build &amp;&amp; pnpm csp:check</code>:
+clean.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Hop list and meters merged with
+tests and captures.</label></li>
+<li><label><input type="checkbox" />Accessibility, QA and design gates
+passed.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a lesson page would pass 59,800 B:
+stop with a draft pull request, <code>needs:lead</code> (PERF-9).</li>
 </ul>
 <hr />
 <h2
@@ -4223,79 +4680,120 @@ with the hero animation: <code>needs:lead</code>. A change to page
 claims or audience goes to <code>needs:lead</code>.</li>
 </ul>
 <h4
-id="p1-139--home-page-polish-b1-hero-final-copy-and-release-1-grid">P1-139
-· Home page polish: B1 hero, final copy and Release 1 grid</h4>
+id="p1-139--home-page-in-live-rails-b1-hero-loop-four-moves-lesson-previews">P1-139
+· Home page in Live Rails: B1 hero loop, four moves, lesson
+previews</h4>
 <ul>
 <li><strong>Status:</strong> Pending</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
 Front-End Developer, with design sign-off by the Motion and Visual
 Designer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
-medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
-same); planned finish day 7.3</li>
-<li><strong>Depends on:</strong> P1-140, P1-18, P1-34</li>
-<li><strong>Goal:</strong> The home page that P1-140 shipped on the toy
-lesson is finished for Release 1: the hero plays the B1 idempotency-keys
-story, the copy is the reviewed copy, and the grid has no placeholder
-rows.</li>
-<li><strong>Context:</strong> "Summary", "First release slice and its
-order", "Design language" (Ledger Sheet), "Performance budgets",
-"Accessibility". The home page from P1-140; lessons from P1-18; copy
-from P1-34. Owner direction of 2026-12-01, split by the Product and Team
-Lead ruling of 2026-12-02.</li>
-<li><strong>Scope:</strong> In: re-point the hero to the B1 golden
-trace; apply the P1-34 copy to the home page strings; drop the "Planned"
-rows and their data file, because all ten R1 lessons now build; hold the
-Lighthouse budgets with the hero running. Out: a new hero design
-(P1-140), new lesson content, new copy claims, new dependencies, a
-repository screenshot.</li>
+high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
+same); planned finish day 7.4</li>
+<li><strong>Depends on:</strong> P1-140, P1-149, P1-151</li>
+<li><strong>Goal:</strong> The home page that P1-140 shipped is rebuilt
+in Live Rails: a Vault hero band that plays the B1 idempotency-keys
+story on a loop, the four moves of a lesson, published lessons as cards
+with living previews, and planned lessons as a line list.</li>
+<li><strong>Context:</strong> Re-scoped on 2026-12-21 from "Home page
+polish: B1 hero, final copy and Release 1 grid".
+<code>docs/design-language.md</code>: HOME-1 to HOME-13, ID-24 to ID-27,
+PAL-17, MOT-7a, MOT-11, MOT-12, MOT-20, MOT-22 to MOT-24, A11Y-1,
+PERF-8, PERF-9, the motion table rows M16 to M19;
+<code>docs/design-language/tokens.md</code> ("Live Rails values");
+ADR-010 point 1 (the hero and the previews may loop, each with a visible
+Pause). The home page from P1-140; the B1 golden trace
+<code>keyed-reply-lost</code> on <code>main</code>. Owner direction of
+2026-12-01 and of batch 14. The two steps that waited for other tasks
+leave this one: P1-34 applies its reviewed copy to the home strings when
+it lands, and the "Next on the line" list empties by itself as lessons
+publish, so nothing is removed by hand. P1-35 still depends on both
+tasks.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: <code>packages/site/src/pages/[lang]/index.astro</code>, new
+<code>styles/home.css</code>, <code>player/hero.ts</code>,
+<code>lib/home.ts</code>, new <code>lib/preview.ts</code>,
+<code>data/planned-lessons.json</code> (read only), the i18n home keys,
+<code>e2e/a11y/home.spec.ts</code>. The hero band with its dot grid,
+title, marked phrase and two buttons; the hero stage and its scene of
+1200 by 432 scene px with no zones; the loop in four chunks with
+captions, pauses and the fixed rate; the Pause button that also stops
+the previews; the stops when off-screen and in a hidden tab; the reduced
+form with "Next still"; the four moves with the five chips; lesson
+cards, the planned list and the sample link; the preview generator; card
+lifts and section reveals.</li>
+<li>Out: the lesson page; search; copy beyond the hero and the section
+heads (P1-34); new dependencies; a repository screenshot; the camera in
+the hero (P1-147 adds it; until then the phone hero shows a fixed
+crop).</li>
+</ul></li>
 <li><strong>Deliverables:</strong>
 <ul>
-<li>The hero plays the B1 golden trace
-(<code>lessons/b1-idempotency-keys/golden/</code>), with the same
-controls, pause and reduced-motion variant as P1-140.</li>
-<li>Home page strings replaced by the P1-34 copy; the string diff is
-reviewed by the Technical Writer.</li>
-<li>The "Planned" badge, the planned-rows data file and its test
-removed; the grid lists the ten R1 lessons from compiled metadata.</li>
-<li>Updated before and after captures and design review notes on the
-pull request.</li>
+<li>The page, the hero script and the build-time preview generator, with
+unit and e2e tests; the rows of "Live Rails constants" marked P1-139
+moved up in <code>tokens.md</code> where code names them.</li>
+<li>The scoped Vault block of the hero band, with a test that proves it
+equal to the Vault block (ID-26).</li>
+<li>Real-Chromium captures at 1280, 768 and 375 px, Sheet and Vault,
+motion and reduced, beside <code>after-home-*.png</code>; the page
+transfer stated.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
-<li>The reduced-motion parity test from P1-140 runs against the B1
-trace; every fact the animation shows is in the static sequence.</li>
-<li>Amounts are never cut on screen. Animation uses transform and
-opacity only.</li>
-<li>No script from a third party, no analytics, no new web fonts.
-Sentences under 25 words; no superlatives, no vendor comparisons.</li>
+<li>The marked phrase must not cover the line above: its fill stays
+inside its own line, behind the title's text (HOME-2). The capture
+<code>after-home-1280.png</code> shows the fault to avoid. Check it at
+1280, 768 and 375 px.</li>
+<li>The hero scene draws no zone band, rule or label, and no invented
+zone name (HOME-3).</li>
+<li>Nothing is drawn in the hero or in a preview that the trace did not
+cause; every fact of the loop is in the four stills (MOT-23,
+MOT-24).</li>
+<li>A preview is generated from the lesson's own trace as CSS keyframes
+on <code>transform</code> and <code>opacity</code>, with no script of
+its own. The build writes the generated keyframes into an external
+stylesheet, never into a <code>&lt;style&gt;</code> element or a
+<code>style</code> attribute: <code>style-src 'self'</code> blocks both
+(HOME-9, MOT-20, PERF-5). If the generator is not done after 4 hours,
+ship static first-frame thumbnails made by the same build step and open
+an issue for the motion.</li>
+<li>Amounts are never cut on screen. No script from a third party, no
+analytics, no new web fonts. Sentences under 25 words; no superlatives,
+no vendor comparisons.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
-<li><code>pnpm --filter site build &amp;&amp; pnpm csp:check</code>
-pass.</li>
-<li>The Lighthouse CI budgets hold on the home page: LCP and CLS within
-the budgets set by P0-30, P0-41 and P1-32, with the hero animation
+<li><code>pnpm --filter site test</code>: the hero chunks begin at the
+four markers of the B1 trace; the planned list comes from the data file;
+the preview of each published lesson is built from its trace.</li>
+<li><code>pnpm e2e</code> on the home page: no axe violation in both
+themes; Pause is always visible and stops the hero and the previews; the
+loop stops off-screen and in a hidden tab, with the idle check clean; in
+reduced motion nothing starts by itself and "Next still" steps through
+four stills.</li>
+<li><code>pnpm --filter site build &amp;&amp; pnpm csp:check</code>:
+clean. <code>pnpm budget:size</code>: home at or under 53,000 B (56,000
+B once the camera is in).</li>
+<li>The Lighthouse CI budgets hold on the home page with the hero
 running.</li>
-<li><code>pnpm e2e</code> passes for the home page with no axe
-violation, in both normal and reduced-motion modes.</li>
-<li>No row on the home page carries a "Planned" badge, and every row
-links to a built lesson.</li>
-<li><code>vale . &amp;&amp; lychee --offline .</code> pass.</li>
+<li><code>vale . &amp;&amp; lychee --offline .</code>: clean.</li>
 <li>Manual: design gate sign-off recorded by the Motion and Visual
-Designer.</li>
+Designer, including the marked phrase.</li>
 </ul></li>
 <li><strong>Definition of done:</strong>
 <ul class="task-list">
-<li><label><input type="checkbox" />Hero on the B1 trace, P1-34 copy and
-the Release 1 grid are merged.</label></li>
+<li><label><input type="checkbox" />Home page merged with tests and
+captures.</label></li>
 <li><label><input type="checkbox" />Design gate passed by the Motion and
-Visual Designer; accessibility gate passed.</label></li>
+Visual Designer; accessibility and QA gates passed; the Technical Writer
+reviewed the string diff.</label></li>
 <li><label><input type="checkbox" />Merged through the
 queue.</label></li>
 </ul></li>
 <li><strong>Escalate if:</strong> a budget cannot be met with the hero
-animation: <code>needs:lead</code>. A change to page claims or audience
-goes to <code>needs:lead</code>.</li>
+running: <code>needs:lead</code>. A change to page claims or audience:
+<code>needs:lead</code>.</li>
 </ul>
 <h4 id="p1-35--release-1-go-or-no-go-review">P1-35 · Release 1 go or
 no-go review</h4>

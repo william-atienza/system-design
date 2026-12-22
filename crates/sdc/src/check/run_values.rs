@@ -6,11 +6,13 @@
 //! - **SDC100**: the literal is what the default golden carries. The golden is
 //!   `golden/<scenario>.snap.json`, the trace `sdc build` writes for the scenario at its authored
 //!   seed, which `crates/sdc/tests/golden.rs` holds byte for byte. The value is the text field
-//!   `field` of the payload of the first event with `marker`.
+//!   `field` of the payload of the first event with `marker`. A run value with `money` (#267) is
+//!   proved the same way against a money field: the same minor units and the same currency.
 //! - **SDC101**: no card cites a declared value in another spelling. A card word is a run of
 //!   letters, digits, hyphens and underscores. When two words differ only in case, hyphens and
 //!   underscores (`K-1578`, `k1578`), the one that is not the literal is an error: the player
 //!   swaps the literal on a re-run and would leave the other spelling at the default seed's value.
+//!   Money has no such word: no card cites it, an app view shows it.
 //!
 //! Markdown emphasis around the exact literal (`_k-1578_`, `__k-1578__`) is not another spelling:
 //! the player sees the compiled text, where the emphasis is a node of its own.
@@ -19,7 +21,7 @@
 
 use std::path::Path;
 
-use lesson_schema::{Lesson, RunValue, is_word_char, normalized_run_value};
+use lesson_schema::{Lesson, RunContent, RunValue, is_word_char, normalized_run_value};
 use serde_json::Value as Json;
 use toml::Spanned;
 use toml::de::DeTable;
@@ -55,8 +57,27 @@ fn unemphasised(word: &str) -> &str {
     word
 }
 
-/// What the golden carries for `v`: the text of `payload.<field>` of the first event with the
-/// marker, or why it cannot say.
+/// The fields of a money value of a golden, when `value` is one.
+fn money_fields(value: &Json) -> Option<(&str, &str)> {
+    let field = |k| value.get(k).and_then(Json::as_str);
+    Some((field("minor")?, field("currency")?))
+}
+
+/// A money amount as an author writes it.
+fn money_text(minor: impl std::fmt::Display, currency: &str) -> String {
+    format!("{{ minor = \"{minor}\", currency = \"{currency}\" }}")
+}
+
+/// The value of `v` as `lesson.toml` writes it.
+fn declared(v: &RunValue) -> String {
+    match &v.content {
+        RunContent::Literal(l) => l.to_string(),
+        RunContent::Money(m) => money_text(m.minor, m.currency.as_str()),
+    }
+}
+
+/// What the golden carries for `v`: `payload.<field>` of the first event with the marker, as
+/// `lesson.toml` writes a value of its kind (text or money), or why it cannot say.
 fn carried(golden: &str, v: &RunValue) -> Result<String, String> {
     let doc: Json =
         serde_json::from_str(golden).map_err(|_| "the golden is not JSON".to_owned())?;
@@ -73,17 +94,22 @@ fn carried(golden: &str, v: &RunValue) -> Result<String, String> {
                 v.marker
             )
         })?;
-    event
-        .get("payload")
-        .and_then(|p| p.get(v.field.as_str()))
-        .and_then(Json::as_str)
-        .map(str::to_owned)
-        .ok_or_else(|| {
-            format!(
-                "the event marked `{}` has no text field `{}` in its payload",
-                v.marker, v.field
-            )
-        })
+    let value = event.get("payload").and_then(|p| p.get(v.field.as_str()));
+    let (kind, found) = match v.content {
+        RunContent::Literal(_) => ("text", value.and_then(Json::as_str).map(str::to_owned)),
+        RunContent::Money(_) => (
+            "money",
+            value
+                .and_then(money_fields)
+                .map(|(minor, currency)| money_text(minor, currency)),
+        ),
+    };
+    found.ok_or_else(|| {
+        format!(
+            "the event marked `{}` has no {kind} field `{}` in its payload",
+            v.marker, v.field
+        )
+    })
 }
 
 /// Checks every run value of `lesson` against its golden (`dir` is the lesson folder) and every
@@ -98,7 +124,11 @@ pub(super) fn check(
 ) {
     let (toml_rel, src, table) = toml;
     for (n, v) in lesson.run_values.iter().enumerate() {
-        let at = locate(table, &format!("run_values[{n}].literal"))
+        let key = match v.content {
+            RunContent::Literal(_) => "literal",
+            RunContent::Money(_) => "money",
+        };
+        let at = locate(table, &format!("run_values[{n}].{key}"))
             .map_or((1, 1), |s| line_col(src, s.start));
         // A scenario the lesson does not declare is a rule violation already.
         if lesson.scenarios.iter().any(|s| s.id == v.scenario) {
@@ -106,14 +136,16 @@ pub(super) fn check(
             let before = out.len();
             if let Some(golden) = super::read(root, &rel, out) {
                 match carried(&golden, v) {
-                    Ok(value) if value == v.literal.as_str() => {}
+                    Ok(value) if value == declared(v) => {}
                     Ok(value) => out.push(Diag::at(
                         toml_rel,
                         at,
                         Code::RunValueLiteral,
                         format!(
-                            "run value `{}` has the literal `{}`, but the default golden of `{}` carries `{value}`",
-                            v.name, v.literal, v.scenario
+                            "run value `{}` has the {key} `{}`, but the default golden of `{}` carries `{value}`",
+                            v.name,
+                            declared(v),
+                            v.scenario
                         ),
                     )),
                     Err(why) => out.push(Diag::at(
@@ -135,11 +167,14 @@ pub(super) fn check(
                 ));
             }
         }
-        let want = normalized_run_value(v.literal.as_str());
+        let Some(literal) = v.literal() else {
+            continue;
+        };
+        let want = normalized_run_value(literal.as_str());
         for (file, text) in prose {
             for (offset, raw) in words(text) {
                 let word = unemphasised(raw);
-                if word != v.literal.as_str() && normalized_run_value(word) == want {
+                if word != literal.as_str() && normalized_run_value(word) == want {
                     out.push(Diag::at(
                         file,
                         line_col(
@@ -148,8 +183,8 @@ pub(super) fn check(
                         ),
                         Code::RunValueSpelling,
                         format!(
-                            "`{word}` is another spelling of run value `{}`: write `{}`",
-                            v.name, v.literal
+                            "`{word}` is another spelling of run value `{}`: write `{literal}`",
+                            v.name
                         ),
                     ));
                 }
