@@ -205,11 +205,12 @@ Phone windows of the outbox model, each 520 by 442 scene px (RSP-5). The letters
 | ------ | ------------------- | ------------------------------------------------------------------ | ------------- |
 | P      | 0, 0                | Mobile app, Payments service, the first part of the dashed rail    | D1            |
 | Q      | 0, 136              | Payments service, all of Wallet ledger, the header of the Outbox   | D1            |
-| R      | 0, 216              | All of Wallet ledger and all of the Outbox                         | D1            |
+| R      | 0, 224              | All of Wallet ledger and all of the Outbox                         | D1            |
 | S      | 584, 140            | Notifications, the broker, and the pair between them with its tags | D1            |
-| T      | 584, 216            | The broker, the Relay, and the pair between them with its tags     | D1            |
+| T      | 584, 224            | The broker, the Relay, and the pair between them with its tags     | D1            |
 
 The source is the D1 scene ([`scenes/d1-dual-writes-outbox-cdc.md`](scenes/d1-dual-writes-outbox-cdc.md)), which gives the reasons in full.
+
 ## Lessons on the limiter model
 
 E2 plays the rate limiter model (P1-08), not the payment path model. That model has four actors: two clients, the API and its table. Each row and each rule here is new; no row or rule above changes.
