@@ -110,15 +110,18 @@ scenario = "single-entry-crash"
 [parts.fix]
 scenario = "double-entry-crash"
 
-# The model has two designs, so each alternative is shown by the run of the model that behaves as
-# the alternative would (see the pull request of P1-14.B2 for the reading):
-# - `one-transaction`: stored balances with both writes in one database transaction. It survives
-#   the crash as the fix does, so its run shows where it differs: the unbalanced set, written with
-#   no crash. With no crash, a run of separate commits ends exactly as one transaction ends.
+# The lesson teaches two alternatives: `one-transaction` and `reconcile-later`. The model on this
+# branch has two designs, so each alternative uses the run that behaves as it would (see the pull
+# request of P1-14.B2 for the reading):
+# - `one-transaction`: stored balances, both written in one atomic commit, and no journal. A crash
+#   cannot divide the transfer, so its run shows the other difference: the unbalanced set, written
+#   with no crash. Until the model has the `one-transaction` variant, this is a `single-entry` run;
+#   with no crash its balances end as one atomic commit ends. P1-18.B2 binds the real variant.
 # - `reconcile-later`: the naive design under the story's crash, found afterwards.
-# - `double-entry`: the fixed design on the unbalanced set, which the trade-offs part plays. It is
-#   listed here so that the player names that run "the double entry design", never "the naive
-#   design", and offers it in compare mode beside `one-transaction` on the same defect.
+# - `double-entry` is not an alternative, and no card presents it as one. It is the fixed design on
+#   the unbalanced set, which the trade-offs part plays. It is listed only because the player names
+#   a run that no part and no alternative owns "the naive design". P1-18.B2 removes it when the
+#   player has a rule for a second run of the fix.
 # The part's narration steps play the `one-transaction` run.
 [parts.alternatives]
 scenario = "single-entry-fee-leg-missing"
@@ -183,8 +186,9 @@ marker = "credit-written"
 stage = "ledger-write"
 app = { screen = "done" }
 
-# 3. Break it (single-entry-crash). The crash strikes in the same instant as the debit's commit;
-# the two steps show the commit, then the crash. `no-trail` shows the same moment as `money-gone`.
+# 3. Break it (single-entry-crash). The model puts the `service-crashed` marker on the event after
+# the crash. So `debit-commits` plays the debit and then the crash, and its card names the crash.
+# `money-gone` holds the marker and the two invariant events. `no-trail` plays nothing new.
 [[steps]]
 id = "debit-commits"
 part = "break"
@@ -232,7 +236,9 @@ marker = "posted"
 stage = "ledger-write"
 predict = { options = ["debit-only", "neither-leg", "whole-entry"], answer = "whole-entry", reveal = "crash-holds" }
 
-# The entry is in and the answer never leaves the service, so this step is a reply that is lost.
+# `one-entry` plays both legs and then the crash, as `debit-commits` does, and its card names the
+# crash. This step holds the marker and the invariant event. The entry is in and the reply never
+# leaves the service, so the stage is a reply that is lost.
 [[steps]]
 id = "crash-holds"
 part = "fix"
