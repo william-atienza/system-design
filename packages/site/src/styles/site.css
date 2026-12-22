@@ -1,6 +1,7 @@
 /*
  * Site shell styles (P0-30), built only from Ledger Sheet tokens (@sda/tokens, P0-06).
- * Strict 2D: no shadows, gradients or blur (ID-1). Colour carries state, never identity (PAL-2):
+ * No gradient, no blur and no soft shadow (ID-1). The one depth cue is the plate: a solid
+ * box-shadow with zero blur and zero spread (ID-24). Colour carries state, never identity (PAL-2):
  * state colours appear only on the scene, chips, always with a glyph or line cue.
  * Sizes come from tokens. The only px values are player constants of tokens.md:
  *   768 and 1200, the home page's own breakpoints until P1-139 (and SCENE_WIDTH 1200 as the content
@@ -16,7 +17,7 @@
 }
 
 html {
-  background: var(--ls-color-canvas);
+  background: var(--ls-color-paper);
   color: var(--ls-color-ink);
   font-family: var(--ls-font-sans);
   font-size: var(--ls-text-16);
@@ -58,6 +59,16 @@ h1 {
   font-size: var(--ls-text-32);
   line-height: var(--ls-leading-32);
   font-weight: var(--ls-weight-strong);
+  text-wrap: balance;
+}
+
+/* The page-title role: a display size from 640 px (TYP-15). */
+@media (min-width: 640px) {
+  h1 {
+    font-size: var(--ls-text-36);
+    line-height: var(--ls-leading-36);
+    letter-spacing: var(--ls-tracking-display);
+  }
 }
 
 h2 {
@@ -143,8 +154,8 @@ pre {
   min-height: var(--ls-size-target);
   padding-inline: var(--ls-space-16);
   background: var(--ls-color-card);
-  border: var(--ls-stroke-hair) solid var(--ls-color-ink);
-  border-radius: var(--ls-radius-chip);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-control);
   font-weight: var(--ls-weight-strong);
   transform: translateY(calc(-100% - var(--ls-space-16)));
 }
@@ -155,7 +166,7 @@ pre {
 
 /* Header */
 .site-header {
-  background: var(--ls-color-card);
+  background: var(--ls-color-paper);
   border-block-end: var(--ls-stroke-hair) solid var(--ls-color-rule);
 }
 
@@ -163,7 +174,7 @@ pre {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ls-space-8) var(--ls-space-24);
+  gap: var(--ls-space-4) var(--ls-space-16);
   min-height: var(--ls-space-64);
   padding-block: var(--ls-space-8);
 }
@@ -177,25 +188,25 @@ pre {
   font-weight: var(--ls-weight-strong);
 }
 
+/* The mark is a rail with a dot (HOME-11). The dot rests at the end of the rail. */
 .brand-mark {
   flex: none;
+}
+
+.brand-tile {
+  fill: var(--ls-color-ink);
+}
+
+.brand-rail {
   fill: none;
-  stroke-width: var(--ls-stroke-line);
+  stroke: var(--ls-color-paper);
+  stroke-width: var(--ls-stroke-ring);
   stroke-linecap: round;
+  opacity: 0.5;
 }
 
-.brand-sheet {
-  fill: var(--ls-color-canvas);
-  stroke: var(--ls-color-ink);
-}
-
-.brand-rule {
-  stroke: var(--ls-color-ink);
-}
-
-.brand-dr,
-.brand-cr {
-  stroke: var(--ls-color-muted);
+.brand-dot {
+  fill: var(--ls-color-paper);
 }
 
 .site-nav {
@@ -211,6 +222,16 @@ pre {
   min-height: var(--ls-size-target);
   font-size: var(--ls-text-14);
   line-height: var(--ls-leading-14);
+}
+
+.site-nav a {
+  padding-inline: var(--ls-space-12);
+  border-radius: var(--ls-radius-control);
+  text-decoration: none;
+}
+
+.site-nav a:hover {
+  background: var(--ls-color-band);
 }
 
 /* Theme switch: a segmented radio group. */
@@ -235,8 +256,9 @@ pre {
 
 .theme-options {
   display: inline-flex;
-  border: var(--ls-stroke-hair) solid var(--ls-color-ink);
-  border-radius: var(--ls-radius-chip);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-control);
+  background: var(--ls-color-card);
   overflow: hidden;
 }
 
@@ -265,12 +287,45 @@ pre {
 }
 
 .theme-option + .theme-option span {
-  border-inline-start: var(--ls-stroke-hair) solid var(--ls-color-ink);
+  border-inline-start: var(--ls-stroke-hair) solid var(--ls-color-rule);
+}
+
+.theme-option input:hover:not(:checked) + span {
+  background: var(--ls-color-band);
 }
 
 .theme-option input:checked + span {
   background: var(--ls-color-ink);
   color: var(--ls-color-canvas);
+}
+
+/* Below 640 px the switch has the second row to itself: three equal parts, and its legend stays
+   for assistive technology only. */
+@media (max-width: 639px) {
+  .theme-switch {
+    flex: 1 1 100%;
+  }
+
+  .theme-switch legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .theme-options {
+    flex: 1;
+  }
+
+  .theme-option {
+    flex: 1;
+  }
+
+  .theme-option span {
+    flex: 1;
+  }
 }
 
 /* A11Y-25: the ring goes around the whole group, in the focus-ring colour, 2 px outside it. */
@@ -333,26 +388,75 @@ pre {
   border-radius: var(--ls-radius-card);
 }
 
+/* Buttons. A primary control has the ink outline (ID-27). The primary button has the accent fill,
+   its accent-ink outline (PAL-17) and a plate (ID-24). */
 .button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--ls-space-8);
   min-height: var(--ls-size-target);
   padding-inline: var(--ls-space-16);
-  border: var(--ls-stroke-hair) solid var(--ls-color-ink);
-  border-radius: var(--ls-radius-chip);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-control);
   background: var(--ls-color-card);
+  color: var(--ls-color-ink);
+  font: inherit;
   font-weight: var(--ls-weight-strong);
   text-decoration: none;
+  cursor: pointer;
 }
 
-.button:hover {
-  text-decoration: underline;
+.button:hover:not(:disabled) {
+  background: var(--ls-color-band);
 }
 
-.button-primary {
-  background: var(--ls-color-ink);
-  color: var(--ls-color-canvas);
+.button-primary,
+.button-primary:hover:not(:disabled) {
+  background: var(--ls-color-accent);
+  border-color: var(--ls-color-accent-ink);
+  color: var(--ls-color-accent-ink);
+  box-shadow: 0 var(--ls-plate-control) 0 0 var(--ls-color-plate);
+}
+
+/* HOME-10: a button lifts 1 px, and a press moves it down onto its plate. Only the transform
+   moves. The plate changes its offset at once, so its lower edge stays in place. A disabled
+   button does not move. In reduced motion nothing moves, and the pointer underlines the label. */
+@media (prefers-reduced-motion: no-preference) {
+  .button {
+    transition: transform var(--ls-motion-instant) var(--ls-ease-arrive);
+  }
+
+  .button:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+
+  .button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .button-primary:hover:not(:disabled) {
+    box-shadow: 0 calc(var(--ls-plate-control) + 1px) 0 0 var(--ls-color-plate);
+  }
+
+  .button-primary:active:not(:disabled) {
+    transform: translateY(var(--ls-plate-control));
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+}
+
+/* ID-24: forced colours draw no plate. */
+@media (forced-colors: active) {
+  .button-primary,
+  .button-primary:hover:not(:disabled) {
+    box-shadow: none;
+  }
 }
 
 .actions {
@@ -829,13 +933,13 @@ pre {
 
 /* Footer */
 .site-footer {
-  background: var(--ls-color-card);
   border-block-start: var(--ls-stroke-hair) solid var(--ls-color-rule);
+  color: var(--ls-color-muted);
 }
 
 .footer-inner {
   display: grid;
-  gap: var(--ls-space-24);
+  gap: var(--ls-space-24) var(--ls-space-48);
   padding-block: var(--ls-space-32) var(--ls-space-48);
 }
 
@@ -843,9 +947,6 @@ pre {
   display: flex;
   gap: var(--ls-space-12);
   max-width: calc(var(--ls-measure-prose) + var(--ls-space-32));
-  padding: var(--ls-space-12) var(--ls-space-16);
-  border-inline-start: var(--ls-stroke-ring) solid var(--ls-color-ink);
-  background: var(--ls-color-canvas);
   font-size: var(--ls-text-14);
   line-height: var(--ls-leading-14);
 }
@@ -887,10 +988,22 @@ pre {
   }
 }
 
-/* Reduced motion: the shell has no motion of its own; the skip link moves without transition. */
+/* Motion of the shell. The skip link slides in. On page load the dot of the brand mark crosses its
+   rail once and rests (HOME-11); it does not loop. In reduced motion both are still. */
 @media (prefers-reduced-motion: no-preference) {
   .skip-link {
     transition: transform var(--ls-motion-instant) var(--ls-ease-arrive);
+  }
+
+  .brand-dot {
+    animation: brand-dot-cross var(--ls-motion-scene) var(--ls-ease-travel) backwards;
+  }
+}
+
+/* 16 px is the run of the dot on its rail, in units of the mark's 28 px view box. */
+@keyframes brand-dot-cross {
+  from {
+    transform: translateX(-16px);
   }
 }
 
@@ -934,6 +1047,6 @@ pre {
   color: var(--ls-color-ink);
   background: var(--ls-color-canvas);
   border: var(--ls-stroke-line) solid var(--ls-color-ink);
-  border-radius: var(--ls-radius-chip);
+  border-radius: var(--ls-radius-control);
   cursor: pointer;
 }

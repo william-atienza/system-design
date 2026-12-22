@@ -18,10 +18,20 @@ const page = buildPage();
 
 const STATES = ['in-flight', 'committed', 'failed', 'compensating', 'waiting'];
 const ROLES = ['ink', 'muted', ...STATES, 'ghost'];
+const SURFACES = ['paper', 'canvas', 'card', 'band', 'accent', 'mark', 'plate', 'vault-band'];
 const REQUIRED = [
   ...ROLES.map((r) => `role-${r}`),
   ...['none', ...STATES].map((r) => `node-${r}`),
   'store-node',
+  ...SURFACES.map((s) => `surface-${s}`),
+  'text-60',
+  'text-44',
+  'text-36',
+  'text-32',
+  'button-primary',
+  'button-secondary',
+  'plate-card',
+  'plate-card-ink',
   ...['none', ...STATES].map((r) => `chip-${r}`),
   'chip-crashed',
   'edge-sync',
@@ -112,10 +122,27 @@ void test('the stylesheet takes every colour and size from the tokens', () => {
   assert.doesNotMatch(code, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i, 'a literal colour');
   assert.doesNotMatch(code, /!important|@import|url\(/, 'an import or url');
   for (const [, size] of code.matchAll(/font-size:\s*([^;]+);/g))
-    assert.match(size ?? '', /var\(--ls-text-(12|14|16|20|24|32)\)/, `font size ${String(size)}`);
+    assert.match(
+      size ?? '',
+      /var\(--ls-text-(12|14|16|20|24|32|36|44|60)\)/,
+      `font size ${String(size)}`,
+    );
   const tokens = readFileSync(new URL('../src/tokens.css', import.meta.url), 'utf8');
   for (const [, name = ''] of code.matchAll(/var\((--[a-z0-9-]+)/g))
     assert.ok(name.startsWith('--sg-') || tokens.includes(`${name}:`), `unknown token ${name}`);
+});
+
+void test('a plate is a solid offset: no blur, no spread, and the outline stays (ID-24)', () => {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const shadows = [...code.matchAll(/box-shadow:\s*([^;]+);/g)].map((m) => m[1] ?? '');
+  assert.ok(shadows.length >= 4);
+  for (const shadow of shadows)
+    assert.match(
+      shadow,
+      /^(none|0 var\(--ls-plate-(card|control)\) 0 0 var\(--ls-color-[a-z]+\))$/,
+    );
+  for (const name of ['.sg-button', '.sg-plate'])
+    assert.match(code, new RegExp(`\\${name} \\{[^}]*border: var\\(--ls-stroke-line\\) solid`));
 });
 
 void test('every <use> points into the sprite, and every icon is hidden or named', () => {
