@@ -152,3 +152,61 @@ Two things differ between the lessons, and neither is a position:
 - B1's break run is the only run so far with 2 rows in Payment records, so only B1 shows the Data rule at y 232.
 
 A1 and A2 take their five actors and six edges from this page unchanged: see [`scenes/a1-anatomy-of-a-payment-request.md`](scenes/a1-anatomy-of-a-payment-request.md) and [`scenes/a2-timeouts-retries-unknown-outcome.md`](scenes/a2-timeouts-retries-unknown-outcome.md).
+
+## Lessons on the outbox model
+
+D1 plays the outbox model (P1-05), not the payment path model. That model has seven actors: the app, the payments service with its two tables, the relay, the broker and one consumer. Each row and each rule here is new; no row or rule above changes.
+
+```text
+x:   0     168   200        376          616    792    968      1200
+y 64   [ Mobile app ]
+         |  ^                                          rule y = 120
+y184   [ Payments service ]
+y216       :                              [ Notifications ]
+           :..................................^  |     rule y = 316
+y408                                      [ Message broker ]
+y440 [ Wallet ledger ]                        ^  |
+y584 [ Outbox ] ===========.                  |  v
+y600                       '============> [ Relay ]
+```
+
+| Actor id        | Name on the node | Icon               | Zone     | Kind                        | Centre x, y | Box                        | Used by |
+| --------------- | ---------------- | ------------------ | -------- | --------------------------- | ----------- | -------------------------- | ------- |
+| `app`           | Mobile app       | `mobile-app`       | customer | node                        | 168, 64     | x 32 to 304, y 32 to 96    | D1      |
+| `payments`      | Payments service | `payments-service` | services | node                        | 168, 184    | x 32 to 304, y 152 to 216  | D1      |
+| `notifications` | Notifications    | `worker`           | services | table, 1 row; a node with 0 | 792, 216    | x 616 to 968, y 156 to 276 | D1      |
+| `broker`        | Message broker   | `message-broker`   | data     | queue: a table with no row  | 792, 408    | x 616 to 968, y 348 to 468 | D1      |
+| `relay`         | Relay            | `worker`           | data     | node                        | 792, 600    | x 656 to 928, y 568 to 632 | D1      |
+| `ledger`        | Wallet ledger    | `ledger`           | data     | T-account, 2 lines          | 200, 440    | x 24 to 376, y 368 to 512  | D1      |
+| `outbox`        | Outbox           | `database`         | data     | store, 1 row                | 200, 584    | x 24 to 376, y 524 to 644  | D1      |
+
+| Order | Edge id                   | From, to                           | Route (scene px)                                        | Latency in P1-05 | Travel time (MOT-2) |
+| ----- | ------------------------- | ---------------------------------- | ------------------------------------------------------- | ---------------- | ------------------- |
+| 1     | `app-to-payments`         | Mobile app to Payments service     | x 160, y 96 to 152                                      | 20 ms            | 360 ms              |
+| 2     | `payments-to-app`         | Payments service to Mobile app     | x 176, y 152 to 96                                      | 20 ms            | 360 ms              |
+| 3     | `payments-to-broker`      | Payments service to Message broker | x 168 from y 216 to 332; y 332 to x 792; x 792 to y 348 | 20 ms            | 360 ms              |
+| 4     | `outbox-to-relay`         | Outbox to Relay                    | y 584 from x 376 to 512; x 512 to y 600; y 600 to x 656 | 40 ms            | 400 ms              |
+| 5     | `relay-to-broker`         | Relay to Message broker            | x 784, y 568 to 468                                     | 20 ms            | 360 ms              |
+| 6     | `broker-to-relay`         | Message broker to Relay            | x 800, y 468 to 568                                     | 20 ms            | 360 ms              |
+| 7     | `broker-to-notifications` | Message broker to Notifications    | x 784, y 348 to 276                                     | 20 ms            | 360 ms              |
+| 8     | `notifications-to-broker` | Notifications to Message broker    | x 800, y 276 to 348                                     | 20 ms            | 360 ms              |
+
+The rule numbers start at RP-30. The E2 scene (pull request #299) uses RP-18 to RP-22, and RP-23 to RP-29 are free for the E1 scene of the same batch.
+
+- **RP-30** A scene on the outbox model puts Payments service at 168, 184, which is the API gateway's place. This is an exception to RP-2. Mobile app stays at 168, 64 (RP-1), and its pair of rails needs one x (ST-15). The Services rule stays at y 120 (RP-9). The exception applies only to a scene that draws no API gateway.
+- **RP-31** The two tables of the payments service are "Wallet ledger" at 200, 440 and "Outbox" at 200, 584, in the column of Payment records. They are 12 px apart: two tables of one database, which one phone window shows together. The service writes them in place, so they have no edge from it (ST-17). RP-15 applies: this `ledger` is the outbox model's actor.
+- **RP-32** The event column is at x 792: Notifications at y 216, Message broker at y 408 and Relay at y 600. Each of its two pairs is vertical, so a phone window holds a pair with its tags. The broker and the relay are in Data. RP-7 keeps boxes out of x 376 to 824 for the path to core banking; a scene on the outbox model has no such path.
+- **RP-33** Row budget: 2 lines in Wallet ledger, 1 row in the Outbox and 1 row in Notifications. So each run has one payment. The Data rule is at y 316 in each run. The External parties zone is not drawn.
+- **RP-34** A later lesson on the outbox model keeps these seven actors in these places. A second consumer goes at 1024, 216 only if the event column moves left; the scene that adds it records it here (RP-10).
+
+Phone windows of the outbox model, each 520 by 442 scene px (RSP-5). The letters L to O are free for the E1 scene:
+
+| Window | Top-left (scene px) | Shows                                                              | First used by |
+| ------ | ------------------- | ------------------------------------------------------------------ | ------------- |
+| P      | 0, 0                | Mobile app, Payments service, the first part of the dashed rail    | D1            |
+| Q      | 0, 136              | Payments service, all of Wallet ledger, the header of the Outbox   | D1            |
+| R      | 0, 216              | All of Wallet ledger and all of the Outbox                         | D1            |
+| S      | 584, 140            | Notifications, the broker, and the pair between them with its tags | D1            |
+| T      | 584, 216            | The broker, the Relay, and the pair between them with its tags     | D1            |
+
+The source is the D1 scene ([`scenes/d1-dual-writes-outbox-cdc.md`](scenes/d1-dual-writes-outbox-cdc.md)), which gives the reasons in full.

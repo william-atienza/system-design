@@ -1,0 +1,350 @@
+# D1 Dual writes, the transactional outbox and CDC (P1-15 slice D1, with the decide questions of
+# P1-21 and the scene of P1-17; batch 15 lane G). It follows the B1 template
+# (docs/authoring-guide.md, "Template notes from B1").
+#
+# Status `draft`: `sdc check` and `sdc build` check it, and the site does not publish it. The
+# wiring task (P1-18.D1) publishes it. The model, parameter, fault and marker names are those of
+# the outbox model (P1-05, crates/sim-models/src/outbox.rs, `outbox::MARKERS`).
+# Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. `app`
+# says what the customer's app shows where it changes; it names no amount. No step has a stage:
+# the closed list has no stage for a publish (docs/design/lesson-companions.md, the notes under
+# STG-9; issue #307), and a lesson uses stages on each playing step or on none (STG-6). No lens
+# notes: P1-145 has not run.
+schema_version = "1.2"
+id = "d1"
+slug = "dual-writes-outbox-cdc"
+title = "Dual writes, the transactional outbox and CDC"
+kind = "design"
+status = "draft"
+duration_minutes = 12
+difficulty = "intermediate"
+prerequisites = ["b2"]
+mitigates = ["mf-21"]
+supported_faults = ["crash-before-commit", "crash-after-commit", "drop"]
+
+# Scene: docs/design/scenes/d1-dual-writes-outbox-cdc.md (P1-17 slice D1). Positions are those of
+# docs/design/r1-actor-positions.md, "Lessons on the outbox model". The write path is at
+# x 168 and 200: the app, the payments service, and the ledger above the outbox. The event path
+# is one column at x 792: the relay, the broker above it and the consumer above the broker. A
+# phone window shows each pair of that column whole. The payments service writes the ledger and
+# the outbox in place, so neither has an edge from it (ST-17). The edge order is part of the
+# layout (ST-16).
+[scene]
+actors = [
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 168, y = 184 },
+  { id = "notifications", name = "Notifications", icon = "worker", zone = "services", x = 792, y = 216 },
+  { id = "broker", name = "Message broker", icon = "message-broker", zone = "data", x = 792, y = 408 },
+  { id = "relay", name = "Relay", icon = "worker", zone = "data", x = 792, y = 600 },
+  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 200, y = 440 },
+  { id = "outbox", name = "Outbox", icon = "database", zone = "data", x = 200, y = 584 },
+]
+edges = [
+  { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
+  { id = "payments-to-app", from = "payments", to = "app", style = "sync" },
+  { id = "payments-to-broker", from = "payments", to = "broker", style = "async" },
+  { id = "outbox-to-relay", from = "outbox", to = "relay", style = "replication" },
+  { id = "relay-to-broker", from = "relay", to = "broker", style = "sync" },
+  { id = "broker-to-relay", from = "broker", to = "relay", style = "sync" },
+  { id = "broker-to-notifications", from = "broker", to = "notifications", style = "async" },
+  { id = "notifications-to-broker", from = "notifications", to = "broker", style = "async" },
+]
+
+# One story, one seed: a customer pays 120.00 EUR, the model's default amount. Each run has one
+# payment. Only `variant` changes between the break and the fix, so compare mode
+# lines them up: the payments service crashes after its commit in both.
+#
+# The good day: the dual write with no fault.
+[[scenarios]]
+id = "dual-write-good"
+model = "transactional-outbox"
+seed = "42"
+params = { variant = "dual-write", payments = { qty = "1", unit = "payments" } }
+
+# The first break: the ledger commits and the event is lost.
+[[scenarios]]
+id = "dual-write-crash"
+model = "transactional-outbox"
+seed = "42"
+params = { variant = "dual-write", payments = { qty = "1", unit = "payments" } }
+faults = [{ id = "crash", kind = "crash-after-commit", target = "payments", params = { nth = { qty = "1", unit = "commits" } } }]
+
+[[scenarios]]
+id = "outbox-crash"
+model = "transactional-outbox"
+seed = "42"
+params = { variant = "outbox", payments = { qty = "1", unit = "payments" } }
+faults = [{ id = "crash", kind = "crash-after-commit", target = "payments", params = { nth = { qty = "1", unit = "commits" } } }]
+
+# The second break: the dual write in the other order. The event is out and the posting rolls
+# back. This direction needs the crash before the commit.
+[[scenarios]]
+id = "publish-first-crash"
+model = "transactional-outbox"
+seed = "42"
+params = { variant = "dual-write", order = "event-first", payments = { qty = "1", unit = "payments" } }
+faults = [{ id = "crash", kind = "crash-before-commit", target = "payments", params = { nth = { qty = "1", unit = "commits" } } }]
+
+# The cost of the fix: the relay crashes after the broker accepted the event and before the
+# checkpoint, and restarts 100 ms later. It publishes the event a second time.
+[[scenarios]]
+id = "outbox-relay-crash"
+model = "transactional-outbox"
+seed = "42"
+params = { variant = "outbox", payments = { qty = "1", unit = "payments" } }
+faults = [{ id = "relay-crash", kind = "crash-before-commit", target = "relay", params = { nth = { qty = "1", unit = "commits" }, restart-after = { qty = "100", unit = "milliseconds" } } }]
+
+# The evidence: the broker does not get the first publish. The row stays `pending`, so the outbox
+# sends the row again and the relay publishes it again. The event is late, not lost.
+[[scenarios]]
+id = "outbox-publish-lost"
+model = "transactional-outbox"
+seed = "42"
+params = { variant = "outbox", payments = { qty = "1", unit = "payments" } }
+faults = [{ id = "lose-publish", kind = "drop", target = "relay-to-broker" }]
+
+# The two invariants of the outbox model.
+[[invariants]]
+id = "posting-has-event"
+label = "Every committed posting has an event"
+
+[[invariants]]
+id = "event-has-posting"
+label = "No event without a committed posting"
+
+# The stakes card plays the start of the good day: the payment of 120.00 EUR that each run sends.
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+scenario = "dual-write-good"
+
+[parts.naive]
+scenario = "dual-write-good"
+
+[parts.break]
+scenario = "dual-write-crash"
+
+[parts.fix]
+scenario = "outbox-crash"
+
+# The part plays the second break as a run of its own: the one alternative that the lesson
+# teaches is the dual write in the other order.
+# - `publish-first`: the `event-first` order of the model's dual write.
+# - `outbox` is not an alternative, and no card presents it as one. It is the fixed design under
+#   a different fault, the run that the trade-offs part plays. It is in this list so that the
+#   player names that run "the outbox design" and not "the naive design" (as `double-entry` in
+#   B2). The part has one step, so no step pairs the fix with it.
+[parts.alternatives]
+scenario = "publish-first-crash"
+designs = [
+  { id = "publish-first", scenario = "publish-first-crash" },
+  { id = "outbox", scenario = "outbox-relay-crash" },
+]
+
+# The cost of the fix is shown, not only stated: the relay publishes one event two times.
+[parts.trade-offs]
+scenario = "outbox-relay-crash"
+
+[parts.when-not]
+
+# The part plays the run with a lost publish. No control note exists for it yet.
+[parts.compliance]
+scenario = "outbox-publish-lost"
+
+# The final questions (P1-21, ruling 2 of batch 15). Each decide step has one question. The answer
+# of `same-database` is "do not use this design".
+[parts.decide]
+questions = [
+  { id = "lost-notices", options = ["publish-again", "publish-first", "outbox"], answer = "outbox" },
+  { id = "same-database", options = ["outbox", "one-transaction"], answer = "one-transaction" },
+  { id = "relay-down", options = ["delete-rows", "publish-by-hand", "restart-relay"], answer = "restart-relay" },
+  { id = "two-messages", options = ["checkpoint-first", "consumer-accepts"], answer = "consumer-accepts" },
+]
+
+# Steps, in part order. Each binds to a marker of `outbox::MARKERS` in the scenario its part
+# plays. A step holds the events from its marker up to the next step's marker in the same run;
+# the first step of a run opens at the run's first event. The scene specification lists the
+# events of each step.
+
+# 1. Stakes (dual-write-good): events 0 to 4.
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "start"
+app = { screen = "sending" }
+
+# 2. Naive design, on a good day (dual-write-good): events 5 to 13, then 14 to 16.
+[[steps]]
+id = "dual-write"
+part = "naive"
+card = "situation"
+marker = "posted"
+app = { screen = "done" }
+
+[[steps]]
+id = "good-day"
+part = "naive"
+card = "situation"
+marker = "notified"
+
+# 3. Break it (dual-write-crash). `commit-crash` holds events 0 to 7: the payment, the posting
+# and the crash. Its question comes before the trace says what the crash cost. `event-lost`
+# holds events 8 and 9: the invariant changes to violated.
+[[steps]]
+id = "commit-crash"
+part = "break"
+card = "failure"
+marker = "start"
+predict = { options = ["nothing", "after-restart", "rolled-back"], answer = "nothing", reveal = "event-lost" }
+app = { screen = "sending" }
+
+[[steps]]
+id = "event-lost"
+part = "break"
+card = "failure"
+marker = "service-crashed"
+
+# 4. The fix (outbox-crash). `one-transaction` holds events 0 to 9: the payment, the posting with
+# its outbox row, and the same crash. Its question comes before the relay reads the row.
+# `relay-reads` holds events 10 and 11, `relay-publishes` 12 to 18 (the checkpoint is event 17),
+# and `notified` 19 to 21.
+[[steps]]
+id = "one-transaction"
+part = "fix"
+card = "mechanism"
+marker = "start"
+predict = { options = ["lost", "relay-publishes", "after-restart"], answer = "relay-publishes", reveal = "relay-publishes" }
+app = { screen = "sending" }
+
+[[steps]]
+id = "relay-reads"
+part = "fix"
+card = "mechanism"
+marker = "row-read"
+
+[[steps]]
+id = "relay-publishes"
+part = "fix"
+card = "mechanism"
+marker = "published"
+
+[[steps]]
+id = "notified"
+part = "fix"
+card = "mechanism"
+marker = "notified"
+
+# 5. Alternatives (publish-first-crash): one step plays the whole run, events 0 to 14.
+[[steps]]
+id = "alt-publish-first"
+part = "alternatives"
+card = "failure"
+marker = "start"
+app = { screen = "sending" }
+
+# 6. Trade-offs (outbox-relay-crash). `relay-crash` holds events 0 to 20: the path of the fix up
+# to the crash of the relay. Its question comes before the restart. `relay-restarts` holds events
+# 21 to 26, and `published-again` 27 to 36. `costs` is a still of the last frame.
+[[steps]]
+id = "relay-crash"
+part = "trade-offs"
+card = "trade-off"
+marker = "start"
+predict = { options = ["publishes-again", "skips-row", "asks-broker"], answer = "publishes-again", reveal = "published-again" }
+app = { screen = "done" }
+
+[[steps]]
+id = "relay-restarts"
+part = "trade-offs"
+card = "trade-off"
+marker = "notified"
+
+[[steps]]
+id = "published-again"
+part = "trade-offs"
+card = "trade-off"
+marker = "republished"
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "republished"
+
+# 7. When not to use: a still of the last frame of the fix.
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "notified"
+
+# 8. Compliance notes (outbox-publish-lost). `publish-lost` holds events 0 to 17, and
+# `late-not-lost` 18 to 27. `audit` is a still of the last frame.
+[[steps]]
+id = "publish-lost"
+part = "compliance"
+card = "evidence"
+marker = "start"
+app = { screen = "done" }
+
+[[steps]]
+id = "late-not-lost"
+part = "compliance"
+card = "evidence"
+marker = "republished"
+
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "republished"
+
+# 9. Decide. The steps show the last frame of the fix.
+[[steps]]
+id = "decide-lost-notices"
+part = "decide"
+card = "decision"
+marker = "notified"
+
+[[steps]]
+id = "decide-same-database"
+part = "decide"
+card = "decision"
+marker = "notified"
+
+[[steps]]
+id = "decide-relay-down"
+part = "decide"
+card = "decision"
+marker = "notified"
+
+[[steps]]
+id = "decide-two-messages"
+part = "decide"
+card = "decision"
+marker = "notified"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "explain-dual-write"
+step = "alt-publish-first"
+
+[[outcomes]]
+id = "describe-outbox"
+step = "notified"
+
+[[outcomes]]
+id = "explain-at-least-once"
+step = "published-again"
+
+[[outcomes]]
+id = "weigh-costs"
+step = "costs"
+
+[[outcomes]]
+id = "name-the-limits"
+step = "when-not"
+
+[[outcomes]]
+id = "name-the-evidence"
+step = "audit"
