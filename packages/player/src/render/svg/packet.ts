@@ -148,11 +148,10 @@ function crowds(a: readonly Box[], b: readonly Box[], gap: number): boolean {
  * that keeps TAG_GAP from them all and is off the chip of the node it left, toward the node first
  * and then back along the route. If none does, it takes the first that keeps TAG_GAP, and so it
  * covers that chip; if none does, the first that touches no packet. Only when a route is too short
- * for that, the packet takes the place nearest the node where it covers no packet, even over the node's side (it then may
- * cover the node's name: the lesser loss, because a packet under another one is lost), else, after
- * trying the reverse order and then the packets of short routes nearer their nodes, all rest
- * in a row across the rail, on its outer side, at their clear spot. Other packets pass through
- * unchanged.
+ * for that, the packet takes the place nearest the node where it covers no packet, even over the
+ * node's side (it then may cover the node's name: the lesser loss, because a packet under another
+ * one is lost). Three or more packets on short routes, or packets that still do not fit, rest in a
+ * row across the rail at their clear spot. Other packets pass through unchanged.
  */
 export function stackResting(
   ctx: DrawContext,
@@ -174,8 +173,8 @@ export function stackResting(
     order: readonly PacketState[],
     near = 0,
     least = 0,
+    taken: Box[] = fixed.flatMap((p) => packetBoxes(ctx, p)),
   ): Map<PacketState, RestingPacket> | null => {
-    const taken: Box[] = fixed.flatMap((p) => packetBoxes(ctx, p));
     const out = new Map<PacketState, RestingPacket>();
     for (const packet of order) {
       const r = ctx.routes.get(packet.edge);
@@ -204,42 +203,47 @@ export function stackResting(
     return out;
   };
   /**
-   * None fits with the others along its rail: each packet takes the next free place beside it, on
-   * the outer side of a pair. A place has room for the order badge after the packet's tags.
+   * The `members` do not fit one after the other along their rails: each takes the next free place
+   * in a row across them, in the order of the messages, with room for its order badge after its
+   * tags. The row goes to the right, or up from a rail that ends sideways. The other packets then
+   * take their usual places.
    */
-  const row = (): Map<PacketState, RestingPacket> => {
+  const row = (members: readonly PacketState[]): Map<PacketState, RestingPacket> => {
     const taken: Box[] = fixed.flatMap((p) => packetBoxes(ctx, p));
     const out = new Map<PacketState, RestingPacket>();
-    for (const packet of packets) {
+    for (const packet of members) {
       if (packet.place !== 'to') continue;
-      const own = packetBoxes(ctx, packet);
       const flat = packetPoint(ctx, packet, 'to')?.dir.x ?? 0;
-      const span = (at: 'x' | 'y', size: 'width' | 'height') =>
-        Math.max(...own.map((b) => b[at] + b[size])) - Math.min(...own.map((b) => b[at]));
-      const pitch = flat
-        ? span('y', 'height') + TAG_GAP * k
-        : span('x', 'width') + (STAMP_SIZE + 2 * TAG_GAP) * k;
-      const side = ctx.spec.edges.find((e) => e.id === packet.edge)?.shift === 1 ? 1 : -1;
-      let next: RestingPacket = packet;
+      let next: RestingPacket = { ...packet, aside: 0 };
       for (let n = 1; n < ROW_MAX && crowds(packetBoxes(ctx, next), taken, gap); n++)
-        next = { ...packet, aside: n * side * pitch };
+        next = { ...packet, aside: flat ? -n * step : n * step };
       taken.push(...packetBoxes(ctx, next));
+      const end = tagRowEnd(ctx, next);
+      if (end) {
+        const size = STAMP_SIZE * k;
+        taken.push({ x: end.right + TAG_GAP * k, y: end.y - size / 2, width: size, height: size });
+      }
       out.set(packet, next);
     }
-    return out;
+    const others = packets.filter((p) => !members.includes(p));
+    return new Map([...out, ...(place(others, 0, 0, taken) ?? [])]);
   };
   // The step's order first, then the reverse: a packet placed first takes the best place, so the
   // order can decide whether the last one fits. Then with the packets of short routes nearer the
   // node, as little as a full gap takes, and last centred on their ends with what gap there is.
-  let placed = place(packets) ?? place([...packets].reverse());
+  // A short rail and its pair hold two packets. More of them would cover the names of both nodes.
+  const crowd = packets.filter(
+    (p) => p.place === 'to' && (ctx.routes.get(p.edge)?.length ?? short) < short,
+  );
+  let placed = crowd.length > 2 ? row(crowd) : (place(packets) ?? place([...packets].reverse()));
   for (let near = step; !placed && near < short / 2; near += step)
     placed = place(packets, near, gap);
-  placed ??= place(packets, short / 2) ?? row();
+  placed ??= place(packets, short / 2) ?? row(packets);
   return packets.map((p) => placed.get(p) ?? p);
 }
 
-/** The most places beside its rail that a packet of a row tries. */
-const ROW_MAX = 8;
+/** The most places, REST_STEP apart, that a packet of a row tries beside its rail. */
+const ROW_MAX = 400;
 
 /** Where a packet sits: a place on its edge's route. */
 export function packetPoint(

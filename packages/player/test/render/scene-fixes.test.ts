@@ -103,6 +103,36 @@ void test('A11Y-33: four replies on the 56 px rail rest in a row, off both nodes
   }
 });
 
+void test('A11Y-33: requests and replies on the 56 px pair rest in one row, each badge clear (#300, E2)', () => {
+  for (const [run, step] of [
+    ['shared-limit-quiet', 1],
+    ['shared-limit-burst', 1],
+    ['token-bucket-burst', 1],
+  ] as const) {
+    const t = play(E2, run, ['burst', 'normal-start'], 'reduce');
+    for (const scale of SCALES) {
+      const what = `${run} at ${String(scale)}`;
+      const all = packets(t, step, scale);
+      assert.ok(all.length >= 3, what);
+      apart(all, what);
+      for (const node of t.spec.nodes)
+        for (const box of all.flat())
+          assert.ok(!overlap(box, nodeBox(node)), `${what}: a packet covers ${node.id}`);
+      const svg = renderFrameSvg(frameAt(t, step), { scale });
+      const badges = [
+        ...svg.matchAll(/data-id="order:[^"]*" transform="translate\(([\d.]+)[ ,]+([\d.]+)/g),
+      ].map((m) => ({
+        x: Number(m[1]) - 8 / scale,
+        y: Number(m[2]) - 8 / scale,
+        width: 16 / scale,
+        height: 16 / scale,
+      }));
+      assert.ok(badges.length >= 4, what);
+      apart([...all, ...badges.map((b) => [b])], `${what}, badges`);
+    }
+  }
+});
+
 void test('K-15: a request after a delivered reply is a request, and the replies are responses (#301)', () => {
   const t = play(E2, 'shared-limit-burst', ['burst', 'normal-start', 'follow-up-rejected'], 'full');
   const shapes = t.frames.flatMap((f) => [...f.messages.values()]);

@@ -215,30 +215,30 @@ The script's bindings are kept. No step needs a new marker to be wired.
 
 In reduced motion nothing changes position, and no animation is longer than 120 ms (A11Y-2). Each step ends on the same frame as in full motion, with order badges, lit rails and the step's packets at rest. The camera does not move by itself at 864 px and wider (CAM-10).
 
-| Step               | Order badges (A11Y-3)                                                  | Still frame                                                                                                                              |
-| ------------------ | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `stakes`           | 1, 2 `third-party-to-api`; 3, 4 `api-to-third-party`                   | Both lower rails lit. Two `REQ` at rest at the API end and two `ALL` at the third-party end. `DONE`                                      |
-| `good-day`         | 1, 3 `bank-app-to-api`; 2, 4 `api-to-bank-app`                         | Both upper rails lit, with two `REQ` and two `ALL` at rest. The row `bank-app` `allowed`. `DONE` on the app                              |
-| `burst`            | 1 to 4 `third-party-to-api`; 5 to 8 `api-to-third-party`               | Both lower rails lit. Four `ALL` at rest at the third-party end. The four `REQ` are not kept (NEP-32)                                    |
-| `app-rejected`     | 1, 3 `bank-app-to-api`; 2, 4 `api-to-bank-app`; 5 `third-party-to-api` | Upper rails lit, with a `REQ` and two `REJ` at rest; `REJECTED` on the app. One `REQ` at rest at the API end of the lower request rail   |
-| `payments-stopped` | 1, 3 `api-to-third-party`; 2 `third-party-to-api`                      | `REJ` and `ALL` at rest at the third-party end, `REQ` at the API end. `REJECTED` on the third party                                      |
-| `own-bucket`       | 1 to 4 `third-party-to-api`; 5 to 8 `api-to-third-party`               | Two `ALL` and two `REJ` at rest at the third-party end. The row `third-party` `rejected`, with its cross                                 |
-| `app-allowed`      | 1, 3 `bank-app-to-api`; 2, 4 `api-to-bank-app`; 5 `third-party-to-api` | Upper rails lit, with a `REQ` and two `ALL` at rest; `DONE` on the app. One `REQ` at rest on the lower request rail                      |
-| `refill`           | 1, 3 `api-to-third-party`; 2 `third-party-to-api`                      | Two `ALL` at rest at the third-party end, `REQ` at the API end. `REJECTED` on the third party                                            |
-| `same-rule`        | 1 to 4 `bank-app-to-api`; 5 to 8 `api-to-bank-app`                     | Upper rails lit. Two `ALL` and two `REJ` at one point at the app end (a known gap). The row `bank-app` `rejected`; `REJECTED` on the app |
-| `audit`            | 1, 3 `third-party-to-api`; 2, 4 `api-to-third-party`                   | Lower rails lit, with two `REQ` and two `ALL` at rest. The row `third-party` `allowed`; `DONE` on the third party                        |
-| The stills         | none                                                                   | The run's last frame                                                                                                                     |
+| Step               | Order badges (A11Y-3)                                                  | Still frame                                                                                                                            |
+| ------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `stakes`           | 1, 2 `third-party-to-api`; 3, 4 `api-to-third-party`                   | Both lower rails lit. Two `REQ` at rest at the API end and two `ALL` at the third-party end. `DONE`                                    |
+| `good-day`         | 1, 3 `bank-app-to-api`; 2, 4 `api-to-bank-app`                         | Both upper rails lit, with two `REQ` and two `ALL` at rest. The row `bank-app` `allowed`. `DONE` on the app                            |
+| `burst`            | 1 to 4 `third-party-to-api`; 5 to 8 `api-to-third-party`               | Both lower rails lit. Four `ALL` at rest at the third-party end. The four `REQ` are not kept (NEP-32)                                  |
+| `app-rejected`     | 1, 3 `bank-app-to-api`; 2, 4 `api-to-bank-app`; 5 `third-party-to-api` | Upper rails lit, with a `REQ` and two `REJ` at rest; `REJECTED` on the app. One `REQ` at rest at the API end of the lower request rail |
+| `payments-stopped` | 1, 3 `api-to-third-party`; 2 `third-party-to-api`                      | `REJ` and `ALL` at rest at the third-party end, `REQ` at the API end. `REJECTED` on the third party                                    |
+| `own-bucket`       | 1 to 4 `third-party-to-api`; 5 to 8 `api-to-third-party`               | Two `ALL` and two `REJ` at rest at the third-party end. The row `third-party` `rejected`, with its cross                               |
+| `app-allowed`      | 1, 3 `bank-app-to-api`; 2, 4 `api-to-bank-app`; 5 `third-party-to-api` | Upper rails lit, with a `REQ` and two `ALL` at rest; `DONE` on the app. One `REQ` at rest on the lower request rail                    |
+| `refill`           | 1, 3 `api-to-third-party`; 2 `third-party-to-api`                      | Two `ALL` at rest at the third-party end, `REQ` at the API end. `REJECTED` on the third party                                          |
+| `same-rule`        | 1 to 4 `bank-app-to-api`; 5 to 8 `api-to-bank-app`                     | Upper rails lit. Two `ALL` and two `REJ` in a row between the two nodes. The row `bank-app` `rejected`; `REJECTED` on the app          |
+| `audit`            | 1, 3 `third-party-to-api`; 2, 4 `api-to-third-party`                   | Lower rails lit, with two `REQ` and two `ALL` at rest. The row `third-party` `allowed`; `DONE` on the third party                      |
+| The stills         | none                                                                   | The run's last frame                                                                                                                   |
 
 - The order badges keep the order of each exchange: a request has the number before its reply.
 - **More than four messages.** `burst`, `own-bucket` and `same-rule` have eight messages, and `app-rejected` and `app-allowed` have five. The four latest packets stay at rest, which are the replies (NEP-32). Each of the eight messages keeps its order badge.
-- **The upper rails are 56 px long.** In `good-day`, `app-rejected` and `app-allowed`, three or four packets rest on that pair, 16 px apart along the line; their shapes touch and their labels stay readable. In `same-rule` the renderer of `main` puts the four replies at one point, at the app end, so only the last `REJ` shows. See [Known gaps](#known-gaps).
+- **The upper rails are 56 px long.** In `good-day`, `app-rejected`, `app-allowed` and `same-rule`, three or four packets rest on that pair. They rest in a row to the right, in the order of the messages. Each order badge is after its packet (A11Y-33).
 - Nothing that the lesson teaches needs motion (A11Y-5): each result is a STATUS cell and a chip.
 
 ### Known gaps
 
 None is open. Two were closed with the player:
 
-1. **Four replies in `same-rule`, reduced motion** (#300). The 56 px rail cannot hold them one after the other. They rest in a row across the rail, between the two nodes: `ALL` 5, `ALL` 6, `REJ` 7, `REJ` 8 (A11Y-33).
+1. **Three or four packets on the upper rails, reduced motion** (#300). The 56 px rails cannot hold them one after the other. They rest in a row, between the two nodes. In `same-rule` the row is `ALL` 5, `ALL` 6, `REJ` 7, `REJ` 8 (A11Y-33).
 2. **A client's later `REQ`** (#301) is a pill. A delivered reply no longer counts as an open request (K-15).
 
 ### Reading order and accessible names

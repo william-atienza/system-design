@@ -29,7 +29,7 @@ import { nodeBox, type Box, type Point } from './edge-router.ts';
 import { stamp, stampWidth } from '../../glyphs/stamps.ts';
 import { charsIn } from './glyphs.ts';
 import { drawNode } from './node.ts';
-import { drawPacket, packetBoxes, stackResting, tagRowEnd } from './packet.ts';
+import { drawPacket, packetBoxes, stackResting, tagRowEnd, type RestingPacket } from './packet.ts';
 import { restingPackets } from './rest.ts';
 import { drawZones } from './zones.ts';
 import { SVG_NS, countElements, h, type VNode } from './vtree.ts';
@@ -287,7 +287,7 @@ export function edgeBadgeSpots(
 export function orderBadges(
   ctx: DrawContext,
   obstacles: readonly Box[],
-  packets: readonly PacketState[] = [],
+  packets: readonly RestingPacket[] = [],
 ): VNode[] {
   if (ctx.motion !== 'reduce' || !ctx.step) return [];
   const out: VNode[] = [];
@@ -391,11 +391,15 @@ export function orderBadges(
         }
       return found;
     };
-    box =
-      search(
-        (b) => !onOtherRow(b) && distanceToRoute(r.points, centre(b)) <= ATTACH_DISTANCE,
-        false,
-      ) ?? search(() => true);
+    // A11Y-33: in a row of packets, each badge has its place after its own packet.
+    const member = packets.find((p) => p.id === msg && p.aside !== undefined);
+    const end = member && tagRowEnd(ctx, member);
+    box = end
+      ? { x: end.right + TAG_GAP * ctx.sprite, y: end.y - size / 2, width: wide, height: size }
+      : (search(
+          (b) => !onOtherRow(b) && distanceToRoute(r.points, centre(b)) <= ATTACH_DISTANCE,
+          false,
+        ) ?? search(() => true));
     // The badge's own packet (never another packet of the route, such as a dropped reply at the
     // midpoint) if it covers the nearest slots. Else, when the free slot drifted far from the route's line (the partner's tags cover the
     // slots beside it, on a pair of routes 16 px apart), the route's own packet wherever it rests:
@@ -412,7 +416,7 @@ export function orderBadges(
         ? packets.find((p) => p.id === msg && p.place === 'to')
         : undefined) ??
       (box && onOtherRow(box) ? packets.find((p) => p.id === msg) : undefined);
-    const row = own ? tagRowEnd(ctx, own) : null;
+    const row = own && !end ? tagRowEnd(ctx, own) : null;
     if (box && row && astray(box)) {
       // One gap after the row, or a badge and a gap further when an edge badge took that place.
       for (let n = 0; n < ATTACH_TRIES; n++) {
