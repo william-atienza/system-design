@@ -12,27 +12,28 @@
   padding: 0 var(--ls-space-24) var(--ls-space-64);
 }
 
-/* LSN-1: one compact block. */
-.lesson-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 var(--ls-space-24);
-  align-items: end;
-  padding-block-end: var(--ls-space-16);
+/* The page chrome keeps the edges of the bench. */
+.site-header .header-inner,
+.site-footer .footer-inner {
+  max-width: 1264px;
 }
 
-.lesson-head > .back-link {
-  grid-column: 1 / -1;
-  justify-self: start;
-  margin-block-end: calc(-1 * var(--ls-space-4));
+/* LSN-1: one compact block. The meta line ends the title's row, or goes under it when the title is
+   long, so the deck is in a window 800 px high. */
+.lesson-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ls-space-24);
+  padding-block: var(--ls-space-4) var(--ls-space-8);
 }
 
 .lesson-title {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--ls-space-8) var(--ls-space-12);
+  gap: var(--ls-space-12);
   min-width: 0;
+  margin-inline-end: auto;
 }
 
 .lesson-title h1 {
@@ -56,9 +57,7 @@
 }
 
 .lesson-head .lesson-meta {
-  justify-content: flex-end;
-  gap: var(--ls-space-8) var(--ls-space-12);
-  padding-block-end: var(--ls-space-4);
+  gap: var(--ls-space-4) var(--ls-space-12);
   font-family: var(--ls-font-mono);
   font-size: var(--ls-text-12);
   line-height: var(--ls-leading-12);
@@ -677,14 +676,17 @@ sd-player[data-compare] .first-play {
   }
 }
 
+@media (min-width: 640px) {
+  .site-header .header-inner,
+  .site-footer .footer-inner {
+    padding-inline: var(--ls-space-24);
+  }
+}
+
 @media (max-width: 999px) {
   .lesson-head {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--ls-space-12);
-  }
-
-  .lesson-head .lesson-meta {
-    justify-content: flex-start;
+    row-gap: var(--ls-space-4);
+    padding-block-end: var(--ls-space-16);
   }
 }
 
@@ -693,9 +695,28 @@ sd-player[data-compare] .first-play {
     padding-inline: var(--ls-space-16);
   }
 
+  /* The code goes to the end of the back link's row, so the title has the whole width. */
+  .lesson-head {
+    row-gap: 0;
+    padding-block: 0 var(--ls-space-12);
+  }
+
+  .lesson-title {
+    display: contents;
+  }
+
+  .lesson-code {
+    margin-inline-start: auto;
+  }
+
   .lesson-title h1 {
+    flex-basis: 100%;
     font-size: var(--ls-text-32);
     line-height: var(--ls-leading-32);
+  }
+
+  .lesson-head .lesson-meta {
+    margin-block-start: var(--ls-space-4);
   }
 
   .bench .ls-card-panel {

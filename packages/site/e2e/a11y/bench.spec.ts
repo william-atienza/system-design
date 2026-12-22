@@ -79,6 +79,26 @@ for (const [name, url] of Object.entries(LESSONS)) {
   }
 }
 
+for (const url of [B1, TOY]) {
+  test(`at 1280 by 800 px the head, the scene and the deck fit the window: ${url}`, async ({
+    page,
+  }) => {
+    await open(page, url);
+    const box = await page.locator('.ls-controls').boundingBox();
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(800);
+  });
+}
+
+for (const [name, url] of Object.entries(LESSONS)) {
+  test(`${name} at 768 px: the route is whole, with no part name cut (RSP-10)`, async ({
+    page,
+  }) => {
+    await open(page, url, 768);
+    const over = await page.locator('.ls-route').evaluate((e) => e.scrollWidth - e.clientWidth);
+    expect(over).toBe(0);
+  });
+}
+
 for (const width of [1280, 768, 375]) {
   test(`every control of the deck and of "More" is 44 px high at ${String(width)} px`, async ({
     page,

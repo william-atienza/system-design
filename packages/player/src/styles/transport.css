@@ -11,7 +11,7 @@
   display: grid;
   gap: var(--ls-space-8);
   min-inline-size: 0;
-  padding: var(--ls-space-12) var(--ls-space-12) var(--ls-space-16);
+  padding: var(--ls-space-8) var(--ls-space-12) var(--ls-space-12);
   background: var(--ls-color-canvas);
   color: var(--ls-color-ink);
   font-family: var(--ls-font-sans);
@@ -68,6 +68,23 @@
   letter-spacing: var(--ls-tracking-caps);
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+/* In one column the route takes the width of the card and its names stand closer, so the route of
+   a lesson with nine parts is whole at 768 px (RSP-10). */
+@media (max-width: 999px) {
+  .ls-route {
+    margin-inline: calc(-1 * var(--ls-space-12));
+  }
+
+  .ls-route:has(.ls-scrubber:focus-visible) {
+    outline-offset: -2px;
+  }
+
+  .ls-route-name {
+    padding-inline: var(--ls-space-4);
+    letter-spacing: normal;
+  }
 }
 
 .ls-route-part[data-at='now'] .ls-route-name {
