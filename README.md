@@ -2,7 +2,7 @@
 
 # System Design
 
-![Home page of System Design: the headline "See where the money goes when a system fails.", buttons to open the sample lesson or browse lessons, and an animated payment of 120.00 EUR flowing from the mobile app through the payments API to the ledger.](docs/assets/home-hero.png)
+![Home page of System Design. The title is "See where the money goes when a system fails." Two buttons open the lesson and the list of lessons. A scene shows a payment of 120.00 EUR. It goes from the mobile app through the API gateway and the payments service to the core banking ledger. The reply is lost.](docs/assets/home-hero.png)
 
 An animated, interactive system-design course for Banking and Fintech architecture and development teams. Each lesson animates a design, breaks it with faults, and shows the trade-offs and alternatives, so teams can choose designs well.
 

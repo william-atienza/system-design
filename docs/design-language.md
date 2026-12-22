@@ -834,17 +834,17 @@ A worked reading of two steps, from the [`idempotent-retry`](contracts/examples/
 
 Step "first-attempt" (a MECHANISM card):
 
-1. A request packet, a pill labelled `PAY`, leaves the Mobile app for the Payments API. It carries the amount tag `120.00 EUR` and the key tag `k:7f3a`. The two nodes and the edge are lit; the key store and the ledger are dimmed.
+1. A request packet, a slip with a chevron and the label `PAY`, leaves the Mobile app for the Payments API. It carries the amount tag `120.00 EUR` and the key tag `k:7f3a`. The two nodes and the rail are lit, and the two nodes have ink plates. The key store and the ledger are dimmed and have no plate.
 2. The packet travels for 380 ms: 320 ms plus twice the 30 ms of simulated latency. It eases out on arrival and is absorbed over 120 ms.
-3. After the 80 ms gap, a row fades into the key store over 240 ms, with a tick in its gutter. Then the ledger posts `120.00` in the `Dr` column, and 80 ms later in the `Cr` column. The two legs share a `concurrent` group in the trace; the stagger is visual only, and the timeline joins them with a bracket. Both amounts are ink. Neither is red or green.
-4. The invariant bar's first cell changes from a dash to a tick: "Debits equal credits: 120.00 EUR".
-5. A response packet, a notched pill labelled `PAID`, leaves the Payments API. Its `drop` belongs to the next step, so it rests at the midpoint of its route, still in flight.
+3. After the 80 ms gap, a row fades into the key store over 240 ms, with a tick in its gutter. The mark is behind the row. Then the ledger posts `120.00` in the `Dr` column, and 80 ms later in the `Cr` column. The two legs share a `concurrent` group in the trace; the stagger is visual only, and the timeline joins them with a bracket. Both amounts are ink. Neither is red or green.
+4. The first row of the invariant strip changes from a dash to a tick. Its value line reads: "Holds · 120.00 EUR, expected 120.00 EUR".
+5. A response packet, a slip with a notch and the label `PAID`, leaves the Payments API. Its `drop` belongs to the next step, so it rests at the midpoint of its route, still in flight.
 
 Step "reply-lost" (a FAILURE card, "The reply is lost", with a broken vermilion rule and a cross):
 
 1. The resting packet loses its fill and takes a broken outline and a cross, over 120 ms. Nothing moves.
-2. After the 80 ms gap, the edge shows a cross badge at the break.
-3. The invariant bar still shows a tick. The money is safe and only the reply is lost. The client doesn't know that, which is what the next step is about.
+2. After the 80 ms gap, the rail shows a cross badge at the break. Its lit half takes the Failed colour.
+3. The invariant strip still shows a tick. The money is safe and only the reply is lost. The client doesn't know that, which is what the next step is about.
 4. In reduced motion the still frame is the same, with order badge 1 at the Payments API end of the route.
 5. The transcript line reads: "33 ms. Message PAID from Payments API to Mobile app is lost (fault)."
 
@@ -1040,8 +1040,6 @@ The specification disagreed with itself, with a rule it kept, or with a measurem
 | S26 | Whether a lit rail stays lit after the arrival                                  | Not said; reduced motion keeps it lit (**A11Y-4**)                            | Lit until the next step begins, in both forms (**NEP-22**, **A11Y-4**)               |
 | S27 | Compare mode on the bench                                                       | Not said; two scenes do not fit a stage column                                | The stage card spans the shell (**CMP-2**, **LSN-2**)                                |
 | S28 | Contrast figures rounded to nearest (LR-2)                                      | `tokens.md` rounds down                                                       | Re-run and rounded down; six figures are 0.01 lower                                  |
-
-The figures under [`design-language/figures/`](design-language/figures/README.md) and the [Examples](#examples) still show the forms of the "Before" column. They are redrawn when P1-151 has merged; until then a figure never overrides a rule.
 
 ### Requests to other owners
 
