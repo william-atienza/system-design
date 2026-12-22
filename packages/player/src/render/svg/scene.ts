@@ -194,6 +194,21 @@ function routeLines(ctx: DrawContext, except?: string): Box[] {
 /** Steps tried each way from the midpoint, along the route and across it, for an edge badge. */
 const EDGE_BADGE_STEPS = 6;
 
+/** Steps along the route and across it. */
+type Offset = readonly [number, number];
+
+/**
+ * The slots of a badge, nearest first, and never on the route itself. At one distance the order is
+ * the order of the loops: ahead first, then the right side.
+ */
+const OFFSETS: Offset[] = [];
+for (let a = EDGE_BADGE_STEPS; a >= -EDGE_BADGE_STEPS; a--)
+  for (let b = EDGE_BADGE_STEPS; b >= -EDGE_BADGE_STEPS; b--) if (b !== 0) OFFSETS.push([a, b]);
+const away = ([a, b]: Offset) => Math.max(Math.abs(a), Math.abs(b));
+OFFSETS.sort(
+  (p, q) => away(p) - away(q) || Math.abs(p[1]) - Math.abs(q[1]) || Math.abs(p[0]) - Math.abs(q[0]),
+);
+
 /**
  * Where each rail badge sits: beside the midpoint of its route (PAL-16), one badge and a gap from
  * the line, in the nearest free slot of a grid of that pitch. A slot is free when it lies in the
@@ -216,12 +231,6 @@ export function edgeBadgeSpots(
     return { ...b, height: b.height + NODE_PLATE_OFFSET * ctx.sprite };
   });
   const placed: Box[] = [];
-  // Offsets in steps along the route and across it, nearest first, and never on the route itself.
-  // At one distance the order is the order of the loops: ahead first, then the right side.
-  const offsets: [number, number][] = [];
-  const steps = EDGE_BADGE_STEPS;
-  for (let a = steps; a >= -steps; a--)
-    for (let b = steps; b >= -steps; b--) if (b !== 0) offsets.push([a, b]);
   // A cross marks the break where a dropped packet rests, so it takes the nearest slot first.
   const cross = (edge: EdgeSpec) => Number(ctx.state.edges.get(edge.id)?.badge === 'cross');
   for (const edge of [...ctx.spec.edges].sort((a, b) => cross(b) - cross(a))) {
@@ -229,30 +238,28 @@ export function edgeBadgeSpots(
     const r = ctx.routes.get(edge.id);
     if (!r || !(label ?? badgeGlyph(ctx, edge, edgeRole(ctx, edge, travelling.get(edge.id)))))
       continue;
-    const lines = routeLines(ctx, edge.id);
-    const free = (b: Box) =>
-      inside(b) && ![...packets, ...placed, ...nodes, ...lines].some((t) => overlaps(b, t));
+    const taken = [...packets, ...placed, ...nodes, ...routeLines(ctx, edge.id)];
     const { x: dx, y: dy } = r.midDir;
     const shape = label ?? {
       width: size,
       height: size,
       across: { x: -dy * pitch, y: dx * pitch },
     };
-    const at = (p: Point) => centred({ ...shape, ...p });
-    // A label keeps to the outer side of its rail while a slot there is free.
-    const away = ([a, b]: [number, number]) =>
-      Math.max(Math.abs(a), Math.abs(b)) + (label && b < 0 ? 2 * steps : 0);
-    const order = [...offsets].sort(
-      (p, q) =>
-        away(p) - away(q) || Math.abs(p[1]) - Math.abs(q[1]) || Math.abs(p[0]) - Math.abs(q[0]),
-    );
-    const slots = order.map(([a, b]) => ({
+    const slot = ([a, b]: Offset): BadgeSpot => ({
+      ...shape,
       x: r.mid.x + dx * a * pitch + shape.across.x * b,
       y: r.mid.y + dy * a * pitch + shape.across.y * b,
-    }));
-    const spot = (slots.find((p) => free(at(p))) ?? slots[0]) as Point;
-    spots.set(edge.id, { ...shape, ...spot });
-    placed.push(grow(at(spot), TAG_GAP * ctx.sprite - 0.01));
+    });
+    const free = (o: Offset) => {
+      const b = centred(slot(o));
+      return inside(b) && !taken.some((t) => overlaps(b, t));
+    };
+    // A label keeps to the outer side of its rail while a slot there is free.
+    const spot = slot(
+      (label && OFFSETS.find((o) => o[1] > 0 && free(o))) ?? OFFSETS.find(free) ?? [0, 1],
+    );
+    spots.set(edge.id, spot);
+    placed.push(grow(centred(spot), TAG_GAP * ctx.sprite - 0.01));
   }
   return spots;
 }

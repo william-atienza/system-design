@@ -169,6 +169,44 @@ test('resume carries on: a packet that has gone does not come back', async ({ pa
   expect(shown).toBe('0');
 });
 
+test('compare mode has the badges on both sides and no accent moves', async ({ page }) => {
+  await open(page);
+  await page.locator('[data-compare-toggle]:not([disabled])').first().waitFor();
+  const seen = await page.evaluate(async () => {
+    const el = document.querySelector('sd-player') as unknown as Host & {
+      compare: { toggle(on: boolean): boolean };
+    };
+    const on = el.compare.toggle(true);
+    /** Play step 3, and count the most elements that the accents have in the scenes at once. */
+    const play = async () => {
+      el.seek(3);
+      void el.step();
+      let most = 0;
+      while (el.player.status === 'playing') {
+        await new Promise(requestAnimationFrame);
+        const made = el.querySelectorAll('.ls-flow, .ls-ring, .ls-scene clipPath').length;
+        most = Math.max(most, made);
+      }
+      return most;
+    };
+    const most = await play();
+    // The two sides play at their own pace: a seek puts both at the same place.
+    el.seek(5);
+    await new Promise(requestAnimationFrame);
+    const badges = [...el.querySelectorAll('.ls-scene')].map(
+      (s) => s.querySelectorAll('.ls-latency__text').length,
+    );
+    el.compare.toggle(false);
+    const after = await play();
+    return { on, most, badges, after };
+  });
+  expect(seen.on).toBe(true);
+  expect(seen.most).toBe(0);
+  expect(seen.badges).toHaveLength(2);
+  for (const n of seen.badges) expect(n).toBeGreaterThan(0);
+  expect(seen.after, 'one scene again: the accents are back').toBeGreaterThan(0);
+});
+
 test('reduced motion: nothing moves, the lit rail has its chevrons, and the badges say the same', async ({
   page,
 }) => {

@@ -18,6 +18,8 @@ import { flush } from '../helpers.ts';
 import { cases, faulted, frameAt, transitionAt } from './cases.ts';
 import { FakeDocument, FakeElement } from './fake-dom.ts';
 
+let comparing = false;
+
 /** The DOM calls the accents make beyond the patcher's (fake-dom.ts). */
 class AccentElement extends FakeElement {
   readonly ownerDocument: AccentDocument;
@@ -33,6 +35,10 @@ class AccentElement extends FakeElement {
   }
   append(child: FakeElement): void {
     this.appendChild(child);
+  }
+  /** Compare mode's mark is on the player element, above the scene. */
+  closest(selector: string): FakeElement | null {
+    return comparing && selector === 'sd-player[data-compare]' ? this : null;
   }
 }
 class AccentDocument extends FakeDocument {
@@ -263,6 +269,18 @@ void test('in reduced motion there is no accent', async () => {
       assert.equal(p.during, p.staged);
     }
   }
+});
+
+void test('while two scenes play side by side, a step keeps the motion of the core alone (MOT-13)', async () => {
+  comparing = true;
+  try {
+    const p = await playStep(bends(), 1);
+    assert.equal(p.accents.length, 0);
+    assert.equal(p.during, p.staged);
+  } finally {
+    comparing = false;
+  }
+  assert.ok((await playStep(bends(), 1)).accents.length > 0, 'and one scene has them again');
 });
 
 void test('two messages at once on routes with two bends: each segment fills in turn, 12 elements at most', async () => {

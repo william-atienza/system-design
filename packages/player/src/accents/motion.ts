@@ -28,7 +28,6 @@ import {
 const SAMPLES = 12;
 /** Half the width of a strip, in scene px: past the lit line on each side at every scale. */
 const STRIP = 6;
-const CLIP = 'clip-path';
 
 let clips = 0;
 
@@ -40,7 +39,9 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
   const { root, drawn } = renderer as SvgRenderer;
   const { scale = 1, elements } = drawn;
   const { step, after } = tr;
-  if (tr.motion === 'reduce' || !root) return;
+  // Two scenes at once (compare mode) keep the core's motion alone: both with accents could pass
+  // the 12 elements of MOT-13, and their paint costs a garbage collection in a frame (PERF-1).
+  if (tr.motion === 'reduce' || !root || root.closest('sd-player[data-compare]')) return;
   const { routes, spec } = makeContext(tr.timeline.spec, after, 'full', step, '', scale);
   const k = 1 / scale;
   /** What the end of the step, or leaving it, does: the scene is then the renderer's again. */
@@ -49,12 +50,11 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
     const el = root.ownerDocument.createElementNS(root.namespaceURI, tag);
     for (const name in attrs) el.setAttribute(name, String(attrs[name]));
     parent.append(el);
-    undo.unshift(() => {
-      el.remove();
-    });
+    undo.unshift(el.remove.bind(el));
     return el;
   };
-  /** Start one frame later. A step that is over by then cancels what joins its batch. */
+  /** What starts one frame later. A step that is over by then cancels what joins its batch. */
+  const starts: (() => void)[] = [];
   const animate = (
     el: Element | undefined,
     frames: Keyframe[],
@@ -62,7 +62,7 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
     duration: number,
     more?: KeyframeAnimationOptions,
   ): void => {
-    documentFrames()?.request(() => {
+    starts.push(() => {
       if (el)
         batch.add?.(
           el.animate(frames, {
@@ -110,7 +110,7 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
         // About its centre (accents.css), on top of the place its attribute gives it.
         animate(
           elements.get(`node:${edge.to}`),
-          [{ offset: 0.5, composite: 'add', transform: `scale(${String(NODE_BUMP_SCALE)})` }],
+          [{ offset: 0.5, composite: 'add', transform: at(0, 0, NODE_BUMP_SCALE) }],
           start,
           MOTION.quick,
         );
@@ -118,20 +118,20 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
     const lit = elements.get(`lit:${edge.id}`);
     if (!from || !to || !lit) continue;
     const { style: channel } = edge;
-
     clip ??= make(root, 'clipPath', { id: `ls-fill-${String(++clips)}` });
     const url = `url(#${clip.id})`;
     const old = lit.getAttribute('class') as string;
     // The last change goes back first.
     undo.unshift(() => {
-      lit.removeAttribute(CLIP);
+      lit.removeAttribute('clip-path');
       lit.setAttribute('class', old);
     });
-    lit.setAttribute(CLIP, url);
+    lit.setAttribute('clip-path', url);
     // Until a drop, the line has the colour of the message.
     if (!m.ghost) lit.setAttribute('class', `ls-edge__lit ls-role--${m.role}`);
     const d0 = placeDistance(r, from);
     const d1 = placeDistance(r, to);
+    /** The length of the route up to the end of the segment. */
     let passed = 0;
     r.points.slice(1).forEach((b, s) => {
       const a = r.points[s] as Point;
@@ -139,11 +139,10 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
       const dy = b.y - a.y;
       const size = Math.abs(dx + dy);
       const turn = at(a.x, a.y, dx / size, dy / size);
-      const before = passed;
       passed += size;
       const frames = Array.from({ length: SAMPLES + 1 }, (_, u) => {
-        const x = (d0 + (d1 - d0) * ease(easing, u / SAMPLES) - before) / size;
-        return { transform: `${turn}scale(${String(Math.min(1, Math.max(0, x)))},1)` };
+        const x = (d0 + (d1 - d0) * ease(easing, u / SAMPLES) - passed) / size + 1;
+        return { transform: `${turn}scale(${String(Math.min(Math.max(x, 0), 1))},1)` };
       });
       animate(
         // Its first frame shows at once: what the packet crossed in an earlier step stays filled.
@@ -156,17 +155,20 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
         frames,
         start,
         duration,
-        { easing: 'linear', fill: 'forwards' },
+        { easing: 'linear', fill: 'both' },
       );
       // At most two for a route, so two packets animate 12 elements or fewer (MOT-13).
       if (channel !== 'sync' || size < Math.max(FLOW_SEGMENT_MIN, r.length / 3)) return;
       animate(
-        make(make(lit.parentNode as Element, 'g', { [CLIP]: url }), 'path', {
+        make(make(lit.parentNode as Element, 'g', { 'clip-path': url }), 'path', {
           class: 'ls-flow',
-          d: ['M', -FLOW_DASH_PERIOD, 0, 'H', size * scale].join(' '),
+          d: `M${String(-FLOW_DASH_PERIOD)} 0H${String(size * scale)}`,
           'stroke-dasharray': [FLOW_DASH_GAP, FLOW_DASH_PERIOD - FLOW_DASH_GAP].join(),
         }),
-        [0, FLOW_DASH_PERIOD * k].map((x) => ({ transform: turn + at(x, 0, k), opacity: 1 })),
+        [
+          { transform: turn + at(0, 0, k), opacity: 1 },
+          { transform: turn + at(FLOW_DASH_PERIOD * k, 0, k), opacity: 1 },
+        ],
         start,
         MOTION.settle,
         { easing: 'linear', iterations: duration / MOTION.settle },
@@ -177,9 +179,12 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
   const cleanup: Partial<BatchPart> = {
     // It has ended for the clock: only the end of the step calls it.
     playState: 'finished',
-    cancel() {
+    cancel: () => {
       for (const back of undo) back();
     },
   };
   batch.add?.(cleanup as BatchPart);
+  documentFrames()?.request(() => {
+    for (const start of starts) start();
+  });
 };
