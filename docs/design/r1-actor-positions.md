@@ -152,3 +152,56 @@ Two things differ between the lessons, and neither is a position:
 - B1's break run is the only run so far with 2 rows in Payment records, so only B1 shows the Data rule at y 232.
 
 A1 and A2 take their five actors and six edges from this page unchanged: see [`scenes/a1-anatomy-of-a-payment-request.md`](scenes/a1-anatomy-of-a-payment-request.md) and [`scenes/a2-timeouts-retries-unknown-outcome.md`](scenes/a2-timeouts-retries-unknown-outcome.md).
+
+## Lessons on the breaker model
+
+E1 plays the circuit breaker model (P1-07), not the payment path model. That model has no API gateway. It has two systems that the payments service calls, and four actors with no edge: three pools and the breaker. Each row and each rule here is new; no row or rule above changes.
+
+```text
+x:   0        200          520        720           1040     1200
+y 64                               [ Mobile app ]
+                                        |  ^            rule y = 120
+y224 [ Wallet ledger ] <=========> [ Payments service ]  [ Shared pool ]
+y352 [ Wallet pool ]  [ Core banking pool ]  |  ^        [ Circuit breaker ]
+                                        v  |            rule y = 424
+y552                          [ Core banking ledger ]
+```
+
+| Actor id       | Name on the node    | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest          | Used by |
+| -------------- | ------------------- | ------------------ | -------- | ------------------ | ----------- | --------------------------- | ------- |
+| `app`          | Mobile app          | `mobile-app`       | customer | node               | 720, 64     | x 584 to 856, y 32 to 96    | E1      |
+| `wallet`       | Wallet ledger       | `ledger`           | services | T-account, 2 lines | 200, 224    | x 24 to 376, y 152 to 296   | E1      |
+| `payments`     | Payments service    | `payments-service` | services | node               | 720, 224    | x 584 to 856, y 192 to 256  | E1      |
+| `shared-pool`  | Shared pool         | `worker`           | services | node               | 1040, 224   | x 904 to 1176, y 192 to 256 | E1      |
+| `wallet-pool`  | Wallet pool         | `worker`           | services | node               | 200, 352    | x 64 to 336, y 320 to 384   | E1      |
+| `core-pool`    | Core banking pool   | `worker`           | services | node               | 520, 352    | x 384 to 656, y 320 to 384  | E1      |
+| `breaker`      | Circuit breaker     | `worker`           | services | node               | 1040, 352   | x 904 to 1176, y 320 to 384 | E1      |
+| `core-banking` | Core banking ledger | `core-banking`     | external | T-account, 4 lines | 720, 552    | x 544 to 896, y 456 to 648  | E1      |
+
+| Order | Edge id              | From, to                                | Ports                      | Route (scene px)    | Latency in P1-07 | Travel time (MOT-2) |
+| ----- | -------------------- | --------------------------------------- | -------------------------- | ------------------- | ---------------- | ------------------- |
+| 1     | `app-to-payments`    | Mobile app to Payments service          | bottom, top; shifted left  | x 712, y 96 to 192  | 10 ms            | 340 ms              |
+| 2     | `payments-to-app`    | Payments service to Mobile app          | top, bottom; shifted right | x 728, y 192 to 96  | 10 ms            | 340 ms              |
+| 3     | `payments-to-wallet` | Payments service to Wallet ledger       | left, right; shifted up    | y 216, x 584 to 376 | 20 ms            | 360 ms              |
+| 4     | `wallet-to-payments` | Wallet ledger to Payments service       | right, left; shifted down  | y 232, x 376 to 584 | 20 ms            | 360 ms              |
+| 5     | `payments-to-core`   | Payments service to Core banking ledger | bottom, top; shifted left  | x 712, y 256 to 456 | 20 ms            | 360 ms              |
+| 6     | `core-to-payments`   | Core banking ledger to Payments service | top, bottom; shifted right | x 728, y 456 to 256 | 20 ms            | 360 ms              |
+
+The rule numbers start at RP-23, because the E2 scene (pull request #299) uses RP-18 to RP-22.
+
+- **RP-23** A scene on the breaker model puts Mobile app, Payments service and Core banking ledger in one column at x 720, and Payments service at y 224. This is an exception to RP-1 for these three actors; their names, icons and zones do not change. The payments service has three pairs of rails, so one partner is above it, one is below it, and one is on its row (ST-15). The partner on the row is a T-account, so the row is at y 224 to keep the Services rule at y 120 (RP-9). The row needs 208 px for the packets at rest, so the column is at x 720 and not at x 648.
+- **RP-24** The wallet is "Wallet ledger", at 200, 224, in Services: it is the firm's own system, and it shows `Dr` and `Cr` (ST-12). Core banking stays in External parties (RP-5).
+- **RP-25** An actor that shows only a state word is a node with no rail. Core banking pool is left of the rails to core banking and Circuit breaker is right of them, on one row at y 352. Wallet pool is under Wallet ledger. Shared pool is right of Payments service.
+- **RP-26** Row budget: 2 lines in Wallet ledger and 4 lines in Core banking ledger. The External parties rule is at y 424, and at y 448 in a run that posts one account payment.
+- **RP-27** A later lesson on the breaker model (E5) keeps these eight actors in these places. No region of the Services zone is free; a new actor needs a change to this section (RP-10).
+
+Phone windows of the breaker model, each 520 by 442 scene px (RSP-5):
+
+| Window | Top-left (scene px) | Shows                                                                    | First used by |
+| ------ | ------------------- | ------------------------------------------------------------------------ | ------------- |
+| L      | 456, 0              | Mobile app, Payments service, and the start of the rails to core banking | E1            |
+| M      | 0, 136              | Wallet ledger, Wallet pool, and the wallet rails as far as x 520         | E1            |
+| N      | 368, 232            | Core banking pool, Core banking ledger, and both rails to it             | E1            |
+| O      | 656, 0              | Shared pool and Circuit breaker with their chips                         | E1            |
+
+The source is the E1 scene ([`scenes/e1-circuit-breaker-bulkhead.md`](scenes/e1-circuit-breaker-bulkhead.md)), which gives the reasons in full.
