@@ -71,6 +71,7 @@ const pageTitle = title === s('site.name') ? title : `${title} · ${s('site.name
           <p class="trademark" data-trademark>{s('footer.trademark')}</p>
           <p class="licence">{s('footer.licence')}</p>
           <ul class="footer-links">
+            <li><a href={`${cataloguePath(base, lang)}#lessons`}>{s('nav.lessons')}</a></li>
             <li><a href={SECURITY_POLICY_URL} data-security-link>{s('footer.security')}</a></li>
             <li><a href={REPOSITORY_URL}>{s('footer.source')}</a></li>
           </ul>

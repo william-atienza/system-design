@@ -7,6 +7,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
+import { pressCompare } from '../support/more.ts';
 
 const B1 = '/en/lessons/b1-idempotency-keys/';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -51,7 +52,7 @@ test('C turns compare mode on only with the player focused; the toggle button sa
   await page.getByRole('button', { name: 'Next', exact: true }).focus();
   await page.keyboard.press('c');
   await expect(player).toHaveAttribute('data-compare', 'wide');
-  const button = page.getByRole('button', { name: 'Compare designs' });
+  const button = page.getByRole('button', { name: 'Compare', exact: true });
   await expect(button).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('status').filter({ hasText: 'Compare mode on' })).toHaveText(
     'Compare mode on. Compare: Naive design and Fixed design.',
@@ -135,12 +136,46 @@ test('the strip matches both traces at the end of the run', async ({ page }) => 
   await expect(strip.getByRole('row', { name: /Invariants/ })).toContainText('1 violatedHolds');
   // Each bar has its own name (#164), and the naive side's violation is said with its name.
   await expect(page.getByRole('region', { name: 'Invariants: Naive design' })).toContainText(
-    'violated. 240.00 EUR',
+    'Violated · 240.00 EUR',
   );
   await expect(page.getByRole('region', { name: 'Invariants: Fixed design' })).toContainText(
     'Holds',
   );
   await expect(page.getByRole('alert').filter({ hasText: 'Naive design: ' })).toHaveCount(1);
+});
+
+test('at 375 px a long word of the strip breaks only at a soft hyphen', async ({ page }) => {
+  await open(page, 'sheet', WIDTHS.tabs);
+  await page.evaluate(() => {
+    (
+      document.querySelector('sd-player') as unknown as { compare: { toggle(): void } }
+    ).compare.toggle();
+  });
+  const words = await page.locator('.ls-cmp-strip th').evaluateAll((cells) =>
+    cells.flatMap((cell) => {
+      const text = cell.firstChild;
+      if (!text?.textContent?.includes('\u00ad')) return [];
+      const value = text.textContent;
+      const top = (i: number): number => {
+        const range = document.createRange();
+        range.setStart(text, i);
+        range.setEnd(text, i + 1);
+        // The first character of a line also has an empty box at the end of the line before.
+        return Array.from(range.getClientRects()).at(-1)?.top ?? 0;
+      };
+      const bad = Array.from(value).flatMap((c, i) =>
+        i > 0 && c !== '\u00ad' && value[i - 1] !== '\u00ad' && top(i) > top(i - 1) + 4
+          ? [value.slice(0, i)]
+          : [],
+      );
+      return [{ word: value.replaceAll('\u00ad', ''), bad }];
+    }),
+  );
+  expect(words).toEqual([
+    { word: 'Difference', bad: [] },
+    { word: 'Messages', bad: [] },
+    { word: 'Invariants', bad: [] },
+  ]);
 });
 
 for (const theme of THEMES) {
@@ -151,25 +186,27 @@ for (const theme of THEMES) {
       }) => {
         await page.emulateMedia({ reducedMotion: motion });
         await open(page, theme, width);
-        await page.getByRole('button', { name: 'Compare designs' }).click();
+        await pressCompare(page);
         const player = page.locator('sd-player');
         await expect(player).toHaveAttribute('data-compare', layout);
         // CMP-11: the document order is the visual order of the layout.
-        const order = await player.evaluate((el) =>
-          [...el.children]
-            .map((c) =>
-              c.matches('.ls-cmp-side')
-                ? `side-${c.getAttribute('data-side') ?? ''}`
-                : c.matches('.ls-cmp-strip')
-                  ? 'strip'
-                  : c.matches('.ls-cmp-summary')
-                    ? 'summary'
-                    : c.matches('.ls-cmp-tabs')
-                      ? 'tabs'
-                      : '',
-            )
-            .filter(Boolean),
-        );
+        const order = await player
+          .locator('.ls-stage')
+          .evaluate((el) =>
+            [...el.children]
+              .map((c) =>
+                c.matches('.ls-cmp-side')
+                  ? `side-${c.getAttribute('data-side') ?? ''}`
+                  : c.matches('.ls-cmp-strip')
+                    ? 'strip'
+                    : c.matches('.ls-cmp-summary')
+                      ? 'summary'
+                      : c.matches('.ls-cmp-tabs')
+                        ? 'tabs'
+                        : '',
+              )
+              .filter(Boolean),
+          );
         expect(order).toEqual(
           layout === 'wide'
             ? ['side-a', 'side-b', 'strip']
@@ -222,7 +259,7 @@ test('a selector picks another design; picking the other side’s design swaps t
   page,
 }) => {
   await open(page, 'sheet', WIDTHS.wide);
-  await page.getByRole('button', { name: 'Compare designs' }).click();
+  await pressCompare(page);
   await page
     .getByRole('combobox', { name: 'Design B' })
     .selectOption('unique-reference-reply-lost');
@@ -237,7 +274,7 @@ test('a selector picks another design; picking the other side’s design swaps t
   );
   await expect(page.getByRole('combobox', { name: 'Design B' })).toHaveValue('naive-reply-lost');
   // Leaving restores the lesson's own runs at the same step.
-  await page.getByRole('button', { name: 'Compare designs' }).click();
+  await pressCompare(page);
   const scenarios = await page.evaluate(() => {
     const el = document.querySelector('sd-player') as unknown as {
       player: { traces: { scenario: string }[] };
@@ -245,4 +282,18 @@ test('a selector picks another design; picking the other side’s design swaps t
     return el.player.traces.length;
   });
   expect(scenarios).toBeGreaterThan(2);
+});
+
+test('at 320 px compare mode does not scroll sideways (A11Y-30)', async ({ page }) => {
+  await open(page, 'sheet', 320);
+  await pressCompare(page);
+  await expect(page.locator('sd-player')).toHaveAttribute('data-compare', 'tabs');
+  for (const position of [0, 5]) {
+    const over = await page.evaluate((p) => {
+      (document.querySelector('sd-player') as unknown as { seek(n: number): void }).seek(p);
+      const root = document.documentElement;
+      return root.scrollWidth - root.clientWidth;
+    }, position);
+    expect(over, `position ${String(position)}`).toBe(0);
+  }
 });

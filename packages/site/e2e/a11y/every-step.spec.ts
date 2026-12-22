@@ -26,12 +26,13 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
+import { liftPageWidth } from '../support/full-scale.ts';
 import { readLessonToml } from '../support/lesson-toml.ts';
 
 const LESSONS = new URL('../../../../lessons/', import.meta.url);
 const THEMES = ['sheet', 'vault'] as const;
 const MOTION = ['reduce', 'no-preference'] as const;
-/** Window widths that give scene scale 1 (the column is wider than 1200 px) and 0.72 (ID-5). */
+/** Window widths that give scene scale 1 (with the page's width limit lifted) and 0.72 (ID-5). */
 const SCALES = [
   { scale: 1, width: 1920 },
   { scale: 0.72, width: 375 },
@@ -104,6 +105,7 @@ async function open(
   await page.goto(`/en/lessons/${id}/`);
   await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+  if (width > 1200) await liftPageWidth(page);
 }
 
 /** Seek to `position`; return the number of animations running right after it. */

@@ -1,6 +1,8 @@
 ---
 // A lesson page (P0-30): `/<lang>/lessons/<id>-<slug>/`. The prose is static HTML with zero
 // JavaScript, so the steps, the disclaimer and (after P0-21) the first frame read with script off.
+// The page is the bench of LSN-1 to LSN-12: a compact head, the stage card with its rail, and the
+// script, which is the whole lesson as text.
 // LessonPlayer mounts <sd-player> on the lesson's traces as `sdc build` compiled them: each part
 // plays its own scenario (#146), and until the player has loaded (or without script) its fallback
 // text shows.
@@ -11,6 +13,7 @@ import Glyph from '../../../components/Glyph.astro';
 import LessonPlayer from '../../../components/LessonPlayer.astro';
 import Predict from '../../../components/Predict.astro';
 import Prose from '../../../components/Prose.astro';
+import ReadingListScript from '../../../components/ReadingListScript.astro';
 import StatusBadge from '../../../components/StatusBadge.astro';
 import { LOCALES, strings, type Locale, type StringKey } from '../../../i18n/index.ts';
 import { appPane } from '../../../lib/app-pane.ts';
@@ -18,6 +21,8 @@ import { buildLessons, lessonSegment, type SiteLesson } from '../../../lib/lesso
 import { cataloguePath } from '../../../lib/paths.ts';
 import { stepLabel } from '../../../lib/step-label.ts';
 import { mayRerun } from '../../../player/wasm.ts';
+// Linked, not imported as a module: only a lesson page needs these rules.
+import lessonStyles from '../../../styles/lesson.css?url';
 
 export function getStaticPaths() {
   const lessons = buildLessons();
@@ -87,60 +92,63 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
 ---
 
 <Base lang={lang} title={lesson.title} description={lesson.prose.summary === '' ? lesson.title : lesson.prose.summary}>
-  <article class="lesson shell" data-lesson={lesson.id}>
+  <link rel="stylesheet" href={lessonStyles} />
+  <article class="lesson" data-lesson={lesson.id}>
     <header class="lesson-head">
       <a class="back-link" href={`${cataloguePath(base, lang)}#lessons`}>
         <Glyph name="back" />
         {s('lesson.back')}
       </a>
-      <p class="eyebrow">{s(KIND[lesson.kind])}</p>
-      <h1>{lesson.title}</h1>
-      {lesson.prose.summary !== '' && <p class="lead">{lesson.prose.summary}</p>}
+      <div class="lesson-title">
+        <span class="lesson-code" aria-hidden="true">{lesson.id}</span>
+        <h1>{lesson.title}</h1>
+      </div>
       <p class="lesson-meta">
+        <span>{s(KIND[lesson.kind])}</span>
         <span>{s(DIFFICULTY[lesson.difficulty])}</span>
         <span>{s('catalogue.minutes', { minutes: String(lesson.duration_minutes) })}</span>
         <StatusBadge lang={lang} status={lesson.status} />
-        <span class="model-label">{s('model.label')}</span>
+        <span class="model-label" aria-describedby="model-note">{s('model.label')}</span>
       </p>
-      <p class="model-note">{s('model.sentence')}</p>
     </header>
 
-    <section class="lesson-player" aria-labelledby="player-heading">
-      <h2 id="player-heading" class="visually-hidden">
-        {s('lesson.player.heading')}
-      </h2>
-      <LessonPlayer
-        lang={lang}
-        lesson={lesson}
-        scenario={lesson.scenario}
-        parts
-        rerun={mayRerun(lesson.id)}
-        seed
-        label={s('lesson.player.label', { title: lesson.title })}
-      />
-    </section>
+    <div class="bench">
+      <section class="lesson-player" aria-labelledby="player-heading">
+        <h2 id="player-heading" class="visually-hidden">
+          {s('lesson.player.heading')}
+        </h2>
+        <LessonPlayer
+          lang={lang}
+          lesson={lesson}
+          scenario={lesson.scenario}
+          parts
+          first
+          rerun={mayRerun(lesson.id)}
+          seed
+          label={s('lesson.player.label', { title: lesson.title })}
+        />
+      </section>
 
-    {predicts.length > 0 && <p class="visually-hidden" role="status" data-predict-status />}
-    {
-      (pane || predicts.length > 0) && (
-        <div class="companion-row" data-companions>
-          {pane && <AppPane lang={lang} model={pane} />}
-          {predicts.length > 0 && (
-            <Predict lang={lang} predicts={predicts} scenarios={predictScenarios} />
-          )}
-        </div>
-      )
-    }
+      {/* The rail after the step card, in reading order: question, then pane (LAY-2). */}
+      {predicts.length > 0 && <Predict lang={lang} predicts={predicts} scenarios={predictScenarios} />}
+      {predicts.length > 0 && <p class="visually-hidden" role="status" data-predict-status />}
+      {pane && <AppPane lang={lang} model={pane} />}
+    </div>
     {pane && <AppScript />}
 
     <section class="lesson-steps" aria-labelledby="steps-heading">
-      <h2 id="steps-heading" class="visually-hidden">{s('lesson.steps')}</h2>
+      <h2 id="steps-heading">{s('lesson.steps')}</h2>
       {
         groups.map((group, g) => (
           <section class="part" aria-labelledby={`part-${String(g)}`}>
-            <h2 class="part-title" id={`part-${String(g)}`}>
-              {s(PART[group.part])}
-            </h2>
+            <div class="part-head">
+              <h3 id={`part-${String(g)}`}>{s(PART[group.part])}</h3>
+              <p>
+                {s(group.steps.length === 1 ? 'lesson.part.step' : 'lesson.part.steps', {
+                  count: String(group.steps.length),
+                })}
+              </p>
+            </div>
             <ol class="step-list">
               {group.steps.map(({ index, step }) => {
                 const prose = lesson.prose.steps[step.id];
@@ -150,7 +158,12 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
                 const answer = predict?.options.find((o) => o.id === predict.answer);
                 return (
                   prose && (
-                    <li class="card step" id={`step-${step.id}`} data-card={step.card}>
+                    <li class="step" id={`step-${step.id}`} data-card={step.card} data-step-item={String(index)}>
+                      <span class="step-number" aria-hidden="true">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <div class="step-body">
+                      <div class="step-row">
                       {staged ? (
                         <p class="step-label">
                           <span class="visually-hidden">{label(index, step.stage).said}</span>
@@ -171,7 +184,8 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
                         )}
                         {s(CARD[step.card])}
                       </p>
-                      <h3>{prose.title ?? s('lesson.step', { number: String(index + 1), count })}</h3>
+                      </div>
+                      <h4 data-step-title>{prose.title ?? s('lesson.step', { number: String(index + 1), count })}</h4>
                       <div class="prose">
                         <Prose blocks={prose.body} />
                       </div>
@@ -196,6 +210,7 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
                           <span>{app.text}</span>
                         </p>
                       )}
+                      </div>
                     </li>
                   )
                 );
@@ -204,6 +219,27 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
           </section>
         ))
       }
+      {
+        lesson.outcomes.length > 0 && (
+          <section class="part outcomes" aria-labelledby="outcomes-heading">
+            <div class="part-head">
+              <h3 id="outcomes-heading">{s('lesson.outcomes')}</h3>
+            </div>
+            <ul class="outcome-list">
+              {lesson.outcomes.map((o) => (
+                <li class="outcome" data-outcome={o.id}>
+                  <span class="outcome-box" aria-hidden="true">
+                    <Glyph name="tick" />
+                  </span>
+                  <span data-outcome-text>{o.text}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+      <p class="model-note" id="model-note">{s('model.sentence')}</p>
     </section>
+    <ReadingListScript />
   </article>
 </Base>

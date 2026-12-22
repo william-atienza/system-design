@@ -116,7 +116,10 @@ function wireDeck(
   const section = root.querySelector<HTMLElement>('[data-fault-deck]');
   if (!section) return undefined;
   const { dataset } = section;
-  const note = section.querySelector('[data-deck-note]');
+  const note = root.querySelector('[data-deck-note]');
+  const button = root.querySelector<HTMLButtonElement>('[data-deck-toggle]');
+  const back = element.controls?.querySelector<HTMLElement>('[data-control="more"]');
+  if (!button || !back) return undefined;
   if (rerun === undefined || control === undefined || dataset['hasModule'] !== 'true' || !wasm) {
     if (note && dataset['hasModule'] === 'true') note.textContent = dataset['msgBrowser'] ?? '';
     return undefined;
@@ -124,6 +127,8 @@ function wireDeck(
   const { player } = element;
   const deck = mountFaultDeck({
     root: section,
+    button,
+    back,
     lesson,
     labels: {
       fault: dataset['msgFault'] ?? '',
@@ -174,7 +179,7 @@ function wireDeck(
       }),
   });
   if (!deck) return undefined;
-  section.querySelector<HTMLButtonElement>('[data-deck-toggle]')?.removeAttribute('disabled');
+  button.disabled = false;
   if (note) note.textContent = dataset['msgHelp'] ?? '';
   for (const type of ['sd-load', 'sd-seek', 'sd-step-complete']) {
     element.addEventListener(type, () => {

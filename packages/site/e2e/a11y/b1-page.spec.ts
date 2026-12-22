@@ -17,6 +17,8 @@ const MOTION = ['no-preference', 'reduce'] as const;
 const WIDTHS = [1280, 768, 375] as const;
 const SENTENCE =
   'Customer charged exactly once: violated. 240.00 EUR, expected 120.00 EUR (+120.00 EUR).';
+/** The row's value line (INV-3): the label is said once, above it. */
+const VALUE_LINE = /Violated · 240\.00 EUR, expected 120\.00 EUR \(\+120\.00 EUR\)/;
 
 /** Each step of the lesson, in order, with the scenario its part plays (lesson.toml). */
 const PLAYS: readonly (readonly [id: string, scenario: string])[] = [
@@ -248,11 +250,11 @@ for (const theme of THEMES) {
       await seek(page, at('charged-twice'));
       const violated = row(page);
       await expect(violated).toHaveAttribute('data-status', 'violated');
-      await expect(violated).toContainText(SENTENCE);
-      await expect(violated.locator('.ls-glyph-cross')).toHaveCount(1);
-      expect(await violated.locator('.ls-glyph').evaluate((g) => getComputedStyle(g).color)).toBe(
-        tokens.failed,
-      );
+      await expect(violated).toContainText(VALUE_LINE);
+      await expect(violated.locator('.ls-mark-cross')).toHaveCount(1);
+      expect(
+        await violated.locator('.ls-inv-icon').evaluate((g) => getComputedStyle(g).color),
+      ).toBe(tokens.failed);
       await expect(page.locator('sd-player [role="alert"]')).toContainText(SENTENCE);
 
       // The fix: the same story with a key holds, one charge of 120.00 EUR.
@@ -262,10 +264,10 @@ for (const theme of THEMES) {
       }
       const holds = row(page);
       await expect(holds).toContainText('120.00 EUR');
-      await expect(holds.locator('.ls-glyph-tick')).toHaveCount(1);
-      expect(await holds.locator('.ls-glyph').evaluate((g) => getComputedStyle(g).color)).toBe(
-        tokens.committed,
-      );
+      await expect(holds.locator('.ls-mark-tick')).toHaveCount(1);
+      expect(
+        await holds.locator('.ls-inv-icon').evaluate((g) => getComputedStyle(g).backgroundColor),
+      ).toBe(tokens.committed);
     });
   }
 }
@@ -349,26 +351,25 @@ companionTests({
     {
       step: 3,
       reveal: 4,
-      question:
-        'The app resends the payment, and this design has no key. What does the service do with the resend?',
-      answer: 'It records a second payment and debits again.',
-      other: 'It refuses the resend as a duplicate.',
-      reason: 'This design checks nothing',
+      question: 'The app retries, and this design has no key. What does the service do?',
+      answer: 'It records a second payment and requests a new debit.',
+      other: 'It refuses the retry as a duplicate.',
+      reason: 'This design has no key and no rule on the reference.',
     },
     {
       step: 5,
       reveal: 6,
       question: 'The request arrives with its key. What does the service do first?',
-      answer: 'It inserts the key as in progress, before any money moves.',
-      other: 'It asks core banking to debit, then stores the key.',
-      reason: 'The insert is the guard.',
+      answer: 'It inserts the key as in-progress, before any money moves.',
+      other: 'It requests the debit, then stores the key.',
+      reason: 'The service writes the key first, under a unique rule.',
     },
     {
       step: 7,
       reveal: 8,
-      question: 'The app resends with the same key. What does the service return?',
-      answer: 'The stored "paid", without calling core banking.',
-      other: 'A new "paid", after it debits a second time.',
+      question: 'The app retries with the same key. What does the service return?',
+      answer: 'The stored "paid", without a call to core banking.',
+      other: 'A new "paid", after a second debit.',
       reason: 'The key row is completed',
     },
   ],

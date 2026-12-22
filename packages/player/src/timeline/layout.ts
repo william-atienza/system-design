@@ -10,6 +10,7 @@
 //
 // The element bound (TIMELINE_ELEMENTS_MAX) holds because a scene has at most NODES_MAX nodes
 // (NEP-31): lanes are 3 elements each, a bar 4, a diamond 3, a flag 5.
+import { formatMs } from '../format-ms.ts';
 import {
   addMinorUnits,
   formatAmount,
@@ -135,11 +136,6 @@ export interface TimelineModel {
 }
 
 const words = (slug: string): string => slug.replaceAll('-', ' ');
-
-/** Group digits in threes with U+202F, as amounts are (TYP-12). */
-export function formatMs(ms: number): string {
-  return `${String(Math.trunc(ms)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ms`;
-}
 
 const OUTCOME_WORDS: Readonly<Record<Outcome, string>> = {
   'in-flight': 'in flight',

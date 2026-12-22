@@ -8,6 +8,7 @@ import { Player } from '../../src/player/player.ts';
 import { serialize } from '../../src/render/svg/serialize.ts';
 import { countElements } from '../../src/render/svg/vtree.ts';
 import { buildTimeline } from '../../src/scheduler/timeline.ts';
+import { formatMs } from '../../src/format-ms.ts';
 import {
   AXIS_HEIGHT,
   BRACKETS_MAX,
@@ -20,7 +21,6 @@ import {
   TICK_GAP,
   TIMELINE_ELEMENTS_MAX,
   computeTimeline,
-  formatMs,
   type StepSpan,
 } from '../../src/timeline/layout.ts';
 import { mountTimeline, positionAtX, type NarrowQuery } from '../../src/timeline/track.ts';

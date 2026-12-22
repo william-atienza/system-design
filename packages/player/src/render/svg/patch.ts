@@ -99,7 +99,33 @@ function syncAttrs(el: Element, node: VNode, last: VNode | undefined): void {
   }
 }
 
+/** Elements built before their commit (`buildAhead`), by the virtual node they were built from. */
+const ahead = new WeakMap<VNode, { root: Element; ids: Map<string, Element> }>();
+
+/**
+ * Build the parts of `node` that are not drawn yet, off the page, so that the commit only puts
+ * them in place. A part is a subtree whose `data-id` is not in `drawn`. An element is used once,
+ * and only by a patch to the same virtual node.
+ */
+export function buildAhead(
+  doc: PatchDocument,
+  node: VNode,
+  drawn: ReadonlyMap<string, Element>,
+): void {
+  for (const child of node.children) {
+    const id = attr(child, 'data-id');
+    if (id !== undefined && !drawn.has(id)) ahead.set(child, build(doc, child));
+    else buildAhead(doc, child, drawn);
+  }
+}
+
 function create(doc: PatchDocument, node: VNode, ids: Map<string, Element>): Element {
+  const ready = ahead.get(node);
+  if (ready !== undefined) {
+    ahead.delete(node);
+    for (const [id, made] of ready.ids) ids.set(id, made);
+    return ready.root;
+  }
   const el = doc.createElementNS(SVG_NS, node.tag);
   // A new element is empty: no need to read it.
   applied.set(el, {

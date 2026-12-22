@@ -3,6 +3,7 @@
 // by text replacement (once per step). Scrubbing starts no timer. Selecting a mark seeks the
 // player and focuses the related node (TL-11). Listeners sit on the timeline's own container,
 // inside the player element.
+import { formatMs } from '../format-ms.ts';
 import { formatAmount } from '../money.ts';
 import type { Player } from '../player/player.ts';
 import { build, type PatchDocument } from '../render/svg/patch.ts';
@@ -11,7 +12,6 @@ import {
   TRACK_WIDTH,
   TRACK_MIN_WIDTH,
   computeTimeline,
-  formatMs,
   type Mark,
   type TimelineModel,
 } from './layout.ts';

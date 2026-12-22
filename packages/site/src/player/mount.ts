@@ -115,6 +115,11 @@ export function mountPlayer(root: HTMLElement): SdPlayerElement {
   player.load({ lesson, trace, scenarios });
   player.loadContent(content);
   root.querySelector('.player-fallback')?.remove();
+  // The page's own entries of the "More" menu (LSN-6), in the page's order.
+  for (const entry of root.querySelectorAll<HTMLElement>('[data-menu]')) {
+    entry.hidden = false;
+    player.menu?.append(entry);
+  }
   root.dataset.state = 'ready';
   root.dispatchEvent(new CustomEvent(READY_EVENT, { bubbles: true, detail: { player } }));
   return player;
