@@ -117,7 +117,25 @@ void test('every motion token has its normal and reduced-motion value from token
   );
   for (const { name, cells } of rows)
     assert.ok(same(motionFullAttr.decls.get(name), cells[0]), `${name} full`);
-  assert.equal(motionRules.length, 4, 'motion.css has a rule this test does not know');
+  assert.equal(motionRules.length, 6, 'motion.css has a rule this test does not know');
+});
+
+void test('the page transition is a root fade, only when motion is welcome (HOME-13)', () => {
+  const media = '(prefers-reduced-motion: no-preference)';
+  assert.deepEqual(
+    [...rule(motionRules, '@view-transition', media).decls],
+    [['navigation', 'auto']],
+  );
+  const fade = '::view-transition-old(root),::view-transition-new(root)';
+  assert.deepEqual(
+    [...rule(motionRules, fade, media).decls],
+    [
+      ['animation-duration', 'var(--ls-motion-quick)'],
+      ['animation-timing-function', 'var(--ls-ease-fade)'],
+    ],
+  );
+  assert.equal(motionRules.filter((r) => /view-transition/.test(r.selector)).length, 2);
+  assert.doesNotMatch(readPackageFile('src/tokens.css'), /view-transition/);
 });
 
 void test('under reduced motion travel collapses and state changes use the 120 ms fade', () => {
