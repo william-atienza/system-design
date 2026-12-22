@@ -68,7 +68,7 @@ f7a20218e0b956ba   2314 traces/toy/happy-path.json
 2137b0586941f198   3351 traces/toy/naive-reply-lost.json
 # P1-16.G1 added the draft lesson G1: its `lesson.json` and five traces are the lines below, and no
 # other line changed. The lines are at the end, away from the B2 lines that P1-18.B2 changes.
-0e8adacf263fa50c  27537 lessons/g1/lesson.json
+6c5f7ca07cccb0c6  27333 lessons/g1/lesson.json
 010148d4881f9133  12043 traces/g1/gross-three-faults.json
 7405d524d69e4ee6   7853 traces/g1/no-reconciliation-three-faults.json
 0d44efebffa150c5   6475 traces/g1/tolerance-good-day.json

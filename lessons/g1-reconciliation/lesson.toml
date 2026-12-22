@@ -16,23 +16,23 @@ status = "draft"
 duration_minutes = 9
 difficulty = "intermediate"
 prerequisites = ["b2"]
-# The catalogue names G1 in MF-38 to MF-41. Only `mf-41` has a note, and its mitigation is the
-# repair of a break (F10), which this lesson does not teach. The cards cite MF-39 and MF-40.
-mitigates = []
+# The catalogue names G1 in MF-38 to MF-41. The fix finds the money that stays in clearing and in
+# suspense (MF-40). No run shows a netted fee as a break, so `mf-39` is not here: one card cites
+# it. The repair of a break (MF-41) is F10.
+mitigates = ["mf-40"]
 supported_faults = ["delay", "duplicate", "inject-message"]
 
 # Scene: docs/design/scenes/g1-reconciliation.md (P1-17 slice G1). Positions are those of
 # docs/design/r1-actor-positions.md, "Lessons on the reconciliation model". The model has no app
 # and no API gateway. The processor and the reconciler are in one column, so the statement rail is
-# straight. The two tables have no edge: the reconciler writes them in place. The auditor is not
-# an actor of the model: no message goes to it, and the evidence card names it.
+# straight. The two tables have no edge: the reconciler writes them in place. The scene has no
+# auditor: the model has none, and no step can light one. The evidence card names the auditor.
 [scene]
 actors = [
   { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 400, y = 184 },
   { id = "reconciler", name = "Reconciler", icon = "worker", zone = "services", x = 840, y = 184 },
   { id = "ledger", name = "Ledger", icon = "ledger", zone = "data", x = 200, y = 360 },
   { id = "breaks", name = "Breaks", icon = "database", zone = "data", x = 624, y = 360 },
-  { id = "auditor", name = "Auditor", icon = "regulator", zone = "external", x = 544, y = 584 },
   { id = "processor", name = "Payment processor", icon = "acquirer", zone = "external", x = 840, y = 552 },
 ]
 edges = [
@@ -189,15 +189,18 @@ marker = "tolerated"
 stage = "reconcile"
 
 # 4. The fix (zero-tolerance-three-faults). `zero-tolerance` is the first step of the run, so it
-# opens at the first event and ends as `three-faults` does. `mismatch` ends when line 3 is at the
-# reconciler, and `duplicate` plays the answer. `day-1-close` ends when the reconciler has posted
-# the late line, and `cleared` plays the answer.
+# opens at the first event and ends as `three-faults` does, and `mismatch` plays the answer: the
+# record of 0.50 EUR. `day-1-close` ends when the reconciler has posted the late line, and `cleared`
+# plays the answer. The break run showed the duplicate and the late line already, so the two
+# questions of the fix ask only for what that run cannot show: the break of 0.50 EUR, and the two
+# breaks that stay open.
 [[steps]]
 id = "zero-tolerance"
 part = "fix"
 card = "mechanism"
 marker = "statement"
 stage = "settle"
+predict = { options = ["no-record", "records-break", "reverses"], answer = "records-break", reveal = "mismatch" }
 
 [[steps]]
 id = "mismatch"
@@ -205,7 +208,6 @@ part = "fix"
 card = "mechanism"
 marker = "amount-mismatch"
 stage = "reconcile"
-predict = { options = ["matches-again", "holds-money", "drops-line"], answer = "holds-money", reveal = "duplicate" }
 
 [[steps]]
 id = "duplicate"
@@ -220,7 +222,7 @@ part = "fix"
 card = "mechanism"
 marker = "cut-off"
 stage = "reconcile"
-predict = { options = ["stays-open", "cleared", "deleted"], answer = "cleared", reveal = "cleared" }
+predict = { options = ["none", "one", "two"], answer = "two", reveal = "cleared" }
 
 [[steps]]
 id = "cleared"
@@ -257,7 +259,7 @@ part = "when-not"
 card = "decision"
 marker = "cut-off"
 
-# 8. Compliance notes. The steps show the last frame of the fix. The auditor is in `evidence`.
+# 8. Compliance notes. The steps show the last frame of the fix.
 [[steps]]
 id = "evidence"
 part = "compliance"
