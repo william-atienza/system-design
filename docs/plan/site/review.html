@@ -63,6 +63,11 @@ full-plan.md</a>
 href="#2026-12-22-module-q-financial-crime-detection-owner-requests"
 id="toc-2026-12-22-module-q-financial-crime-detection-owner-requests">2026-12-22:
 Module Q, financial crime detection (owner requests)</a></li>
+<li><a
+href="#2026-12-21-technical-writer-gate-and-simplified-technical-english-owner-request"
+id="toc-2026-12-21-technical-writer-gate-and-simplified-technical-english-owner-request">2026-12-21:
+Technical Writer gate and Simplified Technical English (owner
+request)</a></li>
 <li><a href="#2026-12-21-batch-14-the-live-rails-redesign-lane-s-p1-150"
 id="toc-2026-12-21-batch-14-the-live-rails-redesign-lane-s-p1-150">2026-12-21:
 Batch 14, the Live Rails redesign (lane S, P1-150)</a></li>
@@ -1126,7 +1131,7 @@ monitoring) and M3f (identity checks and deepfake defence) are new.</li>
 <li>New tasks (128, all Pending): P0-85 to P0-93; P1-160 to P1-251 in
 the new epic E1.14 (sub-phases 1g, 1h and 1i); P2-53 to P2-62; P3-29;
 P4-64 to P4-77; P5-18 and P5-19. IDs P1-154 to P1-159 stay free. All new
-IDs were unused on <code>main</code> (2b51160). No existing ID
+IDs are unused on <code>main</code> (9ad51d7). No existing ID
 changes.</li>
 <li>New ADRs, both Accepted when this change merges with the
 architecture gate passed: ADR-011 (Python for AI lessons; extends
@@ -1155,6 +1160,23 @@ Phase 3: 19, Phase 4: 60, Phase 5: 19; M3d: 27, M3e: 14, M3f: 60, M4:
 1,076.625: Phase 0 51.5625, Phase 1 807.75, Phase 2 67.875, Phase 3
 3.75, Phase 4 127.6875, Phase 5 18.0). Effort split: 46 xhigh, 261 high,
 151 medium. Models: 112 Fable 5.2, 126 Opus 5.5, 223 Sonnet 5.5.</li>
+</ul>
+<h2
+id="2026-12-21-technical-writer-gate-and-simplified-technical-english-owner-request">2026-12-21:
+Technical Writer gate and Simplified Technical English (owner
+request)</h2>
+<ul>
+<li>The owner asked for Simplified Technical English in all texts, and
+for a Technical Writer review of all lesson texts.</li>
+<li>New row in "Review gates": the Technical Writer key, for each pull
+request that adds or changes learner text. The Product and Team Lead
+holds it when the Technical Writer wrote the text.</li>
+<li>The sentence limit for learner text is 20 words, not 24. The coding
+standards row and the P1-20 spec now say so. Older task specs that say
+"under 25 words" stay as they are; the lower limit satisfies them.</li>
+<li>Open: the Technical Writer and the Content Author share
+<code>sda-content-bot</code>. P0-75 must separate them for this
+gate.</li>
 </ul>
 <h2
 id="2026-12-21-batch-14-the-live-rails-redesign-lane-s-p1-150">2026-12-21:

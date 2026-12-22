@@ -67,6 +67,11 @@ export function classes(...names: (string | null | false | undefined)[]): string
   return names.filter((n): n is string => typeof n === 'string' && n.length > 0).join(' ');
 }
 
+/** ID-24: `ls-lit` on a node the step lit: its plate is ink. A dimmed node has none. */
+export function litClass(ctx: DrawContext, id: string): string | null {
+  return ctx.state.lit.has(id) ? 'ls-lit' : dimClass(ctx, id);
+}
+
 /** `translate(x y)`, with the sprite scale when it is not 1. */
 export function spriteAt(ctx: DrawContext, x: number, y: number): string {
   const k = Math.round(ctx.sprite * 1000) / 1000;

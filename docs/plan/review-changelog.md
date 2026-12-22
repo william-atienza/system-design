@@ -4,13 +4,20 @@
 
 - Source: the owner requests of 2026-12-21 and 2026-12-22, quoted under "Owner decisions" (decision 18); `plan/fraud/fraud-detection-plan.md` in the project files, approved by the owner on 2026-12-22 for the main plan; `docs/plan/research/financial-crime-sources.md` (research notes with five addenda; no SME has checked them). The Product and Team Lead decided the scope under delegation.
 - New module Q, "Financial crime detection: fraud, sanctions and anti-money laundering": 25 lessons (Q1 to Q25), the Detection bench, 59 catalogue entries (MF-73 to MF-131), Design Lab challenge DL7 and 50 content-safety rules. New section "Financial crime detection (module Q)". M3 now ships in six parts: M3d (fraud), M3e (sanctions and monitoring) and M3f (identity checks and deepfake defence) are new.
-- New tasks (128, all Pending): P0-85 to P0-93; P1-160 to P1-251 in the new epic E1.14 (sub-phases 1g, 1h and 1i); P2-53 to P2-62; P3-29; P4-64 to P4-77; P5-18 and P5-19. IDs P1-154 to P1-159 stay free. All new IDs were unused on `main` (2b51160). No existing ID changes.
+- New tasks (128, all Pending): P0-85 to P0-93; P1-160 to P1-251 in the new epic E1.14 (sub-phases 1g, 1h and 1i); P2-53 to P2-62; P3-29; P4-64 to P4-77; P5-18 and P5-19. IDs P1-154 to P1-159 stay free. All new IDs are unused on `main` (9ad51d7). No existing ID changes.
 - New ADRs, both Accepted when this change merges with the architecture gate passed: ADR-011 (Python for AI lessons; extends ADR-006 rule 3) and ADR-012 (decision 18, scope of module Q). ADR-006 has a dated amendment line that refers to ADR-011.
 - After the first reviews: eight tasks now depend on the safety lint of their part. Module Q lessons stay `draft` until the content-safety review and the Red-Team co-sign are recorded. No real name, hash of a real name or result per name variant is committed. The first slice has the lint and a Red-Team read, and is about 53 h. P0-87 extends the existing language rules and does not add a second set. The M3c exit gate names its 78 lessons and 70 entries again.
 - Owner decisions: decision 16 gains Python for the AI lessons of module Q only. Decision 18 is new and decided. "The five lab languages" still means the five service-side languages.
 - Overlap rules: F11 keeps authentication and account-takeover defences; module Q teaches fraud and its detection. P1-42 keeps its dependencies: its generator builds the module Q sheet when the lessons are connected. The P4-12 row states that the runner loads no Python. No existing estimate, dependency or status changes.
 - No new task starts. The running batches do not change. Module Q waits until the owner says continue.
 - Counts are now 467 tasks (Phase 0: 85, Phase 1: 240, Phase 2: 44, Phase 3: 19, Phase 4: 60, Phase 5: 19; M3d: 27, M3e: 14, M3f: 60, M4: 59, M5: 54, M6: 17), 47 epics and 4,128.125 agent-hours (3,051.5 + 1,076.625: Phase 0 51.5625, Phase 1 807.75, Phase 2 67.875, Phase 3 3.75, Phase 4 127.6875, Phase 5 18.0). Effort split: 46 xhigh, 261 high, 151 medium. Models: 112 Fable 5.2, 126 Opus 5.5, 223 Sonnet 5.5.
+
+## 2026-12-21: Technical Writer gate and Simplified Technical English (owner request)
+
+- The owner asked for Simplified Technical English in all texts, and for a Technical Writer review of all lesson texts.
+- New row in "Review gates": the Technical Writer key, for each pull request that adds or changes learner text. The Product and Team Lead holds it when the Technical Writer wrote the text.
+- The sentence limit for learner text is 20 words, not 24. The coding standards row and the P1-20 spec now say so. Older task specs that say "under 25 words" stay as they are; the lower limit satisfies them.
+- Open: the Technical Writer and the Content Author share `sda-content-bot`. P0-75 must separate them for this gate.
 
 ## 2026-12-21: Batch 14, the Live Rails redesign (lane S, P1-150)
 

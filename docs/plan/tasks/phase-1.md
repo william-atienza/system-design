@@ -628,7 +628,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 
 #### P1-20 · Style edit of all R1 prose
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M2  ·  **Owner:** Technical Writer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 6.2
 - **Depends on:** P1-13 to P1-16
 - **Goal:** All R1 prose reads as one voice: short sentences, consistent terms, and a glossary entry for every term of art.
@@ -639,7 +639,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
   - Glossary entries in the location the authoring guide names.
   - Updated Vale vocabulary under the repo's Vale configuration.
 - **Implementation notes:**
-  - Sentences stay under 25 words. Step-card bodies stay at 60 words or fewer.
+  - Sentences stay at 20 words or fewer, in Simplified Technical English (owner, 2026-12-21). Step-card bodies stay at 60 words or fewer.
   - One term per concept across R1, for example "idempotency key", never "dedup token" in one place.
   - Never change a number, a claim or a marker name. Raise those with the author instead.
   - Keep "commonly mapped to"; remove any "compliant", "guarantees" or similar absolute claim, and flag it.

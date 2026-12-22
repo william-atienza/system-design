@@ -7,6 +7,7 @@
 
 /** Colour tokens. Each has a Sheet and a Vault value. */
 export type ColorToken =
+  | '--ls-color-paper'
   | '--ls-color-canvas'
   | '--ls-color-card'
   | '--ls-color-band'
@@ -24,9 +25,14 @@ export type ColorToken =
   | '--ls-color-focus-ring'
   | '--ls-color-rule'
   | '--ls-color-hatch'
+  | '--ls-color-accent'
+  | '--ls-color-accent-ink'
+  | '--ls-color-mark'
+  | '--ls-color-plate'
+  | '--ls-color-vault-band'
   | '--ls-color-scrim';
 
-/** Type tokens: families, the six sizes, line heights, weights, tracking and measure. */
+/** Type tokens: families, the nine sizes, line heights, weights, tracking and measure. */
 export type TypeToken =
   | '--ls-font-sans'
   | '--ls-font-mono'
@@ -36,15 +42,23 @@ export type TypeToken =
   | '--ls-text-20'
   | '--ls-text-24'
   | '--ls-text-32'
+  | '--ls-text-36'
+  | '--ls-text-44'
+  | '--ls-text-60'
   | '--ls-leading-12'
   | '--ls-leading-14'
   | '--ls-leading-16'
   | '--ls-leading-20'
   | '--ls-leading-24'
   | '--ls-leading-32'
+  | '--ls-leading-36'
+  | '--ls-leading-44'
+  | '--ls-leading-60'
   | '--ls-weight-regular'
   | '--ls-weight-strong'
   | '--ls-tracking-caps'
+  | '--ls-tracking-wide'
+  | '--ls-tracking-display'
   | '--ls-measure-prose';
 
 /** Space and size tokens. */
@@ -60,31 +74,41 @@ export type SpaceToken =
   | '--ls-space-64'
   | '--ls-size-target'
   | '--ls-size-icon'
+  | '--ls-size-tile'
   | '--ls-size-icon-small'
   | '--ls-size-glyph'
   | '--ls-size-packet'
+  | '--ls-size-stamp'
   | '--ls-size-chip'
   | '--ls-focus-offset';
 
-/** Radius, stroke and dash tokens. Dash values are `stroke-dasharray` lengths in px. */
+/** Radius, stroke, dash and plate tokens. Dash values are `stroke-dasharray` lengths in px. */
 export type ShapeToken =
   | '--ls-radius-node'
   | '--ls-radius-card'
+  | '--ls-radius-control'
   | '--ls-radius-edge'
   | '--ls-radius-pill'
   | '--ls-radius-chip'
+  | '--ls-radius-tile'
   | '--ls-radius-bar'
   | '--ls-stroke-hair'
   | '--ls-stroke-line'
   | '--ls-stroke-ring'
+  | '--ls-stroke-lit'
   | '--ls-stroke-spine'
+  | '--ls-stroke-bed'
   | '--ls-dash-async'
   | '--ls-dash-broken'
   | '--ls-dash-ghost'
   | '--ls-dash-dotted'
   | '--ls-dash-unknown'
+  | '--ls-dash-zone'
   | '--ls-gap-double'
-  | '--ls-hatch-pitch';
+  | '--ls-hatch-pitch'
+  | '--ls-plate-card'
+  | '--ls-plate-control'
+  | '--ls-plate-node';
 
 /** Motion tokens: durations and easings. Reduced-motion values are in `motion.css`. */
 export type MotionToken =
@@ -95,6 +119,7 @@ export type MotionToken =
   | '--ls-motion-settle'
   | '--ls-motion-scene'
   | '--ls-motion-gap'
+  | '--ls-motion-loop'
   | '--ls-ease-travel'
   | '--ls-ease-arrive'
   | '--ls-ease-stop'

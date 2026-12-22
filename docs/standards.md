@@ -187,7 +187,7 @@ Bad: `let minor = Int(19.99 * 100)`, which gives 1998. Good: validate the whole 
 Applies to `lessons/`, `kb/` and `guides/` (ADR-003).
 
 - `sdc check` (P0-19) and Vale.
-- Sentences under 25 words. No raw HTML.
+- Learner text: Simplified Technical English, 20 words or fewer in a sentence ([authoring guide](authoring-guide.md#simplified-technical-english)). No raw HTML.
 - Money as a minor-unit string plus currency code: `amount = { minor = "12000", currency = "EUR" }`.
 - Regulatory text says "commonly mapped to", never "compliant", and carries "(verify with SME)" until the SME Verifier clears it.
 

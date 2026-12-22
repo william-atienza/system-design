@@ -84,10 +84,10 @@ A hatched region marks regulated scope, for example the cardholder data environm
 
 ### Themes
 
-| Theme | Character                                                                                                   | When               |
-| ----- | ----------------------------------------------------------------------------------------------------------- | ------------------ |
-| Sheet | Green-grey bond paper, a near-white stage, white cards, green-black ink. Cool off-white until P1-149 merges | Light. The default |
-| Vault | Deep green-black, never neutral grey, pale ink. Blue-black until P1-149 merges                              | Dark               |
+| Theme | Character                                                                | When               |
+| ----- | ------------------------------------------------------------------------ | ------------------ |
+| Sheet | Green-grey bond paper, a near-white stage, white cards, green-black ink. | Light. The default |
+| Vault | Deep green-black, never neutral grey, pale ink.                          | Dark               |
 
 - **ID-18** Both themes must define every colour token. A component must never use a colour that is not a token.
 - **ID-19** The theme must follow the `prefers-color-scheme` setting unless the root element carries `data-theme="sheet"` or `data-theme="vault"`. The override must win.
@@ -96,7 +96,7 @@ A hatched region marks regulated scope, for example the cardholder data environm
 
 #### Surfaces, plate, shape and marker (Live Rails)
 
-ADR-010 point 3 lets both themes be retuned. These rules name the tokens and fix what they are for. The values are in [`tokens.md`](design-language/tokens.md#live-rails-values); P1-149 puts them in the token stylesheet and re-records nothing in a scene, because the scene's own look changes with P1-151.
+ADR-010 point 3 lets both themes be retuned. These rules name the tokens and fix what they are for. The values are in [`tokens.md`](design-language/tokens.md#colour). The scene's own look changes with P1-151.
 
 - **ID-22** There must be four surfaces, from back to front: `--ls-color-paper` (the page), `--ls-color-canvas` (the **stage**: the background of a scene and of the deck under it), `--ls-color-card` (nodes, cards and panels) and `--ls-color-band` (even zone bands and the current-step band). The stage keeps the token name `--ls-color-canvas`. The warm values that P1-141 proposed for the canvas and the paper are withdrawn before they were built (Live Rails, P1-149).
 - **ID-23** `--ls-color-paper` must be the background of every site page and the surface behind long prose. It must not be used inside a scene. Ink, Muted and the five state colours must reach 4.5:1 on it (Live Rails, P1-149).
@@ -140,7 +140,7 @@ The five roles from In-flight to Waiting are the **state colours**. Ghost is a n
 - **PAL-2** Colour must never show identity. Two actors, two accounts or two currencies must never differ by colour alone or by colour at all.
 - **PAL-3** Debit and credit must never be coloured red and green, or given any two different colours. They differ by side (debit left, credit right) and by the labels `Dr` and `Cr`.
 - **PAL-4** A negative amount must never be shown by colour or by parentheses. It carries a minus sign (U+2212).
-- **PAL-5** Ink, Muted and the five state colours must reach 4.5:1 or better as text on `--ls-color-paper`, `--ls-color-canvas`, `--ls-color-card` and `--ls-color-band`, in both themes. (Until P1-149 merges there is no paper, and the band needs 3:1.)
+- **PAL-5** Ink, Muted and the five state colours must reach 4.5:1 or better as text on `--ls-color-paper`, `--ls-color-canvas`, `--ls-color-card` and `--ls-color-band`, in both themes.
 - **PAL-6** Ghost must reach 3:1 or better as an outline on `--ls-color-paper`, `--ls-color-canvas`, `--ls-color-card` and `--ls-color-band`. Ghost must never colour text. A ghost element's label uses `--ls-color-muted`.
 - **PAL-7** Text on a solid state fill must use `--ls-color-on-state`, which reaches 4.5:1 or better on every state colour of its theme.
 - **PAL-8** At most three state colours may be lit in a scene at once. The focal element owns one of them. The invariant bar, the route, the hop list and the timeline are outside the scene and are not counted.
@@ -294,7 +294,7 @@ Figures: [node](design-language/figures/node-sheet.svg), [state chips](design-la
 ### State chip
 
 - **NEP-7** A chip must be one word in the chip type role, in a box 20 px high with `--ls-radius-chip` and 6 px of horizontal padding. A glyph, when the role has one, sits 4 px before the word.
-- **NEP-7a** A node's chip must hang on the node's top edge: its right end 10 px inside the node's right side, and half of its 20 px height above the edge. It keeps a `--ls-color-card` fill under any outline-only form, so the node's outline never shows through it (Live Rails, P1-151).
+- **NEP-7a** A node's chip must hang on the node's top edge: its right end 10 px inside the node's right side, and half of its 20 px height above the edge. It keeps a `--ls-color-card` fill under any outline-only form, so the node's outline never shows through it. A chip's reference must sit inside the node, under the name, at the right end of the name row. Its right end is 10 px inside the node's right side, in line with the chip (Live Rails, P1-151).
 - **NEP-8** The chip word must be the state's slug in upper case with hyphens shown as spaces, for example `IN PROGRESS`. It must be 14 characters or fewer.
 - **NEP-9** A chip must change by a crossfade of `--ls-motion-instant`. The old and new words must never be readable at the same time for longer than that.
 
@@ -340,12 +340,12 @@ An edge of the lesson is drawn as a rail: a bed with a line on it. "Edge" stays 
 | Response | Notched pill: a 4 px V notch cut into the trailing end | A message on a `sync` edge that answers an open request |
 | Event    | Hexagon: both ends pointed, 4 px deep                  | A message on an `async` or `replication` edge           |
 
-- **NEP-23** A packet (a **slip**) must be 22 px high with fully rounded ends (`--ls-radius-pill`). It holds its role's glyph at 12 px (**PAL-15**; the chevron for a message in flight), a gap of 4 px, and its label, both in the label's colour. Its width must be 28 px plus 8 px for each label character: 44 px for two characters, 52 for three and 60 for four. The specification's separate "back chevron" for a reply is not used: the notch of **NEP-26** marks a reply (Live Rails, P1-151: until then 16 px high, 12 px plus 8 px a character, and no glyph).
+- **NEP-23** A packet (a **slip**) must be 22 px high with fully rounded ends (`--ls-radius-pill`). It holds its role's glyph at 12 px (**PAL-15**; the chevron for a message in flight), a gap of 4 px, and its label, both in the label's colour. Its width must be 28 px plus 8 px for each label character: 44 px for two characters, 52 for three and 60 for four. The chevron must point to the slip's leading end, so it is mirrored when the slip travels to the left. On a vertical rail the slip keeps its left-to-right form. The chevron shows the direction only: the notch of **NEP-26** marks a reply (Live Rails, P1-151: until then 16 px high, 12 px plus 8 px a character, and no glyph).
 - **NEP-24** A packet label must be two to four characters in the chip type role. It is made from the message's `op` this way: an `op` of four characters or fewer without a hyphen is shown in upper case (`pay` gives `PAY`). Any other `op` gives the first letter of each hyphen-separated part, at most four (`get-balance` gives `GB`). If that is one letter, the label is the first three letters of the `op` (`balance` gives `BAL`).
 - **NEP-25** Two different `op` values in one lesson must not give the same label. The lesson author must rename one.
 - **NEP-26** A packet's shape must follow the table above. [`kind-to-visual.md`](design-language/kind-to-visual.md#which-shape-a-message-gets) defines "answers an open request".
 - **NEP-27** A packet must travel along its edge's route, centred on the line, without rotating. Its label must stay upright and readable for the whole journey.
-- **NEP-28** A duplicate message must be drawn as a ghost packet for its whole life: no fill, a `--ls-dash-ghost` outline in `--ls-color-ghost`, and its label in `--ls-color-muted`.
+- **NEP-28** A duplicate message must be drawn as a ghost packet for its whole life: no fill, a `--ls-dash-ghost` outline in `--ls-color-ghost`, and its label in `--ls-color-muted`. A rail that only ghost messages light must take `--ls-color-muted` for its lit line, because `--ls-color-ghost` is under 3:1 on the rail's bed.
 
 ### Direction and order
 
@@ -714,7 +714,7 @@ Keys specified and not built yet. Each row moves into the key map above, and int
 - **A11Y-31** Meaning must never depend on colour, position or motion alone. Each state has a word, a glyph or a line style that carries it.
 - **A11Y-32** Text and its background must reach 4.5:1. Outlines, glyphs and controls that carry meaning must reach 3:1 against what they touch. `tokens.md` lists every measured pair.
 
-- **A11Y-33** Where a packet rests in reduced motion (A11Y-1, A11Y-5). A resting packet keeps to its own route and rests short of the receiving node, not on it: its leading edge, the far end of its shape and its tags along the route, lies 4 px (**TAG_GAP**) clear of the 8 px arrowhead, so it never covers the name or a chip of the node at the `to` end (#212, #216). No two packets at rest share a spot (#214): a packet takes the nearest place to that one that keeps 4 px from every packet already shown (a dropped packet at the midpoint, then the packets before it), first toward the node (down to its side), then back along the route. Where a short route cannot hold the packets that way, a packet may rest over the node's side, as far as centred on the route's end, but never on another packet: a packet under another one is lost (A11Y-5), a name only partly covered is not. If the packets still do not fit together, all of them rest centred on the route's end. The packet dropped at the route midpoint (**MOT-15**) keeps the midpoint, and an edge badge that a packet would cover (the cross or the hourglass) takes the nearest free slot beside it, in full motion as in reduced motion (#215). An order badge keeps A11Y-3 here too, with one exception: on the 56 px pair with a dropped reply on the route midpoint, where the badge cannot reach its line, it sits in the `from` half, on its own side of the pair, clear of every packet and never on another packet's tag row; `reduced-stills.spec.ts` pins the (scenario, step, message) cases that use it, so the set cannot grow silently (moving the dropped reply, MOT-15, is #230). The rule is geometry only: no event, no animation and no frame changes with it.
+- **A11Y-33** Where a packet rests in reduced motion (A11Y-1, A11Y-5). A resting packet keeps to its own route and rests short of the receiving node, not on it: its leading edge, the far end of its shape and its tags along the route, lies 4 px (**TAG_GAP**) clear of the 8 px arrowhead, so it never covers the name or a chip of the node at the `to` end (#212, #216). No two packets at rest share a spot (#214): a packet takes the nearest place to that one that keeps 4 px from every packet already shown (a dropped packet at the midpoint, then the packets before it), first toward the node (down to its side), then back along the route. Where a short route cannot hold the packets that way, a packet may rest over the node's side, as far as centred 4 px past the route's end, but never on another packet: a packet under another one is lost (A11Y-5), a name only partly covered is not. It then moves toward the node only as far as a 4 px gap between the packets needs (P1-151: a slip is 22 px high). If the packets still do not fit together, all of them rest centred on the route's end. The packet dropped at the route midpoint (**MOT-15**) keeps the midpoint, and an edge badge that a packet would cover (the cross or the hourglass) takes the nearest free slot beside it, in full motion as in reduced motion (#215). An order badge keeps A11Y-3 here too, with one exception: on the 56 px pair with a dropped reply on the route midpoint, where the badge cannot reach its line, it sits in the `from` half, on its own side of the pair, clear of every packet and never on another packet's tag row; `reduced-stills.spec.ts` pins the (scenario, step, message) cases that use it, so the set cannot grow silently (moving the dropped reply, MOT-15, is #230). The rule is geometry only: no event, no animation and no frame changes with it.
 
 ## Responsive behaviour
 
@@ -951,7 +951,7 @@ The "Before" column is the form in force until the task in the last column merge
 | **TYP-16**                                        | None                                                                                    | A marked amount or key in step-card prose                                                        | P1-152            |
 | **ICO-2**, **ICO-3**                              | Icon at 24 px in ink beside the name                                                    | Icon at 18 px in card colour on an ink tile                                                      | P1-151            |
 | **NEP-1** to **NEP-3**, **NEP-7a**                | Spine, icon, name, chip under the name                                                  | Plate, icon tile, centred name, chip hanging on the top edge                                     | P1-151            |
-| **NEP-10**, **NEP-14**, **NEP-15a**               | Row fades in                                                                            | Ink rule under the name row; a row rises 6 px; a touched row takes the mark                      | P1-151            |
+| **NEP-10**, **NEP-14**, **NEP-15a**               | Row fades in                                                                            | Ink rule under the name row; a row rises 6 px; a touched row takes the mark                      | P1-151, P1-148    |
 | **NEP-16**, **NEP-20**                            | A 1.5 px edge; arrowhead 8 by 6 px                                                      | A 7 px bed under the line; arrowhead 8 by 9 px                                                   | P1-151            |
 | **NEP-22**                                        | Lit edge: the 1.5 px line in the state colour, static chevrons                          | A 3 px lit line as far as the message has come; static chevrons in stills and reduced motion     | P1-151            |
 | **NEP-22a**                                       | In force: none. Proposed and unbuilt: chevrons travel once with the packet              | Rail fill and flow dashes                                                                        | P1-148            |

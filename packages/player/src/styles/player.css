@@ -30,52 +30,64 @@ sd-player {
 }
 
 /*
- * A scene drawn with a theme option (sheet or vault) carries data-theme on its <svg>. tokens.css
- * matches data-theme on the root element only, so an inline scene would keep the page's theme;
- * these blocks scope the colour tokens to the scene instead (ID-19, ID-21). They are copies of
- * the tokens.css blocks: test/render/theme.test.ts fails if a copy drifts.
+ * A scene drawn with a theme option (sheet or vault) carries data-theme on its <svg>. These
+ * blocks scope the colour tokens to the scene, also in a page that loads the player's stylesheet
+ * with other tokens (ID-19, ID-21). They are copies of the tokens.css blocks:
+ * test/render/theme.test.ts fails if a copy drifts.
  */
 .ls-scene[data-theme='sheet'] {
   color-scheme: light;
-  --ls-color-canvas: #f4f6f8;
+  --ls-color-paper: #eef1ec;
+  --ls-color-canvas: #f8faf6;
   --ls-color-card: #ffffff;
-  --ls-color-band: #eaeef2;
-  --ls-color-ink: #14202e;
-  --ls-color-muted: #5b6877;
-  --ls-color-in-flight: #1f5fd1;
-  --ls-color-committed: #0b7a6b;
-  --ls-color-failed: #c2360f;
-  --ls-color-compensating: #7b3fb8;
-  --ls-color-waiting: #8a5a00;
-  --ls-color-ghost: #7d8793;
-  --ls-color-dim: #64717f;
+  --ls-color-band: #e3e8e1;
+  --ls-color-ink: #0b1f1b;
+  --ls-color-muted: #4e5f59;
+  --ls-color-in-flight: #1b56d0;
+  --ls-color-committed: #086f60;
+  --ls-color-failed: #b9300c;
+  --ls-color-compensating: #7437b3;
+  --ls-color-waiting: #7d5100;
+  --ls-color-ghost: #75837d;
+  --ls-color-dim: #5f6e68;
   --ls-color-on-state: #ffffff;
-  --ls-color-zone-rule: #7d8793;
-  --ls-color-focus-ring: #14202e;
-  --ls-color-rule: #d3d9e0;
-  --ls-color-hatch: #c9d1da;
-  --ls-color-scrim: rgb(20 32 46 / 0.48);
+  --ls-color-zone-rule: #75837d;
+  --ls-color-focus-ring: #0b1f1b;
+  --ls-color-rule: #cfd7d0;
+  --ls-color-hatch: #c3ccc5;
+  --ls-color-accent: #d4f23e;
+  --ls-color-accent-ink: #0b1f1b;
+  --ls-color-mark: #d4f23e;
+  --ls-color-plate: #0b1f1b;
+  --ls-color-vault-band: #0a1a17;
+  --ls-color-scrim: rgb(11 31 27 / 0.48);
 }
 
 .ls-scene[data-theme='vault'] {
   color-scheme: dark;
-  --ls-color-canvas: #0d131c;
-  --ls-color-card: #151d29;
-  --ls-color-band: #172030;
-  --ls-color-ink: #e6ecf2;
-  --ls-color-muted: #9aa7b5;
-  --ls-color-in-flight: #6ea8ff;
-  --ls-color-committed: #3ccbb4;
-  --ls-color-failed: #ff8a5c;
-  --ls-color-compensating: #c79bff;
-  --ls-color-waiting: #f2b544;
-  --ls-color-ghost: #626c78;
-  --ls-color-dim: #7b8693;
-  --ls-color-on-state: #0d131c;
-  --ls-color-zone-rule: #626c78;
-  --ls-color-focus-ring: #e6ecf2;
-  --ls-color-rule: #2a3545;
-  --ls-color-hatch: #313d4f;
+  --ls-color-paper: #091412;
+  --ls-color-canvas: #0d1c19;
+  --ls-color-card: #122420;
+  --ls-color-band: #172c27;
+  --ls-color-ink: #e8f1ec;
+  --ls-color-muted: #9fb3ab;
+  --ls-color-in-flight: #7db2ff;
+  --ls-color-committed: #3fd2b8;
+  --ls-color-failed: #ff906a;
+  --ls-color-compensating: #cda6ff;
+  --ls-color-waiting: #f4bc4e;
+  --ls-color-ghost: #6a8279;
+  --ls-color-dim: #7f938b;
+  --ls-color-on-state: #091412;
+  --ls-color-zone-rule: #6a8279;
+  --ls-color-focus-ring: #e8f1ec;
+  --ls-color-rule: #27403a;
+  --ls-color-hatch: #2e4942;
+  --ls-color-accent: #d4f23e;
+  --ls-color-accent-ink: #0b1f1b;
+  --ls-color-mark: #2f3d0e;
+  --ls-color-plate: #000000;
+  --ls-color-vault-band: #050d0b;
   --ls-color-scrim: rgb(0 0 0 / 0.6);
 }
 
@@ -112,16 +124,17 @@ sd-player {
   --ls-role: var(--ls-color-muted);
 }
 /*
- * Issue 157, item 3: in reduced motion, a route lit only by ghost copies shows the ghost colour
- * and its static chevrons. Its line keeps the channel's own style (PAL-16).
+ * Issue 157, item 3: in reduced motion, a route lit only by ghost copies shows its lit line and
+ * its static chevrons. Its line keeps the channel's own style (PAL-16). It takes Muted, as the
+ * ghost packet's label does: the ghost colour is under 3:1 on the rail's bed (NEP-28).
  */
 .ls-scene .ls-edge--ghost {
-  --ls-role: var(--ls-color-ghost);
+  --ls-role: var(--ls-color-muted);
 }
 
 /*
  * PAL-12 to PAL-14: a dimmed element replaces ink, muted and every state colour with dim, for its
- * text, strokes, spine, fills and glyphs, by redefining the tokens for its subtree. Geometry,
+ * text, strokes, icon tile, fills and glyphs, by redefining the tokens for its subtree. Geometry,
  * outline styles and the ghost colour stay as they are, and nothing uses opacity.
  */
 .ls-scene .ls-dim {
@@ -137,32 +150,58 @@ sd-player {
 /* Frames keep their token stroke width at every scene scale (ID-6). */
 .ls-node__box,
 .ls-node__inner,
+.ls-edge__bed,
 .ls-edge__line,
+.ls-edge__lit,
 .ls-edge__gap,
 .ls-zone__rule {
   vector-effect: non-scaling-stroke;
 }
 
-/* Trust-zone rules and labels (ID-9 to ID-13). */
+/* Trust-zone bands, rules and labels (ID-9 to ID-13). The band is the one part of a scene that is
+   not opaque: it is texture, and the rule and the label carry the zone. */
+.ls-zone__band {
+  fill: var(--ls-color-band);
+  opacity: 0.55;
+}
 .ls-zone__rule {
   fill: none;
   stroke: var(--ls-color-zone-rule);
   stroke-width: var(--ls-stroke-hair);
+  stroke-dasharray: var(--ls-dash-zone);
 }
 .ls-zone__label {
   fill: var(--ls-color-muted);
+  font-family: var(--ls-font-mono);
   font-size: var(--ls-text-12);
-  font-weight: var(--ls-weight-strong);
-  letter-spacing: var(--ls-tracking-caps);
+  letter-spacing: var(--ls-tracking-wide);
+  text-anchor: end;
   text-transform: uppercase;
 }
 
-/* Nodes (NEP-1 to NEP-6) and store nodes (NEP-10 to NEP-12), with the node outline of PAL-15. */
+/*
+ * Nodes (NEP-1 to NEP-6) and store nodes (NEP-10 to NEP-12), with the node outline of PAL-15. The
+ * plate (ID-24) is ink on a lit node and the rule colour in a step that lights nothing; a dimmed
+ * node has none, and its outline is thinner (PAL-12).
+ */
+.ls-node__plate {
+  fill: var(--ls-color-rule);
+  rx: var(--ls-radius-node);
+}
+.ls-lit > .ls-node__plate {
+  fill: var(--ls-color-ink);
+}
+.ls-dim > .ls-node__plate {
+  fill: none;
+}
 .ls-node__box {
   fill: var(--ls-color-card);
   stroke: var(--ls-color-ink);
   stroke-width: var(--ls-stroke-line);
   rx: var(--ls-radius-node);
+}
+.ls-dim > .ls-node__box {
+  stroke-width: var(--ls-stroke-hair);
 }
 .ls-node.ls-role--failed > .ls-node__box {
   stroke-dasharray: var(--ls-dash-broken);
@@ -183,9 +222,10 @@ sd-player {
   stroke: var(--ls-color-ink);
   rx: var(--ls-radius-chip);
 }
-.ls-node__spine {
-  fill: var(--ls-role, var(--ls-color-muted));
-  width: var(--ls-stroke-spine);
+/* NEP-2, ICO-3: the icon in the card colour on an ink tile. */
+.ls-node__tile {
+  fill: var(--ls-color-ink);
+  rx: var(--ls-radius-tile);
 }
 .ls-node__name {
   fill: var(--ls-color-ink);
@@ -208,7 +248,10 @@ sd-player {
   stroke: currentColor;
   stroke-width: var(--ls-stroke-line);
 }
-.ls-edge .ls-glyph,
+.ls-node__content > .ls-icon {
+  color: var(--ls-color-card);
+}
+.ls-edge__badge .ls-glyph,
 .ls-tag--back .ls-glyph {
   color: var(--ls-role, var(--ls-color-ink));
 }
@@ -271,9 +314,10 @@ sd-player {
 /* Store tables and the ledger's T-account (NEP-10, MON-7 to MON-10, K-9). */
 .ls-table__head {
   fill: var(--ls-color-muted);
+  font-family: var(--ls-font-mono);
   font-size: var(--ls-text-12);
-  font-weight: var(--ls-weight-strong);
-  letter-spacing: var(--ls-tracking-caps);
+  font-weight: var(--ls-weight-regular);
+  letter-spacing: var(--ls-tracking-wide);
 }
 /* Dr and Cr are written exactly so (TYP-7), in the mono face, which ships at 400 only (TYP-3). */
 .ls-table__head--side {
@@ -292,6 +336,7 @@ sd-player {
   stroke: var(--ls-color-rule);
   stroke-width: var(--ls-stroke-hair);
 }
+.ls-node__rule,
 .ls-taccount__rule {
   stroke: var(--ls-color-ink);
   stroke-width: var(--ls-stroke-hair);
@@ -310,32 +355,67 @@ sd-player {
   stroke-width: var(--ls-stroke-hair);
 }
 
+/* NEP-15a, PAL-19: the mark behind a row the step touched. What sits on it is ink (PAL-18). */
+.ls-row__mark {
+  fill: var(--ls-color-mark);
+  rx: var(--ls-radius-chip);
+}
+.ls-row__mark ~ .ls-table__cell {
+  fill: var(--ls-color-ink);
+}
+.ls-row__mark ~ .ls-row__strike {
+  stroke: var(--ls-color-ink);
+}
+.ls-row__mark ~ .ls-table__glyph:not(.ls-table__glyph--unknown) {
+  color: var(--ls-color-ink);
+}
+
 /*
- * Edges (NEP-16 to NEP-22): muted when idle, the message's state colour while it travels.
- * Solid for sync, dashes for async, a double line for replication; the style never changes.
+ * Rails (NEP-16 to NEP-22): a bed, a muted line on it, and over the line the lit line in the
+ * message's state colour. Solid for sync, dashes for async, a double line for replication, lit or
+ * idle; the style never changes with state (PAL-16). The gap of a double line shows the bed.
  */
-.ls-edge__line {
+.ls-edge__bed,
+.ls-edge__line,
+.ls-edge__lit,
+.ls-edge__gap,
+.ls-edge__chevrons {
   fill: none;
-  stroke: var(--ls-role, var(--ls-color-muted));
+}
+.ls-edge__bed {
+  stroke: var(--ls-color-rule);
+  stroke-width: var(--ls-stroke-bed);
+  stroke-linecap: round;
+}
+.ls-edge__line {
+  stroke: var(--ls-color-muted);
   stroke-width: var(--ls-stroke-line);
 }
-.ls-edge--async .ls-edge__line {
+.ls-edge__lit {
+  stroke: var(--ls-role);
+  stroke-width: var(--ls-stroke-lit);
+}
+.ls-edge--async :is(.ls-edge__line, .ls-edge__lit) {
   stroke-dasharray: var(--ls-dash-async);
 }
-.ls-edge__line--outer {
+.ls-edge--replication .ls-edge__line {
   stroke-width: calc(var(--ls-gap-double) + 2 * var(--ls-stroke-hair));
 }
+.ls-edge--replication .ls-edge__lit {
+  stroke-width: calc(var(--ls-gap-double) + 2 * var(--ls-stroke-line));
+}
 .ls-edge__gap {
-  fill: none;
-  stroke: var(--ls-color-canvas);
+  stroke: var(--ls-color-rule);
   stroke-width: var(--ls-gap-double);
 }
 .ls-edge__arrow {
-  fill: var(--ls-role, var(--ls-color-muted));
+  fill: var(--ls-color-muted);
+}
+.ls-edge__arrow--lit {
+  fill: var(--ls-role);
 }
 .ls-edge__chevrons {
-  fill: none;
-  stroke: var(--ls-role, var(--ls-color-ink));
+  stroke: var(--ls-role);
   stroke-width: var(--ls-stroke-line);
 }
 
@@ -347,6 +427,9 @@ sd-player {
   fill: var(--ls-role, var(--ls-color-in-flight));
   stroke: var(--ls-role, var(--ls-color-in-flight));
   stroke-width: var(--ls-stroke-line);
+}
+.ls-packet__glyph {
+  color: var(--ls-color-on-state);
 }
 .ls-packet__label {
   fill: var(--ls-color-on-state);
@@ -364,12 +447,18 @@ sd-player {
 .ls-packet--ghost .ls-packet__label {
   fill: var(--ls-color-muted);
 }
+.ls-packet--ghost .ls-packet__glyph {
+  color: var(--ls-color-muted);
+}
 .ls-packet--failed .ls-packet__shape {
   fill: var(--ls-color-card);
   stroke-dasharray: var(--ls-dash-broken);
 }
 .ls-packet--failed .ls-packet__label {
   fill: var(--ls-color-failed);
+}
+.ls-packet--failed .ls-packet__glyph {
+  color: var(--ls-color-failed);
 }
 .ls-packet--waiting .ls-packet__shape {
   fill: var(--ls-color-card);
@@ -379,17 +468,15 @@ sd-player {
 .ls-packet--waiting .ls-packet__label {
   fill: var(--ls-color-waiting);
 }
+.ls-packet--waiting .ls-packet__glyph {
+  color: var(--ls-color-waiting);
+}
 
 /* Money tags (MON-1 to MON-6): amount, idempotency key with its pattern swatch, hold marker. */
 .ls-tag__box {
   fill: var(--ls-color-card);
   stroke: var(--ls-color-ink);
   stroke-width: var(--ls-stroke-hair);
-  rx: var(--ls-radius-pill);
-}
-.ls-tag--key .ls-tag__box,
-.ls-tag--fault .ls-tag__box,
-.ls-tag--back .ls-tag__box {
   rx: var(--ls-radius-chip);
 }
 .ls-tag--back .ls-tag__box {

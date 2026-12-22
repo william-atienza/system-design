@@ -81,7 +81,7 @@ label = "Customer charged exactly once"
 # is within the 500 ms budget.
 [[invariants]]
 id = "reply-in-budget"
-label = "Customer answered within the budget"
+label = "Customer gets a reply within the budget"
 
 [parts.stakes]
 amount = { minor = "12000", currency = "EUR" }

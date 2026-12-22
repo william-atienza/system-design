@@ -1,0 +1,16 @@
+---
+source: crates/sim-models/tests/outbox.rs
+expression: "render(&run(&ledger_first(), &faults))"
+---
+   0     0ms invariant - Invariant(InvariantPayload { id: Slug("posting-has-event"), status: Holds, measured: Quantity { qty: 0, unit: Slug("postings") }, expected: Quantity { qty: 0, unit: Slug("postings") }, discrepancy: Quantity { qty: 0, unit: Slug("postings") } })
+   1     0ms invariant - Invariant(InvariantPayload { id: Slug("event-has-posting"), status: Holds, measured: Quantity { qty: 0, unit: Slug("events") }, expected: Quantity { qty: 0, unit: Slug("events") }, discrepancy: Quantity { qty: 0, unit: Slug("events") } })
+   2     0ms state app State(StatePayload { from: Slug("idle"), to: Slug("waiting"), caused_by_fault: false, reference: None, key: None })
+   3     0ms send app via app-to-payments [start] Send(SendPayload { msg: MsgId(Slug("m1")), op: Slug("pay"), reference: Some(Text("pay-1")), key: None, amount: Some(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None })
+   4    20ms receive payments via app-to-payments Receive(ReceivePayload { msg: MsgId(Slug("m1")), delayed_by: None, duplicate: false, reordered: false })
+   5    20ms post-entry ledger [posted] {entry-e1} PostEntry(PostEntryPayload { entry: Slug("e1"), transfer: Text("pay-1"), account: Slug("wallet-a"), side: Dr, amount: WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) } })
+   6    20ms post-entry ledger {entry-e1} PostEntry(PostEntryPayload { entry: Slug("e1"), transfer: Text("pay-1"), account: Slug("wallet-b"), side: Cr, amount: WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) } })
+   7    20ms state payments State(StatePayload { from: Slug("up"), to: Slug("crashed"), caused_by_fault: true, reference: None, key: None })
+   8    20ms marker - [service-crashed] Marker
+   9    20ms invariant - Invariant(InvariantPayload { id: Slug("posting-has-event"), status: Violated, measured: Quantity { qty: 1, unit: Slug("postings") }, expected: Quantity { qty: 0, unit: Slug("postings") }, discrepancy: Quantity { qty: 1, unit: Slug("postings") } })
+  10   400ms send app via app-to-payments Send(SendPayload { msg: MsgId(Slug("m2")), op: Slug("pay"), reference: Some(Text("pay-2")), key: None, amount: Some(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None })
+  11   420ms drop - via app-to-payments Drop(DropPayload { msg: MsgId(Slug("m2")), reason: Crash })
