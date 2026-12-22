@@ -131,9 +131,9 @@ scenario = "token-bucket-app-burst"
 # of `daily-limit` is "do not use this design".
 [parts.decide]
 questions = [
-  { id = "third-party-limit", options = ["lower-limit", "same-rule", "block-at-peak"], answer = "same-rule" },
+  { id = "third-party-limit", options = ["same-rule", "lower-limit", "block-at-peak"], answer = "same-rule" },
   { id = "daily-limit", options = ["rate-limiter", "count-with-debit"], answer = "count-with-debit" },
-  { id = "reply-values", options = ["lower-limit", "block-client", "add-values"], answer = "add-values" },
+  { id = "reply-values", options = ["lower-limit", "add-values", "block-client"], answer = "add-values" },
   { id = "strict-cap", options = ["token-bucket", "fixed-quota", "sliding-window"], answer = "sliding-window" },
 ]
 

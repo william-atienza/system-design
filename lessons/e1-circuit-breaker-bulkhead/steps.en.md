@@ -16,7 +16,7 @@ Each reply from core banking now comes 2 seconds late. The app sends account pay
 
 ## wallet-waits: The wallet payment waits for a slot
 
-The app sends a wallet payment. Its deadline is 80 ms. No slot is free, so the payment waits. The wallet gets no call.
+The app sends a wallet payment. Its deadline is 80 ms: the app needs the reply by then. No slot is free, so the payment waits. The wallet gets no call.
 
 ## deadline-missed: The wallet payment misses its deadline
 
@@ -94,7 +94,7 @@ Each day, 1 call in 100 to core banking gets no reply. Open the breaker after 1 
 
 ## decide-open-reply: Decide: the reply when the breaker is open
 
-The breaker is open. Hold the payment and send it later, or reject it? Reject it: no money moved, and the customer can send again. A held payment can debit the account after the customer sends again.
+The breaker is open. Reject the payment, or hold it and send it later? Reject it: no money moved, and the customer can send again. A held payment can debit the account after the customer sends again.
 
 ## decide-no-reply: Decide: a payment with no reply
 
@@ -102,7 +102,7 @@ Account payment 1 got no reply. Use the open breaker as proof that it failed, or
 
 ## decide-probe-count: Decide: after the open time
 
-The open time ends. Allow all payments again, or 1 probe? One probe: if core banking is still slow, only 1 payment gets no reply. With all payments, the pool fills again.
+The open time ends. Allow 1 probe, or all payments again? One probe: if core banking is still slow, only 1 payment gets no reply. With all payments, the pool fills again.
 
 ## Outcomes
 

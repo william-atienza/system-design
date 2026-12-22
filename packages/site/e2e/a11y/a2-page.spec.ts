@@ -44,6 +44,7 @@ const PLAYS: readonly (readonly [id: string, scenario: string])[] = [
   ['decide-timeout', FIX],
   ['decide-refund', FIX],
   ['decide-spent', FIX],
+  ['decide-balance-read', FIX],
 ];
 /** The position that shows the end of a step: `step index + 1` (the player counts steps done). */
 const at = (id: string): number => {
@@ -337,6 +338,7 @@ const STAGES: readonly (readonly [id: string, stage: string | null])[] = [
   ['decide-timeout', null],
   ['decide-refund', null],
   ['decide-spent', null],
+  ['decide-balance-read', null],
 ];
 
 test('every playing step says its stage, in the static steps and on the card', async ({ page }) => {

@@ -53,6 +53,7 @@ const STEPS: readonly (readonly [
   ['decide-correction', FIX, null, 'service-crashed'],
   ['decide-fee', FIX, null, 'service-crashed'],
   ['decide-two-systems', FIX, null, 'service-crashed'],
+  ['decide-report-copy', FIX, null, 'service-crashed'],
 ];
 const TOTAL = STEPS.length;
 /** The position that shows the end of a step: `step index + 1` (the player counts steps done). */

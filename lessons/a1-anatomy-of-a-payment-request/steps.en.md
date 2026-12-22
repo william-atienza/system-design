@@ -66,15 +66,19 @@ Core banking's journal proves the charge. If Payment records disagrees, trust th
 
 ## decide-source: Decide: which record do you trust?
 
-Row p-1 says pending, but core banking's journal shows a 120.00 EUR debit for p-1. Trust Payment records, or core banking? Core banking. Its journal is the book of record.
+A customer disputes a charge. Row p-1 says pending, but core banking's journal shows a 120.00 EUR debit for p-1. Trust Payment records, or core banking? Core banking: its journal is the book of record. The row is working data. If you trust it, you tell a charged customer that no money moved.
 
 ## decide-timeouts: Decide: who waits longest?
 
-Core banking can take 800 ms, and the payments service waits for it. Which should wait longer, the app or the payments service? The app. If it stops first, it tells the customer "failed" while money may still move.
+Core banking can take 800 ms, and the payments service waits for it. Which waits longer, the app or the payments service? The app. If it stops first, it shows a timeout while the money can still move.
 
 ## decide-new-hop: Decide: a new hop in the path
 
-A fraud check adds 80 ms each way. The budget stays 500 ms. Add it as it is, or fit the budget first? Fit the budget first. All hops share one budget, so set every timeout again.
+A fraud check adds 80 ms each way. The budget stays 500 ms. Keep the old timeouts, or set every timeout again? Set every timeout again: all hops share one budget. With the old timeouts, a caller can stop before a reply that is on time.
+
+## decide-batch-rail: Decide: a rail that replies in hours
+
+A new rail takes payments in a batch file and replies after 2 hours. Keep the synchronous path, accept and tell the customer later, or set each timeout to 2 hours? Do not use one synchronous path: tell the customer later. On the path, the app times out first. A 2-hour timeout breaks the 500 ms budget.
 
 ## Outcomes
 
