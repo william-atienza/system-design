@@ -225,8 +225,8 @@ pub mod limits {
     pub const MAX_RATE_FRACTION_DIGITS: usize = 18;
     /// Content rule for `sdc check`: most words in one step card body ("Typography").
     pub const STEP_CARD_MAX_WORDS: usize = 60;
-    /// Content rule for `sdc check`: most words in one sentence ("under 25 words").
-    pub const SENTENCE_MAX_WORDS: usize = 24;
+    /// Content rule for Vale: most words in one sentence of learner text (docs/authoring-guide.md).
+    pub const SENTENCE_MAX_WORDS: usize = 20;
     /// Content rule for `sdc build`: most lesson data per lesson, gzipped, traces excluded.
     pub const LESSON_DATA_MAX_GZIP_BYTES: usize = 20 * 1024;
 }

@@ -30,7 +30,7 @@ A lesson is a folder `lessons/<lesson-id>-<slug>/` with `lesson.toml` (structure
 | `app-amounts`       | an app view names more or fewer amounts than its screen shows (1.2)                               | no                      |
 | `lens-order`        | a step has two lens notes of one kind, or notes out of the order attacker, scope, audit (1.2)     | no                      |
 
-Content rules that need the prose are not types. `lesson_schema::limits` carries their constants, and `sdc check` (P0-19) enforces them. They are: 60 words per step card, no raw HTML, and 20 KB of gzipped lesson data. The limit of 25 words per sentence is a Vale warning, not an `sdc` rule.
+Content rules that need the prose are not types. `lesson_schema::limits` carries their constants, and `sdc check` (P0-19) enforces them. They are: 60 words per step card, no raw HTML, and 20 KB of gzipped lesson data. The limit of 20 words per sentence is a Vale rule, not an `sdc` rule.
 
 ## Example
 
