@@ -8,11 +8,10 @@ import { easings, type EasingToken } from '../../scheduler/motion.ts';
 import type { PacketState, RowState, SceneState } from '../../scene/types.ts';
 import type { MotionKeyframe } from '../../anim/driver.ts';
 import type { MotionSpec, StepTransition } from '../renderer.ts';
-import { drawChip } from './chip.ts';
 import { clampScale, makeContext, type DrawContext } from './context.ts';
 import { badgeId } from './edge.ts';
 import { along, ease, placeDistance } from './edge-router.ts';
-import { NAME_X, chipId, chipRoom, chipY } from './node.ts';
+import { chipId, nodeChip } from './node.ts';
 import { packetFromMessage, restingPackets } from './rest.ts';
 import { rowId, storeRow, tableColumns, visibleRows } from './store-table.ts';
 import { sceneTree, type Extras, type SceneOptions } from './scene.ts';
@@ -166,8 +165,7 @@ export function stageTree(
         const old = before.nodes.get(node)?.chip ?? null;
         if (old) {
           const spec = ctx.nodes.get(node);
-          const room = spec ? chipRoom(ctx, spec) : 0;
-          chips.set(node, drawChip(ctx, old, NAME_X, chipY(ctx), `old:${chipId(node)}`, room));
+          if (spec) chips.set(node, nodeChip(ctx, spec, old, `old:${chipId(node)}`));
           fade(`old:${chipId(node)}`, n, i, 1, 0);
         }
         fade(chipId(node), n, i, 0, 1);

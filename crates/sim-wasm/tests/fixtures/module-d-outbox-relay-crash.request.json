@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"transactional-outbox","scenario":"outbox-relay-crash","seed":"42","params":{"variant":"outbox"},"faults":[{"id":"crash","kind":"crash-before-commit","target":"relay","params":{"restart-after":{"qty":"100","unit":"milliseconds"}}}]}
