@@ -2109,8 +2109,9 @@ file; data in a region that is not permitted</td>
 <td>Azure API Management</td>
 <td>A throttle and a quota for each client, an authoriser on each route,
 a minimum TLS version, a stated timeout</td>
-<td>One client uses all the capacity; MF-43; MF-18; a route with no
-authoriser</td>
+<td>One client uses all the capacity; a route with no authoriser.
+Related, not prevented: MF-43 (the money limit stays in the service) and
+MF-18 (a timeout is an unknown outcome)</td>
 </tr>
 <tr class="odd">
 <td>Key service</td>
@@ -2118,7 +2119,7 @@ authoriser</td>
 <td>AWS Key Management Service</td>
 <td>Azure Key Vault</td>
 <td>Rotation, a waiting time before deletion, an administrator role that
-cannot use the key</td>
+cannot use the key or give itself that use</td>
 <td>A deleted key makes data unreadable; one role administers the key
 and reads the data</td>
 </tr>
@@ -2128,8 +2129,9 @@ and reads the data</td>
 <td>Amazon SQS</td>
 <td>Azure Service Bus</td>
 <td>A dead-letter queue with a delivery limit, a dead-letter retention
-that is long enough, a stated dedup window</td>
-<td>MF-26; MF-04</td>
+that is longer than the source retention, a stated dedup window</td>
+<td>MF-26; a duplicate send inside the dedup window. Related, not
+prevented: MF-04 (the consumer stays idempotent)</td>
 </tr>
 </tbody>
 </table>
@@ -2146,8 +2148,9 @@ record</a> gives the reason for each. P4-78 copies the list to
 naive and a hardened variant. The "bug" is the naive variant, as in the
 infrastructure labs of S6.</li>
 <li>SDK code: <code>labs/object-store/&lt;language&gt;/</code> in the
-five lab languages (P4-82). A failing test reproduces MF-06, then the
-fix. Each lab has one port, one AWS adapter and one Azure adapter.</li>
+five lab languages (P4-82). A failing test reproduces MF-06. The fix
+makes the test pass. Each lab has one port, one AWS adapter and one
+Azure adapter.</li>
 <li>Python and Swift get no cloud code. No cloud SDK enters the site,
 the engine or the in-browser runner.</li>
 </ul>
@@ -2167,12 +2170,13 @@ account accepts the configuration. It does not test access decisions,
 retention enforcement, gateway limits under load, key rotation or cost.
 Each lab and each cloud code view shows this fixed label:</p>
 <blockquote>
-<p>Cloud code. CI checked the plan and the rules with no cloud account.
-No one ran this code in a real account. A real deployment costs
+<p>Cloud code. Automatic tests checked this code with no cloud account.
+No one ran it in a real cloud account. A real deployment costs
 money.</p>
 </blockquote>
 <p><strong>Safety rules.</strong> P4-79 turns the rules that a tool can
-decide into checks. P4-83 reviews the others.</p>
+decide into checks. P4-83 reviews the others. The site shows a cloud lab
+or the object store lab only after P4-83 passes it.</p>
 <table>
 <thead>
 <tr class="header">
@@ -2203,8 +2207,9 @@ backend.</td>
 </tr>
 <tr class="odd">
 <td>CS-5</td>
-<td>The hardened variant has no wildcard action and no wildcard
-principal. The writer role cannot delete.</td>
+<td>In the hardened variant, no Allow statement has a wildcard action or
+a wildcard principal. A Deny statement can have them. The writer role
+cannot delete.</td>
 </tr>
 <tr class="even">
 <td>CS-6</td>
@@ -2212,22 +2217,27 @@ principal. The writer role cannot delete.</td>
 </tr>
 <tr class="odd">
 <td>CS-7</td>
-<td>A customer-managed key encrypts data at rest. Each endpoint refuses
-a connection that is not TLS 1.2 or later.</td>
+<td>A customer-managed key encrypts data at rest in each store and
+queue. Each store, gateway and queue refuses a connection that is not
+TLS 1.2 or later.</td>
 </tr>
 <tr class="even">
 <td>CS-8</td>
-<td>The key administrator cannot use the key. Rotation is on. Deletion
-has a waiting time.</td>
+<td>The key administrator role has no permission to use the key and no
+permission to give itself that use. A different role controls the key
+policy, the grants and the role assignments. The lab names that role as
+a remaining risk. Rotation is on. Deletion has a waiting time.</td>
 </tr>
 <tr class="odd">
 <td>CS-9</td>
-<td>CI never deploys. No workflow has a cloud credential, an apply step
-or a cloud command line.</td>
+<td>CI never deploys. No workflow has a cloud credential, a cloud login
+action, an apply step or a cloud command line. Only a reviewed list of
+jobs has the identity-token permission.</td>
 </tr>
 <tr class="even">
 <td>CS-10</td>
-<td>A precondition stops an apply of the naive variant.</td>
+<td>A precondition stops the plan and the apply of the naive variant.
+Only the test sets the variable that lets the plan continue.</td>
 </tr>
 <tr class="odd">
 <td>CS-11</td>
@@ -2235,8 +2245,8 @@ or a cloud command line.</td>
 </tr>
 <tr class="even">
 <td>CS-12</td>
-<td>The example values use a short retention time in a mode that the
-account owner can remove.</td>
+<td>The example values use a short retention time. They use a retention
+mode that lets the account owner delete the data.</td>
 </tr>
 <tr class="odd">
 <td>CS-13</td>
@@ -10961,13 +10971,13 @@ for Python.</td>
 </tr>
 <tr class="odd">
 <td>P4-84</td>
-<td>Cloud code view in the code viewer. Add highlighting for OpenTofu
-files and the fixed label with the cost warning. Add a test that the
-view has no run control.</td>
+<td>Cloud code view in the code viewer, for the labs that P4-83 passed.
+Add highlighting for OpenTofu files and the fixed label with the cost
+warning. Add a test that the view has no run control.</td>
 <td>Senior Front-End Developer</td>
 <td>Sonnet 5.5</td>
 <td>medium</td>
-<td>P4-10, P4-80</td>
+<td>P4-10, P4-83</td>
 <td>M5</td>
 <td>3.8 h</td>
 <td>Pending</td>
@@ -20962,10 +20972,10 @@ compare links.</td>
 <tr class="even">
 <td>A learner applies cloud lab code in a real account</td>
 <td>A bill, or a resource that the learner cannot remove</td>
-<td>The fixed label and the cost table (CS-11). Example values that the
-account owner can remove (CS-12). Tear-down steps (CS-13). A
-precondition stops an apply of the naive variant (CS-10). Review
-P4-83.</td>
+<td>The fixed label and the cost table (CS-11). Example retention
+settings that let the account owner delete the data (CS-12). Tear-down
+steps (CS-13). A precondition stops an apply of the naive variant
+(CS-10). Review P4-83.</td>
 </tr>
 <tr class="odd">
 <td>A cloud credential or a real account id enters the repository or

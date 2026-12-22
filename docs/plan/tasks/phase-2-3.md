@@ -284,7 +284,8 @@ Goal: a reviewed, typed set of target notes for the fit lenses. Accountable: Kno
   - Keep the count of the first list at 28. The additions have their own section and their own count.
   - Give each entry the deployment value "managed", so the P3-02 filter can read it.
   - State the service tier and the API type that the notes describe.
-  - Apply the five conditions of ADR-006 rule 4 to each name. They include plain text, no logo, and facts from vendor documentation.
+  - Name each product in plain text, with no logo and no benchmark figure. Cite each fact to the vendor documentation.
+  - The fifth condition of ADR-006 rule 4 (no use in a lab or CI image) is for the commercial self-managed entries. It does not apply to these cloud products (ADR-015 rule 10).
   - If a candidate fails, record it in "Considered and left out" with the reason. The cloud lab stays, with no fit target.
   - The P2-53 ADR adds its own categories later. Do not add them here.
 - **Acceptance checks:**

@@ -473,16 +473,16 @@ If statement 4 is false, the plan names the part in text only.
 | Part | Lessons that link to the lab | AWS | Azure | What the code shows | Failure that it prevents |
 |---|---|---|---|---|---|
 | Object store | F3, F5, G1, I5, Q20 | Amazon S3 | Azure Blob Storage | No public access, TLS only, a customer-managed key and a region list. A retention lock on the audit store, and an expiry rule on the capture store. In SDK code: create a file only if absent, and a short-lived read link. | MF-06, MF-114; changed or deleted audit evidence; a public statement file; data in a region that is not permitted |
-| API gateway | A2, E2, F12 | Amazon API Gateway | Azure API Management | A throttle and a quota for each client, an authoriser on each route, a minimum TLS version, a stated timeout | One client uses all the capacity; MF-43; MF-18; a route with no authoriser |
-| Key service | F4 | AWS Key Management Service | Azure Key Vault | Rotation, a waiting time before deletion, an administrator role that cannot use the key | A deleted key makes data unreadable; one role administers the key and reads the data |
-| Managed queue | D2, D4 | Amazon SQS | Azure Service Bus | A dead-letter queue with a delivery limit, a dead-letter retention that is long enough, a stated dedup window | MF-26; MF-04 |
+| API gateway | A2, E2, F12 | Amazon API Gateway | Azure API Management | A throttle and a quota for each client, an authoriser on each route, a minimum TLS version, a stated timeout | One client uses all the capacity; a route with no authoriser. Related, not prevented: MF-43 (the money limit stays in the service) and MF-18 (a timeout is an unknown outcome) |
+| Key service | F4 | AWS Key Management Service | Azure Key Vault | Rotation, a waiting time before deletion, an administrator role that cannot use the key or give itself that use | A deleted key makes data unreadable; one role administers the key and reads the data |
+| Managed queue | D2, D4 | Amazon SQS | Azure Service Bus | A dead-letter queue with a delivery limit, a dead-letter retention that is longer than the source retention, a stated dedup window | MF-26; a duplicate send inside the dedup window. Related, not prevented: MF-04 (the consumer stays idempotent) |
 
 Compute, managed databases, managed Kafka, workflow services, networks, identity providers, hardware security modules and secrets managers stay out. The [design record](https://github.com/william-atienza/system-design/blob/main/docs/plan/research/cloud-code-sources.md) gives the reason for each. P4-78 copies the list to `docs/labs/cloud.md`.
 
 **Two kinds of code.**
 
 - Infrastructure code: `labs/cloud-aws/tofu/` and `labs/cloud-azure/tofu/` (P4-80, P4-81). Each part has a naive and a hardened variant. The "bug" is the naive variant, as in the infrastructure labs of S6.
-- SDK code: `labs/object-store/<language>/` in the five lab languages (P4-82). A failing test reproduces MF-06, then the fix. Each lab has one port, one AWS adapter and one Azure adapter.
+- SDK code: `labs/object-store/<language>/` in the five lab languages (P4-82). A failing test reproduces MF-06. The fix makes the test pass. Each lab has one port, one AWS adapter and one Azure adapter.
 - Python and Swift get no cloud code. No cloud SDK enters the site, the engine or the in-browser runner.
 
 **How CI tests it.** CI uses no cloud account, no credential and no paid service.
@@ -493,9 +493,9 @@ Compute, managed databases, managed Kafka, workflow services, networks, identity
 
 **What CI cannot test.** CI does not prove that a real account accepts the configuration. It does not test access decisions, retention enforcement, gateway limits under load, key rotation or cost. Each lab and each cloud code view shows this fixed label:
 
-> Cloud code. CI checked the plan and the rules with no cloud account. No one ran this code in a real account. A real deployment costs money.
+> Cloud code. Automatic tests checked this code with no cloud account. No one ran it in a real cloud account. A real deployment costs money.
 
-**Safety rules.** P4-79 turns the rules that a tool can decide into checks. P4-83 reviews the others.
+**Safety rules.** P4-79 turns the rules that a tool can decide into checks. P4-83 reviews the others. The site shows a cloud lab or the object store lab only after P4-83 passes it.
 
 | Rule | Text |
 |---|---|
@@ -503,14 +503,14 @@ Compute, managed databases, managed Kafka, workflow services, networks, identity
 | CS-2 | The only AWS account id is the documentation value `123456789012`. The only Azure subscription and tenant id is the all-zero value. |
 | CS-3 | Resource names use a documentation prefix. Domain names use `example.com`. |
 | CS-4 | No file has a provider credential, a named profile or a remote state backend. |
-| CS-5 | The hardened variant has no wildcard action and no wildcard principal. The writer role cannot delete. |
+| CS-5 | In the hardened variant, no Allow statement has a wildcard action or a wildcard principal. A Deny statement can have them. The writer role cannot delete. |
 | CS-6 | Each store is private. |
-| CS-7 | A customer-managed key encrypts data at rest. Each endpoint refuses a connection that is not TLS 1.2 or later. |
-| CS-8 | The key administrator cannot use the key. Rotation is on. Deletion has a waiting time. |
-| CS-9 | CI never deploys. No workflow has a cloud credential, an apply step or a cloud command line. |
-| CS-10 | A precondition stops an apply of the naive variant. |
+| CS-7 | A customer-managed key encrypts data at rest in each store and queue. Each store, gateway and queue refuses a connection that is not TLS 1.2 or later. |
+| CS-8 | The key administrator role has no permission to use the key and no permission to give itself that use. A different role controls the key policy, the grants and the role assignments. The lab names that role as a remaining risk. Rotation is on. Deletion has a waiting time. |
+| CS-9 | CI never deploys. No workflow has a cloud credential, a cloud login action, an apply step or a cloud command line. Only a reviewed list of jobs has the identity-token permission. |
+| CS-10 | A precondition stops the plan and the apply of the naive variant. Only the test sets the variable that lets the plan continue. |
 | CS-11 | Each lab shows the fixed label and a cost table. |
-| CS-12 | The example values use a short retention time in a mode that the account owner can remove. |
+| CS-12 | The example values use a short retention time. They use a retention mode that lets the account owner delete the data. |
 | CS-13 | Each lab has tear-down steps and a list of what stays after them. |
 | CS-14 | Text shows defences and effects only, under the content-safety rule of S4. |
 
@@ -2071,7 +2071,7 @@ The cheat-sheet generator of P1-42 builds a sheet per module from lesson data. I
 | P4-13 | Write annotations and pattern explanations for the first labs. | Technical Writer | Sonnet 5.5 | medium | P4-08 | M5 | 3.8 h | Pending |
 | P4-20 | Runner sandbox hardening and escape tests: opaque origin, no network, resource limits. | Application Security Engineer | Opus 5.5 | high | P4-12 | M5 | 8.6 h | Pending |
 | P4-73 | Python view in the code viewer for the AI lessons. Add step links to the excerpts of P1-196, P1-202, P1-217 and P1-231, and a "training code, not serving code" label. Add a test that the runner has no run control for Python. | Senior Front-End Developer | Sonnet 5.5 | medium | P4-10, P4-11, P1-196, P1-202, P1-217, P1-231 | M5 | 3.8 h | Pending |
-| P4-84 | Cloud code view in the code viewer. Add highlighting for OpenTofu files and the fixed label with the cost warning. Add a test that the view has no run control. | Senior Front-End Developer | Sonnet 5.5 | medium | P4-10, P4-80 | M5 | 3.8 h | Pending |
+| P4-84 | Cloud code view in the code viewer, for the labs that P4-83 passed. Add highlighting for OpenTofu files and the fixed label with the cost warning. Add a test that the view has no run control. | Senior Front-End Developer | Sonnet 5.5 | medium | P4-10, P4-83 | M5 | 3.8 h | Pending |
 
 #### Sub-phase 4d Expansion
 
@@ -4102,7 +4102,7 @@ Principles:
 | The module is large: 25 lessons and 1,076.625 hours | Later milestones get less capacity | M3d, M3e and M3f are separate. The first slice reports actual hours. The scope reductions are defined. The Supervisor sets the scale again after the slice. |
 | MITRE F3 terms do not allow reuse | Tags must change | Names are used only as tags. P1-160 checks the terms. The fallback is the stage names of the project. |
 | The bench cannot fit the page script budget | The bench is removed or delayed | A lazy script for each page. The allowance is set with the two-row budget. The fallback is a static matrix, made at build time, with compare links. |
-| A learner applies cloud lab code in a real account | A bill, or a resource that the learner cannot remove | The fixed label and the cost table (CS-11). Example values that the account owner can remove (CS-12). Tear-down steps (CS-13). A precondition stops an apply of the naive variant (CS-10). Review P4-83. |
+| A learner applies cloud lab code in a real account | A bill, or a resource that the learner cannot remove | The fixed label and the cost table (CS-11). Example retention settings that let the account owner delete the data (CS-12). Tear-down steps (CS-13). A precondition stops an apply of the naive variant (CS-10). Review P4-83. |
 | A cloud credential or a real account id enters the repository or CI | Compromise of an account | No cloud account exists for the project. CS-1, CS-2, CS-4 and CS-9, with the safety check of P4-79 and the secret scan. |
 | Cloud labs go out of date after a provider change | The learner copies an old setting | Exact pins with a pin date and a review date in each lab. Each rule cites a provider page with its date (P4-78). The label says that no one ran the code in a real account. |
 | Cloud code spreads to each lesson | The plan grows with copies that teach nothing new | The demand test and the closed list of four parts (ADR-015 rules 1 and 2). A fifth part needs a ruling. |

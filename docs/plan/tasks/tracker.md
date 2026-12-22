@@ -575,7 +575,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P4-13 | Annotations and pattern explanations for the first labs | M5 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 14.9 | Pending |
 | P4-20 | Runner sandbox hardening and escape tests | M5 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 14.8 | Pending |
 | P4-73 | Python view in the code viewer for AI lessons | M5 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 21.3 | Pending |
-| P4-84 | Cloud code view in the code viewer | M5 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 14.7 | Pending |
+| P4-84 | Cloud code view in the code viewer | M5 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 15.4 | Pending |
 
 ### Sub-phase 4d Expansion
 

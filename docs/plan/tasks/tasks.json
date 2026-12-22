@@ -7829,11 +7829,11 @@
  },
  {
   "ID": "P4-84",
-  "Task": "Cloud code view in the code viewer. Add highlighting for OpenTofu files and the fixed label with the cost warning. Add a test that the view has no run control.",
+  "Task": "Cloud code view in the code viewer, for the labs that P4-83 passed. Add highlighting for OpenTofu files and the fixed label with the cost warning. Add a test that the view has no run control.",
   "Owner persona": "Senior Front-End Developer",
   "Model": "Sonnet 5.5",
   "Effort": "medium",
-  "Depends on": "P4-10, P4-80",
+  "Depends on": "P4-10, P4-83",
   "Milestone": "M5",
   "Status": "Pending",
   "phase": "Phase 4: best-practice sample code",
@@ -7842,8 +7842,8 @@
   "Title": "Cloud code view in the code viewer",
   "Estimate (agent-hours)": 3.8,
   "Elapsed (hours)": 3.8,
-  "Planned start (day, 8 agents)": 14.5,
-  "Planned finish (day, 8 agents)": 14.7,
+  "Planned start (day, 8 agents)": 15.2,
+  "Planned finish (day, 8 agents)": 15.4,
   "Estimate": "3.8 agent-hours (elapsed about the same)"
  },
  {

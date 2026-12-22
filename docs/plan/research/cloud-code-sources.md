@@ -43,7 +43,7 @@ An emulator passes only if all five statements are true:
 
 | Emulator | Licence | Account | Verdict |
 |---|---|---|---|
-| Azurite 3.37.0, for Azure Blob Storage | MIT | None | **Chosen** for the Azure adapter tests. |
+| Azurite 3.38.0, for Azure Blob Storage | MIT | None | **Chosen** for the Azure adapter tests. |
 | Floci, for Amazon S3 | MIT | None | First candidate for the AWS adapter tests. P4-79 checks statement 4. |
 | Adobe S3Mock, for Amazon S3 | Apache-2.0 | None | Second candidate. It does not check a signed link. |
 | LocalStack for AWS | Not open source for new releases | An account and a token since 2026-03-23. The free plan is for non-commercial use and includes no CI credits. | Rejected |
@@ -51,7 +51,7 @@ An emulator passes only if all five statements are true:
 | LocalStack for Azure | Preview; terms not final | Free preview | Rejected. It stores many settings and does not enforce them. |
 | Azure Service Bus emulator | Proprietary terms | None | Not needed. The queue has configuration only. |
 
-No emulator runs for the gateway, the key service or the queue. Layer 1 covers them.
+No emulator runs for the gateway, the key service or the queue. Only the plan tests cover them.
 
 ## Sources and facts
 
@@ -62,8 +62,8 @@ Read on 2026-12-22. P4-78 and P4-79 open each source again before use.
 | LocalStack for AWS needs an account and a token for new releases since 2026-03-23. The free plan is for non-commercial use. | Verified | https://blog.localstack.cloud/localstack-single-image-next-steps/ |
 | The LocalStack community edition was Apache-2.0 and gets no more updates. The free plan includes no CI credits. | Verified in a secondary source | https://www.infoq.com/news/2026/02/localstack-aws-community |
 | LocalStack for Azure is a preview. It stores many settings and does not enforce them. | Verified in a secondary source | https://infoq.com/news/2026/10/localstack-azure-preview |
-| Azurite 3.37.0 has an MIT licence and a public test key. It has no immutability policy, no blob versions and no soft delete. | Verified | https://github.com/azure/azurite |
-| OpenTofu 1.13.2 is the latest release, of 2026-10-21. | Verified | https://github.com/opentofu/opentofu/releases |
+| Azurite 3.38.0 has an MIT licence and a public test key. It has opt-in blob versions. It has no immutability policy and no soft delete. | Verified | https://github.com/azure/azurite |
+| OpenTofu 1.13.2 is of 2026-10-21. Later 1.13 patch releases exist. P4-79 selects the version. | Verified | https://github.com/opentofu/opentofu/releases |
 | An OpenTofu test with a mocked provider and `command = plan` skips real provider calls. | Verified | https://opentofu.org/docs/cli/commands/test |
 | A mocked provider still needs the provider plugin for its schema. | Not verified; from memory | P4-79 confirms |
 | OpenTofu and the two providers have the MPL-2.0 licence. Terraform has the Business Source License 1.1. | Not verified; from memory | P4-79 confirms in the dependency issue |
@@ -76,6 +76,7 @@ Read on 2026-12-22. P4-78 and P4-79 open each source again before use.
 | Amazon API Gateway: usage-plan throttling and quotas are not hard limits. API keys are not for authentication. | Verified | https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html |
 | Azure Blob Storage: no user can delete or shorten a locked retention policy. An unlocked policy is for tests. Version-level policies need versions. | Verified | https://learn.microsoft.com/azure/storage/blobs/immutable-storage-overview |
 | The Azure SDK for Rust is stable since 2026-05-14, with `azure_storage_blob` 1.0. | Verified | https://devblogs.microsoft.com/azure-sdk/from-beta-to-stable-announcing-the-azure-sdk-for-rust-ga/ |
+| The Azure SDK for Rust has no shared-key signer. It makes a signed link only with a user delegation key. It refuses a token credential on a URL that is not HTTPS. | Read in the crate source by the architecture reviewer | `azure_storage_blob` crate; P4-82 confirms |
 | Moto has a server mode and a public image. | Verified | https://hub.docker.com/r/motoserver/moto |
 | Azure API Management states accuracy limits for its rate limit across units. | From `docs/fit/technology-list.md`; not opened again | P4-78 confirms |
 | The longest lifetime of a signed link, and the default gateway timeout, on each cloud. | Not verified | P4-78 cites the provider pages |

@@ -26,22 +26,22 @@ Four forces set the limits:
 Facts at the decision date, with their sources in the [design record](../plan/research/cloud-code-sources.md):
 
 - LocalStack for AWS needs an account and a token since 2026-03-23. Its free plan is for non-commercial use.
-- Azurite needs no account and has an MIT licence. It has no immutability policy and no blob versions.
+- Azurite needs no account and has an MIT licence. It has no immutability policy. Blob versions are opt-in since version 3.38.0.
 - OpenTofu can mock a provider in a plan test. A plan test then calls no cloud.
 - Amazon API Gateway states that usage-plan limits are not hard limits.
 
 ## Decision
 
-1. **The demand test decides.** A design gets cloud code only when four statements are true. The design has a part that a cloud provider operates. One setting or one API call of that part decides a named failure. No lab in the five lab languages can show it. A test with no cloud account can make the bad setting fail.
+1. **The demand test decides.** A design gets cloud code only when four statements are true. The design has a part that a cloud provider operates. One setting or one API call of that part decides a named failure. No lab in the five lab languages on PostgreSQL and the broker can show it. A test with no cloud account can make the bad setting fail.
 2. **Four parts pass, and the list is closed.** The parts are the object store, the API gateway, the key service and the managed queue. A fifth part needs a dated amendment here, after a ruling by the Product and Team Lead.
 3. **Infrastructure code is OpenTofu configuration for AWS and for Azure.** It is a configuration format, like a Containerfile. It is not a lab language. Versions are exact, the repository holds the lock file, and modules are local only.
 4. **SDK code is in the five lab languages, for the object store only.** Kotlin uses the Java clients. Python and Swift get no cloud code. "The five lab languages" keeps its meaning.
-5. **CI never deploys.** No workflow holds a cloud credential or runs an apply step. No agent creates or holds a cloud account. A test in a real account is an owner action. The plan has no such test.
+5. **CI never deploys.** No workflow holds a cloud credential, uses a cloud login action or runs an apply step. No agent creates or holds a cloud account. A test in a real account is an owner action. The plan has no such test.
 6. **An emulator passes only on five statements.** It needs no account and no token. Its licence is on the allow-list or has an exception. Its image has a digest pin. It answers correctly for the operation under test. No lab build calls an interpreter to start it.
-7. **Each tool and SDK comes through a dependency issue.** OpenTofu and its providers are tools. The project never changes them and never ships them. Their providers come from a mirror in the pinned CI image.
-8. **Each cloud lab says what CI did not test.** It shows a fixed label, a cost table, a "not tested" list and tear-down steps. The site shows the label before the code.
+7. **Each tool and SDK comes through a dependency issue.** OpenTofu and its providers are tools. The project never changes them and never ships them. The pinned CI image holds a mirror of the providers.
+8. **Each cloud lab says what CI did not test.** It shows a fixed label, a cost table, a "not tested" list and tear-down steps. The site shows the label before the code, and only after the security review (P4-83) passes the lab.
 9. **The technology list gains the category "Object stores".** The candidates are `amazon-s3` and `azure-blob-storage`. `amazon-api-gateway` is a candidate for the category "Gateways".
-10. **P2-63 applies the ADR-006 gate to each candidate.** No text says that a candidate passed before that check. The first list keeps 28 entries in seven categories.
+10. **P2-63 applies the ADR-006 gate to each candidate.** No text says that a candidate passed before that check. ADR-006 rule 4 permits cloud products by name. Its five conditions are for the commercial self-managed entries, so they do not prevent a cloud lab. The first list keeps 28 entries in seven categories.
 11. **The safety rules CS-1 to CS-14 of the plan are binding.** They are in "Cloud code for infrastructure parts".
 12. **Nothing else changes.** The plan gets no new lesson, no new catalogue entry and no new actor icon. No cloud SDK enters the site, the engine or the in-browser runner.
 
@@ -61,7 +61,7 @@ Facts at the decision date, with their sources in the [design record](../plan/re
 ## Consequences
 
 - Easier: a team sees the settings that decide a failure on the two clouds, next to each other. Fit notes for three cloud products can cite a lab.
-- Harder: one more tool, two providers and ten SDK clients to pin and scan. Provider and service changes make the labs go out of date.
+- Harder: one more tool, two providers and the storage clients of the lab languages to pin and scan. Provider and service changes make the labs go out of date.
 - Limit: CI proves the plan and the rules. It does not prove behaviour in a real account. The label says this.
 - Fallback: if no S3 emulator passes, the AWS adapter keeps its port tests and its signer test. The "not tested" list gains one line.
 - Follow-up: P2-63, P2-64 and P4-78 to P4-84.

@@ -750,8 +750,8 @@ Goal: an accessible code viewer, step linking, a sandboxed runner and the annota
 #### P4-84 · Cloud code view in the code viewer
 
 - **Status:** Pending
-- **Milestone:** M5  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 14.7
-- **Depends on:** P4-10, P4-80
+- **Milestone:** M5  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 15.4
+- **Depends on:** P4-10, P4-83
 - **Goal:** The site shows the cloud lab files with highlighting and the fixed label. A cloud code view never has a run control.
 - **Context:** "Cloud code for infrastructure parts" (the label); ADR-015 (rule 8); "Code-lab runner for Phase 4"; P4-10 (viewer); P4-12 (runner); P4-73 (the pattern).
 - **Scope:** In: highlighting for OpenTofu files, the label and the no-run test. Also the links from the lab route to the lessons of `lab.toml`. Out: lab text, a lesson change, step links to lesson markers, runner features.
@@ -763,9 +763,11 @@ Goal: an accessible code viewer, step linking, a sandboxed runner and the annota
   - Show the fixed label as text before the code. Read the text from one source file, not from a copy.
   - A screen reader hears the label before the code. Colour never carries the meaning alone.
   - Show the naive and the hardened variant as two tabs. The naive tab has the text "insecure example".
-  - The no-run test searches every cloud code view for a run control. It also fails if the page has a deploy link.
+  - The no-run test searches every cloud code view for a run control. It also fails if the page has a deploy link or a link to a cloud console. The link to the development environment of P4-10 is not a deploy link.
   - Use a grammar that the highlighter of P4-10 already ships, if one exists. A new package needs a dependency issue.
-  - The view also serves the `labs/cloud-azure/` files when P4-81 merges. It needs no second change.
+  - Show a lab only if the P4-83 record has a pass for it. A test fails if the site shows a different cloud lab.
+  - Show the label on the object store lab also.
+  - Change the site build filter of P4-79 to a list of passed labs.
 - **Acceptance checks:**
   - `pnpm -r typecheck && pnpm -r lint && pnpm -r test` pass.
   - `pnpm --filter site build && pnpm csp:check` pass.
@@ -1915,7 +1917,8 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
   - Cover at least these behaviours: create-if-absent and its answer codes, retention modes and link lifetime. Cover also gateway limit accuracy, timeout limits, the dedup window and dead-letter retention.
   - State where the two clouds differ. Do not hide a difference to keep the files parallel.
   - The audit store and the capture store are two stores. A retention lock and a deletion duty cannot share one store.
-  - Define the example values of CS-12: a mode that the account owner can remove, and one day.
+  - Define the example values of CS-12: a retention time of one day, and a mode that lets the account owner delete the data.
+  - Record for each rule if it prevents the failure or only relates to it. MF-04, MF-18 and MF-43 are related only.
   - Define the cost table: each part with a standing cost, as text with no price.
   - Write "commonly mapped to", never "compliant". Name a benchmark only by its name.
   - The port names no cloud. The fake keeps object content and a hash in memory.
@@ -1945,20 +1948,31 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
   - `make -C labs test LANG=tofu DESIGN=_template`, with the same `BUG=1` switch as the other templates.
   - A cloud cell in `.github/workflows/labs.yml`, on an image with a digest pin that holds OpenTofu and the provider mirror.
   - Two emulator services in `labs/_shared/compose.yaml`, each with a digest pin: Azurite, and one S3 emulator.
-  - `tools/ci/check-cloud-safety.sh` with tests, for CS-2, CS-3, CS-4 and CS-9.
+  - `tools/ci/check-cloud-safety.sh` with tests, for CS-2, CS-3, CS-4 and CS-9. It is a required job on each pull request, with no path filter.
+  - A filter in the site build that leaves out `labs/cloud-*/` and `labs/object-store/`, with a test. P4-84 changes the filter.
+  - `tools/ci/check-dependency-issue.sh` extended to the provider lock file and the manifests of these labs.
   - `.github/CODEOWNERS` and `.github/dependabot.yml` entries for the cloud lab files.
   - A "Cloud" section in `docs/labs/conventions.md`, `docs/labs/ci.md`, `docs/standards.md` and `docs/security/supply-chain.md`.
 - **Implementation notes:**
   - Open one dependency issue for OpenTofu and the two providers. State need, licence and maintenance health. Ask for the licence exception as a tool that the project never changes and never ships.
-  - Pin the newest stable release of each on the day. Give exact versions. Commit the lock file with hashes for each CI platform.
+  - Pin the newest stable release of each that is past the cooling-off period of S8. Pin the OpenTofu binary by sha256. Name an advisory scan for the providers and the images. Give exact versions. Commit the lock file with hashes for each CI platform.
   - Build the provider mirror into the CI image. `tofu init` reads only the mirror, with the lock file read-only.
   - Run the plan tests in a container with no network. The step fails if a provider download starts.
   - The cell fails if a cloud credential variable exists. The job has a read-only token and no identity-token permission.
+  - The precondition of CS-10 reads a boolean variable with the default `false`. Only the test sets it to `true`. Without this, the plan stops before the policy test runs.
+  - Write each policy with `jsonencode`. A mocked data source gives a policy that the test cannot read.
+  - The Azurite service has an HTTPS endpoint with `--oauth basic`. The job makes the test certificate at run time. The repository holds no private key.
+  - The emulators listen on the local host only. They get no container socket.
+  - If no S3 emulator passes, use the fallback of ADR-015: port tests and signer tests only.
   - Each test uses a mocked provider and `command = plan`. No test applies.
   - Select the S3 emulator by the five statements of ADR-015 rule 6. Test create-if-absent first.
   - Try Floci first, then Adobe S3Mock. Do not use LocalStack. Do not use an image that runs Python in the job.
   - The emulator keys are public test values. Add only these exact values to the allow-list of the secret scan.
-  - The safety check fails on an account id that is not the documentation value. It also fails on a backend block, a credential field or an apply step.
+  - The safety check fails on an account id that is not the documentation value. It also fails on a backend block or a credential field.
+  - For CS-9, the check reads `.github/`, `Makefile`, `labs/` and the scripts that they call. It fails on these items:
+    - an apply or destroy command, or an `aws` or `az` command;
+    - a cloud login action, or a cloud credential name;
+    - `id-token: write` outside a reviewed list. Today the list has the Pages deploy job and the Scorecard job.
   - The cell runs two times, as P4-03 defines: `BUG=1` must fail, and the default run must pass.
   - The cells of other languages call no OpenTofu. A change under `labs/cloud-*/` starts only the cloud cell.
   - Pin actions by commit SHA. The cell needs no secret.
@@ -1967,9 +1981,11 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
   - `actionlint` and `shellcheck` report no finding. `make verify` passes on the branch.
   - A scratch branch with a real-format account id fails the safety check.
   - A scratch branch with a remote backend block fails the safety check.
-  - A scratch branch with a fake committed access key fails the secret scan.
+  - A scratch branch with a committed access key, generated for the test, fails the secret scan.
   - A scratch branch whose lock file differs from the configuration fails the build.
   - A scratch branch that adds an apply step to a workflow fails the safety check.
+  - Three scratch branches change a workflow other than `labs.yml`: a cloud login action, `id-token: write`, and an `az` command. Each one fails the safety check.
+  - The site build has no page and no file from a cloud lab or the object store lab.
   - Manual: the job log shows no request to a cloud endpoint or to a registry.
 - **Definition of done:**
   - [ ] Template, Makefile path, image, cell, emulator services, safety check and documents merged. Cloud lab paths require the cell.
@@ -1995,10 +2011,15 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
 - **Implementation notes:**
   - Object store: two stores. The audit store has versions and a retention lock. The capture store has an expiry rule for current and old versions.
   - Object store: public access blocked, TLS only, a customer-managed key, and a region list as a variable validation.
-  - Key: rotation on, a deletion waiting time, and an administrator role that cannot use the key.
+  - Key: rotation on and a deletion waiting time. The administrator role has no key use, no `kms:PutKeyPolicy`, no `kms:CreateGrant` and no `kms:*`. A plan test checks this.
+  - Key: a different role controls the key policy and the grants. Name it in `PATTERNS.md` as a remaining risk.
   - Gateway: a throttle and a quota for each client, and an authoriser on each route. Also a minimum TLS version and a stated timeout.
   - Gateway: say in a comment that the provider calls these limits approximate. The money limit stays in the service.
-  - Queue: a dead-letter queue with a delivery limit. Its retention is not shorter than the source retention.
+  - Queue: a dead-letter queue with a delivery limit. Its retention is longer than the source retention. Equal values fail the plan test.
+  - Queue: a standard queue keeps the first enqueue time in the dead-letter queue. A FIFO queue sets it again. State this in a comment.
+  - Queue: TLS only and encryption with the customer-managed key.
+  - Object store: the TLS rule is a Deny statement with a wildcard principal. CS-5 permits it.
+  - Gateway: use the REST API type, because the limits for each client need usage plans.
   - The naive variant has a precondition that stops an apply (CS-10).
   - The example values follow CS-12. Show the production values as text.
   - Use only the documentation account id and documentation names. Add the `teardown` tag to each resource.
@@ -2034,8 +2055,10 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
   - Object store: anonymous access off, shared-key access off and TLS 1.2 or later. The customer-managed key is in a key vault.
   - Object store: blob versions and an immutability policy on the audit store. A lifecycle rule on the capture store.
   - The example policy is unlocked, with one day (CS-12). State that only a locked policy gives the full protection.
+  - Key vault: Azure role-based access, not access policies. The administrator has a custom role with no cryptographic action. The built-in Crypto Officer role can use keys, so do not use it.
   - Key vault: soft delete and purge protection as rules. State in the tear-down list what stays, and for how long.
-  - Gateway: a rate limit and a quota for each client key. Also a token check on each operation, and a stated timeout.
+  - Gateway: a rate limit and a quota for each client key. Also a token check on each operation, a minimum TLS version and a stated timeout.
+  - Queue: a minimum TLS version and the customer-managed key. If the key needs a paid tier, escalate.
   - Queue: a delivery limit, dead-lettering when a message expires, and a stated duplicate-detection window.
   - Use only the all-zero subscription and tenant id.
   - Where a rule has no Azure setting, record it in the difference table. Do not invent a setting.
@@ -2075,12 +2098,15 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
   - The Kotlin lab uses the Java clients. The other labs use the client of their own language.
   - Add each SDK package through a dependency issue. Import only the storage and identity clients.
   - A credential comes only from the environment of the emulator. No lab file holds a key.
-  - The Azure adapter signs with the public emulator key in CI. State that a real service uses a user delegation key.
+  - Java, Kotlin, Go and TypeScript sign the Azure link with the public emulator key in CI. State that a real service uses a user delegation key.
+  - The Azure SDK for Rust has no shared-key signer. The Rust link test uses `SasBuilder` with an invented `UserDelegationKey`, offline.
+  - The Rust adapter test uses a test token credential against Azurite on HTTPS with `--oauth basic`.
+  - If P4-79 found no S3 emulator, the AWS adapter has port tests and signer tests only. Add this to the "not tested" list.
   - Java lands first. Other languages copy its behaviour and event log, not its structure.
 - **Acceptance checks:**
   - `make -C labs test LANG=<language> DESIGN=object-store` passes for all five languages.
   - The `BUG=1` run fails on the MF-06 test and the link test only.
-  - The adapter tests pass against the two emulators. They make no request to a host other than the local host.
+  - The adapter tests pass against each emulator that P4-79 selected. They make no request to a host other than the local host.
   - The secret scan and the lab security workflow are green.
 - **Definition of done:**
   - [ ] Five labs merged and green in the matrix.
@@ -2105,10 +2131,10 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
 - **Implementation notes:**
   - Open the provider page of each rule again. Check the setting name, the limit and the date.
   - Check that each naive variant shows the real weakness, and that each fix removes it.
-  - Check each policy by hand for a wildcard, a missing condition and a role that can do two duties.
+  - Check each policy by hand for a wildcard in an Allow statement, a missing condition and a role that can do two duties.
   - Check CS-1 to CS-14 one by one. Record the evidence for each rule.
-  - Check that no workflow can reach a cloud: no credential, no identity-token permission and no apply step.
-  - Check that the example values let a learner remove every resource. Follow the tear-down list on paper.
+  - Check that no workflow can reach a cloud: no credential, no cloud login action and no apply step. No job outside the reviewed list has the identity-token permission.
+  - Check that the example values let a learner remove every resource. A key or a key vault can stay until its waiting time ends. The tear-down list must say this. Follow the tear-down list on paper.
   - Check the label, the cost table and the "not tested" list in each lab.
   - Check the wording: defences and effects only, and no compliance claim. No text gives a method to find a store of a different party.
   - Check each SDK dependency: licence, advisories, SBOM and the dependency issue.
@@ -2122,8 +2148,8 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
   - [ ] Critical and high findings fixed and checked again.
   - [ ] Peer review of the record by the Security and Compliance Reviewer approved.
   - [ ] Security Red-Team Reviewer offered the batch for sign-off.
-  - [ ] Sign-off recorded for the M5 exit gate.
-- **Escalate if:** a lab teaches a setting that the reviewer considers unsafe; block its publication and label `needs:security`. A learner cannot remove a lab after an apply with the example values; block it and label `needs:lead`.
+  - [ ] Sign-off recorded for the M5 exit gate, with a pass or a fail for each lab. P4-84 reads this record.
+- **Escalate if:** a lab teaches a setting that the reviewer considers unsafe; block its publication and label `needs:security`. A resource stays after tear-down and the tear-down list does not name it; block it and label `needs:lead`.
 
 #### P4-21 · Link labs to ASVS control notes
 
