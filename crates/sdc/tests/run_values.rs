@@ -178,8 +178,8 @@ fn another_spelling_in_a_card_fails_with_its_position() {
             s.replacen("such as k-1578", "such as K-1578", 1)
                 .replacen("key k-1578 again", "key k1578 again", 1)
                 .replacen(
-                    "## reply-stored: The reply",
-                    "## reply-stored: The k_1578 reply",
+                    "## reply-stored: The service",
+                    "## reply-stored: The k_1578 service",
                     1,
                 ),
         )

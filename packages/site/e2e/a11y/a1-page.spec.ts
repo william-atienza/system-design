@@ -222,7 +222,7 @@ companionTests({
       reveal: 3,
       question:
         'Row p-1 says pending, and no money has moved. What does the payments service do next?',
-      answer: 'It asks core banking to debit the account.',
+      answer: 'It requests a debit from core banking.',
       other: "It lowers the customer's balance in its own table.",
       reason: 'Only core banking holds the account.',
     },
