@@ -8,9 +8,12 @@
 # values. A1, A2, the toy lesson and every trace keep their bytes, which proves the change additive.
 # P1-20 updated the A1, A2 and toy `lesson.json` lines: their text is now in Simplified Technical
 # English, with one word for one meaning in the A1 and A2 budget label. Every trace is the same.
+# P1-14.B2 added the draft lesson B2: its `lesson.json` and six traces are new lines, and no other
+# line changed. One trace is `one-transaction-crash`, the run of the `one-transaction` design (#288).
 9287686865b41bea  20206 lessons/a1/lesson.json
 220ba7f857d118fb  23489 lessons/a2/lesson.json
 9202d3ea22c23c0d  27142 lessons/b1/lesson.json
+874251a4c7c816b4  29237 lessons/b2/lesson.json
 54cf5b10ad1fc9ef   8344 lessons/toy/lesson.json
 61c39738b48f5a25   4242 traces/a1/happy-path.json
 422b7a58fb58ad71   4623 traces/a1/slow-core-flat-timeouts.json
@@ -25,6 +28,12 @@ ffad8663314dbb3a   5437 traces/b1/dedupe-window-reply-lost.json
 39b0c370bf79996a   3995 traces/b1/naive-happy.json
 180a75a52902a35f   6841 traces/b1/naive-reply-lost.json
 6b3128b0ea476d52   5450 traces/b1/unique-reference-reply-lost.json
+29039f48171013a5   2536 traces/b2/double-entry-crash.json
+fed770f1d90f3f3b   2111 traces/b2/double-entry-fee-leg-missing.json
+81d441d6093a8cf1   2446 traces/b2/one-transaction-crash.json
+e026978df8cc3723   3240 traces/b2/reconcile-later-crash.json
+288ed541f2f59cf9   3237 traces/b2/single-entry-crash.json
+e99d0e50609bd976   3491 traces/b2/single-entry-happy.json
 fcbb6f8263d935d6   3093 traces/toy/fixed-reply-lost.json
 f7a20218e0b956ba   2314 traces/toy/happy-path.json
 2137b0586941f198   3351 traces/toy/naive-reply-lost.json
