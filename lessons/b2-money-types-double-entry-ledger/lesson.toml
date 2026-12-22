@@ -1,0 +1,369 @@
+# B2 Money types and the double-entry ledger (P1-14 slice B2, batch 14 lane F). It follows the B1
+# template (docs/authoring-guide.md, "Template notes from B1").
+#
+# Status `draft`: `sdc check` and `sdc build` check it, and the site does not publish it. It is
+# published by P1-18.B2 after its scene specification (P1-17.B2). The model, parameter, fault and
+# marker names are those of the ledger model (P1-03, crates/sim-models/src/ledger.rs,
+# `ledger::MARKERS`).
+# Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Every
+# playing step has a stage. `app` says what the customer's app shows where it changes; it names
+# no amount (P1-18.B2 adds amounts if #267 has landed). No lens notes: P1-145 has not run.
+schema_version = "1.2"
+id = "b2"
+slug = "money-types-double-entry-ledger"
+title = "Money types and the double-entry ledger"
+kind = "design"
+status = "draft"
+duration_minutes = 14
+difficulty = "intermediate"
+prerequisites = ["b1"]
+mitigates = ["mf-20"]
+supported_faults = ["crash-before-commit", "crash-after-commit", "drop", "delay"]
+
+# Provisional scene: the model's three actors. The app is where the R1 table puts it
+# (docs/design/r1-actor-positions.md). The service sits under it, because a pair of edges needs
+# one x (ST-15, SDC092); that is the API gateway's place in the R1 table, so P1-17.B2 must settle
+# it (RP-2) when it replaces this scene with a specification of its own. The
+# transfers service writes the ledger store in place, so the store has no edge (ST-17). The store
+# shows Dr and Cr in both designs, so it may be named a ledger (ST-12).
+[scene]
+actors = [
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
+  { id = "transfers", name = "Transfers service", icon = "payments-service", zone = "services", x = 168, y = 184 },
+  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 648, y = 456 },
+]
+edges = [
+  { id = "app-to-transfers", from = "app", to = "transfers", style = "sync" },
+  { id = "transfers-to-app", from = "transfers", to = "app", style = "sync" },
+]
+
+# One story, one seed: wallet A opens with 500.00 EUR and sends 120.00 EUR to wallet B, and the
+# transfers service crashes after its first commit. Only `variant` changes between the break and
+# the fix, so compare mode lines them up: in `single-entry` the first commit is the debit alone,
+# in `double-entry` it is the whole entry.
+[[scenarios]]
+id = "single-entry-happy"
+model = "double-entry-ledger"
+seed = "42"
+params = { variant = "single-entry", amount = { minor = "12000", currency = "EUR" }, opening = { minor = "50000", currency = "EUR" } }
+
+[[scenarios]]
+id = "single-entry-crash"
+model = "double-entry-ledger"
+seed = "42"
+params = { variant = "single-entry", amount = { minor = "12000", currency = "EUR" }, opening = { minor = "50000", currency = "EUR" } }
+faults = [{ id = "crash", kind = "crash-after-commit", target = "transfers", params = { nth = { qty = "1", unit = "commits" } } }]
+
+[[scenarios]]
+id = "double-entry-crash"
+model = "double-entry-ledger"
+seed = "42"
+params = { variant = "double-entry", amount = { minor = "12000", currency = "EUR" }, opening = { minor = "50000", currency = "EUR" } }
+faults = [{ id = "crash", kind = "crash-after-commit", target = "transfers", params = { nth = { qty = "1", unit = "commits" } } }]
+
+# The alternative `one-transaction` under the story's crash: stored balances, both written in one
+# database commit, and no journal. The crash comes after that commit.
+[[scenarios]]
+id = "one-transaction-crash"
+model = "double-entry-ledger"
+seed = "42"
+params = { variant = "one-transaction", amount = { minor = "12000", currency = "EUR" }, opening = { minor = "50000", currency = "EUR" } }
+faults = [{ id = "crash", kind = "crash-after-commit", target = "transfers", params = { nth = { qty = "1", unit = "commits" } } }]
+
+# The second fault of the lesson is a defect, not a crash: the code that builds the posting set
+# leaves out the credit of a 1.00 EUR fee (`fee-leg` = `missing`). The double-entry ledger refuses
+# the set and posts nothing.
+[[scenarios]]
+id = "double-entry-fee-leg-missing"
+model = "double-entry-ledger"
+seed = "42"
+params = { variant = "double-entry", amount = { minor = "12000", currency = "EUR" }, opening = { minor = "50000", currency = "EUR" }, fee = { minor = "100", currency = "EUR" }, fee-leg = "missing" }
+
+# Reconciling later is the naive design with a job run afterwards, so under the story's crash its
+# run is the break run. It has an id of its own because the player names a run by the alternative
+# that owns its scenario (`designName`): sharing `single-entry-crash` would rename the break part.
+[[scenarios]]
+id = "reconcile-later-crash"
+model = "double-entry-ledger"
+seed = "42"
+params = { variant = "single-entry", amount = { minor = "12000", currency = "EUR" }, opening = { minor = "50000", currency = "EUR" } }
+faults = [{ id = "crash", kind = "crash-after-commit", target = "transfers", params = { nth = { qty = "1", unit = "commits" } } }]
+
+# The two money invariants of the ledger model, which every later lesson monitors.
+[[invariants]]
+id = "debits-equal-credits"
+label = "Sum of debits equals sum of credits"
+
+[[invariants]]
+id = "total-conserved"
+label = "Total money in the system is unchanged by a transfer"
+
+# The stakes card plays the happy path of the naive design, so the `accounts` card of the fix owns
+# the opening entry of its own run.
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+scenario = "single-entry-happy"
+
+[parts.naive]
+scenario = "single-entry-happy"
+
+[parts.break]
+scenario = "single-entry-crash"
+
+[parts.fix]
+scenario = "double-entry-crash"
+
+# The lesson teaches two alternatives: `one-transaction` and `reconcile-later`. Each has a run of
+# its own under the story's crash, so compare mode shows the same fault on both sides.
+# - `one-transaction`: the `one-transaction` design of the model (P1-03, #288).
+# - `reconcile-later`: the naive design with a job that runs afterwards, so its run is the break
+#   run. It has an id of its own (see `reconcile-later-crash`).
+# - `double-entry` is not an alternative, and no card presents it as one. It is the fixed design on
+#   the unbalanced set, which the trade-offs part plays. It stays in this list because the player
+#   names a run "the naive design" when no fix part and no alternative owns it (`designName`).
+#   P1-18.B2 removes it when the player has a rule for a second run of the fix.
+# The part's narration steps play the `one-transaction` run.
+[parts.alternatives]
+scenario = "one-transaction-crash"
+designs = [
+  { id = "one-transaction", scenario = "one-transaction-crash" },
+  { id = "reconcile-later", scenario = "reconcile-later-crash" },
+  { id = "double-entry", scenario = "double-entry-fee-leg-missing" },
+]
+
+# The first cost of the fix is shown, not only stated: the ledger refuses the unbalanced set, and
+# the customer's transfer does not happen.
+[parts.trade-offs]
+scenario = "double-entry-fee-leg-missing"
+
+[parts.when-not]
+
+[parts.compliance]
+controls = ["ledger-reconciliation"]
+
+# Provisional questions so the lesson passes `sdc check` (a design lesson requires the part).
+# P1-21 owns the decide questions and may replace them.
+[parts.decide]
+questions = [
+  { id = "correction", options = ["edit", "delete", "new-entry"], answer = "new-entry" },
+  { id = "fee-legs", options = ["two-entries", "one-entry"], answer = "one-entry" },
+  { id = "two-systems", options = ["debit-alone", "post-nothing", "clearing-account"], answer = "clearing-account" },
+]
+
+# Steps, in part order. Each binds to the marker where its change first appears in the scenario
+# its part plays.
+
+# 1. Stakes (single-entry-happy)
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "opening"
+stage = "ledger-write"
+app = { screen = "idle" }
+
+# 2. Naive design, on a good day (single-entry-happy)
+[[steps]]
+id = "money-type"
+part = "naive"
+card = "situation"
+marker = "start"
+stage = "request"
+app = { screen = "sending" }
+
+[[steps]]
+id = "two-writes"
+part = "naive"
+card = "situation"
+marker = "debit-written"
+stage = "ledger-write"
+
+[[steps]]
+id = "good-day"
+part = "naive"
+card = "situation"
+marker = "credit-written"
+stage = "ledger-write"
+app = { screen = "done" }
+
+# 3. Break it (single-entry-crash). The model puts the `service-crashed` marker on the event after
+# the crash. So `debit-commits` plays the debit and then the crash, and its card names the crash.
+# `money-gone` holds the marker and the two invariant events. `no-trail` plays nothing new.
+[[steps]]
+id = "debit-commits"
+part = "break"
+card = "failure"
+marker = "debit-written"
+stage = "ledger-write"
+predict = { options = ["rolled-back", "money-gone", "credit-later"], answer = "money-gone", reveal = "money-gone" }
+app = { screen = "sending" }
+
+[[steps]]
+id = "money-gone"
+part = "break"
+card = "failure"
+marker = "service-crashed"
+stage = "ledger-write"
+
+[[steps]]
+id = "no-trail"
+part = "break"
+card = "failure"
+marker = "service-crashed"
+
+# 4. The fix (double-entry-crash)
+[[steps]]
+id = "accounts"
+part = "fix"
+card = "mechanism"
+marker = "opening"
+stage = "ledger-write"
+app = { screen = "idle" }
+
+[[steps]]
+id = "posting-set"
+part = "fix"
+card = "mechanism"
+marker = "start"
+stage = "request"
+predict = { options = ["debit-only", "neither-leg", "whole-entry"], answer = "whole-entry", reveal = "one-entry" }
+app = { screen = "sending" }
+
+# `posting-set` plays the request only, so its question comes before the commit. `one-entry` plays
+# the answer: both legs, then the crash.
+[[steps]]
+id = "one-entry"
+part = "fix"
+card = "mechanism"
+marker = "posted"
+stage = "ledger-write"
+
+# `one-entry` names the crash that it plays, as `debit-commits` does. This step holds the marker and the invariant event. The entry is in and the reply never
+# leaves the service, so the stage is a reply that is lost.
+[[steps]]
+id = "crash-holds"
+part = "fix"
+card = "mechanism"
+marker = "service-crashed"
+stage = "reply"
+
+# 5. Alternatives (one-transaction-crash). The k-th step pairs the fix with the k-th design in
+# compare mode. `alt-one-transaction` plays the request only, so its question comes before the
+# commit. The run reports both invariants once, at the request: 0.00 EUR against 0.00 EUR, because
+# the design has no journal line. `alt-reconcile` plays the commit and the crash.
+[[steps]]
+id = "alt-one-transaction"
+part = "alternatives"
+card = "decision"
+marker = "start"
+stage = "request"
+predict = { options = ["debit-only", "both-written", "rolled-back"], answer = "both-written", reveal = "alt-reconcile" }
+app = { screen = "sending" }
+
+[[steps]]
+id = "alt-reconcile"
+part = "alternatives"
+card = "decision"
+marker = "balances-written"
+stage = "ledger-write"
+
+# 6. Trade-offs (double-entry-fee-leg-missing)
+[[steps]]
+id = "refused"
+part = "trade-offs"
+card = "mechanism"
+marker = "rejected"
+stage = "ledger-write"
+app = { screen = "sending" }
+
+[[steps]]
+id = "fails-closed"
+part = "trade-offs"
+card = "trade-off"
+marker = "app-rejected"
+stage = "reply"
+app = { screen = "failed" }
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "app-rejected"
+
+# 7. When not to use. Parts 7 to 9 show the fix: the books balance after the crash.
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "service-crashed"
+
+[[steps]]
+id = "not-covered"
+part = "when-not"
+card = "decision"
+marker = "service-crashed"
+
+# 8. Compliance notes
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "service-crashed"
+
+[[steps]]
+id = "customer-funds"
+part = "compliance"
+card = "evidence"
+marker = "service-crashed"
+
+# 9. Decide (provisional, P1-21)
+[[steps]]
+id = "decide-correction"
+part = "decide"
+card = "decision"
+marker = "service-crashed"
+
+[[steps]]
+id = "decide-fee"
+part = "decide"
+card = "decision"
+marker = "service-crashed"
+
+[[steps]]
+id = "decide-two-systems"
+part = "decide"
+card = "decision"
+marker = "service-crashed"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "write-money-as-a-type"
+step = "money-type"
+
+[[outcomes]]
+id = "explain-vanished-money"
+step = "money-gone"
+
+[[outcomes]]
+id = "state-debit-and-credit"
+step = "accounts"
+
+[[outcomes]]
+id = "post-one-entry"
+step = "one-entry"
+
+[[outcomes]]
+id = "compare-alternatives"
+step = "alt-reconcile"
+
+[[outcomes]]
+id = "weigh-costs"
+step = "costs"
+
+[[outcomes]]
+id = "name-the-limits"
+step = "not-covered"
+
+[[outcomes]]
+id = "name-the-evidence"
+step = "customer-funds"
