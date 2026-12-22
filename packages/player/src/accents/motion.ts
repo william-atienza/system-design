@@ -5,17 +5,15 @@
 //
 // The fill is the renderer's own lit line behind a clip: one strip for each straight segment of the
 // route, scaled along the segment in step with the packet. The commit frame only puts the clips
-// on, so no line shows before its packet. The rest is made one frame later, the card's (MOT-18).
+// on, so no line shows before its packet. The rest starts in a later frame (MOT-18).
 import type { Accents } from '../anim/accents.ts';
 import type { BatchPart } from '../anim/driver.ts';
-import { documentFrames } from '../player/frames.ts';
 import { EASING, MOTION } from '../scheduler/motion.ts';
 import { makeContext } from '../render/svg/context.ts';
 import { ease, placeDistance, type Point } from '../render/svg/edge-router.ts';
 import type { SvgRenderer } from '../render/svg/renderer.ts';
 import { num } from '../render/svg/vtree.ts';
 import {
-  FLOW_DASH_GAP,
   FLOW_DASH_PERIOD,
   FLOW_SEGMENT_MIN,
   NODE_BUMP_SCALE,
@@ -47,14 +45,18 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
   /** What the end of the step, or leaving it, does: the scene is then the renderer's again. */
   const undo: (() => void)[] = [];
   const make = (parent: Element, tag: string, attrs: Record<string, string | number>): Element => {
-    const el = root.ownerDocument.createElementNS(root.namespaceURI, tag);
+    const el = document.createElementNS(root.namespaceURI, tag);
     for (const name in attrs) el.setAttribute(name, String(attrs[name]));
     parent.append(el);
     undo.unshift(el.remove.bind(el));
     return el;
   };
-  /** What starts one frame later. A step that is over by then cancels what joins its batch. */
-  const starts: (() => void)[] = [];
+  /**
+   * Animate `el` from the time `start` of the step. An animation that waits out a delay holds a
+   * paint layer for the whole wait, which made every frame of the step dearer (PERF-1). So a clock
+   * with no element waits, in the batch, and the animation is made when that clock ends: never in
+   * the commit frame, as a clock starts one frame later. The step's own clock gives its time.
+   */
   const animate = (
     el: Element | undefined,
     frames: Keyframe[],
@@ -62,18 +64,24 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
     duration: number,
     more?: KeyframeAnimationOptions,
   ): void => {
-    starts.push(() => {
-      if (el)
-        batch.add?.(
-          el.animate(frames, {
-            delay: start,
-            // An accent ends inside its step (MOT-18): one that starts late plays faster.
-            duration: Math.min(duration, step.duration - start),
-            easing: EASING.arrive,
-            ...more,
-          }),
-        );
-    });
+    const wait = new Animation(new KeyframeEffect(null, null, start));
+    wait.play();
+    batch.add?.(wait);
+    wait.finished.then(
+      () => {
+        if (el)
+          batch.add?.(
+            el.animate(frames, {
+              delay: start,
+              // An accent ends inside its step (MOT-18): one that starts late plays faster.
+              duration: Math.min(duration, step.duration - start),
+              easing: EASING.arrive,
+              ...more,
+            }),
+          );
+      },
+      () => undefined,
+    );
   };
   /** The one clip of every lit line that fills in this step: no strip reaches another rail. */
   let clip: Element | undefined;
@@ -163,7 +171,6 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
         make(make(lit.parentNode as Element, 'g', { 'clip-path': url }), 'path', {
           class: 'ls-flow',
           d: `M${String(-FLOW_DASH_PERIOD)} 0H${String(size * scale)}`,
-          'stroke-dasharray': [FLOW_DASH_GAP, FLOW_DASH_PERIOD - FLOW_DASH_GAP].join(),
         }),
         [
           { transform: turn + at(0, 0, k), opacity: 1 },
@@ -184,7 +191,4 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
     },
   };
   batch.add?.(cleanup as BatchPart);
-  documentFrames()?.request(() => {
-    for (const start of starts) start();
-  });
 };

@@ -18,6 +18,8 @@
   fill: none;
   opacity: 0;
   stroke: var(--ls-color-canvas);
+  /* FLOW_DASH_GAP, then the rest of FLOW_DASH_PERIOD. */
+  stroke-dasharray: 5 11;
   stroke-width: var(--ls-stroke-line);
 }
 

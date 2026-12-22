@@ -4,7 +4,9 @@
 // scene as the renderer drew it. The latency badges (NEP-34) are part of the scene's tree.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { accents } from '../../src/anim/accents.ts';
+import { FLOW_DASH_GAP, FLOW_DASH_PERIOD } from '../../src/accents/constants.ts';
 import { labels } from '../../src/accents/labels.ts';
 import { play } from '../../src/accents/motion.ts';
 import type { AnimationBatch, BatchPart } from '../../src/anim/driver.ts';
@@ -51,7 +53,11 @@ class AccentDocument extends FakeDocument {
 const g = globalThis as Record<string, unknown>;
 before(() => {
   // The next frame, for documentFrames: it comes once pending promise callbacks run.
-  g.document = { timeline: {} };
+  const doc = new AccentDocument();
+  g.document = {
+    timeline: {},
+    createElementNS: (ns: string, tag: string) => doc.createElementNS(ns, tag),
+  };
   g.KeyframeEffect = class {
     readonly target = null;
   };
@@ -268,6 +274,30 @@ void test('in reduced motion there is no accent', async () => {
       assert.equal(p.accents.length, 0);
       assert.equal(p.during, p.staged);
     }
+  }
+});
+
+void test('the style sheet draws the dashes with the gap and the period of the player constants', () => {
+  const css = readFileSync(new URL('../../src/styles/accents.css', import.meta.url), 'utf8');
+  const dash = `${String(FLOW_DASH_GAP)} ${String(FLOW_DASH_PERIOD - FLOW_DASH_GAP)}`;
+  assert.ok(css.includes(`stroke-dasharray: ${dash};`));
+});
+
+void test('no accent holds a paint layer while it waits: a clock with no element does', async () => {
+  const waits: number[] = [];
+  const was = g.KeyframeEffect;
+  g.KeyframeEffect = class {
+    readonly target = null;
+    constructor(target: null, _: null, start: number) {
+      assert.equal(target, null);
+      waits.push(start);
+    }
+  };
+  try {
+    const p = await playStep(bends(), 1);
+    assert.deepEqual(waits.sort(), p.accents.map((s) => s.start).sort());
+  } finally {
+    g.KeyframeEffect = was;
   }
 });
 
