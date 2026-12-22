@@ -75,7 +75,7 @@ export function h(
   return {
     tag,
     attrs: list,
-    children: children.filter((c): c is VNode => c !== null && c !== false),
+    children: children.every(Boolean) ? (children as VNode[]) : children.filter((c) => !!c),
     text: null,
   };
 }
@@ -87,7 +87,9 @@ export function t(tag: string, attrs: Readonly<Record<string, AttrValue>>, text:
 
 /** Count elements, the root included (PERF-1). */
 export function countElements(node: VNode): number {
-  return node.children.reduce((n, c) => n + countElements(c), 1);
+  let n = 1;
+  for (let i = 0; i < node.children.length; i++) n += countElements(node.children[i] as VNode);
+  return n;
 }
 
 /** Visit every element, depth first. */
@@ -97,6 +99,11 @@ export function walk(node: VNode, visit: (node: VNode) => void): void {
 }
 
 export function attr(node: VNode, name: string): string | undefined {
-  // Not `([n]) => ...`: taking an entry apart makes an iterator for each one (#234).
-  return node.attrs.find((a) => a[0] === name)?.[1];
+  // Not `([n]) => ...`: taking an entry apart makes an iterator for each one (#234). No `find`: it
+  // makes a function for each call (#250).
+  for (let i = 0; i < node.attrs.length; i++) {
+    const entry = node.attrs[i];
+    if (entry !== undefined && entry[0] === name) return entry[1];
+  }
+  return undefined;
 }

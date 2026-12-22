@@ -42,7 +42,7 @@ trace JSON ──┘                                        │                 
 
 ## Scene state is a pure function of the trace prefix
 
-`reduceEvent(state, event)` and `beginStep(state, index)` are the only functions that change a scene, and they never mutate their input. Seek, continuous play, the build-time prerender (P0-21) and the transcript (P0-28) all use them, so they cannot drift (K-2). Continuous play applies each step event by event with `applyStep`; seek reads the precomputed frame. A test checks that both give deeply equal scenes at every step of every example trace.
+`reduceEvent(state, event)` and `beginStep(state, index)` are the only functions that change a scene, and they never mutate their input. Seek, continuous play, the build-time prerender (P0-21) and the transcript (P0-28) all use them, so they cannot drift (K-2). Continuous play and seek read the same precomputed frame. `applyStep` applies one step, event by event. A test checks that it gives the scene of the frame at every step of every example trace.
 
 `beginStep` clears what lasts one step only: lit elements (PAL-11), dropped packets, edge badges and gutter glyphs. It also drops each message that no later event refers to and that shows no packet.
 
@@ -73,7 +73,7 @@ The scene limits (9 nodes, 12 edges, 400 SVG elements, 12 elements animating at 
 The core uses no `setTimeout`, `setInterval` or `requestAnimationFrame` (MOT-7).
 
 - Inside a step, the driver starts every animation at once, each with a `delay` that places it on the step's time line.
-- A target-less "clock" animation spans the whole step, so a step lasts its scheduled duration even when no element moves.
+- A target-less "clock" animation spans the whole step, so a step lasts its scheduled duration even when no element moves. The time of the step is in the `delay` of this animation, and its `duration` is 0. An active animation asks for a main-thread frame at every refresh. An animation in its delay does not (#250).
 - Between steps, the core awaits the batch's `finished` promise.
 - Pause calls `pause()` on every animation of the running step. A paused or finished player has nothing running and nothing pending.
 - Continuous play in reduced motion holds each step for at least 2 seconds of active playback time, which excludes pauses (A11Y-6), with another clock animation, not a timer. The hold tops the step up to 2 s of the active playback time the step really took and plays at rate 1, so a speed change does not shorten it. The player sums each rate segment of the step: on every speed change during a step it reads the step clock's `currentTime` and adds that segment's step ms divided by its rate.
@@ -109,7 +109,7 @@ Scene ids that intents target: `step`, `node:<id>`, `edge:<id>`, `packet:<id>` (
 The SVG renderer (P0-24) implements the renderer interface. It builds a small virtual tree of SVG elements for each frame and has two outputs for that one tree, so a prerendered frame and a live frame cannot drift:
 
 - In Node, `renderFrameSvg(frame, options)` serialises the tree to a string (the P0-21 prerender).
-- In the browser, `createSvgRenderer({ document, host })` patches the tree into one live `<svg>` in `host`, with `createElementNS`, `setAttribute` and `textContent` only. Elements are matched by tag and `data-id`, so an element that stays in the scene keeps its identity and can be animated.
+- In the browser, `createSvgRenderer({ document, host })` patches the tree into one live `<svg>` in `host`, with `createElementNS`, `setAttribute` and `textContent` only. Elements are matched by tag and `data-id`, so an element that stays in the scene keeps its identity and can be animated. `render/svg/reuse.ts` keeps the last two results for each scene part. A part with the same inputs is the same virtual node, and the patch passes over it (#250).
 
 **Staging ahead (P0-41 slice 4, #201, and #234).** While step `p` plays, the player asks the renderer to `prepare` step `p + 1`, and `PrefetchQueue` (`src/player/prefetch.ts`) runs the preparation one unit per frame, from `PREFETCH_DELAY` frames after the step change, on the document timeline (no timer, MOT-7). The units are the stage tree, the keyframes by element id, then, where the Web Animations API exists, each animation's `KeyframeEffect` with no target (`EffectBuilder`, `documentEffects`), and last the elements that the step adds to the scene (`buildAhead`). These stay off the page until the commit puts them in place. The commit frame then patches the tree, gives each effect its element and plays it: what `el.animate` does with the same keyframes and options, so the frames drawn do not change. A step staged on demand (after a seek, or with no frame source) uses `el.animate`. An effect is played only when the driver asks for exactly the keyframes and options it was built from; otherwise the commit calls `el.animate` with what the driver asks for. The reduced-motion driver rewrites every animation (opacity only, at most 120 ms, linear), so in reduced motion no prepared effect is played (A11Y-1, A11Y-2; PR #248 review).
 

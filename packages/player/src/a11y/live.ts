@@ -69,14 +69,14 @@ function wasViolated(timeline: Timeline, seq: number, id: string): boolean {
 export function violationsIn(timeline: Timeline, index: number): { seq: number; text: string }[] {
   const step = timeline.steps[index];
   if (!step) return [];
-  const labels = new Map(timeline.spec.invariants.map((i) => [i.id, i.label] as const));
   const out: { seq: number; text: string }[] = [];
   for (let seq = step.first; seq < step.end; seq++) {
     const e = timeline.checked.trace.events[seq];
     if (e?.kind !== 'invariant' || e.payload.status !== 'violated') continue;
     if (timeline.checked.unknown[seq] === true) continue;
     if (wasViolated(timeline, seq, e.payload.id)) continue;
-    const label = labels.get(e.payload.id) ?? words(e.payload.id);
+    const { id } = e.payload;
+    const label = timeline.spec.invariants.find((i) => i.id === id)?.label ?? words(id);
     const { measured, expected, discrepancy } = e.payload;
     out.push({
       seq,
