@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"reconciliation","scenario":"duplicate","seed":"42","params":{},"faults":[{"id":"twice","kind":"duplicate","target":"payments-to-processor","params":{"nth":{"qty":"2","unit":"messages"}}}]}
