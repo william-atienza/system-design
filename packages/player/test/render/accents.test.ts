@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { accents } from '../../src/anim/accents.ts';
 import { FLOW_DASH_GAP, FLOW_DASH_PERIOD, RING_SIZE_TO } from '../../src/accents/constants.ts';
+import { STEP_FRAMES } from '../../src/player/frames.ts';
 import { TAG_HEIGHT } from '../../src/render/svg/constants.ts';
 import { labels } from '../../src/accents/labels.ts';
 import { play } from '../../src/accents/motion.ts';
@@ -299,8 +300,8 @@ void test('no accent holds a paint layer while it waits: a clock with no element
   };
   try {
     const p = await playStep(bends(), 1);
-    // The first wait is the frame after the commit: 0 ms would end in the commit frame.
-    assert.equal(waits.shift(), 1);
+    // The first wait is past the frames of the card, the timeline and the bar.
+    assert.ok((waits.shift() ?? 0) > (1000 / 60) * Math.max(...Object.values(STEP_FRAMES)));
     assert.deepEqual(waits.sort(), p.accents.map((s) => s.start).sort());
     p.cancel();
     assert.equal(p.host.html, p.staged);

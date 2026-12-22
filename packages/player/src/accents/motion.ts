@@ -20,11 +20,10 @@ import {
   FLOW_SEGMENT_MIN,
   RING_SIZE_FROM,
   RING_SIZE_TO,
+  QUIET,
   ROW_ENTER_RISE,
+  SAMPLES,
 } from './constants.ts';
-
-/** Samples of a travel, as the packet's own keyframes have (render/svg/motion.ts). */
-const SAMPLES = 12;
 
 let clips = 0;
 
@@ -52,7 +51,7 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
     return el;
   };
   /**
-   * What the frame after the commit does: the commit frame has the clips alone (PERF-1). One of
+   * What a quiet frame after the commit does: the commit frame has the clips alone (PERF-1). One of
    * these may add more to the list, and the same frame runs that too.
    */
   const starts: (() => void)[] = [];
@@ -144,7 +143,7 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
       if (!m.ghost) lit.setAttribute('class', `ls-edge__lit ls-role--${m.role}`);
     };
     // The clip has no strip yet, so it hides a new line. The line of a packet that comes from a rest
-    // on the rail is lit already: it stays so for this one frame.
+    // on the rail is lit already: it stays so until the quiet frame.
     if (d0) starts.push(put);
     else put();
     const d1 = placeDistance(r, to);
@@ -197,8 +196,7 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
     },
   };
   add(cleanup as BatchPart);
-  // A clock of 1 ms ends in the next frame. One of 0 ms ends in this one.
-  wait(1, () => {
+  wait(QUIET, () => {
     for (const start of starts) start();
   });
 };

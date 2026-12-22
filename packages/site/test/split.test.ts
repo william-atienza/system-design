@@ -69,8 +69,9 @@ void test('each feature script is emitted only where the page uses the feature',
   assert.match(page, /\{wasm && <RerunScript \/>\}/);
   assert.match(page, /\{seed === true && !wasm && <NoRerunScript \/>\}/);
   assert.match(page, /\{data\.compare && <CompareScript \/>\}/);
-  // Every mount has room for the accents (P1-148): 59,800 B or less with them (PERF-10).
-  assert.match(page, /^<AccentScript \/>$/m);
+  // The accents (P1-148) go on every mount but one with a re-run, which has no room for them.
+  assert.match(page, /^const accents = !wasm;$/m);
+  assert.match(page, /^\{accents && <AccentScript \/>\}$/m);
   const scripts: readonly (readonly [string, string])[] = [
     ['RerunScript', 'rerun'],
     ['CompareScript', 'compare'],
