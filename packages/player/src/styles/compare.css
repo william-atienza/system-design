@@ -134,7 +134,7 @@ sd-player[data-compare] > .ls-stage > :is(.ls-cmp-strip, .ls-transport) {
   padding: var(--ls-space-4) var(--ls-space-8);
   text-align: start;
   border-block-end: 1px solid var(--ls-color-rule);
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 /* Below 768 px both bars sit in the summary, away from their scenes: each shows its name. */
@@ -143,4 +143,12 @@ sd-player[data-compare] > .ls-stage > :is(.ls-cmp-strip, .ls-transport) {
   padding: var(--ls-space-8) var(--ls-space-12) 0;
   content: attr(aria-label);
   font-weight: var(--ls-weight-strong);
+}
+
+@media (max-width: 639px) {
+  .ls-cmp-strip th,
+  .ls-cmp-strip td {
+    padding-inline: var(--ls-space-4);
+    hyphens: auto;
+  }
 }

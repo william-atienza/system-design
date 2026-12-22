@@ -291,3 +291,35 @@ test('with no WebAssembly the deck is disabled with its reason', async ({ page }
     'This browser cannot run the simulation. You cannot switch faults.',
   );
 });
+
+test('below 640 px the sheet closes when focus goes on to the page behind it (A11Y-26)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 640 });
+  await open(page, LESSON);
+  await pressDeck(page);
+  const panel = page.locator('[data-deck-panel]');
+  await expect(panel).toBeVisible();
+  await page.locator('[data-deck-close]').focus();
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(panel).toBeHidden();
+  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false');
+  // Focus stays where Tab put it, and nothing covers it.
+  const at = await page.evaluate(() => {
+    const e = document.activeElement as Element;
+    const r = e.getBoundingClientRect();
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return {
+      body: e === document.body,
+      clear: top !== null && (e.contains(top) || top.contains(e)),
+    };
+  });
+  expect(at).toEqual({ body: false, clear: true });
+  // Wider, the panel is in the page and stays open.
+  await page.setViewportSize({ width: 768, height: 800 });
+  await pressDeck(page);
+  await page.locator('[data-deck-close]').focus();
+  await page.keyboard.press('Tab');
+  await expect(panel).toBeVisible();
+});

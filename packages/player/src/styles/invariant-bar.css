@@ -105,9 +105,11 @@
   white-space: nowrap;
 }
 
-/* INV-12: a track of 240 px (GAUGE_WIDTH) with a fixed mark at its half. */
+/* INV-12: a track of 240 px (GAUGE_WIDTH) with a fixed mark at its half. Over it: "0", the word of
+   the mark and "2×". */
 .ls-gauge {
   display: grid;
+  grid-template-columns: 1fr auto 1fr;
   gap: 2px;
   inline-size: 240px;
 }
@@ -116,16 +118,21 @@
   display: none;
 }
 
-.ls-gauge-word {
-  justify-self: center;
+.ls-gauge-word,
+.ls-gauge-end {
   color: var(--ls-color-muted);
   font-family: var(--ls-font-mono);
   font-size: var(--ls-text-12);
   line-height: 16px;
 }
 
+.ls-gauge-word + .ls-gauge-end {
+  justify-self: end;
+}
+
 .ls-gauge-track {
   position: relative;
+  grid-column: 1 / -1;
   block-size: 6px;
   margin-block: 2px;
   background: var(--ls-color-rule);
@@ -161,7 +168,8 @@
   display: none;
 }
 
-/* INV-2: two rows stand side by side, each with its gauge under its value line. */
+/* INV-2: two rows stand side by side, each with its gauge under its value line. The labels are on
+   the track's own line, "0", the track and "2× expected", so the deck stays in an 800 px window. */
 @media (min-width: 1000px) {
   sd-player:not([data-compare]) .ls-inv-list:has(> :nth-child(2):last-child) {
     display: grid;
@@ -180,7 +188,32 @@
 
   sd-player:not([data-compare]) .ls-inv-list:has(> :nth-child(2):last-child) .ls-gauge {
     grid-column: 2;
-    max-inline-size: 100%;
+    grid-template-columns: auto minmax(0, 240px) auto auto;
+    align-items: center;
+    column-gap: var(--ls-space-8);
+    inline-size: auto;
+  }
+
+  sd-player:not([data-compare])
+    .ls-inv-list:has(> :nth-child(2):last-child)
+    :is(.ls-gauge-word, .ls-gauge-end) {
+    line-height: 12px;
+  }
+
+  sd-player:not([data-compare]) .ls-inv-list:has(> :nth-child(2):last-child) .ls-inv-value {
+    line-height: 18px;
+  }
+
+  sd-player:not([data-compare]) .ls-inv-list:has(> :nth-child(2):last-child) .ls-gauge > * {
+    grid-row: 1;
+  }
+
+  sd-player:not([data-compare]) .ls-inv-list:has(> :nth-child(2):last-child) .ls-gauge-track {
+    grid-column: 2;
+  }
+
+  sd-player:not([data-compare]) .ls-inv-list:has(> :nth-child(2):last-child) .ls-gauge-word {
+    grid-column: 4;
   }
 }
 

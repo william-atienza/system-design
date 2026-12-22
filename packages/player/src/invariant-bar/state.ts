@@ -100,15 +100,15 @@ const integerOf = (a: InvariantAmounts['measured']): bigint =>
   BigInt('minor' in a ? a.minor : a.qty);
 
 /**
- * INV-12: the first half fills to the expected value, the second with what is over it. An
- * invariant with no expected value, or zero, has no gauge; before the first check it is empty.
+ * INV-12: the first half fills to the expected value, the second with what is over it. The track
+ * is there for the whole run when the run expects more than zero at any check, and it is empty
+ * before the first check and while zero is expected. Otherwise there is no gauge.
  */
-function gaugeOf(amounts: InvariantAmounts | undefined, checked: boolean): BarItem['gauge'] {
-  if (!amounts) return null;
-  const expected = integerOf(amounts.expected);
-  if (expected <= 0n) return null;
-  if (!checked) return [0, 0];
-  const measured = integerOf(amounts.measured);
+function gaugeOf(list: readonly Occurrence[], last: Occurrence | undefined): BarItem['gauge'] {
+  if (!list.some((o) => integerOf(o.amounts.expected) > 0n)) return null;
+  const expected = last ? integerOf(last.amounts.expected) : 0n;
+  if (!last || expected <= 0n) return [0, 0];
+  const measured = integerOf(last.amounts.measured);
   return [share(measured, expected), share(measured - expected, expected)];
 }
 
@@ -151,7 +151,7 @@ export function barState(timeline: Timeline, position: number): BarState {
       status,
       line: read ? `${word} \u00b7 ${read.text}` : word,
       keep: read?.keep ?? [],
-      gauge: gaugeOf(amounts, last !== undefined),
+      gauge: gaugeOf(list, last),
       bound: amounts ? boundOf(amounts) : 'exact',
     };
   });

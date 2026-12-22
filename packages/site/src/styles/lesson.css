@@ -226,8 +226,7 @@
   transition: transform var(--ls-motion-instant) var(--ls-ease-arrive);
 }
 
-.first-play[hidden],
-sd-player[data-compare] .first-play {
+.first-play[hidden] {
   display: none;
 }
 

@@ -249,3 +249,17 @@ test('a selector picks another design; picking the other side’s design swaps t
   });
   expect(scenarios).toBeGreaterThan(2);
 });
+
+test('at 320 px compare mode does not scroll sideways (A11Y-30)', async ({ page }) => {
+  await open(page, 'sheet', 320);
+  await pressCompare(page);
+  await expect(page.locator('sd-player')).toHaveAttribute('data-compare', 'tabs');
+  for (const position of [0, 5]) {
+    const over = await page.evaluate((p) => {
+      (document.querySelector('sd-player') as unknown as { seek(n: number): void }).seek(p);
+      const root = document.documentElement;
+      return root.scrollWidth - root.clientWidth;
+    }, position);
+    expect(over, `position ${String(position)}`).toBe(0);
+  }
+});

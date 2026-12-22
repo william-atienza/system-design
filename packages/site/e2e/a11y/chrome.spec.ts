@@ -145,3 +145,13 @@ for (const width of [320, 375, 768, 1280]) {
     }
   });
 }
+
+test('at 320 px the home link is the mark alone and still 44 by 44 px (A11Y-27)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/en/');
+  const box = await page.locator('.brand').boundingBox();
+  expect(box?.width).toBeGreaterThanOrEqual(44);
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+});

@@ -1047,6 +1047,8 @@ void test('node names, zone labels and stamps take the system text colour in for
   assert.match(block, /\.ls-row__mark\s*\{[^}]*fill: none;/);
   assert.match(block, /\.ls-table__head,\s*\.ls-row \.ls-table__cell\s*\{[^}]*fill: CanvasText;/);
   assert.match(block, /\.ls-scene \.ls-row > \.ls-table__glyph\s*\{[^}]*color: CanvasText;/);
+  // It must win over the ink of a line on a mark, `.ls-row__mark ~ .ls-row__strike`.
+  assert.match(block, /\.ls-scene \.ls-row > line,[^{]*\{[^}]*stroke: CanvasText;/);
   // The ring behind a stamp number takes the system canvas too: CanvasText on the card fill is
   // white on white under a dark palette with the Sheet theme.
   assert.match(block, /\.ls-stamp__ring\s*\{[^}]*fill: Canvas;[^}]*stroke: CanvasText;/);

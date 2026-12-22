@@ -82,21 +82,79 @@
   font-weight: var(--ls-weight-strong);
 }
 
-/* The whole row is the label and at least 44 px high (PRD-16, A11Y-27). */
+/* The whole row is the label and at least 44 px high (PRD-16, A11Y-27): an outlined box with the
+   radio, its letter and the text. The chosen row has an ink outline on the stage colour. */
 .predict-opt {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--ls-space-12);
+  gap: var(--ls-space-8);
   min-height: 44px;
+  padding: var(--ls-space-8) var(--ls-space-12);
+  border: var(--ls-stroke-line) solid var(--ls-color-zone-rule);
+  border-radius: var(--ls-radius-control);
+  background: var(--ls-color-card);
   cursor: pointer;
 }
 
+.predict-opt:hover {
+  border-color: var(--ls-color-ink);
+}
+
+.predict-opt:has(:checked) {
+  border-color: var(--ls-color-ink);
+  background: var(--ls-color-canvas);
+}
+
+.predict-key {
+  color: var(--ls-color-muted);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-14);
+}
+
+/* A native radio, drawn with tokens (PRD-16): a ring, and an ink disc of 12 px when chosen. */
 .predict-opt input {
-  flex: none;
+  display: grid;
+  place-content: center;
+  box-sizing: border-box;
   width: var(--ls-space-24);
   height: var(--ls-space-24);
   margin: 0;
-  accent-color: var(--ls-color-ink);
+  appearance: none;
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: 50%;
+  background: var(--ls-color-card);
+}
+
+.predict-opt input::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ls-color-ink);
+  transform: scale(0);
+  transition: transform var(--ls-motion-instant) var(--ls-ease-arrive);
+}
+
+.predict-opt input:checked::before {
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .predict-opt input::before {
+    transition: none;
+  }
+}
+
+/* The system draws the radio in its own colours. */
+@media (forced-colors: active) {
+  .predict-opt input {
+    appearance: auto;
+  }
+
+  .predict-opt input::before {
+    content: none;
+  }
 }
 
 /* Control role. */

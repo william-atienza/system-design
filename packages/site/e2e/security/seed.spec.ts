@@ -378,3 +378,14 @@ test('the status line is a rendered, empty live region the field points at', asy
   const describedby = (await seed(page).getAttribute('aria-describedby')) ?? '';
   expect(describedby.split(' ')).toContain(await status.evaluate((el) => el.id));
 });
+
+test('"f" typed in Seed goes to the field and opens nothing (A11Y-23)', async ({ page }) => {
+  await open(page, LESSON);
+  await openMore(page);
+  await seed(page).focus();
+  await page.keyboard.press('End');
+  await page.keyboard.type('f');
+  await expect(seed(page)).toHaveValue('42f');
+  await expect(seed(page)).toBeFocused();
+  await expect(page.locator('[data-deck-panel]')).toBeHidden();
+});

@@ -49,6 +49,11 @@ void test('the fixture builds one view per distinct screen, in the closed set', 
       'Ready to pay',
     ],
   );
+  // Every status screen has a glyph, "Ready to pay" too; the statement has none (PANE-3, PANE-4).
+  assert.deepEqual(
+    model.views.map((v) => v.glyph),
+    ['hourglass', undefined, 'tick', 'unknown', 'cross', 'hourglass', 'chevron'],
+  );
 });
 
 void test('an amount is the money of its run value as the player formats it, and the text forms follow PANE-14', () => {

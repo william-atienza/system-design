@@ -803,3 +803,41 @@ for (const theme of THEMES) {
     }
   }
 }
+
+for (const theme of THEMES) {
+  test(`the options are lettered rows with radios drawn in ink, not in a system grey: ${theme}`, async ({
+    page,
+  }) => {
+    await open(page, { theme, width: 1280 });
+    const q = await ask(page);
+    await expect(q.locator('.predict-key')).toHaveText(['A', 'B', 'C']);
+    const radio = q.getByRole('radio').first();
+    await expect(radio).toHaveAccessibleName(A1);
+    const paint = () =>
+      radio.evaluate((e) => {
+        const disc = getComputedStyle(e, '::before');
+        return {
+          native: (e as HTMLInputElement).type,
+          drawn: getComputedStyle(e).appearance,
+          ring:
+            getComputedStyle(e).borderTopColor ===
+            getComputedStyle(e.closest('.predict-card') as Element).color,
+          disc: `${disc.width} ${disc.transform}`,
+        };
+      });
+    expect(await paint()).toEqual({
+      native: 'radio',
+      drawn: 'none',
+      ring: true,
+      disc: '12px matrix(0, 0, 0, 0, 0, 0)',
+    });
+    await radio.check();
+    await expect.poll(async () => (await paint()).disc).toBe('12px matrix(1, 0, 0, 1, 0, 0)');
+    await page.emulateMedia({ forcedColors: 'active' });
+    expect((await paint()).drawn).toBe('auto');
+    await page.emulateMedia({ forcedColors: 'none' });
+    // The letter is drawn only: the prediction reads as the option's text.
+    await q.getByRole('button', { name: 'Check' }).click();
+    await expect(q.locator('[data-pick]')).toHaveText(A1);
+  });
+}

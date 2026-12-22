@@ -79,8 +79,8 @@ for (const [name, url] of Object.entries(LESSONS)) {
   }
 }
 
-for (const url of [B1, TOY]) {
-  test(`at 1280 by 800 px the head, the scene and the deck fit the window: ${url}`, async ({
+for (const [name, url] of Object.entries(LESSONS)) {
+  test(`${name} at 1280 by 800 px: the head, the scene and the deck fit the window`, async ({
     page,
   }) => {
     await open(page, url);
@@ -330,4 +330,83 @@ test('b1: a step of another run does not keep the violation of the last run', as
   });
   expect(statuses[0]).toBe('violated');
   expect(statuses[1]).not.toBe('violated');
+});
+
+test('b1: the gauge shows its empty track and its labels from the first frame (INV-12)', async ({
+  page,
+}) => {
+  for (const width of [1280, 375]) {
+    await open(page, B1, width);
+    await expect(page.locator('.ls-inv')).toHaveAttribute('data-status', 'unknown');
+    await expect(page.locator('.ls-gauge-track')).toBeVisible();
+    await expect(page.locator('.ls-gauge')).toHaveText('0expected2\u00d7');
+  }
+});
+
+test('"Play the lesson" leaves at compare mode and at a seek, and hands its focus to Play', async ({
+  page,
+}) => {
+  await open(page, B1);
+  await first(page).focus();
+  await page.keyboard.press('c');
+  await expect(page.locator('sd-player')).toHaveAttribute('data-compare', 'wide');
+  await expect(first(page)).toHaveCount(0);
+  await expect(control(page, 'play')).toBeFocused();
+  await open(page, B1);
+  await expect(first(page)).toBeVisible();
+  // A learner who chose another step has started the lesson (LSN-11).
+  await page.locator('#step-charged-twice').getByRole('button').click();
+  await expect(first(page)).toHaveCount(0);
+});
+
+test('Escape closes "More" while its button holds focus', async ({ page }) => {
+  await open(page, B1);
+  const more = control(page, 'more');
+  await more.click();
+  await more.focus();
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await expect(more).toBeFocused();
+});
+
+test('in forced colours the strike of a touched row and the glyph of a failure stay readable', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  await open(page, B1);
+  const paint = await page.evaluate(() => {
+    const el = document.querySelector('sd-player') as unknown as {
+      player: { stepCount: number };
+      seek(p: number): void;
+    };
+    const probe = document.createElement('p');
+    document.body.append(probe);
+    const text = getComputedStyle(probe).color;
+    const seen: { what: string; stroke: string }[] = [];
+    const note = (what: string, selector: string): void => {
+      for (const n of document.querySelectorAll(selector))
+        seen.push({ what, stroke: getComputedStyle(n).stroke });
+    };
+    for (let p = 1; p <= el.player.stepCount; p++) {
+      el.seek(p);
+      note('failure', '.ls-card[data-card="failure"] .ls-card-label .ls-glyph');
+    }
+    // No published lesson strikes a row that its step touched, so one is added to the scene.
+    const row = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    row.setAttribute('class', 'ls-row');
+    for (const [tag, cls] of [
+      ['rect', 'ls-row__mark'],
+      ['line', 'ls-row__strike'],
+    ] as const) {
+      const part = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      part.setAttribute('class', cls);
+      row.append(part);
+    }
+    document.querySelector('.ls-scene')?.append(row);
+    note('strike', '.ls-row__mark ~ .ls-row__strike');
+    return { text, seen };
+  });
+  expect(new Set(paint.seen.map((s) => s.what))).toEqual(new Set(['strike', 'failure']));
+  expect(paint.seen.filter((s) => s.stroke !== paint.text)).toEqual([]);
 });

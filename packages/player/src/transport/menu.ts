@@ -44,12 +44,14 @@ export function createMenu(doc: Document, button: HTMLElement): MoreMenu {
     set(true);
     panel.focus();
   });
-  panel.addEventListener('keydown', (event) => {
+  const escape = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || !open) return;
     event.preventDefault();
     event.stopPropagation();
     close(true);
-  });
+  };
+  panel.addEventListener('keydown', escape);
+  button.addEventListener('keydown', escape);
   const leave = (event: FocusEvent): void => {
     const to = event.relatedTarget as Element | null;
     if (to !== null && to !== button && !panel.contains(to)) close(false);

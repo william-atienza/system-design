@@ -22,6 +22,8 @@ function setup(trace: Trace | string = 'duplicate-without-key.json', withLesson 
   const player = new Player();
   host.setAttribute('data-gauge-exact', 'expected');
   host.setAttribute('data-gauge-at-most', 'limit');
+  host.setAttribute('data-gauge-from', '0');
+  host.setAttribute('data-gauge-to', '2x');
   const words = gaugeWords(html(host));
   const bar = mountInvariantBar({ document: htmlDoc(doc), host: html(host), player, words });
   player.load({
@@ -284,7 +286,21 @@ void test('the gauge: half full when it holds, both halves when doubled, none at
   // It repeats the value line, so assistive technology skips it (INV-13).
   const gauge = s.el.find((e) => e.getAttribute('class') === 'ls-gauge');
   assert.equal(gauge?.getAttribute('aria-hidden'), 'true');
-  // An expected value of zero has no gauge.
+  // The labels of the ends are the page's words.
+  assert.equal(gauge.textContent, '0expected2x');
+  // The run expects zero at first and more later: the track is there, empty, at every position.
+  const rise = atMost();
+  const early = rise.events.find((e) => e.kind === 'invariant');
+  assert.ok(early);
+  (early.payload as unknown as Record<string, { qty: string }>)['expected'] = {
+    ...(early.payload as unknown as Record<string, { qty: string }>)['expected'],
+    qty: '0',
+  };
+  const rising = setup(rise, false).player;
+  assert.ok(rising.timeline);
+  assert.deepEqual(barState(rising.timeline, 0).items[0]?.gauge, [0, 0]);
+  assert.deepEqual(barState(rising.timeline, 1).items[0]?.gauge, [0, 0]);
+  // A run that expects zero at every check has no gauge.
   const zero = atMost();
   for (const e of zero.events) {
     if (e.kind !== 'invariant') continue;

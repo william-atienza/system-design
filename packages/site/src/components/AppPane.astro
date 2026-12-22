@@ -48,7 +48,11 @@ const map = model.shown.map((v) => (v === undefined ? '' : String(v))).join(',')
           <div class="app-view" data-v={String(i)} data-role={view.role} data-live={view.live}>
             <span class="visually-hidden">{view.text}</span>
             <span class="app-screen" aria-hidden="true">
-              {view.glyph && <Glyph name={view.glyph} />}
+              {view.glyph && (
+                <span class="app-disc">
+                  <Glyph name={view.glyph} />
+                </span>
+              )}
               <span class="app-word">{view.word}</span>
               {view.screen === 'statement' ? (
                 <span class="app-lines">

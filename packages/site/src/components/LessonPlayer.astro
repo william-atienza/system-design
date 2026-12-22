@@ -137,6 +137,8 @@ const deckId = `deck-${lesson.id}`;
     motion={motion}
     data-gauge-exact={s('lesson.gauge.expected')}
     data-gauge-at-most={s('lesson.gauge.limit')}
+    data-gauge-from={s('lesson.gauge.from')}
+    data-gauge-to={s('lesson.gauge.to')}
   >
     <div class="player-fallback">
       <slot name="fallback"><p>{s('lesson.player.fallback')}</p></slot>

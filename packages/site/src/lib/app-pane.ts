@@ -23,13 +23,13 @@ const WORD: Readonly<Record<AppScreenId, StringKey>> = {
 };
 
 /** The glyphs a screen uses (components/Glyph.astro draws them). */
-export type PaneGlyph = 'hourglass' | 'tick' | 'cross' | 'unknown';
+export type PaneGlyph = 'chevron' | 'hourglass' | 'tick' | 'cross' | 'unknown';
 
 /** The role of a screen, which picks its glyph and colour (PANE-4); the colour only repeats it. */
 export type AppRole = 'waiting' | 'committed' | 'failed' | 'unknown' | 'none';
 
 const ROLE: Readonly<Record<AppScreenId, { role: AppRole; glyph?: PaneGlyph }>> = {
-  idle: { role: 'none' },
+  idle: { role: 'none', glyph: 'chevron' },
   sending: { role: 'waiting', glyph: 'hourglass' },
   pending: { role: 'waiting', glyph: 'hourglass' },
   done: { role: 'committed', glyph: 'tick' },

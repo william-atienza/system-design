@@ -148,31 +148,44 @@
   gap: var(--ls-space-8);
 }
 
-.app-screen .glyph {
+/* PANE-4: the glyph in a disc of 32 px that takes the outline of its role (PAL-15). */
+.app-disc {
+  display: grid;
+  place-content: center;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  border: var(--ls-stroke-line) solid currentcolor;
+  border-radius: 50%;
   color: var(--ls-color-ink);
 }
 
-.app-view[data-role='waiting'] .glyph {
+.app-view[data-role='waiting'] .app-disc {
+  border-style: dotted;
   color: var(--ls-color-waiting);
 }
 
-.app-view[data-role='committed'] .glyph {
-  color: var(--ls-color-committed);
+.app-view[data-role='committed'] .app-disc {
+  border-color: var(--ls-color-committed);
+  background: var(--ls-color-committed);
+  color: var(--ls-color-on-state);
 }
 
-.app-view[data-role='failed'] .glyph {
+.app-view[data-role='failed'] .app-disc {
+  border-style: dashed;
   color: var(--ls-color-failed);
 }
 
-.app-view[data-role='unknown'] .glyph {
+.app-view[data-role='unknown'] .app-disc {
+  border-style: dashed;
   color: var(--ls-color-muted);
 }
 
-/* Card title role. */
+/* Node name role: "Ready to pay" is one line (PANE-4). */
 .app-word {
   color: var(--ls-color-ink);
-  font-size: var(--ls-text-20);
-  line-height: var(--ls-leading-20);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
   font-weight: var(--ls-weight-strong);
   overflow-wrap: anywhere;
 }

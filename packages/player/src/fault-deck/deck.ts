@@ -211,6 +211,13 @@ export function mountFaultDeck(options: DeckOptions): FaultDeck | undefined {
     event.preventDefault();
     close();
   });
+  // Below 640 px the panel is a sheet over the page (FLT-11). It closes when focus goes on to the
+  // page behind it, so it never hides the focused element (A11Y-26). Focus stays where it went.
+  panel.addEventListener('focusout', (event) => {
+    const to = event.relatedTarget as Node | null;
+    if (to && !panel.contains(to) && doc.defaultView?.matchMedia('(max-width: 639px)').matches)
+      setOpen(false);
+  });
   return {
     refresh,
     release() {

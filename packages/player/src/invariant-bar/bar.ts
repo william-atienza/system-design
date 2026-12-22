@@ -16,14 +16,19 @@ export interface InvariantBarOptions {
   readonly player: Player;
   /** The accessible name of the bar. Two bars on a page need two names. */
   readonly label?: string;
-  /** The word at the gauge's mark for each bound (INV-12), in the page's language. */
-  readonly words?: Readonly<Record<Bound, string>>;
+  /** The words of the gauge (INV-12), in the page's language. */
+  readonly words?: GaugeWords;
 }
 
+/** The word at the gauge's mark for each bound, and the labels of the two ends of the track. */
+export type GaugeWords = Readonly<Record<Bound | 'from' | 'to', string>>;
+
 /** The gauge words of a player element: the page writes them as attributes, from its strings. */
-export const gaugeWords = (el: Element): Record<Bound, string> => ({
+export const gaugeWords = (el: Element): GaugeWords => ({
   exact: el.getAttribute('data-gauge-exact') ?? '',
   'at-most': el.getAttribute('data-gauge-at-most') ?? '',
+  from: el.getAttribute('data-gauge-from') ?? '',
+  to: el.getAttribute('data-gauge-to') ?? '',
 });
 
 export interface InvariantBar {
@@ -91,7 +96,11 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
   const createGauge = (index: number): { element: HTMLElement; draw(item: BarItem): void } => {
     const element = make('span', 'ls-gauge');
     element.setAttribute('aria-hidden', 'true');
+    const from = make('span', 'ls-gauge-end');
     const word = make('span', 'ls-gauge-word');
+    const to = make('span', 'ls-gauge-end');
+    from.textContent = options.words?.from ?? '';
+    to.textContent = options.words?.to ?? '';
     const track = make('span', 'ls-gauge-track');
     // The part over the expected value: a 45 degree hatch, so it never reads by colour alone.
     const svg = (tag: string, attrs: Record<string, string>): Element => {
@@ -120,8 +129,7 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
     meter.appendChild(half);
     const mark = make('span', 'ls-gauge-mark');
     for (const el of [meter, mark]) track.appendChild(el);
-    element.appendChild(word);
-    element.appendChild(track);
+    for (const el of [from, word, to, track]) element.appendChild(el);
     const moveFill = mover(fill);
     const moveOver = mover(over);
     return {

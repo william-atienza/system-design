@@ -483,3 +483,28 @@ for (const theme of THEMES) {
     }
   }
 }
+
+test('a status screen has its glyph in a 32 px disc, and "Ready to pay" is one line (PANE-4)', async ({
+  page,
+}) => {
+  await open(page);
+  const box = await page.evaluate(() =>
+    [...document.querySelectorAll('.app-screen')].map((s) => {
+      const disc = s.querySelector('.app-disc')?.getBoundingClientRect();
+      const word = document.createRange();
+      word.selectNodeContents(s.querySelector('.app-word') as Element);
+      return {
+        word: word.toString(),
+        disc: disc && [disc.width, disc.height],
+        lines: new Set([...word.getClientRects()].map((r) => r.top)).size,
+      };
+    }),
+  );
+  expect(box.find((b) => b.word === 'Ready to pay')).toEqual({
+    word: 'Ready to pay',
+    disc: [32, 32],
+    lines: 1,
+  });
+  for (const b of box)
+    expect(b.disc, b.word).toEqual(b.word === 'Account activity' ? undefined : [32, 32]);
+});

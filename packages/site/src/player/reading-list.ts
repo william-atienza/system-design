@@ -5,7 +5,7 @@
 // - the current step is marked, in the card's frame during play and never in the commit frame of
 //   the scene (#188);
 // - an outcome is ticked when the player says its step is complete (`sd-outcome`);
-// - "Play the lesson" sits over the scene until the first play by any means.
+// - "Play the lesson" sits over the scene until the first play, seek or compare mode.
 //
 // No HTML sink and no style write. No timer and no animation-frame callback of its own.
 import type { SdPlayerElement } from '@sda/player/element';
@@ -101,6 +101,7 @@ if (root && el) {
   if (first && el.stage) {
     el.stage.prepend(first);
     first.hidden = false;
+    // Focus on the button goes on to the deck's Play or Pause.
     const done = (): void => {
       const held = document.activeElement === first;
       first.remove();
@@ -109,6 +110,7 @@ if (root && el) {
     first.addEventListener('click', () => {
       p.play().catch(() => undefined);
     });
-    el.addEventListener('sd-play', done, { once: true });
+    for (const type of ['play', 'seek', 'compare'])
+      el.addEventListener(`sd-${type}`, done, { once: true });
   }
 }

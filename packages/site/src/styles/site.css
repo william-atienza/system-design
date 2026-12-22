@@ -337,6 +337,11 @@ pre {
   .brand-name {
     display: none;
   }
+
+  /* The mark alone is still a target of 44 px (A11Y-27). */
+  .brand {
+    min-width: var(--ls-size-target);
+  }
 }
 
 /* A11Y-25: the ring goes around the whole group, in the focus-ring colour, 2 px outside it. */

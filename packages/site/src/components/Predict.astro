@@ -55,9 +55,12 @@ const s = strings(lang);
           </p>
           <fieldset class="predict-ask" data-s="asked" aria-describedby={`${id}-hint`}>
             <legend class="predict-q">{q.question}</legend>
-            {q.options.map((o) => (
+            {q.options.map((o, i) => (
               <label class="predict-opt">
                 <input type="radio" name={id} value={o.id} />
+                <span class="predict-key" aria-hidden="true">
+                  {String.fromCharCode(65 + i)}
+                </span>
                 <span>{o.text}</span>
               </label>
             ))}
