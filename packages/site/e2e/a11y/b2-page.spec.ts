@@ -3,7 +3,8 @@
 // (the refused set) is called the fixed design, and the alternative its own name; both rows of the
 // invariant bar turn red at the crash, with the discrepancy as money, and hold in the fix; compare
 // mode pairs the right designs at every step; the deck is whole at 1280 by 800; and the page has no
-// axe violation at 1280, 768 and 375 px. The page plays build-time traces: it makes no request.
+// axe violation at 1280, 768 and 375 px. The hop list shows the messages of each run, and "Money moved"
+// leaves out the opening entry. The page plays build-time traces: it makes no request.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { companionTests } from '../support/companions.ts';
@@ -317,17 +318,65 @@ companionTests({
   ],
 });
 
-// Here and not in home.spec.ts, which P1-139 writes again.
-test('the B2 card of the home page links to the lesson and carries its unreviewed badge', async ({
+/** The rows of the hop list that show, newest first, and the numbers of the three run meters. */
+const hops = (page: Page) =>
+  page.evaluate(() => {
+    const text = (n: Element): string => n.textContent;
+    return {
+      rows: [...document.querySelectorAll('[data-hops] li[data-row]:not([hidden])')].map((row) =>
+        [...row.querySelectorAll('[data-t]')].map(text).join(' '),
+      ),
+      meters: [...document.querySelectorAll('[data-hops] .meter-value')].map(text),
+    };
+  });
+
+test('the hop list shows the messages of each run, and "Money moved" does not count the opening entry', async ({
   page,
 }) => {
-  await page.goto('/en/');
-  await expect(page.locator('[data-lesson="b2"][data-planned]')).toHaveCount(0);
-  const card = page.locator('.lesson-grid [data-lesson="b2"]');
-  await expect(card).toHaveCount(1);
-  await expect(
-    card.getByRole('link', { name: 'Money types and the double-entry ledger' }),
-  ).toHaveAttribute('href', PAGE);
-  await expect(card.locator('.badge[data-status="unreviewed"]')).toContainText('Unreviewed');
-  await expect(card).not.toContainText('Planned');
+  await open(page);
+  await expect(page.locator('[data-hops]')).toBeVisible();
+  const request = '01 Mobile app → Transfers service TRA 120.00 EUR';
+  for (const [id, rows, meters] of [
+    // The opening entry debits 500.00 EUR before the first message.
+    ['stakes', [], ['0 ms', '0', '0.00 EUR']],
+    ['money-type', [`${request} 20 ms`], ['20 ms', '1', '0.00 EUR']],
+    [
+      'good-day',
+      ['02 Transfers service → Mobile app DONE 120.00 EUR 20 ms', `${request} 20 ms`],
+      ['40 ms', '2', '120.00 EUR'],
+    ],
+    ['money-gone', [`${request} 20 ms`], ['20 ms', '1', '120.00 EUR']],
+    ['accounts', [], ['0 ms', '0', '0.00 EUR']],
+    ['crash-holds', [`${request} 20 ms`], ['20 ms', '1', '120.00 EUR']],
+    [
+      'fails-closed',
+      ['02 Transfers service → Mobile app REJ 120.00 EUR 20 ms', `${request} 20 ms`],
+      ['40 ms', '2', '0'],
+    ],
+  ] as const) {
+    await seek(page, at(id));
+    await expect.poll(() => hops(page), `step ${id}`).toEqual({ rows, meters });
+  }
 });
+
+// 640 by 400 px is a 1280 by 800 window at 200% zoom.
+for (const [width, height] of [
+  [375, 800],
+  [640, 400],
+] as const) {
+  test(`the hop list at ${String(width)} px: rows fit, and a new row moves nothing below`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    const tall = async () => (await page.locator('[data-hops]').boundingBox())?.height;
+    const before = await tall();
+    await seek(page, at('good-day'));
+    await expect.poll(async () => (await hops(page)).rows.length).toBe(2);
+    expect(await tall()).toBe(before);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  });
+}
