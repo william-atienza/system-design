@@ -11408,8 +11408,8 @@ id="p1-161--specification-of-the-simulated-stream-and-attack-deck">P1-161
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
-agent-hours (elapsed about the same); planned finish day 16.8</li>
-<li><strong>Depends on:</strong> P0-85</li>
+agent-hours (elapsed about the same); planned finish day 17.1</li>
+<li><strong>Depends on:</strong> P0-85, P0-87</li>
 <li><strong>Goal:</strong> One reviewed note fixes the simulated
 population, good-customer events, attack presets, label times and seeds
 before a team builds any model.</li>
@@ -11571,7 +11571,7 @@ Model stream, decision point, review holds and queue</h4>
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 17.2
-agent-hours (elapsed about the same); planned finish day 17.5</li>
+agent-hours (elapsed about the same); planned finish day 17.8</li>
 <li><strong>Depends on:</strong> P1-161, P1-39, P0-86</li>
 <li><strong>Goal:</strong> One deterministic model supplies the shared
 stream, the decision policy, review holds and the alert queue for Q2, Q3
@@ -11668,7 +11668,7 @@ id="p1-164--model-versioned-rules-event-time-windows-and-feature-log">P1-164
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
-same); planned finish day 17.1</li>
+same); planned finish day 17.4</li>
 <li><strong>Depends on:</strong> P1-161, P1-08</li>
 <li><strong>Goal:</strong> A model shows rule-version skew, stale list
 entries, late events and future values in training rows, each with its
@@ -11757,7 +11757,7 @@ integer scorers and threshold bond</h4>
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 17.2
-agent-hours (elapsed about the same); planned finish day 18.2</li>
+agent-hours (elapsed about the same); planned finish day 18.5</li>
 <li><strong>Depends on:</strong> P1-163, P1-164</li>
 <li><strong>Goal:</strong> Four integer scorers give the same score and
 reasons on every run, and a threshold works only with its own model
@@ -11846,7 +11846,7 @@ reference trainer for module Q</h4>
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 17.2
-agent-hours (elapsed about the same); planned finish day 18.9</li>
+agent-hours (elapsed about the same); planned finish day 19.2</li>
 <li><strong>Depends on:</strong> P1-165, P0-88</li>
 <li><strong>Goal:</strong> One Python package makes the committed model
 tables, and CI reproduces the table hash and the golden scores.</li>
@@ -11888,6 +11888,10 @@ model (MF-104). Bind the threshold to the model version (MF-81).</li>
 from one table to the other.</li>
 <li>The build of the site and the simulation calls no Python. Rust
 tooling reads the committed file only.</li>
+<li>The package also holds the graph training columns of Q8 and the
+citation-check harness of Q12. The Solution Architect confirmed this.
+Read the Q8 graph features from a committed fixture, when P1-167 is
+Done.</li>
 <li>Write short functions with clear names, because learners read these
 lines.</li>
 </ul></li>
@@ -11921,16 +11925,6 @@ Architect; two keys recorded for the lockfile and CI paths.</label></li>
 the pinned image: <code>needs:arch</code>, and keep the hand-set tables.
 A fit needs a package outside the approved set: <code>needs:arch</code>
 with a dependency issue.</li>
-<li><strong>Open questions:</strong>
-<ul>
-<li>The Python table assigns graph training columns to Q8 and a
-citation-check harness to Q12. The text of this task names neither.
-Default: put them in this package, because P1-196 needs real trainer
-lines. The Solution Architect confirms the size.</li>
-<li>P1-167 is not a dependency, but the Q8 columns need its graph
-features. Default: read them from a committed fixture when P1-167 is
-Done.</li>
-</ul></li>
 </ul>
 <h4 id="p1-167--model-graph-features-and-network-signals">P1-167 · Model
 graph features and network signals</h4>
@@ -11939,7 +11933,7 @@ graph features and network signals</h4>
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
-agent-hours (elapsed about the same); planned finish day 17.9</li>
+agent-hours (elapsed about the same); planned finish day 18.2</li>
 <li><strong>Depends on:</strong> P1-163</li>
 <li><strong>Goal:</strong> A model shows what linked accounts and
 cross-bank signals add, with guards for innocent customers, stale
@@ -12023,7 +12017,7 @@ id="p1-168--model-lifecycle-drift-and-scripted-investigator-assistant">P1-168
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
-same); planned finish day 18.5</li>
+same); planned finish day 18.8</li>
 <li><strong>Depends on:</strong> P1-165, P1-40</li>
 <li><strong>Goal:</strong> A model shows how labels, shadow runs and
 drift alarms keep a detector correct, and how a scripted assistant stays
@@ -12107,7 +12101,7 @@ working injection: <code>needs:security</code>.</li>
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 18.8
-agent-hours (elapsed about the same); planned finish day 18.3</li>
+agent-hours (elapsed about the same); planned finish day 18.6</li>
 <li><strong>Depends on:</strong> P1-160, P1-163, P1-164; P1-52 for Q2
 only</li>
 <li><strong>Goal:</strong> Write scripts for Q1 to Q4 with every part
@@ -12172,7 +12166,7 @@ lesson and line.</li>
 <ul class="task-list">
 <li><label><input type="checkbox" />Four scripts merged with the parts
 that their kind requires.</label></li>
-<li><label><input type="checkbox" />Technical Writer review passed for
+<li><label><input type="checkbox" />Technical Writer review approved for
 Simplified Technical English.</label></li>
 <li><label><input type="checkbox" />Showability review approved by the
 Motion and Visual Designer.</label></li>
@@ -12192,7 +12186,7 @@ Default: bind Q1 to the lifecycle scenario of P1-163.</li>
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 18.8
-agent-hours (elapsed about the same); planned finish day 19.1</li>
+agent-hours (elapsed about the same); planned finish day 19.4</li>
 <li><strong>Depends on:</strong> P1-169, P1-165, P1-167</li>
 <li><strong>Goal:</strong> Write scripts for Q5 to Q8 with all nine
 anatomy parts, so learners can design and compare four technique
@@ -12253,7 +12247,7 @@ P1-167.</li>
 <ul class="task-list">
 <li><label><input type="checkbox" />Four scripts merged with all nine
 parts.</label></li>
-<li><label><input type="checkbox" />Technical Writer review passed for
+<li><label><input type="checkbox" />Technical Writer review approved for
 Simplified Technical English.</label></li>
 <li><label><input type="checkbox" />Showability review approved by the
 Motion and Visual Designer.</label></li>
@@ -12274,7 +12268,7 @@ Q12</h4>
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 18.8
-agent-hours (elapsed about the same); planned finish day 19.9</li>
+agent-hours (elapsed about the same); planned finish day 20.2</li>
 <li><strong>Depends on:</strong> P1-170, P1-168, P1-41</li>
 <li><strong>Goal:</strong> Write scripts for Q9 to Q12 with all nine
 anatomy parts, on cross-bank signals, layering, model lifecycle and
@@ -12336,7 +12330,7 @@ P1-168.</li>
 <ul class="task-list">
 <li><label><input type="checkbox" />Four scripts and the bench text
 merged with all nine parts.</label></li>
-<li><label><input type="checkbox" />Technical Writer review passed for
+<li><label><input type="checkbox" />Technical Writer review approved for
 Simplified Technical English.</label></li>
 <li><label><input type="checkbox" />Showability review approved by the
 Motion and Visual Designer.</label></li>
@@ -12355,7 +12349,7 @@ Scenes and motion specifications for Q1 to Q12</h4>
 Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 18.8
 agent-hours in total (2 sub-issues of 9.4 h; about 9.4 h elapsed with
-three agents in parallel); planned finish day 20.3</li>
+three agents in parallel); planned finish day 20.6</li>
 <li><strong>Depends on:</strong> P1-162, P1-169 to P1-171</li>
 <li><strong>Goal:</strong> Specify the scenes and motion of Q1 to Q12 in
 the detection and threat grammars, within the scene limits.</li>
@@ -12511,7 +12505,7 @@ fails: <code>needs:arch</code>. A state is not clear without colour:
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 45 agent-hours in total (12
 sub-issues of 3.8 h; about 15 h elapsed with three agents in parallel);
-planned finish day 20.9</li>
+planned finish day 21.2</li>
 <li><strong>Depends on:</strong> P1-172, P1-173</li>
 <li><strong>Goal:</strong> Q1 to Q12 play from end to end, with
 bindings, scenarios, attack presets and committed golden traces. One
@@ -12554,8 +12548,10 @@ network.</li>
 MF-83 to MF-92 and MF-104 from its lesson.</li>
 <li>Give Q3 its late return preset. Give Q11 the two committed table
 versions.</li>
-<li>Lesson data stays at 20 KB gzipped or less. Set the content state to
-<code>unreviewed</code>.</li>
+<li>Lesson data stays at 20 KB gzipped or less. Keep the content state
+<code>draft</code>. Each lesson moves to <code>unreviewed</code> in its
+own small pull request, after P1-179 and P1-180 record a pass and a
+co-sign for that lesson.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -12579,6 +12575,8 @@ request states the reason.</label></li>
 requested per lesson.</label></li>
 <li><label><input type="checkbox" />Peer review approved by the
 Principal Software Engineer.</label></li>
+<li><label><input type="checkbox" />No lesson is published before its
+content-safety review and Red-Team co-sign are recorded.</label></li>
 <li><label><input type="checkbox" />Lessons handed to P1-178, P1-179 and
 P1-181.</label></li>
 </ul></li>
@@ -12597,7 +12595,7 @@ Detection bench on Q10</h4>
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong> Senior
 Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
-agent-hours (elapsed about the same); planned finish day 18.5</li>
+agent-hours (elapsed about the same); planned finish day 18.8</li>
 <li><strong>Depends on:</strong> P1-173, P1-68, P1-165, P1-167</li>
 <li><strong>Goal:</strong> Learners compare nine detectors on one
 stream, attack deck and seed, in 1 second or less, with honest
@@ -12691,7 +12689,7 @@ Catalogue entries MF-73 to MF-92 and MF-104</h4>
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
-agent-hours (elapsed about the same); planned finish day 20.3</li>
+agent-hours (elapsed about the same); planned finish day 20.6</li>
 <li><strong>Depends on:</strong> P0-58, P1-169 to P1-171</li>
 <li><strong>Goal:</strong> Author twenty-one catalogue entries and the
 technique notes, and link the existing fraud content to module Q.</li>
@@ -12749,7 +12747,7 @@ catalogue lists 91 live entries.</li>
 notes merged, each with typed links.</label></li>
 <li><label><input type="checkbox" />The F11, H5 and S3 links are live in
 both directions.</label></li>
-<li><label><input type="checkbox" />Technical Writer review passed for
+<li><label><input type="checkbox" />Technical Writer review approved for
 Simplified Technical English.</label></li>
 <li><label><input type="checkbox" />Peer review approved by the Fable
 lead; SME gate requested for P1-178.</label></li>
@@ -12768,7 +12766,7 @@ tests for the part 1 models</h4>
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong> QA and QE
 Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
-same); planned finish day 20.6</li>
+same); planned finish day 20.9</li>
 <li><strong>Depends on:</strong> P1-163 to P1-168, P1-176</li>
 <li><strong>Goal:</strong> Prove over 1,000 seeds, in both directions,
 that the part 1 models and entries break when naive and hold when
@@ -12853,7 +12851,7 @@ module Q part 1</h4>
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong> Fintech
 SME Reviewer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
-agent-hours (elapsed about the same); planned finish day 21.3</li>
+agent-hours (elapsed about the same); planned finish day 21.6</li>
 <li><strong>Depends on:</strong> P1-174, P1-176</li>
 <li><strong>Goal:</strong> Check every claim in Q1 to Q12 and entries
 MF-73 to MF-92 and MF-104. The verifiers clear every "(verify with SME)"
@@ -12926,7 +12924,7 @@ id="p1-179--compliance-and-content-safety-review-of-module-q-part-1">P1-179
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong> Security
 and Compliance Reviewer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
-agent-hours (elapsed about the same); planned finish day 21.3</li>
+agent-hours (elapsed about the same); planned finish day 21.6</li>
 <li><strong>Depends on:</strong> P1-174, P1-175, P1-176</li>
 <li><strong>Goal:</strong> No part of Q1 to Q12, the bench, the attack
 deck or the Python walkthroughs breaks a safety rule or makes an
@@ -13002,7 +13000,7 @@ Adversarial read of module Q part 1</h4>
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong> Security
 Red-Team Reviewer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
-agent-hours (elapsed about the same); planned finish day 21.7</li>
+agent-hours (elapsed about the same); planned finish day 22</li>
 <li><strong>Depends on:</strong> P1-179</li>
 <li><strong>Goal:</strong> An independent reviewer tries to use each
 lesson, fixture and control as fraud guidance, then co-signs or returns
@@ -13025,6 +13023,8 @@ general terms.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
+<li>Do the Q4 and deck part early, after the same part of P1-179. The
+first slice is published only after this co-sign.</li>
 <li>Read as a person who wants to commit fraud. Record what each item
 adds to public knowledge.</li>
 <li>Read the items together also. Two safe steps can become guidance
@@ -13070,7 +13070,7 @@ Accessibility pass on module Q part 1</h4>
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong>
 Accessibility Reviewer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
-agent-hours (elapsed about the same); planned finish day 21.2</li>
+agent-hours (elapsed about the same); planned finish day 21.5</li>
 <li><strong>Depends on:</strong> P1-174, P1-175</li>
 <li><strong>Goal:</strong> Q1 to Q12 and the Detection bench meet WCAG
 2.2 AA, by automated checks and a signed manual checklist.</li>
@@ -13136,7 +13136,7 @@ walkthroughs for the AI lessons</h4>
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
-agent-hours (elapsed about the same); planned finish day 20.3</li>
+agent-hours (elapsed about the same); planned finish day 20.6</li>
 <li><strong>Depends on:</strong> P1-166, P1-170, P1-171, P4-10</li>
 <li><strong>Goal:</strong> Learners read real lines of the reference
 trainer next to the lesson step that each excerpt supports.</li>
@@ -13199,7 +13199,7 @@ pass.</li>
 each connected to a step.</label></li>
 <li><label><input type="checkbox" />Code correctness review approved by
 the Principal Software Engineer.</label></li>
-<li><label><input type="checkbox" />Technical Writer review passed for
+<li><label><input type="checkbox" />Technical Writer review approved for
 Simplified Technical English.</label></li>
 <li><label><input type="checkbox" />SME gate and
 <code>gate:security-content</code> passed on the walkthrough
@@ -13317,7 +13317,7 @@ id="p1-183--specification-of-the-screening-and-monitoring-fixtures">P1-183
 <li><strong>Milestone:</strong> M3e · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
-agent-hours (elapsed about the same); planned finish day 17.2</li>
+agent-hours (elapsed about the same); planned finish day 17.5</li>
 <li><strong>Depends on:</strong> P0-85, P1-161</li>
 <li><strong>Goal:</strong> One reviewed note fixes every fixture for Q13
 to Q16 before a team builds a matcher or a pipeline.</li>
@@ -13348,8 +13348,9 @@ opaque, for example <code>SL-A-0007</code>.</li>
 <li>Names come from the syllable list. Connect no nationality, religion,
 ethnicity or script to a listed party (rule 17).</li>
 <li>Name variant classes only as far as the cited public guidance names
-them. Results are counts per class, never per variant (rules 15 and
-16).</li>
+them. Results are counts per class, never per variant (rules 15 and 16).
+The fixture has one digest of all scores for parity, and no score or
+verdict per variant.</li>
 <li>The test set also has weak aliases, dates of birth and addresses, so
 that secondary identifiers can separate matches.</li>
 <li>Each suppression entry has a customer, a list-entry version, a
@@ -13394,8 +13395,9 @@ entry and no replacement works: <code>needs:security</code>. A fixture
 needs a new fault kind: <code>needs:arch</code>. A variant class teaches
 a bypass: stop with <code>needs:security</code>.</li>
 <li><strong>Open questions:</strong> The plan names no source for the
-block-list of real names. Default: keep only a check method and a result
-in the repository, never the list data.</li>
+block-list of real names. Default: keep only the method, the source, the
+date and the result in the repository. Never commit a real name or its
+hash.</li>
 </ul>
 <h4 id="p1-184--model-sanctions-screening-q13-q14">P1-184 · Model
 sanctions screening (Q13, Q14)</h4>
@@ -13404,7 +13406,7 @@ sanctions screening (Q13, Q14)</h4>
 <li><strong>Milestone:</strong> M3e · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 17.2
-agent-hours (elapsed about the same); planned finish day 18.2</li>
+agent-hours (elapsed about the same); planned finish day 18.5</li>
 <li><strong>Depends on:</strong> P1-183, P1-163, P1-164</li>
 <li><strong>Goal:</strong> A deterministic model shows when to screen,
 how a match is decided, and why a release must use the list version in
@@ -13423,8 +13425,8 @@ module K teaches.</li>
 <ul>
 <li><code>crates/sim-models/src/fincrime/screening.rs</code> and
 <code>matcher.rs</code>, under the second module Q bundle feature.</li>
-<li>Unit tests, golden match scores, snapshot traces and marker
-lists.</li>
+<li>Unit tests, golden counts per variant class, one digest of all match
+scores, snapshot traces and marker lists.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
@@ -13448,22 +13450,25 @@ with no test (MF-97), and suppression by name (MF-98).</li>
 Equivalence classes are small ordered tables of invented tokens.</li>
 <li>Options for compare mode: exact match, fuzzy match, and fuzzy match
 with secondary identifiers.</li>
-<li>Emit counts per variant class only. The model accepts no name
-outside the fixed test set.</li>
+<li>Emit counts per variant class only. No committed file, test name or
+failure message pairs a variant with a score or a verdict. A failed
+digest names the match option only. The model accepts no name outside
+the fixed test set.</li>
 <li>Use the hold, queue and capacity of P1-163 again. The model stops at
 "held and escalated".</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
-<li><code>cargo test --workspace</code> passes, with golden match scores
-and both directions for each invariant.</li>
+<li><code>cargo test --workspace</code> passes, with the golden counts,
+the score digest and both directions for each invariant.</li>
 <li><code>cargo clippy --workspace --all-targets -- -D warnings</code>
 is clean, with float arithmetic denied in the matcher.</li>
 <li><code>cargo insta test --workspace --check</code> shows the Q3, Q4
 and Q10 goldens unchanged.</li>
 <li><code>pnpm wasm:build &amp;&amp; pnpm budget:size</code> passes; the
 second bundle is 150 KB gzipped or less.</li>
-<li>Manual: no trace or marker shows a result per variant.</li>
+<li>Manual: no trace, marker, golden file, test name or failure message
+shows a result per variant.</li>
 </ul></li>
 <li><strong>Definition of done:</strong>
 <ul class="task-list">
@@ -13489,7 +13494,7 @@ the monitoring pipeline (Q15, Q16)</h4>
 <li><strong>Milestone:</strong> M3e · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
-agent-hours (elapsed about the same); planned finish day 18</li>
+agent-hours (elapsed about the same); planned finish day 18.2</li>
 <li><strong>Depends on:</strong> P1-183, P1-163, P1-49</li>
 <li><strong>Goal:</strong> A model shows complete feed coverage, one
 alert per reason, a clock that starts at the alert, and case data that
@@ -13583,7 +13588,7 @@ Q16</h4>
 <li><strong>Milestone:</strong> M3e · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 18.8
-agent-hours (elapsed about the same); planned finish day 19</li>
+agent-hours (elapsed about the same); planned finish day 19.3</li>
 <li><strong>Depends on:</strong> P1-182, P1-184, P1-185</li>
 <li><strong>Goal:</strong> Write scripts for Q13 to Q16 with all nine
 anatomy parts. Flag every regulatory claim "(verify with SME)".</li>
@@ -13645,7 +13650,7 @@ lesson and line.</li>
 <ul class="task-list">
 <li><label><input type="checkbox" />Four scripts merged with all nine
 parts.</label></li>
-<li><label><input type="checkbox" />Technical Writer review passed for
+<li><label><input type="checkbox" />Technical Writer review approved for
 Simplified Technical English.</label></li>
 <li><label><input type="checkbox" />Showability review approved by the
 Motion and Visual Designer.</label></li>
@@ -13664,7 +13669,7 @@ keep the flag. A step teaches a bypass or shows a review: stop with
 <li><strong>Milestone:</strong> M3e · <strong>Owner:</strong> Motion and
 Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
-agent-hours (elapsed about the same); planned finish day 19.4</li>
+agent-hours (elapsed about the same); planned finish day 19.7</li>
 <li><strong>Depends on:</strong> P1-162, P1-186</li>
 <li><strong>Goal:</strong> Specify scenes and motion for Q13 to Q16,
 with the five part 2 elements and clear list, match and case
@@ -13742,7 +13747,7 @@ Renderers for part 2 elements and meters</h4>
 <li><strong>Milestone:</strong> M3e · <strong>Owner:</strong> Senior
 Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 3.8
-agent-hours (elapsed about the same); planned finish day 19.6</li>
+agent-hours (elapsed about the same); planned finish day 19.9</li>
 <li><strong>Depends on:</strong> P1-173, P1-187</li>
 <li><strong>Goal:</strong> The player draws the part 2 elements and
 shows the screening and monitoring meters, with full transcript
@@ -13809,7 +13814,7 @@ does not carry: <code>needs:arch</code>. The page budget fails:
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 15 agent-hours in total (4
 sub-issues of 3.8 h; about 7.5 h elapsed with three agents in parallel);
-planned finish day 19.9</li>
+planned finish day 20.2</li>
 <li><strong>Depends on:</strong> P1-187, P1-188</li>
 <li><strong>Goal:</strong> Q13 to Q16 play from end to end, with
 bindings, presets, compare selectors and committed golden traces. One
@@ -13850,8 +13855,10 @@ screening performance."</li>
 detection performance."</li>
 <li>Learners select fixed options only. Add no box for a name or list
 entry (rule 18).</li>
-<li>Lesson data stays at 20 KB gzipped or less. Set the content state to
-<code>unreviewed</code>.</li>
+<li>Lesson data stays at 20 KB gzipped or less. Keep the content state
+<code>draft</code>. Each lesson moves to <code>unreviewed</code> in its
+own small pull request, after P1-193 and P1-194 record a pass and a
+co-sign for that lesson.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -13875,6 +13882,8 @@ request states the reason.</label></li>
 requested per lesson.</label></li>
 <li><label><input type="checkbox" />Peer review approved by the
 Principal Software Engineer.</label></li>
+<li><label><input type="checkbox" />No lesson is published before its
+content-safety review and Red-Team co-sign are recorded.</label></li>
 <li><label><input type="checkbox" />Lessons handed to P1-192, P1-193 and
 P1-195.</label></li>
 </ul></li>
@@ -13890,7 +13899,7 @@ id="p1-190--catalogue-entries-mf-93-to-mf-103-and-monitoring-notes">P1-190
 <li><strong>Milestone:</strong> M3e · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
-agent-hours (elapsed about the same); planned finish day 19.4</li>
+agent-hours (elapsed about the same); planned finish day 19.7</li>
 <li><strong>Depends on:</strong> P0-58, P1-186</li>
 <li><strong>Goal:</strong> Author eleven catalogue entries and the
 screening and monitoring notes, and link the existing compliance rows to
@@ -13946,7 +13955,7 @@ entries.</li>
 each with typed links.</label></li>
 <li><label><input type="checkbox" />The S1 to S3 and N1 links are live
 in both directions.</label></li>
-<li><label><input type="checkbox" />Technical Writer review passed for
+<li><label><input type="checkbox" />Technical Writer review approved for
 Simplified Technical English.</label></li>
 <li><label><input type="checkbox" />Peer review approved by the Fable
 lead; SME gate requested for P1-192.</label></li>
@@ -13962,7 +13971,7 @@ tests for the part 2 models</h4>
 <li><strong>Milestone:</strong> M3e · <strong>Owner:</strong> QA and QE
 Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
-same); planned finish day 19.7</li>
+same); planned finish day 20</li>
 <li><strong>Depends on:</strong> P1-184, P1-185, P1-190</li>
 <li><strong>Goal:</strong> Prove over 1,000 seeds, in both directions,
 that the part 2 models and entries break when naive and hold when
@@ -14000,10 +14009,11 @@ the not-covered list. A second run adds no alert.</li>
 recorded decision or an escalation before its deadline.</li>
 <li>For the neutral answer, change only the case state and assert that
 the customer response is identical.</li>
-<li>The same input gives the same match score. Compare with the golden
-match scores.</li>
-<li>Assert no matching rate as a guarantee. Test output shows counts per
-class only.</li>
+<li>The same input gives the same match score. Compare one digest of all
+scores with the committed digest of P1-184.</li>
+<li>Assert no matching rate as a guarantee. Test names, failure messages
+and output show counts per class only. A property failure on a name
+shows its seed, never the variant with its score.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -14040,7 +14050,7 @@ Q16</h4>
 <li><strong>Milestone:</strong> M3e · <strong>Owner:</strong> Fintech
 SME Reviewer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
-agent-hours (elapsed about the same); planned finish day 20.3</li>
+agent-hours (elapsed about the same); planned finish day 20.6</li>
 <li><strong>Depends on:</strong> P1-189, P1-190</li>
 <li><strong>Goal:</strong> Check every claim in Q13 to Q16 and MF-93 to
 MF-103. The verifiers clear every "(verify with SME)" flag or keep
@@ -14114,7 +14124,7 @@ Compliance and content-safety review of Q13 to Q16</h4>
 <li><strong>Milestone:</strong> M3e · <strong>Owner:</strong> Security
 and Compliance Reviewer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
-agent-hours (elapsed about the same); planned finish day 20.5</li>
+agent-hours (elapsed about the same); planned finish day 20.6</li>
 <li><strong>Depends on:</strong> P1-189, P1-190</li>
 <li><strong>Goal:</strong> No part of Q13 to Q16 or their fixtures
 breaks safety rules 14 to 21 or makes an unsupported compliance
@@ -14189,7 +14199,7 @@ read of Q13 to Q16</h4>
 <li><strong>Milestone:</strong> M3e · <strong>Owner:</strong> Security
 Red-Team Reviewer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
-agent-hours (elapsed about the same); planned finish day 20.9</li>
+agent-hours (elapsed about the same); planned finish day 21</li>
 <li><strong>Depends on:</strong> P1-193</li>
 <li><strong>Goal:</strong> An independent reviewer tries to use the part
 2 material to bypass screening, launder or infer an investigation, then
@@ -14255,7 +14265,7 @@ pass on Q13 to Q16</h4>
 <li><strong>Milestone:</strong> M3e · <strong>Owner:</strong>
 Accessibility Reviewer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 3.8
-agent-hours (elapsed about the same); planned finish day 20.3</li>
+agent-hours (elapsed about the same); planned finish day 20.4</li>
 <li><strong>Depends on:</strong> P1-189</li>
 <li><strong>Goal:</strong> Q13 to Q16 meet WCAG 2.2 AA, by automated
 checks and a signed manual checklist.</li>
@@ -14414,8 +14424,8 @@ fixtures for Q17 to Q20</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
-agent-hours (elapsed about the same); planned finish day 17.2</li>
-<li><strong>Depends on:</strong> P0-89, P1-161</li>
+agent-hours (elapsed about the same); planned finish day 17.5</li>
+<li><strong>Depends on:</strong> P0-89, P1-161, P0-90</li>
 <li><strong>Goal:</strong> A reviewed note and committed synthetic
 fixtures define every input of Q17 to Q20, so that models, tests and
 Python read the same data.</li>
@@ -14506,8 +14516,8 @@ document verification (Q17, Q18)</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
-agent-hours (elapsed about the same); planned finish day 17.6</li>
-<li><strong>Depends on:</strong> P1-198, P1-164</li>
+agent-hours (elapsed about the same); planned finish day 17.9</li>
+<li><strong>Depends on:</strong> P1-198, P1-164, P0-93</li>
 <li><strong>Goal:</strong> One model shows which evidence class each
 document check gives, and how stale trust data or a skipped lookup leads
 to a wrong approval.</li>
@@ -14600,7 +14610,7 @@ Model: face match and verification session (Q19, Q20)</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 17.2
-agent-hours (elapsed about the same); planned finish day 18.9</li>
+agent-hours (elapsed about the same); planned finish day 19.2</li>
 <li><strong>Depends on:</strong> P1-198, P1-163, P1-165, P1-49</li>
 <li><strong>Goal:</strong> One model shows a face threshold bound to its
 matcher version, and a server-bound session from consent to deletion
@@ -14704,7 +14714,7 @@ Python evaluation module for face matching (Q19)</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
-same); planned finish day 19.1</li>
+same); planned finish day 19.4</li>
 <li><strong>Depends on:</strong> P1-198, P1-166, P0-88</li>
 <li><strong>Goal:</strong> A small Python module turns the synthetic
 match score lists into two error rates per group and one version-bound
@@ -14786,7 +14796,7 @@ for Q19</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
-agent-hours (elapsed about the same); planned finish day 19.9</li>
+agent-hours (elapsed about the same); planned finish day 20.2</li>
 <li><strong>Depends on:</strong> P1-201, P1-203, P4-10</li>
 <li><strong>Goal:</strong> Q19 shows real, annotated excerpts of its
 Python evaluation module, and each excerpt connects to lesson
@@ -14816,8 +14826,8 @@ groups, and bind the threshold to the matcher version.</li>
 the MF-81 step.</li>
 <li>The attempt limit and the other route have no Python. Do not add an
 excerpt for them.</li>
-<li>Use one idea per annotation. Keep each sentence at 25 words or
-less.</li>
+<li>Use one idea per annotation. Keep each sentence at 20 words or
+fewer.</li>
 <li>The page shows Python as read-only text. No Python runs in the
 browser.</li>
 <li>State one time that the module reads synthetic score fixtures and
@@ -14850,9 +14860,9 @@ content-safety review.</label></li>
 <li><strong>Escalate if:</strong> an excerpt needs a code change to be
 readable: file it against P1-201. A step has no matching code:
 <code>needs:lead</code>.</li>
-<li><strong>Open questions:</strong> P4-10 has milestone M5 and this
-task has M3f. P4-10 must move earlier, as the plan permits. The step
-highlight is P4-11, which is not a dependency; static highlighted
+<li><strong>Open questions:</strong> P4-10 keeps milestone M5, but the
+schedule puts it before this task. The M3f exit gate waits for it. The
+step highlight is P4-11, which is not a dependency; static highlighted
 excerpts are the fallback.</li>
 </ul>
 <h4 id="p1-203--scripts-for-q17-to-q20">P1-203 · Scripts for Q17 to
@@ -14862,8 +14872,8 @@ Q20</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 18.8
-agent-hours (elapsed about the same); planned finish day 19.7</li>
-<li><strong>Depends on:</strong> P1-197, P1-199, P1-200</li>
+agent-hours (elapsed about the same); planned finish day 20</li>
+<li><strong>Depends on:</strong> P1-197, P1-199, P1-200, P0-93</li>
 <li><strong>Goal:</strong> Write scripts for Q17 Document verification,
 Q18 Signed document data, Q19 Face matching and Q20 The verification
 session, with all nine parts.</li>
@@ -14947,9 +14957,7 @@ compliance text listed for P1-210.</label></li>
 <li><strong>Open questions:</strong> The plan defines no compare options
 for part 5 of Q18 and Q20. Default for Q18: data signature, chip check
 and issuer lookup. Default for Q20: client-stated, stored by applicant
-and server-bound results. The Fable lead confirms. The lint accepts
-<code>IMG-X</code> only after P0-93, which is not a listed
-dependency.</li>
+and server-bound results. The Fable lead confirms.</li>
 </ul>
 <h4 id="p1-204--scenes-and-motion-specifications-for-q17-to-q20">P1-204
 · Scenes and motion specifications for Q17 to Q20</h4>
@@ -14958,7 +14966,7 @@ dependency.</li>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Motion and
 Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
-agent-hours (elapsed about the same); planned finish day 20.1</li>
+agent-hours (elapsed about the same); planned finish day 20.4</li>
 <li><strong>Depends on:</strong> P1-162, P1-203</li>
 <li><strong>Goal:</strong> Specify the scenes and motion of Q17 to Q20
 and the visual elements that part 3 shares.</li>
@@ -15040,7 +15048,7 @@ Renderers for part 3 elements and identity meters</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Senior
 Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 3.8
-agent-hours (elapsed about the same); planned finish day 20.3</li>
+agent-hours (elapsed about the same); planned finish day 20.6</li>
 <li><strong>Depends on:</strong> P1-173, P1-204</li>
 <li><strong>Goal:</strong> The player renders the part 3 elements and
 the identity meters in single and compare mode, with a complete
@@ -15121,7 +15129,7 @@ budget: <code>needs:arch</code>.</li>
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 33.8 agent-hours in total (9
 sub-issues of 3.8 h; about 11.2 h elapsed with three agents in
-parallel); planned finish day 21.6</li>
+parallel); planned finish day 21.7</li>
 <li><strong>Depends on:</strong> P1-204, P1-205, P1-219, P1-220, P1-233,
 P1-234, P1-244, P1-245, P1-201, P1-216, P1-230</li>
 <li><strong>Goal:</strong> Q17 to Q25 play end to end, with bindings,
@@ -15182,8 +15190,13 @@ real-world verification performance."</li>
 <li>The learner can change a threshold step, a capacity, the seed and
 the preset toggles. Add no other control.</li>
 <li>Each sub-issue closes alone and waits for no other sub-issue. The
-learner order is Q17 to Q22, Q25, Q23, Q24. Content state moves to
-<code>unreviewed</code> on merge.</li>
+learner order is Q17 to Q22, Q25, Q23, Q24. Keep the content state
+<code>draft</code> on merge.</li>
+<li>Each lesson moves to <code>unreviewed</code> in its own small pull
+request, after a recorded pass and co-sign for that lesson. The reviews
+are P1-210 and P1-211 for Q17 to Q20, and P1-224 and P1-225 for Q21 and
+Q22. They are P1-238 and P1-239 for Q23 and Q24, and P1-249 and P1-250
+for Q25.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -15220,6 +15233,9 @@ to P1-248, P1-249 and P1-251.</label></li>
 <li><label><input type="checkbox" />For each sub-issue: QA gate passed
 and peer review approved by the Principal Software Engineer
 (<code>sda-engine-bot</code>).</label></li>
+<li><label><input type="checkbox" />For each sub-issue: the lesson is
+not published before its content-safety review and Red-Team co-sign are
+recorded.</label></li>
 <li><label><input type="checkbox" />For each sub-issue: the pull request
 states the reason for each golden.</label></li>
 </ul></li>
@@ -15240,7 +15256,7 @@ id="p1-207--catalogue-entries-mf-105-to-mf-114-and-identity-check-notes">P1-207
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
-agent-hours (elapsed about the same); planned finish day 20.1</li>
+agent-hours (elapsed about the same); planned finish day 20.4</li>
 <li><strong>Depends on:</strong> P0-58, P1-203</li>
 <li><strong>Goal:</strong> Author ten catalogue entries and the
 identity-check notes, and connect Q17 to Q20 to the existing lessons and
@@ -15322,7 +15338,7 @@ tests for Q17 to Q20 models</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> QA and QE
 Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
-same); planned finish day 20.5</li>
+same); planned finish day 20.7</li>
 <li><strong>Depends on:</strong> P1-199, P1-200, P1-201, P1-207</li>
 <li><strong>Goal:</strong> Prove over 1,000 seeds, in both directions,
 that the Q17 to Q20 models and entries MF-105 to MF-114 fail when naive
@@ -15407,7 +15423,7 @@ Q20</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Fintech
 SME Reviewer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
-agent-hours (elapsed about the same); planned finish day 22</li>
+agent-hours (elapsed about the same); planned finish day 22.1</li>
 <li><strong>Depends on:</strong> P1-206, P1-207</li>
 <li><strong>Goal:</strong> Verify every claim in Q17 to Q20 and MF-105
 to MF-114. The SME Verifier clears every "(verify with SME)" flag.</li>
@@ -15483,7 +15499,7 @@ Compliance and content-safety review of Q17 to Q20</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Security
 and Compliance Reviewer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
-agent-hours (elapsed about the same); planned finish day 22</li>
+agent-hours (elapsed about the same); planned finish day 22.1</li>
 <li><strong>Depends on:</strong> P1-202, P1-206, P1-207</li>
 <li><strong>Goal:</strong> Q17 to Q20 and MF-105 to MF-114 make no
 unsupported regulatory claim and give no help to an attacker.</li>
@@ -15560,7 +15576,7 @@ read of Q17 to Q20</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Security
 Red-Team Reviewer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
-agent-hours (elapsed about the same); planned finish day 22.4</li>
+agent-hours (elapsed about the same); planned finish day 22.5</li>
 <li><strong>Depends on:</strong> P1-210</li>
 <li><strong>Goal:</strong> An independent adversarial read confirms that
 Q17 to Q20 do not help a person to spoof a check, forge a document or
@@ -15626,7 +15642,7 @@ pass on Q17 to Q20</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong>
 Accessibility Reviewer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 3.8
-agent-hours (elapsed about the same); planned finish day 21.8</li>
+agent-hours (elapsed about the same); planned finish day 21.9</li>
 <li><strong>Depends on:</strong> P1-206</li>
 <li><strong>Goal:</strong> Q17 to Q20 meet WCAG 2.2 AA, by automated
 checks and a signed manual checklist.</li>
@@ -15774,8 +15790,8 @@ Liveness and detector fixtures for Q21 and Q22</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
-agent-hours (elapsed about the same); planned finish day 17.4</li>
-<li><strong>Depends on:</strong> P0-89, P1-198</li>
+agent-hours (elapsed about the same); planned finish day 17.7</li>
+<li><strong>Depends on:</strong> P0-89, P1-198, P0-91</li>
 <li><strong>Goal:</strong> A reviewed note and committed synthetic
 fixtures define the challenges, methods, detector scores and evidence
 states of Q21 and Q22.</li>
@@ -15865,7 +15881,7 @@ id="p1-215--model-liveness-check-and-ai-selfie-detection-q21-q22">P1-215
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
-agent-hours (elapsed about the same); planned finish day 19.3</li>
+agent-hours (elapsed about the same); planned finish day 19.6</li>
 <li><strong>Depends on:</strong> P1-214, P1-200, P1-164, P1-165</li>
 <li><strong>Goal:</strong> One model shows a liveness result bound to
 one fresh challenge, and three kinds of selfie evidence that never
@@ -15965,7 +15981,7 @@ id="p1-216--python-evaluation-module-for-ai-selfie-detection-q22">P1-216
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
-same); planned finish day 19.3</li>
+same); planned finish day 19.6</li>
 <li><strong>Depends on:</strong> P1-214, P1-201, P0-88</li>
 <li><strong>Goal:</strong> A small Python module evaluates the synthetic
 detector scores per generator and writes one dated threshold table per
@@ -16051,7 +16067,7 @@ for Q22</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
-agent-hours (elapsed about the same); planned finish day 20.5</li>
+agent-hours (elapsed about the same); planned finish day 20.6</li>
 <li><strong>Depends on:</strong> P1-216, P1-218, P4-10</li>
 <li><strong>Goal:</strong> Q22 shows real, annotated excerpts of its
 Python evaluation module, and each excerpt connects to lesson
@@ -16083,8 +16099,8 @@ excerpt to the MF-81 step.</li>
 for them.</li>
 <li>Do not explain why a generator gets a low score. The scores are
 invented fixture values.</li>
-<li>Use one idea per annotation. Keep each sentence at 25 words or
-less.</li>
+<li>Use one idea per annotation. Keep each sentence at 20 words or
+fewer.</li>
 <li>The page shows Python as read-only text. No Python runs in the
 browser.</li>
 <li>State one time that the module reads synthetic score fixtures and
@@ -16117,9 +16133,9 @@ content-safety review.</label></li>
 <li><strong>Escalate if:</strong> an excerpt needs a code change to be
 readable: file it against P1-216. A step has no matching code:
 <code>needs:lead</code>.</li>
-<li><strong>Open questions:</strong> P4-10 has milestone M5 and this
-task has M3f. P4-10 must move earlier, as the plan permits. The step
-highlight is P4-11, which is not a dependency; static highlighted
+<li><strong>Open questions:</strong> P4-10 keeps milestone M5, but the
+schedule puts it before this task. The M3f exit gate waits for it. The
+step highlight is P4-11, which is not a dependency; static highlighted
 excerpts are the fallback.</li>
 </ul>
 <h4 id="p1-218--scripts-for-q21-and-q22">P1-218 · Scripts for Q21 and
@@ -16129,8 +16145,8 @@ Q22</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
-agent-hours (elapsed about the same); planned finish day 20.1</li>
-<li><strong>Depends on:</strong> P1-213, P1-215, P1-203</li>
+agent-hours (elapsed about the same); planned finish day 20.4</li>
+<li><strong>Depends on:</strong> P1-213, P1-215, P1-203, P0-93</li>
 <li><strong>Goal:</strong> Write scripts for Q21 Live face detection and
 Q22 AI selfie detection, with all nine parts.</li>
 <li><strong>Context:</strong> "Financial crime detection (module Q):
@@ -16205,9 +16221,6 @@ compliance text listed for P1-224.</label></li>
 <li><strong>Escalate if:</strong> a scripted step has no model event:
 <code>needs:arch</code>. A sentence tells which change or method a check
 misses: <code>needs:security</code>, and remove it.</li>
-<li><strong>Open questions:</strong> The lint accepts <code>IMG-X</code>
-only after P0-93, which is not a listed dependency. Default: merge P0-93
-before this script.</li>
 </ul>
 <h4 id="p1-219--scenes-and-motion-specifications-for-q21-and-q22">P1-219
 · Scenes and motion specifications for Q21 and Q22</h4>
@@ -16216,7 +16229,7 @@ before this script.</li>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Motion and
 Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
-agent-hours (elapsed about the same); planned finish day 20.5</li>
+agent-hours (elapsed about the same); planned finish day 20.6</li>
 <li><strong>Depends on:</strong> P1-204, P1-218</li>
 <li><strong>Goal:</strong> Specify the scenes and motion of Q21 and Q22,
 with elements for challenges, methods, evidence kinds and detector
@@ -16298,7 +16311,7 @@ for Q21 and Q22 elements</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Senior
 Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 3.8
-agent-hours (elapsed about the same); planned finish day 20.7</li>
+agent-hours (elapsed about the same); planned finish day 20.8</li>
 <li><strong>Depends on:</strong> P1-205, P1-219</li>
 <li><strong>Goal:</strong> The player renders the challenge, method,
 evidence, generator and detector-age elements, with a complete
@@ -16380,7 +16393,7 @@ id="p1-221--catalogue-entries-mf-115-to-mf-121-and-liveness-notes">P1-221
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
-agent-hours (elapsed about the same); planned finish day 20.5</li>
+agent-hours (elapsed about the same); planned finish day 20.6</li>
 <li><strong>Depends on:</strong> P0-58, P1-218</li>
 <li><strong>Goal:</strong> Author seven catalogue entries and the
 liveness and detection notes, and connect Q21 and Q22 to the existing
@@ -16460,7 +16473,7 @@ tests for Q21 and Q22 models</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> QA and QE
 Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
-same); planned finish day 20.7</li>
+same); planned finish day 20.8</li>
 <li><strong>Depends on:</strong> P1-215, P1-216, P1-221</li>
 <li><strong>Goal:</strong> Prove over 1,000 seeds, in both directions,
 that the Q21 and Q22 models and entries MF-115 to MF-121 fail when naive
@@ -16544,7 +16557,7 @@ Q22</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Fintech
 SME Reviewer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
-agent-hours (elapsed about the same); planned finish day 21.8</li>
+agent-hours (elapsed about the same); planned finish day 21.9</li>
 <li><strong>Depends on:</strong> P1-206, P1-221</li>
 <li><strong>Goal:</strong> Verify every claim in Q21 and Q22 and MF-115
 to MF-121. The SME Verifier clears every "(verify with SME)" flag.</li>
@@ -16910,8 +16923,8 @@ Request and call fixtures for Q23 and Q24</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
-agent-hours (elapsed about the same); planned finish day 17.6</li>
-<li><strong>Depends on:</strong> P0-89, P1-214</li>
+agent-hours (elapsed about the same); planned finish day 17.9</li>
+<li><strong>Depends on:</strong> P0-89, P1-214, P0-92</li>
 <li><strong>Goal:</strong> A reviewed note and committed synthetic
 fixtures define the requests, contacts, approvals, calls and score
 timelines of Q23 and Q24.</li>
@@ -16998,7 +17011,7 @@ id="p1-229--model-request-controls-and-streaming-media-check-q23-q24">P1-229
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
-agent-hours (elapsed about the same); planned finish day 19.7</li>
+agent-hours (elapsed about the same); planned finish day 20</li>
 <li><strong>Depends on:</strong> P1-228, P1-51, P1-163, P1-165,
 P1-215</li>
 <li><strong>Goal:</strong> One model shows payment requests that no call
@@ -17099,7 +17112,7 @@ Python evaluation module for call media checks (Q24)</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
-same); planned finish day 19.5</li>
+same); planned finish day 19.8</li>
 <li><strong>Depends on:</strong> P1-228, P1-216, P0-88</li>
 <li><strong>Goal:</strong> A small Python module evaluates the synthetic
 score timelines per channel class and writes one dated threshold table
@@ -17185,7 +17198,7 @@ for Q24</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
-agent-hours (elapsed about the same); planned finish day 20.9</li>
+agent-hours (elapsed about the same); planned finish day 21</li>
 <li><strong>Depends on:</strong> P1-230, P1-232, P4-10</li>
 <li><strong>Goal:</strong> Q24 shows real, annotated excerpts of its
 Python evaluation module, and each excerpt connects to lesson
@@ -17217,8 +17230,8 @@ arrival-time excerpt to the MF-125 step.</li>
 same as a well-calibrated score.</li>
 <li>The guard, the step-up and the not-run state have no Python. Do not
 add an excerpt for them.</li>
-<li>Use one idea per annotation. Keep each sentence at 25 words or
-less.</li>
+<li>Use one idea per annotation. Keep each sentence at 20 words or
+fewer.</li>
 <li>The page shows Python as read-only text. No Python runs in the
 browser.</li>
 <li>State one time that the module reads synthetic score fixtures and
@@ -17251,9 +17264,9 @@ content-safety review.</label></li>
 <li><strong>Escalate if:</strong> an excerpt needs a code change to be
 readable: file it against P1-230. A step has no matching code:
 <code>needs:lead</code>.</li>
-<li><strong>Open questions:</strong> P4-10 has milestone M5 and this
-task has M3f. P4-10 must move earlier, as the plan permits. The step
-highlight is P4-11, which is not a dependency; static highlighted
+<li><strong>Open questions:</strong> P4-10 keeps milestone M5, but the
+schedule puts it before this task. The M3f exit gate waits for it. The
+step highlight is P4-11, which is not a dependency; static highlighted
 excerpts are the fallback.</li>
 </ul>
 <h4 id="p1-232--scripts-for-q23-and-q24">P1-232 · Scripts for Q23 and
@@ -17263,7 +17276,7 @@ Q24</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
-agent-hours (elapsed about the same); planned finish day 20.7</li>
+agent-hours (elapsed about the same); planned finish day 20.8</li>
 <li><strong>Depends on:</strong> P1-227, P1-229, P1-218, P1-171</li>
 <li><strong>Goal:</strong> Write scripts for Q23 Payment requests by
 voice or video and Q24 Deepfake detection on calls, with all nine
@@ -17355,7 +17368,7 @@ the link as a planned link.</li>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Motion and
 Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
-agent-hours (elapsed about the same); planned finish day 20.9</li>
+agent-hours (elapsed about the same); planned finish day 21</li>
 <li><strong>Depends on:</strong> P1-219, P1-232</li>
 <li><strong>Goal:</strong> Specify the scenes and motion of Q23 and Q24,
 with elements for requests, contacts, approvals and scores on a call
@@ -17438,7 +17451,7 @@ for Q23 and Q24 elements</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Senior
 Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 3.8
-agent-hours (elapsed about the same); planned finish day 21.1</li>
+agent-hours (elapsed about the same); planned finish day 21.2</li>
 <li><strong>Depends on:</strong> P1-220, P1-233</li>
 <li><strong>Goal:</strong> The player renders the request, contact,
 approval and call elements, with a transcript that replaces the scene
@@ -17519,7 +17532,7 @@ id="p1-235--catalogue-entries-mf-122-to-mf-127-and-defence-overview">P1-235
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
-agent-hours (elapsed about the same); planned finish day 20.9</li>
+agent-hours (elapsed about the same); planned finish day 21</li>
 <li><strong>Depends on:</strong> P0-58, P1-232</li>
 <li><strong>Goal:</strong> Author six catalogue entries, the notes on
 request controls and media checks, and the overview table of deepfake
@@ -17603,7 +17616,7 @@ tests for Q23 and Q24 models</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> QA and QE
 Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
-same); planned finish day 21.1</li>
+same); planned finish day 21.2</li>
 <li><strong>Depends on:</strong> P1-229, P1-230, P1-235</li>
 <li><strong>Goal:</strong> Prove over 1,000 seeds, in both directions,
 that the Q23 and Q24 models and entries MF-122 to MF-127 fail when naive
@@ -17972,8 +17985,8 @@ pack and fixtures for Q25</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
-agent-hours (elapsed about the same); planned finish day 17.6</li>
-<li><strong>Depends on:</strong> P0-89, P1-213, P1-214</li>
+agent-hours (elapsed about the same); planned finish day 17.9</li>
+<li><strong>Depends on:</strong> P0-89, P1-213, P1-214, P0-93</li>
 <li><strong>Goal:</strong> Q25 has opened sources with a status, and a
 reviewed set of synthetic sign-ups, capture records, links and trust
 levels.</li>
@@ -18075,7 +18088,7 @@ Model: sign-up decision and graded trust (Q25)</h4>
 <li><strong>Milestone:</strong> M3f · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
-agent-hours (elapsed about the same); planned finish day 19.7</li>
+agent-hours (elapsed about the same); planned finish day 20</li>
 <li><strong>Depends on:</strong> P1-241, P1-199, P1-200, P1-215, P1-163,
 P1-164, P1-167</li>
 <li><strong>Goal:</strong> One model joins the document, face, liveness

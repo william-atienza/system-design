@@ -1176,19 +1176,20 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
 #### P4-64 · Financial-crime lab specification and shared fixtures
 
 - **Status:** Pending
-- **Milestone:** M5  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 19.3
+- **Milestone:** M5  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 19.6
 - **Depends on:** P4-02, P1-166, P1-183
 - **Goal:** Every financial-crime lab uses the same fixtures, table format, parity rule and conventions. No Lab Engineer has to choose them alone.
 - **Context:** "Financial crime detection (module Q): Phase 2, 3, 4 and 5 impact" (Phase 4 labs); "Financial crime detection (module Q): Python in the AI lessons" (how the model moves to serving); "Financial crime detection (module Q): Content safety rules" (rules 10, 17, 18 and 22); "Lab parity rule"; the detection-simulation ADR (P0-85); ADR-011; `docs/labs/conventions.md`.
 - **Scope:** In: the specification, shared stream, list and ledger fixtures, table format for labs, parity against golden scores, conventions per language, and the list of Python labs. Out: lab code (P4-65 to P4-68, P4-71, P4-72, P4-74 to P4-76), new lesson fixtures, trainer changes.
 - **Deliverables:**
   - `docs/labs/financial-crime.md`: labs, designs, MF entries, fixtures, parity rule and conventions.
-  - `labs/_shared/fincrime/`: the exported stream, the synthetic list versions, the ledger extract, the model table and the golden scores, with a manifest of hashes.
+  - `labs/_shared/fincrime/`: the exported stream, the synthetic list versions, the ledger extract, the model table and the golden scores of the fraud model, with a manifest of hashes. For the name test set, only golden counts per variant class and one digest of all match scores.
   - A check that each shared file equals its lesson source by hash.
 - **Implementation notes:**
   - Copy no fixture by hand. Generate each file from the committed lesson fixture, and record the source path and hash.
   - The Python labs are P4-71 and P4-72 only. All other labs use Java, Kotlin, Rust, Go and TypeScript. P4-68 is React.
   - Golden-score parity: the same input row, table hash and model version give the same integer score and reason codes. Tolerance is zero.
+  - Name-matching parity: the counts per variant class and the digest of all match scores are equal. No shared file, test name or failure message pairs a variant with a score or a verdict. Define the row order and the byte format of the digest.
   - Event-log parity stays as P4-04 defines it. State for each lab which of the two rules applies.
   - Define load rules for the table: check the hash, the version and the threshold bond before the first score.
   - State the integer width, overflow and rounding rule for each language. TypeScript uses `bigint` for money.
@@ -1437,6 +1438,7 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
   - The export step that writes the integer table with version and hash.
   - `lab.toml`, `PATTERNS.md` and a short learner guide in the lab `README.md`.
 - **Implementation notes:**
+  - The lab imports the trainer package from `labs/fraud-trainer/` by a path that P4-64 defines. It is not a second trainer (ADR-011, point 5).
   - MF-79: the naive join reads the latest feature value. The fixed join reads the value at decision time.
   - MF-80: build the baseline from confirmed-good history. Score a new customer against the peer group.
   - MF-81: store the threshold with the model version. An export with a threshold of another version fails.
@@ -1456,7 +1458,6 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
   - [ ] QA gate and product-security gate passed. Two-key approval recorded for the lockfile.
   - [ ] Lab handed to P4-69.
 - **Escalate if:** the hash does not reproduce in the pinned image after three attempts; label `needs:arch` and do not change the committed hash.
-- **Open questions:** ADR-011 permits one trainer only. Default: the lab imports the trainer package from `labs/fraud-trainer/` by a path that P4-64 defines. Confirm this with the Solution Architect.
 
 #### P4-72 · Python evaluation and model lifecycle lab
 
@@ -1508,14 +1509,14 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
   - MF-96: a weak alias supports a hit and never raises one alone.
   - MF-98: a suppression entry is bound to one customer and one list-entry version. A changed entry makes it void.
   - Similarity is an integer from 0 to 1000. Use the small ordered equivalence tables of the fixture.
-  - Report results as counts per variant class. Write no result per variant and no text on what passes the matcher.
+  - Report results as counts per variant class. Write no result per variant and no text on what passes the matcher. This applies to files, test names and failure messages. A failed digest names the language only.
   - Names and list entries come from the synthetic fixture. The lab has no loader for another list.
   - An alert is a possible match. No message treats a customer as guilty.
 - **Acceptance checks:**
   - `make -C labs test LANG=<language> DESIGN=screening` passes for all five languages.
   - The `BUG=1` run fails on the four named MF tests only.
   - `cargo run -p sdc -- parity labs/screening/<language>` passes against the mapped Q13 scenario.
-  - Every language gives the golden similarity value for each row of the test set, with zero tolerance.
+  - Every language gives the golden counts per variant class and the same digest of all similarity values, with zero tolerance.
 - **Definition of done:**
   - [ ] Five labs merged and green in the matrix.
   - [ ] Peer review by the Principal Software Engineer approved.
@@ -1561,7 +1562,7 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
 - **Milestone:** M5  ·  **Owner:** Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 30 agent-hours in total (4 sub-issues of 7.5 h; about 15 h elapsed with three agents in parallel); planned finish day 22
 - **Depends on:** P4-64, P4-03, P4-17, P1-198, P1-214, P1-228, P1-241, P1-199, P1-200, P1-215, P1-229, P1-242
 - **Goal:** Reproduce sixteen failures of identity checks, call controls and sign-up, then fix them with deterministic rules on records.
-- **Context:** "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): Lesson table, part 4: deepfake defence on calls and requests"; "Financial crime detection (module Q): Content safety rules" (rules 23 to 50); MF-105 to MF-131; ADR-012 (rulings 18, 27, 28 and 57); `docs/labs/financial-crime.md`.
+- **Context:** "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): Lesson table, part 4: deepfake defence on calls and requests"; "Financial crime detection (module Q): Content safety rules" (rules 23 to 50); MF-105 to MF-131; ADR-012 (points 6, 7 and 11); `docs/labs/financial-crime.md`.
 - **Scope:** In: Java, Kotlin, Rust, Go and TypeScript, on the fixed fixtures. Out: image, audio, camera, microphone, detector and cryptography libraries; Python, React and mobile labs; the other MF entries of parts 3 and 4. Four sub-issues:
   - `P4-76.checks`, `labs/identity-checks/<language>/`: MF-105, MF-107, MF-109 and MF-112.
   - `P4-76.selfie`, `labs/identity-selfie/<language>/`: MF-115, MF-116, MF-118 and MF-120.
@@ -2280,7 +2281,7 @@ Goal: learner-built topologies run through the unchanged `run(model, params, fau
 #### P5-18 · Risk-check policy slot for the Design Lab
 
 - **Status:** Pending
-- **Milestone:** M6  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 18.6
+- **Milestone:** M6  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 18.9
 - **Depends on:** P5-03, P1-163, P1-165
 - **Goal:** A learner can set a risk check on a Design Lab block or edge and see the effect on money, latency and good customers.
 - **Context:** "Financial crime detection (module Q): Phase 2, 3, 4 and 5 impact" (Phase 5); "1. Design Lab" (policy slots, budgets); lessons H5, Q3 and Q10; MF-74, MF-82 and MF-88; the detection-simulation ADR; P5-03 (blocks and `Composite`).
@@ -2605,7 +2606,7 @@ Goal: learners get an honest three-part verdict, six challenges and a path from 
 #### P5-19 · Challenge DL7: stop a mule cash-out
 
 - **Status:** Pending
-- **Milestone:** M6  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 19
+- **Milestone:** M6  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 19.3
 - **Depends on:** P5-12, P5-14, P5-18
 - **Goal:** A team designs a receiving-side control that stops a mule cash-out and still answers payday payments in time. The full challenge title is "Stop a mule cash-out without blocking payday".
 - **Context:** "Financial crime detection (module Q): Phase 2, 3, 4 and 5 impact" (Phase 5); "1. Design Lab" (first challenges); lessons Q3 and Q10; MF-74 and MF-87; "Financial crime detection (module Q): Content safety rules" (rules 1 to 7); P5-12 (challenge format); P5-14 (solution tests); P5-18 (policy slot).

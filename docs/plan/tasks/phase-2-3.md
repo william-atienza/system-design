@@ -179,6 +179,7 @@ Goal: a reviewed, typed set of target notes for the fit lenses. Accountable: Kno
   - Apply the four parts to each candidate: banking use, maintenance, documentation and licence. Record the source and date for each part.
   - The candidates of the plan are proposals only. No text may say that a candidate passed before the check.
   - A category change needs an ADR that supersedes the category rule of ADR-006. State that all other ADR-006 rules stay.
+  - Name the category "Identity verification" as an open point of the ADR. P2-58 fills it.
   - Search for more open-source matchers, because the plan names only one. Its licence is "(verify with SME)" until P1-182 records it.
   - Keep code licence and data licence apart. The course uses no real list data, even if a data licence permits it.
   - `scikit-learn` and an exchange format are only for the AI lessons. They are not serving targets.
@@ -237,10 +238,10 @@ Goal: a reviewed, typed set of target notes for the fit lenses. Accountable: Kno
 - **Milestone:** M4  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** medium  ·  **Estimate:** 4.3 agent-hours (elapsed about the same); planned finish day 17.5
 - **Depends on:** P2-53, P1-197, P1-213
 - **Goal:** The financial-crime technology ADR gains the category "Identity verification", with a recorded gate result for each candidate and each standards note.
-- **Context:** "Financial crime detection (module Q): Phase 2, 3, 4 and 5 impact" (identity row); ADR-012 (ruling 29); the P2-53 ADR; ADR-006; `docs/fit/technology-list.md`; P1-197 and P1-213 (verified research).
+- **Context:** "Financial crime detection (module Q): Phase 2, 3, 4 and 5 impact" (identity row); ADR-012 (point 9); the P2-53 ADR; ADR-006; `docs/fit/technology-list.md`; P1-197 and P1-213 (verified research).
 - **Scope:** In: the search for open-source candidates, gate checks, the standards list, the list update. Out: notes (P2-59, P2-60, P2-61), fit ratings, commercial product names.
 - **Deliverables:**
-  - The dated addendum to the P2-53 ADR.
+  - The addendum: a dated amendment that fills the open point of the P2-53 ADR. If that ADR has no such open point, write a new ADR with the next free number.
   - `docs/fit/technology-list.md` updated with accepted entries, rejected candidates and the targets for P2-59 to P2-62.
 - **Implementation notes:**
   - The research notes name no candidate. Search for open-source ones and record the search terms and date.
@@ -826,7 +827,7 @@ Goal: fit edges for balance-race controls, broker behaviour, recurring scheduler
 #### P2-57 · Fit notes for screening and monitoring designs
 
 - **Status:** Pending
-- **Milestone:** M4  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 19.4
+- **Milestone:** M4  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 19.7
 - **Depends on:** P2-01, P2-54, P1-186
 - **Goal:** A team can see how stores, stream processors, matchers and the five lab languages fit the designs of Q13 to Q16.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 2: sanctions and anti-money laundering"; "Financial crime detection (module Q): Phase 2, 3, 4 and 5 impact"; "Financial crime detection (module Q): Content safety rules" (rules 14 to 21); MF-93 to MF-103; `docs/fit-rubric.md`.
@@ -858,7 +859,7 @@ Goal: fit edges for balance-race controls, broker behaviour, recurring scheduler
 #### P2-59 · Identity notes and fit notes for document and face checks
 
 - **Status:** Pending
-- **Milestone:** M4  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 20.2
+- **Milestone:** M4  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 20.4
 - **Depends on:** P2-01, P2-54, P2-58, P1-203
 - **Goal:** The accepted identity entries and four standards have sourced notes. A team can see how its stack fits the designs of Q17 to Q20.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 3: identity checks" (Q17 to Q20); "Financial crime detection (module Q): Phase 2, 3, 4 and 5 impact"; "Financial crime detection (module Q): Content safety rules" (rules 23 to 31); MF-105 to MF-114; the P2-58 addendum; P0-55 (framework note type); `docs/fit-rubric.md`.
@@ -906,7 +907,7 @@ Goal: fit edges for balance-race controls, broker behaviour, recurring scheduler
   - Provenance: store valid, not valid and missing as three states. Tie the caveat to MF-120.
   - Attestation is one kind of evidence. It does not replace liveness or content analysis.
   - Use the versions and reading status that P1-213 recorded. Keep "read (part)" and version caveats.
-  - Leave out every statement on what a detector finds, misses or how an image change affects it (rule 34, ruling 38).
+  - Leave out every statement on what a detector finds, misses or how an image change affects it (rule 34; ADR-012, point 6).
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` and `cargo run -p sdc -- graph --check` pass.
   - `vale . && lychee --offline .` passes.
@@ -958,7 +959,7 @@ Goal: fit edges for balance-race controls, broker behaviour, recurring scheduler
 - **Milestone:** M4  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Opus 5.5  ·  **Effort:** medium  ·  **Estimate:** 4.3 agent-hours (elapsed about the same); planned finish day 21.2
 - **Depends on:** P2-01, P2-59, P1-243
 - **Goal:** A team can see how stores, stream processors and the five lab languages fit the sign-up design of Q25.
-- **Context:** "Financial crime detection (module Q): Lesson table, part 3: identity checks" (Q25); "Financial crime detection (module Q): Phase 2, 3, 4 and 5 impact"; "Financial crime detection (module Q): Content safety rules" (rules 46 to 50); MF-128 to MF-131; ADR-012 (rulings 53 to 55); `docs/fit-rubric.md`.
+- **Context:** "Financial crime detection (module Q): Lesson table, part 3: identity checks" (Q25); "Financial crime detection (module Q): Phase 2, 3, 4 and 5 impact"; "Financial crime detection (module Q): Content safety rules" (rules 46 to 50); MF-128 to MF-131; ADR-012 (points 6 and 8); `docs/fit-rubric.md`.
 - **Scope:** In: the sign-up decision record, exact-reference links and graded limits. Out: new technology notes, the checks of Q17 to Q22 (P2-59, P2-60), graph stores (P2-56), any face search.
 - **Deliverables:** `kb/fits/<design>--<target>.md` for every cell.
 - **Implementation notes:**

@@ -530,6 +530,8 @@ part.</li>
 a candidate passed before the check.</li>
 <li>A category change needs an ADR that supersedes the category rule of
 ADR-006. State that all other ADR-006 rules stay.</li>
+<li>Name the category "Identity verification" as an open point of the
+ADR. P2-58 fills it.</li>
 <li>Search for more open-source matchers, because the plan names only
 one. Its licence is "(verify with SME)" until P1-182 records it.</li>
 <li>Keep code licence and data licence apart. The course uses no real
@@ -661,15 +663,17 @@ same); planned finish day 17.5</li>
 category "Identity verification", with a recorded gate result for each
 candidate and each standards note.</li>
 <li><strong>Context:</strong> "Financial crime detection (module Q):
-Phase 2, 3, 4 and 5 impact" (identity row); ADR-012 (ruling 29); the
-P2-53 ADR; ADR-006; <code>docs/fit/technology-list.md</code>; P1-197 and
+Phase 2, 3, 4 and 5 impact" (identity row); ADR-012 (point 9); the P2-53
+ADR; ADR-006; <code>docs/fit/technology-list.md</code>; P1-197 and
 P1-213 (verified research).</li>
 <li><strong>Scope:</strong> In: the search for open-source candidates,
 gate checks, the standards list, the list update. Out: notes (P2-59,
 P2-60, P2-61), fit ratings, commercial product names.</li>
 <li><strong>Deliverables:</strong>
 <ul>
-<li>The dated addendum to the P2-53 ADR.</li>
+<li>The addendum: a dated amendment that fills the open point of the
+P2-53 ADR. If that ADR has no such open point, write a new ADR with the
+next free number.</li>
 <li><code>docs/fit/technology-list.md</code> updated with accepted
 entries, rejected candidates and the targets for P2-59 to P2-62.</li>
 </ul></li>
@@ -1960,7 +1964,7 @@ Fit notes for screening and monitoring designs</h4>
 <li><strong>Milestone:</strong> M4 · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
-agent-hours (elapsed about the same); planned finish day 19.4</li>
+agent-hours (elapsed about the same); planned finish day 19.7</li>
 <li><strong>Depends on:</strong> P2-01, P2-54, P1-186</li>
 <li><strong>Goal:</strong> A team can see how stores, stream processors,
 matchers and the five lab languages fit the designs of Q13 to Q16.</li>
@@ -2034,7 +2038,7 @@ id="p2-59--identity-notes-and-fit-notes-for-document-and-face-checks">P2-59
 <li><strong>Milestone:</strong> M4 · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
-agent-hours (elapsed about the same); planned finish day 20.2</li>
+agent-hours (elapsed about the same); planned finish day 20.4</li>
 <li><strong>Depends on:</strong> P2-01, P2-54, P2-58, P1-203</li>
 <li><strong>Goal:</strong> The accepted identity entries and four
 standards have sourced notes. A team can see how its stack fits the
@@ -2146,7 +2150,7 @@ content analysis.</li>
 <li>Use the versions and reading status that P1-213 recorded. Keep "read
 (part)" and version caveats.</li>
 <li>Leave out every statement on what a detector finds, misses or how an
-image change affects it (rule 34, ruling 38).</li>
+image change affects it (rule 34; ADR-012, point 6).</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -2263,7 +2267,7 @@ and the five lab languages fit the sign-up design of Q25.</li>
 Lesson table, part 3: identity checks" (Q25); "Financial crime detection
 (module Q): Phase 2, 3, 4 and 5 impact"; "Financial crime detection
 (module Q): Content safety rules" (rules 46 to 50); MF-128 to MF-131;
-ADR-012 (rulings 53 to 55); <code>docs/fit-rubric.md</code>.</li>
+ADR-012 (points 6 and 8); <code>docs/fit-rubric.md</code>.</li>
 <li><strong>Scope:</strong> In: the sign-up decision record,
 exact-reference links and graded limits. Out: new technology notes, the
 checks of Q17 to Q22 (P2-59, P2-60), graph stores (P2-56), any face

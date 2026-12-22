@@ -1511,7 +1511,7 @@ route.</li>
 origin and content of the sample (Q22).</li>
 <li>Q22 is responsible for AI-generated and AI-changed selfies. It
 teaches three kinds of evidence: content analysis, capture origin and
-provenance. It also teaches how a detector gets old.</li>
+provenance. It also teaches how a detector goes out of date.</li>
 <li>Q20 binds each result to a session. Q21 binds a liveness result to
 the challenge of one attempt in that session. Q21 uses the session
 through a link.</li>
@@ -2654,7 +2654,7 @@ phones.</p>
 <tr class="even">
 <td>Simulation WASM</td>
 <td>150 KB gzipped or less for the WASM a single lesson loads; one
-bundle per module</td>
+bundle per module (module Q: three, if P0-85 and P0-89 confirm it)</td>
 <td>Size check in CI</td>
 </tr>
 <tr class="odd">
@@ -2820,8 +2820,9 @@ group models by curriculum module.</li>
 <code>run(model, params, faults, seed) -&gt; trace</code>. Calls
 <code>sim-models</code>. No DOM bindings. It has no imports, exports its
 memory, and uses a raw C ABI with pointer and length. It builds one
-bundle per curriculum module, so a lesson loads only its own
-module.</li>
+bundle per curriculum module, so a lesson loads only its own module.
+Module Q is a proposed exception with three bundles, if P0-85 and P0-89
+confirm it (ADR-012, point 10).</li>
 <li><strong><code>lesson-schema</code> (Rust crate).</strong> Types for
 lessons, scenes, notes and fit edges. Emits JSON Schema, from which
 TypeScript types are generated.</li>
@@ -3414,10 +3415,14 @@ model</td>
 </tr>
 <tr class="even">
 <td>Security and compliance: content</td>
-<td>Module F lessons, compliance notes, control mappings, licences</td>
-<td>Security and Compliance Reviewer</td>
+<td>Module F lessons, compliance notes, control mappings, licences.
+Module Q lessons, fixtures and labs, and the module Q lint rules with
+their closed lists</td>
+<td>Security and Compliance Reviewer. The Security Red-Team Reviewer
+co-signs each module Q lesson</td>
 <td>No unsupported regulatory claim; content-safety rules met; licences
-clean.</td>
+clean. A module Q lesson stays <code>draft</code> until its
+content-safety review and co-sign are recorded.</td>
 </tr>
 <tr class="odd">
 <td>Security and compliance: product</td>
@@ -4410,7 +4415,8 @@ in their metadata. It is separate from task status.</p>
 <tbody>
 <tr class="odd">
 <td><code>draft</code></td>
-<td>Not yet wired or not yet through peer review.</td>
+<td>Not yet wired or not yet through peer review. For module Q, also: no
+recorded content-safety review or Red-Team co-sign.</td>
 <td>Not published.</td>
 </tr>
 <tr class="even">
@@ -5170,10 +5176,11 @@ change is additive. Existing build output stays byte-identical.</td>
 <td>P0-87</td>
 <td>Content-safety lint for module Q. Check banned phrases, tactic tags
 from a closed list, and no numbers attached to named products. Check
-synthetic IDs on fixtures and names against the block-list. Permit no
-free-text matcher input. Permit Python only in the listed AI lessons.
-Add the Simplified Technical English checks: sentence length, passive
-voice and a word list.</td>
+synthetic IDs on fixtures. Check that each name uses the syllable list
+and has a record of the block-list check. Permit no free-text matcher
+input. Permit Python only in the listed AI lessons. Add a passive-voice
+check and the module Q terms to the Simplified Technical English rules
+of the project.</td>
 <td>Product Engineer</td>
 <td>Sonnet 5.5</td>
 <td>high</td>
@@ -7986,7 +7993,7 @@ seeds. Publish it as a reviewed note.</td>
 <td>Fintech Domain SME and Content Author</td>
 <td>Fable 5.2</td>
 <td>high</td>
-<td>P0-85</td>
+<td>P0-85, P0-87</td>
 <td>M3d</td>
 <td>9.4 h</td>
 <td>Pending</td>
@@ -8518,7 +8525,7 @@ content-safety read.</td>
 <td>Fintech Domain SME and Content Author</td>
 <td>Fable 5.2</td>
 <td>high</td>
-<td>P0-89, P1-161</td>
+<td>P0-89, P1-161, P0-90</td>
 <td>M3f</td>
 <td>9.4 h</td>
 <td>Pending</td>
@@ -8533,7 +8540,7 @@ Use P1-164 again.</td>
 <td>Principal Software Engineer</td>
 <td>Opus 5.5</td>
 <td>high</td>
-<td>P1-198, P1-164</td>
+<td>P1-198, P1-164, P0-93</td>
 <td>M3f</td>
 <td>8.6 h</td>
 <td>Pending</td>
@@ -8594,7 +8601,7 @@ caveat.</td>
 <td>Fintech Domain SME and Content Author</td>
 <td>Fable 5.2</td>
 <td>xhigh</td>
-<td>P1-197, P1-199, P1-200</td>
+<td>P1-197, P1-199, P1-200, P0-93</td>
 <td>M3f</td>
 <td>18.8 h</td>
 <td>Pending</td>
@@ -8743,7 +8750,7 @@ content-safety read.</td>
 <td>Fintech Domain SME and Content Author</td>
 <td>Fable 5.2</td>
 <td>medium</td>
-<td>P0-89, P1-198</td>
+<td>P0-89, P1-198, P0-91</td>
 <td>M3f</td>
 <td>4.7 h</td>
 <td>Pending</td>
@@ -8804,7 +8811,7 @@ regulatory claim "(verify with SME)". Keep each "abstract", "read
 <td>Fintech Domain SME and Content Author</td>
 <td>Fable 5.2</td>
 <td>high</td>
-<td>P1-213, P1-215, P1-203</td>
+<td>P1-213, P1-215, P1-203, P0-93</td>
 <td>M3f</td>
 <td>9.4 h</td>
 <td>Pending</td>
@@ -8941,7 +8948,7 @@ an early content-safety read.</td>
 <td>Fintech Domain SME and Content Author</td>
 <td>Fable 5.2</td>
 <td>medium</td>
-<td>P0-89, P1-214</td>
+<td>P0-89, P1-214, P0-92</td>
 <td>M3f</td>
 <td>4.7 h</td>
 <td>Pending</td>
@@ -9130,7 +9137,7 @@ Publish a reviewed note with an early content-safety read. List every
 <td>Fintech Domain SME and Content Author</td>
 <td>Fable 5.2</td>
 <td>medium</td>
-<td>P0-89, P1-213, P1-214</td>
+<td>P0-89, P1-213, P1-214, P0-93</td>
 <td>M3f</td>
 <td>4.7 h</td>
 <td>Pending</td>
@@ -14817,11 +14824,13 @@ and their five addenda. They keep the verification status of that file.
 No human SME has checked them. An item that the notes mark "to verify"
 has "(verify with SME)" here. Nothing here is legal or compliance
 advice.</p>
-<p>All module Q text obeys the writing rules of ASD-STE100, Simplified
-Technical English. This includes lesson scripts, step cards, labels,
-meters, notes and lab text. Banking, security and AI terms are technical
-names and stay. P0-87 adds the checks that a tool can do. The Technical
-Writer reviews all module Q text before it merges.</p>
+<p>All module Q learner text follows the Simplified Technical English
+section of <code>docs/authoring-guide.md</code>. That section uses the
+principles of ASD-STE100 and does not claim to meet the standard.
+Learner text includes lesson scripts, step cards, labels, meters, notes
+and lab text. Banking, security and AI terms are technical names and
+stay. P0-87 adds the checks that a tool can do. The Technical Writer
+gate applies to all module Q learner text.</p>
 <h3 id="the-module">The module</h3>
 <p>Module Q obeys the lesson anatomy and the three lesson kinds. Each
 scene has a maximum of 9 nodes and 12 edges. Sub-scenes teach a graph
@@ -15511,7 +15520,7 @@ an attempt limit and another route. Q20 has a session that the server
 binds.</li>
 <li>Q21 has a liveness result bound to a fresh challenge, with a method
 per device class. Q22 has three kinds of evidence against an AI selfie,
-and a detector that gets old.</li>
+and a detector that goes out of date.</li>
 <li>Q21 and Q22 answer different questions. Liveness answers: is a live
 person at the camera? It does not answer: is it the right person? It
 does not answer: is the media genuine?</li>
@@ -15782,8 +15791,8 @@ build.</li>
 <li>Prevention does not read the media. Thus it still works when the
 media is perfect. Its cost is time on each request.</li>
 <li>Detection gives a signal during the call, also when no payment is
-asked for. But it is a probability, and it gets old. When the media is
-better than the detector, it gives no signal and no error.</li>
+asked for. But it is a probability, and it goes out of date. When the
+media is better than the detector, it gives no signal and no error.</li>
 <li>Thus Q24 never replaces Q23. Q24 adds friction earlier. "Detection
 techniques compared" has the full comparison and one overview of every
 channel.</li>
@@ -17373,8 +17382,9 @@ calls with no payment request.</td>
 <tr class="odd">
 <td>With time</td>
 <td>Stable. It needs correct stored contacts.</td>
-<td>It gets old. Results on one data set do not transfer to others
-(ASVspoof 5, read in part; cited in "Sourced facts per lesson").</td>
+<td>It goes out of date. Results on one data set do not transfer to
+others (ASVspoof 5, read in part; cited in "Sourced facts per
+lesson").</td>
 </tr>
 <tr class="even">
 <td>Weak point</td>
@@ -17526,8 +17536,8 @@ There is no training in the browser and no Python in the build. In Q11,
 gzipped limit. "How module Q reuses the engine" proposes the split.</li>
 <li>The bench script loads only on the Q10 page, under the per-page
 split (P0-84). The Solution Architect sets its size allowance after a
-decision on the two-row budget from ruling 2 of the first batch 14
-plan.</li>
+decision on a separate size budget for lesson pages that run the
+simulation again (the two-row budget).</li>
 </ul>
 <p><strong>Sanctions and monitoring are not on the bench.</strong> A
 fraud detector scores behaviour against a fraud label. A screening
@@ -18719,15 +18729,19 @@ algorithm or product.</p></li>
 <li><p><strong>How to describe matching limits.</strong> State the limit
 as the fact of the defender. Fuzzy matching cannot find every variation,
 and thus risk decides the setting. Missed test-set matches appear only
-as counts per variant class.</p>
+as counts per variant class. No committed file, test name or failure
+message pairs a variant with a score or a verdict. For parity, the
+repository keeps one digest of all scores.</p>
 <p>The same step always shows the control for the gap. That control is
 secondary identifiers, a new screen or a stored test run. Name variant
 classes only as far as the cited public guidance names them. Never call
 a setting sufficient or compliant.</p></li>
 <li><p><strong>Synthetic lists and names only.</strong> List entries,
 aliases, customers and counterparties are invented. Names come from a
-project syllable list. Before commit, a block-list of real names checks
-them. No real list entry, list extract, person, entity or vessel
+project syllable list. Before commit, the author compares them with a
+block-list of real names outside the repository. The repository keeps
+only the method, source, date and result, and never a real name or its
+hash. No real list entry, list extract, person, entity or vessel
 appears. No nationality, ethnicity, religion or script is connected to a
 listed party.</p></li>
 <li><p><strong>No free-text matching.</strong> The learner cannot type a
@@ -19087,41 +19101,51 @@ M3e is batch 13 and M3f is batch 14, after "11. Core banking products".
 That table numbers curriculum batches, not build batches.</p>
 <p><strong>Dependencies that set the order.</strong></p>
 <ul>
-<li>Part 1 needs the threat grammar and overlay (P1-48, P1-49), F11
+<li><p>Part 1 needs the threat grammar and overlay (P1-48, P1-49), F11
 (P1-51, P1-52), H5 (P1-41), the hold model (P1-39) and G6 (P1-40). All
 these are M3a or M3b work. Thus Q5 to Q12 cannot be completed before
-them.</li>
-<li>The bench needs compare mode with selectors and the Worker pattern
-from the race explorer (P1-68).</li>
-<li>A lesson with faults that the learner controls needs the two-row
-size budget from ruling 2 of the first batch 14 plan. Authored scenarios
-do not.</li>
-<li>The Python trainer (P1-166) needs the toolchain (P0-88) and the
+them.</p></li>
+<li><p>The bench needs compare mode with selectors and the Worker
+pattern from the race explorer (P1-68).</p></li>
+<li><p>A lesson with faults that the learner controls needs a separate
+size budget for lesson pages that run the simulation again (the two-row
+budget). That decision is open. Authored scenarios do not.</p></li>
+<li><p>The Python trainer (P1-166) needs the toolchain (P0-88) and the
 integer scorers (P1-165). The walkthroughs (P1-196) need the trainer and
-the highlight function of the code viewer (P4-10). That task depends
-only on P0-30 and can move to an earlier time.</li>
-<li>Part 2 needs the part 1 models for stream, hold, queue and versioned
-stream (P1-163, P1-164) and the threat grammar. Thus M3e comes after
-M3d.</li>
-<li>Part 3 needs the part 1 models for versioned stream, review queue
+the highlight function of the code viewer (P4-10). P4-10 depends only on
+P0-30, and the schedule puts it before M3d. It keeps the M5 label. The
+M3d and M3f exit gates wait for it, because they include the
+walkthroughs.</p></li>
+<li><p>Part 2 needs the part 1 models for stream, hold, queue and
+versioned stream (P1-163, P1-164) and the threat grammar. Thus M3e comes
+after M3d.</p></li>
+<li><p>Part 3 needs the part 1 models for versioned stream, review queue
 and threshold bond (P1-163 to P1-165). It also needs the Python
-toolchain and trainer package (P0-88, P1-166) and the threat grammar. It
-needs no part 2 task. Thus M3f comes after M3d and does not depend on
-M3e.</li>
-<li>Q21 and Q22 need the session model (P1-200), the Q19 evaluation
+toolchain and trainer package (P0-88, P1-166) and the threat grammar.
+Its lessons need no part 2 task. Thus M3f comes after M3d and does not
+depend on M3e. The M5 lab for part 3 (P4-76) needs P4-64, which uses the
+part 2 fixtures (P1-183). Cut 14 says how to remove that link.</p></li>
+<li><p>Q21 and Q22 need the session model (P1-200), the Q19 evaluation
 module (P1-201) and the Q17 to Q20 scripts (P1-203). Thus they are the
-last lessons of M3f.</li>
-<li>Q23 and Q24 need the approval workflow of F10 (P1-51) and the Q21
+last lessons of M3f.</p></li>
+<li><p>Q23 and Q24 need the approval workflow of F10 (P1-51) and the Q21
 and Q22 model (P1-215). They also need the Q22 evaluation module
 (P1-216) and the Q21 and Q22 scripts (P1-218). Thus they follow Q22 in
-M3f.</li>
-<li>Part 4 gets no milestone of its own. It is 97.875 hours, and Q24
-needs the M3f models. Cut 11 removes it.</li>
-<li>Q25 needs the document model (P1-199), the session model (P1-200)
+M3f.</p></li>
+<li><p>Part 4 gets no milestone of its own. It is 97.875 hours, and Q24
+needs the M3f models. Cut 11 removes it.</p></li>
+<li><p>Q25 needs the document model (P1-199), the session model (P1-200)
 and the Q21 and Q22 model (P1-215). It also needs the graph model
-(P1-167) and the Q21 and Q22 scripts (P1-218).</li>
-<li>Q25 needs no part 4 task. In the build order it follows Q22. In the
-order that the learner sees, it comes after Q22 and before Q23.</li>
+(P1-167) and the Q21 and Q22 scripts (P1-218).</p></li>
+<li><p>Q25 needs no part 4 task. In the build order it follows Q22. In
+the order that the learner sees, it comes after Q22 and before
+Q23.</p></li>
+<li><p>The lint comes before the content that it checks. P0-87 comes
+before the first fixture of parts 1 and 2 (P1-161). P0-90 comes before
+the Q17 to Q20 fixtures, and P0-91 before the Q21 and Q22 fixtures.
+P0-92 comes before the Q23 and Q24 fixtures. P0-93 comes before the Q25
+fixtures and before each model or script that uses
+<code>IMG-X</code>.</p></li>
 </ul>
 <p><strong>Work that can start early.</strong> These items depend only
 on documents or on work already on main:</p>
@@ -19129,9 +19153,10 @@ on documents or on work already on main:</p>
 <li>P0-85, the ADR.</li>
 <li>P1-160, P1-182, P1-197, P1-213 and P1-227, the research packs, which
 also clear the verification flags.</li>
-<li>P1-161, the specification of the stream and attack deck, with an
-early content-safety read.</li>
-<li>P0-87, the lint, and P0-88, the Python toolchain.</li>
+<li>P0-87, the lint, and P0-88, the Python toolchain. P0-88 starts only
+after ADR-011 is Accepted.</li>
+<li>P1-161, the specification of the stream and attack deck, after
+P0-87. It has an early content-safety read.</li>
 <li>P1-164, after the limiter model (P1-08) is Done.</li>
 </ul>
 <p><strong>First slice: one lesson that proves the idea.</strong> Lesson
@@ -19163,42 +19188,54 @@ slice needs no Python. Q13 later uses its versioned stream again.</p>
 <td>8.6</td>
 </tr>
 <tr class="odd">
+<td>Content-safety lint</td>
+<td>P0-87</td>
+<td>7.5</td>
+</tr>
+<tr class="even">
 <td>Stream and attack deck specification</td>
 <td>P1-161</td>
 <td>9.4</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Rules half of the model, plus a hand-set scorecard</td>
 <td>P1-164, part</td>
 <td>3.8</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Q4 script</td>
 <td>P1-169, one of four</td>
 <td>4.7</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Q4 scene</td>
 <td>P1-172, one of twelve</td>
 <td>1.6</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Q4 connection</td>
 <td>P1-174.Q4</td>
 <td>3.8</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Content-safety review of Q4 and the deck</td>
 <td>P1-179, part</td>
 <td>2.2</td>
 </tr>
+<tr class="even">
+<td>Red-Team read of Q4 and the deck</td>
+<td>P1-180, part</td>
+<td>2.3</td>
+</tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
 <td></td>
-<td><strong>about 43</strong></td>
+<td><strong>about 53</strong></td>
 </tr>
 </tbody>
 </table>
+<p>Q4 stays <code>draft</code> until the content-safety review and the
+Red-Team co-sign are recorded. Then it is published.</p>
 <p>The slice fits in one batch. It can share a batch with other work
 only if the visual and R1 lanes keep priority, as the owner asked. In
 the slice, Q4 uses existing glyphs and a plain text meter strip. The
@@ -19326,7 +19363,9 @@ stays.</td>
 <td>14</td>
 <td>All of M3e, with P2-57</td>
 <td>148.1 h after cut 3, less cut 13 if taken</td>
-<td>Module Q contains no sanctions or monitoring lessons.</td>
+<td>Module Q contains no sanctions or monitoring lessons. Remove also
+the dependency of P2-53 on P1-182 and of P4-64 on P1-183. The technology
+ADR and the other labs then stay.</td>
 </tr>
 <tr class="odd">
 <td>15</td>
@@ -20698,8 +20737,9 @@ or orphans. Graphify audit triaged; advisory only.</td>
 <td>36</td>
 <td>Napkin math with the calculator. Modules J, K and N. Cheat sheets.
 One additional language if chosen.</td>
-<td>Each batch passes the same gates as R1. Modules J, K and N live.
-Worked examples recomputed by <code>napkin</code>.</td>
+<td>Each batch passes the same gates as R1. All 78 lessons of modules A
+to K and N live. The 70 entries from MF-01 to MF-72 live. Worked
+examples recomputed by <code>napkin</code>.</td>
 <td>346 h; days 1.6 to 12.1</td>
 </tr>
 <tr class="odd">
@@ -20709,7 +20749,7 @@ Worked examples recomputed by <code>napkin</code>.</td>
 trainer.</td>
 <td>Q1 to Q12 and 91 catalogue entries live. Committed model tables
 reproduce. Content-safety review and Red-Team co-sign recorded.</td>
-<td>332 h; days 16 to 21.7</td>
+<td>332 h; days 16 to 22</td>
 </tr>
 <tr class="even">
 <td>M3e Sanctions and monitoring</td>
@@ -20717,7 +20757,7 @@ reproduce. Content-safety review and Red-Team co-sign recorded.</td>
 <td>Q13 to Q16 of module Q.</td>
 <td>Q13 to Q16 and 102 catalogue entries live. Content-safety review and
 Red-Team co-sign recorded.</td>
-<td>140 h; days 16.4 to 20.9</td>
+<td>140 h; days 16.4 to 21</td>
 </tr>
 <tr class="odd">
 <td>M3f Identity checks and deepfake defence</td>
@@ -20725,7 +20765,7 @@ Red-Team co-sign recorded.</td>
 <td>Q17 to Q25 of module Q.</td>
 <td>All 103 lessons and 129 catalogue entries live. Threshold tables
 reproduce. Content-safety review and Red-Team co-sign recorded.</td>
-<td>388 h; days 16.4 to 22.4</td>
+<td>388 h; days 16.4 to 22.5</td>
 </tr>
 <tr class="even">
 <td>M4 Fit lenses</td>
@@ -20757,7 +20797,7 @@ pass.</td>
 <td>All lab budgets pass in CI. Every reference solution passes and
 every naive design fails. Existing golden traces are unchanged.
 Accessibility, security and SME gates are signed.</td>
-<td>158 h; days 12.1 to 19</td>
+<td>158 h; days 12.1 to 19.3</td>
 </tr>
 </tbody>
 </table>

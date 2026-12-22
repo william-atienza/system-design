@@ -57,7 +57,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-83 | Lesson schema 1.2: stage, predict, app view and lens fields | M2 | Solution Architect | Opus 5.5 | high | 8.6 h | 4.7 | Under testing |
 | P0-85 | ADR for detection simulation | M3d | Solution Architect | Opus 5.5 | high | 8.6 h | 16.4 | Pending |
 | P0-86 | Lesson schema: outcome meters with a fixed label | M3d | Solution Architect | Opus 5.5 | high | 8.6 h | 16.8 | Pending |
-| P0-87 | Content-safety and plain-English lint for module Q | M3d | Product Engineer | Sonnet 5.5 | high | 7.5 h | 16.7 | Pending |
+| P0-87 | Content-safety and Simplified Technical English lint for module Q | M3d | Product Engineer | Sonnet 5.5 | high | 7.5 h | 16.7 | Pending |
 | P0-89 | Amend the detection-simulation ADR for identity checks | M3f | Solution Architect | Opus 5.5 | medium | 4.3 h | 16.6 | Pending |
 | P0-90 | Extend the content-safety lint for identity checks | M3f | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 17 | Pending |
 | P0-91 | Extend the content-safety lint for Q21 and Q22 | M3f | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 17.2 | Pending |
@@ -307,98 +307,98 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | ID | Task | Milestone | Owner | Model | Effort | Estimate | Finish by (day) | Status |
 |---|---|---|---|---|---|---|---|---|
 | P1-160 | Fraud research pack and source check | M3d | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 16.4 | Pending |
-| P1-161 | Specification of the simulated stream and attack deck | M3d | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 16.8 | Pending |
+| P1-161 | Specification of the simulated stream and attack deck | M3d | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 17.1 | Pending |
 | P1-162 | Design the detection grammar | M3d | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 17.2 | Pending |
-| P1-163 | Model stream, decision point, review holds and queue | M3d | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 17.5 | Pending |
-| P1-164 | Model versioned rules, event-time windows and feature log | M3d | Product Engineer | Sonnet 5.5 | high | 7.5 h | 17.1 | Pending |
-| P1-165 | Model integer scorers and threshold bond | M3d | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 18.2 | Pending |
-| P1-166 | Python reference trainer for module Q | M3d | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 18.9 | Pending |
-| P1-167 | Model graph features and network signals | M3d | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 17.9 | Pending |
-| P1-168 | Model lifecycle, drift and scripted investigator assistant | M3d | Product Engineer | Sonnet 5.5 | high | 7.5 h | 18.5 | Pending |
-| P1-169 | Scripts for Q1 to Q4 | M3d | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 18.3 | Pending |
-| P1-170 | Scripts for Q5 to Q8 | M3d | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 19.1 | Pending |
-| P1-171 | Scripts for Q9 to Q12 | M3d | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 19.9 | Pending |
-| P1-172 | Scenes and motion specifications for Q1 to Q12 | M3d | Motion and Visual Designer | Fable 5.2 | high | 18.8 h | 20.3 | Pending |
+| P1-163 | Model stream, decision point, review holds and queue | M3d | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 17.8 | Pending |
+| P1-164 | Model versioned rules, event-time windows and feature log | M3d | Product Engineer | Sonnet 5.5 | high | 7.5 h | 17.4 | Pending |
+| P1-165 | Model integer scorers and threshold bond | M3d | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 18.5 | Pending |
+| P1-166 | Python reference trainer for module Q | M3d | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 19.2 | Pending |
+| P1-167 | Model graph features and network signals | M3d | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 18.2 | Pending |
+| P1-168 | Model lifecycle, drift and scripted investigator assistant | M3d | Product Engineer | Sonnet 5.5 | high | 7.5 h | 18.8 | Pending |
+| P1-169 | Scripts for Q1 to Q4 | M3d | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 18.6 | Pending |
+| P1-170 | Scripts for Q5 to Q8 | M3d | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 19.4 | Pending |
+| P1-171 | Scripts for Q9 to Q12 | M3d | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 20.2 | Pending |
+| P1-172 | Scenes and motion specifications for Q1 to Q12 | M3d | Motion and Visual Designer | Fable 5.2 | high | 18.8 h | 20.6 | Pending |
 | P1-173 | Renderers for the detection grammar and outcome meters | M3d | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 17.5 | Pending |
-| P1-174 | Connect Q1 to Q12 | M3d | Product Engineer | Sonnet 5.5 | medium | 45 h | 20.9 | Pending |
-| P1-175 | Build the Detection bench on Q10 | M3d | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 18.5 | Pending |
-| P1-176 | Catalogue entries MF-73 to MF-92 and MF-104 | M3d | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 20.3 | Pending |
-| P1-177 | Property tests for the part 1 models | M3d | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 20.6 | Pending |
-| P1-178 | SME gate for module Q part 1 | M3d | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 21.3 | Pending |
-| P1-179 | Compliance and content-safety review of module Q part 1 | M3d | Security and Compliance Reviewer | Opus 5.5 | high | 8.6 h | 21.3 | Pending |
-| P1-180 | Adversarial read of module Q part 1 | M3d | Security Red-Team Reviewer | Fable 5.2 | high | 9.4 h | 21.7 | Pending |
-| P1-181 | Accessibility pass on module Q part 1 | M3d | Accessibility Reviewer | Sonnet 5.5 | high | 7.5 h | 21.2 | Pending |
-| P1-196 | Python walkthroughs for the AI lessons | M3d | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 20.3 | Pending |
+| P1-174 | Connect Q1 to Q12 | M3d | Product Engineer | Sonnet 5.5 | medium | 45 h | 21.2 | Pending |
+| P1-175 | Build the Detection bench on Q10 | M3d | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 18.8 | Pending |
+| P1-176 | Catalogue entries MF-73 to MF-92 and MF-104 | M3d | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 20.6 | Pending |
+| P1-177 | Property tests for the part 1 models | M3d | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 20.9 | Pending |
+| P1-178 | SME gate for module Q part 1 | M3d | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 21.6 | Pending |
+| P1-179 | Compliance and content-safety review of module Q part 1 | M3d | Security and Compliance Reviewer | Opus 5.5 | high | 8.6 h | 21.6 | Pending |
+| P1-180 | Adversarial read of module Q part 1 | M3d | Security Red-Team Reviewer | Fable 5.2 | high | 9.4 h | 22 | Pending |
+| P1-181 | Accessibility pass on module Q part 1 | M3d | Accessibility Reviewer | Sonnet 5.5 | high | 7.5 h | 21.5 | Pending |
+| P1-196 | Python walkthroughs for the AI lessons | M3d | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 20.6 | Pending |
 
 ### Sub-phase 1h Financial crime detection: sanctions and monitoring
 
 | ID | Task | Milestone | Owner | Model | Effort | Estimate | Finish by (day) | Status |
 |---|---|---|---|---|---|---|---|---|
 | P1-182 | Research pack for sanctions, monitoring and model hand-over | M3e | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 16.8 | Pending |
-| P1-183 | Specification of the screening and monitoring fixtures | M3e | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 17.2 | Pending |
-| P1-184 | Model sanctions screening (Q13, Q14) | M3e | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 18.2 | Pending |
-| P1-185 | Model the monitoring pipeline (Q15, Q16) | M3e | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 18 | Pending |
-| P1-186 | Scripts for Q13 to Q16 | M3e | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 19 | Pending |
-| P1-187 | Scenes and motion specifications for Q13 to Q16 | M3e | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 19.4 | Pending |
-| P1-188 | Renderers for part 2 elements and meters | M3e | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 19.6 | Pending |
-| P1-189 | Connect Q13 to Q16 | M3e | Product Engineer | Sonnet 5.5 | medium | 15 h | 19.9 | Pending |
-| P1-190 | Catalogue entries MF-93 to MF-103 and monitoring notes | M3e | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 19.4 | Pending |
-| P1-191 | Property tests for the part 2 models | M3e | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 19.7 | Pending |
-| P1-192 | SME gate for Q13 to Q16 | M3e | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 20.3 | Pending |
-| P1-193 | Compliance and content-safety review of Q13 to Q16 | M3e | Security and Compliance Reviewer | Opus 5.5 | high | 8.6 h | 20.5 | Pending |
-| P1-194 | Adversarial read of Q13 to Q16 | M3e | Security Red-Team Reviewer | Fable 5.2 | high | 9.4 h | 20.9 | Pending |
-| P1-195 | Accessibility pass on Q13 to Q16 | M3e | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 20.3 | Pending |
+| P1-183 | Specification of the screening and monitoring fixtures | M3e | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 17.5 | Pending |
+| P1-184 | Model sanctions screening (Q13, Q14) | M3e | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 18.5 | Pending |
+| P1-185 | Model the monitoring pipeline (Q15, Q16) | M3e | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 18.2 | Pending |
+| P1-186 | Scripts for Q13 to Q16 | M3e | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 19.3 | Pending |
+| P1-187 | Scenes and motion specifications for Q13 to Q16 | M3e | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 19.7 | Pending |
+| P1-188 | Renderers for part 2 elements and meters | M3e | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 19.9 | Pending |
+| P1-189 | Connect Q13 to Q16 | M3e | Product Engineer | Sonnet 5.5 | medium | 15 h | 20.2 | Pending |
+| P1-190 | Catalogue entries MF-93 to MF-103 and monitoring notes | M3e | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 19.7 | Pending |
+| P1-191 | Property tests for the part 2 models | M3e | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 20 | Pending |
+| P1-192 | SME gate for Q13 to Q16 | M3e | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 20.6 | Pending |
+| P1-193 | Compliance and content-safety review of Q13 to Q16 | M3e | Security and Compliance Reviewer | Opus 5.5 | high | 8.6 h | 20.6 | Pending |
+| P1-194 | Adversarial read of Q13 to Q16 | M3e | Security Red-Team Reviewer | Fable 5.2 | high | 9.4 h | 21 | Pending |
+| P1-195 | Accessibility pass on Q13 to Q16 | M3e | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 20.4 | Pending |
 
 ### Sub-phase 1i Financial crime detection: identity checks and deepfake defence
 
 | ID | Task | Milestone | Owner | Model | Effort | Estimate | Finish by (day) | Status |
 |---|---|---|---|---|---|---|---|---|
 | P1-197 | Research pack for identity checks | M3f | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 16.8 | Pending |
-| P1-198 | Identity fixtures for Q17 to Q20 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 17.2 | Pending |
-| P1-199 | Model: document verification (Q17, Q18) | M3f | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 17.6 | Pending |
-| P1-200 | Model: face match and verification session (Q19, Q20) | M3f | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 18.9 | Pending |
-| P1-201 | Python evaluation module for face matching (Q19) | M3f | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 19.1 | Pending |
-| P1-202 | Python walkthrough for Q19 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 19.9 | Pending |
-| P1-203 | Scripts for Q17 to Q20 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 19.7 | Pending |
-| P1-204 | Scenes and motion specifications for Q17 to Q20 | M3f | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 20.1 | Pending |
-| P1-205 | Renderers for part 3 elements and identity meters | M3f | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 20.3 | Pending |
-| P1-206 | Connect Q17 to Q25 | M3f | Product Engineer | Sonnet 5.5 | medium | 33.8 h | 21.6 | Pending |
-| P1-207 | Catalogue entries MF-105 to MF-114 and identity-check notes | M3f | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 20.1 | Pending |
-| P1-208 | Property tests for Q17 to Q20 models | M3f | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 20.5 | Pending |
-| P1-209 | SME gate for Q17 to Q20 | M3f | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 22 | Pending |
-| P1-210 | Compliance and content-safety review of Q17 to Q20 | M3f | Security and Compliance Reviewer | Opus 5.5 | high | 8.6 h | 22 | Pending |
-| P1-211 | Adversarial read of Q17 to Q20 | M3f | Security Red-Team Reviewer | Fable 5.2 | high | 9.4 h | 22.4 | Pending |
-| P1-212 | Accessibility pass on Q17 to Q20 | M3f | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 21.8 | Pending |
+| P1-198 | Identity fixtures for Q17 to Q20 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 17.5 | Pending |
+| P1-199 | Model: document verification (Q17, Q18) | M3f | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 17.9 | Pending |
+| P1-200 | Model: face match and verification session (Q19, Q20) | M3f | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 19.2 | Pending |
+| P1-201 | Python evaluation module for face matching (Q19) | M3f | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 19.4 | Pending |
+| P1-202 | Python walkthrough for Q19 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 20.2 | Pending |
+| P1-203 | Scripts for Q17 to Q20 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 20 | Pending |
+| P1-204 | Scenes and motion specifications for Q17 to Q20 | M3f | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 20.4 | Pending |
+| P1-205 | Renderers for part 3 elements and identity meters | M3f | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 20.6 | Pending |
+| P1-206 | Connect Q17 to Q25 | M3f | Product Engineer | Sonnet 5.5 | medium | 33.8 h | 21.7 | Pending |
+| P1-207 | Catalogue entries MF-105 to MF-114 and identity-check notes | M3f | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 20.4 | Pending |
+| P1-208 | Property tests for Q17 to Q20 models | M3f | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 20.7 | Pending |
+| P1-209 | SME gate for Q17 to Q20 | M3f | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 22.1 | Pending |
+| P1-210 | Compliance and content-safety review of Q17 to Q20 | M3f | Security and Compliance Reviewer | Opus 5.5 | high | 8.6 h | 22.1 | Pending |
+| P1-211 | Adversarial read of Q17 to Q20 | M3f | Security Red-Team Reviewer | Fable 5.2 | high | 9.4 h | 22.5 | Pending |
+| P1-212 | Accessibility pass on Q17 to Q20 | M3f | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 21.9 | Pending |
 | P1-213 | Research pack for liveness and AI selfie detection | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 17 | Pending |
-| P1-214 | Liveness and detector fixtures for Q21 and Q22 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 17.4 | Pending |
-| P1-215 | Model: liveness check and AI selfie detection (Q21, Q22) | M3f | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 19.3 | Pending |
-| P1-216 | Python evaluation module for AI selfie detection (Q22) | M3f | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 19.3 | Pending |
-| P1-217 | Python walkthrough for Q22 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 20.5 | Pending |
-| P1-218 | Scripts for Q21 and Q22 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 20.1 | Pending |
-| P1-219 | Scenes and motion specifications for Q21 and Q22 | M3f | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 20.5 | Pending |
-| P1-220 | Renderers for Q21 and Q22 elements | M3f | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 20.7 | Pending |
-| P1-221 | Catalogue entries MF-115 to MF-121 and liveness notes | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 20.5 | Pending |
-| P1-222 | Property tests for Q21 and Q22 models | M3f | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 20.7 | Pending |
-| P1-223 | SME gate for Q21 and Q22 | M3f | Fintech SME Reviewer | Fable 5.2 | medium | 4.7 h | 21.8 | Pending |
+| P1-214 | Liveness and detector fixtures for Q21 and Q22 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 17.7 | Pending |
+| P1-215 | Model: liveness check and AI selfie detection (Q21, Q22) | M3f | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 19.6 | Pending |
+| P1-216 | Python evaluation module for AI selfie detection (Q22) | M3f | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 19.6 | Pending |
+| P1-217 | Python walkthrough for Q22 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 20.6 | Pending |
+| P1-218 | Scripts for Q21 and Q22 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 20.4 | Pending |
+| P1-219 | Scenes and motion specifications for Q21 and Q22 | M3f | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 20.6 | Pending |
+| P1-220 | Renderers for Q21 and Q22 elements | M3f | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 20.8 | Pending |
+| P1-221 | Catalogue entries MF-115 to MF-121 and liveness notes | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 20.6 | Pending |
+| P1-222 | Property tests for Q21 and Q22 models | M3f | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 20.8 | Pending |
+| P1-223 | SME gate for Q21 and Q22 | M3f | Fintech SME Reviewer | Fable 5.2 | medium | 4.7 h | 21.9 | Pending |
 | P1-224 | Compliance and content-safety review of Q21 and Q22 | M3f | Security and Compliance Reviewer | Opus 5.5 | medium | 4.3 h | 21.9 | Pending |
 | P1-225 | Adversarial read of Q21 and Q22 | M3f | Security Red-Team Reviewer | Fable 5.2 | high | 9.4 h | 22.3 | Pending |
 | P1-226 | Accessibility pass on Q21 and Q22 | M3f | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 21.9 | Pending |
 | P1-227 | Research pack for deepfake defence on calls | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 17.2 | Pending |
-| P1-228 | Request and call fixtures for Q23 and Q24 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 17.6 | Pending |
-| P1-229 | Model: request controls and streaming media check (Q23, Q24) | M3f | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 19.7 | Pending |
-| P1-230 | Python evaluation module for call media checks (Q24) | M3f | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 19.5 | Pending |
-| P1-231 | Python walkthrough for Q24 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 20.9 | Pending |
-| P1-232 | Scripts for Q23 and Q24 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 20.7 | Pending |
-| P1-233 | Scenes and motion specifications for Q23 and Q24 | M3f | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 20.9 | Pending |
-| P1-234 | Renderers for Q23 and Q24 elements | M3f | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 21.1 | Pending |
-| P1-235 | Catalogue entries MF-122 to MF-127 and defence overview | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 20.9 | Pending |
-| P1-236 | Property tests for Q23 and Q24 models | M3f | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 21.1 | Pending |
+| P1-228 | Request and call fixtures for Q23 and Q24 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 17.9 | Pending |
+| P1-229 | Model: request controls and streaming media check (Q23, Q24) | M3f | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 20 | Pending |
+| P1-230 | Python evaluation module for call media checks (Q24) | M3f | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 19.8 | Pending |
+| P1-231 | Python walkthrough for Q24 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 21 | Pending |
+| P1-232 | Scripts for Q23 and Q24 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 20.8 | Pending |
+| P1-233 | Scenes and motion specifications for Q23 and Q24 | M3f | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 21 | Pending |
+| P1-234 | Renderers for Q23 and Q24 elements | M3f | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 21.2 | Pending |
+| P1-235 | Catalogue entries MF-122 to MF-127 and defence overview | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 21 | Pending |
+| P1-236 | Property tests for Q23 and Q24 models | M3f | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 21.2 | Pending |
 | P1-237 | SME gate for Q23 and Q24 | M3f | Fintech SME Reviewer | Fable 5.2 | medium | 4.7 h | 22 | Pending |
 | P1-238 | Compliance and content-safety review of Q23 and Q24 | M3f | Security and Compliance Reviewer | Opus 5.5 | medium | 4.3 h | 22 | Pending |
 | P1-239 | Adversarial read of Q23 and Q24 | M3f | Security Red-Team Reviewer | Fable 5.2 | high | 9.4 h | 22.4 | Pending |
 | P1-240 | Accessibility pass on Q23 and Q24 | M3f | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 22 | Pending |
-| P1-241 | Research pack and fixtures for Q25 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 17.6 | Pending |
-| P1-242 | Model: sign-up decision and graded trust (Q25) | M3f | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 19.7 | Pending |
+| P1-241 | Research pack and fixtures for Q25 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 17.9 | Pending |
+| P1-242 | Model: sign-up decision and graded trust (Q25) | M3f | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 20 | Pending |
 | P1-243 | Script for Q25 | M3f | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 20.7 | Pending |
 | P1-244 | Scene and motion specification for Q25 | M3f | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 20.9 | Pending |
 | P1-245 | Renderers for Q25 elements | M3f | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 21.1 | Pending |
@@ -453,8 +453,8 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P2-21 | Independent review of P2-19, P2-20, P2-49 and P2-50 ratings | M4 | Solution Architect | Opus 5.5 | high | 8.6 h | 12 | Pending |
 | P2-55 | Fit notes for rules, velocity and feature designs | M4 | Fintech Domain SME and Content Author | Opus 5.5 | high | 8.6 h | 19.8 | Pending |
 | P2-56 | Fit notes for model scoring and graph designs | M4 | Fintech Domain SME and Content Author | Opus 5.5 | high | 8.6 h | 19.9 | Pending |
-| P2-57 | Fit notes for screening and monitoring designs | M4 | Fintech Domain SME and Content Author | Opus 5.5 | high | 8.6 h | 19.4 | Pending |
-| P2-59 | Identity notes and fit notes for document and face checks | M4 | Fintech Domain SME and Content Author | Opus 5.5 | high | 8.6 h | 20.2 | Pending |
+| P2-57 | Fit notes for screening and monitoring designs | M4 | Fintech Domain SME and Content Author | Opus 5.5 | high | 8.6 h | 19.7 | Pending |
+| P2-59 | Identity notes and fit notes for document and face checks | M4 | Fintech Domain SME and Content Author | Opus 5.5 | high | 8.6 h | 20.4 | Pending |
 | P2-60 | Notes and fit notes for liveness and AI selfies | M4 | Fintech Domain SME and Content Author | Opus 5.5 | medium | 4.3 h | 20.7 | Pending |
 | P2-61 | Notes and fit notes for deepfake defence on calls | M4 | Fintech Domain SME and Content Author | Opus 5.5 | medium | 4.3 h | 21 | Pending |
 | P2-62 | Fit notes for sign-up decisions, links and limits | M4 | Fintech Domain SME and Content Author | Opus 5.5 | medium | 4.3 h | 21.2 | Pending |
@@ -590,7 +590,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P4-60 | Swift lab template, toolchain pin and CI cell | After M5 | Platform Engineer | Sonnet 5.5 | high | 7.5 h | 15.9 | Pending |
 | P4-61 | Swift mobile client labs: submit, offline queue, decimal input | After M5 | Lab Engineer (Swift) | Sonnet 5.5 | high | 7.5 h | 16.2 | Pending |
 | P4-63 | Kotlin on Android parity for the mobile client labs | After M5 | Lab Engineer (Kotlin) | Sonnet 5.5 | high | 7.5 h | 16.8 | Pending |
-| P4-64 | Financial-crime lab specification and shared fixtures | M5 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 19.3 | Pending |
+| P4-64 | Financial-crime lab specification and shared fixtures | M5 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 19.6 | Pending |
 | P4-65 | Rules and velocity lab in five languages | M5 | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | 7.5 h | 21.4 | Pending |
 | P4-66 | Feature and scoring lab in five languages | M5 | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | 7.5 h | 21.4 | Pending |
 | P4-67 | Decision and alert queue lab in five languages | M5 | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | 7.5 h | 21.5 | Pending |
@@ -630,7 +630,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P5-04 | Load profile generator and bulk run mode | M6 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 13.2 | Pending |
 | P5-05 | Composed invariants, SLO evaluator and score card data | M6 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 13.5 | Pending |
 | P5-06 | Lab WASM build, Worker host and budget checks | M6 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 13.3 | Pending |
-| P5-18 | Risk-check policy slot for the Design Lab | M6 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 18.6 | Pending |
+| P5-18 | Risk-check policy slot for the Design Lab | M6 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 18.9 | Pending |
 
 ### Sub-phase 5b Lab design and editor
 
@@ -649,7 +649,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P5-12 | Challenges DL1 to DL6 | M6 | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 14.5 | Pending |
 | P5-13 | Challenge library, progress and Markdown export | M6 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 14.7 | Pending |
 | P5-14 | Solution tests across all seeds | M6 | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 14.9 | Pending |
-| P5-19 | Challenge DL7: stop a mule cash-out | M6 | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 19 | Pending |
+| P5-19 | Challenge DL7: stop a mule cash-out | M6 | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 19.3 | Pending |
 
 ### Sub-phase 5d Hardening and release
 

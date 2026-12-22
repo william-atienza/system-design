@@ -4893,8 +4893,8 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-161 · Specification of the simulated stream and attack deck
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 16.8
-- **Depends on:** P0-85
+- **Milestone:** M3d  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 17.1
+- **Depends on:** P0-85, P0-87
 - **Goal:** One reviewed note fixes the simulated population, good-customer events, attack presets, label times and seeds before a team builds any model.
 - **Context:** "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Content safety rules"; "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Scenarios and fault injection"; the detection-simulation ADR (P0-85).
 - **Scope:** In: the 200-payment stream, the population, good-customer events, preset definitions, label times, seeds, and the expected view of each technique. Out: generator code (P1-163); the scorer tables (P1-165, P1-166); screening and monitoring fixtures (P1-183).
@@ -4962,7 +4962,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-163 · Model stream, decision point, review holds and queue
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 17.5
+- **Milestone:** M3d  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 17.8
 - **Depends on:** P1-161, P1-39, P0-86
 - **Goal:** One deterministic model supplies the shared stream, the decision policy, review holds and the alert queue for Q2, Q3 and Q10.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): How module Q reuses the engine"; "Trace contract"; "Scenarios and fault injection"; the detection-simulation ADR (P0-85); the hold model of B5 (P1-39); entries MF-73 to MF-75 and MF-86 to MF-88.
@@ -5001,7 +5001,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-164 · Model versioned rules, event-time windows and feature log
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 17.1
+- **Milestone:** M3d  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 17.4
 - **Depends on:** P1-161, P1-08
 - **Goal:** A model shows rule-version skew, stale list entries, late events and future values in training rows, each with its fix.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Financial crime detection (module Q): Detection techniques compared"; "Financial crime detection (module Q): How module Q reuses the engine"; the limiter model (P1-08); entries MF-76 to MF-79; overlap rules for E2, B3 and F10 in "Phase 1: general system design".
@@ -5038,7 +5038,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-165 · Model integer scorers and threshold bond
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 18.2
+- **Milestone:** M3d  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 18.5
 - **Depends on:** P1-163, P1-164
 - **Goal:** Four integer scorers give the same score and reasons on every run, and a threshold works only with its own model version.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Python in the AI lessons"; the detection-simulation ADR (P0-85) for the table format and hash; "Coding standards per language" (Rust); entries MF-80, MF-81 and MF-104.
@@ -5076,7 +5076,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-166 · Python reference trainer for module Q
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 18.9
+- **Milestone:** M3d  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 19.2
 - **Depends on:** P1-165, P0-88
 - **Goal:** One Python package makes the committed model tables, and CI reproduces the table hash and the golden scores.
 - **Context:** "Financial crime detection (module Q): Python in the AI lessons"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Content safety rules"; ADR-011 "Python for AI lessons"; the toolchain task P0-88; "Coding standards per language"; entries MF-79, MF-80, MF-81, MF-89, MF-90, MF-91 and MF-104.
@@ -5095,6 +5095,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Evaluate the exported table with integer arithmetic, not the float model (MF-104). Bind the threshold to the model version (MF-81).
   - Write at least two model versions, so that Q7 and Q11 can change from one table to the other.
   - The build of the site and the simulation calls no Python. Rust tooling reads the committed file only.
+  - The package also holds the graph training columns of Q8 and the citation-check harness of Q12. The Solution Architect confirmed this. Read the Q8 graph features from a committed fixture, when P1-167 is Done.
   - Write short functions with clear names, because learners read these lines.
 - **Acceptance checks:**
   - The trainer format, lint, type, test and lockfile commands of P0-88 pass.
@@ -5109,14 +5110,11 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - [ ] QA gate and product-security gate passed.
   - [ ] Peer review approved by the Solution Architect; two keys recorded for the lockfile and CI paths.
 - **Escalate if:** the hash differs between two runs in the pinned image: `needs:arch`, and keep the hand-set tables. A fit needs a package outside the approved set: `needs:arch` with a dependency issue.
-- **Open questions:**
-  - The Python table assigns graph training columns to Q8 and a citation-check harness to Q12. The text of this task names neither. Default: put them in this package, because P1-196 needs real trainer lines. The Solution Architect confirms the size.
-  - P1-167 is not a dependency, but the Q8 columns need its graph features. Default: read them from a committed fixture when P1-167 is Done.
 
 #### P1-167 · Model graph features and network signals
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 17.9
+- **Milestone:** M3d  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 18.2
 - **Depends on:** P1-163
 - **Goal:** A model shows what linked accounts and cross-bank signals add, with guards for innocent customers, stale snapshots and raw identifiers.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Financial crime detection (module Q): Detection techniques compared"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Content safety rules"; entries MF-83 to MF-86; F5 for data minimisation.
@@ -5151,7 +5149,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-168 · Model lifecycle, drift and scripted investigator assistant
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 18.5
+- **Milestone:** M3d  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 18.8
 - **Depends on:** P1-165, P1-40
 - **Goal:** A model shows how labels, shadow runs and drift alarms keep a detector correct, and how a scripted assistant stays read-only.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Content safety rules"; the progressive delivery model of G6 (P1-40); entries MF-81 and MF-89 to MF-92.
@@ -5187,7 +5185,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-169 · Scripts for Q1 to Q4
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 18.3
+- **Milestone:** M3d  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 18.6
 - **Depends on:** P1-160, P1-163, P1-164; P1-52 for Q2 only
 - **Goal:** Write scripts for Q1 to Q4 with every part that their kind requires. Flag every regulatory claim "(verify with SME)".
 - **Context:** "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Content safety rules"; "Lesson anatomy"; "Step card typology"; `docs/authoring-guide.md`; the F11 and F10 scripts (P1-52).
@@ -5215,7 +5213,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Manual: the pull request lists every "(verify with SME)" flag by lesson and line.
 - **Definition of done:**
   - [ ] Four scripts merged with the parts that their kind requires.
-  - [ ] Technical Writer review passed for Simplified Technical English.
+  - [ ] Technical Writer review approved for Simplified Technical English.
   - [ ] Showability review approved by the Motion and Visual Designer.
   - [ ] Flag list handed to P1-178, and compliance text listed for P1-179.
 - **Escalate if:** a claim on reimbursement or holds has no source: `needs:sme`, and keep the flag. A step can help a fraudster: stop with `needs:security`. A step has no model event: `needs:arch`.
@@ -5224,7 +5222,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-170 · Scripts for Q5 to Q8
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 19.1
+- **Milestone:** M3d  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 19.4
 - **Depends on:** P1-169, P1-165, P1-167
 - **Goal:** Write scripts for Q5 to Q8 with all nine anatomy parts, so learners can design and compare four technique families.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Financial crime detection (module Q): Detection techniques compared"; "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Python in the AI lessons"; "Financial crime detection (module Q): Content safety rules"; "Lesson anatomy"; `docs/authoring-guide.md`; scripts Q1 to Q4 (P1-169).
@@ -5251,7 +5249,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Manual: safety rules 2, 3 and 13 are recorded for each step.
 - **Definition of done:**
   - [ ] Four scripts merged with all nine parts.
-  - [ ] Technical Writer review passed for Simplified Technical English.
+  - [ ] Technical Writer review approved for Simplified Technical English.
   - [ ] Showability review approved by the Motion and Visual Designer.
   - [ ] Flag list handed to P1-178, and compliance text listed for P1-179.
 - **Escalate if:** a figure has no status in the research notes: `needs:sme`. A limit reads as evasion guidance: stop with `needs:security`.
@@ -5260,7 +5258,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-171 · Scripts for Q9 to Q12
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 19.9
+- **Milestone:** M3d  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 20.2
 - **Depends on:** P1-170, P1-168, P1-41
 - **Goal:** Write scripts for Q9 to Q12 with all nine anatomy parts, on cross-bank signals, layering, model lifecycle and assistant help.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Financial crime detection (module Q): Detection techniques compared"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Content safety rules"; "Lesson anatomy"; H5 (P1-41); overlap rules in "Phase 1: general system design".
@@ -5288,7 +5286,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Manual: safety rules 9 and 13 are recorded for each step.
 - **Definition of done:**
   - [ ] Four scripts and the bench text merged with all nine parts.
-  - [ ] Technical Writer review passed for Simplified Technical English.
+  - [ ] Technical Writer review approved for Simplified Technical English.
   - [ ] Showability review approved by the Motion and Visual Designer.
   - [ ] Flag list handed to P1-178, and compliance text listed for P1-179.
 - **Escalate if:** a lawful basis for signal sharing is in doubt: `needs:sme`. Q10 cannot stand without H5 content: `needs:lead`.
@@ -5296,7 +5294,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-172 · Scenes and motion specifications for Q1 to Q12
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 18.8 agent-hours in total (2 sub-issues of 9.4 h; about 9.4 h elapsed with three agents in parallel); planned finish day 20.3
+- **Milestone:** M3d  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 18.8 agent-hours in total (2 sub-issues of 9.4 h; about 9.4 h elapsed with three agents in parallel); planned finish day 20.6
 - **Depends on:** P1-162, P1-169 to P1-171
 - **Goal:** Specify the scenes and motion of Q1 to Q12 in the detection and threat grammars, within the scene limits.
 - **Context:** "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Financial crime detection (module Q): Content safety rules"; the detection grammar (P1-162); the threat grammar (P1-48); `docs/design/scene-template.md`; `docs/design-language.md`; "Performance budget".
@@ -5364,7 +5362,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-174 · Connect Q1 to Q12
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 45 agent-hours in total (12 sub-issues of 3.8 h; about 15 h elapsed with three agents in parallel); planned finish day 20.9
+- **Milestone:** M3d  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 45 agent-hours in total (12 sub-issues of 3.8 h; about 15 h elapsed with three agents in parallel); planned finish day 21.2
 - **Depends on:** P1-172, P1-173
 - **Goal:** Q1 to Q12 play from end to end, with bindings, scenarios, attack presets and committed golden traces. One sub-issue per lesson.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): How module Q reuses the engine"; "Trace contract"; "Scenarios and fault injection"; "Golden trace and schema policy"; "Performance budget"; `docs/lesson-format.md`; P1-18 as the pattern.
@@ -5382,7 +5380,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Q7 has a compare selector with scorecard, boosted trees and sequence network.
   - Bind the scenario, preset and seed of each entry MF-73 to MF-81, MF-83 to MF-92 and MF-104 from its lesson.
   - Give Q3 its late return preset. Give Q11 the two committed table versions.
-  - Lesson data stays at 20 KB gzipped or less. Set the content state to `unreviewed`.
+  - Lesson data stays at 20 KB gzipped or less. Keep the content state `draft`. Each lesson moves to `unreviewed` in its own small pull request, after P1-179 and P1-180 record a pass and a co-sign for that lesson.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` and `cargo run -p sdc -- build` pass.
   - `cargo insta test --workspace --check` passes with the new goldens committed.
@@ -5394,6 +5392,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - [ ] Goldens are committed, and each pull request states the reason.
   - [ ] QA, design and accessibility gates requested per lesson.
   - [ ] Peer review approved by the Principal Software Engineer.
+  - [ ] No lesson is published before its content-safety review and Red-Team co-sign are recorded.
   - [ ] Lessons handed to P1-178, P1-179 and P1-181.
 - **Escalate if:** a script step has no marker: `needs:arch`. Lesson data stays over 20 KB after trimming: `needs:arch`. Learner fault control needs the open two-row size budget: `needs:arch`.
 - **Open questions:** MF-82 has H5 and E5 as its lessons, and no module Q task connects it. Default: keep MF-82 `planned` until an H5 scenario exists.
@@ -5401,7 +5400,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-175 · Build the Detection bench on Q10
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 18.5
+- **Milestone:** M3d  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 18.8
 - **Depends on:** P1-173, P1-68, P1-165, P1-167
 - **Goal:** Learners compare nine detectors on one stream, attack deck and seed, in 1 second or less, with honest meters.
 - **Context:** "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): Content safety rules"; "Compare mode"; "Reduced motion, keyboard and screen readers"; "Performance budget"; `docs/url-state.md`; the race explorer (P1-68) for the Worker pattern.
@@ -5439,7 +5438,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-176 · Catalogue entries MF-73 to MF-92 and MF-104
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 20.3
+- **Milestone:** M3d  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 20.6
 - **Depends on:** P0-58, P1-169 to P1-171
 - **Goal:** Author twenty-one catalogue entries and the technique notes, and link the existing fraud content to module Q.
 - **Context:** "Financial crime detection (module Q): Module Q catalogue entries"; "Financial crime detection (module Q): Detection techniques compared"; "Financial crime detection (module Q): Content safety rules"; "Failure catalogue"; `docs/knowledge-model.md`; "S3. Scenario to combination matrix"; "Overlap rules, so no topic is taught twice"; P1-134 as the pattern.
@@ -5465,7 +5464,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Definition of done:**
   - [ ] Twenty-one entries and the technique notes merged, each with typed links.
   - [ ] The F11, H5 and S3 links are live in both directions.
-  - [ ] Technical Writer review passed for Simplified Technical English.
+  - [ ] Technical Writer review approved for Simplified Technical English.
   - [ ] Peer review approved by the Fable lead; SME gate requested for P1-178.
 - **Escalate if:** an entry repeats an existing entry in other words: `needs:lead`. A fix pattern is in doubt: `needs:sme`.
 - **Open questions:** P1-160 also writes technique notes. Default: P1-160 writes the sourced facts, and this task adds the lesson and entry links.
@@ -5473,7 +5472,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-177 · Property tests for the part 1 models
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 20.6
+- **Milestone:** M3d  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 20.9
 - **Depends on:** P1-163 to P1-168, P1-176
 - **Goal:** Prove over 1,000 seeds, in both directions, that the part 1 models and entries break when naive and hold when fixed.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Module Q catalogue entries"; "Quality strategy"; P1-120 and P1-136 as patterns.
@@ -5509,7 +5508,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-178 · SME gate for module Q part 1
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Fintech SME Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 21.3
+- **Milestone:** M3d  ·  **Owner:** Fintech SME Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 21.6
 - **Depends on:** P1-174, P1-176
 - **Goal:** Check every claim in Q1 to Q12 and entries MF-73 to MF-92 and MF-104. The verifiers clear every "(verify with SME)" flag or keep it.
 - **Context:** "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): Module Q catalogue entries"; "Content status"; "Independent verification in batches"; the sign-off pack of P1-160; owner decisions 4, 9 and 18.
@@ -5541,7 +5540,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-179 · Compliance and content-safety review of module Q part 1
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Security and Compliance Reviewer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 21.3
+- **Milestone:** M3d  ·  **Owner:** Security and Compliance Reviewer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 21.6
 - **Depends on:** P1-174, P1-175, P1-176
 - **Goal:** No part of Q1 to Q12, the bench, the attack deck or the Python walkthroughs breaks a safety rule or makes an unsupported claim.
 - **Context:** "Financial crime detection (module Q): Content safety rules"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Python in the AI lessons"; "S4. Principles, patterns and new lessons"; ADR-011; ADR-012; owner decisions 8 and 9.
@@ -5575,7 +5574,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-180 · Adversarial read of module Q part 1
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Security Red-Team Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 21.7
+- **Milestone:** M3d  ·  **Owner:** Security Red-Team Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 22
 - **Depends on:** P1-179
 - **Goal:** An independent reviewer tries to use each lesson, fixture and control as fraud guidance, then co-signs or returns findings.
 - **Context:** "Financial crime detection (module Q): Content safety rules"; "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Financial crime detection (module Q): The Detection bench"; the signed record of P1-179; `docs/security/agent-security-policy.md`; ADR-012.
@@ -5584,6 +5583,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Findings filed as issues. Each describes the risk and the rule in general terms.
   - A co-signature or a return, added to `docs/reviews/m3d/module-q-content-safety.md`.
 - **Implementation notes:**
+  - Do the Q4 and deck part early, after the same part of P1-179. The first slice is published only after this co-sign.
   - Read as a person who wants to commit fraud. Record what each item adds to public knowledge.
   - Read the items together also. Two safe steps can become guidance when a reader joins them.
   - Try to use the bench controls and URL state to search for an undetected attack (rules 3 and 4).
@@ -5604,7 +5604,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-181 · Accessibility pass on module Q part 1
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Accessibility Reviewer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 21.2
+- **Milestone:** M3d  ·  **Owner:** Accessibility Reviewer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 21.5
 - **Depends on:** P1-174, P1-175
 - **Goal:** Q1 to Q12 and the Detection bench meet WCAG 2.2 AA, by automated checks and a signed manual checklist.
 - **Context:** "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): How module Q reuses the engine"; "Reduced motion, keyboard and screen readers"; "Responsive behaviour"; `docs/accessibility-checklist.md`; P1-122 as the pattern.
@@ -5634,7 +5634,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-196 · Python walkthroughs for the AI lessons
 
 - **Status:** Pending
-- **Milestone:** M3d  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 20.3
+- **Milestone:** M3d  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 20.6
 - **Depends on:** P1-166, P1-170, P1-171, P4-10
 - **Goal:** Learners read real lines of the reference trainer next to the lesson step that each excerpt supports.
 - **Context:** "Financial crime detection (module Q): Python in the AI lessons"; "Financial crime detection (module Q): Content safety rules"; ADR-011 "Python for AI lessons"; the trainer (P1-166); the code viewer (P4-10); scripts Q5 to Q8 (P1-170), Q11 and Q12 (P1-171).
@@ -5663,7 +5663,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Definition of done:**
   - [ ] Six lessons show their excerpts, each connected to a step.
   - [ ] Code correctness review approved by the Principal Software Engineer.
-  - [ ] Technical Writer review passed for Simplified Technical English.
+  - [ ] Technical Writer review approved for Simplified Technical English.
   - [ ] SME gate and `gate:security-content` passed on the walkthrough text.
   - [ ] Accessibility gate passed on one lesson with excerpts.
 - **Escalate if:** a concept has no trainer line to show: `needs:arch`, and do not write separate sample code. A P4-10 delay blocks M3d: `needs:lead`.
@@ -5717,7 +5717,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-183 · Specification of the screening and monitoring fixtures
 
 - **Status:** Pending
-- **Milestone:** M3e  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 17.2
+- **Milestone:** M3e  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 17.5
 - **Depends on:** P0-85, P1-161
 - **Goal:** One reviewed note fixes every fixture for Q13 to Q16 before a team builds a matcher or a pipeline.
 - **Context:** "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Lesson table, part 2: sanctions and anti-money laundering"; "Financial crime detection (module Q): What part 2 leaves out, and why"; "Financial crime detection (module Q): Content safety rules"; the detection-simulation ADR (P0-85); the stream specification (P1-161).
@@ -5729,7 +5729,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Implementation notes:**
   - The list has at most 40 entries in three versions. Entry IDs are opaque, for example `SL-A-0007`.
   - Names come from the syllable list. Connect no nationality, religion, ethnicity or script to a listed party (rule 17).
-  - Name variant classes only as far as the cited public guidance names them. Results are counts per class, never per variant (rules 15 and 16).
+  - Name variant classes only as far as the cited public guidance names them. Results are counts per class, never per variant (rules 15 and 16). The fixture has one digest of all scores for parity, and no score or verdict per variant.
   - The test set also has weak aliases, dates of birth and addresses, so that secondary identifiers can separate matches.
   - Each suppression entry has a customer, a list-entry version, a reason, an owner, a second approval and an expiry.
   - The extract has 30 business days of the shared accounts, feeds per product and control totals per day.
@@ -5748,19 +5748,19 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - [ ] The Principal Software Engineer confirms that existing faults are sufficient.
   - [ ] Peer review approved by the Fintech SME Reviewer.
 - **Escalate if:** a name matches a real person or list entry and no replacement works: `needs:security`. A fixture needs a new fault kind: `needs:arch`. A variant class teaches a bypass: stop with `needs:security`.
-- **Open questions:** The plan names no source for the block-list of real names. Default: keep only a check method and a result in the repository, never the list data.
+- **Open questions:** The plan names no source for the block-list of real names. Default: keep only the method, the source, the date and the result in the repository. Never commit a real name or its hash.
 
 #### P1-184 · Model sanctions screening (Q13, Q14)
 
 - **Status:** Pending
-- **Milestone:** M3e  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 18.2
+- **Milestone:** M3e  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 18.5
 - **Depends on:** P1-183, P1-163, P1-164
 - **Goal:** A deterministic model shows when to screen, how a match is decided, and why a release must use the list version in force.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 2: sanctions and anti-money laundering"; "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Content safety rules"; the fixtures of P1-183; entries MF-93 to MF-98; "Trace contract".
 - **Scope:** In: versioned list, integer matcher, alias strength, suppression entries, new screens on change, guarded release and setting tests. Out: monitoring (P1-185); real lists; accounting after a true match; a learned matcher; message transparency, which module K teaches.
 - **Deliverables:**
   - `crates/sim-models/src/fincrime/screening.rs` and `matcher.rs`, under the second module Q bundle feature.
-  - Unit tests, golden match scores, snapshot traces and marker lists.
+  - Unit tests, golden counts per variant class, one digest of all match scores, snapshot traces and marker lists.
 - **Implementation notes:**
   - Q13 invariants: no payment is released on a screening result older than the list version in force. After a version comes into force, a customer cannot pay or be paid before a new screen against it.
   - Q13 naive: screen once at onboarding, and use a nightly copy of the list. Reproduce MF-93, MF-94 and MF-95.
@@ -5771,14 +5771,14 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Q14 naive: one setting for all aliases (MF-96), a setting change with no test (MF-97), and suppression by name (MF-98).
   - Similarity is an integer from 0 to 1000. Edit distance is a count. Equivalence classes are small ordered tables of invented tokens.
   - Options for compare mode: exact match, fuzzy match, and fuzzy match with secondary identifiers.
-  - Emit counts per variant class only. The model accepts no name outside the fixed test set.
+  - Emit counts per variant class only. No committed file, test name or failure message pairs a variant with a score or a verdict. A failed digest names the match option only. The model accepts no name outside the fixed test set.
   - Use the hold, queue and capacity of P1-163 again. The model stops at "held and escalated".
 - **Acceptance checks:**
-  - `cargo test --workspace` passes, with golden match scores and both directions for each invariant.
+  - `cargo test --workspace` passes, with the golden counts, the score digest and both directions for each invariant.
   - `cargo clippy --workspace --all-targets -- -D warnings` is clean, with float arithmetic denied in the matcher.
   - `cargo insta test --workspace --check` shows the Q3, Q4 and Q10 goldens unchanged.
   - `pnpm wasm:build && pnpm budget:size` passes; the second bundle is 150 KB gzipped or less.
-  - Manual: no trace or marker shows a result per variant.
+  - Manual: no trace, marker, golden file, test name or failure message shows a result per variant.
 - **Definition of done:**
   - [ ] MF-93 to MF-98 each have a naive scenario, fault and seed, and a fixed variant.
   - [ ] The five Q13 and Q14 invariants are emitted.
@@ -5790,7 +5790,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-185 · Model the monitoring pipeline (Q15, Q16)
 
 - **Status:** Pending
-- **Milestone:** M3e  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 18
+- **Milestone:** M3e  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 18.2
 - **Depends on:** P1-183, P1-163, P1-49
 - **Goal:** A model shows complete feed coverage, one alert per reason, a clock that starts at the alert, and case data that never leaks.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 2: sanctions and anti-money laundering"; "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Content safety rules"; the fixtures of P1-183; the threat overlay (P1-49); G1 for tie-out; F5 and F8 for restricted data; entries MF-99 to MF-103.
@@ -5828,7 +5828,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-186 · Scripts for Q13 to Q16
 
 - **Status:** Pending
-- **Milestone:** M3e  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 19
+- **Milestone:** M3e  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 19.3
 - **Depends on:** P1-182, P1-184, P1-185
 - **Goal:** Write scripts for Q13 to Q16 with all nine anatomy parts. Flag every regulatory claim "(verify with SME)".
 - **Context:** "Financial crime detection (module Q): Lesson table, part 2: sanctions and anti-money laundering"; "Financial crime detection (module Q): What part 2 leaves out, and why"; "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Content safety rules"; "Lesson anatomy"; `docs/authoring-guide.md`; overlap rules in "Phase 1: general system design".
@@ -5856,7 +5856,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Manual: the pull request lists every "(verify with SME)" flag by lesson and line.
 - **Definition of done:**
   - [ ] Four scripts merged with all nine parts.
-  - [ ] Technical Writer review passed for Simplified Technical English.
+  - [ ] Technical Writer review approved for Simplified Technical English.
   - [ ] Showability review approved by the Motion and Visual Designer.
   - [ ] Flag list handed to P1-192, and compliance text listed for P1-193.
 - **Escalate if:** a list duty, report clock or confidentiality claim has no primary source: `needs:sme`, and keep the flag. A step teaches a bypass or shows a review: stop with `needs:security`.
@@ -5864,7 +5864,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-187 · Scenes and motion specifications for Q13 to Q16
 
 - **Status:** Pending
-- **Milestone:** M3e  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 19.4
+- **Milestone:** M3e  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 19.7
 - **Depends on:** P1-162, P1-186
 - **Goal:** Specify scenes and motion for Q13 to Q16, with the five part 2 elements and clear list, match and case states.
 - **Context:** "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Lesson table, part 2: sanctions and anti-money laundering"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Content safety rules"; the detection grammar (P1-162); `docs/design-language.md`; `docs/design/scene-template.md`; "Performance budget".
@@ -5898,7 +5898,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-188 · Renderers for part 2 elements and meters
 
 - **Status:** Pending
-- **Milestone:** M3e  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 19.6
+- **Milestone:** M3e  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 19.9
 - **Depends on:** P1-173, P1-187
 - **Goal:** The player draws the part 2 elements and shows the screening and monitoring meters, with full transcript support.
 - **Context:** "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): How module Q reuses the engine"; the element rules of P1-187; the renderers of P1-173; the outcome-meter schema (P0-86); "Performance budget".
@@ -5928,7 +5928,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-189 · Connect Q13 to Q16
 
 - **Status:** Pending
-- **Milestone:** M3e  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 15 agent-hours in total (4 sub-issues of 3.8 h; about 7.5 h elapsed with three agents in parallel); planned finish day 19.9
+- **Milestone:** M3e  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 15 agent-hours in total (4 sub-issues of 3.8 h; about 7.5 h elapsed with three agents in parallel); planned finish day 20.2
 - **Depends on:** P1-187, P1-188
 - **Goal:** Q13 to Q16 play from end to end, with bindings, presets, compare selectors and committed golden traces. One sub-issue per lesson.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 2: sanctions and anti-money laundering"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Content safety rules"; "Trace contract"; "Golden trace and schema policy"; "Compare mode"; P1-174 as the pattern.
@@ -5945,7 +5945,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Q13 and Q14 use the label "Simulated test set. Not real-world screening performance."
   - Q15 and Q16 use the label "Simulated stream. Not real-world detection performance."
   - Learners select fixed options only. Add no box for a name or list entry (rule 18).
-  - Lesson data stays at 20 KB gzipped or less. Set the content state to `unreviewed`.
+  - Lesson data stays at 20 KB gzipped or less. Keep the content state `draft`. Each lesson moves to `unreviewed` in its own small pull request, after P1-193 and P1-194 record a pass and a co-sign for that lesson.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` and `cargo run -p sdc -- build` pass, with the P0-87 lint.
   - `cargo insta test --workspace --check` passes with the new goldens committed.
@@ -5957,13 +5957,14 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - [ ] Goldens are committed, and each pull request states the reason.
   - [ ] QA, design and accessibility gates requested per lesson.
   - [ ] Peer review approved by the Principal Software Engineer.
+  - [ ] No lesson is published before its content-safety review and Red-Team co-sign are recorded.
   - [ ] Lessons handed to P1-192, P1-193 and P1-195.
 - **Escalate if:** the 30-day extract makes lesson data larger than 20 KB: `needs:arch`. A page view shows a result per variant: `needs:security`.
 
 #### P1-190 · Catalogue entries MF-93 to MF-103 and monitoring notes
 
 - **Status:** Pending
-- **Milestone:** M3e  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 19.4
+- **Milestone:** M3e  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 19.7
 - **Depends on:** P0-58, P1-186
 - **Goal:** Author eleven catalogue entries and the screening and monitoring notes, and link the existing compliance rows to Q13 to Q16.
 - **Context:** "Financial crime detection (module Q): Module Q catalogue entries"; "Financial crime detection (module Q): Detection techniques compared"; "Financial crime detection (module Q): Content safety rules"; "S1. Framework and regulation landscape"; "S3. Scenario to combination matrix"; "N1 Deposits"; `docs/knowledge-model.md`; P1-176 as the pattern.
@@ -5988,14 +5989,14 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Definition of done:**
   - [ ] Eleven entries and the notes merged, each with typed links.
   - [ ] The S1 to S3 and N1 links are live in both directions.
-  - [ ] Technical Writer review passed for Simplified Technical English.
+  - [ ] Technical Writer review approved for Simplified Technical English.
   - [ ] Peer review approved by the Fable lead; SME gate requested for P1-192.
 - **Escalate if:** an entry needs a legal statement with no source: `needs:sme`. An entry repeats MF-74 or MF-77: `needs:lead`.
 
 #### P1-191 · Property tests for the part 2 models
 
 - **Status:** Pending
-- **Milestone:** M3e  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 19.7
+- **Milestone:** M3e  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 20
 - **Depends on:** P1-184, P1-185, P1-190
 - **Goal:** Prove over 1,000 seeds, in both directions, that the part 2 models and entries break when naive and hold when fixed.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 2: sanctions and anti-money laundering"; "Financial crime detection (module Q): Module Q catalogue entries"; "Financial crime detection (module Q): Invariants and meters"; "Quality strategy"; P1-177 as the pattern.
@@ -6011,8 +6012,8 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Monitoring: each posted transaction is in one completed run or on the not-covered list. A second run adds no alert.
   - Cases: no tagged value reaches a channel. Each case has a report, a recorded decision or an escalation before its deadline.
   - For the neutral answer, change only the case state and assert that the customer response is identical.
-  - The same input gives the same match score. Compare with the golden match scores.
-  - Assert no matching rate as a guarantee. Test output shows counts per class only.
+  - The same input gives the same match score. Compare one digest of all scores with the committed digest of P1-184.
+  - Assert no matching rate as a guarantee. Test names, failure messages and output show counts per class only. A property failure on a name shows its seed, never the variant with its score.
 - **Acceptance checks:**
   - `cargo test --workspace` passes, with the new suites, within the CI time budget.
   - `cargo clippy --workspace --all-targets -- -D warnings` is clean, with float arithmetic denied in matching.
@@ -6029,7 +6030,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-192 · SME gate for Q13 to Q16
 
 - **Status:** Pending
-- **Milestone:** M3e  ·  **Owner:** Fintech SME Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 20.3
+- **Milestone:** M3e  ·  **Owner:** Fintech SME Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 20.6
 - **Depends on:** P1-189, P1-190
 - **Goal:** Check every claim in Q13 to Q16 and MF-93 to MF-103. The verifiers clear every "(verify with SME)" flag or keep it.
 - **Context:** "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Lesson table, part 2: sanctions and anti-money laundering"; "Financial crime detection (module Q): Module Q catalogue entries"; "Content status"; "Independent verification in batches"; the sign-off pack of P1-182; owner decisions 4, 9 and 18.
@@ -6061,7 +6062,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-193 · Compliance and content-safety review of Q13 to Q16
 
 - **Status:** Pending
-- **Milestone:** M3e  ·  **Owner:** Security and Compliance Reviewer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 20.5
+- **Milestone:** M3e  ·  **Owner:** Security and Compliance Reviewer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 20.6
 - **Depends on:** P1-189, P1-190
 - **Goal:** No part of Q13 to Q16 or their fixtures breaks safety rules 14 to 21 or makes an unsupported compliance claim.
 - **Context:** "Financial crime detection (module Q): Content safety rules"; "Financial crime detection (module Q): Lesson table, part 2: sanctions and anti-money laundering"; "Financial crime detection (module Q): What part 2 leaves out, and why"; the fixtures of P1-183; "S4. Principles, patterns and new lessons"; ADR-012; owner decisions 8 and 9.
@@ -6093,7 +6094,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-194 · Adversarial read of Q13 to Q16
 
 - **Status:** Pending
-- **Milestone:** M3e  ·  **Owner:** Security Red-Team Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 20.9
+- **Milestone:** M3e  ·  **Owner:** Security Red-Team Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 21
 - **Depends on:** P1-193
 - **Goal:** An independent reviewer tries to use the part 2 material to bypass screening, launder or infer an investigation, then co-signs or returns findings.
 - **Context:** "Financial crime detection (module Q): Content safety rules"; "Financial crime detection (module Q): Lesson table, part 2: sanctions and anti-money laundering"; "Financial crime detection (module Q): The Detection bench"; the signed record of P1-193; `docs/security/agent-security-policy.md`; ADR-012.
@@ -6121,7 +6122,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-195 · Accessibility pass on Q13 to Q16
 
 - **Status:** Pending
-- **Milestone:** M3e  ·  **Owner:** Accessibility Reviewer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 20.3
+- **Milestone:** M3e  ·  **Owner:** Accessibility Reviewer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 20.4
 - **Depends on:** P1-189
 - **Goal:** Q13 to Q16 meet WCAG 2.2 AA, by automated checks and a signed manual checklist.
 - **Context:** "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): How module Q reuses the engine"; "Reduced motion, keyboard and screen readers"; "Responsive behaviour"; `docs/accessibility-checklist.md`; P1-181 as the pattern.
@@ -6196,8 +6197,8 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-198 · Identity fixtures for Q17 to Q20
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 17.2
-- **Depends on:** P0-89, P1-161
+- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 17.5
+- **Depends on:** P0-89, P1-161, P0-90
 - **Goal:** A reviewed note and committed synthetic fixtures define every input of Q17 to Q20, so that models, tests and Python read the same data.
 - **Context:** "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): Content safety rules" (rules 23 to 31); the detection-simulation ADR of P0-85, as P0-89 amends it; ADR-012; P1-161 as the pattern.
 - **Scope:** In: invented issuer and document; evidence classes; trust-data versions; score lists; session set; four markers; brief for drawn faces. Out: challenge records, device classes, detector scores and `GEN` names (P1-214); sign-up set and `IMG-X` (P1-241); model code.
@@ -6235,8 +6236,8 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-199 · Model: document verification (Q17, Q18)
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 17.6
-- **Depends on:** P1-198, P1-164
+- **Milestone:** M3f  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 17.9
+- **Depends on:** P1-198, P1-164, P0-93
 - **Goal:** One model shows which evidence class each document check gives, and how stale trust data or a skipped lookup leads to a wrong approval.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Module Q catalogue entries" (MF-105 to MF-108); P1-198 fixtures; P1-164 versioned stream; lesson H5 for a dependency that is down.
 - **Scope:** In: evidence classes, policy per risk level, field comparison, integer-tag signature, trust-data versions, age guard, new check after revocation, issuer-lookup state. Out: cryptography; image analysis; the session (P1-200); the capture-record rule for `IMG-X` (P1-242); scripts and scenes.
@@ -6274,7 +6275,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-200 · Model: face match and verification session (Q19, Q20)
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 18.9
+- **Milestone:** M3f  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 19.2
 - **Depends on:** P1-198, P1-163, P1-165, P1-49
 - **Goal:** One model shows a face threshold bound to its matcher version, and a server-bound session from consent to deletion with proof.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Module Q catalogue entries" (MF-109 to MF-114, MF-81); P1-198 fixtures; P1-163 review queue; P1-165 threshold bond; P1-49 trust boundaries; lessons F5 and F8.
@@ -6316,7 +6317,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-201 · Python evaluation module for face matching (Q19)
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 19.1
+- **Milestone:** M3f  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 19.4
 - **Depends on:** P1-198, P1-166, P0-88
 - **Goal:** A small Python module turns the synthetic match score lists into two error rates per group and one version-bound threshold table.
 - **Context:** "Financial crime detection (module Q): Python in the AI lessons"; "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): How module Q reuses the engine"; ADR-011 "Python for AI lessons"; the P0-89 amendment for list and table formats; P1-198 score lists.
@@ -6353,7 +6354,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-202 · Python walkthrough for Q19
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 19.9
+- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 20.2
 - **Depends on:** P1-201, P1-203, P4-10
 - **Goal:** Q19 shows real, annotated excerpts of its Python evaluation module, and each excerpt connects to lesson steps.
 - **Context:** "Financial crime detection (module Q): Python in the AI lessons"; "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): Content safety rules"; ADR-011 "Python for AI lessons"; P1-196 as the pattern; P4-10 for the viewer.
@@ -6366,7 +6367,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Cover four ideas: read the lists, compute the two rates, compare the groups, and bind the threshold to the matcher version.
   - Link the group excerpt to the MF-111 step and the version excerpt to the MF-81 step.
   - The attempt limit and the other route have no Python. Do not add an excerpt for them.
-  - Use one idea per annotation. Keep each sentence at 25 words or less.
+  - Use one idea per annotation. Keep each sentence at 20 words or fewer.
   - The page shows Python as read-only text. No Python runs in the browser.
   - State one time that the module reads synthetic score fixtures and fits no model.
 - **Acceptance checks:**
@@ -6381,13 +6382,13 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - [ ] Technical check approved by a Product Engineer session (`sda-product-bot`).
   - [ ] Walkthrough handed to P1-210 for the content-safety review.
 - **Escalate if:** an excerpt needs a code change to be readable: file it against P1-201. A step has no matching code: `needs:lead`.
-- **Open questions:** P4-10 has milestone M5 and this task has M3f. P4-10 must move earlier, as the plan permits. The step highlight is P4-11, which is not a dependency; static highlighted excerpts are the fallback.
+- **Open questions:** P4-10 keeps milestone M5, but the schedule puts it before this task. The M3f exit gate waits for it. The step highlight is P4-11, which is not a dependency; static highlighted excerpts are the fallback.
 
 #### P1-203 · Scripts for Q17 to Q20
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 19.7
-- **Depends on:** P1-197, P1-199, P1-200
+- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 20
+- **Depends on:** P1-197, P1-199, P1-200, P0-93
 - **Goal:** Write scripts for Q17 Document verification, Q18 Signed document data, Q19 Face matching and Q20 The verification session, with all nine parts.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): What part 3 leaves out, and why"; "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): Detection techniques compared"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Content safety rules" (rules 1 to 3, 11 to 13 and 23 to 31); "Lesson anatomy"; "Step card typology"; overlap rules in "Phase 1: general system design".
 - **Scope:** In: four full `design` lesson scripts. Out: scenes (P1-204); connection (P1-206); catalogue entries (P1-207); Python text (P1-202); liveness and AI selfie content (P1-218); the screenshot rule (P1-243).
@@ -6419,12 +6420,12 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - [ ] Technical Writer review approved for Simplified Technical English.
   - [ ] Flag list handed to P1-209; compliance text listed for P1-210.
 - **Escalate if:** a scripted step has no model event: `needs:arch`. A step fails the rule 13 test: `needs:security`, and remove the step.
-- **Open questions:** The plan defines no compare options for part 5 of Q18 and Q20. Default for Q18: data signature, chip check and issuer lookup. Default for Q20: client-stated, stored by applicant and server-bound results. The Fable lead confirms. The lint accepts `IMG-X` only after P0-93, which is not a listed dependency.
+- **Open questions:** The plan defines no compare options for part 5 of Q18 and Q20. Default for Q18: data signature, chip check and issuer lookup. Default for Q20: client-stated, stored by applicant and server-bound results. The Fable lead confirms.
 
 #### P1-204 · Scenes and motion specifications for Q17 to Q20
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 20.1
+- **Milestone:** M3f  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 20.4
 - **Depends on:** P1-162, P1-203
 - **Goal:** Specify the scenes and motion of Q17 to Q20 and the visual elements that part 3 shares.
 - **Context:** "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): Content safety rules" (rules 24, 26 and 28); `docs/design-language.md` and ADR-010 (Live Rails); "Performance budget"; P1-162 detection grammar; `docs/design/scene-template.md`.
@@ -6460,7 +6461,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-205 · Renderers for part 3 elements and identity meters
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 20.3
+- **Milestone:** M3f  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 20.6
 - **Depends on:** P1-173, P1-204
 - **Goal:** The player renders the part 3 elements and the identity meters in single and compare mode, with a complete transcript.
 - **Context:** "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Invariants and meters"; `docs/design-language.md`; P1-204 scene files; "Components and call graph" (player); "Reduced motion, keyboard and screen readers"; "Performance budget"; "Coding standards per language" (TypeScript).
@@ -6496,7 +6497,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-206 · Connect Q17 to Q25
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 33.8 agent-hours in total (9 sub-issues of 3.8 h; about 11.2 h elapsed with three agents in parallel); planned finish day 21.6
+- **Milestone:** M3f  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 33.8 agent-hours in total (9 sub-issues of 3.8 h; about 11.2 h elapsed with three agents in parallel); planned finish day 21.7
 - **Depends on:** P1-204, P1-205, P1-219, P1-220, P1-233, P1-234, P1-244, P1-245, P1-201, P1-216, P1-230
 - **Goal:** Q17 to Q25 play end to end, with bindings, scenarios, presets, compare selectors and committed golden traces. One sub-issue covers each lesson.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): Lesson table, part 4: deepfake defence on calls and requests"; "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Invariants and meters"; "Lesson anatomy"; "Trace contract"; "Compare mode"; "Scenarios and fault injection"; "Golden trace and schema policy"; P1-174 as the pattern.
@@ -6518,7 +6519,8 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Bind every step to a trace marker. `sdc build` fails on an unbound step. Declare no new fault kind.
   - Each lesson declares the four meters and "Simulated test set. Not real-world verification performance."
   - The learner can change a threshold step, a capacity, the seed and the preset toggles. Add no other control.
-  - Each sub-issue closes alone and waits for no other sub-issue. The learner order is Q17 to Q22, Q25, Q23, Q24. Content state moves to `unreviewed` on merge.
+  - Each sub-issue closes alone and waits for no other sub-issue. The learner order is Q17 to Q22, Q25, Q23, Q24. Keep the content state `draft` on merge.
+  - Each lesson moves to `unreviewed` in its own small pull request, after a recorded pass and co-sign for that lesson. The reviews are P1-210 and P1-211 for Q17 to Q20, and P1-224 and P1-225 for Q21 and Q22. They are P1-238 and P1-239 for Q23 and Q24, and P1-249 and P1-250 for Q25.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` and `cargo run -p sdc -- build` pass.
   - `cargo insta test --workspace --check` passes with the new goldens committed.
@@ -6536,6 +6538,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - [ ] `P1-206.Q24` Done; handed to P1-237, P1-238 and P1-240.
   - [ ] `P1-206.Q25` Done; handed to P1-248, P1-249 and P1-251.
   - [ ] For each sub-issue: QA gate passed and peer review approved by the Principal Software Engineer (`sda-engine-bot`).
+  - [ ] For each sub-issue: the lesson is not published before its content-safety review and Red-Team co-sign are recorded.
   - [ ] For each sub-issue: the pull request states the reason for each golden.
 - **Escalate if:** a scripted step has no marker in the model: `needs:arch`. A lesson exceeds a budget after one optimisation attempt: `needs:arch`.
 - **Open questions:** The task lists all scene and renderer tasks as dependencies, so Q17 to Q20 wait for Q25 work. The Solution Architect decides whether a sub-issue can start on its own subset. P1-201, P1-216 and P1-230 supply the constants of the Q19, Q22 and Q24 goldens.
@@ -6543,7 +6546,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-207 · Catalogue entries MF-105 to MF-114 and identity-check notes
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 20.1
+- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 20.4
 - **Depends on:** P0-58, P1-203
 - **Goal:** Author ten catalogue entries and the identity-check notes, and connect Q17 to Q20 to the existing lessons and matrices.
 - **Context:** "Financial crime detection (module Q): Module Q catalogue entries"; "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): Detection techniques compared"; "Failure catalogue" rules; `docs/knowledge-model.md`; P1-176 as the pattern.
@@ -6578,7 +6581,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-208 · Property tests for Q17 to Q20 models
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 20.5
+- **Milestone:** M3f  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 20.7
 - **Depends on:** P1-199, P1-200, P1-201, P1-207
 - **Goal:** Prove over 1,000 seeds, in both directions, that the Q17 to Q20 models and entries MF-105 to MF-114 fail when naive and hold when fixed.
 - **Context:** "Quality strategy" (models, catalogue); "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): Module Q catalogue entries"; P1-199, P1-200 and P1-201; P1-69, P1-136 and P1-177 as patterns.
@@ -6614,7 +6617,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-209 · SME gate for Q17 to Q20
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Fintech SME Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 22
+- **Milestone:** M3f  ·  **Owner:** Fintech SME Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 22.1
 - **Depends on:** P1-206, P1-207
 - **Goal:** Verify every claim in Q17 to Q20 and MF-105 to MF-114. The SME Verifier clears every "(verify with SME)" flag.
 - **Context:** "Review gates" (SME, in "Operating model"); "Content status"; "Independent verification in batches"; "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): Invariants and meters"; `docs/plan/research/financial-crime-sources.md`; owner decisions 4 and 9.
@@ -6647,7 +6650,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-210 · Compliance and content-safety review of Q17 to Q20
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Security and Compliance Reviewer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 22
+- **Milestone:** M3f  ·  **Owner:** Security and Compliance Reviewer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 22.1
 - **Depends on:** P1-202, P1-206, P1-207
 - **Goal:** Q17 to Q20 and MF-105 to MF-114 make no unsupported regulatory claim and give no help to an attacker.
 - **Context:** "Financial crime detection (module Q): Content safety rules" (rules 1 to 13 and 23 to 31); "Review gates" (security and compliance: content); "S4" content safety rules; "Financial crime detection (module Q): Sourced facts per lesson"; owner decisions 8 and 9.
@@ -6681,7 +6684,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-211 · Adversarial read of Q17 to Q20
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Security Red-Team Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 22.4
+- **Milestone:** M3f  ·  **Owner:** Security Red-Team Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 22.5
 - **Depends on:** P1-210
 - **Goal:** An independent adversarial read confirms that Q17 to Q20 do not help a person to spoof a check, forge a document or avoid a check.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): Content safety rules" (rules 13 and 23 to 31); "S12. Risks"; "Personas" (Security Red-Team Reviewer); the P1-210 review record.
@@ -6711,7 +6714,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-212 · Accessibility pass on Q17 to Q20
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Accessibility Reviewer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 21.8
+- **Milestone:** M3f  ·  **Owner:** Accessibility Reviewer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 21.9
 - **Depends on:** P1-206
 - **Goal:** Q17 to Q20 meet WCAG 2.2 AA, by automated checks and a signed manual checklist.
 - **Context:** "Reduced motion, keyboard and screen readers"; "Responsive behaviour"; "Quality strategy"; "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Invariants and meters"; `docs/accessibility-checklist.md`.
@@ -6778,8 +6781,8 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-214 · Liveness and detector fixtures for Q21 and Q22
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 17.4
-- **Depends on:** P0-89, P1-198
+- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 17.7
+- **Depends on:** P0-89, P1-198, P0-91
 - **Goal:** A reviewed note and committed synthetic fixtures define the challenges, methods, detector scores and evidence states of Q21 and Q22.
 - **Context:** "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): Content safety rules" (rules 24, 25 and 32 to 38); the P0-89 amendment for fixture formats; P1-198 session set.
 - **Scope:** In: challenge records; method table; `no-fit` state; detector score lists; evidence states; markers `RES-X` and `SYN-X`. Out: document and match fixtures (P1-198); `IMG-X` and capture records (P1-241); call timelines (P1-228); model code.
@@ -6816,7 +6819,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-215 · Model: liveness check and AI selfie detection (Q21, Q22)
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 19.3
+- **Milestone:** M3f  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 19.6
 - **Depends on:** P1-214, P1-200, P1-164, P1-165
 - **Goal:** One model shows a liveness result bound to one fresh challenge, and three kinds of selfie evidence that never refuse an applicant alone.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Module Q catalogue entries" (MF-115 to MF-121, MF-81); P1-214 fixtures; P1-200 session; P1-164 versioned stream; P1-165 threshold bond; lesson H5.
@@ -6857,7 +6860,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-216 · Python evaluation module for AI selfie detection (Q22)
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 19.3
+- **Milestone:** M3f  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 19.6
 - **Depends on:** P1-214, P1-201, P0-88
 - **Goal:** A small Python module evaluates the synthetic detector scores per generator and writes one dated threshold table per detector version.
 - **Context:** "Financial crime detection (module Q): Python in the AI lessons"; "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): How module Q reuses the engine"; ADR-011 "Python for AI lessons"; the P0-89 amendment for list and table formats; P1-214 score lists; P1-201 as the pattern.
@@ -6894,7 +6897,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-217 · Python walkthrough for Q22
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 20.5
+- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 20.6
 - **Depends on:** P1-216, P1-218, P4-10
 - **Goal:** Q22 shows real, annotated excerpts of its Python evaluation module, and each excerpt connects to lesson steps.
 - **Context:** "Financial crime detection (module Q): Python in the AI lessons"; "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): Content safety rules"; ADR-011 "Python for AI lessons"; P1-196 as the pattern; P4-10 for the viewer.
@@ -6908,7 +6911,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Link the unseen-generator excerpt to the MF-118 step and the version excerpt to the MF-81 step.
   - Capture origin and provenance have no Python. Do not add an excerpt for them.
   - Do not explain why a generator gets a low score. The scores are invented fixture values.
-  - Use one idea per annotation. Keep each sentence at 25 words or less.
+  - Use one idea per annotation. Keep each sentence at 20 words or fewer.
   - The page shows Python as read-only text. No Python runs in the browser.
   - State one time that the module reads synthetic score fixtures and fits no model.
 - **Acceptance checks:**
@@ -6923,13 +6926,13 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - [ ] Technical check approved by a Product Engineer session (`sda-product-bot`).
   - [ ] Walkthrough handed to P1-224 for the content-safety review.
 - **Escalate if:** an excerpt needs a code change to be readable: file it against P1-216. A step has no matching code: `needs:lead`.
-- **Open questions:** P4-10 has milestone M5 and this task has M3f. P4-10 must move earlier, as the plan permits. The step highlight is P4-11, which is not a dependency; static highlighted excerpts are the fallback.
+- **Open questions:** P4-10 keeps milestone M5, but the schedule puts it before this task. The M3f exit gate waits for it. The step highlight is P4-11, which is not a dependency; static highlighted excerpts are the fallback.
 
 #### P1-218 · Scripts for Q21 and Q22
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 20.1
-- **Depends on:** P1-213, P1-215, P1-203
+- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 20.4
+- **Depends on:** P1-213, P1-215, P1-203, P0-93
 - **Goal:** Write scripts for Q21 Live face detection and Q22 AI selfie detection, with all nine parts.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): What part 3 leaves out, and why"; "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): Detection techniques compared"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Content safety rules" (rules 23 to 38); "Lesson anatomy"; "Step card typology"; P1-203 scripts for the shared words.
 - **Scope:** In: two full `design` lesson scripts. Out: scenes (P1-219); connection (P1-206); catalogue entries (P1-221); Python text (P1-217); the session (Q20); the screenshot rule (P1-243).
@@ -6960,12 +6963,11 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - [ ] Technical Writer review approved for Simplified Technical English.
   - [ ] Flag list handed to P1-223; compliance text listed for P1-224.
 - **Escalate if:** a scripted step has no model event: `needs:arch`. A sentence tells which change or method a check misses: `needs:security`, and remove it.
-- **Open questions:** The lint accepts `IMG-X` only after P0-93, which is not a listed dependency. Default: merge P0-93 before this script.
 
 #### P1-219 · Scenes and motion specifications for Q21 and Q22
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 20.5
+- **Milestone:** M3f  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 20.6
 - **Depends on:** P1-204, P1-218
 - **Goal:** Specify the scenes and motion of Q21 and Q22, with elements for challenges, methods, evidence kinds and detector age.
 - **Context:** "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): Content safety rules"; P1-204 for part 3 elements; `docs/design-language.md` and ADR-010 (Live Rails); `docs/design/scene-template.md`; "Performance budget".
@@ -7001,7 +7003,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-220 · Renderers for Q21 and Q22 elements
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 20.7
+- **Milestone:** M3f  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 20.8
 - **Depends on:** P1-205, P1-219
 - **Goal:** The player renders the challenge, method, evidence, generator and detector-age elements, with a complete transcript.
 - **Context:** "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Invariants and meters"; `docs/design-language.md`; P1-219 scene files; "Components and call graph" (player); "Reduced motion, keyboard and screen readers"; "Performance budget"; "Coding standards per language" (TypeScript).
@@ -7037,7 +7039,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-221 · Catalogue entries MF-115 to MF-121 and liveness notes
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 20.5
+- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 20.6
 - **Depends on:** P0-58, P1-218
 - **Goal:** Author seven catalogue entries and the liveness and detection notes, and connect Q21 and Q22 to the existing lessons.
 - **Context:** "Financial crime detection (module Q): Module Q catalogue entries"; "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): Detection techniques compared"; "Failure catalogue" rules; `docs/knowledge-model.md`; P1-176 as the pattern.
@@ -7071,7 +7073,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-222 · Property tests for Q21 and Q22 models
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 20.7
+- **Milestone:** M3f  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 20.8
 - **Depends on:** P1-215, P1-216, P1-221
 - **Goal:** Prove over 1,000 seeds, in both directions, that the Q21 and Q22 models and entries MF-115 to MF-121 fail when naive and hold when fixed.
 - **Context:** "Quality strategy" (models, catalogue); "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): Module Q catalogue entries"; P1-215 and P1-216; P1-69, P1-136 and P1-177 as patterns.
@@ -7108,7 +7110,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-223 · SME gate for Q21 and Q22
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Fintech SME Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 21.8
+- **Milestone:** M3f  ·  **Owner:** Fintech SME Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 21.9
 - **Depends on:** P1-206, P1-221
 - **Goal:** Verify every claim in Q21 and Q22 and MF-115 to MF-121. The SME Verifier clears every "(verify with SME)" flag.
 - **Context:** "Review gates" (SME, in "Operating model"); "Content status"; "Independent verification in batches"; "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): Invariants and meters"; `docs/plan/research/financial-crime-sources.md`; owner decisions 4 and 9.
@@ -7273,8 +7275,8 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-228 · Request and call fixtures for Q23 and Q24
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 17.6
-- **Depends on:** P0-89, P1-214
+- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 17.9
+- **Depends on:** P0-89, P1-214, P0-92
 - **Goal:** A reviewed note and committed synthetic fixtures define the requests, contacts, approvals, calls and score timelines of Q23 and Q24.
 - **Context:** "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Lesson table, part 4: deepfake defence on calls and requests"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): Content safety rules" (rules 39 to 45); the P0-89 amendment for fixture formats; P1-214 evaluation records.
 - **Scope:** In: request, contact and approver records; waiting time; call records; score timelines; channel classes; invented company; role names; three markers. Out: audio or video; model code; staff training; factors (F11).
@@ -7311,7 +7313,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-229 · Model: request controls and streaming media check (Q23, Q24)
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 19.7
+- **Milestone:** M3f  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 20
 - **Depends on:** P1-228, P1-51, P1-163, P1-165, P1-215
 - **Goal:** One model shows payment requests that no call can authorise, and a media score that adds friction before a high-risk action.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 4: deepfake defence on calls and requests"; "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Detection techniques compared"; "Financial crime detection (module Q): Module Q catalogue entries" (MF-122 to MF-127, MF-81, MF-116, MF-119); P1-228 fixtures; P1-51 approval and step-up; P1-163 policy, hold and queue; P1-165 threshold bond; P1-215 shared types.
@@ -7351,7 +7353,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-230 · Python evaluation module for call media checks (Q24)
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 19.5
+- **Milestone:** M3f  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 19.8
 - **Depends on:** P1-228, P1-216, P0-88
 - **Goal:** A small Python module evaluates the synthetic score timelines per channel class and writes one dated threshold table per detector version.
 - **Context:** "Financial crime detection (module Q): Python in the AI lessons"; "Financial crime detection (module Q): Lesson table, part 4: deepfake defence on calls and requests"; "Financial crime detection (module Q): How module Q reuses the engine"; ADR-011 "Python for AI lessons"; the P0-89 amendment for list and table formats; P1-228 timelines; P1-216 as the pattern.
@@ -7388,7 +7390,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-231 · Python walkthrough for Q24
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 20.9
+- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 21
 - **Depends on:** P1-230, P1-232, P4-10
 - **Goal:** Q24 shows real, annotated excerpts of its Python evaluation module, and each excerpt connects to lesson steps.
 - **Context:** "Financial crime detection (module Q): Python in the AI lessons"; "Financial crime detection (module Q): Lesson table, part 4: deepfake defence on calls and requests"; "Financial crime detection (module Q): Content safety rules"; ADR-011 "Python for AI lessons"; P1-196 as the pattern; P4-10 for the viewer.
@@ -7402,7 +7404,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Link the channel-class excerpt to the MF-127 step and the arrival-time excerpt to the MF-125 step.
   - Show with the calibration table that a low error rate is not the same as a well-calibrated score.
   - The guard, the step-up and the not-run state have no Python. Do not add an excerpt for them.
-  - Use one idea per annotation. Keep each sentence at 25 words or less.
+  - Use one idea per annotation. Keep each sentence at 20 words or fewer.
   - The page shows Python as read-only text. No Python runs in the browser.
   - State one time that the module reads synthetic score fixtures and fits no model.
 - **Acceptance checks:**
@@ -7417,12 +7419,12 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - [ ] Technical check approved by a Product Engineer session (`sda-product-bot`).
   - [ ] Walkthrough handed to P1-238 for the content-safety review.
 - **Escalate if:** an excerpt needs a code change to be readable: file it against P1-230. A step has no matching code: `needs:lead`.
-- **Open questions:** P4-10 has milestone M5 and this task has M3f. P4-10 must move earlier, as the plan permits. The step highlight is P4-11, which is not a dependency; static highlighted excerpts are the fallback.
+- **Open questions:** P4-10 keeps milestone M5, but the schedule puts it before this task. The M3f exit gate waits for it. The step highlight is P4-11, which is not a dependency; static highlighted excerpts are the fallback.
 
 #### P1-232 · Scripts for Q23 and Q24
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 20.7
+- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 20.8
 - **Depends on:** P1-227, P1-229, P1-218, P1-171
 - **Goal:** Write scripts for Q23 Payment requests by voice or video and Q24 Deepfake detection on calls, with all nine parts.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 4: deepfake defence on calls and requests"; "Financial crime detection (module Q): What part 4 leaves out, and why"; "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): Detection techniques compared"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Content safety rules" (rules 1, 5, 30, 31, 35 and 39 to 45); "Lesson anatomy"; P1-171 and P1-218 scripts for the shared words.
@@ -7460,7 +7462,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-233 · Scenes and motion specifications for Q23 and Q24
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 20.9
+- **Milestone:** M3f  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 21
 - **Depends on:** P1-219, P1-232
 - **Goal:** Specify the scenes and motion of Q23 and Q24, with elements for requests, contacts, approvals and scores on a call band.
 - **Context:** "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): Content safety rules"; P1-219 for detector and not-run states; `docs/design-language.md` and ADR-010 (Live Rails); `docs/design/scene-template.md`; "Performance budget".
@@ -7497,7 +7499,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-234 · Renderers for Q23 and Q24 elements
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 21.1
+- **Milestone:** M3f  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 21.2
 - **Depends on:** P1-220, P1-233
 - **Goal:** The player renders the request, contact, approval and call elements, with a transcript that replaces the scene completely.
 - **Context:** "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Invariants and meters"; `docs/design-language.md`; P1-233 scene files; "Components and call graph" (player); "Reduced motion, keyboard and screen readers"; "Performance budget"; "Coding standards per language" (TypeScript).
@@ -7533,7 +7535,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-235 · Catalogue entries MF-122 to MF-127 and defence overview
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 20.9
+- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 21
 - **Depends on:** P0-58, P1-232
 - **Goal:** Author six catalogue entries, the notes on request controls and media checks, and the overview table of deepfake defence layers.
 - **Context:** "Financial crime detection (module Q): Module Q catalogue entries"; "Financial crime detection (module Q): Lesson table, part 4: deepfake defence on calls and requests"; "Financial crime detection (module Q): Detection techniques compared"; "Failure catalogue" rules; `docs/knowledge-model.md`; P1-176 as the pattern.
@@ -7569,7 +7571,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-236 · Property tests for Q23 and Q24 models
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 21.1
+- **Milestone:** M3f  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 21.2
 - **Depends on:** P1-229, P1-230, P1-235
 - **Goal:** Prove over 1,000 seeds, in both directions, that the Q23 and Q24 models and entries MF-122 to MF-127 fail when naive and hold when fixed.
 - **Context:** "Quality strategy" (models, catalogue); "Financial crime detection (module Q): Lesson table, part 4: deepfake defence on calls and requests"; "Financial crime detection (module Q): Module Q catalogue entries"; P1-229 and P1-230; P1-69, P1-136 and P1-177 as patterns.
@@ -7735,8 +7737,8 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-241 · Research pack and fixtures for Q25
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 17.6
-- **Depends on:** P0-89, P1-213, P1-214
+- **Milestone:** M3f  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 17.9
+- **Depends on:** P0-89, P1-213, P1-214, P0-93
 - **Goal:** Q25 has opened sources with a status, and a reviewed set of synthetic sign-ups, capture records, links and trust levels.
 - **Context:** "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): Content safety rules" (rules 2, 3, 6, 23 to 31, 35 to 37 and 46 to 50); `docs/plan/research/financial-crime-sources.md`, fifth addendum; the P0-89 amendment; ADR-012; P1-213 and P1-214.
 - **Scope:** In: every source of the fifth addendum; the FinCEN alert; primary sources for press items; the privacy rule per jurisdiction; the sign-up set; trust levels; markers `IMG-X` and `LNK-X`. Out: model code; a face search; real limits; money trail (Q3); graph features (Q8).
@@ -7779,7 +7781,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 #### P1-242 · Model: sign-up decision and graded trust (Q25)
 
 - **Status:** Pending
-- **Milestone:** M3f  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 19.7
+- **Milestone:** M3f  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 20
 - **Depends on:** P1-241, P1-199, P1-200, P1-215, P1-163, P1-164, P1-167
 - **Goal:** One model joins the document, face, liveness and capture-origin results in one sign-up decision, then limits what a new account can do.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): How module Q reuses the engine"; "Financial crime detection (module Q): Module Q catalogue entries" (MF-128 to MF-131, MF-112, MF-121); P1-241 fixtures; P1-199, P1-200 and P1-215 results; P1-163 queue; P1-164 windows; P1-167 guard for shared entities.

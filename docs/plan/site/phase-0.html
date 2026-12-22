@@ -3050,7 +3050,7 @@ Invariants and meters"; "Financial crime detection (module Q): How
 module Q reuses the engine"; "Financial crime detection (module Q): The
 Detection bench"; "Financial crime detection (module Q): Python in the
 AI lessons"; "Trace contract"; "Performance budget"; ADR-002, ADR-003,
-ADR-011, ADR-012 (rulings 1, 7, 13, 14 and 16); P0-83 (additive schema
+ADR-011 (point 6), ADR-012 (points 2, 7 and 10); P0-83 (additive schema
 pattern).</li>
 <li><strong>Scope:</strong> In: integer scores and matching, the
 model-table format and hash, invariants against outcome meters, the
@@ -3065,11 +3065,22 @@ from <code>docs/adr/template.md</code>, and its row in
 <code>docs/adr/README.md</code>.</li>
 <li>A worked example of one small model table in the ADR, with its
 canonical bytes and hash.</li>
+<li>The milestones M3d, M3e and M3f in
+<code>tools/labels/sync.sh</code>, the label <code>epic:E1.14</code> in
+<code>.github/labels.yml</code>, and the updated count in
+<code>docs/board.md</code>.</li>
+<li>If the ADR confirms the split: ADR-001 rule 2 is superseded in part
+for module Q. ADR-001 gets the header link, as ADR-009 did for
+ADR-010.</li>
 <li>The decision on the bundles <code>module-q-fraud</code> (Q1 to Q12)
 and <code>module-q-fincrime</code> (Q13 to Q16).</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
+<li>Do the labels and milestones first, so that the module Q issues can
+use them.</li>
+<li>Name the identity formats and the third bundle as an open point,
+which P0-89 fills.</li>
 <li>Scores are integers from 0 to 1000. Ratios are basis points. Time is
 integer milliseconds. Maps are ordered, and ID order decides ties.</li>
 <li>Matching is integer only: edit distance is a count, and similarity
@@ -3115,7 +3126,7 @@ Software Engineer approved.</label></li>
 the Product and Team Lead, because the Solution Architect is the
 author.</label></li>
 <li><label><input type="checkbox" />Two-key approval recorded for
-<code>docs/adr/</code>.</label></li>
+<code>docs/adr/</code> and <code>.github/</code>.</label></li>
 </ul></li>
 <li><strong>Escalate if:</strong> a rule needs a new event kind, fault
 kind or trace field; stop and label <code>needs:lead</code>. The
@@ -3209,8 +3220,9 @@ and label <code>needs:lead</code> with a major-version proposal. A Q
 lesson needs a meter that no existing trace event can supply; label
 <code>needs:arch</code>.</li>
 </ul>
-<h4 id="p0-87--content-safety-and-plain-english-lint-for-module-q">P0-87
-· Content-safety and plain-English lint for module Q</h4>
+<h4
+id="p0-87--content-safety-and-simplified-technical-english-lint-for-module-q">P0-87
+· Content-safety and Simplified Technical English lint for module Q</h4>
 <ul>
 <li><strong>Status:</strong> Pending</li>
 <li><strong>Milestone:</strong> M3d · <strong>Owner:</strong> Product
@@ -3228,18 +3240,20 @@ patterns and new lessons" (content safety); the detection-simulation ADR
 (P0-85); ADR-011; <code>styles/SDA/</code>;
 <code>docs/sdc-errors.md</code>.</li>
 <li><strong>Scope:</strong> In: lint rules for rules 1 to 22 where a
-tool can decide, the language checks, fixtures, documentation. Out:
-rules 23 to 50 (P0-90 to P0-93), the human-judgement rules (P1-179,
-P1-180, P1-193, P1-194), content fixes.</li>
+tool can decide, the passive-voice check, the module Q terms, fixtures,
+documentation. Out: rules 23 to 50 (P0-90 to P0-93), the human-judgement
+rules (P1-179, P1-180, P1-193, P1-194), content fixes.</li>
 <li><strong>Deliverables:</strong>
 <ul>
 <li>Check module <code>crates/sdc/src/check/fincrime.rs</code> with
 codes in <code>docs/sdc-errors.md</code>.</li>
 <li>One reviewed data file with the closed lists: tactic tags, markers,
 Python lessons, ID patterns, named products and banned phrases.</li>
-<li>Vale rules in <code>styles/SDA/</code> for sentence length, passive
-voice and the word list, applied to module Q paths in
-<code>.vale.ini</code>.</li>
+<li>Vale: a passive-voice rule in <code>styles/SDA/</code>, and the
+module Q terms in <code>styles/SDA/Terms.yml</code>. The existing lesson
+rules apply to module Q paths with no exception in
+<code>.vale.ini</code>. They also apply to module Q notes and lab text
+outside <code>lessons/</code>.</li>
 <li><code>valid/</code> and <code>invalid/</code> fixtures, one per
 rule, and a section in <code>docs/authoring-guide.md</code>.</li>
 </ul></li>
@@ -3255,18 +3269,25 @@ scheme or rail. Permit it in a compliance note that has a source
 link.</li>
 <li>Check that people, accounts, devices, cards and list entries use the
 opaque ID patterns.</li>
-<li>Compare invented names with the block-list of real names. An error
-names the fixture line and never prints the matched real entry.</li>
+<li>Commit no real name in any form, hashes included. The lint checks
+that each invented name uses only the project syllable list. It also
+checks that the fixture has a record of the block-list check, with
+method, source, date and result.</li>
 <li>Reject a text input that is bound to a matcher on module Q
 pages.</li>
 <li>Permit Python only in Q5, Q6, Q7, Q8, Q11 and Q12. For Q5, permit
 only the training-join excerpt.</li>
 <li>Banned phrases include words that blame a victim or treat a match as
 guilt.</li>
-<li>Write the word list for this project. Do not copy text or the
-dictionary of ASD-STE100.</li>
+<li>Add the module Q terms to the project word list in
+<code>docs/authoring-guide.md</code>. Do not write a second list. Do not
+copy text or the dictionary of ASD-STE100.</li>
 <li>Invalid fixtures use harmless placeholder text. They contain no scam
 wording and no method.</li>
+<li>A change to a closed list or a rule needs the content-security gate
+and two keys. This task adds the module and its data file to ASP-35, its
+copy in <code>AGENTS.md</code>, CODEOWNERS and the <code>two-key</code>
+check.</li>
 <li>A clean lint is not a content-safety approval. State this in the
 output and in the guide.</li>
 </ul></li>
@@ -3289,20 +3310,22 @@ section merged.</label></li>
 Software Engineer approved. QA gate passed.</label></li>
 <li><label><input type="checkbox" />Content-security gate passed by the
 Security and Compliance Reviewer for the lists and phrases.</label></li>
-<li><label><input type="checkbox" />Technical Writer reviewed the word
-list.</label></li>
-<li><label><input type="checkbox" />Two-key approval recorded if a
-sensitive path changed.</label></li>
+<li><label><input type="checkbox" />Technical Writer reviewed the added
+terms.</label></li>
+<li><label><input type="checkbox" />Two-key approval
+recorded.</label></li>
 </ul></li>
 <li><strong>Escalate if:</strong> a rule gives false errors that need a
 suppression; label <code>needs:arch</code> and do not weaken the rule. A
 phrase list would itself teach a method; stop and label
 <code>needs:security</code>.</li>
-<li><strong>Open questions:</strong> The plan names no source or licence
-for the block-list of real names. Default: store normalised hashes, not
-names, and record the source in a dependency issue. The plan sets no
-severity for the language checks. Default: sentence length is an error
-in module Q, and the other two are warnings.</li>
+<li><strong>Open questions:</strong> The plan names no source for the
+block-list of real names. Default: the author does the check outside the
+repository. The repository keeps only the method, the source, the date
+and the result. The plan sets no severity for the passive-voice check.
+Default: a warning, because the rule can give false results. Sentence
+length (20 words), <code>SDA.SimpleWords</code> and
+<code>SDA.Terms</code> stay errors, as in all lessons.</li>
 </ul>
 <h4
 id="p0-89--amend-the-detection-simulation-adr-for-identity-checks">P0-89
@@ -3321,8 +3344,8 @@ and threshold tables.</li>
 Invariants and meters"; "Financial crime detection (module Q): How
 module Q reuses the engine" (parts 3 and 4, bundle split); "Financial
 crime detection (module Q): Python in the AI lessons" (threshold
-tables); ADR-012 (rulings 16, 26 to 28, 45, 54 and 56); the ADR from
-P0-85; <code>docs/adr/README.md</code> (amendment rules).</li>
+tables); ADR-012 (points 5, 7, 8 and 10); the ADR from P0-85;
+<code>docs/adr/README.md</code> (amendment rules).</li>
 <li><strong>Scope:</strong> In: the third bundle, one label, score-list,
 score-timeline and threshold-table formats, and the statement of what
 never runs. Out: schema and lint code (P0-90), fixture content (P1-198,
@@ -3480,8 +3503,8 @@ same); planned finish day 17.2</li>
 rules 32 to 38 where a tool can decide.</li>
 <li><strong>Context:</strong> "Financial crime detection (module Q):
 Content safety rules" (rules 32 to 38); "Financial crime detection
-(module Q): Python in the AI lessons" (Q22 row); ADR-012 (rulings 34 to
-38); P0-90.</li>
+(module Q): Python in the AI lessons" (Q22 row); ADR-012 (points 4 to
+6); P0-90.</li>
 <li><strong>Scope:</strong> In: two markers, generator and device names,
 "sufficient" phrases, the Q22 Python entry. Out: rules 39 to 50 (P0-92,
 P0-93), human review (P1-224, P1-225), any new label.</li>
@@ -3546,8 +3569,8 @@ same); planned finish day 17.4</li>
 rules 39 to 45 where a tool can decide.</li>
 <li><strong>Context:</strong> "Financial crime detection (module Q):
 Content safety rules" (rules 39 to 45); "Financial crime detection
-(module Q): Python in the AI lessons" (Q24 row); ADR-012 (rulings 43 to
-49); P0-90 (interface scan); P0-91.</li>
+(module Q): Python in the AI lessons" (Q24 row); ADR-012 (points 4 to 7
+and 12); P0-90 (interface scan); P0-91.</li>
 <li><strong>Scope:</strong> In: three markers, channel classes,
 microphone rejection, audio and video file rejection, blame phrases, the
 Q24 Python entry. Out: rules 46 to 50 (P0-93), human review (P1-238,
@@ -3616,7 +3639,7 @@ to 50 where a tool can decide.</li>
 <li><strong>Context:</strong> "Financial crime detection (module Q):
 Content safety rules" (rules 46 to 50); "Financial crime detection
 (module Q): How module Q reuses the engine" (sign-up set, trust-level
-table); ADR-012 (rulings 53 to 56); P0-90 (interface scan); P0-91.</li>
+table); ADR-012 (points 6 to 8); P0-90 (interface scan); P0-91.</li>
 <li><strong>Scope:</strong> In: two markers, trust levels, reference
 kinds, gallery and file rejection, face-template rejection, guilt
 phrases. Out: human review (P1-249, P1-250), any Python entry, any new
@@ -7520,7 +7543,8 @@ security content (content security gate).</li>
 <li>Expected focus by milestone: M1 fault deck and compare mode inputs;
 M2 embed <code>postMessage</code>, URL fragment state, catalogue
 break-it mode, release provenance; M3a to M3c new modules, calculator
-and guides; M4 wizard, exports and fit data; M5 the lab runner sandbox;
+and guides; M3d to M3f the module Q bundles, bench, fixtures and Python
+toolchain; M4 wizard, exports and fit data; M5 the lab runner sandbox;
 M6 Design Lab scenario codec and sharing.</li>
 <li>Inputs are the merged pull requests carrying the architecture or
 product-security gate since the last review, plus the weekly digest's
@@ -7537,8 +7561,9 @@ use a private advisory.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
-<li>For each of M1, M2, M3a, M3b, M3c, M4, M5 and M6: a review issue
-exists, is linked to the milestone and is closed with a sign-off.</li>
+<li>For each of M1, M2, M3a, M3b, M3c, M3d, M3e, M3f, M4, M5 and M6: a
+review issue exists, is linked to the milestone and is closed with a
+sign-off.</li>
 <li><code>docs/security/reviews/&lt;milestone&gt;.md</code> exists and
 lists changes reviewed, findings and decisions.</li>
 <li>Each control in the STRIDE table links to a passing CI check or a
@@ -7568,9 +7593,11 @@ for M2 or M5 -&gt; the milestone cannot exit.</li>
 <ul>
 <li>The registry has one task for "M1 to M6". Default: sub-issues
 <code>P0-79.M1</code>, <code>P0-79.M2</code>, <code>P0-79.M3a</code>,
-<code>P0-79.M3b</code>, <code>P0-79.M3c</code>, <code>P0-79.M4</code>,
+<code>P0-79.M3b</code>, <code>P0-79.M3c</code>, <code>P0-79.M3d</code>,
+<code>P0-79.M3e</code>, <code>P0-79.M3f</code>, <code>P0-79.M4</code>,
 <code>P0-79.M5</code> and <code>P0-79.M6</code>, using the plan's suffix
-rule.</li>
+rule. The estimate counts M3 as one exit, so the reviews of its six
+parts share 4.3 h.</li>
 <li><code>.github/</code> templates are a sensitive path, so the
 template needs two-key approval even though the review itself is a
 document task.</li>
@@ -7614,8 +7641,9 @@ secret scan.</li>
 <li><code>tools/ci/check-dependency-issue.sh</code> extended to read the
 Python manifest and lockfile, with new cases in its test script.</li>
 <li><code>.github/CODEOWNERS</code> entries for the Python manifest,
-lockfile and <code>.python-version</code>, so they get two-key
-review.</li>
+lockfile and <code>.python-version</code>, so they get two-key review.
+The same files and the trainer image pin go into ASP-35, its copy in
+<code>AGENTS.md</code> and the <code>two-key</code> check.</li>
 <li>A Python entry in <code>.github/dependabot.yml</code>, grouped and
 cooled off like the other entries.</li>
 <li><code>tools/ci/check-no-python-build.sh</code>: proves that the site
@@ -7626,6 +7654,7 @@ and simulation builds call no Python.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
+<li>Start only after ADR-011 is Accepted.</li>
 <li>Choose one exact stable Python version. Record the version and the
 image digest through a dependency issue.</li>
 <li>Pin exact versions in the manifest and hashes in the lockfile. CI
