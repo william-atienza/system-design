@@ -1,6 +1,6 @@
 # Security policy
 
-Thank you for helping keep System-Design Animator and its users safe. This page says how to report a vulnerability and what happens next. The full triage process is in [`docs/security/disclosure-process.md`](docs/security/disclosure-process.md).
+Thank you for helping keep System Design and its users safe. This page says how to report a vulnerability and what happens next. The full triage process is in [`docs/security/disclosure-process.md`](docs/security/disclosure-process.md).
 
 ## Report a vulnerability
 

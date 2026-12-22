@@ -132,6 +132,22 @@ void test('outcomes: dropped, timed out, duplicate and in flight', () => {
   );
 });
 
+void test('counters: a debit before the first send is an opening entry', () => {
+  const trace = clone(example('idempotent-retry.json'));
+  const events = trace.events as unknown as { kind: string; seq: number; t: number }[];
+  const debit = trace.events.find((e) => e.kind === 'post-entry' && e.payload.side === 'Dr');
+  assert.ok(debit);
+  events.unshift({ ...clone(debit), t: 0 });
+  events.forEach((e, seq) => {
+    e.seq = seq;
+  });
+  const model = computeTimeline(buildTimeline({ trace, lesson: lesson('b1-lesson.json') }));
+  assert.deepEqual(
+    model.counters.at(-1)?.moved.map((m) => `${m.minor} ${m.currency}`),
+    ['12000 EUR'],
+  );
+});
+
 void test('counters: one total per currency, BigInt, never mixed', () => {
   const trace = clone(example('idempotent-retry.json'));
   const events = trace.events as unknown as { payload: Record<string, unknown>; seq: number }[];

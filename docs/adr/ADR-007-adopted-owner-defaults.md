@@ -5,7 +5,7 @@
 - **Deciders:** Program Supervisor (rulings, under the owner's delegation rule), Program Lead (author), Solution Architect (architecture gate, as `docs/adr/README.md` requires when the author is not the Solution Architect)
 - **Task:** none; plan, "Owner decisions"
 - **Review date:** 2027-06-01
-- **Supersedes / Superseded by:** none
+- **Supersedes / Superseded by:** decision 2, brand name only: superseded by [ADR-013](ADR-013-product-name.md)
 - **Amendments:** none (dated lines only; see README)
 
 ## Context

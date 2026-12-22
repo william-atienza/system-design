@@ -32,3 +32,4 @@ Each ADR records one decision that engineers build against. ADRs are short and d
 | [ADR-010](ADR-010-live-rails-visual-rules.md)           | Live Rails visual rules: bounded loops, plate and themes    | Accepted | P1-150 |
 | [ADR-011](ADR-011-python-for-ai-lessons.md)             | Python for AI lessons                                       | Accepted | none   |
 | [ADR-012](ADR-012-financial-crime-detection-module.md)  | Financial crime detection module (module Q)                 | Accepted | none   |
+| [ADR-013](ADR-013-product-name.md)                      | Product name                                                | Accepted | P0-02  |

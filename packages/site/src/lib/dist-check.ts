@@ -95,7 +95,8 @@ const ELEMENTS = new Set([
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'a', 'button', 'ul', 'ol', 'li', 'figure', 'figcaption',
   'strong', 'em', 'code', 'pre', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
   'form', 'fieldset', 'legend', 'label', 'input',
-  'svg', 'path', 'rect',
+  // `g` groups the parts of a lesson preview (P1-139, HOME-9), so one class moves them together.
+  'svg', 'g', 'path', 'rect',
   'sd-player',
 ]); // prettier-ignore
 
@@ -105,7 +106,7 @@ const ATTRIBUTES = new Set([
   'lang', 'dir', 'charset', 'name', 'content', 'http-equiv', 'rel', 'href', 'src', 'type',
   'class', 'id', 'tabindex', 'hidden', 'role', 'value', 'start', 'scope', 'lesson',
   'viewBox', 'width', 'height', 'x', 'y', 'rx', 'd', 'focusable', 'integrity', 'sizes',
-  'card', 'controls', 'a11y', 'motion',
+  'card', 'controls', 'a11y', 'motion', 'invariants',
   // The seed control (P1-23): a labelled text field and disabled buttons. None carries a URL.
   'for', 'disabled', 'inputmode', 'autocomplete', 'spellcheck', 'maxlength',
 ]); // prettier-ignore
