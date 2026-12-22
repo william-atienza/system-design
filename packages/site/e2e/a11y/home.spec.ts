@@ -59,12 +59,13 @@ test('one primary action, and planned lessons have no link', async ({ page }) =>
   await expect(page.locator('.button-primary')).toHaveCount(1);
   await expect(page.locator('.button-primary')).toHaveText(/Open the sample lesson/);
   const planned = page.locator('[data-planned]');
-  // B1, A1 and A2 are built (P1-18.B1, A1, A2), so seven of the ten R1 rows are still planned.
-  await expect(planned).toHaveCount(7);
+  // A1, A2, B1 and B2 are built (P1-18), so six of the ten R1 rows are still planned.
+  await expect(planned).toHaveCount(6);
   await expect(planned.locator('a')).toHaveCount(0);
   await expect(page.locator('[data-lesson="b1"][data-planned]')).toHaveCount(0);
   await expect(page.locator('[data-lesson="a1"][data-planned]')).toHaveCount(0);
   await expect(page.locator('[data-lesson="a2"][data-planned]')).toHaveCount(0);
+  await expect(page.locator('[data-lesson="b2"][data-planned]')).toHaveCount(0);
 });
 
 test('the A1 row links to the lesson and carries its unreviewed badge', async ({ page }) => {
@@ -87,6 +88,17 @@ test('the B1 row links to the lesson and carries its unreviewed badge', async ({
     'href',
     '/en/lessons/b1-idempotency-keys/',
   );
+  await expect(card.locator('.badge[data-status="unreviewed"]')).toContainText('Unreviewed');
+  await expect(card).not.toContainText('Planned');
+});
+
+test('the B2 row links to the lesson and carries its unreviewed badge', async ({ page }) => {
+  await page.goto(HOME);
+  const card = page.locator('.lesson-grid [data-lesson="b2"]');
+  await expect(card).toHaveCount(1);
+  await expect(
+    card.getByRole('link', { name: 'Money types and the double-entry ledger' }),
+  ).toHaveAttribute('href', '/en/lessons/b2-money-types-double-entry-ledger/');
   await expect(card.locator('.badge[data-status="unreviewed"]')).toContainText('Unreviewed');
   await expect(card).not.toContainText('Planned');
 });

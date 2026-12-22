@@ -74,6 +74,39 @@ void test('B1 pairs its naive, fixed and two alternative designs, naive against 
   ]);
 });
 
+void test('part 5 with more steps than alternatives: the extra steps pair the first one (B2)', () => {
+  const lesson = {
+    steps: ['fix', 'alternatives', 'alternatives', 'alternatives', 'trade-offs'].map((part) => ({
+      part,
+    })),
+    parts: {
+      break: { scenario: 'naive' },
+      fix: { scenario: 'fixed' },
+      alternatives: {
+        designs: [
+          { id: 'one', scenario: 'one' },
+          { id: 'later', scenario: 'naive' },
+        ],
+      },
+    },
+  } as unknown as Lesson;
+  const designs = compareDesigns(lesson);
+  assert.deepEqual(
+    designs.map((d) => d.scenario),
+    ['naive', 'fixed', 'one'],
+  );
+  assert.deepEqual(
+    lesson.steps.map((_, i) => defaultPair(lesson, designs, i)),
+    [
+      ['naive', 'fixed'],
+      ['fixed', 'one'],
+      ['fixed', 'one'],
+      ['fixed', 'naive'],
+      ['naive', 'fixed'],
+    ],
+  );
+});
+
 /** The strip's counts, read straight off a trace's events before the event `end`. */
 function counted(trace: Trace, end = trace.events.length) {
   const events = trace.events.slice(0, end);
