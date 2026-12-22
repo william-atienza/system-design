@@ -2109,7 +2109,7 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 - **Goal:** Add screenshot comparison and axe checks to CI across both themes, reduced motion and simulated colour-vision deficiency, so unintended visual or accessibility changes fail the build.
 - **Context:** "Quality strategy" (Visual and Accessibility rows); "Palette roles" (deuteranopia and protanopia runs); "Reduced motion, keyboard and screen readers"; "Responsive behaviour"; "Standard acceptance-check commands" (`pnpm e2e`).
 - **Scope:**
-  - In: Playwright project matrix (three widths: 1200, 768 and 375 px; themes Sheet and Vault; reduced motion on and off); screenshots at fixed steps of the toy lesson and of shell pages; colour-vision simulation runs for deuteranopia and protanopia; axe-core on every built page; baseline storage and an update workflow; `pnpm e2e` wiring; CI job against the preview artefact.
+  - In: Playwright project matrix (three widths: 1280, 768 and 375 px, the reference widths of RSP-10; themes Sheet and Vault; reduced motion on and off); screenshots at fixed steps of the toy lesson and of shell pages; colour-vision simulation runs for deuteranopia and protanopia; axe-core on every built page; baseline storage and an update workflow; `pnpm e2e` wiring; CI job against the preview artefact.
   - Out: manual screen-reader passes (accessibility gate, per lesson); pseudo-localisation (P0-80); performance traces (P0-41); golden frames of SVG structure (P0-24).
 - **Deliverables:**
   - `packages/site/playwright.config.ts`, `packages/site/e2e/visual/`, `packages/site/e2e/a11y/`
