@@ -142,7 +142,6 @@ const MOVES: { title: StringKey; body: StringKey; chips: (Chip | undefined)[] }[
               </p>
             </div>
             <div class="hero-bar" data-hero-bar aria-live="off">
-              <span class="hero-dot" aria-hidden="true" />
               <ol class="hero-captions">
                 {CHUNKS.map((chunk) => (
                   <li data-chunk>
@@ -151,6 +150,10 @@ const MOVES: { title: StringKey; body: StringKey; chips: (Chip | undefined)[] }[
                   </li>
                 ))}
               </ol>
+              <span class="hero-live">
+                <span class="hero-dot" aria-hidden="true" />
+                {s('hero.live')}
+              </span>
               <button
                 class="hero-toggle"
                 type="button"

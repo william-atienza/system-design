@@ -1,9 +1,8 @@
 /*
  * The home page in Live Rails (P1-139; HOME-1 to HOME-12), built only from the design tokens. The
  * rules that move a lesson preview are generated from the lessons' traces (lib/preview.ts) and
- * join this sheet; this file holds their look, duration and play state. Two gradients are here, and
- * both have hard stops: the dot grid of the hero band (HOME-1) and the dashes of its one divider
- * (HOME-3, --ls-dash-zone).
+ * join this sheet; this file holds their look, duration and play state. One gradient is here,
+ * with hard stops: the dot grid of the hero band (HOME-1).
  */
 
 /* ---- Hero band (HOME-1). `data-theme="vault"` on the band gives it the Vault tokens (ID-26). ---- */
@@ -98,49 +97,42 @@
 }
 
 /*
- * The viewport shows HERO_VIEW (lib/home.ts): 1600 by 576 scene px, from x -200. The player draws
- * its 1200 px grid at 75% of this width, so its scale at the full shell is 0.75; the scene goes on
- * at both sides of that grid. In a narrower viewport the scene keeps its smallest scale, 0.72
- * (ID-5), and the viewport shows its top-left part: the app, its rail and the keys. `--hero-up` is
- * the empty part at the top of the scene that such a viewport leaves out.
+ * The viewport shows HERO_VIEW (lib/home.ts): 1296 by 416 scene px, the whole scene from 968 px.
+ * `--hero-scene` is the width at which the player draws its 1200 px grid. The wrapper that the
+ * player observes has that width, so the player's scale is the scale the reader sees (ID-5, TYP-4).
+ * The scene goes on 96 px at the right of the grid. In a narrower window the scale is at least
+ * 0.72, 864 of 1200, and the viewport shows the left part: the app, its rail and the keys.
  */
 .hero-view {
-  --hero-up: -81px;
-  --hero-divider: 127px;
+  --hero-scene: 864px;
+  --hero-start: -6px;
   position: relative;
-  aspect-ratio: 50 / 39;
+  /* 416 scene px at the smallest scale. */
+  height: 300px;
   overflow: hidden;
+  scroll-padding: var(--ls-space-8);
 }
 
-.hero-view .ls-stage,
-.hero-view .ls-scene-scroll {
+.hero-view .ls-stage {
   position: static;
 }
 
 .hero-view .ls-scene-scroll {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: var(--hero-start);
+  inline-size: var(--hero-scene);
   overflow: visible;
 }
 
-.hero-view .ls-scene {
-  position: absolute;
-  inset-block-start: var(--hero-up);
-  /* 200 of 1200 scene px. */
-  inset-inline-start: max(12.5%, 144px);
-  inline-size: 75%;
-}
-
-/* The one divider, between the rails and the stores: 2 px dashes, 4 px gaps. */
-.hero-view::before {
+/* A11Y-26: the scene's width can scroll, so a node outside the crop shows when it has the focus. */
+.hero-view::after {
   content: '';
   position: absolute;
-  inset-block-start: var(--hero-divider);
-  inset-inline: 0;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: calc(var(--hero-scene) * 1296 / 1200);
   block-size: 1px;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--ls-color-zone-rule) 0 2px,
-    transparent 2px 6px
-  );
 }
 
 /* HOME-3: no zone band, rule or label in this scene. */
@@ -150,10 +142,9 @@
 
 /* ---- Hero bar ---- */
 .hero-bar {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  gap: var(--ls-space-8) var(--ls-space-12);
+  gap: var(--ls-space-8) var(--ls-space-24);
   min-height: var(--ls-space-64);
   padding: var(--ls-space-8) var(--ls-space-12) var(--ls-space-8) var(--ls-space-16);
   border-block-start: var(--ls-stroke-hair) solid var(--ls-color-rule);
@@ -162,18 +153,36 @@
   line-height: var(--ls-leading-14);
 }
 
+/* The label is true only while the loop runs. It keeps its place, so a pause moves nothing. */
+.hero-live {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ls-space-8);
+  color: var(--ls-color-muted);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+  letter-spacing: var(--ls-tracking-caps);
+  text-transform: uppercase;
+}
+
+.hero-stage:not([data-motion='run']) .hero-live {
+  visibility: hidden;
+}
+
+.hero-stage[data-motion='still'] .hero-live {
+  display: none;
+}
+
 .hero-dot {
   width: var(--ls-space-8);
   height: var(--ls-space-8);
-  border: var(--ls-stroke-line) solid var(--ls-color-ink);
   border-radius: 50%;
-}
-
-.hero-stage[data-motion='run'] .hero-dot {
   background: var(--ls-color-ink);
 }
 
 .hero-captions {
+  flex: 1;
   display: grid;
   gap: var(--ls-space-4);
   padding: 0;
@@ -239,12 +248,13 @@
 
 /* No script, or a player that failed: no scene and no button. The four captions tell the story. */
 .hero-view[data-state='failed'] {
+  height: auto;
   aspect-ratio: auto;
 }
 
 .hero-view[data-state='failed'] ~ .hero-bar .hero-toggle,
 .hero-view[data-state='failed'] sd-player,
-.hero-view[data-state='failed']::before {
+.hero-view[data-state='failed']::after {
   display: none;
 }
 
@@ -263,6 +273,7 @@
 
 @media (scripting: none) {
   .hero-view,
+  .hero-live,
   .hero-toggle {
     display: none;
   }
@@ -661,13 +672,6 @@
     line-height: var(--ls-leading-44);
   }
 
-  .hero-view {
-    --hero-up: -58px;
-    --hero-divider: 150px;
-    aspect-ratio: 25 / 9;
-    min-height: 300px;
-  }
-
   .section-head h2 {
     font-size: var(--ls-text-36);
     line-height: var(--ls-leading-36);
@@ -708,11 +712,12 @@
   }
 
   .hero-bar {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
+    align-items: stretch;
   }
 
-  .hero-dot {
-    display: none;
+  .hero-live {
+    order: -1;
   }
 
   .hero-captions li {
@@ -821,12 +826,40 @@
   }
 }
 
-/* The shell from which the whole scene fits at its smallest scale. */
-@media (min-width: 1232px) {
+/*
+ * Two ranges in which a crop at the smallest scale would cut a rail and the slip on it. The scene
+ * is larger there, so that the edge is clear of them: x 680 in the gateway, 984 in the service.
+ */
+@media (min-width: 524px) {
   .hero-view {
-    --hero-up: 0px;
-    /* 288 of 576 scene px. */
-    --hero-divider: 50%;
+    --hero-scene: min(100% * 1200 / 680, 1200px);
+    --hero-start: 0px;
+    height: auto;
+    aspect-ratio: 680 / 416;
+  }
+}
+
+@media (min-width: 744px) {
+  .hero-view {
+    --hero-scene: calc(100% * 1200 / 984);
+    aspect-ratio: 984 / 416;
+  }
+}
+
+/* The window from which the whole scene fits at its smallest scale. */
+@media (min-width: 968px) {
+  .hero-view {
+    --hero-scene: calc(100% * 1200 / 1296);
+    aspect-ratio: 1296 / 416;
+  }
+}
+
+/* A small phone: the stage takes the window's full width, so the slips on the first rail are whole. */
+@media (max-width: 374px) {
+  .hero-stage {
+    margin-inline: calc(-1 * var(--ls-space-16));
+    border-inline: 0;
+    border-radius: 0;
   }
 }
 
@@ -907,7 +940,8 @@
     box-shadow: none;
   }
 
-  .hero-stage[data-motion='run'] .hero-dot {
+  .hero-dot {
+    forced-color-adjust: none;
     background: CanvasText;
   }
 }

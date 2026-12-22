@@ -11,6 +11,7 @@ import {
   previewOf,
   PREVIEW_MOVES_MAX,
   PREVIEW_MOVES_MIN,
+  stopX,
   type SceneActor,
 } from '../src/lib/preview.ts';
 import type { Trace } from '../../player/src/generated/trace-v1.ts';
@@ -84,6 +85,31 @@ for (const [lesson, scenario, moves] of [
     assert.match(previewCss(preview, 1), RULES);
   });
 }
+
+void test('a message travels from its sender to its receiver', () => {
+  const trace = toy();
+  const actors = actorsOf(trace);
+  const preview = previewOf(trace, actors, true);
+  const css = previewCss(preview, 0);
+  // The messages of the trace, in order: the lost ones end half way.
+  const sent = trace.events.flatMap((e) => (e.kind === 'send' ? [e.edge] : []));
+  assert.equal(preview.moves.length, sent.length, 'the toy run shows every message');
+  sent.forEach((id, i) => {
+    const edge = trace.edges.find((e) => e.id === id);
+    const at = (actor: string | undefined) =>
+      stopX(
+        preview,
+        actors.findIndex((a) => a.id === actor),
+      );
+    const frames = new RegExp(`@keyframes pv0m${String(i)}\\{(.*?)\\}\\}`).exec(css)?.[1] ?? '';
+    const xs = [...frames.matchAll(/translate\((-?[\d.]+)px/g)].map((m) => Number(m[1]));
+    const [from, to] = [at(edge?.from), at(edge?.to)];
+    const end = preview.moves[i]?.lost === true ? (from + to) / 2 : to;
+    assert.ok(Math.abs((xs[0] ?? NaN) - from) < 0.01, `message ${String(i)} starts at its sender`);
+    assert.ok(Math.abs((xs.at(-1) ?? NaN) - end) < 0.01, `message ${String(i)} ends in its place`);
+    assert.equal(Math.sign((xs.at(-1) ?? NaN) - (xs[0] ?? NaN)), Math.sign(to - from));
+  });
+});
 
 void test('the CSS has only transform, opacity, numbers and names made by the build', () => {
   const trace = toy();

@@ -78,14 +78,19 @@ const actors = Object.keys(HERO_PLACES).map((id) => ({ id, name: id, icon: 'bank
 const source = { id: 'b1', title: 'T', scene: { actors, edges: [] } } as unknown as CompiledLesson;
 
 void test('the hero scene is on the 8 px grid, inside its view, with four chunks at the markers', () => {
-  assert.equal(HERO_VIEW.width / HERO_VIEW.height, 25 / 9);
+  // At the full shell, 1198 px, the scene is as large as a scene may be drawn: 0.86 to 1 (ID-5).
+  const scale = 1198 / HERO_VIEW.width;
+  assert.ok(scale >= 0.86 && scale <= 1, 'names in the 14 px role');
+  const stores = ['keys', 'ledger', 'core-banking'];
   for (const [id, { x, y }] of Object.entries(HERO_PLACES)) {
     assert.ok(Number.isInteger(x / 8), id);
     assert.ok(Number.isInteger(y / 8), id);
-    assert.ok(x - 136 >= HERO_VIEW.x && x + 176 <= HERO_VIEW.x + HERO_VIEW.width, id);
+    const half = stores.includes(id) ? 176 : 136;
+    assert.ok(x - half >= HERO_VIEW.x + 16 && x + half <= HERO_VIEW.x + HERO_VIEW.width - 16, id);
   }
-  const line = ['app', 'gateway', 'payments', 'core-banking'].map((id) => HERO_PLACES[id]?.y);
+  const line = ['app', 'gateway', 'payments'].map((id) => HERO_PLACES[id]?.y);
   assert.equal(new Set(line).size, 1, 'one line of rails');
+  assert.equal(HERO_PLACES['core-banking']?.x, HERO_PLACES['payments']?.x, 'a straight rail');
   const lesson = heroLesson(source);
   assert.deepEqual(
     lesson.steps.map((s) => s.marker),
@@ -117,7 +122,7 @@ void test('the captions state what the B1 trace shows, and each chunk begins at 
   assert.match(en['hero.sent.body'], /\{amount\}/, 'the amount comes from the trace');
   assert.match(en['hero.lost.body'], /\{amount\}/);
   assert.match(en['hero.lost.title'], /moves once.*reply is lost/i);
-  assert.match(en['hero.replay.title'], /same key again/);
+  assert.match(en['hero.replay.title'], /retries with the same key/);
   assert.match(en['hero.replay.body'], /\{amount\} once/);
   for (const [key, text] of Object.entries(en)) {
     if (key.startsWith('hero.')) assert.doesNotMatch(text, /\d/, `${key} has no typed number`);

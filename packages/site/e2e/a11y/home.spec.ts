@@ -29,6 +29,59 @@ const running = (page: Page, scope: string): Promise<number> =>
     scope,
   );
 
+/**
+ * What is wrong in the still on screen: a slip, tag or marker that the edge of the viewport cuts,
+ * a slip or tag that covers another one, and a slip or tag that covers a node's icon. Also the
+ * number of parts in view and the smallest text size, in px on the screen.
+ */
+const stillFaults = (page: Page) =>
+  page.evaluate(() => {
+    const view = document.querySelector('.hero-view');
+    if (!view) throw new Error('no hero');
+    const all = (selector: string) => [...view.querySelectorAll<SVGGraphicsElement>(selector)];
+    const frame = view.getBoundingClientRect();
+    const box = (el: Element) => {
+      const { left, right, top, bottom } = el.getBoundingClientRect();
+      const name = `${el.closest('[data-id]')?.getAttribute('data-id') ?? ''} ${el.getAttribute('class') ?? ''}`;
+      return { name, left, right, top, bottom };
+    };
+    type Box = ReturnType<typeof box>;
+    // Half a px for the outline.
+    const meet = (a: Box, b: Box) =>
+      a.left < b.right - 0.5 &&
+      b.left < a.right - 0.5 &&
+      a.top < b.bottom - 0.5 &&
+      b.top < a.bottom - 0.5;
+    const slips = all('.ls-packet').map((p) =>
+      [...p.querySelectorAll('.ls-packet__shape, .ls-tag, .ls-stamp')].map(box),
+    );
+    const markers = all('.ls-order, .ls-edge__badge, .ls-chip').map(box);
+    const faults: string[] = [];
+    let parts = 0;
+    for (const b of [...slips.flat(), ...markers]) {
+      if (b.left >= frame.right || b.right <= frame.left) continue;
+      parts += 1;
+      if (
+        b.left < frame.left ||
+        b.right > frame.right ||
+        b.top < frame.top ||
+        b.bottom > frame.bottom
+      )
+        faults.push(`${b.name} is cut`);
+    }
+    const icons = all('.ls-node__tile').map(box);
+    slips.forEach((slip, i) => {
+      for (const a of slip) {
+        for (const b of [...slips.slice(i + 1).flat(), ...icons])
+          if (meet(a, b)) faults.push(`${a.name} covers ${b.name}`);
+      }
+    });
+    const sizes = all('text').map(
+      (t) => parseFloat(getComputedStyle(t).fontSize) * (t.getScreenCTM()?.a ?? 0),
+    );
+    return { faults, parts, text: Math.min(...sizes) };
+  });
+
 test.describe('motion allowed', () => {
   test.use({ reducedMotion: 'no-preference' });
 
@@ -101,6 +154,50 @@ test.describe('motion allowed', () => {
     await expect(hero(page)).toHaveAttribute('data-motion', 'run');
   });
 
+  test('a preview stops when its card leaves the view', async ({ page }) => {
+    await open(page);
+    const preview = page.locator('.lesson-card [data-preview]').first();
+    await preview.scrollIntoViewIfNeeded();
+    await expect(preview).toHaveAttribute('data-run', '');
+    await expect.poll(() => running(page, '[data-preview]')).toBeGreaterThan(0);
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    await expect(page.locator('[data-preview][data-run]')).toHaveCount(0);
+    await expect.poll(() => running(page, '[data-preview]')).toBe(0);
+  });
+
+  test('with no Pause that works, no preview starts by itself', async ({ page }) => {
+    // The hero's trace is not JSON, so its player fails and its button stays hidden.
+    await page.route(`**${HOME}`, async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace('data-trace="', 'data-trace="x');
+      await route.fulfill({ response, body });
+    });
+    await page.goto(HOME);
+    await expect(page.locator('[data-hero] [data-player-mount]')).toHaveAttribute(
+      'data-state',
+      'failed',
+    );
+    await expect(toggle(page)).toBeHidden();
+    const card = page.locator('.lesson-card').first();
+    await card.scrollIntoViewIfNeeded();
+    // The card's reveal comes from the same script and the same view, so the page has had its turn.
+    await expect(card).toHaveAttribute('data-reveal', 'in');
+    await expect(page.locator('[data-preview][data-run]')).toHaveCount(0);
+    expect(await running(page, '[data-preview]')).toBe(0);
+  });
+
+  test('the label says that a run plays, only while it plays', async ({ page }) => {
+    await open(page);
+    await hero(page).scrollIntoViewIfNeeded();
+    const label = page.locator('.hero-live');
+    await expect(label).toHaveText('Playing a real run');
+    await expect(label).toBeVisible();
+    await toggle(page).click();
+    await expect(label).toBeHidden();
+  });
+
   test('each section shows once it is in view', async ({ page }) => {
     await open(page);
     for (const part of await page.locator('[data-reveal]').all()) {
@@ -135,6 +232,61 @@ test.describe('reduced motion', () => {
     expect(await running(page, 'main')).toBe(0);
     await expect(page.locator('[data-reveal="wait"]')).toHaveCount(0);
   });
+
+  // One width or more in each range of home.css, and the ends of the ranges.
+  for (const width of [
+    1280, 1232, 1231, 1024, 968, 967, 860, 768, 744, 743, 640, 524, 523, 430, 375, 360, 344,
+  ]) {
+    test(`at ${String(width)} px every still shows its slips whole, in text of 12 px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page);
+      for (let still = 1; still <= 4; still += 1) {
+        await toggle(page).click();
+        const m = await stillFaults(page);
+        expect(m.parts, 'the still has slips, tags or markers').toBeGreaterThan(0);
+        expect(m.faults, `still ${String(still)}`).toEqual([]);
+        // TYP-4. The player rounds its scale to 0.001, so another width can be 0.1% off.
+        expect(m.text).toBeGreaterThanOrEqual(width === 1280 ? 12 : 11.98);
+      }
+    });
+  }
+
+  for (const width of [768, 375]) {
+    test(`at ${String(width)} px a node with the focus is in view, and the crop comes back`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page);
+      const view = page.locator('.hero-view');
+      const scroll = () => view.evaluate((v) => [v.scrollLeft, v.scrollTop]);
+      await page.locator('.actions a').last().focus();
+      const seen = new Set<string | null>();
+      for (let i = 0; i < 6; i += 1) {
+        await page.keyboard.press('Tab');
+        const node = page.locator('.hero-view .ls-node:focus');
+        await expect(node).toHaveCount(1);
+        seen.add(await node.getAttribute('data-id'));
+        const out = await node.evaluate((n) => {
+          const box = n.querySelector('.ls-node__box')?.getBoundingClientRect();
+          const frame = n.closest('.hero-view')?.getBoundingClientRect();
+          if (!box || !frame) throw new Error('no node');
+          return Math.max(
+            frame.left - box.left,
+            box.right - frame.right,
+            frame.top - box.top,
+            box.bottom - frame.bottom,
+          );
+        });
+        expect(out, 'the node is inside the viewport').toBeLessThanOrEqual(0);
+      }
+      expect(seen.size).toBe(6);
+      await page.keyboard.press('Tab');
+      await expect(toggle(page)).toBeFocused();
+      expect(await scroll()).toEqual([0, 0]);
+    });
+  }
 });
 
 test('no script: the four captions are a list, and there is no dead button', async ({

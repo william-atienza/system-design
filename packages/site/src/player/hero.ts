@@ -100,7 +100,20 @@ export class HeroLoop {
   }
 }
 
-/** Wires the hero: the player, the caption, the button and the previews' pause. */
+/**
+ * A11Y-26: below 1232 px the viewport crops the scene and a node outside it can take the focus.
+ * The viewport then scrolls to that node, and back to the crop when the focus leaves the scene.
+ */
+export function followFocus(view: HTMLElement): void {
+  view.addEventListener('focusin', (e) => {
+    (e.target as Element).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
+  view.addEventListener('focusout', (e) => {
+    if (!view.contains(e.relatedTarget as Node | null)) view.scrollTo(0, 0);
+  });
+}
+
+/** Wires the hero: the player, the caption, the button, the focus and the previews. */
 export function startHero(root: HTMLElement, query: MediaQueryList): void {
   const element = root.querySelector<SdPlayerElement>('sd-player');
   const button = root.querySelector<HTMLButtonElement>('[data-hero-toggle]');
@@ -167,6 +180,10 @@ export function startHero(root: HTMLElement, query: MediaQueryList): void {
   }).observe(root);
   applyMotion();
   button.hidden = false;
+  const view = root.querySelector<HTMLElement>('[data-player-mount]');
+  if (view) followFocus(view);
+  // HOME-5: a preview starts by itself only on a page with a Pause that works.
+  watchPreviews(document.querySelectorAll('[data-preview]'));
 }
 
 /** HOME-9: `data-run` on a preview while enough of its card is in view. */
@@ -200,7 +217,6 @@ export function watchReveals(parts: Iterable<HTMLElement>, query: MediaQueryList
 
 if (typeof document !== 'undefined') {
   const query = matchMedia(REDUCE_QUERY);
-  watchPreviews(document.querySelectorAll('[data-preview]'));
   watchReveals(document.querySelectorAll<HTMLElement>('[data-reveal]'), query);
   for (const root of document.querySelectorAll<HTMLElement>('[data-hero]')) {
     const mount = root.querySelector<HTMLElement>('[data-player-mount]');
