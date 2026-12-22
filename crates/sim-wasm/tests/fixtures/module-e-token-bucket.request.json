@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"rate-limiter","scenario":"token-bucket","seed":"42","params":{"variant":"token-bucket"},"faults":[]}
