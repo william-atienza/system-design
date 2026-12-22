@@ -4,8 +4,8 @@
 
 Conventions used in every spec below:
 
-- Lab languages are Java, Kotlin, Rust, Go and TypeScript, in that order (owner decision 16). Front-end labs use TypeScript with React. Mobile client labs use Swift for iOS, with Kotlin parity for Android (ADR-008); "the five lab languages" still means the five above. C# is out of scope. Python is used only in the two AI labs of module Q (ADR-011).
-- Lab paths are `labs/<design>/<language>/`, with `<language>` one of `java`, `kotlin`, `rust`, `go`, `typescript`, `react`, `swift`, `python`. `swift` appears only under the `mobile-*` designs.
+- Lab languages are Java, Kotlin, Rust, Go and TypeScript, in that order (owner decision 16). Front-end labs use TypeScript with React. Mobile client labs use Swift for iOS, with Kotlin parity for Android (ADR-008); "the five lab languages" still means the five above. C# is out of scope. Python is used only in the two AI labs of module Q (ADR-011). Only the two cloud labs use OpenTofu configuration (ADR-015). It is not a lab language.
+- Lab paths are `labs/<design>/<language>/`, with `<language>` one of `java`, `kotlin`, `rust`, `go`, `typescript`, `react`, `swift`, `python`, `tofu`. `swift` appears only under the `mobile-*` designs. `tofu` appears only under the `cloud-*` designs.
 - "Standard checks" means the commands in "Standard acceptance-check commands". `make verify` runs all that apply to the changed paths.
 - Lab lockfiles, `.github/` and the lab runner are sensitive paths. They need the product-security gate and two-key approval .
 
@@ -747,6 +747,37 @@ Goal: an accessible code viewer, step linking, a sandboxed runner and the annota
 - **Escalate if:** a lesson page goes above its size limit; label `needs:arch`. A request asks for runnable Python in the browser; stop and label `needs:supervisor` (ADR-011 rule 3).
 - **Open questions:** P4-12 is not a dependency, so the runner can be absent. Default: the test passes when no runner exists, and it stays in CI to check P4-12 later.
 
+#### P4-84 · Cloud code view in the code viewer
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 14.7
+- **Depends on:** P4-10, P4-80
+- **Goal:** The site shows the cloud lab files with highlighting and the fixed label. A cloud code view never has a run control.
+- **Context:** "Cloud code for infrastructure parts" (the label); ADR-015 (rule 8); "Code-lab runner for Phase 4"; P4-10 (viewer); P4-12 (runner); P4-73 (the pattern).
+- **Scope:** In: highlighting for OpenTofu files, the label and the no-run test. Also the links from the lab route to the lessons of `lab.toml`. Out: lab text, a lesson change, step links to lesson markers, runner features.
+- **Deliverables:**
+  - The grammar and the view in `packages/site/src/components/code-viewer/`.
+  - Unit, Playwright and axe tests, including the no-run test.
+- **Implementation notes:**
+  - Highlight at build time with classes. Use no inline style and add no client script for the static view.
+  - Show the fixed label as text before the code. Read the text from one source file, not from a copy.
+  - A screen reader hears the label before the code. Colour never carries the meaning alone.
+  - Show the naive and the hardened variant as two tabs. The naive tab has the text "insecure example".
+  - The no-run test searches every cloud code view for a run control. It also fails if the page has a deploy link.
+  - Use a grammar that the highlighter of P4-10 already ships, if one exists. A new package needs a dependency issue.
+  - The view also serves the `labs/cloud-azure/` files when P4-81 merges. It needs no second change.
+- **Acceptance checks:**
+  - `pnpm -r typecheck && pnpm -r lint && pnpm -r test` pass.
+  - `pnpm --filter site build && pnpm csp:check` pass.
+  - `pnpm e2e` passes: open the AWS lab and see the label, two tabs and no run control.
+  - `pnpm budget:size` shows no growth on lesson pages.
+- **Definition of done:**
+  - [ ] View and tests merged.
+  - [ ] Peer review by the Platform Engineer or Principal Software Engineer approved.
+  - [ ] QA, accessibility and design gates passed.
+  - [ ] Product-security gate passed if the grammar adds a dependency.
+- **Escalate if:** a request asks for a deploy button, or for a link that opens a cloud console; stop and label `needs:supervisor` (ADR-015 rule 5).
+
 ## Sub-phase 4d Expansion
 
 Purpose: extend the labs to transfers, decimals, products, front ends, secure coding, infrastructure, fitness functions, modernisation and the benchmark.
@@ -1016,10 +1047,10 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
 
 - **Status:** Pending
 - **Milestone:** After M5  ·  **Owner:** Knowledge Curator  ·  **Model:** Haiku 5.5  ·  **Effort:** low  ·  **Estimate:** 0.9 agent-hours (elapsed about the same); planned finish day 15.5
-- **Depends on:** P4-15, P0-38
+- **Depends on:** P4-15, P4-83, P2-64, P0-38
 - **Goal:** Make each lab citable evidence on the fit notes it supports, and re-run the graph audit.
 - **Context:** "Tooling" (Obsidian, Graphify); "Knowledge pipeline" in "Components and call graph"; fit-note properties; "Content status".
-- **Scope:** In: `evidence` links from fit notes to labs, lab links on design notes, one Graphify audit run and triage. Out: changing any fit level; new fit notes.
+- **Scope:** In: the cloud labs as evidence for the P2-64 fit notes; `evidence` links from fit notes to labs, lab links on design notes, one Graphify audit run and triage. Out: changing any fit level; new fit notes.
 - **Deliverables:**
   - Updated frontmatter in `kb/fits/<design>--<technology>.md` and `kb/designs/`.
   - An audit report from `tools/graph-audit`, with findings filed as `kb:audit` issues.
@@ -1630,7 +1661,7 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
 
 ### E4.6 Secure-coding and infrastructure labs
 
-Goal: the seven secure-coding patterns per stack, a front-end security lab, and hardened container and Kubernetes examples. Accountable: Application Security Engineer. Label: `epic:E4.6`.
+Goal: the seven secure-coding patterns per stack, a front-end security lab, hardened container and Kubernetes examples, and cloud code for four infrastructure parts. Accountable: Application Security Engineer. Label: `epic:E4.6`.
 
 #### P4-18 · Secure-coding labs in Java, Rust, Go and TypeScript
 
@@ -1862,6 +1893,237 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, and 
   - [ ] Security Red-Team Reviewer offered the batch for sign-off.
   - [ ] Sign-off recorded for the M5 exit gate.
 - **Escalate if:** a lab teaches a practice the reviewer considers unsafe; block its publication and label `needs:security`.
+
+#### P4-78 · Cloud lab specification
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 13.9
+- **Depends on:** P4-02, P4-17
+- **Goal:** Every cloud lab uses the same parts, rules, port and safety rules. No Lab Engineer has to choose them alone.
+- **Context:** "Cloud code for infrastructure parts"; ADR-015; "S6. Security by stack" (closing note); "S4. Principles, patterns and new lessons" (content safety); "Failure catalogue" (MF-04, MF-06, MF-18, MF-26, MF-43, MF-114); `docs/labs/conventions.md`; P4-24 and P4-25 (the pattern).
+- **Scope:** In: the specification, the demand-test record, the rule list of each part, the port, the safety rules and the "not tested" list. Out: the template and CI (P4-79), lab code (P4-80 to P4-82), a new part, a lesson change.
+- **Deliverables:**
+  - `docs/labs/cloud.md`: the demand-test record, the four parts and the rules of each part for the two clouds. It also holds the safety rules CS-1 to CS-14.
+  - A table in that file: each rule with its AWS setting and its Azure setting. Each line gives the provider page and the date of reading.
+  - The `ObjectStore` port: `createIfAbsent`, `read` and `issueReadLink`, with the result types and the event-log fields.
+  - The "not tested" list and the fixed label, as text that each lab copies.
+- **Implementation notes:**
+  - Apply the four statements of the demand test to all 103 lessons. Record one line for each part that passes or fails.
+  - A fifth part needs a new ruling by the Product and Team Lead. Do not add it here.
+  - Give each rule a stable id, a naive value and a hardened value. A plan test names the rule id.
+  - Open the provider documentation for each behaviour again. Give the page, the version or date, and the exact limit.
+  - Cover at least these behaviours: create-if-absent and its answer codes, retention modes and link lifetime. Cover also gateway limit accuracy, timeout limits, the dedup window and dead-letter retention.
+  - State where the two clouds differ. Do not hide a difference to keep the files parallel.
+  - The audit store and the capture store are two stores. A retention lock and a deletion duty cannot share one store.
+  - Define the example values of CS-12: a mode that the account owner can remove, and one day.
+  - Define the cost table: each part with a standing cost, as text with no price.
+  - Write "commonly mapped to", never "compliant". Name a benchmark only by its name.
+  - The port names no cloud. The fake keeps object content and a hash in memory.
+- **Acceptance checks:**
+  - `vale docs/labs && lychee --offline docs/labs` report no error.
+  - Manual: each rule has an id, two settings, a source and a date.
+  - Manual: each of the four parts links to one or more lessons and to a named failure.
+  - Manual: the "not tested" list covers each rule that a plan test reads only as text.
+- **Definition of done:**
+  - [ ] Specification merged.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] Product-security gate passed by the Application Security Engineer for the safety rules.
+  - [ ] Architecture gate countersigned by the Product and Team Lead, because the Solution Architect is the author.
+  - [ ] P4-79 to P4-82 notified that rule ids and the port are final.
+- **Escalate if:** a part passes the demand test and is not in ADR-015; label `needs:lead`. A provider page contradicts a rule of this plan; label `needs:lead` and keep the provider text.
+
+#### P4-79 · Cloud lab template, tool pins and CI cell
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.2
+- **Depends on:** P4-78, P4-03, P4-19
+- **Goal:** A copy-ready cloud lab skeleton builds and tests in CI. It uses no account, no credential and no network call to a cloud.
+- **Context:** ADR-015 (rules 3, 5, 6 and 7); "Cloud code for infrastructure parts"; "Environment and toolchain pins"; "Coding standards per language"; "S8. Secure development lifecycle and supply chain"; `docs/security/supply-chain.md`; `docs/labs/cloud.md`; P4-60 and P4-70 (the pattern).
+- **Scope:** In: `labs/_template/tofu/`, the `LANG=tofu` path, the pins and the provider mirror in the CI image. Also the cloud cell, the emulator services, the safety check and the documents. Out: lab logic (P4-80 to P4-82), a cloud account, a deploy job, a third provider.
+- **Deliverables:**
+  - `labs/_template/tofu/`: a naive and a hardened module, and one test file with a mocked provider. Also the lock file with hashes, and `lab.toml` and `PATTERNS.md` stubs.
+  - `make -C labs test LANG=tofu DESIGN=_template`, with the same `BUG=1` switch as the other templates.
+  - A cloud cell in `.github/workflows/labs.yml`, on an image with a digest pin that holds OpenTofu and the provider mirror.
+  - Two emulator services in `labs/_shared/compose.yaml`, each with a digest pin: Azurite, and one S3 emulator.
+  - `tools/ci/check-cloud-safety.sh` with tests, for CS-2, CS-3, CS-4 and CS-9.
+  - `.github/CODEOWNERS` and `.github/dependabot.yml` entries for the cloud lab files.
+  - A "Cloud" section in `docs/labs/conventions.md`, `docs/labs/ci.md`, `docs/standards.md` and `docs/security/supply-chain.md`.
+- **Implementation notes:**
+  - Open one dependency issue for OpenTofu and the two providers. State need, licence and maintenance health. Ask for the licence exception as a tool that the project never changes and never ships.
+  - Pin the newest stable release of each on the day. Give exact versions. Commit the lock file with hashes for each CI platform.
+  - Build the provider mirror into the CI image. `tofu init` reads only the mirror, with the lock file read-only.
+  - Run the plan tests in a container with no network. The step fails if a provider download starts.
+  - The cell fails if a cloud credential variable exists. The job has a read-only token and no identity-token permission.
+  - Each test uses a mocked provider and `command = plan`. No test applies.
+  - Select the S3 emulator by the five statements of ADR-015 rule 6. Test create-if-absent first.
+  - Try Floci first, then Adobe S3Mock. Do not use LocalStack. Do not use an image that runs Python in the job.
+  - The emulator keys are public test values. Add only these exact values to the allow-list of the secret scan.
+  - The safety check fails on an account id that is not the documentation value. It also fails on a backend block, a credential field or an apply step.
+  - The cell runs two times, as P4-03 defines: `BUG=1` must fail, and the default run must pass.
+  - The cells of other languages call no OpenTofu. A change under `labs/cloud-*/` starts only the cloud cell.
+  - Pin actions by commit SHA. The cell needs no secret.
+- **Acceptance checks:**
+  - `make -C labs test LANG=tofu DESIGN=_template` passes. The `BUG=1` run fails on the policy test only.
+  - `actionlint` and `shellcheck` report no finding. `make verify` passes on the branch.
+  - A scratch branch with a real-format account id fails the safety check.
+  - A scratch branch with a remote backend block fails the safety check.
+  - A scratch branch with a fake committed access key fails the secret scan.
+  - A scratch branch whose lock file differs from the configuration fails the build.
+  - A scratch branch that adds an apply step to a workflow fails the safety check.
+  - Manual: the job log shows no request to a cloud endpoint or to a registry.
+- **Definition of done:**
+  - [ ] Template, Makefile path, image, cell, emulator services, safety check and documents merged. Cloud lab paths require the cell.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] QA gate and product-security gate passed.
+  - [ ] Two-key approval recorded for `.github/`, `tools/ci/` and the lock file.
+  - [ ] "The five lab languages" keeps its meaning in every document that changed.
+- **Escalate if:** no S3 emulator passes the five statements; label `needs:lead` with the results. The image build needs an origin that the policy does not list; label `needs:security`. The provider mirror makes the image too large for the runner; label `needs:arch`.
+- **Open questions:** `LANG=tofu` follows `LANG=container` of P4-24. P4-02 conventions may name it differently.
+
+#### P4-80 · AWS infrastructure code lab
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.5
+- **Depends on:** P4-79
+- **Goal:** Show a naive and a hardened configuration of the four parts on AWS. The plan tests fail, then pass.
+- **Context:** "Cloud code for infrastructure parts"; ADR-015; `docs/labs/cloud.md` (rule ids); MF-06, MF-18, MF-26, MF-43, MF-114; lessons A2, D2, D4, E2, F3, F4, F5, F12, G1, I5 and Q20.
+- **Scope:** In: `labs/cloud-aws/tofu/` with modules for object store and key, API gateway, and queue, in two variants, with plan tests. Out: compute, networks, identity providers, a deployed stack, SDK code (P4-82).
+- **Deliverables:**
+  - `modules/object-store/`, `modules/api-gateway/` and `modules/queue/`, each with `naive/` and `hardened/`.
+  - One test file for each module. Each assertion names a rule id of `docs/labs/cloud.md`.
+  - `lab.toml` with the lessons and failures of each module. `PATTERNS.md` with the label, the cost table, the "not tested" list and the tear-down steps.
+- **Implementation notes:**
+  - Object store: two stores. The audit store has versions and a retention lock. The capture store has an expiry rule for current and old versions.
+  - Object store: public access blocked, TLS only, a customer-managed key, and a region list as a variable validation.
+  - Key: rotation on, a deletion waiting time, and an administrator role that cannot use the key.
+  - Gateway: a throttle and a quota for each client, and an authoriser on each route. Also a minimum TLS version and a stated timeout.
+  - Gateway: say in a comment that the provider calls these limits approximate. The money limit stays in the service.
+  - Queue: a dead-letter queue with a delivery limit. Its retention is not shorter than the source retention.
+  - The naive variant has a precondition that stops an apply (CS-10).
+  - The example values follow CS-12. Show the production values as text.
+  - Use only the documentation account id and documentation names. Add the `teardown` tag to each resource.
+  - Use local modules only. Add no provider beyond the pinned one.
+- **Acceptance checks:**
+  - `make -C labs test LANG=tofu DESIGN=cloud-aws` passes. The `BUG=1` run fails on the policy tests.
+  - Each naive module breaks one or more named rules. Each hardened module breaks none.
+  - `tools/ci/check-cloud-safety.sh` and the secret scan report no finding.
+  - `cargo run -p sdc -- check` passes on `lab.toml`.
+- **Definition of done:**
+  - [ ] Lab merged and green in the cloud cell.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] Product-security gate passed.
+  - [ ] QA gate passed.
+  - [ ] Lab queued for P4-81, P4-83 and P4-84.
+- **Escalate if:** a plan with a mocked provider does not show a rule; label `needs:arch` and move the rule to the "not tested" list. A setting needs a paid feature tier; label `needs:lead`.
+- **Open questions:** The parity rule compares service event logs. This spec assumes that infrastructure labs are exempt, as P4-24 and P4-25 are.
+
+#### P4-81 · Azure infrastructure code lab
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.8
+- **Depends on:** P4-79, P4-80
+- **Goal:** Show the same four parts and the same rules on Azure, with plan tests that fail then pass.
+- **Context:** "Cloud code for infrastructure parts"; ADR-015; `docs/labs/cloud.md` (rule ids and the difference table); P4-80 (module layout); MF-06, MF-18, MF-26, MF-43, MF-114.
+- **Scope:** In: `labs/cloud-azure/tofu/` with modules for object store and key, API gateway, and queue, in two variants, with plan tests. Out: compute, networks, identity providers, a deployed stack, SDK code (P4-82).
+- **Deliverables:**
+  - The same three module folders as P4-80, each with `naive/` and `hardened/`.
+  - One test file for each module, with the same rule ids as the AWS lab.
+  - `lab.toml` and `PATTERNS.md`, with the same sections as the AWS lab.
+- **Implementation notes:**
+  - Copy the rule ids and the test names of P4-80. Do not copy its structure where the service differs.
+  - Object store: anonymous access off, shared-key access off and TLS 1.2 or later. The customer-managed key is in a key vault.
+  - Object store: blob versions and an immutability policy on the audit store. A lifecycle rule on the capture store.
+  - The example policy is unlocked, with one day (CS-12). State that only a locked policy gives the full protection.
+  - Key vault: soft delete and purge protection as rules. State in the tear-down list what stays, and for how long.
+  - Gateway: a rate limit and a quota for each client key. Also a token check on each operation, and a stated timeout.
+  - Queue: a delivery limit, dead-lettering when a message expires, and a stated duplicate-detection window.
+  - Use only the all-zero subscription and tenant id.
+  - Where a rule has no Azure setting, record it in the difference table. Do not invent a setting.
+- **Acceptance checks:**
+  - `make -C labs test LANG=tofu DESIGN=cloud-azure` passes. The `BUG=1` run fails on the policy tests.
+  - Each naive module breaks one or more named rules. Each hardened module breaks none.
+  - `tools/ci/check-cloud-safety.sh` and the secret scan report no finding.
+  - Manual: each rule id of the AWS lab has a test here, or a line in the difference table.
+- **Definition of done:**
+  - [ ] Lab merged and green in the cloud cell.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] Product-security gate passed.
+  - [ ] QA gate passed.
+  - [ ] Lab queued for P4-83.
+- **Escalate if:** the two clouds differ so much that a shared rule id misleads; label `needs:arch` with the rule. A setting needs a paid feature tier; label `needs:lead`.
+
+#### P4-82 · Object store lab in five languages
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.5
+- **Depends on:** P4-78, P4-79, P4-17
+- **Goal:** Reproduce a duplicate batch file and a long-lived statement link in code. Fix them with two calls to the object store.
+- **Context:** "Cloud code for infrastructure parts"; ADR-015 (rules 4 and 6); `docs/labs/cloud.md` (the port); MF-06, MF-07; lessons I5 and G1; "Coding standards per language".
+- **Scope:** In: `labs/object-store/<language>/` for five languages, Java first. Out: retention and expiry rules (P4-80, P4-81), key service calls, queue and gateway clients, Python, Swift. One sub-issue per language.
+- **Deliverables:**
+  - The `ObjectStore` port, an in-memory fake, an AWS adapter and an Azure adapter in each lab.
+  - A bug test for MF-06 and a bug test for the link lifetime.
+  - Adapter tests against the two emulators of P4-79.
+  - `lab.toml`, `PATTERNS.md` with the label and the "not tested" list, and the event-log export.
+- **Implementation notes:**
+  - The naive code writes a batch file with a plain put. A second upload replaces the first with no error.
+  - The fix calls `createIfAbsent` with the file id as the key. It stores a hash of the content.
+  - On "already exists", compare the hashes. The same hash returns the first receipt. A different hash is an error, as in MF-07.
+  - The naive link is valid for seven days. The fix asks for a stated short lifetime, for one object, for read only.
+  - Test the lifetime with the offline signer of each SDK. This test uses no network.
+  - Each adapter test proves one thing: the second `createIfAbsent` returns "already exists" on the emulator.
+  - The Kotlin lab uses the Java clients. The other labs use the client of their own language.
+  - Add each SDK package through a dependency issue. Import only the storage and identity clients.
+  - A credential comes only from the environment of the emulator. No lab file holds a key.
+  - The Azure adapter signs with the public emulator key in CI. State that a real service uses a user delegation key.
+  - Java lands first. Other languages copy its behaviour and event log, not its structure.
+- **Acceptance checks:**
+  - `make -C labs test LANG=<language> DESIGN=object-store` passes for all five languages.
+  - The `BUG=1` run fails on the MF-06 test and the link test only.
+  - The adapter tests pass against the two emulators. They make no request to a host other than the local host.
+  - The secret scan and the lab security workflow are green.
+- **Definition of done:**
+  - [ ] Five labs merged and green in the matrix.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] QA gate and product-security gate passed; two-key approval for lockfiles.
+  - [ ] Every lab shows the label and the "not tested" list.
+  - [ ] Labs queued for P4-83.
+- **Escalate if:** an emulator gives a different answer from the provider documentation; label `needs:arch` and record it in the "not tested" list. An SDK needs a package with a denied licence; label `needs:security`.
+- **Open questions:** The lab moves no money and has no posting, so it exports no statement. This spec assumes an exemption from the parity rule until an I5 scenario maps the file events; confirm with the QA and QE Lead.
+
+#### P4-83 · Expert and security review of the cloud labs
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Application Security Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 15.2
+- **Depends on:** P4-80 to P4-82
+- **Goal:** Confirm that the cloud labs teach correct, current practice and keep every safety rule. Confirm that they say what CI did not test.
+- **Context:** "Cloud code for infrastructure parts"; ADR-015; `docs/labs/cloud.md`; "S4. Principles, patterns and new lessons" (content safety); "Definition of done per phase" (Phase 4); `docs/labs/review-checklist.md`.
+- **Scope:** In: review of P4-80, P4-81 and P4-82, and of the P4-79 cell as it runs them. Also findings and a second review. Out: fixes by the reviewer, the container and Kubernetes labs (P4-26), the viewer (P4-84).
+- **Deliverables:**
+  - `docs/labs/reviews/cloud-labs-expert-review.md`, with one verdict for each module and each language.
+  - One issue per finding, and a sign-off comment on this issue.
+- **Implementation notes:**
+  - Open the provider page of each rule again. Check the setting name, the limit and the date.
+  - Check that each naive variant shows the real weakness, and that each fix removes it.
+  - Check each policy by hand for a wildcard, a missing condition and a role that can do two duties.
+  - Check CS-1 to CS-14 one by one. Record the evidence for each rule.
+  - Check that no workflow can reach a cloud: no credential, no identity-token permission and no apply step.
+  - Check that the example values let a learner remove every resource. Follow the tear-down list on paper.
+  - Check the label, the cost table and the "not tested" list in each lab.
+  - Check the wording: defences and effects only, and no compliance claim. No text gives a method to find a store of a different party.
+  - Check each SDK dependency: licence, advisories, SBOM and the dependency issue.
+  - The reviewer wrote none of these labs. Lab authors answer the findings.
+- **Acceptance checks:**
+  - `make -C labs test` passes on `main` for every reviewed lab, in bug and fix modes.
+  - `tools/ci/check-cloud-safety.sh` and the lab security workflow are green.
+  - Manual: the checklist is complete, and no critical or high finding is open.
+- **Definition of done:**
+  - [ ] Review record merged. Every module and language has a verdict.
+  - [ ] Critical and high findings fixed and checked again.
+  - [ ] Peer review of the record by the Security and Compliance Reviewer approved.
+  - [ ] Security Red-Team Reviewer offered the batch for sign-off.
+  - [ ] Sign-off recorded for the M5 exit gate.
+- **Escalate if:** a lab teaches a setting that the reviewer considers unsafe; block its publication and label `needs:security`. A learner cannot remove a lab after an apply with the example values; block it and label `needs:lead`.
 
 #### P4-21 · Link labs to ASVS control notes
 

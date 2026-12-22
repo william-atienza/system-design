@@ -89,3 +89,11 @@ Each spec writer recorded a default for these and continued. The Fable or Opus l
 - P1-241: text of the FinCEN alert FIN-2024-Alert004 (the notes read a law-firm summary).
 - P1-241: a primary source for each press item on sign-up.
 - P1-241/P1-248: privacy rule for link references between sign-ups, per jurisdiction.
+## Cloud code (ADR-015)
+- P4-79: exact versions of OpenTofu and the AWS and Azure providers; the licence exception for these tools.
+- P4-79: which S3 emulator passes the five statements (default order: Floci, then Adobe S3Mock; fallback: port tests only).
+- P4-79: `LANG=tofu` as the Makefile argument (P4-02 conventions may name it differently).
+- P4-78: whether the lab files also pass the checks of Terraform.
+- P4-82: the spec assumes that the object store lab is exempt from the parity rule (QA and QE Lead to confirm).
+- P2-63: a fallback if an object store fails the gate (default: the lab stays, with no fit target).
+- The plan has no smoke test in a real cloud account. Such a test is an owner action.

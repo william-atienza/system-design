@@ -44,7 +44,7 @@ pre{overflow-x:auto;background:var(--panel);padding:12px}pre code{background:non
 </style></head><body>
 <header class="top"><span class="tab">Full plan</span><h1>System Design:
 Full
-Plan</h1><p>Consolidated plan after the Fable 5.2 review: 467 tasks, 103 lessons, phases 0 to 5.</p>
+Plan</h1><p>Consolidated plan after the Fable 5.2 review: 476 tasks, 103 lessons, phases 0 to 5.</p>
 <nav class="pages"><a href="index.html" class="on">Full plan</a> <a href="tracker.html">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html">Open questions</a> <a href="review.html">Review</a></nav></header>
 <div class="wrap"><nav id="TOC"><ul>
 <li><a href="#system-design-full-plan"
@@ -83,6 +83,9 @@ fit</a></li>
 <li><a href="#phase-4-best-practice-sample-code"
 id="toc-phase-4-best-practice-sample-code">Phase 4: best-practice sample
 code</a></li>
+<li><a href="#cloud-code-for-infrastructure-parts"
+id="toc-cloud-code-for-infrastructure-parts">Cloud code for
+infrastructure parts</a></li>
 <li><a href="#phase-5-design-lab" id="toc-phase-5-design-lab">Phase 5:
 Design Lab</a></li>
 </ul></li>
@@ -413,6 +416,10 @@ It teaches deepfake defence on calls and staff requests, as a prevention
 design and a detection design. A Detection bench compares fraud
 techniques on one simulated stream. Its AI lessons show training and
 evaluation code in Python.</li>
+<li><strong>Cloud code.</strong> Four infrastructure parts have code for
+AWS and Azure. The parts are object store, API gateway, key service and
+managed queue. A demand test selects them. CI tests the code with no
+cloud account.</li>
 <li><strong>Five extensions.</strong> The Design Lab (Phase 5), the
 decision toolkit (guide set TK), napkin math (guide set NM and a
 calculator), domain-driven design (module J) and modernisation (module
@@ -465,7 +472,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Tasks</td>
-<td>467</td>
+<td>476</td>
 </tr>
 <tr class="odd">
 <td>Owner decisions</td>
@@ -473,7 +480,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Estimated effort</td>
-<td>4,128 agent-hours, including 25% contingency</td>
+<td>4,192 agent-hours, including 25% contingency</td>
 </tr>
 <tr class="odd">
 <td>Estimated time to complete</td>
@@ -500,7 +507,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
-<td>44</td>
+<td>46</td>
 </tr>
 <tr class="even">
 <td>Phase 3: technology to design fit</td>
@@ -508,7 +515,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td>Phase 4: best-practice sample code</td>
-<td>60</td>
+<td>67</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -516,12 +523,12 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>467</strong></td>
+<td><strong>476</strong></td>
 </tr>
 </tbody>
 </table>
 <p>Rows are rounded to the nearest hour; every total in this plan is the
-rounded exact sum (4,128.125 hours), so rows may not add exactly.</p>
+rounded exact sum (4,192.0625 hours), so rows may not add exactly.</p>
 <table>
 <thead>
 <tr class="header">
@@ -540,7 +547,7 @@ rounded exact sum (4,128.125 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
-<td>332</td>
+<td>345</td>
 </tr>
 <tr class="even">
 <td>Phase 3: technology to design fit</td>
@@ -548,7 +555,7 @@ rounded exact sum (4,128.125 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td>Phase 4: best-practice sample code</td>
-<td>540</td>
+<td>591</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -556,11 +563,11 @@ rounded exact sum (4,128.125 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>4,128</strong></td>
+<td><strong>4,192</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort split: 3 max, 46 xhigh, 261 high, 151 medium, 6 low. Every
+<p>Effort split: 3 max, 46 xhigh, 268 high, 153 medium, 6 low. Every
 task starts in status Pending.</p>
 <h3 id="identifier-scheme">Identifier scheme</h3>
 <p>Every identifier has one meaning. Agents must never guess from a bare
@@ -634,6 +641,11 @@ P.</td>
 <td></td>
 </tr>
 <tr class="even">
+<td><code>CS-1</code> to <code>CS-14</code></td>
+<td>Safety rules of the cloud labs</td>
+<td><code>CS-9</code></td>
+</tr>
+<tr class="odd">
 <td><code>ADR-001</code> onward</td>
 <td>Architecture decision records</td>
 <td><code>ADR-002</code></td>
@@ -804,11 +816,14 @@ escalation step.</td>
 use TypeScript with React. Mobile client labs use Swift for iOS, with
 Kotlin parity for Android (owner request of 2026-12-01; ADR-008). The AI
 lessons of module Q use Python only for model training and evaluation
-code (owner request of 2026-12-21; ADR-011). C# is not included. Add it
-only if the audience asks.</td>
+code (owner request of 2026-12-21; ADR-011). Cloud code for four
+infrastructure parts uses OpenTofu configuration, which is not a lab
+language. Its SDK code uses the five lab languages (owner request of
+2026-12-22; ADR-015). C# is not included. Add it only if the audience
+asks.</td>
 <td>Decided</td>
 <td>Decided; Swift added 2026-12-01; Python for AI lessons added
-2026-12-21</td>
+2026-12-21; cloud code added 2026-12-22</td>
 </tr>
 <tr class="odd">
 <td>17</td>
@@ -860,6 +875,15 @@ continue.</p>
 <p>Recorded in ADR-011
 (<code>docs/adr/ADR-011-python-for-ai-lessons.md</code>) and ADR-012
 (<code>docs/adr/ADR-012-financial-crime-detection-module.md</code>).</p>
+<p><strong>Cloud code, the words of the owner.</strong> Verbatim, from
+the project chat on 2026-12-22: "Add AWS/Azure programming/scripting in
+the plan if the infrastructure part like gateway, bucket, etc.. is
+demanding it". The owner asked for cloud code. The Fable lead decided
+the demand test, the four parts, the tools and the safety rules under
+delegation. The table gets no new decision number. Decision 3 covers the
+product names, and decision 16 covers the languages. Recorded in ADR-015
+(<code>docs/adr/ADR-015-cloud-code-for-infrastructure-parts.md</code>).
+See "Cloud code for infrastructure parts".</p>
 <p><strong>Decision 3, adopted 2026-12-01.</strong> The recommended
 default is adopted: open-source and cloud products are named, and
 core-banking vendors appear only as "core banking system". Basis: the
@@ -1873,6 +1897,9 @@ It ships early, in M3b.</td>
 <p>Module Q adds financial-crime and identity-verification categories
 through a new ADR, and fit notes for its designs (P2-53 to P2-62). See
 "Financial crime detection (module Q)".</p>
+<p>ADR-015 adds the category "Object stores" and three candidate entries
+for the cloud labs (P2-63, P2-64). See "Cloud code for infrastructure
+parts".</p>
 <h3 id="phase-3-technology-to-design-fit">Phase 3: technology to design
 fit</h3>
 <p>Question answered: "We chose this design. What should we build it
@@ -1944,7 +1971,7 @@ implement it; the in-browser runner.</td>
 </tr>
 <tr class="even">
 <td>4d Expansion</td>
-<td>Transfer, decimal, front-end, secure-coding, infrastructure,
+<td>Transfer, decimal, front-end, secure-coding, infrastructure, cloud,
 fitness-function, modernisation and financial-crime labs; the benchmark;
 then remaining R1 designs.</td>
 </tr>
@@ -2027,6 +2054,208 @@ legacy context in the Swift note, not a lab language.</p>
 on 2026-12-21 (ADR-011). Python is only model training and evaluation
 code. "The five lab languages" keeps its meaning. No Python runs in the
 browser or in the site build.</p>
+<p>Four infrastructure parts have cloud code for AWS and Azure, added at
+the owner's request on 2026-12-22 (ADR-015). The infrastructure code is
+OpenTofu configuration. It is a format, not a lab language. The SDK code
+is in the five lab languages, for the object store only. "The five lab
+languages" keeps its meaning.</p>
+<h3 id="cloud-code-for-infrastructure-parts">Cloud code for
+infrastructure parts</h3>
+<p>The owner asked for AWS and Azure code where an infrastructure part
+demands it (ADR-015). No lesson gets cloud code of its own.</p>
+<p><strong>The demand test.</strong> A design demands cloud code only
+when all four statements are true.</p>
+<ol type="1">
+<li>Part: the design has a part that a cloud provider operates. The team
+only configures it or calls its API.</li>
+<li>Outcome: one setting or one API call of that part decides if a named
+failure occurs.</li>
+<li>Gap: no lab in the five lab languages on PostgreSQL and the broker
+can show that setting or call.</li>
+<li>Check: a test with no cloud account can make the bad setting or call
+fail.</li>
+</ol>
+<p>If statement 4 is false, the plan names the part in text only.</p>
+<p><strong>The four parts.</strong> The list is closed. A fifth part
+needs a ruling by the Product and Team Lead.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Part</th>
+<th>Lessons that link to the lab</th>
+<th>AWS</th>
+<th>Azure</th>
+<th>What the code shows</th>
+<th>Failure that it prevents</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Object store</td>
+<td>F3, F5, G1, I5, Q20</td>
+<td>Amazon S3</td>
+<td>Azure Blob Storage</td>
+<td>No public access, TLS only, a customer-managed key and a region
+list. A retention lock on the audit store, and an expiry rule on the
+capture store. In SDK code: create a file only if absent, and a
+short-lived read link.</td>
+<td>MF-06, MF-114; changed or deleted audit evidence; a public statement
+file; data in a region that is not permitted</td>
+</tr>
+<tr class="even">
+<td>API gateway</td>
+<td>A2, E2, F12</td>
+<td>Amazon API Gateway</td>
+<td>Azure API Management</td>
+<td>A throttle and a quota for each client, an authoriser on each route,
+a minimum TLS version, a stated timeout</td>
+<td>One client uses all the capacity; MF-43; MF-18; a route with no
+authoriser</td>
+</tr>
+<tr class="odd">
+<td>Key service</td>
+<td>F4</td>
+<td>AWS Key Management Service</td>
+<td>Azure Key Vault</td>
+<td>Rotation, a waiting time before deletion, an administrator role that
+cannot use the key</td>
+<td>A deleted key makes data unreadable; one role administers the key
+and reads the data</td>
+</tr>
+<tr class="even">
+<td>Managed queue</td>
+<td>D2, D4</td>
+<td>Amazon SQS</td>
+<td>Azure Service Bus</td>
+<td>A dead-letter queue with a delivery limit, a dead-letter retention
+that is long enough, a stated dedup window</td>
+<td>MF-26; MF-04</td>
+</tr>
+</tbody>
+</table>
+<p>Compute, managed databases, managed Kafka, workflow services,
+networks, identity providers, hardware security modules and secrets
+managers stay out. The <a
+href="https://github.com/william-atienza/system-design/blob/main/docs/plan/research/cloud-code-sources.md">design
+record</a> gives the reason for each. P4-78 copies the list to
+<code>docs/labs/cloud.md</code>.</p>
+<p><strong>Two kinds of code.</strong></p>
+<ul>
+<li>Infrastructure code: <code>labs/cloud-aws/tofu/</code> and
+<code>labs/cloud-azure/tofu/</code> (P4-80, P4-81). Each part has a
+naive and a hardened variant. The "bug" is the naive variant, as in the
+infrastructure labs of S6.</li>
+<li>SDK code: <code>labs/object-store/&lt;language&gt;/</code> in the
+five lab languages (P4-82). A failing test reproduces MF-06, then the
+fix. Each lab has one port, one AWS adapter and one Azure adapter.</li>
+<li>Python and Swift get no cloud code. No cloud SDK enters the site,
+the engine or the in-browser runner.</li>
+</ul>
+<p><strong>How CI tests it.</strong> CI uses no cloud account, no
+credential and no paid service.</p>
+<ul>
+<li>Plan tests: OpenTofu tests with a mocked provider, in a container
+with no network. The naive variant fails a named rule. The hardened
+variant passes.</li>
+<li>Port tests: unit tests on an in-memory fake, and the offline signer
+of each SDK.</li>
+<li>Adapter tests: each adapter against a local emulator with a digest
+pin. An emulator must need no account and no token.</li>
+</ul>
+<p><strong>What CI cannot test.</strong> CI does not prove that a real
+account accepts the configuration. It does not test access decisions,
+retention enforcement, gateway limits under load, key rotation or cost.
+Each lab and each cloud code view shows this fixed label:</p>
+<blockquote>
+<p>Cloud code. CI checked the plan and the rules with no cloud account.
+No one ran this code in a real account. A real deployment costs
+money.</p>
+</blockquote>
+<p><strong>Safety rules.</strong> P4-79 turns the rules that a tool can
+decide into checks. P4-83 reviews the others.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Rule</th>
+<th>Text</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>CS-1</td>
+<td>No file holds a secret.</td>
+</tr>
+<tr class="even">
+<td>CS-2</td>
+<td>The only AWS account id is the documentation value
+<code>123456789012</code>. The only Azure subscription and tenant id is
+the all-zero value.</td>
+</tr>
+<tr class="odd">
+<td>CS-3</td>
+<td>Resource names use a documentation prefix. Domain names use
+<code>example.com</code>.</td>
+</tr>
+<tr class="even">
+<td>CS-4</td>
+<td>No file has a provider credential, a named profile or a remote state
+backend.</td>
+</tr>
+<tr class="odd">
+<td>CS-5</td>
+<td>The hardened variant has no wildcard action and no wildcard
+principal. The writer role cannot delete.</td>
+</tr>
+<tr class="even">
+<td>CS-6</td>
+<td>Each store is private.</td>
+</tr>
+<tr class="odd">
+<td>CS-7</td>
+<td>A customer-managed key encrypts data at rest. Each endpoint refuses
+a connection that is not TLS 1.2 or later.</td>
+</tr>
+<tr class="even">
+<td>CS-8</td>
+<td>The key administrator cannot use the key. Rotation is on. Deletion
+has a waiting time.</td>
+</tr>
+<tr class="odd">
+<td>CS-9</td>
+<td>CI never deploys. No workflow has a cloud credential, an apply step
+or a cloud command line.</td>
+</tr>
+<tr class="even">
+<td>CS-10</td>
+<td>A precondition stops an apply of the naive variant.</td>
+</tr>
+<tr class="odd">
+<td>CS-11</td>
+<td>Each lab shows the fixed label and a cost table.</td>
+</tr>
+<tr class="even">
+<td>CS-12</td>
+<td>The example values use a short retention time in a mode that the
+account owner can remove.</td>
+</tr>
+<tr class="odd">
+<td>CS-13</td>
+<td>Each lab has tear-down steps and a list of what stays after
+them.</td>
+</tr>
+<tr class="even">
+<td>CS-14</td>
+<td>Text shows defences and effects only, under the content-safety rule
+of S4.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fit lenses.</strong> P2-63 applies the ADR-006 gate to
+<code>amazon-s3</code>, <code>azure-blob-storage</code> and
+<code>amazon-api-gateway</code>. P2-64 writes their notes and the fit
+notes for the R1 designs. P4-16 links the reviewed labs as evidence.</p>
+<p>Tasks are in "Epics and tasks per phase": P2-63 in E2.1, P2-64 in
+E2.3, P4-84 in E4.4, and P4-78 to P4-83 in E4.6.</p>
 <h3 id="phase-5-design-lab">Phase 5: Design Lab</h3>
 <p>Question answered: "Can our own design survive this load and these
 faults?"</p>
@@ -2910,6 +3139,9 @@ guide".</li>
 <li>Labs needing infrastructure use containerised PostgreSQL and a
 Kafka-compatible broker in CI. Vendor naming follows owner decision
 3.</li>
+<li>The object store lab also uses two local object-store emulators. The
+cloud labs use no cloud account. Their code is read-only text in the
+viewer. It never runs in the browser.</li>
 </ul>
 <h3 id="repo-layout">Repo layout</h3>
 <pre><code>system-design/
@@ -3997,6 +4229,16 @@ trainer image digest</td>
 <td>Lab compose files</td>
 </tr>
 <tr class="even">
+<td>OpenTofu and the AWS and Azure providers (cloud labs only)</td>
+<td>Exact versions</td>
+<td>The lab lock file with hashes, and the cloud CI image digest</td>
+</tr>
+<tr class="odd">
+<td>Object-store emulators (object store lab only)</td>
+<td>Image digests, not tags</td>
+<td>Lab compose files</td>
+</tr>
+<tr class="even">
 <td>GitHub Actions</td>
 <td>Commit SHA, not tag</td>
 <td>Workflow files</td>
@@ -4008,8 +4250,8 @@ trainer image digest</td>
 <li>A pin changes only through a dependency issue that states need,
 licence and maintenance health. The product-security gate applies.</li>
 <li><code>Cargo.lock</code>, <code>pnpm-lock.yaml</code>, the hashed
-Python lockfile and lab lockfiles are committed and enforced with frozen
-installs.</li>
+Python lockfile, the OpenTofu provider lock file and lab lockfiles are
+in the repository. Frozen installs enforce them.</li>
 <li>The exact versions are chosen in P0-01 as the newest stable releases
 on that day, then recorded in <code>docs/standards.md</code>.</li>
 <li>Front-end and content contributors need no Rust toolchain. They use
@@ -4099,6 +4341,15 @@ float. Frozen installs from the hashed lockfile.</td>
 optimistic state is marked. Amounts formatted at the edge only.</td>
 </tr>
 <tr class="even">
+<td>OpenTofu configuration (cloud labs only)</td>
+<td><code>tofu fmt</code>; <code>tofu validate</code>;
+<code>tofu test</code></td>
+<td>Exact provider versions. Local modules only. No credential, no named
+profile and no remote backend. Only documentation account ids and names.
+Each variable has a type and a validation. A precondition stops an apply
+of the naive variant.</td>
+</tr>
+<tr class="odd">
 <td>TOML and Markdown (lessons, notes)</td>
 <td><code>sdc check</code>; Vale</td>
 <td>Learner text in Simplified Technical English, 20 words or fewer in a
@@ -4106,7 +4357,7 @@ sentence (<code>docs/authoring-guide.md</code>). Money as a minor-unit
 string plus currency code. No raw HTML. "Commonly mapped to", never
 "compliant".</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Workflows and shell</td>
 <td><code>actionlint</code>; <code>shellcheck</code></td>
 <td>Actions pinned by SHA. Read-only default token. No
@@ -4553,7 +4804,7 @@ label.</li>
 <td>Phase 2: design to technology fit</td>
 <td>6</td>
 <td>8</td>
-<td>44</td>
+<td>46</td>
 </tr>
 <tr class="even">
 <td>Phase 3: technology to design fit</td>
@@ -4565,7 +4816,7 @@ label.</li>
 <td>Phase 4: best-practice sample code</td>
 <td>4</td>
 <td>7</td>
-<td>60</td>
+<td>67</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -4577,7 +4828,7 @@ label.</li>
 <td><strong>Total</strong></td>
 <td><strong>34</strong></td>
 <td><strong>47</strong></td>
-<td><strong>467</strong></td>
+<td><strong>476</strong></td>
 </tr>
 </tbody>
 </table>
@@ -4627,11 +4878,11 @@ label.</li>
 </tr>
 <tr class="even">
 <td>M4</td>
-<td>59</td>
+<td>61</td>
 </tr>
 <tr class="odd">
 <td>M5</td>
-<td>54</td>
+<td>61</td>
 </tr>
 <tr class="even">
 <td>After M5</td>
@@ -4647,12 +4898,12 @@ label.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>467</strong></td>
+<td><strong>476</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort: 3 max, 46 xhigh, 261 high, 151 medium, 6 low. Models: 112
-Fable 5.2, 126 Opus 5.5, 223 Sonnet 5.5, 6 Haiku 5.5. The three
+<p>Effort: 3 max, 46 xhigh, 268 high, 153 medium, 6 low. Models: 112
+Fable 5.2, 130 Opus 5.5, 228 Sonnet 5.5, 6 Haiku 5.5. The three
 <code>max</code> tasks are P0-05, P0-10 and P1-04.</p>
 <h3 id="phase-0-foundation-1">Phase 0: foundation</h3>
 <h4 id="sub-phase-0a-governance-and-repository">Sub-phase 0a Governance
@@ -9427,6 +9678,21 @@ candidates that are not included.</td>
 <td>4.3 h</td>
 <td>Pending</td>
 </tr>
+<tr class="odd">
+<td>P2-63</td>
+<td>Apply the four-part gate to the ADR-015 candidates:
+<code>amazon-s3</code>, <code>azure-blob-storage</code> and
+<code>amazon-api-gateway</code>. Add the category "Object stores" and
+the entries that pass to the technology list. Record each candidate that
+does not pass.</td>
+<td>Solution Architect</td>
+<td>Opus 5.5</td>
+<td>medium</td>
+<td>P2-02</td>
+<td>M4</td>
+<td>4.3 h</td>
+<td>Pending</td>
+</tr>
 </tbody>
 </table>
 <h4 id="sub-phase-2b-fit-rubric">Sub-phase 2b Fit rubric</h4>
@@ -9575,18 +9841,31 @@ iOS, with the Kotlin on Android difference stated per cell.</td>
 <td>Pending</td>
 </tr>
 <tr class="odd">
+<td>P2-64</td>
+<td>Create technology notes for the ADR-015 entries that pass. Write fit
+notes: the R1 designs against the object stores and the added gateway.
+State the caveat of each managed limit.</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P2-01, P2-03, P2-63</td>
+<td>M4</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
 <td>P2-06</td>
 <td>Graphify audit of fit coverage: missing cells, contradictions,
 unsupported claims; triage findings.</td>
 <td>Knowledge Curator</td>
 <td>Sonnet 5.5</td>
 <td>medium</td>
-<td>P2-04, P2-05, P2-43 to P2-47, P2-51, P0-38</td>
+<td>P2-04, P2-05, P2-43 to P2-47, P2-51, P2-64, P0-38</td>
 <td>M4</td>
 <td>3.8 h</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P2-07</td>
 <td>Independent review of every "native" and "avoid" rating.</td>
 <td>Solution Architect</td>
@@ -10680,6 +10959,19 @@ for Python.</td>
 <td>3.8 h</td>
 <td>Pending</td>
 </tr>
+<tr class="odd">
+<td>P4-84</td>
+<td>Cloud code view in the code viewer. Add highlighting for OpenTofu
+files and the fixed label with the cost warning. Add a test that the
+view has no run control.</td>
+<td>Senior Front-End Developer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P4-10, P4-80</td>
+<td>M5</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
 </tbody>
 </table>
 <h4 id="sub-phase-4d-expansion">Sub-phase 4d Expansion</h4>
@@ -10808,7 +11100,7 @@ the Graphify audit.</td>
 <td>Knowledge Curator</td>
 <td>Haiku 5.5</td>
 <td>low</td>
-<td>P4-15, P0-38</td>
+<td>P4-15, P4-83, P2-64, P0-38</td>
 <td>After M5</td>
 <td>0.9 h</td>
 <td>Pending</td>
@@ -11125,6 +11417,86 @@ labs.</td>
 <td>Opus 5.5</td>
 <td>high</td>
 <td>P4-18, P4-22, P4-23, P4-25</td>
+<td>M5</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P4-78</td>
+<td>Cloud lab specification. Apply the demand test to each lesson design
+and record the result. Define the four parts, the naive and hardened
+pair of each part, and the object-store port. Define the safety rules
+and the list of what CI cannot test. Cite each service behaviour.</td>
+<td>Solution Architect</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P4-02, P4-17</td>
+<td>M5</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P4-79</td>
+<td>Cloud lab template and CI cell. Pin OpenTofu and the two providers
+with a lock file of hashes. Add the <code>LANG=tofu</code> path, an
+offline cell with no secret, the object-store emulators and the cloud
+safety check.</td>
+<td>Platform Engineer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P4-78, P4-03, P4-19</td>
+<td>M5</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P4-80</td>
+<td>AWS infrastructure code lab: object store, key, API gateway and
+queue as OpenTofu modules. A naive and a hardened variant, with plan
+tests that fail then pass with no account.</td>
+<td>Platform Engineer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P4-79</td>
+<td>M5</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P4-81</td>
+<td>Azure infrastructure code lab: the same four parts and the same plan
+tests for Azure.</td>
+<td>Platform Engineer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P4-79, P4-80</td>
+<td>M5</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P4-82</td>
+<td>Object store lab in the five lab languages. Failing tests for a
+duplicate batch file (MF-06) and a long-lived statement link, then the
+fix. One port, one AWS adapter and one Azure adapter in each
+language.</td>
+<td>Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P4-78, P4-79, P4-17</td>
+<td>M5</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P4-83</td>
+<td>Expert and security review of the cloud labs. Check each setting
+against the provider documentation and each safety rule. Permit no
+secret, no real account id and no deploy step.</td>
+<td>Application Security Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P4-80 to P4-82</td>
 <td>M5</td>
 <td>8.6 h</td>
 <td>Pending</td>
@@ -12520,11 +12892,27 @@ filesystem, dropped capabilities, Trivy or Grype, cosign, Syft SBOM</td>
 mounted container socket, stale images in production</td>
 <td>F9; container hardening lab</td>
 </tr>
+<tr class="odd">
+<td>Cloud parts on AWS and Azure (object store, API gateway, key
+service, managed queue)</td>
+<td>CIS AWS Foundations Benchmark, CIS Microsoft Azure Foundations
+Benchmark, CSA CCM</td>
+<td>Policy as code on the plan, least privilege, shift-left checks
+before an apply</td>
+<td>OpenTofu plan tests with a mocked provider, provider lock file with
+hashes, secret scan</td>
+<td>A public store, a wildcard policy, one role that administers and
+uses a key. A gateway limit used as the money limit. A dead-letter queue
+that deletes money events. A credential in code or in CI</td>
+<td>F3, F4, F5, F12; cloud infrastructure labs and the object store
+lab</td>
+</tr>
 </tbody>
 </table>
 <p>Infrastructure labs differ from code labs. The "bug" is an insecure
 manifest or Containerfile. A policy test fails in CI, then the hardened
-version passes.</p>
+version passes. The cloud labs follow the same rule with plan tests and
+no cloud account (ADR-015).</p>
 <h3 id="s7-threat-model-of-the-product">S7. Threat model of the
 product</h3>
 <p>The product is a static site with a WASM engine, no backend, no
@@ -20268,7 +20656,7 @@ not professional advice" note on every page, and a public "report an
 error" link that opens an issue</td>
 </tr>
 <tr class="even">
-<td>The plan is large: 467 tasks and 103 lessons</td>
+<td>The plan is large: 476 tasks and 103 lessons</td>
 <td>Later milestones slip or thin out</td>
 <td>M3 split into six gated parts; Release 1 fixed at ten lessons; leads
 re-rank after each milestone</td>
@@ -20571,6 +20959,34 @@ is the stage names of the project.</td>
 budget. The fallback is a static matrix, made at build time, with
 compare links.</td>
 </tr>
+<tr class="even">
+<td>A learner applies cloud lab code in a real account</td>
+<td>A bill, or a resource that the learner cannot remove</td>
+<td>The fixed label and the cost table (CS-11). Example values that the
+account owner can remove (CS-12). Tear-down steps (CS-13). A
+precondition stops an apply of the naive variant (CS-10). Review
+P4-83.</td>
+</tr>
+<tr class="odd">
+<td>A cloud credential or a real account id enters the repository or
+CI</td>
+<td>Compromise of an account</td>
+<td>No cloud account exists for the project. CS-1, CS-2, CS-4 and CS-9,
+with the safety check of P4-79 and the secret scan.</td>
+</tr>
+<tr class="even">
+<td>Cloud labs go out of date after a provider change</td>
+<td>The learner copies an old setting</td>
+<td>Exact pins with a pin date and a review date in each lab. Each rule
+cites a provider page with its date (P4-78). The label says that no one
+ran the code in a real account.</td>
+</tr>
+<tr class="odd">
+<td>Cloud code spreads to each lesson</td>
+<td>The plan grows with copies that teach nothing new</td>
+<td>The demand test and the closed list of four parts (ADR-015 rules 1
+and 2). A fifth part needs a ruling.</td>
+</tr>
 </tbody>
 </table>
 <h3 id="time-estimates">Time estimates</h3>
@@ -20643,7 +21059,7 @@ in parallel. P0-79 counts six reviews, one per milestone exit.</p>
 <tbody>
 <tr class="odd">
 <td>Total effort</td>
-<td>4,128 agent-hours</td>
+<td>4,192 agent-hours</td>
 </tr>
 <tr class="even">
 <td>Critical path (unlimited agents)</td>
@@ -20795,26 +21211,27 @@ reproduce. Content-safety review and Red-Team co-sign recorded.</td>
 </tr>
 <tr class="even">
 <td>M4 Fit lenses</td>
-<td>59</td>
+<td>61</td>
 <td>Phase 2 and 3: fit matrices, stack wizard, route pages, shortlists,
 comparator, decision record export, decision toolkit, cited runtime
-profiles.</td>
+profiles. Notes and fit notes for the object stores and the added
+gateway.</td>
 <td>Every shipped fit edge has evidence and a reviewer. All "native" and
 "avoid" ratings independently reviewed. Wizard and toolkit pass the
 accessibility gate. Scorecard target of 8 met.</td>
-<td>429 h; days 0 to 21.2</td>
+<td>442 h; days 0 to 21.2</td>
 </tr>
 <tr class="odd">
 <td>M5 Code labs</td>
-<td>54</td>
+<td>61</td>
 <td>Phase 4: four designs in Java, Kotlin, Rust, Go and TypeScript;
 race, transfer, decimal, scheduler, loan, front-end, secure-coding,
-infrastructure, fitness and modernisation labs; code viewer with step
-linking; in-browser runner; benchmark.</td>
+infrastructure, cloud, fitness and modernisation labs; code viewer with
+step linking; in-browser runner; benchmark.</td>
 <td>All labs green in CI. Bug tests fail without the fix. Parity checks
-pass. Expert and security reviews signed. Runner sandbox tests
-pass.</td>
-<td>472 h; days 4.5 to 22.4</td>
+pass. Expert and security reviews signed. Runner sandbox tests pass.
+Cloud labs keep the safety rules CS-1 to CS-14.</td>
+<td>523 h; days 4.5 to 22.4</td>
 </tr>
 <tr class="even">
 <td>M6 Design Lab</td>
@@ -20833,7 +21250,7 @@ entries live".</p>
 <p>Seven tasks sit outside that table. P4-15, P4-16 and the mobile
 client labs (P4-60 to P4-63) continue lab expansion after M5 and gate
 nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total).
-The six expansion tasks add 68 h. That makes 467 tasks and 4,128
+The six expansion tasks add 68 h. That makes 476 tasks and 4,192
 agent-hours. The mobile client labs run from day 15.6 to about day 16.8;
 module Q tasks start on day 16, after the other milestones, and the
 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is

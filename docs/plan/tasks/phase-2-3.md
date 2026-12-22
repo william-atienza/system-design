@@ -169,13 +169,14 @@ Goal: a reviewed, typed set of target notes for the fit lenses. Accountable: Kno
 - **Milestone:** M4  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 17.3
 - **Depends on:** P2-02, P1-160, P1-182
 - **Goal:** An ADR adds financial-crime categories to the technology list and records a gate result for every candidate, accepted or not.
-- **Context:** "Financial crime detection (module Q): Phase 2, 3, 4 and 5 impact" (candidate table); "Phase 2: design to technology fit"; ADR-006 (rules 1, 2, 4 and 7); ADR-011; `docs/fit/technology-list.md`; `docs/plan/research/financial-crime-sources.md`; P1-160 and P1-182 (verified research, matcher licences).
+- **Context:** ADR-015; "Financial crime detection (module Q): Phase 2, 3, 4 and 5 impact" (candidate table); "Phase 2: design to technology fit"; ADR-006 (rules 1, 2, 4 and 7); ADR-011; `docs/fit/technology-list.md`; `docs/plan/research/financial-crime-sources.md`; P1-160 and P1-182 (verified research, matcher licences).
 - **Scope:** In: categories for stream processing and features, rule engines, model scoring, model training, graph stores, screening and name matching, and monitoring and case handling. Gate checks and the list update. Out: identity verification (P2-58), notes (P2-54), fit ratings, LLM products.
 - **Deliverables:**
   - `docs/adr/ADR-<next free number>-financial-crime-technology-categories.md` and its row in `docs/adr/README.md`.
   - `docs/fit/technology-list.md` updated: new categories, entries that pass with stable ids, and rejected candidates in "Considered and left out".
   - The "Targets per downstream task" table updated for P2-55, P2-56 and P2-57.
 - **Implementation notes:**
+  - ADR-015 already added the category "Object stores". Keep it, and state that this ADR adds to that list.
   - Apply the four parts to each candidate: banking use, maintenance, documentation and licence. Record the source and date for each part.
   - The candidates of the plan are proposals only. No text may say that a candidate passed before the check.
   - A category change needs an ADR that supersedes the category rule of ADR-006. State that all other ADR-006 rules stay.
@@ -264,6 +265,39 @@ Goal: a reviewed, typed set of target notes for the fit lenses. Accountable: Kno
   - [ ] Architecture gate countersigned by the Product and Team Lead. Two-key approval recorded for `docs/adr/`.
 - **Escalate if:** no open-source candidate passes the gate; label `needs:lead`. A candidate holds biometric training data with unclear terms; label `needs:security`.
 - **Open questions:** The gate was written for products, and "banking use" does not fit a standard. Default: a standard needs one public source that shows its use in regulated identity proofing.
+
+#### P2-63 · Gate check and list update for the cloud infrastructure entries
+
+- **Status:** Pending
+- **Milestone:** M4  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** medium  ·  **Estimate:** 4.3 agent-hours (elapsed about the same); planned finish day 0.7
+- **Depends on:** P2-02
+- **Goal:** The technology list has the category "Object stores" and a recorded gate result for each ADR-015 candidate.
+- **Context:** "Cloud code for infrastructure parts"; ADR-015 (rules 9 and 10); ADR-006 (rules 1, 2, 4 and 7); "Owner decisions" (3); `docs/fit/technology-list.md` ("Changing the list", "Considered and left out").
+- **Scope:** In: gate checks for the three ADR-015 candidates, the new category, the list update, and the targets row for P2-64. Out: notes and fit ratings (P2-64), key services (P2-14), other clouds, a change to the first 28 entries.
+- **Deliverables:**
+  - `docs/fit/technology-list.md` updated: the section "Additions after the first list" holds the entries that pass. Each entry has its gate record and selection reason.
+  - The row "Amazon API Gateway, Apigee" in "Considered and left out" changed, if `amazon-api-gateway` passes.
+  - The "Targets per downstream task" table with a row for P2-64.
+- **Implementation notes:**
+  - Apply the four parts to each candidate: banking use, maintenance, documentation and licence. Record the source and the date for each part.
+  - ADR-015 names candidates only. Write no text that says a candidate passed before the check.
+  - Keep the count of the first list at 28. The additions have their own section and their own count.
+  - Give each entry the deployment value "managed", so the P3-02 filter can read it.
+  - State the service tier and the API type that the notes describe.
+  - Apply the five conditions of ADR-006 rule 4 to each name. They include plain text, no logo, and facts from vendor documentation.
+  - If a candidate fails, record it in "Considered and left out" with the reason. The cloud lab stays, with no fit target.
+  - The P2-53 ADR adds its own categories later. Do not add them here.
+- **Acceptance checks:**
+  - `vale . && lychee --offline .` passes.
+  - Manual: each of the three candidates has four gate results with sources, and one verdict.
+  - Manual: each target that P2-64 names exists in the list.
+- **Definition of done:**
+  - [ ] List merged. Ids are stable filenames for P2-64.
+  - [ ] Peer review by the Principal Software Engineer approved.
+  - [ ] SME gate passed by the Fintech SME Reviewer and the SME Verifier for the banking-use claims.
+  - [ ] Content-security gate passed by the Security and Compliance Reviewer for licences and naming.
+  - [ ] Architecture gate countersigned by the Product and Team Lead.
+- **Escalate if:** an object store fails the gate; label `needs:lead`, because the category then has one entry or none. A service term is unclear; label `needs:security`.
 
 ## Sub-phase 2b Fit rubric
 
@@ -556,11 +590,46 @@ Goal: fit edges for the R1 designs against the listed technologies, the five lab
 - **Escalate if:** The rubric's not-applicable record does not fit a mobile cell, label `needs:lead`. A behaviour differs between iOS versions and no versioned source settles it, label `needs:sme`.
 - **Open questions:** The plan does not say whether Android needs its own fit target. Default: no; `kotlin` stays one id, and the Android difference is a line in each Swift cell.
 
+#### P2-64 · Notes and fit notes for the object stores and the added gateway
+
+- **Status:** Pending
+- **Milestone:** M4  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 4.4
+- **Depends on:** P2-01, P2-03, P2-63
+- **Goal:** Each entry that P2-63 accepted has a sourced technology note. Each R1 design has a fit note or a not-applicable record against each new entry.
+- **Context:** "Cloud code for infrastructure parts"; ADR-015; "First release slice and its order" (A1, A2, E1, E2, G1); `docs/fit-rubric.md`; P2-03 (note pattern); P2-45 (gateway criteria); MF-06, MF-18, MF-43; `docs/knowledge-model.md`.
+- **Scope:** In: technology notes for the accepted entries, the category value in the schema, and ten designs against each entry. Out: fit notes for F3, I5 and Q20, key services (P2-14), the existing gateway cells (P2-45), labs.
+- **Deliverables:**
+  - `kb/technologies/<id>.md` for each accepted entry, with the banking-use source and the maintenance source.
+  - The category value for "Object stores" in `crates/lesson-schema/`, with the regenerated schema and an updated `docs/knowledge-model.md`.
+  - `kb/fits/<design>--<target>.md` for every cell, from `kb/templates/fit.md`.
+- **Implementation notes:**
+  - The common rules of sub-phase 2c apply to each fit note.
+  - Object stores: G1 is the cell with content. Rate statement files, create-if-absent and retention. Record the other R1 designs as not applicable, with a reason.
+  - State that a ledger never uses an object store as its system of record. Cite the consistency and transaction scope from the documentation.
+  - Gateway: use the criteria of P2-45 for A1, A2, E1 and E2.
+  - For E2, state that the provider calls its limits approximate. The money limit stays in the service (MF-43).
+  - For A2, state the default and the maximum integration timeout, with the product version. A timeout is an unknown outcome (MF-18).
+  - Cite capability properties from the technology note. Do not state them again with different values.
+  - Do not cite the cloud labs as evidence here. P4-16 adds those links after the lab review.
+  - A technology note states only what it exposes its users to. It never mitigates a failure mode.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` and `cargo run -p sdc -- graph --check` pass.
+  - `cargo test -p lesson-schema` passes.
+  - `vale . && lychee --offline .` passes.
+  - Manual: the compiled matrix shows no empty cell for the new targets.
+- **Definition of done:**
+  - [ ] Notes and all cells merged with reason, caveat and evidence.
+  - [ ] Peer review approved by a different bot account.
+  - [ ] SME gate passed; `reviewed_by` set.
+  - [ ] Architecture gate passed for the schema value.
+  - [ ] "Native" and "avoid" ratings listed for P2-07.
+- **Escalate if:** a limit differs between product versions or API types; label `needs:sme`. P2-63 accepted no object store; label `needs:lead`.
+
 #### P2-06 · Graphify audit of fit coverage
 
 - **Status:** Pending
 - **Milestone:** M4  ·  **Owner:** Knowledge Curator  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 11.6
-- **Depends on:** P2-04, P2-05, P2-43 to P2-47, P2-51, P0-38
+- **Depends on:** P2-04, P2-05, P2-43 to P2-47, P2-51, P2-64, P0-38
 - **Goal:** An audit lists missing cells, contradictions and unsupported claims in the fit data, and every finding is triaged.
 - **Context:** "Tooling" (Graphify, stated assumptions); "Components and call graph" item 8; "S9. Agent-specific controls"; "Definition of done per phase" (Phase 2).
 - **Scope:** In: one Graphify run over `kb/`, the `tools/graph-audit` diff, a coverage report, triage. Out: fixing notes, changing ratings, changes to `tools/graph-audit` beyond configuration.
