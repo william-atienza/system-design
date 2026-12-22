@@ -1,6 +1,6 @@
 # Task tracker
 
-Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 3,018 agent-hours, about 16 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
+Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 3,052 agent-hours, about 16 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
 
 
 ## Phase 0: foundation
@@ -153,9 +153,13 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-143 | Predict before advance | M2 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 6.6 | Under testing |
 | P1-144 | Customer-app pane | M2 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 6.4 | Under testing |
 | P1-145 | Threat and compliance lens, text form | M2 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 6.3 | Pending |
-| P1-147 | Scene camera: focus, pan, zoom, fit, narrow-screen follow | M2 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 6.4 | Pending |
-| P1-148 | Motion accents: travelling chevrons, arrival ring, drop mark | M2 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 6.3 | Pending |
-| P1-149 | Paper tokens and CSS view transitions | M2 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 6.3 | Pending |
+| P1-147 | Scene camera: follow, fit, zoom and in-step tracking | M2 | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 7.4 | Pending |
+| P1-148 | Rail motion: fill, flow dashes, arrival ring, drop mark, latency badge | M2 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 7 | Pending |
+| P1-149 | Live Rails tokens, page chrome and CSS view transitions | M2 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 6.5 | Pending |
+| P1-150 | Live Rails design language and build specs | M2 | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 6.3 | Under testing |
+| P1-151 | Scene skin: rails, plates, slips and zone bands | M2 | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 6.7 | Pending |
+| P1-152 | Lesson bench: stage card, deck, rail and script | M2 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 6.9 | Pending |
+| P1-153 | Hop list and run meters | M2 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 7.1 | Pending |
 
 ### Sub-phase 1b Failure catalogue and Release 1 hardening
 
@@ -178,7 +182,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-34 | Landing page, catalogue copy and release notes | M2 | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 6.4 | Pending |
 | P1-53 | Security review of the embeddable player and URL scenario state | M2 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 5.6 | Pending |
 | P1-140 | Home page on the walking skeleton | M0 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 4.8 | Under testing |
-| P1-139 | Home page polish: B1 hero, final copy and Release 1 grid | M2 | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 7.3 | Pending |
+| P1-139 | Home page in Live Rails: B1 hero loop, four moves, lesson previews | M2 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 7.4 | Pending |
 | P1-35 | Release 1 go or no-go review | M2 | Product and Team Lead | Fable 5.2 | medium | 4.7 h | 7.8 | Pending |
 
 ### Sub-phase 1c Remaining core modules

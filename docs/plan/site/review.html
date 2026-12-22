@@ -64,6 +64,9 @@ href="#2026-12-21-technical-writer-gate-and-simplified-technical-english-owner-r
 id="toc-2026-12-21-technical-writer-gate-and-simplified-technical-english-owner-request">2026-12-21:
 Technical Writer gate and Simplified Technical English (owner
 request)</a></li>
+<li><a href="#2026-12-21-batch-14-the-live-rails-redesign-lane-s-p1-150"
+id="toc-2026-12-21-batch-14-the-live-rails-redesign-lane-s-p1-150">2026-12-21:
+Batch 14, the Live Rails redesign (lane S, P1-150)</a></li>
 <li><a href="#2026-12-12-batch-13-new-tasks-lane-a"
 id="toc-2026-12-12-batch-13-new-tasks-lane-a">2026-12-12: Batch 13 new
 tasks (lane A)</a></li>
@@ -1120,6 +1123,60 @@ standards row and the P1-20 spec now say so. Older task specs that say
 <li>Open: the Technical Writer and the Content Author share
 <code>sda-content-bot</code>. P0-75 must separate them for this
 gate.</li>
+</ul>
+<h2
+id="2026-12-21-batch-14-the-live-rails-redesign-lane-s-p1-150">2026-12-21:
+Batch 14, the Live Rails redesign (lane S, P1-150)</h2>
+<ul>
+<li>Source: the owner's request of batch 14 for a more appealing and
+more animated product; <code>batch14/design/redesign-spec.md</code> in
+the project files (rules LR-1 to LR-92);
+<code>plan/batch14-plan.md</code>, <code>plan/batch14-plan-v2.md</code>
+and <code>plan/batch14-plan-v3.md</code>, where the later file
+wins.</li>
+<li>New tasks, all M2, E1.3: P1-150 (Live Rails design language and
+build specs; Motion and Visual Designer, Fable 5.2, medium, 4.7 h),
+P1-151 (scene skin; Senior Front-End Developer, Opus 5.5, high, 8.6 h),
+P1-152 (lesson bench; Senior Front-End Developer, Sonnet 5.5, high, 7.5
+h) and P1-153 (hop list and run meters; Product Engineer, Sonnet 5.5,
+medium, 3.8 h). All four IDs were unused on <code>main</code> (ebc8917,
+where the highest Phase 1 ID was P1-149). No existing ID changes.</li>
+<li>Re-scoped, IDs kept: P1-149 from "Paper tokens and CSS view
+transitions" to "Live Rails tokens, page chrome and CSS view
+transitions"; P1-148 from "Motion accents" to "Rail motion" (medium to
+high, 3.8 h to 7.5 h); P1-147 to the trimmed camera with Follow on by
+default (Sonnet 5.5 to Opus 5.5, 7.5 h to 8.6 h; ruling 7 of the first
+batch 14 plan); P1-139 from "Home page polish" to "Home page in Live
+Rails" (medium to high, 3.8 h to 7.5 h). Each estimate follows the plan
+formula.</li>
+<li>Dependencies. P1-147, P1-148 and P1-149 no longer depend on P0-43:
+the screenshot baselines are recorded after the look has landed (plan
+version 3). The chain is P1-150, then P1-149, P1-151 and P1-152; P1-148
+after P1-151; P1-147 after P1-148; P1-153 after P1-152; P1-139 after
+P1-140, P1-149 and P1-151. P1-139 no longer depends on P1-18 and P1-34:
+the hero plays a golden trace that is on <code>main</code>, the planned
+list empties by itself as lessons publish, and P1-34 applies its own
+copy when it lands. P1-35 still depends on P1-34 and P1-139.</li>
+<li>Size plan, written into the P1-147 and P1-148 specs and into PERF-8
+to PERF-10 of the design language: ruling 1 of the first batch 14 plan
+(per-page scripts inside the unchanged 60,000 B limit) with the
+redesign's figures: accents 1,800 B and a 200 B hook, camera 3,000 B and
+a 200 B hook, hop list 900 B, skin 600 B in the core, lesson pages at or
+under 59,800 B, home at or under 56,000 B. The timeline leaves the
+player core in P1-152. No budget file changes.</li>
+<li>Planned days were set for the new chain and <code>schedule.py</code>
+re-run. M2 still ends on day 7.8.</li>
+<li>After the reviews of pull request 286: the changes to loops, the
+plate and the themes are recorded in the new ADR-010, which supersedes
+ADR-009 in part; the P1-148 and P1-150 rows name it. P1-147 also builds
+the "Whole scene" entry (RSP-8). P1-152 lowers
+<code>APP_AMOUNT_MAX</code> to 13. The P0-43 spec takes the reference
+widths 1280, 768 and 375 px (RSP-10). No estimate, dependency or status
+changes.</li>
+<li>Counts are now 339 tasks (Phase 0: 76, Phase 1: 148, M2: 59) and
+3,051.5 agent-hours (3,018.4 + 24.6 for the four new tasks + 8.5 for the
+three re-estimates; Phase 1 1,518.4, M2 472.0). Effort split: 197 high,
+97 medium. Models: 63 Fable 5.2, 93 Opus 5.5, 177 Sonnet 5.5.</li>
 </ul>
 <h2 id="2026-12-12-batch-13-new-tasks-lane-a">2026-12-12: Batch 13 new
 tasks (lane A)</h2>

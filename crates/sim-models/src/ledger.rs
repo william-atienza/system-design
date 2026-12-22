@@ -1,7 +1,8 @@
 //! The double-entry ledger (P1-03, lesson B2): accounts with a type and a normal side,
 //! balanced postings committed as one atomic entry, balances derived from the postings, and
 //! the two money invariants every later lesson monitors. It also holds the naive single-entry
-//! design, in which a crash between two balance writes makes money vanish (MF-20).
+//! design, in which a crash between two balance writes makes money vanish (MF-20), and the
+//! common alternative with one database transaction and no journal.
 //!
 //! The file has two halves:
 //!
@@ -9,7 +10,7 @@
 //!   [`TotalConserved`]), for reuse by the isolation (P1-04), outbox (P1-05), saga (P1-06) and
 //!   reconciliation (P1-09) models. See [Using the component](#using-the-component).
 //! - **The ledger model** ([`LedgerModel`], id `double-entry-ledger`): one wallet-to-wallet transfer in
-//!   two designs, for lesson B2.
+//!   three designs, for lesson B2.
 //!
 //! # Using the component
 //!
@@ -78,9 +79,10 @@
 //! # The model
 //!
 //! The app asks the transfers service to move `amount` from wallet A to wallet B (transfer
-//! `tr-1`), with an optional `fee` to the provider. Wallet A opens with `opening` (one opening
-//! entry at setup, Dr `settlement-bank`, Cr `wallet-a`, in both designs), wallet B with
-//! nothing. The service applies the transfer and answers `done`. The `variant` parameter
+//! `tr-1`), with an optional `fee` to the provider. Wallet A opens with `opening`, wallet B with
+//! nothing. In `single-entry` and `double-entry`, setup posts one opening entry (Dr
+//! `settlement-bank`, Cr `wallet-a`). `one-transaction` has no journal, so setup writes only the
+//! stored balances. The service applies the transfer and answers `done`. The `variant` parameter
 //! picks the design:
 //!
 //! - **`single-entry`** (naive): the ledger store keeps one stored balance per account (table
@@ -90,6 +92,12 @@
 //!   its own commit. A crash after the first commit (`crash-after-commit`, `nth` 1) leaves
 //!   wallet A debited and wallet B never credited: 120.00 EUR is gone, and nothing reports an
 //!   error (MF-20). The design also writes whatever legs it is given, balanced or not.
+//! - **`one-transaction`** (the common alternative): the same stored balances and the same
+//!   writes, but one database transaction holds them all, so there is one commit point. A crash
+//!   before it rolls every write back. A crash after it leaves every write in. Money does not
+//!   vanish in a crash. The design keeps no journal, and nothing checks the set it is given.
+//!   With `fee-leg` = `missing` it commits the wrong balances and answers `done`. The total is
+//!   then wrong, and no row in the store names a transfer.
 //! - **`double-entry`** (the fix, default): the service builds the transfer's posting set,
 //!   checks it ([`Ledger::check`]) and commits every leg in one entry ([`Ledger::commit`]),
 //!   which is the transaction's single commit point. A crash before it posts nothing; a crash
@@ -122,7 +130,7 @@
 //! | --- | --- | --- |
 //! | `app` | `client` | The customer app: asks for the transfer, waits for the answer |
 //! | `transfers` | `service` | The transfers service: builds and applies the posting set |
-//! | `ledger` | `store` | The ledger store: the journal and, in `single-entry`, the `balances` table |
+//! | `ledger` | `store` | The ledger store: the journal (`single-entry`, `double-entry`) and the `balances` table (`single-entry`, `one-transaction`) |
 //!
 //! | Edge | From | To | Carries |
 //! | --- | --- | --- | --- |
@@ -137,14 +145,14 @@
 //!   crashed: no answer comes, and this model has no app timeout.
 //! - `transfers`: `idle`, and `rejected` when the double-entry design refuses the posting set.
 //!   A crash fault moves it from `up` to `crashed` (recorded by the engine).
-//! - `balances` rows (`single-entry` only): key the account, field `balance` (money). There
-//!   is no `status` field.
+//! - `balances` rows (`single-entry` and `one-transaction`): key the account, field `balance`
+//!   (money). There is no `status` field.
 //!
 //! # Parameters
 //!
 //! | Name | Kind | Default | Bounds |
 //! | --- | --- | --- | --- |
-//! | `variant` | choice | `double-entry` | `single-entry`, `double-entry` |
+//! | `variant` | choice | `double-entry` | `single-entry`, `one-transaction`, `double-entry` |
 //! | `amount` | money | 120.00 EUR | 1 to 10^12 minor units; EUR, PHP, JPY or KWD |
 //! | `fee` | money | 0.00 EUR | 0 to 10^10 minor units; the currency of `amount` unless zero |
 //! | `fee-leg` | choice | `present` | `present`, `missing` |
@@ -158,20 +166,23 @@
 //!
 //! `crash-before-commit`, `crash-after-commit`, `drop` and `delay`. Crash faults target the
 //! transfers service. The commit points are, in `single-entry`, one per write (a `nth` of 1
-//! is the debit of wallet A, 2 the credit of wallet B); in `double-entry`, one per transfer
-//! (the entry). The ones that teach:
+//! is the debit of wallet A, 2 the credit of wallet B); in `one-transaction`, one per transfer
+//! (the database commit); in `double-entry`, one per transfer (the entry). The ones that teach:
 //!
 //! - **Crash between debit and credit:** `crash-after-commit` on `transfers`, `nth` 1.
 //!   `single-entry`: wallet A is debited, wallet B never credited; `total-conserved` shows
 //!   measured 380.00 EUR, expected 500.00 EUR, a discrepancy of -120.00 EUR, and
 //!   `debits-equal-credits` shows 620.00 EUR debited against 500.00 EUR credited.
 //!   `double-entry`: the crash comes after the one commit, so the whole entry is in and both
-//!   invariants hold. The app gets no answer in either.
+//!   invariants hold. `one-transaction`: the crash comes after the one commit, so both balances
+//!   are written and the wallets hold 500.00 EUR. The app gets no answer in any design.
 //! - **Crash before the commit:** `crash-before-commit` on `transfers`, `nth` 1. Nothing is
-//!   written in either design; both hold. With `nth` 2, `single-entry` crashes before the
-//!   credit, and money vanishes as above.
+//!   written in any design; both invariants hold. With `nth` 2, `single-entry` crashes before the
+//!   credit, and money vanishes as above. The other designs have no second commit.
 //! - **Unbalanced posting set:** `fee` above zero with `fee-leg` = `missing`. `double-entry`
 //!   refuses the set and posts nothing; `single-entry` writes it, and the fee vanishes.
+//!   `one-transaction` commits it, and the fee vanishes too: with a fee of 1.00 EUR,
+//!   `total-conserved` shows measured 499.00 EUR, expected 500.00 EUR.
 //!
 //! `drop` and `delay` on either edge lose or slow the message they target.
 //!
@@ -179,21 +190,24 @@
 //!
 //! - `debits-equal-credits` ([`DebitsEqualCredits`], "Sum of debits equals sum of credits",
 //!   in the currency of `amount`): over every journal line, the opening entry's included.
-//!   `measured` is the sum of debits and `expected` the sum of credits.
+//!   `measured` is the sum of debits and `expected` the sum of credits. `one-transaction` has
+//!   no journal lines, so it always shows zero against zero. It holds because there is nothing
+//!   to check, not because the books are right.
 //! - `total-conserved` ([`TotalConserved`], "Total money in the system is unchanged by a
 //!   transfer"): `measured` is what the customer wallets and the fee account hold (in
-//!   `single-entry` their stored balances, in `double-entry` their balances derived from the
-//!   postings), `expected` is the `opening` balance that entered at setup. A transfer moves
+//!   `single-entry` and `one-transaction` their stored balances, in `double-entry` their
+//!   balances derived from the postings), `expected` is the `opening` balance that entered at setup. A transfer moves
 //!   money between those accounts and never changes the total.
 //!
 //! # Markers
 //!
 //! | Marker | On |
 //! | --- | --- |
-//! | `opening` | the first line of the opening entry, at setup |
+//! | `opening` | the first line of the opening entry, at setup; in `one-transaction`, the `row-insert` of `wallet-a` |
 //! | `start` | the app's `transfer` |
 //! | `debit-written` | `single-entry`: the first stored-balance write that debits (the `row-update` of `wallet-a`) |
 //! | `credit-written` | `single-entry`: the first stored-balance write that credits (the `row-update` of `wallet-b`) |
+//! | `balances-written` | `one-transaction`: the first `row-update` of the commit (`wallet-a`); every write of the commit is in one `concurrent` group |
 //! | `posted` | `double-entry`: the first line of the transfer's entry, every leg in one commit |
 //! | `rejected` | `double-entry`: the transfers service's change to `rejected`, nothing posted |
 //! | `service-crashed` | a scene `marker` right after a crash fault strikes the transfers service during the transfer |
@@ -203,7 +217,7 @@
 /// The model's id.
 pub const ID: &str = "double-entry-ledger";
 
-/// `single-entry` or `double-entry`.
+/// `single-entry`, `one-transaction` or `double-entry`.
 pub const VARIANT: &str = "variant";
 /// The amount to move from wallet A to wallet B.
 pub const AMOUNT: &str = "amount";
@@ -222,6 +236,7 @@ pub const MARKERS: &[&str] = &[
     "start",
     "debit-written",
     "credit-written",
+    "balances-written",
     "posted",
     "rejected",
     "service-crashed",
@@ -674,11 +689,7 @@ impl Ledger {
                     .and_then(|e| Slug::new(&format!("entry-{e}")))
             })
             .transpose()?;
-        let ordered = legs
-            .iter()
-            .filter(|l| l.side == Side::Dr)
-            .chain(legs.iter().filter(|l| l.side == Side::Cr));
-        self.record(ctx, transfer, ordered, group.as_ref(), first)
+        self.record(ctx, transfer, debits_first(&legs), group.as_ref(), first)
     }
 
     /// The naive single-entry write: records `leg` as an entry of one line, with no
@@ -873,6 +884,8 @@ const WALLET_B: &str = "wallet-b";
 const FEE_INCOME: &str = "fee-income";
 
 const TRANSFER: &str = "tr-1";
+/// The `concurrent` group of the `one-transaction` writes: one database commit.
+const COMMIT_GROUP: &str = "commit-tr-1";
 const OPENING_REF: &str = "opening";
 const BALANCES_TABLE: &str = "balances";
 const BALANCE_FIELD: &str = "balance";
@@ -887,7 +900,7 @@ const PARAMS: &[ParamSpec] = &[
     ParamSpec {
         name: VARIANT,
         kind: ParamKind::Choice {
-            options: &["single-entry", "double-entry"],
+            options: &["single-entry", "one-transaction", "double-entry"],
             default: "double-entry",
         },
     },
@@ -952,6 +965,8 @@ pub struct LedgerModel;
 pub enum Variant {
     /// Stored balances, one write per leg, each its own commit (naive).
     SingleEntry,
+    /// Stored balances, every write in one database commit, no journal (the alternative).
+    OneTransaction,
     /// One checked, balanced entry, one commit; balances derived (the fix).
     DoubleEntry,
 }
@@ -995,8 +1010,8 @@ pub struct State {
     app: Status,
     service: Status,
     ledger: Ledger,
-    /// The `single-entry` stored balances, as the `balances` table shows them (empty in
-    /// `double-entry`).
+    /// The stored balances of `single-entry` and `one-transaction`, as the `balances` table
+    /// shows them (empty in `double-entry`).
     balances: Table,
     stored: Vec<(Slug, Money)>,
     rejection: Option<LedgerError>,
@@ -1021,19 +1036,19 @@ impl State {
         self.service.get()
     }
 
-    /// The ledger store's journal.
+    /// The ledger store's journal. It stays empty in `one-transaction`, which keeps none.
     #[must_use]
     pub const fn ledger(&self) -> &Ledger {
         &self.ledger
     }
 
-    /// The `single-entry` `balances` table (empty in `double-entry`).
+    /// The `balances` table of `single-entry` and `one-transaction` (empty in `double-entry`).
     #[must_use]
     pub const fn balances(&self) -> &Table {
         &self.balances
     }
 
-    /// The `single-entry` stored balance of `account`, if it has one.
+    /// The stored balance of `account`, if it has one (never in `double-entry`).
     #[must_use]
     pub fn stored_balance(&self, account: &str) -> Option<Money> {
         self.stored
@@ -1076,7 +1091,7 @@ impl sim_core::invariant::Ledger for State {
 impl Conserved for State {
     fn held(&self, currency: Currency) -> Result<Money, Error> {
         match self.variant {
-            Variant::SingleEntry => {
+            Variant::SingleEntry | Variant::OneTransaction => {
                 let mut total = Money::zero(currency);
                 for (account, balance) in &self.stored {
                     let counted = self
@@ -1111,6 +1126,13 @@ fn slug(s: &str) -> Result<Slug, Error> {
     Slug::new(s)
 }
 
+/// `legs`, debits first and then credits, each side in the order given.
+fn debits_first(legs: &[Leg]) -> impl Iterator<Item = &Leg> {
+    legs.iter()
+        .filter(|l| l.side == Side::Dr)
+        .chain(legs.iter().filter(|l| l.side == Side::Cr))
+}
+
 fn money_value(m: Money) -> Value {
     Value::Money(m.to_wire())
 }
@@ -1120,6 +1142,7 @@ impl LedgerModel {
     fn state(params: &Params) -> Result<State, Error> {
         let variant = match params.choice(VARIANT)? {
             "single-entry" => Variant::SingleEntry,
+            "one-transaction" => Variant::OneTransaction,
             _ => Variant::DoubleEntry,
         };
         let amount = params.money(AMOUNT)?;
@@ -1154,10 +1177,11 @@ impl LedgerModel {
         })
     }
 
-    /// Setup: the opening entry, and in `single-entry` the stored balances that mirror it.
+    /// Setup: the opening entry in the designs with a journal, and the stored balances in the
+    /// designs that keep them.
     fn open(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
-        let currency = state.amount.currency();
-        if !state.opening.is_zero() {
+        let journal = state.variant != Variant::OneTransaction;
+        if journal && !state.opening.is_zero() {
             let legs = [
                 Leg::debit(SETTLEMENT_BANK, state.opening)?,
                 Leg::credit(WALLET_A, state.opening)?,
@@ -1171,17 +1195,22 @@ impl LedgerModel {
             let opening = ctx.marker("opening")?;
             state.ledger.commit(ctx, OPENING_REF, balanced, opening)?;
         }
-        if state.variant == Variant::SingleEntry {
-            for account in [WALLET_A, WALLET_B, FEE_INCOME] {
-                let balance = state
-                    .ledger
-                    .balance(account)?
-                    .unwrap_or(Money::zero(currency));
+        if state.variant != Variant::DoubleEntry {
+            let zero = Money::zero(state.amount.currency());
+            for (account, balance) in [
+                (WALLET_A, state.opening),
+                (WALLET_B, zero),
+                (FEE_INCOME, zero),
+            ] {
                 let mut row = Fields::new();
                 row.insert(slug(BALANCE_FIELD)?, money_value(balance))?;
-                state
-                    .balances
-                    .insert(ctx, account, row, Annotations::NONE)?;
+                // With no opening entry, wallet A's row is where the opening money appears.
+                let note = if !journal && account == WALLET_A {
+                    ctx.marker("opening")?
+                } else {
+                    Annotations::NONE
+                };
+                state.balances.insert(ctx, account, row, note)?;
                 state.stored.push((slug(account)?, balance));
             }
         }
@@ -1249,17 +1278,14 @@ impl LedgerModel {
         let legs = state.legs()?;
         match state.variant {
             Variant::SingleEntry => Self::transfer_single(state, ctx, &legs),
+            Variant::OneTransaction => Self::transfer_atomic(state, ctx, &legs),
             Variant::DoubleEntry => Self::transfer_double(state, ctx, &legs),
         }
     }
 
     /// Naive: one write per leg, debits first, each its own commit.
     fn transfer_single(state: &mut State, ctx: &mut Ctx<Msg>, legs: &[Leg]) -> Result<(), Error> {
-        let ordered = legs
-            .iter()
-            .filter(|l| l.side == Side::Dr)
-            .chain(legs.iter().filter(|l| l.side == Side::Cr));
-        for leg in ordered {
+        for leg in debits_first(legs) {
             if Self::crashed(ctx, CrashPoint::BeforeCommit)? {
                 return Ok(());
             }
@@ -1274,43 +1300,69 @@ impl LedgerModel {
     /// One `single-entry` write: the stored balance changes in place, and a one-line record
     /// is appended.
     fn write(state: &mut State, ctx: &mut Ctx<Msg>, leg: &Leg) -> Result<(), Error> {
+        let marker = ctx.marker(match leg.side {
+            Side::Dr => "debit-written",
+            Side::Cr => "credit-written",
+        })?;
+        Self::change_balance(state, ctx, leg, marker)?;
+        state
+            .ledger
+            .post_single(ctx, TRANSFER, leg, Annotations::NONE)?;
+        Ok(())
+    }
+
+    /// The alternative: every balance write in one database transaction, with no check and no
+    /// journal. The writes share one commit point and one `concurrent` group.
+    fn transfer_atomic(state: &mut State, ctx: &mut Ctx<Msg>, legs: &[Leg]) -> Result<(), Error> {
+        // A crash here rolls the open transaction back, so no write is ever recorded.
+        if Self::crashed(ctx, CrashPoint::BeforeCommit)? {
+            return Ok(());
+        }
+        // A transfer has two legs or more, and each changes a balance: never a group of one.
+        let group = slug(COMMIT_GROUP)?;
+        let mut note = ctx.marker("balances-written")?;
+        for leg in debits_first(legs) {
+            note.concurrent = Some(group.clone());
+            Self::change_balance(state, ctx, leg, note)?;
+            note = Annotations::NONE;
+        }
+        if Self::crashed(ctx, CrashPoint::AfterCommit)? {
+            return Ok(());
+        }
+        Self::reply(state, ctx, Answer::Done)
+    }
+
+    /// Applies `leg` to its account's stored balance, in place, and records the `row-update`.
+    fn change_balance(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        leg: &Leg,
+        annotations: Annotations,
+    ) -> Result<(), Error> {
         let normal = state
             .ledger
             .chart()
             .get(leg.account.as_str())
             .ok_or(Error::UnknownRow)?
             .normal_side();
-        let slot = state
+        let stored = state
             .stored
-            .iter()
-            .position(|(a, _)| *a == leg.account)
-            .ok_or(Error::UnknownRow)?;
-        let old = state
-            .stored
-            .get(slot)
-            .map(|(_, m)| *m)
+            .iter_mut()
+            .find(|(a, _)| *a == leg.account)
+            .map(|(_, m)| m)
             .ok_or(Error::UnknownRow)?;
         let new = if leg.side == normal {
-            old.checked_add(leg.amount)?
+            stored.checked_add(leg.amount)?
         } else {
-            old.checked_sub(leg.amount)?
+            stored.checked_sub(leg.amount)?
         };
-        let marker = ctx.marker(match leg.side {
-            Side::Dr => "debit-written",
-            Side::Cr => "credit-written",
-        })?;
         state.balances.update(
             ctx,
             leg.account.as_str(),
             &[(BALANCE_FIELD, money_value(new))],
-            marker,
+            annotations,
         )?;
-        if let Some(entry) = state.stored.get_mut(slot) {
-            entry.1 = new;
-        }
-        state
-            .ledger
-            .post_single(ctx, TRANSFER, leg, Annotations::NONE)?;
+        *stored = new;
         Ok(())
     }
 
