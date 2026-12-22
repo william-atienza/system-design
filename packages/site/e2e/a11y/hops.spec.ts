@@ -101,16 +101,19 @@ test('compare mode shows the run of design A, and says so', async ({ page }) => 
   await open(page);
   await seek(page, 4);
   await expect.poll(() => rows(page)).toEqual(LOST);
-  const tag = page.getByText('Design A only');
-  await expect(tag).toBeHidden();
+  const tags = page.getByText('Design A only');
+  const headings = page.locator('[data-hops] h2');
+  await expect(tags).toHaveCount(2);
+  for (const tag of await tags.all()) await expect(tag).toBeHidden();
   await pressCompare(page);
-  await expect(tag).toBeVisible();
+  await expect(headings).toHaveText([/Design A only/, /Design A only/]);
+  for (const tag of await tags.all()) await expect(tag).toBeVisible();
   await seek(page, 2);
   await expect
     .poll(async () => (await rows(page))[0])
     .toBe('03 Payments service → Core banking ledger DEB 120.00 EUR 30 ms');
   await pressCompare(page);
-  await expect(tag).toBeHidden();
+  for (const tag of await tags.all()) await expect(tag).toBeHidden();
   await expect.poll(async () => (await rows(page)).length).toBe(3);
 });
 
@@ -124,10 +127,9 @@ test('no live region, and nothing runs at rest', async ({ page }) => {
     .toBe(0);
 });
 
-test('reduced motion: a row only fades, and the bars do not move', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await open(page);
-  const moved = await page.evaluate(async () => {
+/** The keyframes that the hop list and meters play on a seek to step 4. */
+const played = (page: Page) =>
+  page.evaluate(async () => {
     const seen: string[] = [];
     const animate = Object.getOwnPropertyDescriptor(Element.prototype, 'animate')
       ?.value as Element['animate'];
@@ -139,6 +141,18 @@ test('reduced motion: a row only fades, and the bars do not move', async ({ page
     await new Promise((done) => setTimeout(done, 300));
     return seen;
   });
+
+test('full motion: a row drops in, and no bar animates', async ({ page }) => {
+  await open(page);
+  const moved = await played(page);
+  expect(moved.filter((f) => f.includes('translateY'))).not.toEqual([]);
+  expect(moved.filter((f) => f.includes('scaleX'))).toEqual([]);
+});
+
+test('reduced motion: a row only fades, and the bars do not move', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  const moved = await played(page);
   expect(moved.length).toBeGreaterThan(0);
   expect(moved.filter((f) => f.includes('scaleX') || f.includes('translate'))).toEqual([]);
 });

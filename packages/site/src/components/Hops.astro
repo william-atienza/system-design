@@ -22,7 +22,7 @@ const METERS = [
 <div class="hops" data-hops data-lost={s('hops.lost')} data-air={s('hops.air')} hidden>
   <section class="hops-panel" aria-labelledby="hops-heading">
     <h2 id="hops-heading">{s('hops.title')} <span class="hops-side">{s('hops.side')}</span></h2>
-    <ol class="hops-list">
+    <ol class="hops-list" role="list">
       {
         [0, 1, 2, 3, 4].map(() => (
           <li data-row hidden>
@@ -40,8 +40,10 @@ const METERS = [
     </ol>
   </section>
   <section class="hops-panel" aria-labelledby="meters-heading">
-    <h2 id="meters-heading">{s('hops.run')}</h2>
-    <ul class="meters">
+    <h2 id="meters-heading">
+      {s('hops.run')} <span class="hops-side">{s('hops.side')}</span>
+    </h2>
+    <ul class="meters" role="list">
       {
         METERS.map((m) => (
           <li class="meter">

@@ -30,7 +30,7 @@
   line-height: var(--ls-leading-16);
 }
 
-/* Compare mode: the list is the run of side A. */
+/* Compare mode: the list and the meters are the run of side A. */
 .hops-side {
   display: none;
   color: var(--ls-color-muted);
@@ -200,6 +200,12 @@
 
   .hop-end {
     justify-content: end;
+  }
+}
+
+@media (forced-colors: active) {
+  .meter-bar rect {
+    fill: CanvasText;
   }
 }
 

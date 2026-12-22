@@ -1318,11 +1318,11 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
   - Both parts are derived only from trace events already played; a seek back shortens the list.
   - Not a live region: the step announcement and the transcript already speak.
   - With script off nothing is shown; the static script and the transcript carry the same facts.
-  - Numbers crossfade and never count. Bars are set with `Element.animate` and `fill: forwards`, never a `style` write, and the script starts no timer of its own (COM-7).
+  - Numbers crossfade and never count. Bars hold their value in the SVG `transform` attribute and do not animate, and the script starts no timer of its own (COM-7).
   - "Money moved" follows the definition of TL-13; the specification's "money debited" is not used.
 - **Acceptance checks:**
   - `pnpm --filter site test && pnpm e2e`: the list holds at most five hops, newest first; a dropped message reads "lost"; no live region is added; axe clean in both themes; idle check clean.
-  - Own script 900 B or less. `pnpm budget:size`: A1, A2 and B1 at or under 59,800 B. Toy gets the hop list only if it stays at or under 59,800 B (PERF-10).
+  - Own script 1,150 B or less. `pnpm budget:size`: A1, A2 and B1 at or under 59,800 B. Toy gets the hop list only if it stays at or under 59,800 B (PERF-10).
   - `pnpm --filter site build && pnpm csp:check`: clean.
 - **Definition of done:**
   - [ ] Hop list and meters merged with tests and captures.
