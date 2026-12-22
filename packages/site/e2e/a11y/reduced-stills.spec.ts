@@ -53,11 +53,10 @@ const PAIR_EXCEPTIONS: readonly string[] = [
 ];
 /**
  * Known defects of the strict pair-badge rule, by `scenario/step/message@scale`, each citing its
- * issue. They are not exceptions: they stay red in the issue until fixed.
+ * issue. They are not exceptions: they stay red in the issue until fixed. The list is empty: #233 is
+ * fixed by the placement of short routes (P1-151).
  */
-const KNOWN_PAIR_DEFECTS: Record<string, string> = {
-  'keyed-reply-lost/replayed/m7@0.72': '#233',
-};
+const KNOWN_PAIR_DEFECTS: Record<string, string> = {};
 function exceptionKey(still: Still, msg: string): string {
   return `${still.step.scenario}/${still.step.id}/${msg}`;
 }
@@ -65,6 +64,8 @@ function exceptionKey(still: Still, msg: string): string {
 const ROW_REACH = 28;
 /** One device px of gap is TAG_GAP: the sprites are drawn at 1 / scale, so client px match. */
 const TAG_GAP = 4;
+/** How far (client px) past its route's end a packet may rest on a short route (A11Y-33). */
+const REST_PAST = 4;
 
 interface B1Step {
   readonly id: string;
@@ -288,11 +289,13 @@ async function drawn(page: Page): Promise<Drawn> {
     const edges: Drawn['edges'] = {};
     for (const g of svg.querySelectorAll('.ls-edge')) {
       const id = (g.getAttribute('data-id') ?? '').replace(/^edge:/, '');
-      const d = g.querySelector('.ls-edge__line')?.getAttribute('d') ?? '';
+      const d = g.querySelector('.ls-edge__bed')?.getAttribute('d') ?? '';
       const m = /^M([-\d.]+),([-\d.]+)/.exec(d);
+      // The bed runs the whole route. The arrowhead's tip of an upward rail stops at the plate.
+      const end = /([-\d.]+),([-\d.]+)$/.exec(d);
       edges[id] = {
         from: [Number(m?.[1] ?? NaN), Number(m?.[2] ?? NaN)],
-        to: anchor(g.querySelector('.ls-edge__arrow')),
+        to: [Number(end?.[1] ?? NaN), Number(end?.[2] ?? NaN)],
         lit: /ls-role--|ls-edge--ghost/.test(g.getAttribute('class') ?? ''),
       };
     }
@@ -331,9 +334,13 @@ function check(still: Still, d: Drawn, where: string, used: Set<string>): void {
     const mid = [(edge.from[0] + edge.to[0]) / 2, (edge.from[1] + edge.to[1]) / 2];
     // Every B1 route is straight, so its midpoint is halfway between its ports. A packet that
     // rests at its `to` end sits on its route, between its ports (A11Y-33 puts it short of the
-    // arrowhead where there is room, and on the end where there is not).
-    const between = (v: number, a: number, b: number): boolean =>
-      v >= Math.min(a, b) - 0.5 && v <= Math.max(a, b) + 0.5;
+    // arrowhead where there is room, and at the end, at most REST_PAST px past it, where there
+    // is not).
+    const past = REST_PAST / d.scale + 0.5;
+    const between = (v: number, from: number, to: number): boolean => {
+      const along = (v - from) * (Math.sign(to - from) || 1);
+      return along >= -0.5 && along <= Math.abs(to - from) + past;
+    };
     const onRoute =
       (Math.abs(p.at[0] - edge.to[0]) < 0.5 || Math.abs(p.at[1] - edge.to[1]) < 0.5) &&
       between(p.at[0], edge.from[0], edge.to[0]) &&
@@ -436,7 +443,7 @@ function check(still: Still, d: Drawn, where: string, used: Set<string>): void {
             );
           })
           .map(([id]) => id);
-        // A known defect (#233) is still on another packet's row: a fix removes its row.
+        // A known defect is still on another packet's row: a fix removes its row.
         if (known !== undefined)
           expect(onRows.length, `${where}: ${known} is fixed, remove its row`).toBeGreaterThan(0);
         else expect(onRows, `${where}: badge ${m.msg} on another packet's tag row`).toEqual([]);

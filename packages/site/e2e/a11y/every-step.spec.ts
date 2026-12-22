@@ -156,7 +156,10 @@ async function frame(page: Page): Promise<Frame> {
     };
     add('.ls-node__name', 'node-name');
     add('.ls-zone__label', 'zone-label');
-    add('.ls-chip', 'chip');
+    // NEP-7a: a chip hangs on the node's top edge and its reference is in the row under the name,
+    // so each is a mark of its own, not the box around both.
+    add('.ls-chip__box', 'chip');
+    add('.ls-chip__ref', 'chip-ref');
     add('.ls-tag', 'tag');
     add('.ls-packet > .ls-stamp', 'stamp');
     add('.ls-packet__label', 'packet-label');
@@ -287,16 +290,11 @@ test('lessons with goldens: the built ones are drawn, the drafts are not built',
  * Defects the spec found on main, filed by the lead, each a pattern over the failure sentences of
  * `problems`. #212 (a resting packet over the receiving node's name or chip), #214 (two packets at
  * rest on one spot) and #215 (the dropped packet over the edge badges) are fixed by A11Y-33
- * (P0-28) and left this list. One remains:
- * - D2 (#213): at scale 0.72 the "services" zone label is covered by an edge badge or an order
- *   badge (B1). A11Y-33 does not move badges off a zone label: the 56 px app-to-gateway corridor
- *   at 0.72 holds the packets, so a badge kept off the label lands far from its route. The cross
- *   or hourglass that A11Y-33 moves off a dropped packet in full motion lands there too, so those
- *   frames, which had D4, now have D2.
+ * (P0-28) and left this list. D2 (#213, the "services" zone label under a badge at scale 0.72) is
+ * fixed by NEP-19 (P1-151): the label is at the right end of its band, clear of the edges. So the
+ * list is empty. A new defect gets a row here only with its own issue.
  */
-const DEFECTS: Readonly<Record<string, { readonly issue: number; readonly sentence: RegExp }>> = {
-  D2: { issue: 213, sentence: /^zone-label zone:services and (edge-badge|order) \S+ overlap$/ },
-};
+const DEFECTS: Readonly<Record<string, { readonly issue: number; readonly sentence: RegExp }>> = {};
 
 /**
  * Steps whose settled frame has a known defect, as `[lesson, scale, motion, step, defects]` (both
@@ -304,15 +302,7 @@ const DEFECTS: Readonly<Record<string, { readonly issue: number; readonly senten
  * and nothing else fails. So another failure on the frame still fails the test, and the day a
  * defect is fixed the test fails and says to remove it from this list.
  */
-const KNOWN: readonly (readonly [string, number, string, number, string])[] = [
-  ['b1-idempotency-keys', 0.72, 'reduce', 4, 'D2'],
-  ['b1-idempotency-keys', 0.72, 'reduce', 5, 'D2'],
-  ['b1-idempotency-keys', 0.72, 'reduce', 8, 'D2'],
-  ['b1-idempotency-keys', 0.72, 'reduce', 10, 'D2'],
-  ['b1-idempotency-keys', 0.72, 'no-preference', 4, 'D2'],
-  ['b1-idempotency-keys', 0.72, 'no-preference', 8, 'D2'],
-  ['b1-idempotency-keys', 0.72, 'no-preference', 10, 'D2'],
-];
+const KNOWN: readonly (readonly [string, number, string, number, string])[] = [];
 const known = (
   lesson: string,
   scale: number,
