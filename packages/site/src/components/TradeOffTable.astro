@@ -1,0 +1,88 @@
+---
+// Lesson part 6 (P1-26, LSN-13): the trade-off table of a step, from the compiled lesson JSON. No
+// JavaScript. The five rows have a fixed order (consistency, latency, cost, operations, failure
+// behaviour), so the row's place gives its glyph and the author's words stay as they are.
+// The roles repeat the table's own semantics, because the narrow layout changes `display`.
+import { strings, type Locale } from '../i18n/index.ts';
+import type { Block } from '../lib/lessons.ts';
+import { tradeOff } from '../lib/parts.ts';
+import Glyph, { type GlyphName } from './Glyph.astro';
+import InlineNodes from './Inline.astro';
+import Prose from './Prose.astro';
+
+interface Props {
+  lang: Locale;
+  /** The id of the step's title, which names the table. */
+  labelledby: string;
+  blocks: readonly Block[];
+}
+const { lang, labelledby, blocks } = Astro.props;
+const s = strings(lang);
+const ROWS: readonly GlyphName[] = ['equal', 'clock', 'stack', 'sliders', 'break'];
+const parts = tradeOff(blocks, s('parts.indicative'));
+---
+
+{
+  parts === undefined ? (
+    <div class="prose">
+      <Prose blocks={blocks} />
+    </div>
+  ) : (
+    <>
+      <div class="part-panel trade-off" data-part-panel="trade-offs">
+        <div class="part-panel-head">
+          <p>
+            <span class="part-chip">{parts.lead?.word ?? s('parts.indicative')}</span>
+            {parts.lead && <span class="visually-hidden">{parts.lead.mark}</span>}
+            {parts.note[0] && <InlineNodes nodes={parts.note[0].children} />}
+          </p>
+          <Prose blocks={parts.note.slice(1)} />
+        </div>
+        <table role="table" aria-labelledby={labelledby}>
+          <thead role="rowgroup">
+            <tr role="row">
+              {parts.table.head.map((cell) => (
+                <th scope="col" role="columnheader">
+                  <span>
+                    <InlineNodes nodes={cell} />
+                  </span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            {parts.table.rows.map((row, r) => (
+              <tr role="row">
+                {row.map((cell, c) =>
+                  c === 0 ? (
+                    <th scope="row" role="rowheader">
+                      <span class="trade-off-name">
+                        {parts.table.rows.length === ROWS.length && (
+                          <span class="part-tile">
+                            <Glyph name={ROWS[r] ?? 'note'} />
+                          </span>
+                        )}
+                        <span>
+                          <InlineNodes nodes={cell} />
+                        </span>
+                      </span>
+                    </th>
+                  ) : (
+                    <td role="cell">
+                      <InlineNodes nodes={cell} />
+                    </td>
+                  ),
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {parts.after.length > 0 && (
+        <div class="prose">
+          <Prose blocks={parts.after} />
+        </div>
+      )}
+    </>
+  )
+}

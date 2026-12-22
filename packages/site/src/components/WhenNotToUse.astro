@@ -1,0 +1,56 @@
+---
+// Lesson part 7 (P1-26, LSN-13): the cases a design is not for, from the compiled lesson JSON. No
+// JavaScript. A step with no list is plain prose, because its text can be about something else.
+import { strings, type Locale } from '../i18n/index.ts';
+import type { Block } from '../lib/lessons.ts';
+import { splitList } from '../lib/parts.ts';
+import Glyph from './Glyph.astro';
+import Prose from './Prose.astro';
+
+interface Props {
+  lang: Locale;
+  blocks: readonly Block[];
+}
+const { lang, blocks } = Astro.props;
+const s = strings(lang);
+const parts = splitList(blocks);
+const before = parts?.before ?? blocks;
+const after = parts?.after ?? [];
+---
+
+{
+  before.length > 0 && (
+    <div class="prose">
+      <Prose blocks={before} />
+    </div>
+  )
+}
+{
+  parts && (
+    <div class="part-panel when-not" data-part-panel="when-not">
+      <p class="part-panel-head">
+        <span class="part-tile">
+          <Glyph name="stop" />
+        </span>
+        <strong>{s('parts.when-not')}</strong>
+      </p>
+      <ul role="list">
+        {parts.list.items.map((item) => (
+          <li>
+            <Glyph name="cross" />
+            <div>
+              <Prose blocks={item} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+{
+  after.length > 0 && (
+    <div class="prose">
+      <Prose blocks={after} />
+    </div>
+  )
+}

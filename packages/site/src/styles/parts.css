@@ -1,0 +1,292 @@
+/*
+ * The panels of lesson parts 6 to 8 (P1-26; LSN-13): the trade-off table, the cases a design is not
+ * for and the compliance note, and the print form of the lesson page. Linked after lesson.css from
+ * pages/[lang]/lessons/[id].astro. Token variables only. 24 px is the number column of a step in
+ * lesson.css; 639 px is BREAKPOINT_MEDIUM less one.
+ */
+.part-panel {
+  --part-pad: var(--ls-space-16);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--ls-measure-prose) + var(--ls-space-64));
+  margin-block: var(--ls-space-4) var(--ls-space-8);
+  background: var(--ls-color-card);
+  border: var(--ls-stroke-hair) solid var(--ls-color-rule);
+  border-radius: var(--ls-radius-card);
+  box-shadow: 0 var(--ls-plate-card) 0 0 var(--ls-color-rule);
+  overflow-wrap: anywhere;
+}
+
+/* The tile of a node (ICO-3): the glyph in the card colour on ink. */
+.part-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--ls-size-tile);
+  height: var(--ls-size-tile);
+  background: var(--ls-color-ink);
+  border-radius: var(--ls-radius-tile);
+  color: var(--ls-color-card);
+}
+
+.part-chip {
+  display: inline-block;
+  margin-inline-end: var(--ls-space-8);
+  padding: calc((var(--ls-size-chip) - var(--ls-leading-12)) / 2 - var(--ls-stroke-hair)) 6px;
+  border: var(--ls-stroke-hair) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-chip);
+  color: var(--ls-color-ink);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+  letter-spacing: var(--ls-tracking-caps);
+  text-transform: uppercase;
+}
+
+.part-panel-head {
+  padding: var(--ls-space-12) var(--part-pad);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+}
+
+/* Part 6: the trade-off table. The main panel of the three, so it has the ink outline (ID-27), and
+   its head ends with the double rule of a TRADE-OFF card (CARD-3). */
+.trade-off {
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+}
+
+.trade-off .part-panel-head {
+  color: var(--ls-color-muted);
+  border-block-end: calc(2 * var(--ls-stroke-hair) + var(--ls-gap-double)) double
+    var(--ls-color-ink);
+}
+
+.trade-off table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+  font-variant-numeric: tabular-nums;
+}
+
+.trade-off :is(th, td) {
+  padding: var(--ls-space-12) var(--part-pad);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.trade-off :is(th, td):first-child {
+  width: 34%;
+}
+
+.trade-off :is(th, td) + :is(th, td) {
+  padding-inline-start: 0;
+}
+
+.trade-off thead th {
+  padding-block: var(--ls-space-8);
+  background: var(--ls-color-band);
+  color: var(--ls-color-muted);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+  font-weight: var(--ls-weight-regular);
+  letter-spacing: var(--ls-tracking-caps);
+  text-transform: uppercase;
+}
+
+/* The design that the values are about. */
+.trade-off thead th + th {
+  color: var(--ls-color-ink);
+}
+
+.trade-off tbody tr {
+  border-block-start: var(--ls-stroke-hair) solid var(--ls-color-rule);
+}
+
+.trade-off tbody th {
+  font-weight: var(--ls-weight-strong);
+}
+
+.trade-off-name {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-12);
+}
+
+/* Part 7: the cases. The head ends with the dotted rule of a DECISION card (CARD-3). */
+.when-not .part-panel-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-12);
+  border-block-end: var(--ls-stroke-ring) dotted var(--ls-color-ink);
+}
+
+.when-not strong {
+  font-weight: var(--ls-weight-strong);
+}
+
+.when-not ul {
+  margin: 0;
+  padding: 0 var(--part-pad);
+  list-style: none;
+}
+
+.when-not li {
+  display: grid;
+  grid-template-columns: var(--ls-size-tile) minmax(0, 1fr);
+  column-gap: var(--ls-space-12);
+  padding-block: var(--ls-space-12);
+}
+
+.when-not li + li {
+  border-block-start: var(--ls-stroke-hair) solid var(--ls-color-rule);
+}
+
+.when-not li > .glyph {
+  justify-self: center;
+  margin-block-start: calc((var(--ls-leading-16) - var(--ls-size-icon-small)) / 2);
+}
+
+/* Part 8: the note, and the disclaimer that always ends it. */
+.compliance-body {
+  display: grid;
+  grid-template-columns: var(--ls-size-tile) minmax(0, 1fr);
+  gap: var(--ls-space-12);
+  padding: var(--ls-space-16) var(--part-pad);
+}
+
+.compliance-foot {
+  display: grid;
+  grid-template-columns: var(--ls-size-tile) minmax(0, 1fr);
+  gap: var(--ls-space-12);
+  padding: var(--ls-space-12) var(--part-pad);
+  background: var(--ls-color-canvas);
+  border-block-start: var(--ls-stroke-hair) solid var(--ls-color-rule);
+  border-end-start-radius: calc(var(--ls-radius-card) - var(--ls-stroke-hair));
+  border-end-end-radius: calc(var(--ls-radius-card) - var(--ls-stroke-hair));
+  color: var(--ls-color-muted);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+}
+
+.compliance-foot .glyph {
+  justify-self: center;
+  margin-block-start: calc((var(--ls-leading-14) - var(--ls-size-icon-small)) / 2);
+}
+
+@media (max-width: 639px) {
+  /* A panel starts under the step's number, so its text keeps a readable width. */
+  .part-panel {
+    --part-pad: var(--ls-space-12);
+    width: auto;
+    margin-inline-start: calc(-1 * (24px + var(--ls-space-12)));
+  }
+
+  /* The table reflows: each row is a name with its value under it. Its roles keep the semantics. */
+  .trade-off :is(table, thead, tbody, tr, th, td) {
+    display: block;
+  }
+
+  .trade-off :is(th, td):first-child {
+    width: auto;
+  }
+
+  .trade-off thead th:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .trade-off thead th + th {
+    padding-inline-start: var(--part-pad);
+  }
+
+  .trade-off tbody th {
+    padding-block-end: 0;
+  }
+
+  .trade-off tbody td {
+    padding-block-start: 0;
+    padding-inline-start: calc(var(--part-pad) + var(--ls-size-tile) + var(--ls-space-12));
+  }
+}
+
+/* Forced colours draw no plate (ID-24), and a tile keeps an edge. */
+@media (forced-colors: active) {
+  .part-panel {
+    box-shadow: none;
+  }
+
+  .part-tile {
+    border: var(--ls-stroke-hair) solid CanvasText;
+    color: CanvasText;
+  }
+}
+
+/*
+ * Print: black on white from both themes, with every fill gone, because a browser prints no
+ * background unless it is asked to. The system colours keep this to two colours and define none.
+ */
+@media print {
+  :root:root:root {
+    color-scheme: light;
+    --ls-color-paper: Canvas;
+    --ls-color-canvas: Canvas;
+    --ls-color-card: Canvas;
+    --ls-color-band: Canvas;
+    --ls-color-ink: CanvasText;
+    --ls-color-muted: CanvasText;
+    --ls-color-rule: CanvasText;
+    --ls-color-zone-rule: CanvasText;
+    --ls-color-failed: CanvasText;
+  }
+
+  .site-header,
+  .footer-links,
+  .back-link,
+  .skip-link,
+  .offline-indicator,
+  .update-prompt {
+    display: none;
+  }
+
+  .part-panel {
+    box-shadow: none;
+  }
+
+  /* A step, with its panel, is never cut between two pages, and a part's title stays with its
+     first step. Blocks, because a grid does not keep `break-after`. */
+  .part {
+    display: block;
+  }
+
+  .part-head {
+    position: static;
+    margin-block-end: var(--ls-space-8);
+    break-after: avoid;
+  }
+
+  .part-head,
+  .step,
+  .part-panel {
+    break-inside: avoid;
+  }
+
+  .part-tile,
+  .lesson-code {
+    border: var(--ls-stroke-line) solid var(--ls-color-ink);
+    color: var(--ls-color-ink);
+  }
+
+  .step-seek {
+    text-decoration: none;
+  }
+
+  .step[aria-current='step']::before {
+    display: none;
+  }
+}

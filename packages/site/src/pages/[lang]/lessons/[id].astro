@@ -9,6 +9,7 @@
 import Base from '../../../layouts/Base.astro';
 import AppPane from '../../../components/AppPane.astro';
 import AppScript from '../../../components/AppScript.astro';
+import ComplianceNote from '../../../components/ComplianceNote.astro';
 import Glyph from '../../../components/Glyph.astro';
 import Hops from '../../../components/Hops.astro';
 import LessonPlayer from '../../../components/LessonPlayer.astro';
@@ -16,6 +17,8 @@ import Predict from '../../../components/Predict.astro';
 import Prose from '../../../components/Prose.astro';
 import ReadingListScript from '../../../components/ReadingListScript.astro';
 import StatusBadge from '../../../components/StatusBadge.astro';
+import TradeOffTable from '../../../components/TradeOffTable.astro';
+import WhenNotToUse from '../../../components/WhenNotToUse.astro';
 import { LOCALES, strings, type Locale, type StringKey } from '../../../i18n/index.ts';
 import { appPane } from '../../../lib/app-pane.ts';
 import { buildLessons, lessonSegment, type SiteLesson } from '../../../lib/lessons.ts';
@@ -24,6 +27,7 @@ import { stepLabel } from '../../../lib/step-label.ts';
 import { mayRerun } from '../../../player/wasm.ts';
 // Linked, not imported as a module: only a lesson page needs these rules.
 import lessonStyles from '../../../styles/lesson.css?url';
+import partStyles from '../../../styles/parts.css?url';
 
 export function getStaticPaths() {
   const lessons = buildLessons();
@@ -94,6 +98,7 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
 
 <Base lang={lang} title={lesson.title} description={lesson.prose.summary === '' ? lesson.title : lesson.prose.summary}>
   <link rel="stylesheet" href={lessonStyles} />
+  <link rel="stylesheet" href={partStyles} />
   <article class="lesson" data-lesson={lesson.id}>
     <header class="lesson-head">
       <a class="back-link" href={`${cataloguePath(base, lang)}#lessons`}>
@@ -188,10 +193,18 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
                         {s(CARD[step.card])}
                       </p>
                       </div>
-                      <h4 data-step-title>{prose.title ?? s('lesson.step', { number: String(index + 1), count })}</h4>
-                      <div class="prose">
-                        <Prose blocks={prose.body} />
-                      </div>
+                      <h4 id={`title-${step.id}`} data-step-title>{prose.title ?? s('lesson.step', { number: String(index + 1), count })}</h4>
+                      {step.part === 'trade-offs' ? (
+                        <TradeOffTable lang={lang} labelledby={`title-${step.id}`} blocks={prose.body} />
+                      ) : step.part === 'when-not' ? (
+                        <WhenNotToUse lang={lang} blocks={prose.body} />
+                      ) : step.part === 'compliance' ? (
+                        <ComplianceNote blocks={prose.body} />
+                      ) : (
+                        <div class="prose">
+                          <Prose blocks={prose.body} />
+                        </div>
+                      )}
                       {predict && (
                         <div class="predict-text" data-predict-text>
                           <p>
