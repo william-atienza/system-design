@@ -211,6 +211,8 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | retry              | to send a request again after no reply                        | resend, try again                  |
 | blind retry        | a retry with a new reference and no check of the first result | unsafe retry                       |
 | inquiry            | a question about the state of a payment; it moves no money    | lookup, status check               |
+| ask                | to get information from a system, such as with an inquiry     | ask for a debit                    |
+| request (verb)     | to tell a system to do work, such as a debit                  | ask                                |
 | debit, credit      | the two sides of a journal entry                              | take, put                          |
 | charge             | what the customer pays                                        | bill                               |
 | unknown            | the state of a payment when no reply came                     | uncertain, in doubt                |
@@ -227,6 +229,10 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | the timer runs out | no reply came in the timeout                                  | the timer fires, the timer expires |
 | budget (time)      | how long the customer should wait                             | SLA                                |
 | timeout            | how long one caller waits                                     | time limit                         |
+| allow, reject      | what an API does with a request at a rate limit               | admit, pass, refuse, throttle      |
+| send again         | to send a request again after a reply that rejected it        | retry                              |
+| quota              | one client's part of a limit                                  | fair share, allowance              |
+| burst              | many requests from one client at one time                     | spike, flood                       |
 
 Add a word in the same pull request as the first text that uses it.
 
@@ -246,14 +252,14 @@ Ask of each sentence: does the learner need it to decide, or to follow the anima
 
 #### What Vale checks
 
-| Rule                 | Finds                                  | Level                                       |
-| -------------------- | -------------------------------------- | ------------------------------------------- |
-| `SDA.SentenceLength` | a sentence of more than 20 words       | error in lessons, except B1; else a warning |
-| `SDA.SimpleWords`    | a long word with a common synonym      | error in lessons, except B1; else a warning |
-| `SDA.Terms`          | some words that the word list replaces | error in lessons, except B1; else a warning |
-| `SDA.Compliant`      | "compliant"                            | error in lessons, notes and guides          |
+| Rule                 | Finds                                  | Level                              |
+| -------------------- | -------------------------------------- | ---------------------------------- |
+| `SDA.SentenceLength` | a sentence of more than 20 words       | error in lessons; else a warning   |
+| `SDA.SimpleWords`    | a long word with a common synonym      | error in lessons; else a warning   |
+| `SDA.Terms`          | some words that the word list replaces | error in lessons; else a warning   |
+| `SDA.Compliant`      | "compliant"                            | error in lessons, notes and guides |
 
-These rules are errors for each lesson, also a new one. `.vale.ini` names one exception: B1, which gives warnings until its rewrite. Remove the exception in the pull request that rewrites B1. Do not add one. Vale reads Markdown only. It does not check the active voice, `lesson.toml` or the interface strings. The Technical Writer checks those.
+These rules are errors for each lesson, also a new one. `.vale.ini` has no exception for a lesson. Do not add one. Vale reads Markdown only. It does not check the active voice, `lesson.toml` or the interface strings. The Technical Writer checks those.
 
 #### The Technical Writer gate
 
@@ -436,7 +442,7 @@ field = "key"                # ... and the text field of its payload that holds 
 
 - **One story, one seed.** Every scenario has the same amount, seed and fault. Only the `design` parameter changes, so compare mode lines the runs up step for step.
 - **A scenario for each playing part.** `naive` plays the happy run. `break` and `fix` play the same fault. The alternatives each name their own run, and parts 6 to 9 show the fix.
-- **Bind where the change appears.** Choose the marker in the scenario the step's part plays. Bind both alternative steps to a marker the fix and every alternative share, such as the resend arriving.
+- **Bind where the change appears.** Choose the marker in the scenario the step's part plays. Bind both alternative steps to a marker the fix and every alternative share, such as the arrival of the retry.
 - **Two steps to break it.** The first shows the fault and what the client cannot know. The second states the money outcome and names the invariant in quotes.
 - **One mechanism per fix step.** Order the fix steps the way the scene shows them: the key is sent, written first, completed, then replayed.
 - **Alternatives one pair at a time.** One step for each alternative, each compared with the fix only: what it shares with the fix, then where it differs.

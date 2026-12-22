@@ -210,3 +210,49 @@ Phone windows of the outbox model, each 520 by 442 scene px (RSP-5). The letters
 | T      | 584, 216            | The broker, the Relay, and the pair between them with its tags     | D1            |
 
 The source is the D1 scene ([`scenes/d1-dual-writes-outbox-cdc.md`](scenes/d1-dual-writes-outbox-cdc.md)), which gives the reasons in full.
+## Lessons on the limiter model
+
+E2 plays the rate limiter model (P1-08), not the payment path model. That model has four actors: two clients, the API and its table. Each row and each rule here is new; no row or rule above changes.
+
+```text
+x:   0     168          312        488        664               1200
+y 64   [ Mobile app ]
+         |  ^                                          rule y = 120
+y184   [ Open banking API ]
+         ^  |                                          rule y = 232
+y336     |  |           [ Client limits ]
+         |  v                                          rule y = 424
+y488   [ Third-party provider ]
+```
+
+| Actor id      | Name on the node     | Icon                   | Zone     | Kind          | Centre x, y | Box                        | Used by |
+| ------------- | -------------------- | ---------------------- | -------- | ------------- | ----------- | -------------------------- | ------- |
+| `bank-app`    | Mobile app           | `mobile-app`           | customer | node          | 168, 64     | x 32 to 304, y 32 to 96    | E2      |
+| `api`         | Open banking API     | `api-gateway`          | services | node          | 168, 184    | x 32 to 304, y 152 to 216  | E2      |
+| `limits`      | Client limits        | `database`             | data     | store, 2 rows | 488, 336    | x 312 to 664, y 264 to 408 | E2      |
+| `third-party` | Third-party provider | `third-party-provider` | external | node          | 168, 488    | x 32 to 304, y 456 to 520  | E2      |
+
+| Order | Edge id              | From, to                                 | Ports                      | Route (scene px)    | Latency in P1-08 | Travel time (MOT-2) |
+| ----- | -------------------- | ---------------------------------------- | -------------------------- | ------------------- | ---------------- | ------------------- |
+| 1     | `bank-app-to-api`    | Mobile app to Open banking API           | bottom, top; shifted left  | x 160, y 96 to 152  | 20 ms            | 360 ms              |
+| 2     | `api-to-bank-app`    | Open banking API to Mobile app           | top, bottom; shifted right | x 176, y 152 to 96  | 20 ms            | 360 ms              |
+| 3     | `third-party-to-api` | Third-party provider to Open banking API | top, bottom; shifted left  | x 160, y 456 to 216 | 20 ms            | 360 ms              |
+| 4     | `api-to-third-party` | Open banking API to Third-party provider | bottom, top; shifted right | x 176, y 216 to 456 | 20 ms            | 360 ms              |
+
+The rule numbers start at RP-18, because the B2 scene (pull request #289) uses RP-13 to RP-17.
+
+- **RP-18** A scene on the limiter model puts the API at 168, 184, which is the API gateway's place, with the gateway's icon. This is an exception to RP-2. The API has the gateway's role: it is the first hop from the app. Mobile app stays at 168, 64 (RP-1), and its pair of rails needs one x (ST-15). The Services rule stays at y 120 (RP-9). The model's id of the app is `bank-app`; the name, the icon, the zone and the centre are those of `app`. The exception applies only to a scene that draws no API gateway.
+- **RP-19** The table of the limiter model is "Client limits", at 488, 336. It has the y of the R1 tables. Its x is new: the two rails to the third party run at x 160 and x 176, so the table cannot be at x 200. The API writes it in place, so it has no edge (ST-17). RP-7 keeps boxes out of x 376 to 824 for the path to core banking; a scene on the limiter model has no such path.
+- **RP-20** The third party is "Third-party provider", at 168, 488, in External parties. A pair of rails joins it to the API, so it has the API's x (ST-15), and it is below the API because the app is above. Its box starts at y 456, as the External parties boxes of the shared scene do. It uses a part of the free region "External, left".
+- **RP-21** Row budget: 2 rows in Client limits, one for each client. The Data rule is at y 232 and the External parties rule at y 424 in each run.
+- **RP-22** A later lesson on the limiter model keeps these four actors in these places. A new actor goes right of x 688, which is free in each run of E2, and the scene that adds it records it here (RP-10).
+
+Phone windows of the limiter model, each 520 by 442 scene px (RSP-5):
+
+| Window | Top-left (scene px) | Shows                                                                   | First used by |
+| ------ | ------------------- | ----------------------------------------------------------------------- | ------------- |
+| I      | 0, 0                | Mobile app, the API, and Client limits as far as STATUS                 | E2            |
+| J      | 0, 136              | The API, the third party, and Client limits as far as STATUS            | E2            |
+| K      | 160, 136            | All of Client limits, and the two lower rails at the window's left edge | E2            |
+
+The source is the E2 scene ([`scenes/e2-rate-limiting-open-banking.md`](scenes/e2-rate-limiting-open-banking.md)), which gives the reasons in full.

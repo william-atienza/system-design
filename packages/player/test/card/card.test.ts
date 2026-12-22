@@ -1,12 +1,12 @@
 // The step card, state diff and checklist (P0-26): six card types with their labels, a diff
-// list for the toy trace, a checklist that ticks in order and resets, and prose built from DOM
+// list for the toy trace, outcomes that tick in order and reset, and prose built from DOM
 // nodes only.
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { createWaapiDriver } from '../../src/anim/waapi-driver.ts';
 import { mountCardPanel, type OutcomeDetail } from '../../src/card/panel.ts';
-import { safeHref } from '../../src/card/prose.ts';
+import { renderBlocks, safeHref } from '../../src/card/prose.ts';
 import { afterComma, stateDiff } from '../../src/card/state-diff.ts';
 import { renderStepCard } from '../../src/card/step-card.ts';
 import { tickedOutcomes } from '../../src/card/checklist.ts';
@@ -14,8 +14,6 @@ import { CARD_STYLES, type CardContent, type CardType } from '../../src/card/typ
 import { Player } from '../../src/player/player.ts';
 import { buildTimeline } from '../../src/scheduler/timeline.ts';
 import type { Trace } from '../../src/types/index.ts';
-import { PlayerSettings } from '../../src/settings.ts';
-import { mountTransport } from '../../src/transport/transport.ts';
 import { FakeTimeline, RecordingRenderer, example, flush, lesson } from '../helpers.ts';
 import { UiDocument, UiElement, html, htmlDoc, ui } from '../ui-fake.ts';
 
@@ -186,36 +184,29 @@ void test('the diff is cut at six lines and the rest is counted', () => {
   assert.equal(texts(s.el, (e) => e.getAttribute('class') === 'ls-diff-more')[0], '');
 });
 
-void test('the checklist ticks in order, resets on restart and emits events', async () => {
+void test('the outcomes tick in order, reset on restart and reach the page as events (CARD-7)', async () => {
   const s = setup();
-  const box = (id: string) => s.el.find((e) => e.getAttribute('data-outcome') === id);
-  const state = () =>
-    ['o-ask', 'o-answer', 'o-done'].map((id) => box(id)?.getAttribute('aria-checked'));
-  assert.deepEqual(state(), ['false', 'false', 'false']);
-  assert.equal(box('o-ask')?.getAttribute('role'), 'checkbox');
-  assert.equal(box('o-ask')?.getAttribute('aria-readonly'), 'true');
   for (let i = 0; i < 3; i++) {
     void s.player.step();
     s.clock.advance(60_000);
     await flush();
-    assert.deepEqual(
-      state(),
-      ['o-ask', 'o-answer', 'o-done'].map((_, n) => String(n <= i)),
-      `after step ${String(i + 1)}`,
-    );
+    assert.equal(s.ticks.length, i + 1, `after step ${String(i + 1)}`);
   }
   assert.deepEqual(
     s.ticks.map((t) => `${t.id}:${String(t.done)}`),
     ['o-ask:true', 'o-answer:true', 'o-done:true'],
   );
   s.player.seek(0);
-  assert.deepEqual(state(), ['false', 'false', 'false'], 'restart resets');
   assert.deepEqual(
     s.ticks.slice(3).map((t) => `${t.id}:${String(t.done)}`),
     ['o-ask:false', 'o-answer:false', 'o-done:false'],
   );
   s.player.seek(2);
-  assert.deepEqual(state(), ['true', 'true', 'false'], 'a seek ticks the steps before it');
+  assert.deepEqual(
+    s.ticks.slice(6).map((t) => `${t.id}:${String(t.done)}`),
+    ['o-ask:true', 'o-answer:true'],
+    'a seek ticks the steps before it',
+  );
 });
 
 void test('tickedOutcomes ignores a step the timeline does not hold', () => {
@@ -225,129 +216,6 @@ void test('tickedOutcomes ignores a step the timeline does not hold', () => {
   assert.equal(tickedOutcomes(content.outcomes ?? [], null, 3).size, 0);
 });
 
-void test('the bottom sheet toggle names the card and keeps its state', () => {
-  const s = setup();
-  const button = s.el.find((e) => e.tagName === 'BUTTON');
-  assert.ok(button);
-  assert.equal(button.getAttribute('aria-expanded'), 'false');
-  assert.match(button.textContent, /SITUATION, The app asks for a balance/);
-  button.fire('click');
-  assert.equal(button.getAttribute('aria-expanded'), 'true');
-  assert.equal(s.el.getAttribute('data-sheet'), 'open');
-  assert.equal(button.textContent, 'Hide step details');
-});
-
-void test('Escape closes the open sheet and returns focus to its toggle', () => {
-  const s = setup();
-  const button = s.el.find((e) => e.tagName === 'BUTTON');
-  assert.ok(button);
-  s.el.fire('keydown', { key: 'Escape' });
-  assert.equal(s.el.getAttribute('data-sheet'), 'collapsed', 'closed already: nothing changes');
-  button.fire('click');
-  const inside = s.el.find((e) => e.getAttribute('class') === 'ls-card-sheet')?.children[0];
-  assert.ok(inside);
-  s.doc.activeElement = inside;
-  const e = inside.fire('keydown', { key: 'Escape' });
-  assert.equal(s.el.getAttribute('data-sheet'), 'collapsed');
-  assert.equal(button.getAttribute('aria-expanded'), 'false');
-  assert.equal(s.doc.activeElement, button);
-  assert.equal((e as { stopped?: boolean }).stopped, true);
-  button.fire('click');
-  s.el.fire('keydown', { key: 'a' });
-  assert.equal(s.el.getAttribute('data-sheet'), 'open', 'other keys leave it');
-});
-
-void test('Escape anywhere in the player closes the open sheet; focus outside it stays put', () => {
-  const s = setup();
-  const transport = mountTransport({
-    document: htmlDoc(s.doc),
-    host: html(s.host),
-    player: s.player,
-    settings: new PlayerSettings(),
-  });
-  const toggle = s.el.find((e) => e.getAttribute('class')?.includes('ls-sheet-toggle') === true);
-  assert.ok(toggle);
-  toggle.fire('click');
-  assert.equal(s.el.getAttribute('data-sheet'), 'open');
-  // A transport button comes after the sheet in tab order: Escape from it clears the sheet.
-  const play = ui(transport.element).control('play');
-  s.doc.activeElement = play;
-  const e = play.fire('keydown', { key: 'Escape' });
-  assert.equal(s.el.getAttribute('data-sheet'), 'collapsed');
-  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
-  assert.equal(s.doc.activeElement, play, 'focus outside the sheet stays where it was');
-  assert.equal(e.defaultPrevented, true);
-  // An open dialog owns Escape: the sheet stays open behind it.
-  toggle.fire('click');
-  transport.keyDialog.open(html(play));
-  const dialog = ui(transport.keyDialog.element);
-  const close = dialog.find((n) => n.tagName === 'BUTTON');
-  assert.ok(close);
-  close.fire('keydown', { key: 'Escape' });
-  assert.equal(transport.keyDialog.isOpen, false, 'the dialog closed');
-  assert.equal(s.el.getAttribute('data-sheet'), 'open', 'the sheet did not');
-  // An event inside an open <dialog> that did not stop it is not the sheet's either.
-  const other = s.doc.createElement('dialog');
-  other.open = true;
-  const inner = s.doc.createElement('button');
-  other.appendChild(inner);
-  s.host.appendChild(other);
-  inner.fire('keydown', { key: 'Escape' });
-  assert.equal(s.el.getAttribute('data-sheet'), 'open');
-  // Unmounting removes the host listener.
-  assert.equal(s.host.listenerCount('keydown'), 2, 'the transport and the sheet');
-  s.panel.destroy();
-  assert.equal(s.host.listenerCount('keydown'), 1, 'only the transport is left');
-  transport.destroy();
-  assert.equal(s.host.listenerCount('keydown'), 0);
-});
-
-void test('focus leaving the panel for another control closes the open sheet (2.4.11)', () => {
-  const s = setup();
-  const toggle = s.el.find((e) => e.getAttribute('class')?.includes('ls-sheet-toggle') === true);
-  assert.ok(toggle);
-  const outside = s.doc.createElement('button');
-  s.host.appendChild(outside);
-  const inside = s.el.find((e) => e.getAttribute('class') === 'ls-card-sheet')?.children[0];
-  assert.ok(inside);
-  toggle.fire('click');
-  // A move inside the panel keeps it open.
-  toggle.fire('focusout', { relatedTarget: inside });
-  assert.equal(s.el.getAttribute('data-sheet'), 'open');
-  // The window losing focus (relatedTarget null) keeps it open.
-  inside.fire('focusout', { relatedTarget: null });
-  assert.equal(s.el.getAttribute('data-sheet'), 'open');
-  // Focus moving to a control outside the panel closes it.
-  inside.fire('focusout', { relatedTarget: outside });
-  assert.equal(s.el.getAttribute('data-sheet'), 'collapsed');
-  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
-  assert.match(toggle.textContent, /^Show step details/);
-  // A collapsed sheet stays collapsed.
-  toggle.fire('focusout', { relatedTarget: outside });
-  assert.equal(s.el.getAttribute('data-sheet'), 'collapsed');
-  s.panel.destroy();
-  assert.equal(s.el.listenerCount('focusout'), 0, 'destroy removes the focusout listener');
-});
-
-void test('an unticked item hides its tick and keeps its box; the tick does not fade (CARD-7)', () => {
-  const css = readFileSync(new URL('../../src/styles/card.css', import.meta.url), 'utf8');
-  assert.match(
-    css,
-    /\[aria-checked='false'\] \.ls-glyph use \{[^}]*visibility: hidden/,
-    'the tick is hidden while unticked',
-  );
-  assert.match(css, /\.ls-glyph \{[^}]*border: 1px solid var\(--ls-color-dim\)/, 'the box stays');
-  assert.doesNotMatch(css, /transition: color/);
-  assert.match(css, /\[aria-checked='true'\] \.ls-glyph \{[^}]*color: var\(--ls-color-canvas\)/);
-});
-
-void test('the page keeps focused controls clear of the sticky sheet (2.4.11)', () => {
-  const css = readFileSync(new URL('../../src/styles/card.css', import.meta.url), 'utf8');
-  const media = css.slice(css.indexOf('@media (max-width: 767px)'));
-  assert.match(media, /\nhtml \{|\s+html \{[^}]*scroll-padding-block-end: 96px/);
-  assert.match(media, /max-block-size: 96px/, 'the same 96 px the collapsed sheet covers');
-});
-
 void test('no content: the card falls back to the step number and keeps working', () => {
   const doc = new UiDocument();
   const host = doc.createElement('sd-player');
@@ -355,34 +223,60 @@ void test('no content: the card falls back to the step number and keeps working'
   const panel = mountCardPanel({ document: htmlDoc(doc), host: html(host), player });
   player.load({ trace: example('toy-request-response.json'), lesson: lesson('toy-lesson.json') });
   assert.equal(ui(panel.element).find((e) => e.tagName === 'H3')?.textContent, 'Step 1');
-  assert.equal(
-    ui(panel.element)
-      .find((e) => e.getAttribute('class') === 'ls-checklist')
-      ?.getAttribute('hidden'),
-    '',
-  );
   panel.destroy();
   assert.equal(host.children.length, 0);
 });
 
-void test('the sheet sticks to the viewport: sd-player is not a scroll container, the scene wrapper is', () => {
+void test('the step card is in the page flow and only the scene wrapper scrolls (RSP-9)', () => {
   const css = (file: string) =>
     readFileSync(new URL(`../../src/styles/${file}`, import.meta.url), 'utf8');
-  const rule = (text: string, selector: string): string => {
-    const at = text.indexOf(`\n${selector} {`);
-    assert.ok(at >= 0, selector);
-    return text.slice(at, text.indexOf('}', at));
-  };
   for (const file of ['player.css', 'card.css']) {
-    const text = css(file);
-    for (const m of text.matchAll(/(?:^|\n)(sd-player)\s*\{([^}]*)\}/g)) {
+    for (const m of css(file).matchAll(/(?:^|\n)(sd-player)\s*\{([^}]*)\}/g)) {
       assert.doesNotMatch(m[2] ?? '', /overflow/, `${file}: sd-player must not scroll`);
     }
   }
-  assert.match(rule(css('player.css'), '.ls-scene-scroll'), /overflow-x: auto/);
-  const card = css('card.css');
-  assert.match(card, /\.ls-card-panel\s*\{[^}]*position: sticky/);
-  assert.match(card, /\[data-sheet='collapsed'\]\s*\{[^}]*max-block-size: 96px/);
+  assert.match(css('player.css'), /\n\.ls-scene-scroll \{[^}]*overflow-x: auto/);
+  assert.doesNotMatch(css('card.css'), /position: (sticky|fixed)|data-sheet/);
+});
+
+void test('amounts and keys in the prose are marked facts, and other numbers are not (TYP-16)', () => {
+  const doc = new UiDocument();
+  const root = doc.createElement('div');
+  const text = 'Pay 2\u202f500.00 EUR with k:7f3a, not +120.00 EUR. 3 API calls, 200 OKs, k:7f.';
+  renderBlocks(htmlDoc(doc), html(root), [
+    { kind: 'paragraph', children: [{ kind: 'text', text }] },
+  ]);
+  assert.equal(root.textContent, text, 'the words stay as they are');
+  assert.deepEqual(
+    texts(root, (e) => e.getAttribute('class') === 'ls-fact'),
+    ['2\u202f500.00 EUR', 'k:7f3a', '+120.00 EUR'],
+  );
+});
+
+void test('a fact in the prose is found in linear time (js/polynomial-redos)', () => {
+  const facts = (text: string): string[] => {
+    const doc = new UiDocument();
+    const root = doc.createElement('div');
+    renderBlocks(htmlDoc(doc), html(root), [
+      { kind: 'paragraph', children: [{ kind: 'text', text }] },
+    ]);
+    assert.equal(root.textContent, text);
+    return texts(root, (e) => e.getAttribute('class') === 'ls-fact');
+  };
+  assert.deepEqual(facts('1.2.30 EUR, \u22125 USD, .5 EUR, x EUR, 7 EUR 8 EUR, 9 ABC'), [
+    '2.30 EUR',
+    '\u22125 USD',
+    '5 EUR',
+    '7 EUR',
+    '8 EUR',
+  ]);
+  // A pattern that starts again at each digit needs about 10^11 steps here, which is minutes.
+  const digits = '9'.repeat(400_000);
+  const started = performance.now();
+  assert.deepEqual(facts(digits), []);
+  assert.deepEqual(facts(`${digits}.${digits} EURO`), []);
+  assert.deepEqual(facts(`${digits} EUR`), [`${digits} EUR`]);
+  assert.ok(performance.now() - started < 5_000, 'linear, not quadratic');
 });
 
 void test('the six card labels are the design language literals', () => {

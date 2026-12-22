@@ -3,7 +3,7 @@
 // A's value, side B's value and the difference, B against A, with its sign or in words. Colour
 // never says which side is better. Pure: it reads the two timelines and nothing else.
 import type { Timeline } from '../scheduler/timeline.ts';
-import { formatMs } from '../timeline/layout.ts';
+import { formatMs } from '../format-ms.ts';
 
 export interface StripRow {
   readonly label: string;
@@ -62,11 +62,12 @@ const violated = (n: number): string => `${String(n)} violated`;
 export function stripRows(a: Timeline, b: Timeline, p: number): StripRow[] {
   const x = tally(a, p);
   const y = tally(b, p);
+  // A soft hyphen shows where a narrow column may break a long word.
   const rows: [string, keyof Tally, (n: number) => string][] = [
     ['Latency', 'ms', formatMs],
-    ['Messages', 'messages', count('message')],
+    ['Mes\u00adsages', 'messages', count('message')],
     ['Storage writes', 'writes', count('write')],
-    ['Invariants', 'violated', violated],
+    ['In\u00advari\u00adants', 'violated', violated],
   ];
   return rows.map(([label, k, unit]) => {
     const [m, n] = [x[k], y[k]];

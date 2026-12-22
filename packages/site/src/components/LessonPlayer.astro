@@ -13,9 +13,12 @@
 //   label     the accessible name of the scene
 //   rerun     the page may re-run its scenarios in WASM (#145; lesson pages only): the mount
 //             names the module bundle and its digest, and gets a polite notice line
-//   seed      the page has the seed control (P1-23; lesson pages only). Without `rerun` it is
-//             disabled and says why: only lessons in RERUN_LESSONS carry a module reference
-//   card, timeline, controls, a11y   "off" passes through to <sd-player> to leave that part out
+//   seed      the page has the fault deck and, with `rerun`, the seed control (P1-23; lesson pages
+//             only). Both are reached from "More" (LSN-12): nodes with `data-menu` are moved into
+//             the player's menu by mount.ts. Without `rerun` the deck's entry is disabled and says
+//             why: only lessons in RERUN_LESSONS carry a module reference
+//   first     the first-frame "Play the lesson" button over the scene (LSN-11; lesson pages only)
+//   card, controls, a11y             "off" passes through to <sd-player> to leave that part out
 //   motion    "reduce" or "full" overrides prefers-reduced-motion (the learner's setting)
 //   class     extra classes on the wrapper
 // Slot "fallback": what shows until the player has loaded, and without script. By default, one
@@ -39,7 +42,6 @@ import '@sda/player/styles/player.css';
 import '@sda/player/styles/card.css';
 import '@sda/player/styles/invariant-bar.css';
 import '@sda/player/styles/transport.css';
-import '@sda/player/styles/timeline.css';
 import '@sda/player/styles/a11y.css';
 import '@sda/player/styles/compare.css';
 
@@ -50,9 +52,9 @@ interface Props {
   parts?: boolean;
   rerun?: boolean;
   seed?: boolean;
+  first?: boolean;
   label: string;
   card?: 'off';
-  timeline?: 'off';
   controls?: 'off';
   a11y?: 'off';
   motion?: 'reduce' | 'full';
@@ -66,9 +68,9 @@ const {
   parts,
   rerun,
   seed,
+  first,
   label,
   card,
-  timeline,
   controls,
   a11y,
   motion,
@@ -103,12 +105,10 @@ const stageLabels = Object.fromEntries(
   ),
 );
 const wasm = rerun === true ? moduleRef(lesson.id, import.meta.env.BASE_URL) : undefined;
-// The seed control (P1-23). It starts disabled with its reason; mount.ts enables it once the
-// player has loaded and the browser can run WebAssembly. A lesson with no module reference keeps
-// it disabled for good, with the reason on the page.
+// The seed control (P1-23). It starts disabled with its reason; rerun.ts enables it once the
+// player has loaded and the browser can run WebAssembly.
 const seedId = `seed-${lesson.id}`;
 const deckId = `deck-${lesson.id}`;
-const reason = wasm ? s('lesson.seed.wait') : s('lesson.seed.reason.lesson');
 ---
 
 <div
@@ -129,22 +129,61 @@ const reason = wasm ? s('lesson.seed.wait') : s('lesson.seed.reason.lesson');
     class="player"
     aria-label={label}
     card={card}
-    timeline={timeline}
     controls={controls}
     a11y={a11y}
     motion={motion}
+    data-gauge-exact={s('lesson.gauge.expected')}
+    data-gauge-at-most={s('lesson.gauge.limit')}
+    data-gauge-from={s('lesson.gauge.from')}
+    data-gauge-to={s('lesson.gauge.to')}
   >
     <div class="player-fallback">
       <slot name="fallback"><p>{s('lesson.player.fallback')}</p></slot>
     </div>
   </sd-player>
+  {
+    first === true && (
+      <button class="first-play" type="button" data-first-play hidden>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+          <path d="M7 5l12 7-12 7z" />
+        </svg>
+        {s('lesson.play')}
+      </button>
+    )
+  }
   <p class="player-error" data-player-error hidden>{s('lesson.player.failed')}</p>
   {
     seed === true && (
+      <button
+        class="ls-button"
+        type="button"
+        data-menu
+        data-deck-toggle
+        aria-expanded="false"
+        aria-controls={`${deckId}-panel`}
+        aria-describedby={`${deckId}-note`}
+        disabled
+        hidden
+      >
+        {s('lesson.deck.button')}
+      </button>
+    )
+  }
+  {
+    seed === true && (
+      <p class="menu-note" id={`${deckId}-note`} data-menu data-deck-note hidden>
+        {wasm ? s('lesson.deck.wait') : s('lesson.deck.reason.lesson')}
+      </p>
+    )
+  }
+  {
+    wasm && seed === true && (
       <form
         class="seed-control"
+        data-menu
         data-seed-control
-        data-has-module={wasm ? 'true' : 'false'}
+        data-has-module="true"
+        hidden
         data-msg-help={s('lesson.seed.help')}
         data-msg-browser={s('lesson.seed.reason.browser')}
         data-msg-invalid={s('lesson.seed.invalid')}
@@ -164,14 +203,14 @@ const reason = wasm ? s('lesson.seed.wait') : s('lesson.seed.reason.lesson');
           aria-describedby={`${seedId}-note ${seedId}-status`}
           disabled
         />
-        <button class="button" type="submit" disabled>
+        <button class="ls-button" type="submit" disabled>
           {s('lesson.seed.rerun')}
         </button>
-        <button class="button" type="button" data-seed-copy disabled>
+        <button class="ls-button" type="button" data-seed-copy disabled>
           {s('lesson.seed.copy')}
         </button>
         <p class="seed-note" id={`${seedId}-note`} data-seed-note>
-          {reason}
+          {s('lesson.seed.wait')}
         </p>
         <p class="seed-status" id={`${seedId}-status`} data-seed-status role="status" aria-live="polite" />
       </form>
@@ -194,24 +233,13 @@ const reason = wasm ? s('lesson.seed.wait') : s('lesson.seed.reason.lesson');
         data-msg-busy={s('lesson.deck.busy')}
         data-msg-failed={s('lesson.deck.failed')}
       >
-        <button
-          class="button"
-          type="button"
-          data-deck-toggle
-          aria-expanded="false"
-          aria-controls={`${deckId}-panel`}
-          aria-describedby={`${deckId}-note`}
-          disabled
-        >
-          {s('lesson.deck.button')}
-        </button>
-        <p class="deck-note" id={`${deckId}-note`} data-deck-note>
-          {wasm ? s('lesson.deck.wait') : s('lesson.deck.reason.lesson')}
-        </p>
         <div class="deck-panel" id={`${deckId}-panel`} data-deck-panel hidden>
           <fieldset class="deck-list" data-deck-list>
             <legend>{s('lesson.deck.button')}</legend>
           </fieldset>
+          <button class="ls-button" type="button" data-deck-close>
+            {s('lesson.deck.close')}
+          </button>
           <p class="deck-status" data-deck-status role="status" aria-live="polite" />
         </div>
       </section>
@@ -219,12 +247,9 @@ const reason = wasm ? s('lesson.seed.wait') : s('lesson.seed.reason.lesson');
   }
   {
     data.compare && (
-      <div class="fault-deck compare-control">
-        <button class="button" type="button" data-compare-toggle aria-pressed="false" aria-describedby={`compare-${lesson.id}-note`} disabled>
-          {s('lesson.compare.button')}
-        </button>
-        <p class="deck-note" id={`compare-${lesson.id}-note`}>{s('lesson.compare.help')}</p>
-      </div>
+      <button class="ls-button" type="button" data-compare-toggle aria-pressed="false" hidden>
+        {s('lesson.compare.button')}
+      </button>
     )
   }
   {

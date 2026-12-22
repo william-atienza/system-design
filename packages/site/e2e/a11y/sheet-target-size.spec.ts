@@ -1,11 +1,8 @@
-// Target size under the sticky bottom sheet on A1 and B1 at 375 px (P1-18, #241, #237). Below
-// 768 px the card is a bottom sheet that sticks to the viewport (RSP-9). A control the learner
-// reaches, by keyboard or by a tap that scrolls it into view, must keep its 24 by 24 px target
-// clear of the sheet (WCAG 2.5.8, 2.4.11). The page scrolls, so the test reaches each transport
-// control the way a keyboard does: `focus()` scrolls it into view against `scroll-padding`. It then
-// checks the control lies above the sheet and runs axe's target-size rule on that control. A
-// control that a learner scrolls half under the sheet by hand is not a reached state: the next
-// scroll or tap clears it, and the sheet collapsed is 96 px at most.
+// Target size and focus of the deck on A1 and B1 at 375 px (P1-18, #241, #237). The step card was a
+// sticky bottom sheet that could cover a focused control; it is in the page's flow now (RSP-9), so
+// nothing may cover one (WCAG 2.4.11, 2.5.8). The test reaches each control of the deck the way a
+// keyboard does: `focus()` scrolls it into view. It then checks that the card is not over it and
+// runs axe's target-size rule on it.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
@@ -28,13 +25,13 @@ for (const lesson of LESSONS) {
   for (const theme of THEMES) {
     for (const motion of MOTION) {
       for (const height of HEIGHTS) {
-        test(`a control kept clear of the sheet: ${lesson.slice(0, 2)} 375x${String(height)} ${theme} ${motion}`, async ({
+        test(`a focused control is clear of the step card: ${lesson.slice(0, 2)} 375x${String(height)} ${theme} ${motion}`, async ({
           page,
         }) => {
           await page.setViewportSize({ width: 375, height });
           await page.emulateMedia({ reducedMotion: motion });
           await open(page, lesson, theme);
-          const controls = page.locator('sd-player [data-control]');
+          const controls = page.locator('sd-player [data-control]:visible');
           const count = await controls.count();
           expect(count).toBeGreaterThanOrEqual(8);
           for (let i = 0; i < count; i += 1) {
@@ -44,8 +41,8 @@ for (const lesson of LESSONS) {
             const gap = await control.evaluate((el) => {
               const panel = document.querySelector('.ls-card-panel');
               const r = el.getBoundingClientRect();
-              // Distance from the control's bottom edge up to the sheet's top edge: negative when
-              // the sheet covers part of it. Only a sheet stuck to the viewport can cover it.
+              // Distance from the control's bottom edge to the card's top edge: negative when the
+              // card covers part of it.
               return panel ? panel.getBoundingClientRect().top - r.bottom : 0;
             });
             const covered = await control.evaluate((el) => {
@@ -54,7 +51,7 @@ for (const lesson of LESSONS) {
               const p = panel?.getBoundingClientRect();
               return p ? r.bottom > p.top && r.top < p.bottom : false;
             });
-            expect(covered, `${String(name)} is under the sheet (gap ${String(gap)})`).toBe(false);
+            expect(covered, `${String(name)} is under the card (gap ${String(gap)})`).toBe(false);
             const results = await new AxeBuilder({ page })
               .withRules(['target-size'])
               .include(`[data-control="${String(name)}"]`)

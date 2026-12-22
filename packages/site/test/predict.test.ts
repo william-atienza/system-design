@@ -149,7 +149,7 @@ void test('a bad question fails the build, never the page', () => {
 
 void test('the script and the card are emitted only on a lesson with a predict step, and set no HTML, no style, no timer', () => {
   const page = read('../src/pages/[lang]/lessons/[id].astro');
-  assert.match(page, /predicts\.length > 0 && \(\s*<Predict /);
+  assert.match(page, /predicts\.length > 0 && (?:\(\s*)?<Predict /);
   assert.match(page, /data-predict-status/);
   const card = read('../src/components/Predict.astro');
   assert.match(card, /<script>\s+import '..\/player\/predict\.ts';\s+<\/script>/);

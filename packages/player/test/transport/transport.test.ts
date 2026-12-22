@@ -34,6 +34,7 @@ function setup(options: { singleKey?: boolean } = {}) {
     host: html(host),
     player,
     settings,
+    title: (index) => `Title ${String(index + 1)}`,
     onTranscript: () => {
       transcripts += 1;
     },
@@ -185,7 +186,10 @@ void test('the bar: labels, names, scrubber, speed and states', async () => {
   scrub.value = '2';
   scrub.fire('input');
   assert.equal(s.player.position, 2);
-  assert.equal(scrub.getAttribute('aria-valuetext'), `Step 2 of ${String(s.player.stepCount)}`);
+  assert.equal(
+    scrub.getAttribute('aria-valuetext'),
+    `Step 2 of ${String(s.player.stepCount)}: Title 2`,
+  );
   assert.equal(bar.control('back').getAttribute('aria-disabled'), 'false');
   bar.control('speed-2').fire('click');
   assert.equal(s.player.speed, 2);
@@ -210,9 +214,69 @@ void test('the bar: labels, names, scrubber, speed and states', async () => {
   assert.equal(s.player.status, 'playing', 'Replay starts again from the first step');
 });
 
+const stops = (bar: UiElement): UiElement[] => {
+  const all = (e: UiElement): UiElement[] => [e, ...e.children.flatMap(all)];
+  return all(bar).filter((e) => e.getAttribute('data-step') !== null);
+};
+
+void test('the route: one stop per step, one slider, and a stop seeks to its step (LSN-5)', () => {
+  const s = setup();
+  const list = stops(s.bar);
+  assert.equal(list.length, s.player.stepCount);
+  const at = (): (string | null)[] => list.map((e) => e.getAttribute('data-at'));
+  assert.equal(at()[0], 'now', 'before the first play the card shows step 1');
+  list[2]?.children[0]?.fire('click');
+  assert.equal(s.player.position, 3);
+  assert.deepEqual(at().slice(0, 4), ['done', 'done', 'now', null]);
+  // The stops are pointer targets only: hidden from assistive technology, and no tab stops.
+  const parts = s.bar.find((e) => e.getAttribute('class') === 'ls-route-parts');
+  assert.equal(parts?.getAttribute('aria-hidden'), 'true');
+  assert.ok(list.every((e) => e.tagName === 'SPAN' && e.getAttribute('tabindex') === null));
+  // Each part is named once, in the order of the lesson.
+  const names: (string | undefined)[] = parts.children.map((g) => g.children[0]?.textContent);
+  const order = (s.player.lesson?.steps ?? []).map((step) => step.part as string);
+  assert.deepEqual(
+    names,
+    order.filter((p, i) => p !== order[i - 1]).map((p) => (p === 'when-not' ? 'when not' : p)),
+  );
+});
+
+void test('"More" opens and closes by keyboard and gives focus back (LSN-6)', () => {
+  const s = setup();
+  const more = s.bar.control('more');
+  const { panel } = s.transport.menu;
+  const isOpen = (): boolean => panel.getAttribute('hidden') === null;
+  assert.equal(isOpen(), false);
+  more.fire('click');
+  assert.equal(isOpen(), true);
+  assert.equal(more.getAttribute('aria-expanded'), 'true');
+  assert.ok(s.doc.activeElement === ui(panel), 'focus moves into the panel');
+  assert.equal(key(ui(panel), 'Escape').defaultPrevented, true);
+  assert.equal(isOpen(), false);
+  assert.ok(s.doc.activeElement === more);
+  // Focus that goes to another control closes it and stays there.
+  more.fire('click');
+  ui(panel).fire('focusout', { relatedTarget: s.bar.control('next') });
+  assert.equal(isOpen(), false);
+  // An entry closes the panel before it acts, so what it opens gives focus back to "More".
+  more.fire('click');
+  s.bar.control('transcript-entry').fire('click');
+  assert.equal(isOpen(), false);
+  assert.equal(s.transcripts(), 1);
+  assert.ok(s.doc.activeElement === more);
+});
+
+void test('Escape puts a tooltip away until focus moves (A11Y-14)', () => {
+  const s = setup();
+  key(s.bar.control('restart'), 'Escape');
+  assert.equal(s.bar.getAttribute('data-tips'), 'off');
+  s.bar.control('back').fire('focusin');
+  assert.equal(s.bar.getAttribute('data-tips'), null);
+});
+
 void test('the key list opens with ? and returns focus to its opener on close', () => {
   const s = setup();
-  const opener = s.bar.control('keys');
+  const more = s.bar.control('more');
   key(s.host, '?');
   const dialog = s.transport.keyDialog;
   assert.equal(dialog.isOpen, true);
@@ -225,9 +289,10 @@ void test('the key list opens with ? and returns focus to its opener on close', 
   assert.equal(s.player.position, 0);
   key(ui(dialog.element), 'Escape');
   assert.equal(dialog.isOpen, false);
-  assert.equal(s.doc.activeElement, opener);
-  // The button opens it too, and Close leaves it.
-  opener.fire('click');
+  assert.ok(s.doc.activeElement === more, 'the button of the menu that holds the entry');
+  // The entry of the menu opens it too, and Close leaves it.
+  more.fire('click');
+  s.bar.control('keys').fire('click');
   assert.equal(dialog.isOpen, true);
   ui(dialog.element).control('close').fire('click');
 });

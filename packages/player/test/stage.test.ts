@@ -62,8 +62,12 @@ void test('the card label reads STEP n / N · STAGE, as text with a hidden acces
   assert.equal(seen?.getAttribute('aria-hidden'), 'true');
   assert.equal(seen.textContent, 'Step 2 / 5 · Ledger write');
   assert.equal(line.getAttribute('aria-label'), null, 'COM-13: no aria-label');
-  // The label is the first line, above the type label (STG-4).
-  assert.equal(root.children[0], line);
+  // One label row: the step label at its start, the type label at its end (CARD-2).
+  const row = root.children[0];
+  assert.deepEqual(
+    row?.children.map((e) => e.getAttribute('class')),
+    ['ls-card-step', 'ls-card-label'],
+  );
 });
 
 void test('a staged lesson shows STEP n / N alone on a step without a stage; none otherwise', () => {
@@ -76,7 +80,7 @@ void test('a staged lesson shows STEP n / N alone on a step without a stage; non
     none.find((e) => e.getAttribute('class') === 'ls-card-step'),
     null,
   );
-  assert.equal(none.children[0]?.getAttribute('class'), 'ls-card-label');
+  assert.equal(none.children[0]?.children[0]?.getAttribute('class'), 'ls-card-label');
 });
 
 void test('cardContent adds the labels only when the lesson has stages', () => {

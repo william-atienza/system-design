@@ -49,6 +49,11 @@ void test('the fixture builds one view per distinct screen, in the closed set', 
       'Ready to pay',
     ],
   );
+  // Every status screen has a glyph, "Ready to pay" too; the statement has none (PANE-3, PANE-4).
+  assert.deepEqual(
+    model.views.map((v) => v.glyph),
+    ['hourglass', undefined, 'tick', 'unknown', 'cross', 'hourglass', 'chevron'],
+  );
 });
 
 void test('an amount is the money of its run value as the player formats it, and the text forms follow PANE-14', () => {
@@ -153,7 +158,7 @@ void test('a bad app view fails the build, never the page', () => {
       ),
     /a statement screen shows at most 3/,
   );
-  // PANE-6: the phone holds 22 characters of the amount role on a line.
+  // PANE-6: the phone holds 13 characters of the data role on a line, so 14 fail the build.
   const withMoney = (minor: string, currency: string): unknown => {
     const lesson = structuredClone(raw) as { run_values: { money: unknown }[] };
     const [value] = lesson.run_values;
@@ -161,9 +166,10 @@ void test('a bad app view fails the build, never the page', () => {
     value.money = { minor, currency };
     return lesson;
   };
+  assert.doesNotThrow(() => checkLesson(withMoney('9999900', 'EUR'), 't')); // 99 999.00 EUR
   assert.throws(
-    () => checkLesson(withMoney('123456789012345678', 'EUR'), 't'),
-    /longer than 22 characters/,
+    () => checkLesson(withMoney('10000000', 'EUR'), 't'), // 100 000.00 EUR
+    /longer than 13 characters/,
   );
   // An amount the player's formatter refuses: no such currency, or not integer minor units.
   assert.throws(() => checkLesson(withMoney('12000', 'ZZZ'), 't'), /not an amount the site can/);
@@ -191,12 +197,12 @@ void test('a held line and a posted line of one amount are two views, and digits
   const [value] = lesson.run_values;
   const step = lesson.steps.find((s) => s.id === 'decide');
   assert.ok(value && step);
-  value.money = { minor: '250000000', currency: 'PHP' };
+  value.money = { minor: '2500000', currency: 'PHP' };
   step.app = { screen: 'statement', amounts: ['payment', 'payment'] };
   const model = appPane(checkLesson(lesson, 't'), 'en');
   assert.ok(model);
   assert.notEqual(model.own[2], model.own[8]);
-  const amount = '2\u202f500\u202f000.00 PHP';
+  const amount = '25\u202f000.00 PHP';
   assert.equal(
     model.views[model.own[8] ?? -1]?.text,
     `The customer’s app shows account activity: payment taken ${amount}; payment taken ${amount}.`,

@@ -12,7 +12,7 @@ import { STEP_FRAMES, FrameQueue, inFrame } from '../player/frames.ts';
 import { Player } from '../player/player.ts';
 import { driverFor, motionOf, type SdPlayerElement } from '../element.ts';
 import { createSvgRenderer, sceneScale } from '../render/svg/renderer.ts';
-import { mountInvariantBar } from '../invariant-bar/bar.ts';
+import { gaugeWords, mountInvariantBar } from '../invariant-bar/bar.ts';
 import { mountLive } from '../a11y/live.ts';
 import type { Trace } from '../types/index.ts';
 import { compareDesigns, defaultPair, type CompareDesign } from './designs.ts';
@@ -34,6 +34,8 @@ let ids = 0;
 export function mountCompare(host: SdPlayerElement): Compare {
   const doc = host.ownerDocument;
   const a = host.player;
+  // The parts of compare mode are parts of the stage card, which then spans the shell (CMP-2).
+  const stage = host.stage ?? host;
   const make = <K extends keyof HTMLElementTagNameMap>(
     tag: K,
     cls = '',
@@ -110,11 +112,11 @@ export function mountCompare(host: SdPlayerElement): Compare {
     }
     if (tabbed) {
       summary.append(strip, ...[x.bar, y.bar].filter((n): n is HTMLElement => n !== null));
-      host.prepend(summary, tabs, x.section, y.section);
+      stage.prepend(summary, tabs, x.section, y.section);
     } else {
       summary.remove();
       tabs.remove();
-      host.prepend(x.section, ...(kind() === 'wide' ? [y.section, strip] : [strip, y.section]));
+      stage.prepend(x.section, ...(kind() === 'wide' ? [y.section, strip] : [strip, y.section]));
     }
     show(shown);
     if (focus instanceof HTMLElement && focus !== doc.activeElement) focus.focus();
@@ -126,7 +128,7 @@ export function mountCompare(host: SdPlayerElement): Compare {
     const names = pair.map((p) => list.find((d) => d.scenario === p)?.name ?? p);
     caption.textContent = `Compare: ${names.join(' and ')}`;
     head.replaceChildren(
-      ...['', ...names, 'Difference'].map((t) => make('th', '', { scope: 'col' }, t)),
+      ...['', ...names, 'Differ\u00adence'].map((t) => make('th', '', { scope: 'col' }, t)),
     );
     sides.forEach((s, k) => {
       const name = names[k] ?? '';
@@ -180,8 +182,8 @@ export function mountCompare(host: SdPlayerElement): Compare {
       s.select.replaceChildren(
         ...list.map((d) => make('option', '', { value: d.scenario }, d.name)),
       );
-    x.bar = host.querySelector(':scope > .ls-inv-bar');
-    x.scene = host.querySelector(':scope > .ls-scene-scroll');
+    x.bar = stage.querySelector(':scope > .ls-inv-bar');
+    x.scene = stage.querySelector(':scope > .ls-scene-scroll');
     const scene = (y.scene = make('div', 'ls-scene-scroll', { role: 'group' }));
     const motion = motionOf(host);
     const b = (side = new Player({ driver: driverFor(motion), motion }));
@@ -190,11 +192,17 @@ export function mountCompare(host: SdPlayerElement): Compare {
       host: scene,
       label: `Scene: ${a.lesson?.title ?? ''}`,
     });
-    renderer.setScale(sceneScale(host.clientWidth));
+    // CMP-5: the same scale as side A, which follows the width of its own viewport (element.ts).
+    const fit = new ResizeObserver(() => {
+      renderer.setScale(sceneScale(x.scene?.clientWidth ?? scene.clientWidth));
+    });
+    fit.observe(scene);
     b.setRenderer(renderer);
     const queue = new FrameQueue();
     const late = inFrame(b, queue, STEP_FRAMES.bar);
-    const bar = x.bar ? mountInvariantBar({ document: doc, host: y.section, player: late }) : null;
+    const bar = x.bar
+      ? mountInvariantBar({ document: doc, host: y.section, player: late, words: gaugeWords(host) })
+      : null;
     y.bar = bar?.element ?? null;
     // Side B's violations, said once each and beginning with its design (live.ts, CMP-9). The
     // step itself is said once, by side A: B's polite region is not on the page.
@@ -220,6 +228,7 @@ export function mountCompare(host: SdPlayerElement): Compare {
       mid.removeEventListener('change', arrange);
       live?.destroy();
       bar?.destroy();
+      fit.disconnect();
       b.destroy();
       queue.flush();
     };
@@ -237,7 +246,7 @@ export function mountCompare(host: SdPlayerElement): Compare {
     for (const n of [x.section, y.section, summary, tabs, strip]) n.remove();
     x.scene?.setAttribute('aria-label', 'Scene area');
     x.bar?.setAttribute('aria-label', 'Invariants');
-    host.prepend(...[x.bar, x.scene].filter((n): n is Element => n !== null));
+    stage.prepend(...[x.bar, x.scene].filter((n): n is Element => n !== null));
     y.bar = y.scene = null;
     host.removeAttribute('data-compare');
     const [trace, ...scenarios] = saved;

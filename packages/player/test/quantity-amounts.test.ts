@@ -134,10 +134,11 @@ void test('the text views name the unit, and the bar draws the quantity', () => 
   const step = t.steps.findIndex((s) => last.seq >= s.first && last.seq < s.end);
   const live = violationsIn(t, step).find((v) => v.seq === last.seq);
   assert.equal(live?.text, 'answer latency: violated. 45 ms, expected 0 ms (+45 ms).');
-  // INV-3 and INV-5 for a quantity: the bar's cell has the same sentence, in its unit.
+  // INV-11 for a quantity: the row's value line has the same amounts, in its unit.
   const cell = barState(t, t.frames.length - 1).items[0];
   assert.equal(cell?.status, 'violated');
-  assert.equal(cell.violation, sentence.text);
+  assert.equal(cell.line, 'Violated \u00b7 45 ms, expected 0 ms (+45 ms)');
+  assert.equal(cell.gauge, null, 'an expected value of zero has no gauge');
 });
 
 void test('a quantity is written with grouped digits, a true minus and its unit in words', () => {

@@ -56,7 +56,7 @@ if (el && status && qs.length > 0) {
     const active = doc.activeElement;
     c.dataset['state'] = q.st;
     const pick = part(q, 'pick');
-    if (pick && q.pick) pick.textContent = q.pick.labels?.[0]?.textContent ?? '';
+    if (pick && q.pick) pick.textContent = q.pick.labels?.[0]?.lastElementChild?.textContent ?? '';
     const match = q.pick?.value === c.dataset['answer'];
     for (const v of c.querySelectorAll<HTMLElement>('[data-verdict]'))
       v.hidden = (v.dataset['verdict'] === 'match') !== match;

@@ -1,62 +1,506 @@
 /*
- * The transport bar and key-list dialog (P0-25). Token variables only. Every control is at least
- * 44 by 44 px (A11Y-27) and shows a 2 px ring offset by 2 px when focused by keyboard (A11Y-25).
+ * The deck (P0-25; LSN-4 to LSN-6): the route, the controls, the "More" panel and the key-list
+ * dialog. Token variables only. Every control is at least 44 by 44 px (A11Y-27), but a stop of the
+ * route is 28 by 24 px (ROUTE_STOP_WIDTH, ROUTE_STOP_HEIGHT). A focused control shows a 2 px ring
+ * offset by 2 px (A11Y-25). Everything moves by `transform` and `opacity` only, and in reduced
+ * motion (`data-motion`, which also follows the system setting) nothing moves.
  */
 
 .ls-transport {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  position: relative;
+  display: grid;
   gap: var(--ls-space-8);
-  padding: var(--ls-space-8) var(--ls-space-16);
-  background: var(--ls-color-card);
-  border: 1px solid var(--ls-color-rule);
-  border-radius: var(--ls-radius-card);
+  min-inline-size: 0;
+  padding: var(--ls-space-8) var(--ls-space-12) var(--ls-space-12);
+  background: var(--ls-color-canvas);
   color: var(--ls-color-ink);
   font-family: var(--ls-font-sans);
   font-size: var(--ls-text-14);
 }
 
+/* The route: one slider that covers the line. The stops take the pointer, the slider the keys. */
+.ls-route {
+  position: relative;
+  min-inline-size: 0;
+  overflow-x: auto;
+  border-radius: var(--ls-radius-chip);
+  scrollbar-width: none;
+}
+
+.ls-route::-webkit-scrollbar {
+  display: none;
+}
+
+.ls-scrubber {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  min-block-size: 44px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ls-route:has(.ls-scrubber:focus-visible) {
+  outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ls-route-parts {
+  display: flex;
+  inline-size: max-content;
+  min-inline-size: 100%;
+}
+
+.ls-route-part {
+  display: grid;
+  flex: 1 0 auto;
+  gap: var(--ls-space-4);
+}
+
+.ls-route-name {
+  min-block-size: 16px;
+  padding-inline: var(--ls-space-8);
+  color: var(--ls-color-muted);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: 16px;
+  letter-spacing: var(--ls-tracking-caps);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* In one column the route takes the width of the card and its names stand closer, so the route of
+   a lesson with nine parts is whole at 768 px (RSP-10). */
+@media (max-width: 999px) {
+  .ls-route {
+    margin-inline: calc(-1 * var(--ls-space-12));
+  }
+
+  .ls-route:has(.ls-scrubber:focus-visible) {
+    outline-offset: -2px;
+  }
+
+  .ls-route-name {
+    padding-inline: var(--ls-space-4);
+    letter-spacing: normal;
+  }
+}
+
+.ls-route-part[data-at='now'] .ls-route-name {
+  color: var(--ls-color-ink);
+  font-weight: var(--ls-weight-strong);
+}
+
+.ls-route-line {
+  display: flex;
+}
+
+.ls-stop {
+  position: relative;
+  display: grid;
+  flex: 1 0 28px;
+  place-items: center;
+  block-size: 24px;
+  cursor: pointer;
+}
+
+/* The bed under the line, and the line itself, which fills as the steps are done. */
+.ls-stop::before,
+.ls-stop::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+}
+
+.ls-stop::before {
+  inset-block-start: 9px;
+  block-size: 6px;
+  background: var(--ls-color-rule);
+}
+
+.ls-stop::after {
+  inset-block-start: 11px;
+  block-size: 2px;
+  background: var(--ls-color-ink);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+/* Only the new current stop moves, its line and its dot, so a seek over many stops stays inside
+   the limit of MOT-13. */
+.ls-stop[data-at='now']::after {
+  transform: scaleX(0.5);
+  transition: transform var(--ls-motion-quick) var(--ls-ease-arrive);
+}
+
+.ls-stop[data-at='done']::after {
+  transform: scaleX(1);
+}
+
+/* The line begins at the centre of the first stop and ends at the centre of the last. */
+.ls-route-part:first-child .ls-stop:first-child::before,
+.ls-route-part:first-child .ls-stop:first-child::after {
+  inset-inline-start: 50%;
+}
+
+.ls-route-part:first-child .ls-stop[data-at='now']:first-child::after {
+  transform: scaleX(0);
+}
+
+.ls-route-part:last-child .ls-stop:last-child::before {
+  inset-inline-end: 50%;
+}
+
+.ls-stop-dot {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  inline-size: 12px;
+  block-size: 12px;
+  background: var(--ls-color-card);
+  border: var(--ls-stroke-line) solid var(--ls-color-muted);
+  border-radius: 50%;
+}
+
+/* A step with a question is a diamond in each of the three forms. */
+.ls-stop[data-ask] > .ls-stop-dot {
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+.ls-stop[data-at='done'] > .ls-stop-dot {
+  background: var(--ls-color-ink);
+  border-color: var(--ls-color-ink);
+}
+
+/* The current stop: 1.5 times as large (ROUTE_CURRENT_SCALE), in the accent (PAL-17). */
+.ls-stop[data-at='now'] > .ls-stop-dot {
+  background: var(--ls-color-accent);
+  border-color: var(--ls-color-accent-ink);
+  box-shadow: 0 0 0 1px var(--ls-color-ink);
+  transform: scale(1.5);
+  transition: transform var(--ls-motion-quick) var(--ls-ease-arrive);
+}
+
+.ls-stop[data-at='now'][data-ask] > .ls-stop-dot {
+  transform: rotate(45deg) scale(1.5);
+}
+
+@media (hover: hover) {
+  .ls-stop:not([data-at='now'], [data-ask]):hover > .ls-stop-dot {
+    transform: scale(1.25);
+  }
+
+  .ls-stop[data-ask]:not([data-at='now']):hover > .ls-stop-dot {
+    transform: rotate(45deg) scale(1.25);
+  }
+}
+
+/* The controls */
+.ls-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ls-space-8);
+}
+
 .ls-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ls-space-8);
   min-inline-size: 44px;
   min-block-size: 44px;
   padding: 0 var(--ls-space-12);
   background: var(--ls-color-card);
   color: var(--ls-color-ink);
-  border: 1px solid var(--ls-color-ink);
-  border-radius: var(--ls-radius-chip);
+  border: 1px solid var(--ls-color-zone-rule);
+  border-radius: var(--ls-radius-control);
   font: inherit;
+  line-height: 20px;
   cursor: pointer;
+  transition: transform var(--ls-motion-instant) var(--ls-ease-arrive);
+}
+
+.ls-button[hidden] {
+  display: none;
 }
 
 .ls-button[aria-pressed='true'] {
   background: var(--ls-color-ink);
+  border-color: var(--ls-color-ink);
   color: var(--ls-color-canvas);
 }
 
-.ls-button[aria-disabled='true'] {
+.ls-button[aria-disabled='true'],
+.ls-button:disabled {
   border-style: dashed;
   color: var(--ls-color-dim);
   cursor: default;
 }
 
-.ls-speed {
-  display: flex;
-  gap: var(--ls-space-4);
+.ls-mark {
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.ls-scrubber {
-  flex: 1 1 160px;
-  min-inline-size: 120px;
+.ls-mark-more {
+  stroke-width: 3.5;
+}
+
+.ls-mark-play {
+  fill: currentcolor;
+}
+
+/* Play or Pause: the one accent button, on its plate (ID-24), which it meets when pressed. */
+.ls-button[data-control='play'] {
+  min-inline-size: 112px;
+  background: var(--ls-color-accent);
+  border: var(--ls-stroke-line) solid var(--ls-color-accent-ink);
+  box-shadow: 0 var(--ls-plate-control) 0 var(--ls-color-plate);
+  color: var(--ls-color-accent-ink);
+  font-weight: var(--ls-weight-strong);
+}
+
+.ls-button[data-control='next'] {
+  flex-direction: row-reverse;
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  font-weight: var(--ls-weight-strong);
+}
+
+.ls-button[data-control='next'][aria-disabled='true'] {
+  border: 1px dashed var(--ls-color-zone-rule);
+}
+
+@media (hover: hover) {
+  .ls-button:not(
+      [aria-disabled='true'],
+      :disabled,
+      [aria-pressed='true'],
+      [data-control='play']
+    ):hover {
+    background: var(--ls-color-band);
+  }
+
+  .ls-button[data-control='play']:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.ls-button:not([aria-disabled='true'], :disabled):active {
+  transform: translateY(2px);
+}
+
+.ls-button[data-control='play']:active {
+  box-shadow: none;
+}
+
+/* The speed: one segmented control. */
+.ls-speed {
+  display: flex;
+  margin-inline-start: auto;
+  background: var(--ls-color-card);
+  border: 1px solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-control);
+}
+
+.ls-speed > .ls-button {
   min-block-size: 44px;
-  margin: 0;
-  accent-color: var(--ls-color-ink);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.ls-speed > .ls-button:first-child {
+  border-start-start-radius: 11px;
+  border-end-start-radius: 11px;
+}
+
+.ls-speed > .ls-button:last-child {
+  border-start-end-radius: 11px;
+  border-end-end-radius: 11px;
+}
+
+.ls-speed > .ls-button + .ls-button {
+  border-inline-start: 1px solid var(--ls-color-rule);
+}
+
+.ls-speed > .ls-button[aria-pressed='true'] {
+  background: var(--ls-color-ink);
 }
 
 .ls-button:focus-visible,
-.ls-scrubber:focus-visible {
+.ls-menu:focus-visible {
+  z-index: 2;
   outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
   outline-offset: 2px;
+}
+
+/* An icon-only button: its name is a tooltip on hover and keyboard focus (A11Y-14). */
+.ls-button[data-control='restart'] > .ls-label {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: 0;
+  padding: var(--ls-space-4) var(--ls-space-8);
+  background: var(--ls-color-ink);
+  border-radius: var(--ls-radius-chip);
+  clip-path: inset(50%);
+  color: var(--ls-color-canvas);
+  font-size: var(--ls-text-12);
+  font-weight: var(--ls-weight-regular);
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.ls-transport:not([data-tips='off'])
+  .ls-button[data-control='restart']:is(:hover, :focus-visible)
+  > .ls-label {
+  clip-path: none;
+}
+
+/* "More" opens upwards, over the deck and the lower part of the scene. */
+.ls-menu {
+  position: absolute;
+  inset-block-end: calc(var(--ls-size-target) + var(--ls-space-24));
+  inset-inline-end: var(--ls-space-12);
+  z-index: 3;
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--ls-space-4);
+  inline-size: 288px;
+  max-inline-size: calc(100% - 2 * var(--ls-space-12));
+  max-block-size: min(32rem, 70vh);
+  padding: var(--ls-space-8);
+  overflow-y: auto;
+  /* Its focus brings the whole panel into view, also from the start of its rise. */
+  scroll-margin-block: var(--ls-space-16);
+  background: var(--ls-color-card);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-control);
+  box-shadow: 0 var(--ls-plate-control) 0 var(--ls-color-rule);
+  animation: ls-menu-in var(--ls-motion-instant) var(--ls-ease-arrive);
+}
+
+.ls-menu[hidden] {
+  display: none;
+}
+
+@keyframes ls-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--ls-space-8));
+  }
+}
+
+.ls-menu > .ls-button {
+  justify-content: flex-start;
+  background: none;
+  border-color: transparent;
+  text-align: start;
+}
+
+.ls-menu > .ls-button[aria-pressed='true'] {
+  background: var(--ls-color-ink);
+}
+
+.ls-transport [data-narrow] {
+  display: none;
+}
+
+/* One column, but wide enough for words: two whole rows, broken between the speed and the views. */
+@media (min-width: 640px) and (max-width: 863px) {
+  .ls-controls::after {
+    content: '';
+    order: 1;
+    flex-basis: 100%;
+    margin-block-start: calc(-1 * var(--ls-space-8));
+  }
+
+  .ls-controls > :is([data-wide], [data-control='more']) {
+    order: 2;
+  }
+
+  /* Under its menu, which opens at the end of the deck. */
+  .ls-controls > [data-control='more'] {
+    margin-inline-start: auto;
+  }
+}
+
+/* Below BREAKPOINT_MEDIUM (640 px): icons only, but Play; Transcript and Compare are in "More". */
+@media (max-width: 639px) {
+  .ls-controls {
+    justify-content: space-between;
+  }
+
+  .ls-speed {
+    margin-inline-start: 0;
+  }
+
+  .ls-transport [data-wide] {
+    display: none;
+  }
+
+  .ls-transport [data-narrow] {
+    display: inline-flex;
+  }
+
+  .ls-button[data-icon]:not([data-control='play']) > .ls-label {
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline-start: 0;
+    padding: var(--ls-space-4) var(--ls-space-8);
+    background: var(--ls-color-ink);
+    border-radius: var(--ls-radius-chip);
+    clip-path: inset(50%);
+    color: var(--ls-color-canvas);
+    font-size: var(--ls-text-12);
+    font-weight: var(--ls-weight-regular);
+    line-height: 16px;
+    white-space: nowrap;
+  }
+
+  .ls-transport:not([data-tips='off'])
+    .ls-button[data-icon]:not([data-control='play']):is(:hover, :focus-visible)
+    > .ls-label {
+    clip-path: none;
+  }
+}
+
+[data-motion='reduce'] .ls-stop[data-at='now']::after,
+[data-motion='reduce'] .ls-stop[data-at='now'] > .ls-stop-dot,
+[data-motion='reduce'] .ls-button {
+  transition: none;
+}
+
+[data-motion='reduce'] .ls-button:is(:hover, :active) {
+  transform: none;
+}
+
+[data-motion='reduce'] .ls-menu {
+  animation: none;
+}
+
+@media (forced-colors: active) {
+  .ls-stop[data-at='now'] > .ls-stop-dot {
+    background: Highlight;
+  }
+
+  .ls-stop[data-at='done'] > .ls-stop-dot,
+  .ls-stop::after {
+    background: CanvasText;
+  }
+
+  .ls-button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+  }
 }
 
 .ls-key-dialog {
