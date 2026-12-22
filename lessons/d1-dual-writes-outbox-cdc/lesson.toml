@@ -76,14 +76,25 @@ seed = "42"
 params = { variant = "outbox", payments = { qty = "1", unit = "payments" } }
 faults = [{ id = "crash", kind = "crash-after-commit", target = "payments", params = { nth = { qty = "1", unit = "commits" } } }]
 
-# The second break: the dual write in the other order. The event is out and the posting rolls
-# back. This direction needs the crash before the commit.
+# The second break: the dual write in the other order. The service published the event and the
+# posting rolls back. This direction needs the crash before the commit. No part plays this run:
+# it is the second design of the alternatives part, and the card `publish-first` says its result.
 [[scenarios]]
 id = "publish-first-crash"
 model = "transactional-outbox"
 seed = "42"
 params = { variant = "dual-write", order = "event-first", payments = { qty = "1", unit = "payments" } }
 faults = [{ id = "crash", kind = "crash-before-commit", target = "payments", params = { nth = { qty = "1", unit = "commits" } } }]
+
+# The alternative: a relay that polls the outbox table, not the database log. It reads the table
+# each 1,000 ms (`relay-lag`). `retry-after` is 5,000 ms, more than the lag, so that the outbox
+# sends no row a second time. The crash is the one of the break and the fix.
+[[scenarios]]
+id = "polling-relay-crash"
+model = "transactional-outbox"
+seed = "42"
+params = { variant = "outbox", payments = { qty = "1", unit = "payments" }, relay-lag = { qty = "1000", unit = "milliseconds" }, retry-after = { qty = "5000", unit = "milliseconds" } }
+faults = [{ id = "crash", kind = "crash-after-commit", target = "payments", params = { nth = { qty = "1", unit = "commits" } } }]
 
 # The cost of the fix: the relay crashes after the broker accepted the event and before the
 # checkpoint, and restarts 100 ms later. It publishes the event a second time.
@@ -126,18 +137,17 @@ scenario = "dual-write-crash"
 [parts.fix]
 scenario = "outbox-crash"
 
-# The part plays the second break as a run of its own: the one alternative that the lesson
-# teaches is the dual write in the other order.
-# - `publish-first`: the `event-first` order of the model's dual write.
-# - `outbox` is not an alternative, and no card presents it as one. It is the fixed design under
-#   a different fault, the run that the trade-offs part plays. It is in this list so that the
-#   player names that run "the outbox design" and not "the naive design" (as `double-entry` in
-#   B2). The part has one step, so no step pairs the fix with it.
+# The part plays the polling relay as a run of its own, so that the card and the frame agree in
+# single view. The fix is then the relay that reads the database log (CDC).
+# - `polling-relay`: the outbox with a relay that reads the table each 1,000 ms. The part has one
+#   step, and compare mode pairs the fix with this design at that step.
+# - `publish-first`: the `event-first` order of the model's dual write. No step of this part
+#   pairs the fix with it: its card is `publish-first`, in the break part, which is a still.
 [parts.alternatives]
-scenario = "publish-first-crash"
+scenario = "polling-relay-crash"
 designs = [
+  { id = "polling-relay", scenario = "polling-relay-crash" },
   { id = "publish-first", scenario = "publish-first-crash" },
-  { id = "outbox", scenario = "outbox-relay-crash" },
 ]
 
 # The cost of the fix is shown, not only stated: the relay publishes one event two times.
@@ -146,7 +156,8 @@ scenario = "outbox-relay-crash"
 
 [parts.when-not]
 
-# The part plays the run with a lost publish. No control note exists for it yet.
+# The part plays the run where the broker does not get the first event of the relay. No control
+# note exists for it yet.
 [parts.compliance]
 scenario = "outbox-publish-lost"
 
@@ -173,7 +184,7 @@ card = "situation"
 marker = "start"
 app = { screen = "sending" }
 
-# 2. Naive design, on a good day (dual-write-good): events 5 to 13, then 14 to 16.
+# 2. Naive design, on a good day (dual-write-good): events 5 to 16.
 [[steps]]
 id = "dual-write"
 part = "naive"
@@ -181,15 +192,10 @@ card = "situation"
 marker = "posted"
 app = { screen = "done" }
 
-[[steps]]
-id = "good-day"
-part = "naive"
-card = "situation"
-marker = "notified"
-
 # 3. Break it (dual-write-crash). `commit-crash` holds events 0 to 7: the payment, the posting
 # and the crash. Its question comes before the trace says what the crash cost. `event-lost`
-# holds events 8 and 9: the invariant changes to violated.
+# holds events 8 and 9: the invariant changes to violated. `publish-first` is a still of that
+# frame: its card says what the other order of the two writes breaks.
 [[steps]]
 id = "commit-crash"
 part = "break"
@@ -200,6 +206,12 @@ app = { screen = "sending" }
 
 [[steps]]
 id = "event-lost"
+part = "break"
+card = "failure"
+marker = "service-crashed"
+
+[[steps]]
+id = "publish-first"
 part = "break"
 card = "failure"
 marker = "service-crashed"
@@ -234,17 +246,19 @@ part = "fix"
 card = "mechanism"
 marker = "notified"
 
-# 5. Alternatives (publish-first-crash): one step plays the whole run, events 0 to 14.
+# 5. Alternatives (polling-relay-crash): one step plays the whole run, events 0 to 21. The events
+# are those of the fix; the relay gets the row at 1,020 ms and not at 60 ms.
 [[steps]]
-id = "alt-publish-first"
+id = "alt-polling"
 part = "alternatives"
-card = "failure"
+card = "decision"
 marker = "start"
 app = { screen = "sending" }
 
 # 6. Trade-offs (outbox-relay-crash). `relay-crash` holds events 0 to 20: the path of the fix up
-# to the crash of the relay. Its question comes before the restart. `relay-restarts` holds events
-# 21 to 26, and `published-again` 27 to 36. `costs` is a still of the last frame.
+# to the crash of the relay. Its question comes before the restart. `published-again` holds
+# events 21 to 36: the first message, the restart and the second publish. `costs` is a still of
+# the last frame.
 [[steps]]
 id = "relay-crash"
 part = "trade-offs"
@@ -254,22 +268,16 @@ predict = { options = ["publishes-again", "skips-row", "asks-broker"], answer = 
 app = { screen = "done" }
 
 [[steps]]
-id = "relay-restarts"
+id = "published-again"
 part = "trade-offs"
 card = "trade-off"
 marker = "notified"
 
 [[steps]]
-id = "published-again"
-part = "trade-offs"
-card = "trade-off"
-marker = "republished"
-
-[[steps]]
 id = "costs"
 part = "trade-offs"
 card = "trade-off"
-marker = "republished"
+marker = "notified"
 
 # 7. When not to use: a still of the last frame of the fix.
 [[steps]]
@@ -327,11 +335,15 @@ marker = "notified"
 # The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
 [[outcomes]]
 id = "explain-dual-write"
-step = "alt-publish-first"
+step = "publish-first"
 
 [[outcomes]]
 id = "describe-outbox"
 step = "notified"
+
+[[outcomes]]
+id = "compare-relays"
+step = "alt-polling"
 
 [[outcomes]]
 id = "explain-at-least-once"

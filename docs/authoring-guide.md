@@ -225,6 +225,7 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | checkpoint         | the mark of the last outbox row that the relay published      | offset, cursor                     |
 | at least once      | each event arrives one time or more                           | guaranteed delivery                |
 | duplicate          | a second copy of one event                                    | repeat, copy                       |
+| polling relay      | a relay that reads the outbox table on a timer                | poller, table scanner              |
 | idempotency key    | the key that makes a retry safe                               | dedupe key, idempotency token      |
 | the timer runs out | no reply came in the timeout                                  | the timer fires, the timer expires |
 | budget (time)      | how long the customer should wait                             | SLA                                |
