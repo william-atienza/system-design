@@ -48,6 +48,7 @@ const goldenVersions = new Map<string, string>([
   ['b1-idempotency-keys', '1.0'],
   ['b2-money-types-double-entry-ledger', '1.0'],
   ['e2-rate-limiting-open-banking', '1.1'],
+  ['e1-circuit-breaker-bulkhead', '1.1'],
 ]);
 
 const budget = example('latency-budget.json');

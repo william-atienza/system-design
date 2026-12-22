@@ -14,11 +14,14 @@
 # debit, not "ask for" one). Every trace is the same.
 # P1-16.E2 added the draft lesson E2: its `lesson.json` and six traces are new lines, and no other
 # line changed.
+# P1-16.E1 added the draft lesson E1: its `lesson.json` and five traces are new lines, and no other
+# line changed.
 e454a61d662dbb19  20202 lessons/a1/lesson.json
 220ba7f857d118fb  23489 lessons/a2/lesson.json
 f5ab89890fc7685f  26176 lessons/b1/lesson.json
 874251a4c7c816b4  29237 lessons/b2/lesson.json
 9bcddbfd5dbf6413  25532 lessons/e2/lesson.json
+a3f187e8c55eca65  31069 lessons/e1/lesson.json
 54cf5b10ad1fc9ef   8344 lessons/toy/lesson.json
 61c39738b48f5a25   4242 traces/a1/happy-path.json
 422b7a58fb58ad71   4623 traces/a1/slow-core-flat-timeouts.json
@@ -45,6 +48,11 @@ db44313dec1ecd81   8173 traces/e2/fixed-quota-burst.json
 ce9759d84e6f5bad   8233 traces/e2/sliding-window-burst.json
 e07bed6bf29dde06   6427 traces/e2/token-bucket-app-burst.json
 f336b8d04e721cec   7772 traces/e2/token-bucket-burst.json
+2a9b317ca4e0f149   8101 traces/e1/breaker-bulkhead-slow.json
+39733f88fbd2ae7c   7814 traces/e1/bulkhead-only-slow.json
+dcdbaee96497bec2  10086 traces/e1/larger-pool-slow.json
+7d448f72e7cb77af   4404 traces/e1/shared-pool-quiet.json
+55ac2f29e98f23c0  10513 traces/e1/shared-pool-slow.json
 fcbb6f8263d935d6   3093 traces/toy/fixed-reply-lost.json
 f7a20218e0b956ba   2314 traces/toy/happy-path.json
 2137b0586941f198   3351 traces/toy/naive-reply-lost.json
