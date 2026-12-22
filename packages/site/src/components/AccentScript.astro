@@ -1,0 +1,9 @@
+---
+// The motion accents (P1-148): a script of their own (PERF-8), with their style sheet. No markup:
+// LessonPlayer.astro renders it, so a page with no player does not load the code.
+import '@sda/player/styles/accents.css';
+---
+
+<script>
+  import '../player/accents.ts';
+</script>

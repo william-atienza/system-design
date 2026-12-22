@@ -175,6 +175,9 @@ export interface MessageInfo {
   readonly injected: boolean;
   /** How many times it has been received on its edge. */
   readonly received: number;
+  /** The simulated time of its send, and how long it took to its first receive (NEP-34). */
+  readonly sent: number;
+  readonly took?: number;
   /** The last seq that refers to it. After that step, with no packet left, it leaves the scene. */
   readonly last: number;
 }

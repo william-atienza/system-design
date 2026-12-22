@@ -46,11 +46,13 @@ void test('no page script and no component loads code with import()', () => {
     '../src/player/compare.ts',
     '../src/player/no-rerun.ts',
     '../src/player/hero.ts',
+    '../src/player/accents.ts',
     '../src/scripts/shell.ts',
     '../src/components/RerunScript.astro',
     '../src/components/CompareScript.astro',
     '../src/components/NoRerunScript.astro',
     '../src/components/MountScript.astro',
+    '../src/components/AccentScript.astro',
     '../src/components/LessonPlayer.astro',
     '../src/layouts/Base.astro',
   ]) {
@@ -67,10 +69,13 @@ void test('each feature script is emitted only where the page uses the feature',
   assert.match(page, /\{wasm && <RerunScript \/>\}/);
   assert.match(page, /\{seed === true && !wasm && <NoRerunScript \/>\}/);
   assert.match(page, /\{data\.compare && <CompareScript \/>\}/);
+  // Every mount has room for the accents (P1-148): 59,800 B or less with them (PERF-10).
+  assert.match(page, /^<AccentScript \/>$/m);
   const scripts: readonly (readonly [string, string])[] = [
     ['RerunScript', 'rerun'],
     ['CompareScript', 'compare'],
     ['NoRerunScript', 'no-rerun'],
+    ['AccentScript', 'accents'],
   ];
   for (const [component, script] of scripts) {
     const source = read(`../src/components/${component}.astro`);
@@ -167,6 +172,7 @@ const SHARED: readonly string[] = [
   'packages/player/src/a11y/reduced-driver.ts',
   'packages/player/src/a11y/sentences.ts',
   'packages/player/src/a11y/transcript.ts',
+  'packages/player/src/anim/accents.ts',
   'packages/player/src/anim/driver.ts',
   'packages/player/src/anim/null-driver.ts',
   'packages/player/src/anim/waapi-driver.ts',

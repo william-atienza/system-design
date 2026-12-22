@@ -309,6 +309,35 @@ void test('listeners bind only inside the player and are released on destroy', (
   assert.equal(s.host.listenerCount('keydown'), 0);
 });
 
+void test('the route watches its width only while the deck is in the document', () => {
+  const g = globalThis as { ResizeObserver?: unknown };
+  let observed: unknown[] = [];
+  g.ResizeObserver = class {
+    observe(target: unknown) {
+      observed.push(target);
+    }
+    disconnect() {
+      observed = [];
+    }
+  };
+  try {
+    const s = setup();
+    assert.equal(observed.length, 0, 'not before the deck is in the document');
+    s.transport.watch(true);
+    assert.equal(observed.length, 2);
+    // The player leaves the document, then comes back.
+    s.transport.watch(false);
+    assert.equal(observed.length, 0);
+    s.transport.watch(true);
+    s.transport.watch(true);
+    assert.equal(observed.length, 2, 'never twice');
+    s.transport.destroy();
+    assert.equal(observed.length, 0);
+  } finally {
+    delete g.ResizeObserver;
+  }
+});
+
 void test('the setting reads its attribute: only off turns it off', () => {
   assert.equal(singleKeyFromAttribute(null), true);
   assert.equal(singleKeyFromAttribute(''), true);

@@ -35,8 +35,9 @@ export interface MotionSpec {
 }
 
 /**
- * A step's staging, worked out ahead of the step (P0-41 slice 4): the pure part of `stage`, in
- * small units. Opaque to the player, which only runs its units and hands it back to `stage`.
+ * A step's staging, worked out ahead of the step (P0-41 slice 4), in small units: what `stage`
+ * needs and can have before its frame, with nothing drawn. Opaque to the player, which only runs
+ * its units and hands it back to `stage`.
  */
 export interface PreparedStage {
   /** The transition it was prepared for. */
@@ -58,8 +59,9 @@ export interface Renderer {
    */
   stage(transition: StepTransition, prepared?: PreparedStage): readonly MotionSpec[];
   /**
-   * Start the pure work of `stage` for a later step, to run a unit at a time (P0-41 slice 4).
-   * `stage(transition, prepared)` then only draws and binds; it finishes any unit not yet run, and
+   * Start the work of `stage` for a later step, to run a unit at a time (P0-41 slice 4). No unit
+   * changes the scene; one may build elements that `stage` then puts in place.
+   * `stage(transition, prepared)` runs the units it cannot do without, then draws and binds. It
    * ignores a preparation made for other renderer options. A renderer without it stages directly.
    */
   prepare?(transition: StepTransition): PreparedStage;

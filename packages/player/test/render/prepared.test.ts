@@ -18,7 +18,7 @@ import type {
 } from '../../src/anim/driver.ts';
 import type { PatchDocument } from '../../src/render/svg/patch.ts';
 import type { MotionSpec } from '../../src/render/renderer.ts';
-import { FakeDocument, FakeElement } from './fake-dom.ts';
+import { FakeDocument, FakeElement, normalise } from './fake-dom.ts';
 import { cases, frameAt, transitionAt } from './cases.ts';
 import { createWaapiDriver } from '../../src/anim/waapi-driver.ts';
 import { createReducedDriver, REDUCED_MAX_MS } from '../../src/a11y/reduced-driver.ts';
@@ -255,6 +255,77 @@ void test('the elements a step adds are built before the commit, which creates o
   assert.ok(ahead > 0);
   assert.equal(ahead + commit, direct, 'no element is built twice or for nothing');
   assert.ok(commit < direct / 2, `${String(commit)} of ${String(direct)} left to the commit`);
+});
+
+void test('an element made ahead goes into the scene once: seek, back and replay draw what a new renderer draws', () => {
+  for (const c of cases()) {
+    const used = mount(fakeEffects());
+    // Forward, a seek back, one step back, then a replay of the whole run: each step is staged from
+    // a preparation, and some preparations are made and then left (the learner went elsewhere).
+    const last = c.timeline.steps.length;
+    const forward = c.timeline.steps.map((_, i) => i);
+    const path = [...forward, 0, Math.max(0, last - 1), Math.max(0, last - 2), ...forward];
+    const seen = new Set<FakeElement>();
+    for (const i of path) {
+      const tr = transitionAt(c.timeline, i);
+      used.renderer.render(frameAt(c.timeline, i));
+      const left = used.renderer.prepare?.(transitionAt(c.timeline, (i + 1) % last));
+      while (left?.advance());
+      const prepared = used.renderer.prepare?.(tr);
+      while (prepared?.advance());
+      used.renderer.stage(tr, prepared);
+      // Used a second time, the same preparation builds what it needs and shares no element.
+      const twice = mount();
+      twice.renderer.render(frameAt(c.timeline, i));
+      twice.renderer.stage(tr);
+      const where = `${c.name} step ${String(i)}`;
+      assert.equal(normalise(used.host.html), normalise(twice.host.html), `${where}: the stage`);
+      const now = new Set<FakeElement>();
+      const walk = (el: FakeElement): void => {
+        assert.ok(!now.has(el), `${where}: an element is in two places`);
+        now.add(el);
+        for (const k of el.kids) {
+          assert.equal(k.parent, el, `${where}: a child knows its parent`);
+          walk(k);
+        }
+      };
+      walk(used.host);
+      for (const el of now) seen.add(el);
+      used.renderer.render(frameAt(c.timeline, i + 1));
+      twice.renderer.render(frameAt(c.timeline, i + 1));
+      assert.equal(normalise(used.host.html), normalise(twice.host.html), `${where}: the end`);
+      // The same preparation again, after its elements were used and removed (Previous, then Next).
+      used.renderer.render(frameAt(c.timeline, i));
+      twice.renderer.render(frameAt(c.timeline, i));
+      used.renderer.stage(tr, prepared);
+      twice.renderer.stage(tr);
+      assert.equal(normalise(used.host.html), normalise(twice.host.html), `${where}: used twice`);
+    }
+    assert.ok(seen.size > 0);
+  }
+});
+
+void test('a preparation of another step, or for an old scale, is dropped and not drawn', () => {
+  const b1 = cases().find((c) => c.name === 'b1');
+  assert.ok(b1);
+  const used = mount(fakeEffects());
+  const direct = mount();
+  for (const m of [used, direct]) m.renderer.render(frameAt(b1.timeline, 0));
+  const other = used.renderer.prepare?.(transitionAt(b1.timeline, 1));
+  const old = used.renderer.prepare?.(transitionAt(b1.timeline, 0));
+  while (other?.advance());
+  while (old?.advance());
+  const tr = transitionAt(b1.timeline, 0);
+  used.renderer.stage(tr, other);
+  direct.renderer.stage(tr);
+  assert.equal(normalise(used.host.html), normalise(direct.host.html), 'another step');
+  for (const m of [used, direct]) {
+    m.renderer.render(frameAt(b1.timeline, 0));
+    m.renderer.setScale(0.8);
+  }
+  used.renderer.stage(old?.transition ?? tr, old);
+  direct.renderer.stage(tr);
+  assert.equal(normalise(used.host.html), normalise(direct.host.html), 'an old scale');
 });
 
 void test('documentEffects needs the Web Animations API: none in Node', () => {

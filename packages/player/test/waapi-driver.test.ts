@@ -118,3 +118,70 @@ void test('MOT-13 counts elements, not specs: 7 elements with two specs each pla
     (e: unknown) => isPlayerError(e, 'scale-limit'),
   );
 });
+
+void test('what joins a batch takes its rate and its clock, pauses and resumes with it, and ends with it (P1-148)', async () => {
+  const tl = new FakeTimeline();
+  const batch = createWaapiDriver({ clock: tl.clock }).play([], 1000, 2);
+  const [clock] = tl.animations;
+  assert.ok(clock);
+  clock.startTime = 40;
+  const late = tl.make(400);
+  batch.add?.(late);
+  assert.equal(late.playbackRate, 2);
+  assert.equal(late.startTime, 40, 'on the time of the step, not a frame behind it');
+  batch.setRate(1);
+  assert.equal(late.playbackRate, 1);
+  batch.pause();
+  assert.equal(late.playState, 'paused');
+  const paused = tl.make(400);
+  batch.add?.(paused);
+  assert.equal(paused.playState, 'paused', 'it joins a paused batch paused');
+  assert.equal(paused.playbackRate, 1);
+  batch.resume();
+  assert.equal(late.playState, 'running');
+  tl.advance(1000);
+  assert.equal(await batch.finished, 'finished');
+  assert.equal(tl.count('running') + tl.count('finished'), 0, 'nothing is left on an element');
+  const after = tl.make(400);
+  batch.add?.(after);
+  assert.equal(after.playState, 'idle', 'a batch that is over cancels what comes late');
+});
+
+void test('the batch does not wait for what joined it', async () => {
+  const tl = new FakeTimeline();
+  const batch = createWaapiDriver({ clock: tl.clock }).play([], 100, 1);
+  const long = tl.make(5000);
+  batch.add?.(long);
+  tl.advance(100);
+  assert.equal(await batch.finished, 'finished');
+  assert.equal(long.playState, 'idle');
+});
+
+void test('resume does not play again an animation that has ended', () => {
+  const tl = new FakeTimeline();
+  const batch = createWaapiDriver({ clock: tl.clock }).play(
+    [
+      {
+        intent: 0,
+        target: tl.element(),
+        keyframes: [{ opacity: 1 }, { opacity: 0 }],
+        timing: { delay: 0, duration: 100, easing: 'linear' },
+      },
+    ],
+    1000,
+    1,
+  );
+  const [clock, fade] = tl.animations;
+  assert.ok(clock && fade);
+  let replayed = 0;
+  // Web Animations: `play` on a finished animation starts it from its first frame.
+  fade.play = () => {
+    replayed++;
+  };
+  tl.advance(200);
+  assert.equal(fade.playState, 'finished');
+  batch.pause();
+  batch.resume();
+  assert.equal(replayed, 0);
+  assert.equal(clock.playState, 'running');
+});

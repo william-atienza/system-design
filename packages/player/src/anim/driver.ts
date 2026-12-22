@@ -34,7 +34,14 @@ export interface AnimationHandle {
   play(): void;
   pause(): void;
   cancel(): void;
+  /** What it does now, where the host says so: only what runs is paused, only that is resumed. */
+  readonly playState?: string;
+  /** When it began on the document's timeline, or null while it waits or is paused. */
+  startTime?: unknown;
 }
+
+/** What a batch needs of an animation it did not start (`add`). */
+export type BatchPart = Omit<AnimationHandle, 'finished' | 'currentTime'>;
 
 /**
  * The options the driver passes to `animate`: the part of the DOM's `KeyframeAnimationOptions`
@@ -64,6 +71,11 @@ export interface AnimationBatch {
   /** Stop and remove every animation. The renderer then draws the frame the player chose. */
   cancel(): void;
   setRate(rate: number): void;
+  /**
+   * Take one more animation into the batch (P1-148): it takes the batch's rate, and pauses, resumes
+   * and is cancelled with it. The batch does not wait for it.
+   */
+  add?(handle: BatchPart): void;
   /** How far the step has played, in step ms (1x), so a rate change can be accounted for. */
   readonly currentTime: number;
   /** true while paused. */

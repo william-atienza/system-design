@@ -14,6 +14,7 @@ import {
   type AnimationDriver,
   type AnimationHandle,
   type BatchOutcome,
+  type BatchPart,
 } from './driver.ts';
 
 /** Makes a target-less animation of `duration` ms that only keeps time. */
@@ -32,15 +33,17 @@ export interface WaapiDriverOptions {
   readonly clock?: ClockFactory;
 }
 
-function batchOf(handles: readonly AnimationHandle[], rate: number): AnimationBatch {
+/** `clock` spans the whole step; `handles` holds it too, and takes what joins later (`add`). */
+function batchOf(clock: AnimationHandle, started: AnimationHandle[], rate: number): AnimationBatch {
+  const handles: BatchPart[] = started;
+  for (const h of handles) h.playbackRate = rate;
   let paused = false;
   let settled = false;
   let stop: (outcome: BatchOutcome) => void = () => undefined;
   const cancelled = new Promise<BatchOutcome>((resolve) => {
     stop = resolve;
   });
-  for (const h of handles) h.playbackRate = rate;
-  const all = Promise.all(handles.map((h) => h.finished)).then(
+  const all = Promise.all(started.map((h) => h.finished)).then(
     (): BatchOutcome => 'finished',
     (): BatchOutcome => 'cancelled',
   );
@@ -61,12 +64,13 @@ function batchOf(handles: readonly AnimationHandle[], rate: number): AnimationBa
     pause() {
       if (settled || paused) return;
       paused = true;
-      for (const h of handles) h.pause();
+      // An animation that has ended stays ended: `play` would start it again from its first frame.
+      for (const h of handles) if (h.playState !== 'finished') h.pause();
     },
     resume() {
       if (settled || !paused) return;
       paused = false;
-      for (const h of handles) h.play();
+      for (const h of handles) if (h.playState !== 'finished') h.play();
     },
     cancel() {
       if (settled) return;
@@ -78,9 +82,16 @@ function batchOf(handles: readonly AnimationHandle[], rate: number): AnimationBa
     setRate(r: number) {
       for (const h of handles) h.playbackRate = r;
     },
+    add(h) {
+      handles.push(h);
+      h.playbackRate = clock.playbackRate;
+      // On the clock's own time: a new animation would otherwise start a frame behind it.
+      if (clock.startTime) h.startTime = clock.startTime;
+      if (settled) h.cancel();
+      else if (paused) h.pause();
+    },
     get currentTime() {
-      // The first handle is the step clock, which spans the whole step.
-      const t = handles[0]?.currentTime;
+      const t = clock.currentTime;
       return typeof t === 'number' ? t : 0;
     },
     get paused() {
@@ -131,7 +142,8 @@ export function createWaapiDriver(options: WaapiDriverOptions = {}): AnimationDr
             : '',
         );
       }
-      const handles: AnimationHandle[] = [clock(duration)];
+      const time = clock(duration);
+      const handles = [time];
       for (const spec of specs) {
         handles.push(
           spec.target.animate(
@@ -145,10 +157,11 @@ export function createWaapiDriver(options: WaapiDriverOptions = {}): AnimationDr
           ),
         );
       }
-      return batchOf(handles, rate);
+      return batchOf(time, handles, rate);
     },
     hold(ms: number, rate: number): AnimationBatch {
-      return batchOf([clock(ms)], rate);
+      const time = clock(ms);
+      return batchOf(time, [time], rate);
     },
   };
 }
