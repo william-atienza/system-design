@@ -112,7 +112,7 @@ A customer pays 120.00 EUR, and the app gets no reply. Support must give the out
   - reverses: It reverses the posting of line 1.
   - Reason: With zero tolerance, each difference is a break. The 0.50 EUR now has a record.
 - late-line: The late line agrees with payment 2. How many breaks stay open?
-  - none: 0: the late line was the last fault.
-  - one: 1: the duplicate.
-  - two: 2: the 0.50 EUR and the duplicate.
+  - none: 0 breaks. The late line was the last fault.
+  - one: 1 break: the duplicate.
+  - two: 2 breaks: the 0.50 EUR and the duplicate.
   - Reason: The reconciler clears only the late break. The breaks of 0.50 EUR and 120.00 EUR stay open.
