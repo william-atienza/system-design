@@ -94,7 +94,7 @@ b7ffaa7e6eee26c2   6696 traces/b3/serializable-snapshot-skew.json
 166af6b8c75747e6   7127 traces/b3/snapshot-skew.json
 # P1-18.D3 added the lesson D3: its `lesson.json` and six traces are the lines below, and no other
 # line changed.
-073550d6e01422d0  27937 lessons/d3/lesson.json
+d8d8500beb878121  28025 lessons/d3/lesson.json
 e18a936374ece20f   4354 traces/d3/no-saga-crash.json
 7411018504bb7799   5393 traces/d3/no-saga-good.json
 b6ed90aaab357531   6400 traces/d3/saga-crash.json

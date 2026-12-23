@@ -34,9 +34,9 @@ No service sends commands: each service reacts to events. The sender wallet comm
 
 The receiver wallet can stop before or after the credit. In both cases, the other services have the same rows. An alarm says that the transfer is late, but not which step stopped. With a coordinator, the saga log names the step. Use choreography only for 2 or 3 services with a stable order.
 
-## refused: The receiver wallet refuses the credit
+## refused: The receiver wallet rejects the credit
 
-Here the account of the receiver is closed. The sender wallet commits the debit: 120.00 EUR is in clearing. Then the receiver wallet refuses the credit.
+Here the account of the receiver is closed. The sender wallet commits the debit: 120.00 EUR is in clearing. Then the receiver wallet rejects the credit.
 
 ## refund: Compensation is a new entry, not an undo
 
@@ -44,11 +44,11 @@ The coordinator requests a refund. The sender wallet commits a second entry: 120
 
 ## costs: Orchestration compared with choreography
 
-Indicative (verify with SME).
+Indicative, from the runs of this model (verify with SME).
 
 | Dimension   | Orchestration, compared with choreography       |
 | ----------- | ----------------------------------------------- |
-| Consistency | Both end completed or compensated               |
+| Consistency | Both: completed, compensated or needs-repair    |
 | Latency     | 120 ms in this model; choreography: 160 ms      |
 | Storage     | One saga log; choreography: 3 outboxes          |
 | Operations  | A coordinator; choreography: a broker           |
@@ -60,7 +60,7 @@ Here the credit command is 3 000 ms late. The coordinator gets no reply. It ca
 
 ## cancel-first: A timer ends the step, and the cancel comes first
 
-The step has 1 000 ms. A timer ends it, not a reply: no reply comes. The coordinator requests a cancel before the refund. The receiver wallet finds no credit, so it writes a tombstone: a row with the status cancelled. If it finds the credit, the saga completes. Then the coordinator requests the refund.
+The step has 1 000 ms. A timer ends it, not a reply: no reply comes. The coordinator requests a cancel before the refund. The receiver wallet finds no credit, so it writes a tombstone: a row with the status cancelled. Then the coordinator requests the refund. If the wallet finds the credit, the saga completes with no refund.
 
 ## late-credit: The tombstone rejects the late credit
 
@@ -70,8 +70,9 @@ At 3 080 ms the late credit arrives. The receiver wallet finds the tombstone a
 
 - Both wallets are in one database: use one transaction (lesson B2).
 - Other transactions must not see a partial transfer (lesson D5).
-- A step has no compensation: make it the last step.
 - Partial transfers are rare: reconciliation finds them (lesson G1).
+
+A step has no compensation: put it after each step that can fail (Microsoft, Saga pattern).
 
 ## refund-fails: The refund fails
 
@@ -91,7 +92,7 @@ The saga log changes the state to needs-repair, and the retries stop. The 2 inva
 
 ## audit: What an auditor can check
 
-The saga log has the state of tr-1, and the ledger has each entry. Keep each change of state with its time. Each saga in needs-repair has an owner and a record of the repair. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME).
+The saga log has the state of tr-1, and the ledger has each entry. Keep each change of state with its time. Each saga in needs-repair has an owner and a record of the repair. This evidence is commonly mapped to SOC 2 processing integrity (AICPA Trust Services Criteria, PI1) (verify with SME). This is teaching material, not legal advice.
 
 ## decide-refund-fails: Decide: the refund fails for 1 hour
 

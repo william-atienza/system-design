@@ -17,6 +17,11 @@
 # Vernon, "Implementing Domain-Driven Design", chapter 4 (`cancel-first`, `alarm`,
 # `decide-deadline`). The words are ours.
 #
+# Sources of three more sentences: Microsoft, Azure Architecture Center, "Saga design pattern"
+# (`when-not`: a step with no compensation is the pivot, and only steps that can be repeated until
+# they succeed follow it); AICPA, "2017 Trust Services Criteria (With Revised Points of Focus -
+# 2022)", series PI1 (`audit`); the runs of the model, listed in the scene page (`costs`).
+#
 # Word list: the "coordinator" is the transfers service in the saga. A "command" is a request for
 # one step. The "sender wallet" and the "receiver wallet" are the 2 wallet services. A saga that
 # did not end is "pending" (the model says "open").

@@ -9,6 +9,9 @@ Sources:
 - The script: [`lessons/d3-saga-for-transfers/`](../../../lessons/d3-saga-for-transfers/), with 23 steps and six runs.
 - The saga model (P1-06 slices 1 and 2, `crates/sim-models/src/saga.rs`, `saga::MARKERS`) and its [page](../../models/saga.md).
 - Two book findings, BK-11 and BK-12, of [`book-insights.md`](../../plan/research/book-insights.md). The lesson file names the books and the chapters.
+- Microsoft, Azure Architecture Center, [Saga design pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/saga). It gives the place of a step with no compensation (`when-not`).
+- AICPA, [2017 Trust Services Criteria (With Revised Points of Focus – 2022)](https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022), series PI1. It is the source of the control mapping (`audit`).
+- The table of `costs` comes from the runs of the model: see [The choreographed run](#the-choreographed-run).
 
 **The choreographed run is not drawn.** The model has it, but the scene has no place for it: see [The choreographed run](#the-choreographed-run). The two alternative steps are stills of the fix. Their text agrees with the runs of the model.
 
@@ -187,7 +190,7 @@ Narrower than 864 px the camera shows a window (RSP-5). At 375 px it is 474 by 4
 
 In steps 10, 11, 13 to 15 and 17 to 20 the naive run has no such moment. The card then says "This did not happen in this run."
 
-P1-18 asks for the pair "orchestrated against choreographed". This lesson does not have it.
+The live compare pair, orchestrated against choreographed, is a follow-up: #350.
 
 ## The choreographed run
 
@@ -218,10 +221,8 @@ The text of `alt-events`, `alt-one-place` and `costs` was checked against runs o
 
 ## Requests to other tasks
 
-1. **Decision (`needs:arch`).** A scene for each scenario, or a hub in both forms: see [The choreographed run](#the-choreographed-run).
-2. **Model.** The choreographed events `refused` and `refunded` both give the label `REF` (NEP-25). It has no effect until a lesson draws that run.
-3. **Player.** An `expired` debit row is struck through (K-8), but its debit is posted.
-4. **SME.** Three sentences have no source: the SOC 2 mapping in `audit`, "Indicative" in `costs`, and "make it the last step" in `when-not`.
+1. **Decision (`needs:arch`, #350).** A scene for each scenario, or a hub in both forms: see [The choreographed run](#the-choreographed-run).
+2. **Player.** A row with a field that changes to `cancelled` is struck through (K-8). The `outbox` row of the receiver has the event `cancelled`, but that event is published. It has no effect until a lesson draws that run.
 
 ## Ready-to-paste scene block
 
