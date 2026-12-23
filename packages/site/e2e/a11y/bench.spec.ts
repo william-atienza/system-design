@@ -28,7 +28,7 @@ const first = (page: Page) => page.getByRole('button', { name: 'Play the lesson'
 const control = (page: Page, name: string) => page.locator(`sd-player [data-control="${name}"]`);
 
 for (const [name, url] of Object.entries(LESSONS)) {
-  test(`${name} at 1280 px: the scene is whole at scale 0.72 or more, beside a 320 px rail`, async ({
+  test(`${name} at 1280 px: the scene is whole at scale 0.72 or more, beside the rail`, async ({
     page,
   }) => {
     await open(page, url);
@@ -47,7 +47,7 @@ for (const [name, url] of Object.entries(LESSONS)) {
     expect(box.clipped).toBe(0);
     expect(box.scale).toBeGreaterThanOrEqual(0.72);
     expect(box.gap).toBeCloseTo(24, 0);
-    expect(box.rail).toBeCloseTo(320, 0);
+    expect(box.rail).toBeGreaterThanOrEqual(320);
     expect(box.level).toBeCloseTo(0, 0);
   });
 

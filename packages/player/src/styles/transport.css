@@ -70,23 +70,6 @@
   white-space: nowrap;
 }
 
-/* In one column the route takes the width of the card and its names stand closer, so the route of
-   a lesson with nine parts is whole at 768 px (RSP-10). */
-@media (max-width: 999px) {
-  .ls-route {
-    margin-inline: calc(-1 * var(--ls-space-12));
-  }
-
-  .ls-route:has(.ls-scrubber:focus-visible) {
-    outline-offset: -2px;
-  }
-
-  .ls-route-name {
-    padding-inline: var(--ls-space-4);
-    letter-spacing: normal;
-  }
-}
-
 .ls-route-part[data-at='now'] .ls-route-name {
   color: var(--ls-color-ink);
   font-weight: var(--ls-weight-strong);
@@ -103,6 +86,59 @@
   place-items: center;
   block-size: 24px;
   cursor: pointer;
+}
+
+/* RSP-10: from 640 px the route is whole in its card. A stop is 24 px wide or more, and only a
+   long lesson in a narrow card makes it smaller. A part's name that has no room goes to a second
+   line, which does not show; the name of the current part always shows. */
+@media (min-width: 640px) {
+  .ls-route-parts {
+    inline-size: 100%;
+  }
+
+  .ls-route-part {
+    flex-shrink: 1;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+  }
+
+  .ls-route-part[data-at='now'] {
+    flex-shrink: 0;
+  }
+
+  .ls-route-name {
+    display: flex;
+    flex-wrap: wrap;
+    block-size: 16px;
+    padding-inline: 6px;
+    overflow: hidden;
+  }
+
+  .ls-route-name::before {
+    content: '';
+    block-size: 16px;
+  }
+
+  .ls-stop {
+    flex: 1 1 auto;
+    inline-size: 24px;
+  }
+}
+
+/* Where the card is narrow the route takes its whole width and its names stand closer. */
+@media (max-width: 1259px) {
+  .ls-route {
+    margin-inline: calc(-1 * var(--ls-space-12));
+  }
+
+  .ls-route:has(.ls-scrubber:focus-visible) {
+    outline-offset: -2px;
+  }
+
+  .ls-route-name {
+    padding-inline: 3px;
+    letter-spacing: normal;
+  }
 }
 
 /* The bed under the line, and the line itself, which fills as the steps are done. */
@@ -434,8 +470,8 @@
   display: none;
 }
 
-/* One column, but wide enough for words: two whole rows, broken between the speed and the views. */
-@media (min-width: 640px) and (max-width: 863px) {
+/* A card narrower than the row, but wide enough for words: two whole rows, broken between the speed and the views. */
+@media (min-width: 640px) and (max-width: 863px), (min-width: 1000px) and (max-width: 1249px) {
   .ls-controls::after {
     content: '';
     order: 1;

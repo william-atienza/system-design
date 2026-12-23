@@ -1,7 +1,7 @@
 /*
  * The hop list and the run meters under the bench (P1-153; LSN-8, LSN-9, ID-27). Linked from
- * components/Hops.astro. Token variables only. 1000 and 320 px are BREAKPOINT_WIDE and
- * RAIL_COLUMN, as in lesson.css. Each row keeps its height and the list keeps five of them, so a
+ * components/Hops.astro. Token variables only. 1000 px is BREAKPOINT_WIDE, and
+ * the columns are those of the bench, in lesson.css. Each row keeps its height and the list keeps five of them, so a
  * new row moves nothing under the list.
  */
 .hops {
@@ -208,7 +208,7 @@
 
 @media (min-width: 1000px) {
   .hops {
-    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-columns: var(--bench-columns);
   }
 
   .hops-list {

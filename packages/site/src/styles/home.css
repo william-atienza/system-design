@@ -5,6 +5,14 @@
  * with hard stops: the dot grid of the hero band (HOME-1).
  */
 
+/*
+ * RSP-2: the page grows with the window, so that the hero stage, at 1248 by 504, and its bar are in
+ * the first view. 440 px is the height of the header, the title and the bar.
+ */
+:root {
+  --shell-max: clamp(1232px, (100svh - 440px) * 1248 / 504, 1920px);
+}
+
 /* ---- Hero band (HOME-1). `data-theme="vault"` on the band gives it the Vault tokens (ID-26). ---- */
 .hero {
   position: relative;
@@ -1034,11 +1042,34 @@
     grid-template: 1fr / minmax(0, 3fr) minmax(0, 2fr);
   }
 
+  /* From a page 1232 px wide, a preview takes a share of its card. */
+  .lesson-card:not(.lesson-card-wide) {
+    grid-template-columns: clamp(200px, 36%, 300px) minmax(0, 1fr);
+  }
+
   .lesson-card-wide .pv {
     border-block-end: 0;
     border-inline-end: var(--ls-stroke-hair) solid var(--ls-color-rule);
     border-start-end-radius: 0;
     border-end-start-radius: calc(var(--ls-radius-card) - var(--ls-stroke-line));
+  }
+}
+
+/* RSP-2: a low window, such as a laptop's: a smaller title, so that the stage and its bar show. */
+@media (min-width: 1000px) and (max-height: 899px) {
+  .hero-inner {
+    gap: var(--ls-space-24);
+    padding-block: var(--ls-space-24);
+  }
+
+  .hero-title {
+    max-width: 14em;
+    font-size: var(--ls-text-44);
+    line-height: var(--ls-leading-44);
+  }
+
+  .hero-side {
+    gap: var(--ls-space-12);
   }
 }
 
@@ -1057,7 +1088,6 @@
 @media (min-width: 730px) {
   .hero-view {
     --hero-scene: calc(100% * 1200 / 872);
-    max-height: 504px;
     aspect-ratio: 872 / 504;
   }
 }

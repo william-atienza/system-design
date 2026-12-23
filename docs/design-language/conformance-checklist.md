@@ -201,7 +201,7 @@ The Content Author and the Fintech Domain SME use this part when they review a l
 
 | #   | Check                                                                                                              | Rules          | Method  |
 | --- | ------------------------------------------------------------------------------------------------------------------ | -------------- | ------- |
-| K1  | At 1280 px the scene is whole in the stage card beside a 320 px rail; below 1000 px the page is one column         | LSN-2, RSP-1   | Test    |
+| K1  | At 1280 px the scene is whole in the stage card beside the rail; below 1000 px the page is one column              | LSN-2, RSP-1   | Test    |
 | K2  | The stage card is one card: strip, viewport, deck, with one outline and one plate                                  | LSN-3          | Inspect |
 | K3  | The route is one slider for assistive technology; done, current, coming and predict stops differ by shape and size | LSN-5          | Test    |
 | K4  | Every control of the deck is 44 px high; "More" holds what LSN-6 lists; icon-only buttons have names               | LSN-6, A11Y-14 | Test    |
@@ -211,8 +211,9 @@ The Content Author and the Fintech Domain SME use this part when they review a l
 | K8  | With script off the script holds the whole lesson; a step title seeks the player with script on                    | LSN-10, COM-5  | Test    |
 | K9  | The first-frame button is the only HTML over the scene and is gone after the first play                            | LSN-11, CAM-13 | Test    |
 | K10 | A marked fact is an amount or a key that the sentence already states, and never wraps inside                       | TYP-16         | Inspect |
+| K11 | From 1280 by 800 px the strip, scene, deck and step card are in one view; no page scrolls sideways                 | RSP-2, RSP-10  | Test    |
 
-The checks of this part are named K1 to K10 in a review; the rules of [`kind-to-visual.md`](kind-to-visual.md) are written **K-1** to **K-29**, with a hyphen.
+The checks of this part are named K1 to K11 in a review; the rules of [`kind-to-visual.md`](kind-to-visual.md) are written **K-1** to **K-29**, with a hyphen.
 
 ## Specimen list
 
