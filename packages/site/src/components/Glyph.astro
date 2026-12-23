@@ -18,7 +18,9 @@ export type GlyphName =
   | 'sliders'
   | 'break'
   | 'stop'
-  | 'seal';
+  | 'seal'
+  // The decide card (P1-27, LSN-15): one way in and two ways out.
+  | 'fork';
 interface Props {
   name: GlyphName;
 }
@@ -48,6 +50,7 @@ const { name } = Astro.props;
   {name === 'sliders' && <path d="M2.5 5h5M10.5 5h3M9 3.5v3M2.5 11h2M7.5 11h6M6 9.5v3" />}
   {name === 'break' && <path d="M1.5 8h3.5M11 8h3.5M7 4.5 5.5 11.5M10.5 4.5 9 11.5" />}
   {name === 'stop' && <path d="M2.5 8a5.5 5.5 0 1 0 11 0 5.5 5.5 0 1 0-11 0M5 8h6" />}
+  {name === 'fork' && <path d="M2 8h4l4.5-4H14M6 8l4.5 4H14M12 2l2 2-2 2M12 10l2 2-2 2" />}
   {
     name === 'seal' && (
       <path d="M3.75 6.25a4.25 4.25 0 1 0 8.5 0 4.25 4.25 0 1 0-8.5 0M6.25 6.25 7.5 7.5l2.25-2.5M5.5 10v4L8 12.5l2.5 1.5v-4" />

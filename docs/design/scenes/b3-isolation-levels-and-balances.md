@@ -17,8 +17,9 @@ Sources:
 x:   0  32      304  376   464      736   856     1128  1200
                                                     CUSTOMER
 y 64 [ Mobile app ]
-            ^--------------+----------------+      rule y = 128
-y192                 [ Withdrawal w-1 ] [ Withdrawal w-2 ]  DATA
+            |                                      rule y = 152
+            ^--------------+----------------+      DATA
+y216                 [ Withdrawal w-1 ] [ Withdrawal w-2 ]
 y288 [ Wallet database ]
        KEY     BALANCE     VERSION
        wallet  500.00 EUR  v1
@@ -29,16 +30,16 @@ y504                        [ Wallet ledger ]
 
 Five nodes, two rails, two trust zones. Mobile app is above the table that both withdrawals read and write. The two withdrawals are side by side at one height. The ledger is below them.
 
-The lesson needs four pictures that a viewer understands without the card:
+The lesson needs two pictures that a viewer understands without the card (the second and the last), and two that need the card:
 
-| Picture             | Where                           | What the viewer sees                                                                                         |
-| ------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Two read one value  | `both-read`, `snapshot`         | Rows `w-1` and `w-2` come into the table, each with 500.00 EUR. Both withdrawals have the chip `PROCESSING`  |
-| One waits           | `second-waits`, `first-writer`  | Row `w-1` gets 380.00 EUR. Withdrawal w-2 takes the chip `BLOCKED`                                           |
-| The cost of a fix   | `version-check`, `alt-deadlock` | Withdrawal w-2 takes the chip `ABORTED`, and row `w-2` shows `write-conflict` or `deadlock`. Then `RETRYING` |
-| Two results at once | `lost-update`                   | Two `DONE` packets go to Mobile app at the same time, and the invariant strip shows "Violated"               |
+| Picture             | Where                           | What the viewer sees                                                                                                                                           |
+| ------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Two read one value  | `both-read`, `snapshot`         | Rows `w-1` and `w-2` come into the table, each with the version that it read, `v1`. The card gives the 500.00 EUR. Both withdrawals have the chip `PROCESSING` |
+| One waits           | `second-waits`, `first-writer`  | Withdrawal w-2 takes the chip `BLOCKED`. The card gives the 380.00 EUR                                                                                         |
+| The cost of a fix   | `version-check`, `alt-deadlock` | Withdrawal w-2 takes the chip `ABORTED`. The error word is in "What changed". Then `RETRYING`                                                                  |
+| Two results at once | `lost-update`                   | Two `DONE` packets go to Mobile app at the same time, and the invariant strip shows "Violated"                                                                 |
 
-Each cost is a chip with a word (K-10): `BLOCKED` is the wait, `ABORTED` is the abort, `RETRYING` is the second attempt. The word `deadlock` is in the row, not in a chip.
+Each cost is a chip with a word (K-10): `BLOCKED` is the wait, `ABORTED` is the abort, `RETRYING` is the second attempt. A row `w-1` or `w-2` shows only its key and the version that it read. The value that it read, its write and its error are in the cards and in "What changed".
 
 ## Names
 
@@ -61,14 +62,15 @@ The draft had each withdrawal above a table, in three zones. Mobile app, one wit
 - Wallet database is under Mobile app. This is an exception to ST-17. The zone rule and the two rails are between them, and the cards say that the withdrawals write the table.
 - Withdrawal w-1 is at x 600. The window on Wallet database then cuts no text of it, the window on it cuts no text of the table, and the window on Withdrawal w-2 cuts no chip.
 - Withdrawal w-2 is at x 992, so its chip keeps off the label `DATA` (NEP-19).
-- Wallet ledger starts at y 408, under each window that is at the top of the scene.
+- The withdrawals are at y 216, so the rails go sideways at y 168. The part of a rail that goes up to Mobile app is then 72 px long. In reduced motion it holds two messages at rest, one above the other, with their tags. At y 192 the second message did not fit there, and the edge of a phone window cut its amount.
+- Wallet ledger starts at y 408, under the window on Mobile app. The windows on the withdrawals show its top edge and no text of it.
 
 ### Zones
 
 | Zone     | Actors                                                         | Zone rule at y | Label (ID-12)                    |
 | -------- | -------------------------------------------------------------- | -------------- | -------------------------------- |
 | Customer | Mobile app                                                     | none           | `CUSTOMER`, right edge at x 1188 |
-| Data     | Withdrawal w-1, Withdrawal w-2, Wallet database, Wallet ledger | 128            | `DATA`                           |
+| Data     | Withdrawal w-1, Withdrawal w-2, Wallet database, Wallet ledger | 152            | `DATA`                           |
 
 - The lowest box is Wallet ledger. It ends at y 600, under 651 (ST-8).
 - The Edge, Services and External parties zones are not drawn.
@@ -79,24 +81,24 @@ The draft had each withdrawal above a table, in three zones. Mobile app, one wit
 | Actor id   | Name            | Icon               | Zone     | Kind (from the trace)       | Centre x, y | Box at its tallest      |
 | ---------- | --------------- | ------------------ | -------- | --------------------------- | ----------- | ----------------------- |
 | `app`      | Mobile app      | `mobile-app`       | customer | `client`: node              | 168, 64     | 32 to 304, 32 to 96     |
-| `tx-1`     | Withdrawal w-1  | `payments-service` | data     | `service`: node             | 600, 192    | 464 to 736, 160 to 224  |
-| `tx-2`     | Withdrawal w-2  | `payments-service` | data     | `service`: node             | 992, 192    | 856 to 1128, 160 to 224 |
+| `tx-1`     | Withdrawal w-1  | `payments-service` | data     | `service`: node             | 600, 216    | 464 to 736, 184 to 248  |
+| `tx-2`     | Withdrawal w-2  | `payments-service` | data     | `service`: node             | 992, 216    | 856 to 1128, 184 to 248 |
 | `accounts` | Wallet database | `database`         | data     | `store`: 3 rows, or 4       | 200, 288    | 24 to 376, 192 to 384   |
 | `ledger`   | Wallet ledger   | `ledger`           | data     | `store`: T-account, 4 lines | 800, 504    | 624 to 976, 408 to 600  |
 
 - Each centre is on the 8 px grid, and each box keeps 24 px from the scene's edges (ST-4).
-- Zone spacing (ID-10): 64 px from the app to the withdrawals.
-- No rail goes below y 160, so no table is in the corridor of a rail (ST-17).
+- Zone spacing (ID-10): 88 px from the app to the withdrawals.
+- No rail goes below y 184, so no table is in the corridor of a rail (ST-17).
 - A run posts three entries, which are six lines. The T-account shows four lines and a count (RP-8 gives the same limit).
 
 ### Edges
 
 | Order | Edge id       | Route (scene px)                                       | Length | Carries                      | Latency |
 | ----- | ------------- | ------------------------------------------------------ | ------ | ---------------------------- | ------- |
-| 1     | `tx-1-to-app` | x 600 from y 160 to 144; y 144 to x 168; x 168 to y 96 | 496    | `done`, `rejected`, `failed` | 20 ms   |
-| 2     | `tx-2-to-app` | x 992 from y 160 to 144; y 144 to x 168; x 168 to y 96 | 888    | `done`, `rejected`, `failed` | 20 ms   |
+| 1     | `tx-1-to-app` | x 600 from y 184 to 168; y 168 to x 168; x 168 to y 96 | 520    | `done`, `rejected`, `failed` | 20 ms   |
+| 2     | `tx-2-to-app` | x 992 from y 184 to 168; y 168 to x 168; x 168 to y 96 | 912    | `done`, `rejected`, `failed` | 20 ms   |
 
-- Each rail is `sync`, with two bends at y 144 (NEP-18 rule 3). The two rails share the part from x 600 to the app (NEP-18 rule 5). Each badge `20 ms` is above the rail, clear of each box.
+- Each rail is `sync`, with two bends at y 168 (NEP-18 rule 3). The two rails share the part from x 600 to the app (NEP-18 rule 5). Each badge `20 ms` is above the rail, clear of each box.
 - No rail is one of a pair, so ST-15 and ST-16 do not apply. The app sends no message in this model: a withdrawal starts by itself.
 
 ### Glyphs, tags and labels used
@@ -141,34 +143,34 @@ Each actor is in each run, at the same place (CMP-4).
 
 ## Per-step table
 
-A step holds the events from its marker up to the next step's marker in the same run. The first step of each run opens at the run's first event (ST-27). A step whose marker is already used is a still (ST-29). Column B is the invariant "The wallet balance equals its ledger balance". In steps 16 to 24 it is "The sum of the two wallets is not below zero".
+A step holds the events from its marker up to the next step's marker in the same run. The first step of each run opens at the run's first event (ST-27). A step whose marker is already used is a still (ST-29). Column B is the invariant "The wallet balance equals its ledger balance". In steps 16 to 24 it is "The sum of the 2 wallets is not below zero".
 
-| #        | Step                              | Scenario                     | Marker, events           | Shows                                                                                                                                                              | Focal element                          | State colours                 | B                                     |
-| -------- | --------------------------------- | ---------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- | ----------------------------- | ------------------------------------- |
-| 1        | `stakes`                          | `read-committed-serial`      | `opening`, 0 to 5        | Row `wallet` comes in with 500.00 EUR. The ledger gets the opening entry. Withdrawal w-1 takes `PROCESSING`                                                        | Row `wallet`                           | In-flight                     | Holds                                 |
-| 2        | `one-at-a-time`                   | `read-committed-serial`      | `first-read`, 6 to 15    | Row `w-1` comes in, then gets 380.00 EUR. Row `wallet` changes to 380.00 EUR. The ledger gets Dr 120.00 EUR. w-1 takes `COMMITTED` and sends `DONE`                | Row `w-1`, then row `wallet`           | In-flight, Committed          | Holds                                 |
-| 3        | `good-day`                        | `read-committed-serial`      | `second-read`, 16 to 27  | Row `w-2` comes in with 380.00 EUR, then gets 300.00 EUR. Row `wallet` changes to 300.00 EUR. w-2 takes `COMMITTED`. Both `DONE` arrive, one after the other       | Row `wallet`                           | In-flight, Committed          | Holds                                 |
-| 4        | `both-read`                       | `read-committed-pair`        | `first-read`, 0 to 10    | The run starts again. Rows `w-1` and `w-2` come in, each with 500.00 EUR. Both withdrawals take `PROCESSING`                                                       | Rows `w-1` and `w-2`                   | In-flight                     | Holds                                 |
-| 5        | `second-waits`                    | `read-committed-pair`        | `first-write`, 11 to 12  | Row `w-1` gets 380.00 EUR. w-2 takes `BLOCKED`. The predict question opens                                                                                         | The chip `BLOCKED`                     | In-flight, Waiting            | (Holds)                               |
-| 6        | `replaced`                        | `read-committed-pair`        | `first-commit`, 13 to 24 | Row `wallet` changes to 380.00 EUR. w-1 takes `COMMITTED` and sends `DONE`. w-2 takes `PROCESSING`; row `w-2` gets 420.00 EUR. Row `wallet` changes to 420.00 EUR  | Row `wallet`: 380.00, then 420.00 EUR  | Committed, In-flight          | Holds                                 |
-| 7        | `lost-update`                     | `read-committed-pair`        | `lost-update`, 25 to 32  | w-2 takes `COMMITTED` and sends `DONE`. The two `DONE` arrive together                                                                                             | The strip, then the two `DONE`         | Committed, In-flight          | Violated: 420.00, expected 300.00 EUR |
-| 8        | `snapshot`                        | `snapshot-pair`              | `first-read`, 0 to 10    | As step 4                                                                                                                                                          | Rows `w-1` and `w-2`                   | In-flight                     | Holds                                 |
-| 9        | `first-writer`                    | `snapshot-pair`              | `first-write`, 11 to 12  | As step 5. The predict question opens                                                                                                                              | The chip `BLOCKED`                     | In-flight, Waiting            | (Holds)                               |
-| 10       | `version-check`                   | `snapshot-pair`              | `first-commit`, 13 to 22 | Row `wallet` changes to 380.00 EUR. w-1 takes `COMMITTED` and sends `DONE`. w-2 takes `ABORTED`, and row `w-2` shows `write-conflict`. The `DONE` of w-1 arrives   | The chip `ABORTED`                     | Committed, Failed, In-flight  | Holds                                 |
-| 11       | `retry`                           | `snapshot-pair`              | `retry`, 23 to 35        | w-2 takes `RETRYING`. Row `w-2` changes to 380.00 EUR, then gets 300.00 EUR. Row `wallet` changes to 300.00 EUR. w-2 takes `COMMITTED`; its `DONE` arrives         | The chip `RETRYING`, then row `wallet` | Waiting, Committed, In-flight | Holds                                 |
-| 12       | `alt-row-lock`                    | `row-lock-pair`              | `first-read`, 0 to 10    | As step 4. The predict question opens                                                                                                                              | Rows `w-1` and `w-2`                   | In-flight                     | Holds                                 |
-| 13       | `alt-deadlock`                    | `row-lock-pair`              | `lock-wait`, 11 to 14    | w-1 takes `BLOCKED`. w-2 takes `BLOCKED`, then `ABORTED`. Row `w-2` shows `deadlock`                                                                               | The two `BLOCKED` chips                | Waiting, Failed               | (Holds)                               |
-| 14       | `alt-lock-cost`                   | `row-lock-pair`              | `lock-granted`, 15 to 36 | w-1 takes `PROCESSING`, writes 380.00 EUR and commits; its `DONE` arrives. w-2 takes `RETRYING`, reads 380.00 EUR and commits 300.00 EUR; its `DONE` goes          | Row `wallet`                           | In-flight, Committed, Waiting | Holds                                 |
-| 15       | `alt-serializable`                | `row-lock-pair`              | `done`, 37               | The `DONE` of w-2 is at the app. Nothing new moves                                                                                                                 | None                                   | Committed                     | (Holds)                               |
-| 16       | `two-wallets`                     | `snapshot-skew`              | `opening`, 0 to 10       | Rows `wallet-1` (300.00 EUR) and `wallet-2` (200.00 EUR) come in. The ledger gets the opening entry                                                                | The two wallet rows                    | In-flight                     | Holds                                 |
-| 17       | `both-check`                      | `snapshot-skew`              | `first-read`, 11 to 13   | Rows `w-1` and `w-2` come in, each with 500.00 EUR. Both withdrawals have `PROCESSING`                                                                             | Rows `w-1` and `w-2`                   | In-flight                     | Holds                                 |
-| 18       | `skew`                            | `snapshot-skew`              | `first-write`, 14 to 15  | Rows `w-1` and `w-2` get their writes: 0.00 EUR and −100.00 EUR. No chip shows `BLOCKED` or `ABORTED`. The wallet rows do not change before a commit               | Rows `w-1` and `w-2`                   | In-flight, Committed          | Holds                                 |
-| 19       | `limit-broken`                    | `snapshot-skew`              | `first-commit`, 16 to 35 | Row `wallet-1` changes to 0.00 EUR, and row `wallet-2` to −100.00 EUR. Both take `COMMITTED`. The two `DONE` arrive. The strip shows the second invariant violated | The strip                              | Committed, In-flight          | Violated: −100.00, expected 0.00 EUR  |
-| 20       | `costs`                           | `snapshot-skew`              | still                    | The last frame of step 19                                                                                                                                          | None                                   |                               |                                       |
-| 21       | `serializable-aborts`             | `serializable-snapshot-skew` | `first-read`, 0 to 26    | The run starts again. Row `wallet-1` changes to 0.00 EUR. w-1 takes `COMMITTED`; its `DONE` arrives. w-2 takes `ABORTED`                                           | The chip `ABORTED`                     | Committed, Failed, In-flight  | Holds                                 |
-| 22       | `serializable-rejects`            | `serializable-snapshot-skew` | `retry`, 27 to 33        | w-2 takes `RETRYING`, then `REJECTED`. Row `w-2` changes to 200.00 EUR. A `REJ` goes to the app                                                                    | The chip `REJECTED`                    | Waiting, Failed, In-flight    | Holds                                 |
-| 23 to 24 | `when-not`, `level-names`         | `serializable-snapshot-skew` | still                    | The last frame of step 22                                                                                                                                          | None                                   |                               |                                       |
-| 25 to 29 | `audit`, the four `decide-` steps | `snapshot-pair`              | still                    | The last frame of step 11                                                                                                                                          | None                                   |                               |                                       |
+| #        | Step                              | Scenario                     | Marker, events           | Shows                                                                                                                                                                             | Focal element                          | State colours                 | B                                     |
+| -------- | --------------------------------- | ---------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------- | ------------------------------------- |
+| 1        | `stakes`                          | `read-committed-serial`      | `opening`, 0 to 5        | Row `wallet` comes in with 500.00 EUR. The ledger gets the opening entry. Withdrawal w-1 takes `PROCESSING`                                                                       | Row `wallet`                           | In-flight                     | Holds                                 |
+| 2        | `one-at-a-time`                   | `read-committed-serial`      | `first-read`, 6 to 15    | Row `w-1` comes in with `v1`. Row `wallet` changes to 380.00 EUR. The ledger gets Dr 120.00 EUR. w-1 takes `COMMITTED` and sends `DONE`                                           | Row `w-1`, then row `wallet`           | In-flight, Committed          | Holds                                 |
+| 3        | `good-day`                        | `read-committed-serial`      | `second-read`, 16 to 27  | Row `w-2` comes in with `v2`. Row `wallet` changes to 300.00 EUR. w-2 takes `COMMITTED`. Both `DONE` arrive, one after the other                                                  | Row `wallet`                           | In-flight, Committed          | Holds                                 |
+| 4        | `both-read`                       | `read-committed-pair`        | `first-read`, 0 to 10    | The run starts again. Rows `w-1` and `w-2` come in, each with `v1`. Both withdrawals take `PROCESSING`                                                                            | Rows `w-1` and `w-2`                   | In-flight                     | Holds                                 |
+| 5        | `second-waits`                    | `read-committed-pair`        | `first-write`, 11 to 12  | w-2 takes `BLOCKED`. The predict question opens                                                                                                                                   | The chip `BLOCKED`                     | In-flight, Waiting            | (Holds)                               |
+| 6        | `replaced`                        | `read-committed-pair`        | `first-commit`, 13 to 24 | Row `wallet` changes to 380.00 EUR. w-1 takes `COMMITTED` and sends `DONE`. w-2 takes `PROCESSING`. Row `wallet` changes to 420.00 EUR                                            | Row `wallet`: 380.00, then 420.00 EUR  | Committed, In-flight          | Holds                                 |
+| 7        | `lost-update`                     | `read-committed-pair`        | `lost-update`, 25 to 32  | w-2 takes `COMMITTED` and sends `DONE`. The two `DONE` arrive together                                                                                                            | The strip, then the two `DONE`         | Committed, In-flight          | Violated: 420.00, expected 300.00 EUR |
+| 8        | `snapshot`                        | `snapshot-pair`              | `first-read`, 0 to 10    | As step 4                                                                                                                                                                         | Rows `w-1` and `w-2`                   | In-flight                     | Holds                                 |
+| 9        | `first-writer`                    | `snapshot-pair`              | `first-write`, 11 to 12  | As step 5. The predict question opens                                                                                                                                             | The chip `BLOCKED`                     | In-flight, Waiting            | (Holds)                               |
+| 10       | `version-check`                   | `snapshot-pair`              | `first-commit`, 13 to 22 | Row `wallet` changes to 380.00 EUR. w-1 takes `COMMITTED` and sends `DONE`. w-2 takes `ABORTED`. The `DONE` of w-1 arrives                                                        | The chip `ABORTED`                     | Committed, Failed, In-flight  | Holds                                 |
+| 11       | `retry`                           | `snapshot-pair`              | `retry`, 23 to 35        | w-2 takes `RETRYING`. Row `w-2` changes to `v2`. Row `wallet` changes to 300.00 EUR. w-2 takes `COMMITTED`; its `DONE` arrives                                                    | The chip `RETRYING`, then row `wallet` | Waiting, Committed, In-flight | Holds                                 |
+| 12       | `alt-row-lock`                    | `row-lock-pair`              | `first-read`, 0 to 10    | As step 4. The predict question opens                                                                                                                                             | Rows `w-1` and `w-2`                   | In-flight                     | Holds                                 |
+| 13       | `alt-deadlock`                    | `row-lock-pair`              | `lock-wait`, 11 to 14    | w-1 takes `BLOCKED`. w-2 takes `BLOCKED`, then `ABORTED`                                                                                                                          | The two `BLOCKED` chips                | Waiting, Failed               | (Holds)                               |
+| 14       | `alt-lock-cost`                   | `row-lock-pair`              | `lock-granted`, 15 to 36 | w-1 takes `PROCESSING`, then `COMMITTED`; its `DONE` arrives. w-2 takes `RETRYING`, then `COMMITTED`; its `DONE` goes. Row `wallet` changes to 380.00 EUR, then to 300.00 EUR     | Row `wallet`                           | In-flight, Committed, Waiting | Holds                                 |
+| 15       | `alt-serializable`                | `row-lock-pair`              | `done`, 37               | The `DONE` of w-2 is at the app. Nothing new moves                                                                                                                                | None                                   | Committed                     | (Holds)                               |
+| 16       | `two-wallets`                     | `snapshot-skew`              | `opening`, 0 to 10       | Rows `wallet-1` (300.00 EUR) and `wallet-2` (200.00 EUR) come in. The ledger gets the opening entry                                                                               | The two wallet rows                    | In-flight                     | Holds                                 |
+| 17       | `both-check`                      | `snapshot-skew`              | `first-read`, 11 to 13   | Rows `w-1` and `w-2` come in, each with `v1`. Both withdrawals have `PROCESSING`                                                                                                  | Rows `w-1` and `w-2`                   | In-flight                     | Holds                                 |
+| 18       | `skew`                            | `snapshot-skew`              | `first-write`, 14 to 15  | The rows `w-1` and `w-2` get a mark. Their writes, 0.00 EUR and −100.00 EUR, are in the card. No chip shows `BLOCKED` or `ABORTED`. The wallet rows do not change before a commit | Rows `w-1` and `w-2`                   | In-flight, Committed          | Holds                                 |
+| 19       | `limit-broken`                    | `snapshot-skew`              | `first-commit`, 16 to 35 | Row `wallet-1` changes to 0.00 EUR, and row `wallet-2` to −100.00 EUR. Both take `COMMITTED`. The two `DONE` arrive. The strip shows the second invariant violated                | The strip                              | Committed, In-flight          | Violated: −100.00, expected 0.00 EUR  |
+| 20       | `costs`                           | `snapshot-skew`              | still                    | The last frame of step 19                                                                                                                                                         | None                                   |                               |                                       |
+| 21       | `serializable-aborts`             | `serializable-snapshot-skew` | `first-read`, 0 to 26    | The run starts again. Row `wallet-1` changes to 0.00 EUR. w-1 takes `COMMITTED`; its `DONE` arrives. w-2 takes `ABORTED`                                                          | The chip `ABORTED`                     | Committed, Failed, In-flight  | Holds                                 |
+| 22       | `serializable-rejects`            | `serializable-snapshot-skew` | `retry`, 27 to 33        | w-2 takes `RETRYING`, then `REJECTED`. Row `w-2` changes to the version that it reads now. A `REJ` goes to the app                                                                | The chip `REJECTED`                    | Waiting, Failed, In-flight    | Holds                                 |
+| 23 to 24 | `when-not`, `level-names`         | `serializable-snapshot-skew` | still                    | The last frame of step 22                                                                                                                                                         | None                                   |                               |                                       |
+| 25 to 29 | `audit`, the four `decide-` steps | `snapshot-pair`              | still                    | The last frame of step 11                                                                                                                                                         | None                                   |                               |                                       |
 
 - Each step of a pair run has all its events at 0 ms. The player shows them in trace order, so the cards give the order in words.
 - Steps 4, 8 and 12 show the same picture, because the three behaviours differ only after the reads. The cards say what each read takes: no lock, a snapshot, a shared lock.
@@ -185,11 +187,12 @@ In reduced motion each step ends on the frame of full motion, with its packets a
 Narrower than 864 px the camera shows a window (RSP-5). At 375 px it is 474 by 403 scene px. The built page gives these results:
 
 - **Window 0, 0** holds Mobile app and Wallet database with each of its rows. All steps but three end on it, and each still shows it. In `two-wallets` to `limit-broken`, `wallet-1`, `wallet-2`, `w-1` and `w-2` are whole.
-- **Window 726, 0** holds Withdrawal w-2. `one-at-a-time` and `replaced` end on it, because its chip changes last.
-- **Window 363, 0** holds Withdrawal w-1. `alt-deadlock` ends on it: the chip `BLOCKED` of w-1. The card says that w-2 aborts.
+- **Window 726, 15** holds Withdrawal w-2. `one-at-a-time` and `replaced` end on it, because its chip changes last.
+- **Window 362, 15** holds Withdrawal w-1. `alt-deadlock` ends on it: the chip `BLOCKED` of w-1. The card says that w-2 aborts.
 - No window holds both withdrawals. The camera goes from one to the other in a step (CAM-14).
 - Wallet ledger is in no end window. The cards and the invariant strip give its balance in words.
-- With motion, no edge cuts a text, a chip, a slip or a tag at the end of a step. In reduced motion the edge cuts the amount tag of one of two messages at rest, in steps 3, 7, 14 and 19. This is the exception of CAM-14 to RSP-10, until issue #335 closes.
+- No edge cuts a chip, a slip, a tag or an order marker at the end of a step, with motion or in reduced motion (RSP-10). So B3 is not in the list of CAM-14.
+- The window of `one-at-a-time` and `replaced` cuts the top of the zone label `CUSTOMER`. B1 and G1 have the same limit.
 - No text has an ellipsis, and no text is on other text, at 375 px or at 1280 px.
 
 At 1280 px with motion, the camera shows `skew` at zoom 1.3 on Wallet database (CAM-5). The edge of the frame cuts the dimmed Wallet ledger and Withdrawal w-2 in that step. In each other step each text is whole.
@@ -199,7 +202,7 @@ At 1280 px with motion, the camera shows `skew` at zoom 1.3 on Wallet database (
 | Pair                       | Steps                             | What differs                                                                                                                              |
 | -------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Fix, naive                 | The fix steps                     | The same picture up to `first-commit`. Then the fixed side shows `ABORTED` and `RETRYING`; the naive side shows 420.00 EUR and "Violated" |
-| Fix, row lock              | `alt-row-lock` to `alt-lock-cost` | The right side shows two `BLOCKED` chips and `deadlock` in the row; the left shows one `BLOCKED` and `write-conflict`                     |
+| Fix, row lock              | `alt-row-lock` to `alt-lock-cost` | The right side shows two `BLOCKED` chips; the left shows one. The errors `deadlock` and `write-conflict` are in "What changed"            |
 | Fix, serializable snapshot | `alt-serializable`                | Nothing: the same 36 events. The card says so                                                                                             |
 
 Each side is 833 scene px wide at 1280 px. The learner scrolls a side to see Withdrawal w-2 and all of Wallet ledger. D1, E1 and G1 have the same limit, until the shared camera of CAM-12 (issue #335).

@@ -66,13 +66,13 @@ One pool of 4 slots. The wallet payment is on time here: only 2 calls are slow a
 
 Indicative (verify with SME).
 
-| Dimension   | Breaker and bulkhead                                     |
-| ----------- | -------------------------------------------------------- |
-| Consistency | A rejected payment is definite; no reply is unknown      |
-| Latency     | A reject comes at once; a slow call takes the timeout    |
-| Capacity    | A full pool rejects while another pool has free slots    |
-| Operations  | Pool size, limit and open time per system                |
-| Failure     | Low limit: rejects good payments. High limit: opens late |
+| Dimension   | Breaker and bulkhead                                       |
+| ----------- | ---------------------------------------------------------- |
+| Consistency | A rejected payment is definite; no reply is unknown        |
+| Latency     | The service rejects at once; a slow call takes the timeout |
+| Capacity    | A full pool rejects while another is free                  |
+| Operations  | Pool size, limit and open time for each system             |
+| Failure     | The breaker must count "too busy", but not "no funds"      |
 
 ## when-not: When not to use a breaker or a bulkhead
 
@@ -90,7 +90,7 @@ This design limits the effect of one slow system. That is commonly mapped to ope
 
 ## decide-limit: Decide: the limit of the breaker
 
-Each day, 1 call in 100 to core banking gets no reply. Open the breaker after 1 such call, or after 5 in a row? After 5: a limit of 1 rejects good payments each day.
+Each day, 1 call in 100 to core banking gets no reply. Open the breaker after 1 such call, or after 5 in a row? After 5: a limit of 1 rejects good payments each day. A higher limit opens later: more payments get no reply.
 
 ## decide-open-reply: Decide: the reply when the breaker is open
 
@@ -102,13 +102,13 @@ Account payment 1 got no reply. Use the open breaker as proof that it failed, or
 
 ## decide-probe-count: Decide: after the open time
 
-The open time ends. Allow 1 probe, or all payments again? One probe: if core banking is still slow, only 1 payment gets no reply. With all payments, the pool fills again.
+The open time ends. Allow 1 probe, or all payments again? 1 probe: if core banking is still slow, only 1 payment gets no reply. With all payments, the pool fills again.
 
 ## Outcomes
 
 - explain-shared-pool: Explain how one slow system makes payments late that do not call it.
 - describe-bulkhead: Describe how a pool for each called system keeps other payments on time.
-- tell-reject-from-unknown: Tell a definite reject from an unknown outcome.
+- tell-reject-from-unknown: Tell a rejected payment from an unknown outcome.
 - describe-breaker-states: Describe the 3 states of a circuit breaker: closed, open and half-open.
 - compare-alternatives: Compare the fix with a bulkhead alone and with a larger shared pool.
 - weigh-costs: Name the costs of a breaker and a bulkhead.

@@ -12,6 +12,10 @@
 # Word list: "retry" is "to send a request again after no reply". A transaction that aborted
 # "starts again". The model keeps its own names: the marker `retry` and the state `retrying`.
 #
+# Source of "Long ones abort more often" (step `serializable-rejects`): M. Kleppmann, "Designing
+# Data-Intensive Applications", chapter 7, on the abort rate of serializable snapshot isolation
+# (book finding BK-08).
+#
 # Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Every
 # playing step has a stage. No app view and no lens notes: the app gets
 # one reply for each of two withdrawals at one time.
@@ -35,8 +39,8 @@ supported_faults = ["concurrent-pair"]
 [scene]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
-  { id = "tx-1", name = "Withdrawal w-1", icon = "payments-service", zone = "data", x = 600, y = 192 },
-  { id = "tx-2", name = "Withdrawal w-2", icon = "payments-service", zone = "data", x = 992, y = 192 },
+  { id = "tx-1", name = "Withdrawal w-1", icon = "payments-service", zone = "data", x = 600, y = 216 },
+  { id = "tx-2", name = "Withdrawal w-2", icon = "payments-service", zone = "data", x = 992, y = 216 },
   { id = "accounts", name = "Wallet database", icon = "database", zone = "data", x = 200, y = 288 },
   { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 800, y = 504 },
 ]
@@ -110,7 +114,7 @@ label = "The wallet balance equals its ledger balance"
 
 [[invariants]]
 id = "combined-balance-not-negative"
-label = "The sum of the two wallets is not below zero"
+label = "The sum of the 2 wallets is not below zero"
 
 [parts.stakes]
 amount = { minor = "12000", currency = "EUR" }

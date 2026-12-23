@@ -25,13 +25,15 @@
 # P1-18 published D1, E1, E2 and G1: their `lesson.json` lines have the status, the scene positions and
 # corrected text. Each E1 and G1 trace has shorter account names, so that no name is cut. G1 traces
 # also have the marker `day-1-closed`. No other trace changed.
+# P1-16.books updated the `lesson.json` lines of D1, E1, E2 and G1: card text only (book findings BK-13
+# to BK-15, and the text findings of the reviews of #337). No trace changed.
 d6218e8717bb7b56  21327 lessons/a1/lesson.json
 50ad4945822a250b  24625 lessons/a2/lesson.json
 5cebba15fa08b813  26182 lessons/b1/lesson.json
 bfe7b34751ab728f  32080 lessons/b2/lesson.json
-ccc661f51e098fc4  28724 lessons/d1/lesson.json
-e1dbda80755a9a5d  25703 lessons/e2/lesson.json
-d4298b563adaa155  31043 lessons/e1/lesson.json
+2d5110b606784708  28706 lessons/d1/lesson.json
+b7d86abf9535ddfb  25686 lessons/e2/lesson.json
+62e228f5dd5c3e27  31097 lessons/e1/lesson.json
 54cf5b10ad1fc9ef   8344 lessons/toy/lesson.json
 61c39738b48f5a25   4242 traces/a1/happy-path.json
 422b7a58fb58ad71   4623 traces/a1/slow-core-flat-timeouts.json
@@ -76,7 +78,7 @@ f7a20218e0b956ba   2314 traces/toy/happy-path.json
 # other line changed. The lines are at the end, away from the B2 lines that P1-18.B2 changes.
 # The scene fixes of P1-18 updated the G1 lines: a break row shows a short status word, and five cards
 # use these words. The good-day trace and the trace with no reconciliation did not change.
-bade863911628505  27879 lessons/g1/lesson.json
+0398095a7d54933a  27889 lessons/g1/lesson.json
 94ae0529ca74eb55  12117 traces/g1/gross-three-faults.json
 c1a83220dc7505a1   7817 traces/g1/no-reconciliation-three-faults.json
 92d34d1b316695c4   6485 traces/g1/tolerance-good-day.json
@@ -84,14 +86,14 @@ c1a83220dc7505a1   7817 traces/g1/no-reconciliation-three-faults.json
 eb1116ede2910e98   9119 traces/g1/zero-tolerance-three-faults.json
 # P1-14 and P1-18.B3 added the lesson B3: its `lesson.json` and seven traces are the lines below, and
 # no other line changed.
-dedce6d7257e8738  34055 lessons/b3/lesson.json
-42ca308963a9f4b0   6266 traces/b3/read-committed-pair.json
-24f80b57ef3bb4b9   5542 traces/b3/read-committed-serial.json
-5f1ed307115141c3   7158 traces/b3/row-lock-pair.json
-633b905a52eb87c8   6977 traces/b3/serializable-snapshot-pair.json
-b7ffaa7e6eee26c2   6696 traces/b3/serializable-snapshot-skew.json
-623ebe3ca70e2440   6964 traces/b3/snapshot-pair.json
-166af6b8c75747e6   7127 traces/b3/snapshot-skew.json
+a09bf074d0dfc5a7  34012 lessons/b3/lesson.json
+ec5e8f4bd2f27a78   6214 traces/b3/read-committed-pair.json
+027eb30a4e3e36bd   5490 traces/b3/read-committed-serial.json
+0439c203847e1dd5   7054 traces/b3/row-lock-pair.json
+b55ad4f322cc8446   6873 traces/b3/serializable-snapshot-pair.json
+292772fc8649c37c   6592 traces/b3/serializable-snapshot-skew.json
+ac41bfe505b0e51e   6860 traces/b3/snapshot-pair.json
+c036a39e380b2e32   7075 traces/b3/snapshot-skew.json
 # P1-18.D3 added the lesson D3: its `lesson.json` and six traces are the lines below, and no other
 # line changed.
 d8d8500beb878121  28025 lessons/d3/lesson.json

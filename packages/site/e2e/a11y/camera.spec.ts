@@ -225,6 +225,17 @@ for (const url of Object.keys(ENDS))
     expect(seen, 'the lesson draws such parts').toBeGreaterThan(8);
   });
 
+test('B3 at 375 px: two messages at rest are whole, reduce (RSP-10)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, B3, 375);
+  for (const at of [3, 7, 14, 19]) {
+    await seek(page, at);
+    const found = await cut(page, '.ls-packet__shape, .ls-packet .ls-tag');
+    expect(found.seen, `step ${String(at)}`).toBe(4);
+    expect((await cut(page)).faults, `step ${String(at)}`).toEqual([]);
+  }
+});
+
 for (const motion of ['no-preference', 'reduce'] as const) {
   test(`E1 at 375 px: no edge cuts a node's name, ${motion} (RSP-10)`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: motion });

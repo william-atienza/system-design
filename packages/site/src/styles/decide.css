@@ -1,0 +1,143 @@
+/*
+ * The decide card (P1-27 slice 1; LSN-15): the panel of a decide step, on the panel of parts.css.
+ * Linked after it from pages/[lang]/lessons/[id].astro. Token variables only, but for the 1 px box
+ * that hides the label on the screen.
+ */
+.decide {
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+}
+
+.decide-ask {
+  display: grid;
+  grid-template-columns: var(--ls-size-tile) minmax(0, 1fr);
+  gap: var(--ls-space-12);
+  padding: var(--ls-space-16) var(--part-pad);
+}
+
+.decide-text,
+.decide-answer {
+  display: grid;
+  gap: var(--ls-space-8);
+  min-width: 0;
+}
+
+/* The question is what the learner acts on, so it has the weight of a title. */
+.decide-question {
+  font-weight: var(--ls-weight-strong);
+}
+
+/* The dotted rule of a DECISION card (CARD-3) divides the question from its answer. */
+.decide-reveal {
+  border-block-start: var(--ls-stroke-ring) dotted var(--ls-color-ink);
+}
+
+.decide-reveal summary {
+  display: grid;
+  grid-template-columns: var(--ls-size-tile) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ls-space-12);
+  min-height: var(--ls-size-target);
+  padding: var(--ls-space-8) var(--part-pad);
+  border-end-start-radius: calc(var(--ls-radius-card) - var(--ls-stroke-line));
+  border-end-end-radius: calc(var(--ls-radius-card) - var(--ls-stroke-line));
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+  font-weight: var(--ls-weight-strong);
+  list-style: none;
+  cursor: pointer;
+}
+
+.decide-reveal summary::-webkit-details-marker {
+  display: none;
+}
+
+.decide-reveal summary:hover {
+  background: var(--ls-color-band);
+}
+
+.decide-reveal[open] summary {
+  border-radius: 0;
+}
+
+/* The tile of the control is an outline: the ink tile above it is the question. */
+.decide-turn {
+  display: grid;
+  place-items: center;
+  width: var(--ls-size-tile);
+  height: var(--ls-size-tile);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-tile);
+  background: var(--ls-color-card);
+}
+
+.decide-reveal[open] .glyph {
+  transform: rotate(90deg);
+}
+
+/* The answer starts under the question. */
+.decide-answer {
+  padding: var(--ls-space-4) var(--part-pad) var(--ls-space-16);
+  padding-inline-start: calc(var(--part-pad) + var(--ls-size-tile) + var(--ls-space-12));
+}
+
+/* The label is for paper. On the screen the control says it, so only assistive technology has it. */
+.decide-label {
+  font-weight: var(--ls-weight-strong);
+}
+
+@media screen {
+  .decide-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* ---- Motion: transform and opacity only (MOT-8), one time for each opening ---- */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .decide-reveal .glyph {
+    transition: transform var(--ls-motion-instant) var(--ls-ease-arrive);
+  }
+
+  .decide-reveal[open] .decide-answer {
+    animation: decide-in var(--ls-motion-quick) var(--ls-ease-arrive);
+  }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  .decide-reveal[open] .decide-answer {
+    animation: decide-fade var(--ls-motion-instant) var(--ls-ease-fade);
+  }
+}
+
+@keyframes decide-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes decide-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Paper cannot open a disclosure: the answer shows under its own label, and the control goes. */
+@media print {
+  .decide-reveal::details-content {
+    display: block;
+    content-visibility: visible;
+  }
+
+  .decide-reveal summary {
+    position: absolute;
+    visibility: hidden;
+  }
+
+  .decide-answer {
+    padding-block-start: var(--ls-space-12);
+  }
+}
