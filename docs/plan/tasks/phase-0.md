@@ -2404,6 +2404,7 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 - **Status:** In progress
 - **Milestone:** M0  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5
 - **Depends on:** P0-40, P0-28
+- **Status note (batches 14 to 20):** In progress. Slice 2 is merged (#351): 105 baselines at three widths, in reduced motion. Images in full motion, the two colour-vision runs and an upload of the difference images from CI are open.
 - **Goal:** Add screenshot comparison and axe checks to CI across both themes, reduced motion and simulated colour-vision deficiency, so unintended visual or accessibility changes fail the build.
 - **Context:** "Quality strategy" (Visual and Accessibility rows); "Palette roles" (deuteranopia and protanopia runs); "Reduced motion, keyboard and screen readers"; "Responsive behaviour"; "Standard acceptance-check commands" (`pnpm e2e`).
 - **Scope:**

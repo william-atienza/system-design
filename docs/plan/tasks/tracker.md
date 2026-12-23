@@ -1,6 +1,6 @@
 # Task tracker
 
-Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 4,355 agent-hours, about 22 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
+Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 4,380 agent-hours, about 22 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
 
 
 ## Phase 0: foundation
@@ -174,6 +174,9 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-252 | Lesson route at the end of each lesson page | M2 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 7.1 | Under testing |
 | P1-254 | Printed lesson as a one-page decision card | M2 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 7.1 | Under testing |
 | P1-255 | Table columns named by the scene | M2 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 7.1 | Under testing |
+| P1-256 | Edge pairs with one bend | M3a | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 7.8 | Under testing |
+| P1-257 | Compare mode fits the screen | M2 | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 7.8 | Under testing |
+| P1-258 | Pages fit phones, tablets, laptops and large monitors | M2 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 7.7 | Under testing |
 | P1-278 | Design of the payload inspector | M3a | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 7.3 | Pending |
 | P1-279 | Lesson schema 1.3: step switch and field notes | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 5 | Pending |
 | P1-280 | Payload inspector, slice 1: the fields of today | M3a | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 7.7 | Pending |
@@ -225,12 +228,12 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-108 | Models for F1 and F3 to F6: token vault, audit hash chain, key hierarchy, residency, request signing | M3a | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 8.2 | Pending |
 | P1-73 | Model and scenarios for B7: float drift, rounding and accrual drift | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 5 | Under testing |
 | P1-102 | Scripts for A3 to A5, B5 and B6 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 8.3 | Pending |
-| P1-103 | Scripts for C1 to C6 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 8.3 | Pending |
+| P1-103 | Scripts for C1 to C6 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 8.3 | In progress |
 | P1-104 | Scripts for D2, D4 to D6 and E3 to E5 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 8.3 | Pending |
 | P1-105 | Scripts for G2 to G6 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 8.4 | Pending |
 | P1-37 | Scripts for F1 and F3 to F6, including the scope-hatch story for F1 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 9 | Pending |
 | P1-74 | Script for B7, all nine anatomy parts | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 5.5 | Under testing |
-| P1-106 | Scenes and motion specifications for A3 to A5, B5, B6 and C1 to C6 | M3a | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 8.7 | Pending |
+| P1-106 | Scenes and motion specifications for A3 to A5, B5, B6 and C1 to C6 | M3a | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 8.7 | In progress |
 | P1-107 | Scenes and motion specifications for D2, D4 to D6, E3 to E5 and G2 to G6 | M3a | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 8.8 | Pending |
 | P1-109 | Scenes and motion specifications for F1 and F3 to F6, including the scope-hatch animation | M3a | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 9.4 | Pending |
 | P1-115 | Scene and motion specification for B7: rounding compare layout and remainder allocation | M3a | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 5.9 | Under testing |

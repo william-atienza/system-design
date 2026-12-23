@@ -1399,6 +1399,70 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
   - [ ] Architecture, QA, accessibility and design gates and the Technical Writer key recorded.
 - **Escalate if:** a golden trace changes: `needs:arch`.
 
+#### P1-256 · Edge pairs with one bend
+
+- **Status:** Under testing
+- **Milestone:** M3a  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 7.8
+- **Depends on:** P1-147, P1-151
+- **Goal:** C1 and C2 draw three systems that all speak to each other, with no rail through a box.
+- **Context:** NEP-18 rule 3a, ST-15, NEP-34 and CAM-14 of `docs/design-language.md`. The lead chose a bend and not a change of the models. The record was added on 2026-12-24.
+- **Scope:**
+  - In: the route of an edge in the player and in `sdc check` (SDC092), the packet, the tags, the badges, the rail fill and the phone camera on a bend.
+  - Out: the scenes of C1 and C2 (P1-106); a new layout for D3 (issue #350).
+- **Deliverables:**
+  - The router and its tests, with one table of routes for the player and `sdc`.
+  - The amendment of the design language.
+- **Acceptance checks:**
+  - `cargo test --workspace` and `pnpm -r test`: pass; the player and `sdc` agree on `crates/sdc/tests/routes.json`.
+  - No drawing of a lesson that was published before changes.
+  - `pnpm budget:size`: the camera script is at or under its ceiling of PERF-8.
+- **Definition of done:**
+  - [x] Merged (#361, or with #365).
+  - [ ] Architecture and design gates recorded.
+- **Escalate if:** a scene needs two bends: `needs:lead`.
+
+#### P1-257 · Compare mode fits the screen
+
+- **Status:** Under testing
+- **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 7.8
+- **Depends on:** P1-24, P1-147
+- **Goal:** A reader on a laptop compares two designs and does not scroll.
+- **Context:** The owner request of 2026-12-23; CMP-2, CMP-11, CMP-12 and CAM-12 of `docs/design-language.md`. The record was added on 2026-12-24.
+- **Scope:**
+  - In: the layout, the type size and the camera start of compare mode from 320 px to a large monitor.
+  - Out: the toy lesson (PERF-10); a crop to the box of the nodes; print.
+- **Deliverables:**
+  - The layout and its style, with the changed rules.
+  - `compare-fit.spec.ts` for each lesson at five windows.
+- **Acceptance checks:**
+  - `pnpm e2e`: from 1240 px no part of a scene is cut at a step, no name is under 10 px, and nothing scrolls sideways.
+  - `pnpm budget:size`: each page is at or under 60,000 B.
+- **Definition of done:**
+  - [x] Merged (#365).
+  - [ ] Design, accessibility and QA gates recorded.
+- **Escalate if:** the layout needs more script than the page has free: `needs:lead`.
+
+#### P1-258 · Pages fit phones, tablets, laptops and large monitors
+
+- **Status:** Under testing
+- **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 7.7
+- **Depends on:** P1-139, P1-152
+- **Goal:** A reader sees the scene and its controls together on each screen size.
+- **Context:** The owner request of 2026-12-23; RSP-1 to RSP-3, RSP-10, RSP-11, LSN-1, LSN-2, HOME-3 and HOME-8 of `docs/design-language.md`. The record was added on 2026-12-24.
+- **Scope:**
+  - In: the layout and style of the home page and the lesson page.
+  - Out: compare mode (P1-257); print; larger text on a large monitor (TYP-9).
+- **Deliverables:**
+  - The layout, the changed rules and the checks K1 and K11.
+  - `responsive.spec.ts` for the home page and each lesson at ten windows.
+- **Acceptance checks:**
+  - `pnpm e2e`: no page scrolls sideways at the ten windows, and the scene and the deck fit in one view.
+  - `pnpm budget:size`: the script rows do not change.
+- **Definition of done:**
+  - [x] Merged (#364, or with #365).
+  - [ ] Design, accessibility and QA gates recorded.
+- **Escalate if:** a page needs a script for its layout: `needs:lead`.
+
 #### P1-278 · Design of the payload inspector
 
 - **Status:** Pending
@@ -2750,9 +2814,10 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-103 · Scripts for C1 to C6
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 8.3
 - **Depends on:** P1-35, P1-11
+- **Status note (batches 14 to 20):** In progress. The scripts of C1 and C2 are merged (#366). C3 to C6 are open.
 - **Goal:** Six data-and-consistency scripts, written to the B1 template, each anchored to a money failure and bindable to model markers.
 - **Context:** "Lesson anatomy"; "Phase 1: general system design" (module C; C3 is the concept lesson for I8); "First release slice and its order" (batches 1, 3 and 4); "Step card typology". Catalogue: MF-17, MF-30, MF-31.
 - **Scope:**
@@ -2919,9 +2984,10 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-106 · Scenes and motion specifications for A3 to A5, B5, B6 and C1 to C6
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 8.7
 - **Depends on:** P1-102, P1-103, P1-12
+- **Status note (batches 14 to 20):** In progress. The scenes of C1 and C2 are merged (#366), in `docs/design/scenes/`. The other nine are open.
 - **Goal:** Eleven scene layouts and motion specifications, derived from the B1 template, ready for wiring without design questions.
 - **Context:** "Graphics and animation design language" (all subsections, especially "Node, edge and packet grammar", "Money-specific glyphs", "Motion principles", "Compare mode", "Reduced motion", "Responsive behaviour", "Performance budget").
 - **Scope:**
@@ -3050,7 +3116,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 108.8 agent-hours in total (29 sub-issues of 3.8 h; about 37.5 h elapsed with three agents in parallel); planned finish day 11
 - **Depends on:** P1-36, P1-38 to P1-40, P1-99 to P1-101, P1-106 to P1-109, P1-73, P1-115
-- **Status note (batches 14 to 20):** In progress. B7 is published (#360): 1 of 29 lessons.
+- **Status note (batches 14 to 20):** In progress. B7 (#360), C1 and C2 (#366) are published: 3 of 29 lessons.
 - **Goal:** All 29 M3a lessons play end to end in the site, with every step bound to a trace marker and golden traces committed.
 - **Context:** "Repo layout" (lesson folder); "Trace contract"; "Golden trace and schema policy"; "Scenarios and fault injection"; "Performance budget"; "First release slice and its order" (batch order); "Content status".
 - **Scope:**

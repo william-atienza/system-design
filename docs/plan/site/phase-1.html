@@ -3600,6 +3600,141 @@ design gates and the Technical Writer key recorded.</label></li>
 <li><strong>Escalate if:</strong> a golden trace changes:
 <code>needs:arch</code>.</li>
 </ul>
+<h4 id="p1-256--edge-pairs-with-one-bend">P1-256 · Edge pairs with one
+bend</h4>
+<ul>
+<li><strong>Status:</strong> Under testing</li>
+<li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Senior
+Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 7.8</li>
+<li><strong>Depends on:</strong> P1-147, P1-151</li>
+<li><strong>Goal:</strong> C1 and C2 draw three systems that all speak
+to each other, with no rail through a box.</li>
+<li><strong>Context:</strong> NEP-18 rule 3a, ST-15, NEP-34 and CAM-14
+of <code>docs/design-language.md</code>. The lead chose a bend and not a
+change of the models. The record was added on 2026-12-24.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: the route of an edge in the player and in <code>sdc check</code>
+(SDC092), the packet, the tags, the badges, the rail fill and the phone
+camera on a bend.</li>
+<li>Out: the scenes of C1 and C2 (P1-106); a new layout for D3 (issue
+#350).</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The router and its tests, with one table of routes for the player
+and <code>sdc</code>.</li>
+<li>The amendment of the design language.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo test --workspace</code> and <code>pnpm -r test</code>:
+pass; the player and <code>sdc</code> agree on
+<code>crates/sdc/tests/routes.json</code>.</li>
+<li>No drawing of a lesson that was published before changes.</li>
+<li><code>pnpm budget:size</code>: the camera script is at or under its
+ceiling of PERF-8.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" checked="" />Merged (#361, or with
+#365).</label></li>
+<li><label><input type="checkbox" />Architecture and design gates
+recorded.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a scene needs two bends:
+<code>needs:lead</code>.</li>
+</ul>
+<h4 id="p1-257--compare-mode-fits-the-screen">P1-257 · Compare mode fits
+the screen</h4>
+<ul>
+<li><strong>Status:</strong> Under testing</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
+Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 7.8</li>
+<li><strong>Depends on:</strong> P1-24, P1-147</li>
+<li><strong>Goal:</strong> A reader on a laptop compares two designs and
+does not scroll.</li>
+<li><strong>Context:</strong> The owner request of 2026-12-23; CMP-2,
+CMP-11, CMP-12 and CAM-12 of <code>docs/design-language.md</code>. The
+record was added on 2026-12-24.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: the layout, the type size and the camera start of compare mode
+from 320 px to a large monitor.</li>
+<li>Out: the toy lesson (PERF-10); a crop to the box of the nodes;
+print.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The layout and its style, with the changed rules.</li>
+<li><code>compare-fit.spec.ts</code> for each lesson at five
+windows.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm e2e</code>: from 1240 px no part of a scene is cut at a
+step, no name is under 10 px, and nothing scrolls sideways.</li>
+<li><code>pnpm budget:size</code>: each page is at or under 60,000
+B.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" checked="" />Merged
+(#365).</label></li>
+<li><label><input type="checkbox" />Design, accessibility and QA gates
+recorded.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the layout needs more script than the
+page has free: <code>needs:lead</code>.</li>
+</ul>
+<h4
+id="p1-258--pages-fit-phones-tablets-laptops-and-large-monitors">P1-258
+· Pages fit phones, tablets, laptops and large monitors</h4>
+<ul>
+<li><strong>Status:</strong> Under testing</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
+Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 7.7</li>
+<li><strong>Depends on:</strong> P1-139, P1-152</li>
+<li><strong>Goal:</strong> A reader sees the scene and its controls
+together on each screen size.</li>
+<li><strong>Context:</strong> The owner request of 2026-12-23; RSP-1 to
+RSP-3, RSP-10, RSP-11, LSN-1, LSN-2, HOME-3 and HOME-8 of
+<code>docs/design-language.md</code>. The record was added on
+2026-12-24.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: the layout and style of the home page and the lesson page.</li>
+<li>Out: compare mode (P1-257); print; larger text on a large monitor
+(TYP-9).</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The layout, the changed rules and the checks K1 and K11.</li>
+<li><code>responsive.spec.ts</code> for the home page and each lesson at
+ten windows.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm e2e</code>: no page scrolls sideways at the ten windows,
+and the scene and the deck fit in one view.</li>
+<li><code>pnpm budget:size</code>: the script rows do not change.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" checked="" />Merged (#364, or with
+#365).</label></li>
+<li><label><input type="checkbox" />Design, accessibility and QA gates
+recorded.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a page needs a script for its layout:
+<code>needs:lead</code>.</li>
+</ul>
 <h4 id="p1-278--design-of-the-payload-inspector">P1-278 · Design of the
 payload inspector</h4>
 <ul>
@@ -6694,12 +6829,14 @@ marker does not exist in the model: comment on the model task;
 </ul>
 <h4 id="p1-103--scripts-for-c1-to-c6">P1-103 · Scripts for C1 to C6</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 8.3</li>
 <li><strong>Depends on:</strong> P1-35, P1-11</li>
+<li><strong>Status note (batches 14 to 20):</strong> In progress. The
+scripts of C1 and C2 are merged (#366). C3 to C6 are open.</li>
 <li><strong>Goal:</strong> Six data-and-consistency scripts, written to
 the B1 template, each anchored to a money failure and bindable to model
 markers.</li>
@@ -7081,12 +7218,15 @@ id="p1-106--scenes-and-motion-specifications-for-a3-to-a5-b5-b6-and-c1-to-c6">P1
 · Scenes and motion specifications for A3 to A5, B5, B6 and C1 to
 C6</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Motion and
 Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 8.7</li>
 <li><strong>Depends on:</strong> P1-102, P1-103, P1-12</li>
+<li><strong>Status note (batches 14 to 20):</strong> In progress. The
+scenes of C1 and C2 are merged (#366), in
+<code>docs/design/scenes/</code>. The other nine are open.</li>
 <li><strong>Goal:</strong> Eleven scene layouts and motion
 specifications, derived from the B1 template, ready for wiring without
 design questions.</li>
@@ -7383,8 +7523,8 @@ sub-issues of 3.8 h; about 37.5 h elapsed with three agents in
 parallel); planned finish day 11</li>
 <li><strong>Depends on:</strong> P1-36, P1-38 to P1-40, P1-99 to P1-101,
 P1-106 to P1-109, P1-73, P1-115</li>
-<li><strong>Status note (batches 14 to 20):</strong> In progress. B7 is
-published (#360): 1 of 29 lessons.</li>
+<li><strong>Status note (batches 14 to 20):</strong> In progress. B7
+(#360), C1 and C2 (#366) are published: 3 of 29 lessons.</li>
 <li><strong>Goal:</strong> All 29 M3a lessons play end to end in the
 site, with every step bound to a trace marker and golden traces
 committed.</li>

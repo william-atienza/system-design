@@ -35,34 +35,34 @@ What the plan adds to that core:
 | Design Lab challenges | 7 (DL1 to DL7) |
 | Phases | 6 (Phase 0 to Phase 5) |
 | Milestones | 7 (M0 to M6); M3 ships in six parts, M3a to M3f |
-| Tasks | 501 |
+| Tasks | 504 |
 | Owner decisions | 18, of which 7 are decided |
-| Estimated effort | 4,355 agent-hours, including 25% contingency |
+| Estimated effort | 4,380 agent-hours, including 25% contingency |
 | Estimated time to complete | About 22 days with 8 agents in parallel around the clock; about 9 to 10 weeks if agents run 8 hours a day |
 
 | Phase | Tasks |
 |---|---|
 | Phase 0: foundation | 87 |
-| Phase 1: general system design | 263 |
+| Phase 1: general system design | 266 |
 | Phase 2: design to technology fit | 46 |
 | Phase 3: technology to design fit | 19 |
 | Phase 4: best-practice sample code | 67 |
 | Phase 5: Design Lab | 19 |
-| **Total** | **501** |
+| **Total** | **504** |
 
-Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (4,355 hours), so rows may not add exactly.
+Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (4,379.75 hours), so rows may not add exactly.
 
 | Phase | Estimated agent-hours |
 |---|---|
 | Phase 0: foundation | 605 |
-| Phase 1: general system design | 2,481 |
+| Phase 1: general system design | 2,506 |
 | Phase 2: design to technology fit | 345 |
 | Phase 3: technology to design fit | 140 |
 | Phase 4: best-practice sample code | 591 |
 | Phase 5: Design Lab | 193 |
-| **Total** | **4,355** |
+| **Total** | **4,380** |
 
-Effort split: 3 max, 47 xhigh, 279 high, 166 medium, 6 low. Every task starts in status Pending.
+Effort split: 3 max, 47 xhigh, 282 high, 166 medium, 6 low. Every task starts in status Pending.
 
 ### Identifier scheme
 
@@ -1381,19 +1381,19 @@ How to read the tables:
 | Phase | Sub-phases | Epics | Tasks |
 |---|---|---|---|
 | Phase 0: foundation | 6 | 9 | 87 |
-| Phase 1: general system design | 9 | 14 | 263 |
+| Phase 1: general system design | 9 | 14 | 266 |
 | Phase 2: design to technology fit | 6 | 8 | 46 |
 | Phase 3: technology to design fit | 5 | 5 | 19 |
 | Phase 4: best-practice sample code | 4 | 7 | 67 |
 | Phase 5: Design Lab | 4 | 4 | 19 |
-| **Total** | **34** | **47** | **501** |
+| **Total** | **34** | **47** | **504** |
 
 | Milestone | Tasks |
 |---|---|
 | M0 | 62 |
 | M1 | 11 |
-| M2 | 65 |
-| M3a | 41 |
+| M2 | 67 |
+| M3a | 42 |
 | M3b | 31 |
 | M3c | 44 |
 | M3d | 27 |
@@ -1404,9 +1404,9 @@ How to read the tables:
 | After M5 | 6 |
 | M6 | 17 |
 | M1 to M6 | 1 |
-| **Total** | **501** |
+| **Total** | **504** |
 
-Effort: 3 max, 47 xhigh, 279 high, 166 medium, 6 low. Models: 117 Fable 5.2, 139 Opus 5.5, 239 Sonnet 5.5, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
+Effort: 3 max, 47 xhigh, 282 high, 166 medium, 6 low. Models: 117 Fable 5.2, 141 Opus 5.5, 240 Sonnet 5.5, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
 
 ### Phase 0: foundation
 
@@ -1616,6 +1616,9 @@ Effort: 3 max, 47 xhigh, 279 high, 166 medium, 6 low. Models: 117 Fable 5.2, 139
 | P1-252 | At the end of each lesson page, show a card for the previous lesson, a card for the next lesson and a rail of the lesson route; HTML and CSS only. | Product Engineer | Sonnet 5.5 | medium | P1-149, P1-152 | M2 | 3.8 h | Pending |
 | P1-254 | A printed lesson is one page, on A4 and on US Letter: the stakes, the fix, the trade-off table, "when not to use" and the decide questions with their answers. | Product Engineer | Sonnet 5.5 | medium | P1-26, P1-27, P1-152 | M2 | 3.8 h | Pending |
 | P1-255 | A scene can name the two columns that each table of a store draws after the key, so that a narrow window shows the columns that the lesson needs. | Principal Software Engineer | Opus 5.5 | high | P0-18, P0-19, P1-151 | M2 | 8.6 h | Pending |
+| P1-256 | A pair of rails between two boxes can have one bend, so that a scene can join three boxes with a pair between each two. | Senior Front-End Developer | Opus 5.5 | high | P1-147, P1-151 | M3a | 8.6 h | Pending |
+| P1-257 | In compare mode each side shows its whole scene from 1240 px, and the two scenes and the deck show together, with no sideways scroll. | Senior Front-End Developer | Opus 5.5 | high | P1-24, P1-147 | M2 | 8.6 h | Pending |
+| P1-258 | The home page and each lesson page use the window from 320 px to 4K, with no sideways scroll; the scene, the strip and the deck fit in one view. | Senior Front-End Developer | Sonnet 5.5 | high | P1-139, P1-152 | M2 | 7.5 h | Pending |
 | P1-278 | Design the payload inspector in the Live Rails design: panel, route strip, field table, change marks, value detail, wide and narrow layouts, and the size allowance. | Motion and Visual Designer | Fable 5.2 | high | P0-26, P0-28, P1-150, P1-152 | M3a | 9.4 h | Pending |
 | P1-279 | Lesson schema 1.3: the optional step field `inspect` and the `## Fields` notes in the steps file, with `sdc check` and `sdc build`. | Product Engineer | Sonnet 5.5 | high | P0-83, P0-19 | M3a | 7.5 h | Pending |
 | P1-280 | Payload inspector, slice 1: `messageView` and the panel with the six fields that the trace carries today, on the steps that A1, A2 and B1 mark. | Senior Front-End Developer | Opus 5.5 | high | P1-278, P1-279, P0-26 | M3a | 8.6 h | Pending |
@@ -4119,7 +4122,7 @@ Principles:
 | Accessibility treated as late polish | Expensive rework | Accessibility layer is in Phase 0; gate applies from the first lesson |
 | Translations break layouts | Clipped labels and cards | Text limits in the compiler, 30% expansion test with pseudo-localisation (P0-80) |
 | Agent reviewers agree on a wrong claim | Author, reviewer and verifier share blind spots; errors ship as "verified" | Cross-model verification, primary sources required, "AI-verified, not professional advice" note on every page, and a public "report an error" link that opens an issue |
-| The plan is large: 501 tasks and 104 lessons | Later milestones slip or thin out | M3 split into six gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
+| The plan is large: 504 tasks and 104 lessons | Later milestones slip or thin out | M3 split into six gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
 | A bad deploy or service-worker release reaches users | Broken or stale site for offline users | Rollback runbook and kill switch (P0-78), rehearsed before M2 |
 | Agents merge weak work by reviewing each other | Quality drifts unseen | Separate bot accounts, gate holders that never author, two-key approval on sensitive paths, merge queue |
 | Core banking product details differ by bank and country | Module N reads as wrong to some teams | Generic postings against a published chart of accounts; local rules flagged "(verify with SME)"; SME Verifier gate (P1-137) |
@@ -4188,7 +4191,7 @@ Tasks split into sub-issues multiply by the number of sub-issues (for example P1
 
 | Measure | Estimate |
 |---|---|
-| Total effort | 4,355 agent-hours |
+| Total effort | 4,380 agent-hours |
 | Critical path (unlimited agents) | About 14 days: P0-04, the core engine chain (P0-10 to P0-22), the R1 lesson template and wiring (P1-11 to P1-35), the core module wiring (P1-108 to P1-110), then the module Q scripts, scenes, connection and reviews (P1-171 to P1-211) |
 | 4 agents in parallel, around the clock | About 40 days |
 | **8 agents in parallel, around the clock (plan baseline)** | **About 22 days** |
@@ -4208,8 +4211,8 @@ Days are elapsed time from the start of M0 on the plan baseline (8 agents in par
 |---|---|---|---|---|
 | M0 Walking skeleton | 62 | Phase 0 tasks tagged M0, and the home page on the toy lesson (P1-140). One toy lesson live on the custom domain: engine, compiler, player, shell, home page, CI, vault, Graphify spike, product security baseline, bot accounts and merge queue. | All budgets pass on the toy lesson. Every gate exercised once. ADRs accepted. Design language approved by the Fable lead; shown to the owner in the digest, not gated on a reply. Owner bootstrap (P0-00) done. Decisions 1, 2, 5, 8 and 10 closed or defaulted by the Program Supervisor. | 429 h; days 0 to 5.3 |
 | M1 Template lesson | 11 | B1 Idempotency keys complete in all nine parts, with fault deck, invariant bar and compare mode. A1 and A2 playable. | Fable lead and SME Verifier approve B1 as the template. Accessibility gate passes on B1. The look is shown to the owner in the digest; feedback becomes new tasks. | 103 h; days 3.1 to 5.7 |
-| M2 Release 1 (public) | 65 | All ten R1 lessons, offline support, search, progress, failure catalogue with break-it mode, embeddable player, security notes, contributor docs. | QA, accessibility, SME and security gates pass for all ten lessons, the catalogue and the embed. Performance budgets met. Threat model current. Scorecard target of 7 met. Signed release with SBOM. Disclosure policy live. Rollback rehearsed. Decisions 3, 6 and 13 closed or defaulted. | 500 h; days 0.5 to 7.8 |
-| M3a Core curriculum | 41 | The rest of modules A to G: 29 lessons in four batches, starting with B7. Shared foundation for guides. Policy extraction (P5-01, P5-02). The payload inspector (P1-278 to P1-288). | Each batch passes the same gates as R1. Golden traces unchanged by the extraction. Decisions 7, 9 and 12 closed or defaulted at entry. | 481 h; days 2.4 to 11.7 |
+| M2 Release 1 (public) | 67 | All ten R1 lessons, offline support, search, progress, failure catalogue with break-it mode, embeddable player, security notes, contributor docs. | QA, accessibility, SME and security gates pass for all ten lessons, the catalogue and the embed. Performance budgets met. Threat model current. Scorecard target of 7 met. Signed release with SBOM. Disclosure policy live. Rollback rehearsed. Decisions 3, 6 and 13 closed or defaulted. | 516 h; days 0.5 to 7.8 |
+| M3a Core curriculum | 42 | The rest of modules A to G: 29 lessons in four batches, starting with B7. Shared foundation for guides. Policy extraction (P5-01, P5-02). The payload inspector (P1-278 to P1-288). | Each batch passes the same gates as R1. Golden traces unchanged by the extraction. Decisions 7, 9 and 12 closed or defaulted at entry. | 490 h; days 2.4 to 11.7 |
 | M3b Security, flows and systems | 31 | F7 to F13 and the Security playbook. Module I, B4 and the race explorer. H1 to H6. Fit rubric and "Explore the map". | Each batch passes the same gates as R1. Every "(verify with SME)" tag in shipped content is cleared or badged. Graph has no broken links or orphans. Graphify audit triaged; advisory only. | 367 h; days 2.1 to 12.2 |
 | M3c Extension modules | 44 | Napkin math with the calculator. Lesson D7 on data formats. Modules J, K and N. Cheat sheets. One additional language if chosen. | Each batch passes the same gates as R1. All 79 lessons of modules A to K and N live. The 70 entries from MF-01 to MF-72 and the 3 entries MF-132 to MF-134 live. Worked examples recomputed by `napkin`. | 388 h; days 1.6 to 12.1 |
 | M3d Fraud and detection | 27 | Q1 to Q12 of module Q, the Detection bench, the Python reference trainer. | Q1 to Q12 and 94 catalogue entries live. Committed model tables reproduce. Content-safety review and Red-Team co-sign recorded. | 332 h; days 16 to 22 |
@@ -4221,7 +4224,7 @@ Days are elapsed time from the start of M0 on the plan baseline (8 agents in par
 
 If M3f is released before M3e, the M3f gate has 100 lessons and 121 entries. The M3e gate then has "All 104 lessons and 132 catalogue entries live".
 
-Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 501 tasks and 4,355 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; module Q tasks start on day 16, after the other milestones, and the 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
+Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 504 tasks and 4,380 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; module Q tasks start on day 16, after the other milestones, and the 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
 
 Sequencing notes:
 
