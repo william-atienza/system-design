@@ -12,7 +12,7 @@ const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const pages = builtPages(resolve(REPO, process.env['E2E_DIST'] ?? 'packages/site/dist')).filter(
   (p) => /^\/[a-z]+\/lessons\/./.test(p),
 );
-const plan = (
+const planned = (
   JSON.parse(
     readFileSync(resolve(REPO, 'packages/site/src/data/planned-lessons.json'), 'utf8'),
   ) as { lessons: { id: string; code: string }[] }
@@ -20,6 +20,14 @@ const plan = (
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const idOf = (url: string): string => /lessons\/([a-z0-9]+)-/.exec(url)?.[1] ?? '';
 const urlOf = (id: string): string | undefined => pages.find((p) => idOf(p) === id);
+/** The ten planned lessons, and each published lesson after them (B7) at its place by its id. */
+const plan = [
+  ...planned,
+  ...pages
+    .map(idOf)
+    .filter((id) => /^[a-z]\d+$/.test(id) && !planned.some((p) => p.id === id))
+    .map((id) => ({ id, code: id.toUpperCase() })),
+].sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
 /** The published lessons in the order of the plan. */
 const line = plan.map((p) => p.id).filter((id) => urlOf(id) !== undefined);
 const B1 = urlOf('b1') ?? '';

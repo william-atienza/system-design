@@ -58,7 +58,7 @@ Indicative. Verify with SME before you size a system.
 
 ## audit: What an auditor can follow
 
-The app, the gateway and the payments service log tr-1. Core banking logs p-1. The service must store the link between tr-1 and p-1. Without it, nobody can trace the payment to the journal entry. This evidence is commonly mapped to audit trail controls (verify with SME). This is teaching material, not legal advice.
+The app, the gateway and the payments service log tr-1. Core banking logs p-1. The service must store the link between tr-1 and p-1. Without it, nobody can trace the payment to the journal entry. This evidence is commonly mapped to audit trail controls (verify with SME).
 
 ## book-of-record: Which record proves the charge
 

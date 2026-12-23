@@ -446,3 +446,20 @@ Phone windows of the saga model at 375 px, each 474 by 403 scene px (RSP-5), as 
 | SD     | 0, 0                | Sender wallet. Each still step ends here             | D3            |
 
 The source is the D3 scene ([`scenes/d3-saga-for-transfers.md`](scenes/d3-saga-for-transfers.md)), which gives the reasons in full.
+
+## Lessons on the decimals model
+
+B7 plays the decimals model (P1-73). That model has four actors: the calculator, the payments service, the ledger and the control. Each row here is new; no row or rule above changes. The places are measured on a local build of the B7 page.
+
+| Actor id     | Name on the node | Icon               | Zone | Kind               | Centre x, y | Box at its tallest         | Used by |
+| ------------ | ---------------- | ------------------ | ---- | ------------------ | ----------- | -------------------------- | ------- |
+| `control`    | Reconciler       | `payments-service` | data | node               | 744, 472    | x 608 to 880, y 440 to 504 | B7      |
+| `payments`   | Payments service | `payments-service` | data | node               | 216, 80     | x 80 to 352, y 48 to 112   | B7      |
+| `calculator` | Fee service      | `database`         | data | table, 4 rows      | 216, 272    | x 40 to 392, y 176 to 368  | B7      |
+| `ledger`     | Fee ledger       | `ledger`           | data | T-account, 4 lines | 744, 272    | x 568 to 920, y 176 to 368 | B7      |
+
+- **RP-56** The four boxes are 880 by 456 scene px. So they fit, with their messages at rest, in the window at 768 px (997 by 561).
+- **RP-57** The control is straight below the ledger, and the payments service is straight above the fee service. So each rail is one straight line. At 375 px one window holds the ledger and the control, and one window holds the other two.
+- **RP-58** All four actors are in the zone Data, because the lesson does not teach a zone boundary (ST-10). With the services in their own zone, a box of Services is beside a box of Data, and ID-10 refuses that.
+
+The [B7 scene](scenes/b7-decimals-and-rounding-in-ledgers.md) has the edges and the reason for each place.

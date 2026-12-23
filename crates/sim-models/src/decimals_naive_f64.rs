@@ -27,7 +27,7 @@ use sim_core::Error;
 use sim_core::money::RoundingMode;
 use sim_core::money::rounding::div_round;
 
-use crate::decimals::decimal;
+use crate::decimals::{decimal, shown};
 
 /// Bits in the significand of a binary64 value.
 const PRECISION: u32 = 53;
@@ -53,17 +53,22 @@ impl Binary64 {
         if !(1..LIMIT).contains(&minor) || decimals > 3 {
             return Err(Error::AmountOverflow);
         }
-        let divisor = ten_to(u32::from(decimals))?;
-        // 64 more bits than the result needs, then one bit that says "there is a remainder".
-        // With that bit, the one rounding below is the rounding of the exact quotient.
+        // 64 more bits than the result needs.
         let scaled = minor.checked_shl(64).ok_or(Error::AmountOverflow)?;
+        Self::quotient(scaled, ten_to(u32::from(decimals))?, -64)
+    }
+
+    /// `scaled / divisor × 2^exponent`, rounded one time to 53 bits.
+    fn quotient(scaled: i128, divisor: i128, exponent: i32) -> Result<Self, Error> {
         let quotient = scaled.checked_div(divisor).ok_or(Error::DivideByZero)?;
         let remainder = scaled.checked_rem(divisor).ok_or(Error::DivideByZero)?;
+        // The last bit says "there is a remainder". With it, the rounding in `nearest` is the
+        // rounding of the exact quotient.
         let bits = quotient
             .checked_mul(2)
             .and_then(|q| q.checked_add(i128::from(remainder != 0)))
             .ok_or(Error::AmountOverflow)?;
-        Self::nearest(bits, -65)
+        Self::nearest(bits, exponent.checked_sub(1).ok_or(Error::AmountOverflow)?)
     }
 
     /// `self × factor`, rounded to the nearest binary64 value. `factor` is a small whole number,
@@ -177,13 +182,20 @@ fn ten_to(power: u32) -> Result<i128, Error> {
 
 /// `minor` minor units as a program sees them after it reads the amount as a binary float,
 /// multiplies it by 100 and drops the fraction. The factor 100 is wrong for a currency that does
-/// not have two decimals (MF-34). Returns the product before the cut, and the result.
+/// not have two decimals (MF-34). Returns the product in the main unit
+/// of the currency, with the first four decimals of its minor units, and the result.
 ///
 /// # Errors
 /// [`Error::AmountOverflow`] outside the range of [`Binary64`].
 pub fn through_a_float(minor: i128, decimals: u8) -> Result<(String, i128), Error> {
     let product = Binary64::parse(minor, decimals)?.times(100)?;
-    Ok((product.to_decimal()?, product.truncate()?))
+    // The text is cut after four decimals: a rounding would hide the error of the float.
+    let text = shown(
+        (product.significand, product.denominator()?),
+        decimals,
+        RoundingMode::TowardZero,
+    )?;
+    Ok((text, product.truncate()?))
 }
 
 /// `numerator / denominator`, rounded to the nearest whole number. An exact half goes up, toward
@@ -212,4 +224,40 @@ pub fn in_32_bits(total: i128) -> Result<i128, Error> {
         .and_then(|t| t.checked_rem_euclid(1 << 32))
         .and_then(|t| t.checked_sub(HALF))
         .ok_or(Error::AmountOverflow)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Binary64, LIMIT};
+
+    fn value(significand: i128, exponent: i32) -> Binary64 {
+        Binary64 {
+            significand,
+            exponent,
+        }
+    }
+
+    /// No amount with at most three decimals comes this near to a half, so the comparisons with
+    /// the hardware do not need the bit for the remainder.
+    #[test]
+    fn a_remainder_after_a_half_rounds_up() {
+        // 2^53 + 1 is a half between two values: the tie goes to the even one.
+        let half = LIMIT + 1;
+        let even = LIMIT >> 1;
+        assert_eq!(Binary64::quotient(half * 3, 3, 0), Ok(value(even, 1)));
+        // One third more is above the half.
+        assert_eq!(
+            Binary64::quotient(half * 3 + 1, 3, 0),
+            Ok(value(even + 1, 1))
+        );
+    }
+
+    /// 2^54 - 1 rounds up to 2^54, which has one bit too many for the significand.
+    #[test]
+    fn a_carry_keeps_53_bits() {
+        assert_eq!(
+            Binary64::nearest(2 * LIMIT - 1, 0),
+            Ok(value(LIMIT >> 1, 2))
+        );
+    }
 }
