@@ -11,6 +11,7 @@ cons:
 mitigates:
   - '[[mf-04]]'
   - '[[mf-21]]'
+  - '[[mf-40]]'
 ---
 
 # Ledger reconciliation
