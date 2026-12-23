@@ -45,22 +45,22 @@ At the day-1 close, a late item is `missing-in-statement`. The day-2 statement c
 
 The fee of a duplicate is disputed money, not a cost. It goes to `suspense`. In `gross` settlement, the second fee line gets its own `duplicate` row, for the amount of the fee (verify with SME). In `net` settlement, the row of the line covers the fee.
 
-The fee of an `unmatched-reference` line posts as a cost, in `fee-expense`. This is a simplification: that money also has no known owner (verify with SME). The lesson runs do not have this fault with a fee.
+The fee of an `unmatched-reference` line posts as a cost, in `fees`. This is a simplification: that money also has no known owner (verify with SME). The lesson runs do not have this fault with a fee.
 
 ## Variants
 
-| Variant     | Result                                                                                       |
-| ----------- | -------------------------------------------------------------------------------------------- |
-| `none`      | No one reads the statement. Both invariants are violated                                     |
-| `tolerance` | A difference up to `tolerance` counts as matched. It stays in `rail-clearing`, with no break |
-| `exact`     | The fix. Both invariants hold                                                                |
+| Variant     | Result                                                                                  |
+| ----------- | --------------------------------------------------------------------------------------- |
+| `none`      | No one reads the statement. Both invariants are violated                                |
+| `tolerance` | A difference up to `tolerance` counts as matched. It stays in `clearing`, with no break |
+| `exact`     | The fix. Both invariants hold                                                           |
 
 ## Invariants
 
-| Id                 | Meaning                                                                                |
-| ------------------ | -------------------------------------------------------------------------------------- |
-| `lines-classified` | Every statement line is matched or classified                                          |
-| `clearing-zero`    | `rail-clearing` and `suspense` return to zero after settlement, except for open breaks |
+| Id                 | Meaning                                                                           |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `lines-classified` | Every statement line is matched or classified                                     |
+| `clearing-zero`    | `clearing` and `suspense` return to zero after settlement, except for open breaks |
 
 An open break explains the money that stays in these accounts. With no break, the two accounts are zero.
 
@@ -81,5 +81,6 @@ A run records each marker at most once.
 | `cleared`                                                                                                               | the first break that is cleared                 |
 | `table-full`                                                                                                            | a fifth break. The table shows four rows        |
 | `cut-off`                                                                                                               | the day-1 close                                 |
+| `day-1-closed`                                                                                                          | the end of the day-1 close, after its breaks    |
 | `next-statement`                                                                                                        | the day-2 close                                 |
 | `done`                                                                                                                  | the reconciler when the day-2 close ends        |

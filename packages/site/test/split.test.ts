@@ -182,6 +182,7 @@ const SHARED: readonly string[] = [
   'packages/player/src/a11y/live.ts',
   'packages/player/src/a11y/reduced-driver.ts',
   'packages/player/src/a11y/sentences.ts',
+  'packages/player/src/a11y/table.ts',
   'packages/player/src/a11y/transcript.ts',
   'packages/player/src/anim/accents.ts',
   'packages/player/src/anim/driver.ts',

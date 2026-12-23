@@ -11,7 +11,7 @@
 // Captures for the pull request are written when PREDICT_CAPTURES names a folder.
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from '../support/fixtures.ts';
+import { expect, fast, test } from '../support/fixtures.ts';
 
 const LESSON = '/_fixtures/predict/en/lessons/pred-predict-card/';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -755,6 +755,7 @@ test('reduced motion: a state change is an opacity fade of 120 ms; full motion 2
 
 /** Puts card 0 in each of the four states, in turn, and calls `each`. */
 async function eachState(page: Page, each: (name: string) => Promise<void>): Promise<void> {
+  await fast(page);
   let q = await ask(page);
   await settle(page);
   await each('asked');
@@ -770,6 +771,7 @@ async function eachState(page: Page, each: (name: string) => Promise<void>): Pro
   await each('revealed');
   await page.reload();
   await expect(page.locator('[data-predict-text]').first()).toBeHidden();
+  await fast(page);
   q = await ask(page);
   await q.getByRole('button', { name: 'Skip' }).click();
   await settle(page);

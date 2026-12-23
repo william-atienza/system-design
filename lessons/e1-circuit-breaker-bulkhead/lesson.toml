@@ -2,8 +2,8 @@
 # scene of P1-17; batch 15 lane F). It follows the B1 template (docs/authoring-guide.md,
 # "Template notes from B1").
 #
-# Status `draft`: `sdc check` and `sdc build` check it, and the site does not publish it. The
-# wiring task (P1-18.E1) publishes it. The model, parameter and marker names are those of the
+# Status `unreviewed`: published by P1-18.E1 on the scene of P1-17; the Fintech SME review is
+# open. The model, parameter and marker names are those of the
 # circuit breaker model (P1-07, crates/sim-models/src/breaker.rs, `breaker::MARKERS`).
 # Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Every
 # playing step has a stage. No step has an `app` view: the app has more than one payment at a
@@ -13,7 +13,7 @@ id = "e1"
 slug = "circuit-breaker-bulkhead"
 title = "Circuit breaker and bulkhead"
 kind = "design"
-status = "draft"
+status = "unreviewed"
 duration_minutes = 10
 difficulty = "intermediate"
 prerequisites = ["a2"]
@@ -32,11 +32,11 @@ actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 720, y = 64 },
   { id = "wallet", name = "Wallet ledger", icon = "ledger", zone = "services", x = 200, y = 224 },
   { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 720, y = 224 },
-  { id = "shared-pool", name = "Shared pool", icon = "worker", zone = "services", x = 1040, y = 224 },
+  { id = "shared-pool", name = "Shared pool", icon = "worker", zone = "services", x = 1040, y = 264 },
   { id = "wallet-pool", name = "Wallet pool", icon = "worker", zone = "services", x = 200, y = 352 },
-  { id = "core-pool", name = "Core banking pool", icon = "worker", zone = "services", x = 520, y = 352 },
+  { id = "core-pool", name = "Core banking pool", icon = "worker", zone = "services", x = 1040, y = 264 },
   { id = "breaker", name = "Circuit breaker", icon = "worker", zone = "services", x = 1040, y = 352 },
-  { id = "core-banking", name = "Core banking ledger", icon = "core-banking", zone = "external", x = 720, y = 552 },
+  { id = "core-banking", name = "Core banking ledger", icon = "core-banking", zone = "external", x = 720, y = 536 },
 ]
 edges = [
   { id = "app-to-payments", from = "app", to = "payments", style = "sync" },

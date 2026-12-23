@@ -1,5 +1,5 @@
-//! Transfer between two services (P1-06, lesson D3): no saga, and an orchestrated saga. A
-//! partial transfer is the failure (MF-20, MF-22, MF-23).
+//! Transfer between two services (P1-06, lesson D3): no saga, an orchestrated saga and a
+//! choreographed saga. A partial transfer is the failure (MF-20, MF-22, MF-23).
 //!
 //! # The model
 //!
@@ -20,17 +20,17 @@
 //!   `step-deadline`, ends the transfer with the answer `failed`. No one gives the money back.
 //! - **`orchestrated`** (the fix, default): the transfers service is the coordinator. It writes
 //!   the state of each saga to the saga log before it sends the command of that state.
+//! - **`choreographed`** (the other fix): there is no coordinator. Each service commits its own
+//!   step with an event, and reacts to the events of the other services.
 //!
-//! The choreographed form is slice 2. It will use the same actor ids and the same invariants.
-//!
-//! # The saga
+//! # The orchestrated saga
 //!
 //! | State | Command | Answer that ends the state | At `step-deadline` |
 //! | --- | --- | --- | --- |
-//! | `debiting` | `debit` to `sender` | `debited`: go to `crediting` | go to `refunding` |
-//! | `crediting` | `credit` to `receiver` | `credited`: `completed`. `refused`: go to `refunding` | go to `cancelling` |
-//! | `cancelling` | `cancel` to `receiver` | `cancelled` or `refused`: go to `refunding`. `credited`: `completed` | stuck-saga alarm |
-//! | `refunding` | `refund` to `sender` | `refunded`: `compensated` | stuck-saga alarm |
+//! | `debiting` | `debit` to `sender` | `ok`: go to `crediting` | go to `refunding` |
+//! | `crediting` | `credit` to `receiver` | `ok`: `completed`. `no`: go to `refunding` | go to `cancelling` |
+//! | `cancelling` | `cancel` to `receiver` | `void` or `no`: go to `refunding`. `ok`: `completed` | stuck-saga alarm |
+//! | `refunding` | `refund` to `sender` | `back`: `compensated` | stuck-saga alarm |
 //! | `completed` | | The receiver has the money | |
 //! | `compensated` | | The sender has the money | |
 //! | `needs-repair` | | A person must look at the transfer | |
@@ -49,9 +49,44 @@
 //!   `needs-repair` and the retries stop. This is an end state of the model. The money stays
 //!   in `clearing` if the journal shows no refund and no credit.
 //!
-//! The wallet services are the same in both designs. Each one keeps one row for each transfer,
-//! written in the same commit as the entry. A repeated command posts nothing and gets the
-//! answer that the row gives.
+//! The wallet services are the same in `no-saga` and `orchestrated`. Each one keeps one row for
+//! each transfer, written in the same commit as the entry. A repeated command posts nothing and
+//! gets the answer that the row gives.
+//!
+//! # The choreographed saga
+//!
+//! | Service | Event that it reads | What it commits | Event that it writes |
+//! | --- | --- | --- | --- |
+//! | `transfers` | (`transfer` from the app) | a `requests` row | `requested` |
+//! | `sender` | `requested` | the debit | `debited` |
+//! | `receiver` | `debited` | the credit, or a refusal | `credited`, `refused` |
+//! | `sender` | `credited` | the status `settled` | |
+//! | `sender` | (no result at `step-deadline`) | the status `expired` | `expired` |
+//! | `receiver` | `expired` | a tombstone, if it has no row | `cancelled` |
+//! | `sender` | `refused`, `cancelled` | the refund | `refunded` |
+//! | `transfers` | `credited`, `refunded` | the status `completed` or `compensated` | |
+//!
+//! - **Outbox.** The event goes into the `outbox` table of the service, in the same transaction
+//!   as the business row (the pattern of lesson D1). A crash cannot separate them. The service
+//!   sends the event to the broker until the broker answers `accepted`.
+//! - **At least once.** The broker sends each event until the reader answers `acked`. The reader
+//!   answers after its commit. A repeated event finds the row of the first one and posts
+//!   nothing.
+//! - **Deadline.** The sender holds the money in flight, so it has the deadline. The deadline is
+//!   a timer, so it also works when no reply arrives. The timer reads the row again before it
+//!   acts: a result can arrive at the same moment.
+//! - **Ask before refund.** At the deadline, the sender does not know if the credit is posted.
+//!   It writes `expired` and waits. The receiver decides one time: a credit, a refusal or a
+//!   tombstone. The tombstone rejects a late `debited`.
+//! - **Alarm.** The transfers service waits for the end of the transfer. After two times
+//!   `step-deadline`, it records a `state` event from `requested` to `stuck`. After
+//!   [`REPAIR_AFTER`], the status changes to `needs-repair`. If the end arrives later, the
+//!   status changes again. A service that is down raises no alarm.
+//!
+//! **No service knows the state of a stopped transfer.** The `requests` row says that no end
+//! came. The `debits` and the `credits` row each say what one service did. The same row can go
+//! with money in different places, so a person must read the tables of all the services. In
+//! `orchestrated`, the saga log names the step.
 //!
 //! # Actors and edges
 //!
@@ -59,26 +94,45 @@
 //! | --- | --- | --- |
 //! | `app` | `client` | The customer app |
 //! | `transfers` | `service` | The transfers service; the coordinator in `orchestrated` |
-//! | `saga-log` | `store` | The `sagas` table and its alarm (empty in `no-saga`) |
+//! | `saga-log` | `store` | The `sagas` table and its alarm (empty in `no-saga`); not in `choreographed` |
+//! | `broker` | `queue` | The message broker; `choreographed` only |
 //! | `sender` | `service` | The wallet service of the sender; table `debits` |
 //! | `receiver` | `service` | The wallet service of the receiver; table `credits` |
 //! | `ledger` | `ledger` | The journal, with `wallet-a`, `clearing` and `wallet-b` |
 //!
 //! | Edge | From | To | Carries |
 //! | --- | --- | --- | --- |
+//! | | | | **All designs** |
 //! | `app-to-transfers` | `app` | `transfers` | `transfer` |
 //! | `transfers-to-app` | `transfers` | `app` | `completed`, `failed` |
+//! | | | | **`no-saga` and `orchestrated`** |
 //! | `transfers-to-sender` | `transfers` | `sender` | `debit`, `refund` |
-//! | `sender-to-transfers` | `sender` | `transfers` | `debited`, `refunded` |
+//! | `sender-to-transfers` | `sender` | `transfers` | `ok`, `back` |
 //! | `transfers-to-receiver` | `transfers` | `receiver` | `credit`, `cancel` |
-//! | `receiver-to-transfers` | `receiver` | `transfers` | `credited`, `refused`, `cancelled` |
+//! | `receiver-to-transfers` | `receiver` | `transfers` | `ok`, `no`, `void` |
+//! | | | | **`choreographed`** |
+//! | `transfers-to-broker` | `transfers` | `broker` | `requested`, `acked` |
+//! | `broker-to-transfers` | `broker` | `transfers` | `credited`, `refunded`, `accepted` |
+//! | `sender-to-broker` | `sender` | `broker` | `debited`, `expired`, `refunded`, `acked` |
+//! | `broker-to-sender` | `broker` | `sender` | `requested`, `credited`, `refused`, `cancelled`, `accepted` |
+//! | `receiver-to-broker` | `receiver` | `broker` | `credited`, `refused`, `cancelled`, `acked` |
+//! | `broker-to-receiver` | `broker` | `receiver` | `debited`, `expired`, `accepted` |
 //!
-//! The services write to the ledger and to the saga log in place, so there is no edge to them.
-//! One journal shows the entries of both wallet services. Each entry is a separate commit of
-//! one service. Both designs declare the same actors and edges, so one fault plan runs on both
-//! sides of compare mode.
+//! The services write to the ledger, to the saga log and to the outboxes in place, so there is
+//! no edge to them. One journal shows the entries of both wallet services. Each entry is a
+//! separate commit of one service. `no-saga` and `orchestrated` declare the same actors and
+//! edges, so one fault plan runs on both. `choreographed` keeps `app`, `transfers`, `sender`,
+//! `receiver`, `ledger` and the two edges of the app. A crash fault thus runs on all three
+//! designs. A fault on an edge that the run does not declare is refused.
 //!
-//! Transfer `n` has the reference `tr-n`. A repeated command has an `attempt` above 1.
+//! A packet label comes from the `op`. An answer has a short `op` of its own, so its label is
+//! not the label of its command (NEP-25): `ok` (the debit or the credit is posted), `no` (the
+//! account refuses the credit), `void` (a credit is not possible now) and `back` (the sender
+//! has the money).
+//!
+//! Transfer `n` has the reference `tr-n`. A repeated command or event has an `attempt` above 1.
+//! The key of an event is the reference and the event, for example `tr-1-debited`. The answers
+//! `accepted` and `acked` have the key of their event and carry no amount.
 //!
 //! # State words and tables
 //!
@@ -87,21 +141,27 @@
 //!   crash or a fault loses that answer, the app stays in `waiting` (lesson A2).
 //! - `saga-log`: a saga state, then `stuck`, with the transfer as `ref`. When a stuck saga goes
 //!   on, a second event goes from `stuck` to the new saga state.
+//! - `transfers`, in `choreographed`: `requested`, then `stuck`, in the same way.
 //! - `sagas` rows: `status` is the saga state.
-//! - `debits` rows: `status` is `posted`, `refunded` or `cancelled`.
+//! - `requests` rows: `status` is `requested`, `completed`, `compensated` or `needs-repair`.
+//! - `debits` rows: `status` is `posted`, `refunded` or `cancelled`. In `choreographed` it can
+//!   also be `expired` or `settled`.
 //! - `credits` rows: `status` is `posted`, `rejected` or `cancelled`.
+//! - `outbox` rows, one table in each service: `event` is the last event of the service for the
+//!   transfer. `status` is `pending`, then `published`. A later event replaces an earlier one
+//!   only when the other services do not need the earlier one.
 //!
 //! # Parameters
 //!
 //! | Name | Kind | Default | Bounds |
 //! | --- | --- | --- | --- |
-//! | `variant` | choice | `orchestrated` | `no-saga`, `orchestrated` |
+//! | `variant` | choice | `orchestrated` | `no-saga`, `orchestrated`, `choreographed` |
 //! | `receiver-account` | choice | `open` | `open`, `closed`; a closed account refuses each credit |
 //! | `transfers` | quantity, `transfers` | 1 | 1 to 4 |
 //! | `gap` | quantity, `milliseconds` | 400 | 1 to 60,000 |
 //! | `amount` | money | 120.00 EUR | 1 to 10^12 minor units; EUR, PHP, JPY or KWD |
 //! | `latency` | quantity, `milliseconds` | 20 | 1 to 60,000; every edge |
-//! | `retry-after` | quantity, `milliseconds` | 200 | 1 to 60,000; `orchestrated` only |
+//! | `retry-after` | quantity, `milliseconds` | 200 | 1 to 60,000; not in `no-saga` |
 //! | `step-deadline` | quantity, `milliseconds` | 1,000 | 1 to 60,000 |
 //!
 //! A `step-deadline` below two times `latency` ends each forward step too early. That is
@@ -114,8 +174,10 @@
 //!
 //! - `transfers`: `nth` counts changes of saga state, the first `debiting` included. In
 //!   `no-saga` the service commits nothing. The crash occurs at the same places: when it gets
-//!   the request, and when it gets the answer that ends a step.
-//! - `sender` and `receiver`: `nth` counts commits of a row, with or without an entry.
+//!   the request, and when it gets the answer that ends a step. In `choreographed`, `nth`
+//!   counts commits of a `requests` row: the request is 1, and the end is 2.
+//! - `sender` and `receiver`: `nth` counts commits of a row, with or without an entry. The
+//!   change of an outbox row to `published` is not a commit point.
 //!
 //! The faults that teach:
 //!
@@ -127,11 +189,23 @@
 //! | `delay` of `credit` past the deadline | partial until the credit lands | tombstone rejects the credit |
 //! | `drop` of `refund`, with `closed` | no refund | sends the refund again; alarm at the deadline |
 //!
+//! | Fault | `choreographed` |
+//! | --- | --- |
+//! | `crash-after-commit` on `sender`, with a restart | the outbox sends `debited` after the restart |
+//! | `drop` on `broker-to-receiver` | the broker sends the event again |
+//! | none, with `receiver-account` `closed` | compensates |
+//! | `delay` of `debited` past the deadline | tombstone rejects the late event |
+//! | `crash-before-commit` on `sender`, `nth` 2, with `closed` | tries the refund again; alarm at its deadline |
+//! | `crash-before-commit` on `receiver`, with no restart | stops; no service knows where the money is |
+//!
 //! # Invariants
 //!
-//! All three read the journal. A transfer is **open** while something still works on it: the
-//! memory of the transfers service in `no-saga`, or a saga that is not `completed` and not
-//! `compensated`. A saga in `needs-repair` is open: it waits for a person.
+//! All three read the journal, and all three designs use the same definitions. A transfer is
+//! **open** while something still works on it, or while it waits for a person:
+//!
+//! - `no-saga`: the transfer is in the memory of the transfers service.
+//! - `orchestrated`: the saga is not `completed` and not `compensated`.
+//! - `choreographed`: the `debits` row is `posted` or `expired`. The sender waits for a result.
 //!
 //! - `transfer-whole` ("Every transfer ends completed or fully compensated"): `measured` is the
 //!   number of transfers that are not open and have money in `clearing`; `expected` is 0.
@@ -140,34 +214,36 @@
 //!   of `clearing`; `expected` is the money of open transfers in it. The discrepancy is the
 //!   missing amount: the sender paid it, and no one will deliver it or give it back.
 //!
-//! The invariants hold for a saga in `needs-repair`, because the transfer did not end. The
-//! alarm and the state show that it needs work.
+//! The invariants hold for a transfer in `needs-repair`, because it did not end. The alarm and
+//! the status show that it needs work.
 //!
 //! # Markers
 //!
 //! | Marker | On |
 //! | --- | --- |
 //! | `start` | the app's first `transfer` |
-//! | `saga-started` | the first row in `sagas` |
+//! | `saga-started` | the first row in `sagas` or `requests` |
 //! | `debited` | the first line of the first debit entry |
 //! | `credited` | the first line of the first credit entry |
 //! | `credit-refused` | the first `credits` row with the status `rejected` |
 //! | `coordinator-crashed` | a scene `marker` after a crash of `transfers` |
 //! | `wallet-crashed` | a scene `marker` after a crash of `sender` or `receiver` |
 //! | `partial-transfer` | a scene `marker` when the naive design leaves money in `clearing` |
-//! | `step-retried` | the first repeated `debit` or `credit` |
-//! | `compensation-started` | the first saga that changes to `cancelling` or `refunding` |
+//! | `step-retried` | the first repeated `debit`, `credit`, `requested` or `debited` |
+//! | `compensation-started` | the first saga that changes to `cancelling` or `refunding`; the first `refused` that the receiver sends, or the first `debits` row that changes to `expired` |
 //! | `credit-cancelled` | the first `credits` tombstone |
 //! | `debit-cancelled` | the first `debits` tombstone |
-//! | `compensation-retried` | the first repeated `cancel` or `refund` |
+//! | `compensation-retried` | the first repeated `cancel`, `refund`, `refused`, `expired` or `cancelled` |
 //! | `refunded` | the first line of the first refund entry |
 //! | `late-step-rejected` | a scene `marker` when a tombstone or a refund rejects a late step |
 //! | `saga-stuck` | the first change to `stuck` |
-//! | `needs-repair` | the first saga that changes to `needs-repair` |
-//! | `completed` | the first saga that changes to `completed` |
-//! | `compensated` | the first saga that changes to `compensated` |
+//! | `needs-repair` | the first `sagas` or `requests` row that changes to `needs-repair` |
+//! | `completed` | the first `sagas` or `requests` row that changes to `completed` |
+//! | `compensated` | the first `sagas` or `requests` row that changes to `compensated` |
 //! | `done` | the app's change to `done` |
 //! | `failed` | the app's change to `failed` |
+//! | `event-published` | the first event that goes to the broker; `choreographed` only |
+//! | `duplicate-ignored` | a scene `marker` when a service gets an event again and posts nothing; `choreographed` only |
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
@@ -189,10 +265,14 @@ use sim_core::{
 
 use crate::ledger::{AccountSpec, AccountType, Chart, Ledger, Leg};
 
+mod choreography;
+
+pub use choreography::{Event, RequestStatus, Service, Signal};
+
 /// The model's id.
 pub const ID: &str = "transfer-saga";
 
-/// `no-saga` or `orchestrated`.
+/// `no-saga`, `orchestrated` or `choreographed`.
 pub const VARIANT: &str = "variant";
 /// `open` or `closed`: a closed account refuses each credit.
 pub const RECEIVER_ACCOUNT: &str = "receiver-account";
@@ -204,7 +284,7 @@ pub const GAP: &str = "gap";
 pub const AMOUNT: &str = "amount";
 /// One-way latency of every edge.
 pub const LATENCY: &str = "latency";
-/// First wait before the coordinator sends a command again.
+/// First wait before a command or an event goes out again.
 pub const RETRY_AFTER: &str = "retry-after";
 /// Longest time in one step before the design reacts.
 pub const STEP_DEADLINE: &str = "step-deadline";
@@ -241,6 +321,8 @@ pub const MARKERS: &[&str] = &[
     "compensated",
     "done",
     "failed",
+    "event-published",
+    "duplicate-ignored",
 ];
 
 const APP: &str = "app";
@@ -249,6 +331,7 @@ const SAGA_LOG: &str = "saga-log";
 const SENDER: &str = "sender";
 const RECEIVER: &str = "receiver";
 const LEDGER: &str = "ledger";
+const BROKER: &str = "broker";
 
 const APP_TO_TRANSFERS: &str = "app-to-transfers";
 const TRANSFERS_TO_APP: &str = "transfers-to-app";
@@ -257,7 +340,14 @@ const SENDER_TO_TRANSFERS: &str = "sender-to-transfers";
 const TRANSFERS_TO_RECEIVER: &str = "transfers-to-receiver";
 const RECEIVER_TO_TRANSFERS: &str = "receiver-to-transfers";
 
-/// Every edge: its id, `from` and `to`.
+const TRANSFERS_TO_BROKER: &str = "transfers-to-broker";
+const BROKER_TO_TRANSFERS: &str = "broker-to-transfers";
+const SENDER_TO_BROKER: &str = "sender-to-broker";
+const BROKER_TO_SENDER: &str = "broker-to-sender";
+const RECEIVER_TO_BROKER: &str = "receiver-to-broker";
+const BROKER_TO_RECEIVER: &str = "broker-to-receiver";
+
+/// Every edge of `no-saga` and `orchestrated`: its id, `from` and `to`.
 const EDGES: [(&str, &str, &str); 6] = [
     (APP_TO_TRANSFERS, APP, COORDINATOR),
     (TRANSFERS_TO_APP, COORDINATOR, APP),
@@ -265,6 +355,17 @@ const EDGES: [(&str, &str, &str); 6] = [
     (SENDER_TO_TRANSFERS, SENDER, COORDINATOR),
     (TRANSFERS_TO_RECEIVER, COORDINATOR, RECEIVER),
     (RECEIVER_TO_TRANSFERS, RECEIVER, COORDINATOR),
+];
+/// Every edge of `choreographed`.
+const EVENT_EDGES: [(&str, &str, &str); 8] = [
+    (APP_TO_TRANSFERS, APP, COORDINATOR),
+    (TRANSFERS_TO_APP, COORDINATOR, APP),
+    (TRANSFERS_TO_BROKER, COORDINATOR, BROKER),
+    (BROKER_TO_TRANSFERS, BROKER, COORDINATOR),
+    (SENDER_TO_BROKER, SENDER, BROKER),
+    (BROKER_TO_SENDER, BROKER, SENDER),
+    (RECEIVER_TO_BROKER, RECEIVER, BROKER),
+    (BROKER_TO_RECEIVER, BROKER, RECEIVER),
 ];
 
 const WALLET_A: &str = "wallet-a";
@@ -305,7 +406,7 @@ const PARAMS: &[ParamSpec] = &[
     ParamSpec {
         name: VARIANT,
         kind: ParamKind::Choice {
-            options: &["no-saga", "orchestrated"],
+            options: &["no-saga", "orchestrated", "choreographed"],
             default: "orchestrated",
         },
     },
@@ -360,6 +461,8 @@ pub enum Variant {
     NoSaga,
     /// A coordinator with durable saga state (the fix).
     Orchestrated,
+    /// Services that react to events, with no coordinator (the other fix).
+    Choreographed,
 }
 
 /// The state of one saga (see [The saga](self#the-saga)).
@@ -498,11 +601,11 @@ impl Answer {
     /// Its `op`, and the edge it travels on.
     const fn route(self) -> (&'static str, &'static str) {
         match self {
-            Self::Debited => ("debited", SENDER_TO_TRANSFERS),
-            Self::Refunded => ("refunded", SENDER_TO_TRANSFERS),
-            Self::Credited => ("credited", RECEIVER_TO_TRANSFERS),
-            Self::Refused => ("refused", RECEIVER_TO_TRANSFERS),
-            Self::Cancelled => ("cancelled", RECEIVER_TO_TRANSFERS),
+            Self::Debited => ("ok", SENDER_TO_TRANSFERS),
+            Self::Refunded => ("back", SENDER_TO_TRANSFERS),
+            Self::Credited => ("ok", RECEIVER_TO_TRANSFERS),
+            Self::Refused => ("no", RECEIVER_TO_TRANSFERS),
+            Self::Cancelled => ("void", RECEIVER_TO_TRANSFERS),
         }
     }
 }
@@ -571,6 +674,8 @@ pub enum Msg {
         /// The step it waited for.
         command: Command,
     },
+    /// A message or a timer of the choreographed saga.
+    Signal(Signal),
 }
 
 /// One row of the saga log, with what its timers need.
@@ -593,6 +698,10 @@ enum Step {
     Rejected,
     /// The tombstone.
     Cancelled,
+    /// Choreographed only: the debit is posted, and the wait for the result is over.
+    Expired,
+    /// Choreographed only: the sender knows that the credit is posted.
+    Settled,
 }
 
 impl Step {
@@ -602,6 +711,8 @@ impl Step {
             Self::Refunded => "refunded",
             Self::Rejected => "rejected",
             Self::Cancelled => "cancelled",
+            Self::Expired => "expired",
+            Self::Settled => "settled",
         }
     }
 }
@@ -642,6 +753,8 @@ pub struct State {
     sender: Wallet,
     receiver: Wallet,
     ledger: Ledger,
+    /// Choreographed only.
+    flow: choreography::Flow,
 }
 
 impl State {
@@ -669,10 +782,23 @@ impl State {
         self.sagas.get(&transfer).map(|s| s.state)
     }
 
+    /// The status of the request for `transfer` in `choreographed`, if there is one.
+    #[must_use]
+    pub fn request(&self, transfer: u32) -> Option<RequestStatus> {
+        self.flow.request(transfer)
+    }
+
     /// `true` if something still works on `transfer` (see [Invariants](self#invariants)).
     #[must_use]
     pub fn is_open(&self, transfer: u32) -> bool {
-        self.memory.contains_key(&transfer) || self.saga(transfer).is_some_and(|s| !s.is_ended())
+        match self.variant {
+            Variant::NoSaga => self.memory.contains_key(&transfer),
+            Variant::Orchestrated => self.saga(transfer).is_some_and(|s| !s.is_ended()),
+            Variant::Choreographed => matches!(
+                self.sender.steps.get(&transfer),
+                Some(Step::Posted | Step::Expired)
+            ),
+        }
     }
 
     /// The money of `transfer` in `account`: its credits minus its debits.
@@ -757,6 +883,11 @@ fn word(text: &str) -> Result<Value, Error> {
     Ok(Value::Text(Text::new(text)?))
 }
 
+/// `true` for the design with a broker and no saga log.
+fn is_choreographed(params: &Params) -> Result<bool, Error> {
+    Ok(params.choice(VARIANT)? == "choreographed")
+}
+
 /// The wait after `wait`: two times as long, up to one day.
 fn longer(wait: Duration) -> Result<Duration, Error> {
     Duration::from_millis(wait.as_millis().saturating_mul(2).min(MAX_FAULT_MILLIS))
@@ -769,6 +900,7 @@ impl TransferSaga {
         Ok(State {
             variant: match params.choice(VARIANT)? {
                 "no-saga" => Variant::NoSaga,
+                "choreographed" => Variant::Choreographed,
                 _ => Variant::Orchestrated,
             },
             account_open: params.choice(RECEIVER_ACCOUNT)? == "open",
@@ -789,6 +921,7 @@ impl TransferSaga {
                 ActorId::new(LEDGER)?,
                 Chart::new(ACCOUNTS, amount.currency())?,
             ),
+            flow: choreography::Flow::new()?,
         })
     }
 
@@ -1023,7 +1156,8 @@ impl TransferSaga {
             state.log.insert(ctx, &key, row, marker)?;
         }
         if old.is_some_and(|s| s.stuck) {
-            Self::log_state(ctx, &key, "stuck", to.as_str(), Annotations::NONE)?;
+            let words = ("stuck", to.as_str());
+            Self::saga_state(ctx, SAGA_LOG, &key, words, Annotations::NONE)?;
         }
         let change = old
             .map_or(0, |s| s.change)
@@ -1062,12 +1196,12 @@ impl TransferSaga {
         Ok(())
     }
 
-    /// A `state` event of the saga log for one saga.
-    fn log_state(
+    /// A `state` event of `actor` for one saga.
+    fn saga_state(
         ctx: &mut Ctx<Msg>,
+        actor: &str,
         key: &str,
-        from: &str,
-        to: &str,
+        (from, to): (&str, &str),
         marker: Annotations,
     ) -> Result<(), Error> {
         let payload = StatePayload {
@@ -1077,12 +1211,8 @@ impl TransferSaga {
             reference: Some(Text::new(key)?),
             key: None,
         };
-        ctx.record(
-            Some(ActorId::new(SAGA_LOG)?),
-            marker,
-            Payload::State(payload),
-        )
-        .map(|_| ())
+        ctx.record(Some(ActorId::new(actor)?), marker, Payload::State(payload))
+            .map(|_| ())
     }
 
     /// Sends the command of the saga's state.
@@ -1168,8 +1298,8 @@ impl TransferSaga {
         }
         if Self::current(state, transfer, change).is_some() {
             let marker = ctx.marker("saga-stuck")?;
-            let from = saga.state.as_str();
-            Self::log_state(ctx, &reference(transfer), from, "stuck", marker)?;
+            let words = (saga.state.as_str(), "stuck");
+            Self::saga_state(ctx, SAGA_LOG, &reference(transfer), words, marker)?;
             if let Some(saga) = state.sagas.get_mut(&transfer) {
                 saga.stuck = true;
             }
@@ -1203,7 +1333,11 @@ impl TransferSaga {
             if Self::crashed(ctx, name, CrashPoint::BeforeCommit)? {
                 return Ok(());
             }
-            Self::commit(state, ctx, transfer, command, step)?;
+            Self::commit(state, ctx, transfer, command, step, None)?;
+            // The naive service can forget a transfer before the late debit is posted.
+            if state.variant == Variant::NoSaga {
+                Self::mark_partial(state, ctx)?;
+            }
             if Self::crashed(ctx, name, CrashPoint::AfterCommit)? {
                 return Ok(());
             }
@@ -1225,17 +1359,19 @@ impl TransferSaga {
     }
 
     /// The transaction of a wallet service: the entry, if the step moves money, and the row
-    /// with it in the same `concurrent` group.
+    /// with it in the same `concurrent` group. `group` is the name of the group if there is no
+    /// entry and the caller writes more in the transaction. Returns the group.
     fn commit(
         state: &mut State,
         ctx: &mut Ctx<Msg>,
         transfer: u32,
         command: Command,
         step: Step,
-    ) -> Result<(), Error> {
+        group: Option<Slug>,
+    ) -> Result<Annotations, Error> {
         let key = reference(transfer);
         let entry = match (command, step) {
-            (_, Step::Rejected | Step::Cancelled) => None,
+            (_, Step::Rejected | Step::Cancelled | Step::Expired | Step::Settled) => None,
             (Command::Debit, _) => Some((WALLET_A, CLEARING, "debited")),
             (Command::Refund, _) => Some((CLEARING, WALLET_A, "refunded")),
             (Command::Credit | Command::Cancel, _) => Some((CLEARING, WALLET_B, "credited")),
@@ -1255,11 +1391,18 @@ impl TransferSaga {
             let entry = state.ledger.commit(ctx, &key, balanced, marker)?;
             Annotations::concurrent(Slug::new(&format!("entry-{entry}"))?)
         } else {
-            ctx.marker(match (command, step) {
-                (_, Step::Rejected) => "credit-refused",
-                (Command::Cancel, _) => "credit-cancelled",
-                _ => "debit-cancelled",
-            })?
+            Annotations {
+                concurrent: group,
+                ..ctx.marker(match (command, step) {
+                    (_, Step::Rejected) => "credit-refused",
+                    (Command::Cancel, _) => "credit-cancelled",
+                    _ => "debit-cancelled",
+                })?
+            }
+        };
+        let group = Annotations {
+            concurrent: row_note.concurrent.clone(),
+            marker: None,
         };
         let row = Self::row(state, step.as_str())?;
         let wallet = match command {
@@ -1272,7 +1415,7 @@ impl TransferSaga {
         } else {
             wallet.table.insert(ctx, &key, row, row_note)?;
         }
-        Ok(())
+        Ok(group)
     }
 }
 
@@ -1296,19 +1439,28 @@ impl Model for TransferSaga {
         FAULTS
     }
 
-    fn actors(&self, _: &Params) -> Result<Vec<Actor>, Error> {
+    fn actors(&self, params: &Params) -> Result<Vec<Actor>, Error> {
         Ok(vec![
             actor(APP, "client")?,
             actor(COORDINATOR, "service")?,
-            actor(SAGA_LOG, "store")?,
+            if is_choreographed(params)? {
+                actor(BROKER, "queue")?
+            } else {
+                actor(SAGA_LOG, "store")?
+            },
             actor(SENDER, "service")?,
             actor(RECEIVER, "service")?,
             actor(LEDGER, "ledger")?,
         ])
     }
 
-    fn edges(&self, _: &Params) -> Result<Vec<Edge>, Error> {
-        EDGES
+    fn edges(&self, params: &Params) -> Result<Vec<Edge>, Error> {
+        let edges: &[_] = if is_choreographed(params)? {
+            &EVENT_EDGES
+        } else {
+            &EDGES
+        };
+        edges
             .iter()
             .map(|(id, from, to)| edge(id, from, to))
             .collect()
@@ -1352,7 +1504,11 @@ impl Model for TransferSaga {
         };
         match data {
             Msg::Due { transfer } => Self::app_ask(state, ctx, transfer),
+            Msg::Transfer { transfer } if state.variant == Variant::Choreographed => {
+                choreography::request(state, ctx, transfer)
+            }
             Msg::Transfer { transfer } => Self::request(state, ctx, transfer),
+            Msg::Signal(signal) => choreography::handle(state, ctx, signal),
             Msg::Do { transfer, command } => Self::wallet(state, ctx, transfer, command),
             Msg::Did { transfer, answer } => {
                 if state.variant == Variant::NoSaga {

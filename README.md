@@ -2,9 +2,9 @@
 
 # System Design
 
-![Home page of System Design. The title is "See where the money goes when a system fails." Two buttons open the lesson and the list of lessons. A scene shows a payment of 120.00 EUR. It goes from the mobile app through the API gateway and the payments service to the core banking ledger. The reply is lost. Small badges on the lines show the time of each hop, and one badge says "lost".](docs/assets/home-hero.png)
+![Home page of System Design. The title is "See where the money goes when a system fails." Two buttons open the lesson and the list of lessons. A scene shows a payment of 120.00 EUR. It goes from the mobile app through the API gateway and the payments service to the core banking ledger. The reply is lost. A small badge on each line shows the time of its message. One badge says "lost".](docs/assets/home-hero.png)
 
-An animated, interactive system-design course for Banking and Fintech architecture and development teams. Each lesson animates a design, breaks it with faults, and shows the trade-offs and alternatives, so teams can choose designs well.
+An animated, interactive system-design course for Banking and Fintech architecture and development teams. Each lesson animates a design and breaks it with faults. Then it shows the trade-offs and the alternatives.
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/william-atienza/system-design/badge)](https://scorecard.dev/viewer/?uri=github.com/william-atienza/system-design)
 

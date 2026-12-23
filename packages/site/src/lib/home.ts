@@ -45,7 +45,7 @@ export function publishedLessons(built: readonly SiteLesson[]): SiteLesson[] {
   return gridRows(built).flatMap((r) => (r.kind === 'built' ? [r.lesson] : []));
 }
 
-/** The lessons that are only planned, in curriculum order: "Next on the line" (HOME-8). */
+/** The lessons that are only planned, in curriculum order: "Next lessons" (HOME-8). */
 export function plannedLessons(built: readonly SiteLesson[]): PlannedLesson[] {
   return gridRows(built).flatMap((r) => (r.kind === 'planned' ? [r.planned] : []));
 }

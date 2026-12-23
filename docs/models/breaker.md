@@ -34,7 +34,7 @@ A lesson step binds to these names. `breaker::MARKERS` lists them.
 | `breaker-open`    | The breaker opens                                   | `breaker-bulkhead`             |
 | `rejected-open`   | The breaker refuses a payment                       | `breaker-bulkhead`             |
 | `half-open`       | The breaker is half open                            | `breaker-bulkhead`             |
-| `probe`           | The payments service sends a probe                  | `breaker-bulkhead`             |
+| `probe`           | The first probe takes a slot, before its `debit`    | `breaker-bulkhead`             |
 | `probe-failed`    | A probe times out and the breaker opens again       | `for` 800, 16 account payments |
 | `breaker-closed`  | The breaker closes                                  | `breaker-bulkhead`             |
 | `bypassed`        | A call passes because the breaker check failed open | `policy-bypass` on `payments`  |

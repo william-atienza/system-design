@@ -11,6 +11,7 @@ import { formatMs } from '../format-ms.ts';
 import { designName } from '../scheduler/scenarios.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
 import { sentenceFor } from './sentences.ts';
+import { appendRows, fillText } from './table.ts';
 
 export interface Transcript {
   readonly element: HTMLElement;
@@ -127,7 +128,7 @@ export function createTranscript(options: TranscriptOptions): Transcript {
       if (prose && prose.body.length > 0) {
         const body = doc.createElement('div');
         body.setAttribute('class', 'ls-transcript-card');
-        renderBlocks(doc, body, prose.body);
+        renderBlocks(doc, body, prose.body, 0, prose.title);
         li.appendChild(body);
       }
       const rows: Element[] = [];
@@ -187,24 +188,19 @@ export function createTranscript(options: TranscriptOptions): Transcript {
         const caption = doc.createElement('caption');
         caption.textContent = `Events of step ${String(step.index + 1)}`;
         table.appendChild(caption);
-        const headRow = doc.createElement('tr');
-        for (const label of ['No.', 'Time', 'Actor', 'Event', 'Detail', 'Invariant', 'Scene']) {
-          const th = doc.createElement('th');
-          th.setAttribute('scope', 'col');
-          th.textContent = label;
-          headRow.appendChild(th);
-        }
-        table.appendChild(headRow);
+        const labels = ['No.', 'Time', 'Actor', 'Event', 'Detail', 'Invariant', 'Scene'];
+        appendRows(doc, table, [labels], fillText);
         for (const r of rows) table.appendChild(r);
         li.appendChild(table);
       }
       list.appendChild(li);
     }
     dialog.appendChild(list);
-    note.textContent = `${String(timeline.steps.length)} ${timeline.steps.length === 1 ? 'step' : 'steps'}. ${String(listed)} events are listed, with their full values${
+    const count = (n: number, word: string): string => `${String(n)} ${word}${n === 1 ? '' : 's'}`;
+    note.textContent = `${count(timeline.steps.length, 'step')}. The list shows ${count(listed, 'event')}, with full values.${
       markers === 0
-        ? '.'
-        : `; ${String(markers)} step ${markers === 1 ? 'marker is' : 'markers are'} not listed, as ${markers === 1 ? 'it only opens' : 'they only open'} a step.`
+        ? ''
+        : ` It does not show the ${count(markers, 'marker')} that ${markers === 1 ? 'starts' : 'start'} a step.`
     }`;
   };
 

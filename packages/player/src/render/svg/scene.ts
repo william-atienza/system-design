@@ -29,7 +29,14 @@ import { nodeBox, type Box, type Point } from './edge-router.ts';
 import { stamp, stampWidth } from '../../glyphs/stamps.ts';
 import { charsIn } from './glyphs.ts';
 import { drawNode } from './node.ts';
-import { drawPacket, packetBoxes, stackResting, tagRowEnd, type RestingPacket } from './packet.ts';
+import {
+  chipBox,
+  drawPacket,
+  packetBoxes,
+  stackResting,
+  tagRowEnd,
+  type RestingPacket,
+} from './packet.ts';
 import { restingPackets } from './rest.ts';
 import { drawZones } from './zones.ts';
 import { SVG_NS, countElements, h, type VNode } from './vtree.ts';
@@ -212,7 +219,7 @@ OFFSETS.sort(
 /**
  * Where each rail badge sits: beside the midpoint of its route (PAL-16), one badge and a gap from
  * the line, in the nearest free slot of a grid of that pitch. A slot is free when it lies in the
- * scene and covers no packet with its tags and stamp, no node, no other route and no badge placed
+ * scene and covers no packet with its tags and stamp, no node or chip, no other route and no badge placed
  * before it (A11Y-33, #215, #157 item 6). A label (NEP-34) has its own size and
  * its own step across the rail. If no slot is free the badge takes the first.
  */
@@ -244,7 +251,7 @@ export function edgeBadgeSpots(
     /** One step across the rail. */
     const across = !label
       ? { x: -dy * pitch, y: dx * pitch }
-      : r.axis === 'vertical'
+      : dy
         ? { x: label.across, y: 0 }
         : { x: 0, y: label.across };
     const slot = ([a, b]: Offset): BadgeSpot => ({
@@ -515,6 +522,7 @@ export function sceneTree(frame: Frame, options: SceneOptions = {}, extras: Extr
     const width = Math.max(...boxes.map((b) => b.x + b.width)) - x;
     return boxes.map((b) => ({ ...b, x, width }));
   });
+  packetObstacles.push(...frame.spec.nodes.flatMap((n) => chipBox(ctx, n.id)));
   const spots = edgeBadgeSpots(ctx, packetObstacles, travelling);
   const obstacles = [...packetObstacles, ...[...spots.values()].map(centred)];
   const packets = [

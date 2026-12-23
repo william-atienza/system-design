@@ -109,7 +109,7 @@ test('change the seed with the keyboard, share, reload: the same trace bytes', a
   expect(after.every((l) => l.seed === '43')).toBe(true);
   expect(page.url()).toMatch(/#v=1&seed=43$/);
   await expect(page.locator('[data-seed-status]')).toHaveText(
-    'Showing every scenario of this lesson at seed 43.',
+    'Every run of this lesson now uses seed 43.',
   );
   await expect(notice(page)).toHaveText('');
 
@@ -200,7 +200,7 @@ for (const hash of HOSTILE) {
     // The default run plays, as the build wrote it; nothing was re-run.
     await expect(notice(page)).not.toHaveText('');
     const text = (await notice(page).textContent()) ?? '';
-    expect(text).toMatch(/The default run is shown\.$/);
+    expect(text).toMatch(/You see the default run\.$/);
     expect(text).not.toMatch(/[<>&%=]|onerror|script|9{5}/);
     expect(await runs(page)).toEqual([]);
     expect((await played(page)).every((l) => l.seed === '42')).toBe(true);
@@ -265,7 +265,7 @@ test('B1 has no module reference: it has no seed control, and the authored run p
   await expect(page.locator('[data-wasm-src]')).toHaveCount(0);
   await expect(page.locator('[data-seed-control]')).toHaveCount(0);
   await expect(notice(page)).toHaveText(
-    'This lesson cannot be re-run, so the link’s run is not shown. The default run is shown.',
+    'You cannot change the runs of this lesson yet. You see the default run.',
   );
   expect(await runs(page)).toEqual([]);
   // The authored traces play: the player steps.
@@ -278,17 +278,16 @@ test('B1 has no module reference: it has no seed control, and the authored run p
 });
 
 // S3 of P0-84 (decision 1 of PR #264): a page with no module loads a stub, not the fragment
-// parser, so any `#v=` link, valid or not, shows the one "cannot be re-run" sentence, never the
+// parser, so any `#v=` link, valid or not, shows the one "cannot change the runs" sentence, never the
 // invalid link's own sentence. Each case is a link the toy page answers with another sentence.
-const NO_RERUN =
-  'This lesson cannot be re-run, so the link’s run is not shown. The default run is shown.';
+const NO_RERUN = 'You cannot change the runs of this lesson yet. You see the default run.';
 for (const hash of [
   '#v=2&seed=43',
   '#v=1&seed=abc',
   '#v=1&seed=1&s=naive-reply-lost&f=nope',
   '#v=1&x=1',
 ]) {
-  test(`B1, invalid link ${hash}: the "cannot be re-run" sentence, nothing else`, async ({
+  test(`B1, invalid link ${hash}: the "cannot change the runs" sentence, nothing else`, async ({
     page,
   }) => {
     await open(page, `${B1}${hash}`);
@@ -334,7 +333,7 @@ test('after a re-run, a refused fragment shows the default run, not the old one'
   expect((await nthRun(page, 1)).seed).toBe('43');
   expect((await played(page)).every((l) => l.seed === '43')).toBe(true);
   await hashOf(page, 'v=1&seed=7&s=no-such-scenario');
-  await expect(notice(page)).toHaveText(/The default run is shown\.$/);
+  await expect(notice(page)).toHaveText(/You see the default run\.$/);
   const back = await nthRun(page, 2);
   expect(back).toMatchObject({ source: 'wasm', seed: null });
   // The default authored run is on screen and in the field; the old seed is gone.

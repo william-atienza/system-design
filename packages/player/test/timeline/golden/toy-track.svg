@@ -33,7 +33,7 @@
 <g class="ls-tl-brackets" aria-hidden="true">
 </g>
 <g class="ls-tl-marks">
-<g data-id="bar:m1" data-seq="1" data-step="0" data-phase="future" role="button" tabindex="-1" aria-label="GET BALANCE, Mobile app to Balance service, 40 ms, committed" class="ls-tl-mark ls-tl-bar ls-tl-bar-committed" data-outcome="committed">
+<g data-id="bar:m1" data-seq="1" data-step="0" data-phase="future" role="button" tabindex="-1" aria-label="GET BALANCE, Mobile app to Balance service, 40 ms, received" class="ls-tl-mark ls-tl-bar ls-tl-bar-committed" data-outcome="committed">
 <rect class="ls-tl-shape" x="200" y="50" width="410.9" height="12" rx="2">
 </rect>
 <use class="ls-tl-glyph" href="#ls-glyph-tick" x="596.9" y="50" width="12" height="12" aria-hidden="true">
@@ -41,7 +41,7 @@
 <rect class="ls-tl-hit" x="200" y="44" width="410.9" height="24">
 </rect>
 </g>
-<g data-id="bar:m2" data-seq="5" data-step="1" data-phase="future" role="button" tabindex="-1" aria-label="BALANCE, Balance service to Mobile app, 40 ms, committed" class="ls-tl-mark ls-tl-bar ls-tl-bar-committed" data-outcome="committed">
+<g data-id="bar:m2" data-seq="5" data-step="1" data-phase="future" role="button" tabindex="-1" aria-label="BALANCE, Balance service to Mobile app, 40 ms, received" class="ls-tl-mark ls-tl-bar ls-tl-bar-committed" data-outcome="committed">
 <rect class="ls-tl-shape" x="765.1" y="74" width="410.9" height="12" rx="2">
 </rect>
 <use class="ls-tl-glyph" href="#ls-glyph-tick" x="1162" y="74" width="12" height="12" aria-hidden="true">

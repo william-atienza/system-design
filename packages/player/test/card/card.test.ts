@@ -239,6 +239,28 @@ void test('the step card is in the page flow and only the scene wrapper scrolls 
   assert.doesNotMatch(css('card.css'), /position: (sticky|fixed)|data-sheet/);
 });
 
+void test('a table in the prose has the name of its step, column headers and row headers', () => {
+  const doc = new UiDocument();
+  const root = doc.createElement('div');
+  const cell = (text: string) => [{ kind: 'text' as const, text }];
+  const table = {
+    kind: 'table' as const,
+    head: [cell('Quality'), cell('Fixed design')],
+    rows: [[cell('Latency'), cell('One more write')]],
+  };
+  renderBlocks(htmlDoc(doc), html(root), [table], 0, 'What the key costs');
+  const el = root.find((e) => e.tagName === 'TABLE');
+  assert.equal(el?.getAttribute('aria-label'), 'What the key costs');
+  assert.deepEqual(
+    texts(root, (e) => e.tagName === 'TH' && e.getAttribute('scope') === 'col'),
+    ['Quality', 'Fixed design'],
+  );
+  assert.deepEqual(
+    texts(root, (e) => e.tagName === 'TH' && e.getAttribute('scope') === 'row'),
+    ['Latency'],
+  );
+});
+
 void test('amounts and keys in the prose are marked facts, and other numbers are not (TYP-16)', () => {
   const doc = new UiDocument();
   const root = doc.createElement('div');
