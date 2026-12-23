@@ -104,15 +104,19 @@ Wallets are liabilities: their total is what the provider owes its customers. Th
 
 ## decide-correction: Decide: a posting went to the wrong wallet
 
-An entry credited 120.00 EUR to wallet C, but wallet B was the correct wallet. Edit it, delete it, or post a new entry? Post a new entry: Dr wallet C 120.00 EUR, Cr wallet B 120.00 EUR. An edit or a delete breaks the audit trail.
+An entry credited 120.00 EUR to wallet C, but wallet B was the correct wallet. Edit the posting, post a new entry, or delete the posting? Post a new entry: Dr wallet C 120.00 EUR, Cr wallet B 120.00 EUR. An edit or a delete breaks the audit trail.
 
 ## decide-fee: Decide: a transfer with a fee
 
-A transfer of 120.00 EUR has a 1.00 EUR fee. Two entries, or one entry with three legs? One entry: Dr wallet A 121.00 EUR, Cr wallet B 120.00 EUR, Cr fee income 1.00 EUR. A crash between two entries loses the fee.
+A transfer of 120.00 EUR has a 1.00 EUR fee. One entry with three legs, or two entries? One entry: Dr wallet A 121.00 EUR, Cr wallet B 120.00 EUR, Cr fee income 1.00 EUR. A crash between two entries loses the fee.
 
 ## decide-two-systems: Decide: the credit is at another bank
 
-Wallet A pays 120.00 EUR to an account at a different bank. Your ledger cannot commit that bank's credit. Debit wallet A alone, post nothing, or credit a clearing account in the same entry? Credit a clearing account. The entry balances, and the account shows the amount until the bank confirms (lesson D3).
+Wallet A pays 120.00 EUR to an account at a different bank. Your ledger cannot commit that bank's credit. Debit wallet A alone, post nothing, or credit a clearing account in the same entry? Credit a clearing account: the entry balances (lesson D3). The ledger refuses a debit alone. With no posting, the journal does not show the payment.
+
+## decide-report-copy: Decide: a balance table for reports
+
+The finance team wants a table of wallet balances for its daily reports. Post each transfer to a second ledger also, or derive the table from the journal? Do not use a second ledger: derive the copy. Two ledgers can disagree, and then you must reconcile them.
 
 ## Outcomes
 
