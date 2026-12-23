@@ -106,15 +106,16 @@ test('B1: the three parts say what the lesson says', async ({ page }) => {
 });
 
 for (const url of pages) {
-  test(`${url}: every compliance step ends with the disclaimer, and every table has header cells`, async ({
+  test(`${url}: the compliance part ends with the disclaimer, once, and every table has header cells`, async ({
     page,
   }) => {
     await open(page, url);
     const notes = page.locator('[data-part-panel="compliance"]');
     const panels = await notes.count();
     expect(panels).toBe(await page.locator('.step:has(.compliance)').count());
-    for (let i = 0; i < panels; i++) {
-      const foot = notes.nth(i).locator('> :last-child');
+    await expect(page.locator('[data-note-disclaimer]')).toHaveCount(panels > 0 ? 1 : 0);
+    if (panels > 0) {
+      const foot = notes.last().locator('> :last-child');
       await expect(foot).toBeVisible();
       await expect(foot).toHaveText(DISCLAIMER);
     }

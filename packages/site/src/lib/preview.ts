@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { Trace } from '../../../player/src/generated/trace-v1.ts';
+import { formatAmount, parseMoney } from '../../../player/src/money.ts';
 import { EASING } from '../../../player/src/scheduler/motion.ts';
 import { publishedLessons, traceFacts } from './home.ts';
 import { loadLessons, type SiteLesson } from './lessons.ts';
@@ -41,7 +42,7 @@ export interface Preview {
   readonly wide: boolean;
   readonly stops: readonly Stop[];
   readonly moves: readonly Move[];
-  /** The amount the trace carries, as "120.00 EUR", or "" when no message carries one. */
+  /** The amount of the card, as "120.00 EUR", or "" when no message of the trace carries one. */
   readonly amount: string;
 }
 
@@ -157,13 +158,20 @@ function chosenNarrow(trace: Trace, actors: readonly SceneActor[]): Message[] {
 /**
  * The preview of a trace. A wide card has every actor of the lesson as a stop; a narrow one has
  * the actors of its movements, so that a packet has a way to go. Throws when the trace has no
- * message: the lesson then needs a decision, not an empty card.
+ * message: the lesson then needs a decision, not an empty card. `stakes` is the amount of the
+ * lesson's stakes card. It comes before the first amount of the trace, which a fault can change.
  */
-export function previewOf(trace: Trace, actors: readonly SceneActor[], wide: boolean): Preview {
+export function previewOf(
+  trace: Trace,
+  actors: readonly SceneActor[],
+  wide: boolean,
+  stakes?: { readonly minor: string; readonly currency: string },
+): Preview {
   const picked = wide ? chosen(trace) : chosenNarrow(trace, actors);
   if (picked.length < PREVIEW_MOVES_MIN) {
     throw new Error(`a preview needs a message: ${trace.scenario}`);
   }
+  const { amount } = traceFacts(trace);
   const used = actorsIn(picked);
   const shown = actors.filter((a) => wide || used.has(a.id));
   const at = (id: string): number => {
@@ -180,7 +188,7 @@ export function previewOf(trace: Trace, actors: readonly SceneActor[], wide: boo
       lost: m.lost,
       waited: m.waited,
     })),
-    amount: traceFacts(trace).amount,
+    amount: amount && stakes ? formatAmount(parseMoney(stakes.minor, stakes.currency)) : amount,
   };
 }
 
@@ -328,11 +336,13 @@ export function buildPreviews(lessonsDir: string): { lesson: SiteLesson; preview
     const file = join(lessonsDir, lesson.id, 'lesson.json');
     const compiled = JSON.parse(readFileSync(file, 'utf8')) as {
       scene: { actors: readonly SceneActor[] };
+      parts: { stakes?: { amount?: { minor: string; currency: string } } };
     };
     // checkLesson proved that the default scenario has a trace and that its path is safe.
     const path = lesson.traces[lesson.scenario] ?? '';
     const trace = JSON.parse(readFileSync(join(root, path), 'utf8')) as Trace;
-    return { lesson, preview: previewOf(trace, compiled.scene.actors, i === 0) };
+    const stakes = compiled.parts.stakes?.amount;
+    return { lesson, preview: previewOf(trace, compiled.scene.actors, i === 0, stakes) };
   });
 }
 

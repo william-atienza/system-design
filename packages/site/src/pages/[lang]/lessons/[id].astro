@@ -199,7 +199,7 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
                       ) : step.part === 'when-not' ? (
                         <WhenNotToUse lang={lang} step={step.id} blocks={prose.body} />
                       ) : step.part === 'compliance' ? (
-                        <ComplianceNote blocks={prose.body} />
+                        <ComplianceNote blocks={prose.body} last={lesson.steps[index + 1]?.part !== 'compliance'} />
                       ) : (
                         <div class="prose">
                           <Prose blocks={prose.body} />

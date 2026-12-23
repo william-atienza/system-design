@@ -99,6 +99,7 @@ for (const [lesson, scenario, moves, amount] of [
   ['b2-money-types-double-entry-ledger', 'single-entry-happy', 2, '120.00 EUR'],
   ['d1-dual-writes-outbox-cdc', 'outbox-crash', 3, '120.00 EUR'],
   ['e1-circuit-breaker-bulkhead', 'breaker-bulkhead-slow', 5, '120.00 EUR'],
+  ['g1-reconciliation', 'zero-tolerance-three-faults', 4, '119.50 EUR'],
   // No message of the rate limiting lesson carries an amount, so its card shows none.
   ['e2-rate-limiting-open-banking', 'token-bucket-burst', 5, ''],
 ] as const) {
@@ -112,6 +113,17 @@ for (const [lesson, scenario, moves, amount] of [
   });
 }
 
+void test('the chip shows the stakes amount, and no amount where the trace has none', () => {
+  const stakes = { minor: '12000', currency: 'EUR' };
+  const chip = (lesson: string, scenario: string): string => {
+    const trace = golden(lesson, scenario);
+    return previewOf(trace, actorsOf(trace), false, stakes).amount;
+  };
+  // A fault changes the first payment of this run to 119.50 EUR.
+  assert.equal(chip('g1-reconciliation', 'zero-tolerance-three-faults'), '120.00 EUR');
+  assert.equal(chip('e2-rate-limiting-open-banking', 'token-bucket-burst'), '');
+});
+
 void test('the names under the stops of a narrow card fit their columns', () => {
   assert.ok(narrowFits(['Mobile app', 'Payments service', 'Core banking ledger']));
   assert.ok(narrowFits(['Message broker', 'Notifications']));
@@ -122,7 +134,7 @@ void test('the names under the stops of a narrow card fit their columns', () => 
 void test('every recorded run of every lesson has a preview', () => {
   const root = fileURLToPath(new URL('../../../lessons/', import.meta.url));
   const files = globSync('*/golden/*.snap.json', { cwd: root });
-  for (const id of ['a1', 'a2', 'b1', 'b2', 'd1', 'e1', 'e2'])
+  for (const id of ['a1', 'a2', 'b1', 'b2', 'd1', 'e1', 'e2', 'g1'])
     assert.ok(
       files.some((f) => f.startsWith(`${id}-`)),
       id,

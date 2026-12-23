@@ -116,11 +116,10 @@ function restDistance(ctx: DrawContext, packet: RestingPacket): number {
   return Math.max(Math.min(behind * k, r.length), r.length - ahead * k - clear - rest);
 }
 
-/** The box of the chip (NEP-7a) on the node that a packet left, in scene px; none without a chip. */
-function senderChip(ctx: DrawContext, packet: PacketState): Box[] {
-  const from = ctx.spec.edges.find((e) => e.id === packet.edge)?.from ?? '';
-  const node = ctx.nodes.get(from);
-  const chip = ctx.state.nodes.get(from)?.chip;
+/** The box of a node's chip (NEP-7a), in scene px; none without a chip. */
+export function chipBox(ctx: DrawContext, id = ''): Box[] {
+  const node = ctx.nodes.get(id);
+  const chip = ctx.state.nodes.get(id)?.chip;
   if (!node || !chip) return [];
   const b = nodeBox(node);
   const width = chipWidth(chip) * ctx.sprite;
@@ -145,9 +144,9 @@ function crowds(a: readonly Box[], b: readonly Box[], gap: number): boolean {
  * A11Y-33: the packets at rest at their `to` end, each given a place that no packet already shown
  * shares (`fixed`: the packets the state keeps, such as a dropped one at its midpoint, then the
  * resting packets before it). A packet takes the first place, nearest its clear spot at the end,
- * that keeps TAG_GAP from them all and is off the chip of the node it left, toward the node first
+ * that keeps TAG_GAP from them all and is off the chips of its two nodes, toward the node first
  * and then back along the route. If none does, it takes the first that keeps TAG_GAP, and so it
- * covers that chip; if none does, the first that touches no packet. Only when a route is too short
+ * covers a chip; if none does, the first that touches no packet. Only when a route is too short
  * for that, the packet takes the place nearest the node where it covers no packet, even over the
  * node's side (it then may cover the node's name: the lesser loss, because a packet under another
  * one is lost). Three or more packets on short routes, or packets that still do not fit, rest in a
@@ -164,6 +163,8 @@ export function stackResting(
   const gap = TAG_GAP * k - 0.01;
   /** A route too short for two packets, one short of each end. */
   const short = 2 * (clear + PACKET_HEIGHT * k);
+  /** Whether a packet may cover a chip when it has no other place. */
+  let loose = false;
   /**
    * Place the packets in `order`; null when one has no place that covers no packet. With `near`,
    * a packet on a short route starts that far (scene px) toward the node and goes back from there.
@@ -189,12 +190,15 @@ export function stackResting(
       for (let d = clear + step; d < most; d += step) over.push(-d);
       over.push(-most);
       const at = (rest: number) => packetBoxes(ctx, { ...packet, rest });
-      const chip = senderChip(ctx, packet);
+      const edge = ctx.spec.edges.find((e) => e.id === packet.edge);
+      const chip = [...chipBox(ctx, edge?.from), ...chipBox(ctx, edge?.to)];
       const rest =
         tries.find((t) => !crowds(at(t), taken, gap) && !crowds(at(t), chip, 0)) ??
-        tries.find((t) => !crowds(at(t), taken, gap)) ??
-        tries.find((t) => !crowds(at(t), taken, least)) ??
-        over.find((t) => !crowds(at(t), taken, least));
+        (loose
+          ? (tries.find((t) => !crowds(at(t), taken, gap)) ??
+            tries.find((t) => !crowds(at(t), taken, least)) ??
+            over.find((t) => !crowds(at(t), taken, least)))
+          : undefined);
       if (rest === undefined) return null;
       const next: RestingPacket = { ...packet, rest };
       taken.push(...packetBoxes(ctx, next));
@@ -229,13 +233,17 @@ export function stackResting(
     return new Map([...out, ...(place(others, 0, 0, taken) ?? [])]);
   };
   // The step's order first, then the reverse: a packet placed first takes the best place, so the
-  // order can decide whether the last one fits. Then with the packets of short routes nearer the
+  // order can decide whether the last one fits. Each order is tried clear of every chip first. Then with the packets of short routes nearer the
   // node, as little as a full gap takes, and last centred on their ends with what gap there is.
   // A short rail and its pair hold two packets. More of them would cover the names of both nodes.
   const crowd = packets.filter(
     (p) => p.place === 'to' && (ctx.routes.get(p.edge)?.length ?? short) < short,
   );
-  let placed = crowd.length > 2 ? row(crowd) : (place(packets) ?? place([...packets].reverse()));
+  const either = () => place(packets) ?? place([...packets].reverse());
+  loose = crowd.length > 2;
+  let placed = loose ? row(crowd) : either();
+  loose = true;
+  placed ??= either();
   for (let near = step; !placed && near < short / 2; near += step)
     placed = place(packets, near, gap);
   placed ??= place(packets, short / 2) ?? row(packets);

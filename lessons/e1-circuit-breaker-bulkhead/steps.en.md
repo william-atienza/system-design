@@ -24,7 +24,7 @@ The deadline passes. This breaks "Payments that do not need core banking meet th
 
 ## paid-late: Paid late, and 360.00 EUR unknown
 
-The wallet payment takes 140 ms, not 60 ms. Account payments 2 and 3 also get no reply in time. Core banking pays account payment 4. Three payments, 360.00 EUR, have an unknown outcome (lesson A2). Core banking debited all three.
+The wallet payment takes 140 ms, not 60 ms. Account payments 2 and 3 also get no reply in time. Core banking pays account payment 4. The outcome of 3 payments, 360.00 EUR, is unknown (lesson A2). Core banking debited all 3.
 
 ## own-pools: The fix, part 1: a bulkhead
 
@@ -32,7 +32,7 @@ A bulkhead gives each called system its own pool. Each pool here has 1 slot. Cor
 
 ## rejected-full: A full pool rejects at once
 
-The core banking pool is full. In this design a payment does not wait for a slot: the service rejects account payment 2 at once. A reject is definite: the service sent nothing, so no money moves.
+The core banking pool is full. In this design a payment does not wait for a slot: the service rejects account payment 2 at once. A rejected payment is definite: the service sent nothing, so no money moves.
 
 ## wallet-on-time: The wallet payment is on time
 
@@ -48,7 +48,7 @@ The service rejects account payment 3: it takes no slot and makes no call to cor
 
 ## half-open: The breaker is half-open
 
-Core banking is fast again. The open time of the breaker is 200 ms. Then the breaker is half-open: it allows 1 payment as a probe. The app sends account payment 4.
+Core banking is fast again. After its open time, 200 ms, the breaker is half-open: it allows 1 payment as a probe. The app sends account payment 4.
 
 ## probe: The probe gets a reply, and the breaker closes
 
@@ -68,10 +68,10 @@ Indicative (verify with SME).
 
 | Dimension   | Breaker and bulkhead                                     |
 | ----------- | -------------------------------------------------------- |
-| Consistency | A reject is definite; no reply is unknown                |
+| Consistency | A rejected payment is definite; no reply is unknown      |
 | Latency     | A reject comes at once; a slow call takes the timeout    |
 | Capacity    | A full pool rejects while another pool has free slots    |
-| Operations  | Pool size, limit and open time for each system           |
+| Operations  | Pool size, limit and open time per system                |
 | Failure     | Low limit: rejects good payments. High limit: opens late |
 
 ## when-not: When not to use a breaker or a bulkhead
@@ -82,11 +82,11 @@ Indicative (verify with SME).
 
 ## records: What an auditor can check
 
-Record each breaker change with its time and cause. Record each rejected payment with its reason: pool full or breaker open. An auditor can then check that no rejected payment has a ledger entry.
+Record each breaker change with its time and cause. Record each rejected payment with its reason: pool full or breaker open. An auditor can then check that no rejected payment has a posting.
 
 ## rules: The rules behind this design
 
-This design limits the effect of one slow system. That is commonly mapped to operational resilience rules, such as DORA in the EU (verify with SME). This is teaching material, not legal advice.
+This design limits the effect of one slow system. That is commonly mapped to operational resilience rules, such as DORA in the EU (verify with SME).
 
 ## decide-limit: Decide: the limit of the breaker
 
@@ -109,10 +109,10 @@ The open time ends. Allow 1 probe, or all payments again? One probe: if core ban
 - explain-shared-pool: Explain how one slow system makes payments late that do not call it.
 - describe-bulkhead: Describe how a pool for each called system keeps other payments on time.
 - tell-reject-from-unknown: Tell a definite reject from an unknown outcome.
-- describe-breaker-states: Describe the three states of a circuit breaker: closed, open and half-open.
+- describe-breaker-states: Describe the 3 states of a circuit breaker: closed, open and half-open.
 - compare-alternatives: Compare the fix with a bulkhead alone and with a larger shared pool.
 - weigh-costs: Name the costs of a breaker and a bulkhead.
-- name-the-limits: Name three problems that a breaker and a bulkhead do not solve.
+- name-the-limits: Name 3 problems that a breaker and a bulkhead do not solve.
 - name-the-evidence: Name the records that show what the breaker did.
 
 ## Predict
