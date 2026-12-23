@@ -20,6 +20,7 @@ The list comes from the lesson files. A lesson is in the list when its status is
 ## How the comparison works
 
 - Each page has a fixed clock, a fixed window, loaded fonts and no animation that runs.
+- The browser draws text with no hinting, whatever the font settings of the machine are. Three browser switches in the test file do this.
 - No pixel may differ (`maxDiffPixels: 0`).
 - The colour threshold is 0.01. It lets the browser round a blended colour by 1 or 2 levels of 255. A grey that changes by 3 levels fails.
 - Playwright does not count a pixel that it finds to be only edge smoothing.

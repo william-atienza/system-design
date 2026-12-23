@@ -14,6 +14,16 @@ import {
 } from '../support/visual.ts';
 import { addRule, openHome, openLesson, showStep } from '../support/visual-page.ts';
 
+// The browser draws text the same way on each machine, whatever its font settings say: no hinting,
+// grey edges, one colour space. Only this file uses the switches, so no other test changes.
+const executablePath = process.env['E2E_CHROMIUM'];
+test.use({
+  launchOptions: {
+    ...(executablePath ? { executablePath } : {}),
+    args: ['--font-render-hinting=none', '--disable-lcd-text', '--force-color-profile=srgb'],
+  },
+});
+
 const lessons = visualLessons();
 
 test('the folder holds one image for each name in the list, and no other file', () => {
