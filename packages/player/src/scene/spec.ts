@@ -1,5 +1,6 @@
 // The static scene: zones, nodes, edges and invariants, fixed for a whole run. It is derived
 // from the lesson's [scene] when there is a lesson, and from the trace alone otherwise.
+import { words } from './vocabulary.ts';
 import { ERROR_TEXT, PlayerError, idText } from '../errors.ts';
 import { EDGES_MAX, NODES_MAX, SCENE_WIDTH } from '../scheduler/motion.ts';
 import type { CheckedTrace } from '../scheduler/trace-check.ts';
@@ -202,7 +203,7 @@ function fromLesson(lesson: Lesson, checked: CheckedTrace, use: Usage): SceneSpe
   // `paid-means-charged`) has no cell on purpose, since its row would read "Holds" beside a
   // charge it contradicts. A lesson that declares none shows what the trace carries.
   if (invariants.length === 0) {
-    for (const id of use.invariants) invariants.push({ id, label: id.replace(/-/g, ' ') });
+    for (const id of use.invariants) invariants.push({ id, label: words(id) });
   }
   return { zones: zonesOf(nodes), nodes, edges, invariants, keys: use.keys };
 }
@@ -224,7 +225,7 @@ function fromTrace(checked: CheckedTrace, use: Usage): SceneSpec {
     const kind = nodeKind(p.actor.id, p.actor.kind, use);
     return {
       id: p.actor.id,
-      name: p.actor.id.replace(/-/g, ' '),
+      name: words(p.actor.id),
       icon: p.icon,
       zone: p.zone,
       x: grid(((n + 1) * SCENE_WIDTH) / (peers.length + 1)),
@@ -242,7 +243,7 @@ function fromTrace(checked: CheckedTrace, use: Usage): SceneSpec {
     style,
     shift: shift.get(e.id) ?? 0,
   }));
-  const invariants = use.invariants.map((id) => ({ id, label: id.replace(/-/g, ' ') }));
+  const invariants = use.invariants.map((id) => ({ id, label: words(id) }));
   return { zones: zonesOf(nodes), nodes, edges, invariants, keys: use.keys };
 }
 

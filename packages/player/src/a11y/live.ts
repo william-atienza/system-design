@@ -6,14 +6,14 @@
 // announced plays on another design than the last one announced (#146, part scenarios), the
 // sentence starts with "Now showing the fixed design.": once per change, however it was crossed.
 // In compare mode (P1-24, `data-compare` on the host) a violation begins with its side's design.
-import { formatWireAmount, parseMoney } from '../money.ts';
-import { quantitySentence } from '../invariant-bar/quantity.ts';
-import { violationText } from '../invariant-bar/state.ts';
-import { proseOf } from '../card/missing.ts';
-import { CARD_STYLES, type CardContent } from '../card/types.ts';
+import { specNames } from '../card/state-diff.ts';
+import { make } from '../icon.ts';
+import { violationSentence } from '../invariant-bar/state.ts';
+import type { CardContent } from '../card/types.ts';
 import type { Player } from '../player/player.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
 import { designName, sideName } from '../scheduler/scenarios.ts';
+import { stepSentence } from './sentences.ts';
 
 export interface LiveRegions {
   readonly polite: HTMLElement;
@@ -31,22 +31,14 @@ export interface LiveOptions {
 /** A no-break space (U+00A0), written as an escape so no irregular space is in the source. */
 const NBSP = String.fromCharCode(0xa0);
 
-const words = (slug: string): string => slug.replaceAll('-', ' ');
-
-/** `Step 4 of 12. Failure. The reply is lost.` The title is left out when the card has none. */
+/** The sentence of step `index`, as the transcript heads it. */
 export function stepAnnouncement(
   timeline: Timeline,
   index: number,
   content: CardContent | undefined,
 ): string {
   const step = timeline.steps[index];
-  if (!step) return '';
-  const label = step.card === null ? '' : CARD_STYLES[step.card].label;
-  const word = label === '' ? '' : ` ${label.charAt(0)}${label.slice(1).toLowerCase()}.`;
-  const prose = proseOf(timeline, step, content);
-  const stage = prose?.stage ? ` ${prose.stage}.` : '';
-  const title = prose?.title;
-  return `Step ${String(index + 1)} of ${String(timeline.steps.length)}.${stage}${word}${title ? ` ${title}` : ''}`;
+  return step ? stepSentence(timeline, step, content) : '';
 }
 
 /** True when the invariant `id` was already violated at its last check before `seq`. */
@@ -76,37 +68,23 @@ export function violationsIn(timeline: Timeline, index: number): { seq: number; 
     if (timeline.checked.unknown[seq] === true) continue;
     if (wasViolated(timeline, seq, e.payload.id)) continue;
     const { id } = e.payload;
-    const label = timeline.spec.invariants.find((i) => i.id === id)?.label ?? words(id);
-    const { measured, expected, discrepancy } = e.payload;
-    out.push({
-      seq,
-      text:
-        quantitySentence(label, e.payload) ??
-        ('minor' in measured && 'minor' in expected
-          ? violationText(
-              label,
-              parseMoney(measured.minor, measured.currency),
-              parseMoney(expected.minor, expected.currency),
-            )
-          : // Money amounts of mixed kinds never pass the trace check; say the amounts plainly.
-            `${label}: violated. ${formatWireAmount(measured)}, expected ${formatWireAmount(expected)} (${formatWireAmount(discrepancy)}).`),
-    });
+    const label = specNames(timeline.spec).label(id);
+    out.push({ seq, text: violationSentence(label, e.payload) });
   }
   return out;
 }
 
 export function mountLive(options: LiveOptions): LiveRegions {
   const { document: doc, host, player } = options;
-  const polite = doc.createElement('div');
-  polite.setAttribute('class', 'ls-live ls-sr-only');
-  polite.setAttribute('role', 'status');
-  polite.setAttribute('aria-live', 'polite');
-  polite.setAttribute('aria-atomic', 'true');
-  const assertive = doc.createElement('div');
-  assertive.setAttribute('class', 'ls-live ls-sr-only');
-  assertive.setAttribute('role', 'alert');
-  assertive.setAttribute('aria-live', 'assertive');
-  assertive.setAttribute('aria-atomic', 'true');
+  const region = (role: string, live: string): HTMLElement =>
+    make(doc, 'div', {
+      class: 'ls-live ls-sr-only',
+      role,
+      'aria-live': live,
+      'aria-atomic': 'true',
+    });
+  const polite = region('status', 'polite');
+  const assertive = region('alert', 'assertive');
   host.appendChild(polite);
   host.appendChild(assertive);
 
@@ -226,12 +204,15 @@ export function mountLive(options: LiveOptions): LiveRegions {
   const onChange = (): void => {
     if (!keyHeld) rest();
   };
-  host.addEventListener('input', onInput, true);
-  host.addEventListener('keydown', onKeyDown, true);
-  host.addEventListener('change', onChange);
-  host.addEventListener('pointerup', rest);
-  host.addEventListener('pointercancel', rest);
-  host.addEventListener('keyup', onKeyUp);
+  const heardOnHost = [
+    ['input', onInput, true],
+    ['keydown', onKeyDown, true],
+    ['change', onChange, false],
+    ['pointerup', rest, false],
+    ['pointercancel', rest, false],
+    ['keyup', onKeyUp, false],
+  ] as const;
+  for (const [type, fn, capture] of heardOnHost) host.addEventListener(type, fn, capture);
 
   const unsubscribe = [
     player.on('load', () => {
@@ -252,12 +233,7 @@ export function mountLive(options: LiveOptions): LiveRegions {
     polite,
     assertive,
     destroy() {
-      host.removeEventListener('input', onInput, true);
-      host.removeEventListener('keydown', onKeyDown, true);
-      host.removeEventListener('change', onChange);
-      host.removeEventListener('pointerup', rest);
-      host.removeEventListener('pointercancel', rest);
-      host.removeEventListener('keyup', onKeyUp);
+      for (const [type, fn, capture] of heardOnHost) host.removeEventListener(type, fn, capture);
       for (const u of unsubscribe) u();
       polite.remove();
       assertive.remove();

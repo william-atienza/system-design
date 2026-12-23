@@ -5,6 +5,7 @@ import type { NodeSpec, RowState, SceneSpec, SceneState } from '../../scene/type
 import { route, type Route } from './edge-router.ts';
 import { SCENE_SCALE_MAX, SCENE_SCALE_MIN } from './constants.ts';
 import { reuse } from './reuse.ts';
+import { num } from './vtree.ts';
 
 export interface DrawContext {
   readonly spec: SceneSpec;
@@ -82,13 +83,8 @@ export function litClass(ctx: DrawContext, id: string): string | null {
 export function spriteAt(ctx: DrawContext, x: number, y: number): string {
   const k = Math.round(ctx.sprite * 1000) / 1000;
   return k === 1
-    ? `translate(${fmt(x)} ${fmt(y)})`
-    : `translate(${fmt(x)} ${fmt(y)}) scale(${String(k)})`;
-}
-
-function fmt(n: number): string {
-  const r = Math.round(n * 100) / 100;
-  return Object.is(r, -0) ? '0' : String(r);
+    ? `translate(${num(x)} ${num(y)})`
+    : `translate(${num(x)} ${num(y)}) scale(${String(k)})`;
 }
 
 /** The scene scale an option asks for, clamped to SCENE_SCALE_MIN to SCENE_SCALE_MAX (ID-5). */

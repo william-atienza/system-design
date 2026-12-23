@@ -4,6 +4,7 @@
 // but the nodes it draws. It owns no live region: the assertive announcement is the accessibility
 // layer's, once per violation (A11Y-17 to A11Y-19). No timer, no HTML sink, no inline style: the
 // gauge moves with Element.animate (MOT-20). It is a factory, so compare mode mounts one per design.
+import { flag, make, makeSvg, type Content } from '../icon.ts';
 import { iconNode } from '../icon.ts';
 import type { Player } from '../player/player.ts';
 import { EASING, MOTION } from '../scheduler/motion.ts';
@@ -37,8 +38,6 @@ export interface InvariantBar {
   destroy(): void;
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
 /** INV-4: the shape carries the state, with the word beside it; the colour repeats it. */
 const ICON: Readonly<Record<BarStatus, readonly [name: string, path: string]>> = {
   holds: ['tick', 'M5 12.5l4.5 4.5L19 7.5'],
@@ -56,20 +55,21 @@ let counter = 0;
 export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
   const { document: doc, host, player } = options;
   const id = `ls-inv-${String((counter += 1))}`;
-  const make = (tag: string, cls: string): HTMLElement => {
-    const el = doc.createElement(tag);
-    el.setAttribute('class', cls);
-    return el;
-  };
+  const span = (cls: string, content?: Content): HTMLElement => make(doc, 'span', cls, content);
 
-  const root = make('section', 'ls-inv-bar');
-  root.setAttribute('aria-label', options.label ?? 'Invariants');
-  root.setAttribute('data-state', 'unknown');
-  root.setAttribute('hidden', '');
-  const list = make('ul', 'ls-inv-list');
-  root.appendChild(list);
-  const more = make('p', 'ls-inv-more');
-  root.appendChild(more);
+  const list = make(doc, 'ul', 'ls-inv-list');
+  const more = make(doc, 'p', 'ls-inv-more');
+  const root = make(
+    doc,
+    'section',
+    {
+      class: 'ls-inv-bar',
+      'aria-label': options.label ?? 'Invariants',
+      'data-state': 'unknown',
+      hidden: '',
+    },
+    [list, more],
+  );
   host.prepend(root);
 
   /**
@@ -94,50 +94,40 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
   };
 
   const createGauge = (index: number): { element: HTMLElement; draw(item: BarItem): void } => {
-    const element = make('span', 'ls-gauge');
-    element.setAttribute('aria-hidden', 'true');
-    const from = make('span', 'ls-gauge-end');
-    const word = make('span', 'ls-gauge-word');
-    const to = make('span', 'ls-gauge-end');
-    from.textContent = options.words?.from ?? '';
-    to.textContent = options.words?.to ?? '';
-    const track = make('span', 'ls-gauge-track');
+    const word = span('ls-gauge-word');
     // The part over the expected value: a 45 degree hatch, so it never reads by colour alone.
-    const svg = (tag: string, attrs: Record<string, string>): Element => {
-      const el = doc.createElementNS(SVG_NS, tag);
-      for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
-      return el;
-    };
     const hatch = `${id}-hatch-${String(index)}`;
-    const meter = svg('svg', { width: '100%', height: '100%' });
+    const whole = { width: '100%', height: '100%' };
     const box = { width: '50%', height: '100%', transform: 'scale(0 1)' };
-    const fill = svg('rect', { ...box, class: 'ls-gauge-fill' });
-    // Its own viewport starts at the mark, so its scale starts there too.
-    const half = svg('svg', { x: '50%', width: '100%', height: '100%' });
-    const over = svg('rect', { ...box, class: 'ls-gauge-over', fill: `url(#${hatch})` });
-    const pattern = svg('pattern', {
-      id: hatch,
-      width: '6',
-      height: '6',
-      patternUnits: 'userSpaceOnUse',
-      patternTransform: 'rotate(45)',
-    });
-    pattern.appendChild(svg('rect', { width: '4', height: '6' }));
-    half.appendChild(pattern);
-    half.appendChild(over);
-    meter.appendChild(fill);
-    meter.appendChild(half);
-    const mark = make('span', 'ls-gauge-mark');
-    for (const el of [meter, mark]) track.appendChild(el);
-    for (const el of [from, word, to, track]) element.appendChild(el);
+    const fill = makeSvg(doc, 'rect', { ...box, class: 'ls-gauge-fill' });
+    const over = makeSvg(doc, 'rect', { ...box, class: 'ls-gauge-over', fill: `url(#${hatch})` });
+    const pattern = makeSvg(
+      doc,
+      'pattern',
+      {
+        id: hatch,
+        width: '6',
+        height: '6',
+        patternUnits: 'userSpaceOnUse',
+        patternTransform: 'rotate(45)',
+      },
+      [makeSvg(doc, 'rect', { width: '4', height: '6' })],
+    );
+    // The half over the mark has a viewport of its own that starts there, so its scale does too.
+    const half = makeSvg(doc, 'svg', { x: '50%', ...whole }, [pattern, over]);
+    const element = make(doc, 'span', { class: 'ls-gauge', 'aria-hidden': 'true' }, [
+      span('ls-gauge-end', options.words?.from ?? ''),
+      word,
+      span('ls-gauge-end', options.words?.to ?? ''),
+      span('ls-gauge-track', [makeSvg(doc, 'svg', whole, [fill, half]), span('ls-gauge-mark')]),
+    ]);
     const moveFill = mover(fill);
     const moveOver = mover(over);
     return {
       element,
       draw({ gauge, bound }) {
         word.textContent = options.words?.[bound] ?? '';
-        if (gauge) element.removeAttribute('hidden');
-        else element.setAttribute('hidden', '');
+        flag(element, 'hidden', !gauge);
         moveFill(gauge?.[0] ?? 0);
         moveOver(gauge?.[1] ?? 0);
       },
@@ -146,15 +136,13 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
 
   /** The value line, with each amount whole when it wraps. */
   const valueLine = (item: BarItem): HTMLElement => {
-    const value = make('span', 'ls-inv-value');
+    const value = span('ls-inv-value');
     let from = 0;
     for (const text of item.keep) {
       const at = item.line.indexOf(text, from);
       if (at < 0) continue;
       value.appendChild(doc.createTextNode(item.line.slice(from, at)));
-      const amount = make('span', 'ls-inv-amount');
-      amount.textContent = text;
-      value.appendChild(amount);
+      value.appendChild(span('ls-inv-amount', text));
       from = at + text.length;
     }
     value.appendChild(doc.createTextNode(item.line.slice(from)));
@@ -162,13 +150,11 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
   };
 
   const createRow = (index: number): Row => {
-    const element = make('li', 'ls-inv');
-    const icon = make('span', 'ls-inv-icon');
-    const text = make('span', 'ls-inv-text');
-    const label = make('span', 'ls-inv-label');
-    text.appendChild(label);
+    const icon = span('ls-inv-icon');
+    const label = span('ls-inv-label');
+    const text = span('ls-inv-text', [label]);
     const gauge = createGauge(index);
-    for (const el of [icon, text, gauge.element]) element.appendChild(el);
+    const element = make(doc, 'li', 'ls-inv', [icon, text, gauge.element]);
     let value: HTMLElement | null = null;
     let line = '';
     let status = '';
@@ -202,15 +188,13 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
     const { items, more: rest } = timeline
       ? barState(timeline, player.position)
       : { items: [], more: 0 };
-    if (items.length === 0) root.setAttribute('hidden', '');
-    else root.removeAttribute('hidden');
+    flag(root, 'hidden', items.length === 0);
     if (rows.length !== items.length) {
       list.textContent = '';
       rows = items.map((_, i) => createRow(i));
       for (const row of rows) list.appendChild(row.element);
       // INV-2: two rows can stand side by side. An attribute costs less than `:has()` in the sheet.
-      if (rows.length === 2) list.setAttribute('data-pair', '');
-      else list.removeAttribute('data-pair');
+      flag(list, 'data-pair', rows.length === 2);
     }
     items.forEach((item, i) => rows[i]?.draw(item));
     more.textContent =

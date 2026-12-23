@@ -1,6 +1,7 @@
 // The step panel (P0-26): the card and its state diff, inside <sd-player>. It follows the player's
 // events and reads the timeline; it stores nothing. The learning checklist is at the end of the
 // script (CARD-7, LSN-10), which is the page's: a tick reaches it as an event (`sd-outcome`).
+import { flag, make, makeButton } from '../icon.ts';
 import type { Player } from '../player/player.ts';
 import { tickedOutcomes } from './checklist.ts';
 import { glyphNode } from './glyph.ts';
@@ -39,27 +40,14 @@ export function mountCardPanel(options: CardPanelOptions): CardPanel {
   const prefix = options.spritePrefix ?? 'ls-';
   let content = options.content;
 
-  const panel = doc.createElement('aside');
-  panel.setAttribute('class', 'ls-card-panel');
-  panel.setAttribute('aria-label', 'Step');
-
-  const card = doc.createElement('article');
-  card.setAttribute('class', 'ls-card');
-  card.setAttribute('data-phase', 'a');
-  panel.appendChild(card);
-
+  const card = make(doc, 'article', { class: 'ls-card', 'data-phase': 'a' });
   // CARD-6: what the step changed, closed until the learner opens it, so the card stays short.
-  const diff = doc.createElement('details');
-  diff.setAttribute('class', 'ls-diff');
-  const diffTitle = doc.createElement('summary');
-  diffTitle.textContent = 'What changed';
-  const diffList = doc.createElement('ul');
-  const diffMore = doc.createElement('p');
-  diffMore.setAttribute('class', 'ls-diff-more');
-  diff.appendChild(diffTitle);
-  diff.appendChild(diffList);
-  diff.appendChild(diffMore);
-  panel.appendChild(diff);
+  const diffList = make(doc, 'ul');
+  const diffMore = make(doc, 'p', 'ls-diff-more');
+  const panel = make(doc, 'aside', { class: 'ls-card-panel', 'aria-label': 'Step' }, [
+    card,
+    make(doc, 'details', 'ls-diff', [make(doc, 'summary', {}, 'What changed'), diffList, diffMore]),
+  ]);
   host.appendChild(panel);
 
   let shown = -1;
@@ -72,12 +60,12 @@ export function mountCardPanel(options: CardPanelOptions): CardPanel {
   const drawCard = (): void => {
     const timeline = player.timeline;
     const step = timeline?.steps[shown];
-    if (!timeline || !step || step.card === null) {
+    const type = step?.card ?? null;
+    flag(card, 'hidden', type === null);
+    if (!timeline || !step || type === null) {
       card.textContent = '';
-      card.setAttribute('hidden', '');
       return;
     }
-    card.removeAttribute('hidden');
     const prose = proseOf(timeline, step, content) ?? {
       title: `Step ${String(shown + 1)}`,
       body: [],
@@ -85,7 +73,7 @@ export function mountCardPanel(options: CardPanelOptions): CardPanel {
     renderStepCard(
       doc,
       card,
-      { type: step.card, prose, number: shown + 1, count: timeline.steps.length },
+      { type, prose, number: shown + 1, count: timeline.steps.length },
       prefix,
     );
     phase = !phase;
@@ -98,28 +86,28 @@ export function mountCardPanel(options: CardPanelOptions): CardPanel {
     const timeline = player.timeline;
     const lines = timeline && begun ? stateDiff(timeline, shown) : [];
     for (const l of lines.slice(0, DIFF_LINES_MAX)) {
-      const li = doc.createElement('li');
-      li.setAttribute('data-kind', l.kind);
-      li.appendChild(glyphNode(doc, l.glyph, prefix));
-      const text = doc.createElement('span');
-      text.textContent = l.text;
-      li.appendChild(text);
-      diffList.appendChild(li);
+      diffList.appendChild(
+        make(doc, 'li', { 'data-kind': l.kind }, [
+          glyphNode(doc, l.glyph, prefix),
+          make(doc, 'span', {}, l.text),
+        ]),
+      );
     }
     if (lines.length === 0) {
-      const li = doc.createElement('li');
-      li.setAttribute('class', 'ls-diff-empty');
-      li.textContent = begun ? 'Nothing changed in this step.' : 'Nothing has changed yet.';
-      diffList.appendChild(li);
+      diffList.appendChild(
+        make(
+          doc,
+          'li',
+          'ls-diff-empty',
+          begun ? 'Nothing changed in this step.' : 'Nothing has changed yet.',
+        ),
+      );
     }
     const rest = lines.length - DIFF_LINES_MAX;
     if (rest > 0) {
       const text = `${String(rest)} more ${rest === 1 ? 'change' : 'changes'}`;
       if (options.onTranscript) {
-        const link = doc.createElement('button');
-        link.setAttribute('type', 'button');
-        link.setAttribute('class', 'ls-link');
-        link.textContent = `${text} in the transcript`;
+        const link = makeButton(doc, {}, `${text} in the transcript`, 'ls-link');
         link.addEventListener('click', () => {
           options.onTranscript?.();
         });

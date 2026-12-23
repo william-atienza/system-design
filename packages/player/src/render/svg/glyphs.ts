@@ -84,10 +84,11 @@ export function charsIn(width: number, char = DATA_CHAR_WIDTH): number {
 export function dataText(
   attrs: Readonly<Record<string, string | number | undefined>>,
   text: string,
+  charWidth = DATA_CHAR_WIDTH,
 ): VNode {
   return t(
     'text',
-    { ...attrs, textLength: dataWidth(text), lengthAdjust: 'spacingAndGlyphs' },
+    { ...attrs, textLength: codePoints(text).length * charWidth, lengthAdjust: 'spacingAndGlyphs' },
     text,
   );
 }

@@ -3,24 +3,20 @@
 // status. It is built from the same timeline and trace as the scene, so it holds every event,
 // state change, amount and violation the animation shows, with full values (K-24). It opens with
 // `T` or its button, marks the current step, and returns focus to its opener on close.
+import { words } from '../scene/vocabulary.ts';
 import { renderBlocks } from '../card/prose.ts';
 import { proseOf } from '../card/missing.ts';
-import { CARD_STYLES, type CardContent } from '../card/types.ts';
+import type { CardContent } from '../card/types.ts';
+import { make, makeButton } from '../icon.ts';
 import type { Player } from '../player/player.ts';
 import { formatMs } from '../format-ms.ts';
 import { designName } from '../scheduler/scenarios.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
-import { sentenceFor } from './sentences.ts';
+import { createDialog, type Dialog } from '../transport/key-dialog.ts';
+import { sentenceFor, stepSentence } from './sentences.ts';
 import { appendRows, fillText } from './table.ts';
 
-export interface Transcript {
-  readonly element: HTMLElement;
-  readonly isOpen: boolean;
-  open(opener: HTMLElement | null): void;
-  close(): void;
-  toggle(opener: HTMLElement | null): void;
-  destroy(): void;
-}
+export type Transcript = Dialog;
 
 export interface TranscriptOptions {
   readonly document: Document;
@@ -46,88 +42,59 @@ export interface TranscriptOptions {
 /** Ids stay unique when two players share a page. */
 let counter = 0;
 
-interface DialogLike extends HTMLElement {
-  showModal?: () => void;
-  close?: () => void;
-}
-
-/** `FAILURE` as `Failure`, `TRADE-OFF` as `Trade-off`. */
-function cardWord(label: string): string {
-  return `${label.charAt(0)}${label.slice(1).toLowerCase()}`;
-}
-
 export function createTranscript(options: TranscriptOptions): Transcript {
   const { document: doc, host, player } = options;
   counter += 1;
-  const titleId = `${options.prefix ?? 'ls-'}transcript-title-${String(counter)}`;
-  const dialog: DialogLike = doc.createElement('dialog');
-  dialog.setAttribute('class', 'ls-transcript');
-  dialog.setAttribute('aria-labelledby', titleId);
-  host.appendChild(dialog);
-
-  let opener: HTMLElement | null = null;
-  let open = false;
+  const { dialog, title, closeButton } = createDialog(doc, {
+    name: 'transcript',
+    titleId: `${options.prefix ?? 'ls-'}transcript-title-${String(counter)}`,
+    title: 'Transcript',
+    close: 'close-transcript',
+    prepare: () => {
+      build();
+    },
+    // An opener that left the player (a card button redrawn, a panel hidden) cannot take focus.
+    back: (opener) =>
+      opener !== null && host.contains(opener) ? opener : (options.fallback?.() ?? null),
+  });
+  const root = dialog.element;
+  host.appendChild(root);
 
   const build = (): void => {
-    dialog.textContent = '';
+    root.textContent = '';
     const timeline = player.timeline;
-    const head = doc.createElement('div');
-    head.setAttribute('class', 'ls-transcript-head');
-    const title = doc.createElement('h2');
-    title.setAttribute('id', titleId);
-    title.textContent = 'Transcript';
-    head.appendChild(title);
-    const closeButton = doc.createElement('button');
-    closeButton.setAttribute('type', 'button');
-    closeButton.setAttribute('class', 'ls-button');
-    closeButton.setAttribute('data-control', 'close-transcript');
-    closeButton.textContent = 'Close';
-    closeButton.addEventListener('click', close);
-    head.appendChild(closeButton);
-    dialog.appendChild(head);
+    root.appendChild(make(doc, 'div', 'ls-transcript-head', [title, closeButton]));
     if (!timeline) {
-      const none = doc.createElement('p');
-      none.textContent = 'No run is loaded.';
-      dialog.appendChild(none);
+      root.appendChild(make(doc, 'p', {}, 'No run is loaded.'));
       return;
     }
     // Each step lists the events of its own scenario's timeline (#146). Step markers only open
     // steps and have no row: the note says so, and counts what is listed, once the list is built.
     let listed = 0;
     let markers = 0;
-    const note = doc.createElement('p');
-    dialog.appendChild(note);
+    const note = root.appendChild(make(doc, 'p'));
 
     const content = options.content();
     const shown = options.shown();
-    const list = doc.createElement('ol');
-    list.setAttribute('class', 'ls-transcript-steps');
+    const list = make(doc, 'ol', 'ls-transcript-steps');
     let design: string | null = null;
     for (const at of timeline.steps) {
       const own: Timeline = player.timelineAt(at.index) ?? timeline;
       const step = own.steps[at.index] ?? at;
       const events = own.checked.trace.events;
-      const li = doc.createElement('li');
-      li.setAttribute('data-step', String(step.index));
+      const li = make(doc, 'li', { 'data-step': String(step.index) });
       if (step.index === shown) li.setAttribute('aria-current', 'step');
       const prose = proseOf(own, step, content);
       // The design a step plays on is said where it changes, as the live region says it.
       const scenario = own.checked.trace.scenario;
-      const heading = doc.createElement('h3');
-      heading.textContent = [
+      const change =
         design === null || scenario === design
           ? ''
-          : `Now showing ${designName(player.lesson, scenario)}. `,
-        `Step ${String(step.index + 1)} of ${String(timeline.steps.length)}.`,
-        prose?.stage ? ` ${prose.stage}.` : '',
-        step.card === null ? '' : ` ${cardWord(CARD_STYLES[step.card].label)}.`,
-        prose ? ` ${prose.title}` : '',
-      ].join('');
-      li.appendChild(heading);
+          : `Now showing ${designName(player.lesson, scenario)}. `;
+      li.appendChild(make(doc, 'h3', {}, change + stepSentence(own, step, content)));
       design = scenario;
       if (prose && prose.body.length > 0) {
-        const body = doc.createElement('div');
-        body.setAttribute('class', 'ls-transcript-card');
+        const body = make(doc, 'div', 'ls-transcript-card');
         renderBlocks(doc, body, prose.body, 0, prose.title);
         li.appendChild(body);
       }
@@ -139,55 +106,42 @@ export function createTranscript(options: TranscriptOptions): Transcript {
         else listed += 1;
         const s = sentenceFor(own, e);
         if (s === null) continue;
-        const tr = doc.createElement('tr');
-        tr.setAttribute('data-seq', String(seq));
-        const cell = (tag: 'th' | 'td', text: string): Element => {
-          const c = doc.createElement(tag);
-          if (tag === 'th') c.setAttribute('scope', 'row');
-          c.textContent = text;
-          tr.appendChild(c);
-          return c;
-        };
-        cell('th', String(seq + 1));
-        cell('td', formatMs(e.t));
-        cell('td', s.actor);
-        cell('td', s.kind.replaceAll('-', ' '));
-        const detail = doc.createElement('td');
-        for (const part of s.parts) {
-          if (typeof part === 'string') detail.appendChild(doc.createTextNode(part));
-          else {
-            const abbr = doc.createElement('abbr');
-            abbr.setAttribute('title', part.title);
-            abbr.textContent = part.abbr;
-            detail.appendChild(abbr);
-          }
-        }
-        tr.appendChild(detail);
-        cell('td', s.invariant);
-        const act = doc.createElement('td');
-        const show = doc.createElement('button');
-        show.setAttribute('type', 'button');
-        show.setAttribute('class', 'ls-button');
-        show.setAttribute('data-show', String(seq));
-        show.setAttribute('aria-label', `Show event ${String(seq + 1)} in the scene`);
-        show.textContent = 'Show';
+        const text = (value: string): HTMLElement => make(doc, 'td', {}, value);
+        const show = makeButton(
+          doc,
+          { 'data-show': String(seq), 'aria-label': `Show event ${String(seq + 1)} in the scene` },
+          'Show',
+        );
         show.addEventListener('click', () => {
-          close();
+          dialog.close();
           options.onSelect?.(seq, step.index);
         });
-        act.appendChild(show);
-        tr.appendChild(act);
-        rows.push(tr);
+        rows.push(
+          make(doc, 'tr', { 'data-seq': String(seq) }, [
+            make(doc, 'th', { scope: 'row' }, String(seq + 1)),
+            text(formatMs(e.t)),
+            text(s.actor),
+            text(words(s.kind)),
+            make(
+              doc,
+              'td',
+              {},
+              s.parts.map((part) =>
+                typeof part === 'string'
+                  ? doc.createTextNode(part)
+                  : make(doc, 'abbr', { title: part.title }, part.abbr),
+              ),
+            ),
+            text(s.invariant),
+            make(doc, 'td', {}, [show]),
+          ]),
+        );
       }
-      if (rows.length === 0) {
-        const none = doc.createElement('p');
-        none.textContent = 'No events in this step.';
-        li.appendChild(none);
-      } else {
-        const table = doc.createElement('table');
-        const caption = doc.createElement('caption');
-        caption.textContent = `Events of step ${String(step.index + 1)}`;
-        table.appendChild(caption);
+      if (rows.length === 0) li.appendChild(make(doc, 'p', {}, 'No events in this step.'));
+      else {
+        const table = make(doc, 'table', {}, [
+          make(doc, 'caption', {}, `Events of step ${String(step.index + 1)}`),
+        ]);
         const labels = ['No.', 'Time', 'Actor', 'Event', 'Detail', 'Invariant', 'Scene'];
         appendRows(doc, table, [labels], fillText);
         for (const r of rows) table.appendChild(r);
@@ -195,7 +149,7 @@ export function createTranscript(options: TranscriptOptions): Transcript {
       }
       list.appendChild(li);
     }
-    dialog.appendChild(list);
+    root.appendChild(list);
     const count = (n: number, word: string): string => `${String(n)} ${word}${n === 1 ? '' : 's'}`;
     note.textContent = `${count(timeline.steps.length, 'step')}. The list shows ${count(listed, 'event')}, with full values.${
       markers === 0
@@ -204,58 +158,5 @@ export function createTranscript(options: TranscriptOptions): Transcript {
     }`;
   };
 
-  const finish = (): void => {
-    const back = opener;
-    opener = null;
-    // An opener that left the player (a card button redrawn, a panel hidden) cannot take focus.
-    const target = back !== null && host.contains(back) ? back : (options.fallback?.() ?? null);
-    target?.focus();
-  };
-
-  const close = (): void => {
-    if (!open) return;
-    open = false;
-    if (typeof dialog.close === 'function') dialog.close();
-    else dialog.removeAttribute('open');
-    finish();
-  };
-
-  dialog.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    event.preventDefault();
-    event.stopPropagation();
-    close();
-  });
-  // A native close (backdrop, cancel) arrives as `close`: keep the state and the focus in step.
-  dialog.addEventListener('close', () => {
-    if (!open) return;
-    open = false;
-    finish();
-  });
-
-  return {
-    element: dialog,
-    get isOpen() {
-      return open;
-    },
-    open(from) {
-      if (open) return;
-      build();
-      opener = from;
-      open = true;
-      if (typeof dialog.showModal === 'function') dialog.showModal();
-      else dialog.setAttribute('open', '');
-      const first = dialog.querySelector<HTMLElement>('[data-control="close-transcript"]');
-      first?.focus();
-    },
-    close,
-    toggle(from) {
-      if (open) close();
-      else this.open(from);
-    },
-    destroy() {
-      open = false;
-      dialog.remove();
-    },
-  };
+  return dialog;
 }
