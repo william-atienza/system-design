@@ -35,6 +35,9 @@
 //! amount. In `gross`, the second fee line of a reference gets its own `duplicate` break, for
 //! the amount of the fee (verify with SME).
 //!
+//! The fee of an `unmatched-reference` line still posts as a cost, in `fee-expense`. This is a
+//! simplification: that money also has no known owner (verify with SME).
+//!
 //! # Matching
 //!
 //! The reconciler matches on the reference first. Then it compares the amount, the currency
