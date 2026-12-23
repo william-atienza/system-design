@@ -15,20 +15,20 @@ The positions, the routes, the zone rules, the texts, the accessible names and t
 ## The scene at a glance
 
 ```text
-x:   0     168   200        376          616    792    968      1200
+x:   0     168   200        376       504    680    856      1200
                                                              CUSTOMER
 y 64   [ Mobile app ]
-         |  ^                                          rule y = 120
+         |  ^                                          rule y = 116
                                                              SERVICES
 y184   [ Payments service ]
-y216       :                              [ Notifications ]
-           :                                  ^  |
-           :..................................:  |     rule y = 316
-                                              v  v               DATA
-y408                                      [ Message broker ]
-y440 [ Wallet ledger ]                        ^  |
-y584 [ Outbox ] ===========.                  |  v
-y600                       '============> [ Relay ]
+y208       :                           [ Notifications ]
+           :                               ^  |
+           :...............................:  |        rule y = 328
+                                           |  v              DATA
+y400                                   [ Message broker ]
+y432 [ Wallet ledger ]                     |  ^
+                                           v  |
+y576 [ Outbox ] =====================> [ Relay ]
 ```
 
 Seven nodes, eight rails, three trust zones, three columns:
@@ -71,19 +71,19 @@ The model has three pairs of edges and two single edges. A pair must join two no
 - Mobile app stays at 168, 64 (RP-1). Payments service is under it, at 168, 184: the pair needs one x, and the Services rule stays at y 120 (RP-9). That is the API gateway's place. The R1 page records this as RP-30.
 - The broker has two pairs: one with the relay and one with the consumer. Notifications is in Services, so it is above the broker. The relay is below the broker. So the broker and the relay are in Data: a broker keeps events, and the relay reads the database. Data is also the default zone of the kind `queue` in the player.
 - The two tables of the payments service are one above the other, under their writer (ST-17). One phone window shows both. That is the picture of the fix: two writes, one commit.
-- The event column is at x 792. A packet on a vertical rail has its tags in a row at its right. At scale 0.72 that row ends 287 scene px right of the rail. At x 792 the row ends at x 1087: inside the scene, and left of the zone labels at the right edge (NEP-19).
-- The rail from the payments service to the broker goes down, then right, then down (NEP-18 rule 3). Its horizontal part is at y 360. Wallet ledger starts at y 368, under that part.
+- The event column is at x 680. A packet on a vertical rail has its tags in a row at its right, clear of the zone labels at the right edge (NEP-19). On a phone, one window holds two nodes of the column with the tags.
+- The rail from the payments service to the broker goes down, then right, then down (NEP-18 rule 3). Its horizontal part is at y 352. Wallet ledger starts at y 360, under that part.
 
 ### Zones
 
 | Zone     | Actors                                       | Band (ID-11)      | Zone rule at y | Label (ID-12)                         |
 | -------- | -------------------------------------------- | ----------------- | -------------- | ------------------------------------- |
 | Customer | Mobile app                                   | first: no fill    | none           | `CUSTOMER`, right edge at x 1188      |
-| Services | Payments service, Notifications              | second: band fill | 120 (RP-9)     | `SERVICES`, baseline 18 px under rule |
-| Data     | Message broker, Relay, Wallet ledger, Outbox | third: no fill    | 336            | `DATA`, as above                      |
+| Services | Payments service, Notifications              | second: band fill | 116 or 120     | `SERVICES`, baseline 18 px under rule |
+| Data     | Message broker, Relay, Wallet ledger, Outbox | third: no fill    | 328            | `DATA`, as above                      |
 
-- The Services rule is 32 px above Payments service. The Data rule is 32 px above Wallet ledger, at y 336. In `publish-first-crash` that ledger has no line, so the rule is 32 px above the broker, at y 344.
-- The lowest box is the Outbox, which ends at y 644, under 651 (ST-8).
+- The Services rule is 32 px above the highest box of the zone. That is Notifications with its row, so the rule is at y 116. In the runs where Notifications has no row, it is at y 120. The Data rule is 32 px above Wallet ledger, at y 328.
+- The lowest box is the Outbox, which ends at y 636, under 651 (ST-8).
 - The Edge zone and the External parties zone are not drawn (RP-4, ID-9).
 
 ### Actors
@@ -92,18 +92,18 @@ The model has three pairs of edges and two single edges. A pair must join two no
 | --------------- | ---------------- | ------------------ | -------- | ---------------------------- | ----------- | ---------------------- |
 | `app`           | Mobile app       | `mobile-app`       | customer | `client`: node               | 168, 64     | 32 to 304, 32 to 96    |
 | `payments`      | Payments service | `payments-service` | services | `service`: node              | 168, 184    | 32 to 304, 152 to 216  |
-| `notifications` | Notifications    | `worker`           | services | `service` with rows: 1 row   | 792, 216    | 616 to 968, 156 to 276 |
-| `broker`        | Message broker   | `message-broker`   | data     | `queue`: a node, no row      | 792, 408    | 656 to 928, 376 to 440 |
-| `relay`         | Relay            | `worker`           | data     | `service`: node              | 792, 600    | 656 to 928, 568 to 632 |
-| `ledger`        | Wallet ledger    | `ledger`           | data     | `ledger`: T-account, 2 lines | 200, 440    | 24 to 376, 368 to 512  |
-| `outbox`        | Outbox           | `database`         | data     | `store`: 1 row               | 200, 584    | 24 to 376, 524 to 644  |
+| `notifications` | Notifications    | `worker`           | services | `service` with rows: 1 row   | 680, 208    | 504 to 856, 148 to 268 |
+| `broker`        | Message broker   | `message-broker`   | data     | `queue`: a node, no row      | 680, 400    | 544 to 816, 368 to 432 |
+| `relay`         | Relay            | `worker`           | data     | `service`: node              | 680, 576    | 544 to 816, 544 to 608 |
+| `ledger`        | Wallet ledger    | `ledger`           | data     | `ledger`: T-account, 2 lines | 200, 432    | 24 to 376, 360 to 504  |
+| `outbox`        | Outbox           | `database`         | data     | `store`: 1 row               | 200, 576    | 24 to 376, 516 to 636  |
 
 Boxes that differ between runs:
 
 | Run                   | Difference                                                             |
 | --------------------- | ---------------------------------------------------------------------- |
-| `dual-write-crash`    | Notifications gets no row, so it is a node: x 656 to 928, y 184 to 248 |
-| `publish-first-crash` | Wallet ledger has no line: its box is 120 px high, y 380 to 500        |
+| `dual-write-crash`    | Notifications gets no row, so it is a node: x 544 to 816, y 176 to 240 |
+| `publish-first-crash` | Wallet ledger has no line: its box is 120 px high, y 372 to 492        |
 | Each dual-write run   | The Outbox and the Relay are not in the run, so they are not drawn     |
 
 Checks:
@@ -111,7 +111,7 @@ Checks:
 - Each centre is on the 8 px grid, and each box keeps 24 px from the scene's edges (ST-4). The first box starts at y 32 (ST-9).
 - Zone spacing (ID-10): 56 px between the app and the payments service. 100 px between Notifications and the broker.
 - Wallet ledger and the Outbox are 12 px apart: two tables of one database.
-- `sdc check` accepts the block: SDC090 to SDC095 report nothing in any of the seven runs. The lint and the player give each actor the same box (#306). The dashed rail bends at y 360, which is 8 px above Wallet ledger.
+- `sdc check` accepts the block: SDC090 to SDC095 report nothing in any of the seven runs. The lint and the player give each actor the same box (#306). The dashed rail bends at y 352, which is 8 px above Wallet ledger.
 
 ### Edges
 
@@ -119,18 +119,18 @@ Checks:
 | ----- | ------------------------- | ------------- | ------------------------------------------------------- | ------ | --------- | ---------------------------------------- | -------------------------- |
 | 1     | `app-to-payments`         | `sync`        | x 160, y 96 to 152                                      | 56     | `pay`     | 20 ms                                    | 360 ms                     |
 | 2     | `payments-to-app`         | `sync`        | x 176, y 152 to 96                                      | 56     | `paid`    | 20 ms                                    | 360 ms                     |
-| 3     | `payments-to-broker`      | `async`       | x 168 from y 216 to 360; y 360 to x 792; x 792 to y 376 | 756    | `publish` | 20 ms                                    | 360 ms                     |
-| 4     | `outbox-to-relay`         | `replication` | y 584 from x 376 to 512; x 512 to y 600; y 600 to x 656 | 296    | `row`     | 40 ms; 1,000 ms in `polling-relay-crash` | 400 ms; 900 ms in that run |
-| 5     | `relay-to-broker`         | `sync`        | x 784, y 568 to 440                                     | 128    | `publish` | 20 ms                                    | 360 ms                     |
-| 6     | `broker-to-relay`         | `sync`        | x 800, y 440 to 568                                     | 128    | `acked`   | 20 ms                                    | 360 ms                     |
-| 7     | `broker-to-notifications` | `async`       | x 784, y 376 to 276                                     | 100    | `event`   | 20 ms                                    | 360 ms                     |
-| 8     | `notifications-to-broker` | `async`       | x 800, y 276 to 376                                     | 100    | `acked`   | 20 ms                                    | 360 ms                     |
+| 3     | `payments-to-broker`      | `async`       | x 168 from y 216 to 352; y 352 to x 680; x 680 to y 368 | 657    | `publish` | 20 ms                                    | 360 ms                     |
+| 4     | `outbox-to-relay`         | `replication` | y 576 from x 376 to 544                                 | 168    | `row`     | 40 ms; 1,000 ms in `polling-relay-crash` | 400 ms; 900 ms in that run |
+| 5     | `relay-to-broker`         | `sync`        | x 688, y 544 to 432                                     | 112    | `publish` | 20 ms                                    | 360 ms                     |
+| 6     | `broker-to-relay`         | `sync`        | x 672, y 432 to 544                                     | 112    | `acked`   | 20 ms                                    | 360 ms                     |
+| 7     | `broker-to-notifications` | `async`       | x 672, y 368 to 268                                     | 100    | `event`   | 20 ms                                    | 360 ms                     |
+| 8     | `notifications-to-broker` | `async`       | x 688, y 268 to 368                                     | 100    | `acked`   | 20 ms                                    | 360 ms                     |
 
 - **Styles.** A solid line for a request and its reply: the app with the service, and the relay with the broker. A dashed line for an event that nobody waits for. A double line for the relay's read of the outbox: it follows committed rows, as replication does (NEP-16).
-- **Pairs.** The first edge of each pair is shifted left (ST-16). In each pair of the event column the edge that goes up is first. So each packet with two tags is on the left line, and its tag row has the most room.
-- **The dashed rail crosses one line.** Its last part meets the broker's top port between the two lines of the pair above. It crosses the line at x 784, 16 px above the broker. Both lines are drawn straight through (NEP-21). Step 2 lights both: the `PUB` on the dashed rail, then the `EVE` on the line that it crosses. The run `publish-first-crash` does the same in compare mode.
-- **The rail to the relay has one step of 16 px.** The Outbox cannot be lower than y 584, and the relay is at y 600, so that the pair above it is 100 px long. A pair of 84 px puts a tag on the relay's chip at scale 0.72 ([Verification](#verification)).
-- **Latency badge.** Rails 5 to 8 are 128 px and 100 px long, so each can have a badge; the wiring task must check that a badge fits beside a packet with tags (NEP-34).
+- **Pairs.** The first edge of each pair is shifted left (ST-16). In the event column, `broker-to-relay` and `broker-to-notifications` are on the left line.
+- **The dashed rail crosses one line.** Its last part meets the broker's top port between the two lines of the pair above. It crosses the line at x 672, 16 px above the broker. Both lines are drawn straight through (NEP-21). Step 2 lights both: the `PUB` on the dashed rail, then the `EVE` on the line that it crosses. The run `publish-first-crash` does the same in compare mode.
+- **The rail to the relay is straight.** The Outbox and the Relay share y 576. Until P1-18 the Relay was 24 px lower, and the lower edge of the scene cut the tags of the `ROW`.
+- **Latency badge.** The rail to the relay shows `40 ms`, and `1 000 ms` in `alt-polling` only (NEP-34).
 - The path of the fix is edges 4, 5 and 7: right along the bottom, then up the event column.
 
 ### Glyphs, tags and labels used
@@ -190,8 +190,8 @@ Only existing tokens, icons and glyphs are used (ST-26).
 | Distinct keys               | 4     | 1                                                | Count: `evt-1`                                                                                                                                                                                   |
 
 - Compare mode draws two scenes. The limit of 400 applies to each scene (CMP-10), and each scene is under it.
-- The limit of MOT-13 applies to the page in compare mode: two arrivals in one frame are 18. The wiring task must measure this.
-- The wiring task must measure the counts again after P1-148 and P1-147 (ST-39).
+- The limit of MOT-13 applies to the page in compare mode: two arrivals in one frame are 18 by the estimate. Compare mode has no accent script (P1-148). P1-18 counted 12 at most in steps 1 to 9 at 1280 px.
+- `every-step.spec.ts` checks the limits of the single view on the built page (ST-39).
 
 ## Per-step table
 
@@ -232,7 +232,7 @@ Notes on the table:
 - **The crash is in the first step of each crash run.** The model puts the `crashed` state one event before the marker `service-crashed`. So the chip `CRASHED` is in steps 3 and 6, and each of those cards ends with the crash.
 - **Step 8 holds the checkpoint.** The marker `checkpointed` is event 17, in the middle of the delivery. A step on it ends with the `EVE` at a midpoint. So step 8 holds the publish, the acknowledgement and the checkpoint, and step 9 opens on `notified`.
 - **Each playing step ends with no packet on a rail.** Each of the playing steps that send a message ends after the last `receive` of that message, so no packet rests at a midpoint at a step end (MOT-15). The one packet that stops at a midpoint is the lost `PUB` of step 15.
-- **Steps 10, 11 and 15 play a run from its first event.** Each has more than six state-diff lines (ST-31). The wiring task must check that the focal lines are among the lines shown.
+- **Steps 10, 11 and 15 play a run from its first event.** Each has more than six state-diff lines (ST-31). The card shows the first six, and the transcript has the others.
 - **Colour.** `PUB`, `ROW`, `EVE` and `ACK` are all In-flight while they travel (K-12). They differ by their label, their rail and their tags, never by colour alone.
 - **Step 5 is a still of a different order.** The card `publish-first` says what the event-first order breaks. Its frame is the end of the break: the ledger-first order, with a posting and no event. The card says "the other order" and "if", so it does not describe the frame. The run of that order is in compare mode.
 - **Two steps hold two exchanges.** Step 2 holds the dual write and the message of the consumer. Step 12 holds the first message, the restart and the second publish. Each was two steps. No event left a step.
@@ -279,12 +279,13 @@ In reduced motion nothing changes position, and no animation is longer than 120 
 2. **The relay's second `PUB`: closed** (#301). It is a pill.
 3. **The sequence stamp and `1 message`: closed** (#305, #310).
 4. **Two packets at rest on the pair under Notifications, at scale 0.72.** In `dual-write`, `alt-polling` and `published-again` the `EVE` and the `ACK` rest between Notifications and the broker. The pair is 100 px long since the broker is a node (#306), so both packets and their tags fit between the two boxes.
-5. **The cell `2 messages` is cut at scale 0.72.** The cell reads `2 messag…` (NEP-13). The number, which is what the step teaches, is not cut. The full value is in the row's accessible name.
-6. **The key tag of a `ROW` at rest is cut at scale 0.72.** In reduced motion the `ROW` rests left of the Relay with its two tags under it. At scale 0.72 the lower tag, the key tag, passes the lower edge of the scene at y 675. The frames show this in `relay-reads`, `published-again` and `publish-lost`. The amount tag and the label are whole. The earlier revision of this page did not record it. The cause is the one of item 4: the renderer puts the tags of a packet on a horizontal rail under it, and the Relay is 43 px above the edge.
+5. **Closed: the cell `2 messages` was cut at scale 0.72.** The table now gives a column that would cut a text the free width of the others (NEP-13).
+6. **Closed: the key tag of a `ROW` at rest was cut at scale 0.72.** The Relay is now at y 576, and both tags are inside the scene.
+7. **At 320 px the key tag of `publish-lost` is 10 px over the window edge.**
 
 ### Reading order and accessible names
 
-The scene group holds the nodes in the order of the `[scene]` block (A11Y-11): Mobile app; Payments service; Notifications; Message broker; Relay; Wallet ledger; Outbox. That order follows the dual write: the service, then the consumer. The wiring task must check it against the order that the renderer writes, which puts tables before the broker.
+The scene group holds the nodes in the order of the `[scene]` block (A11Y-11): Mobile app; Payments service; Notifications; Message broker; Relay; Wallet ledger; Outbox. That order follows the dual write: the service, then the consumer.
 
 | Element          | State taught             | Accessible name, as the renderer builds it today |
 | ---------------- | ------------------------ | ------------------------------------------------ |
@@ -304,47 +305,23 @@ The scene group holds the nodes in the order of the `[scene]` block (A11Y-11): M
 
 ### Camera focus for each step
 
-Narrower than 864 px the camera shows a window of 520 by 442 scene px at 375 px (RSP-5). D1 needs five windows. The letters L to O are free for the E1 scene.
+Narrower than 864 px the camera shows a window (RSP-5). At 375 px it is 474 by 403 scene px. P1-18 measured the end of each step on the built page, in full and in reduced motion. The two agree. D1 has four end windows. The letters L to O are free for the E1 scene.
 
-| Window | Top-left | Shows                                                                                                |
-| ------ | -------- | ---------------------------------------------------------------------------------------------------- |
-| P      | 0, 0     | Mobile app, Payments service, and the first part of the dashed rail                                  |
-| Q      | 0, 136   | Payments service with its chip, all of Wallet ledger, and the header of the Outbox                   |
-| R      | 0, 224   | All of Wallet ledger and all of the Outbox, and the first 144 px of the rail to the Relay            |
-| S      | 584, 140 | Notifications, the broker, the pair between them with each tag row, and the end of the dashed rail   |
-| T      | 584, 224 | The broker, the Relay, the pair between them with each tag row, and the end of the rail to the Relay |
+| Window | Top-left | Shows whole                                    | Steps that end on it                                                                                          |
+| ------ | -------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| P      | 0, 0     | Mobile app and Payments service                | `stakes`, `event-lost`, and the stills                                                                        |
+| Q      | 0, 136   | Payments service and Wallet ledger             | `commit-crash`, `one-transaction`                                                                             |
+| S      | 488, 89  | Notifications, the broker and the pair between | `dual-write`, `relay-publishes`, `notified`, `alt-polling`, `relay-crash`, `published-again`, `late-not-lost` |
+| T      | 374, 272 | The broker, the Relay and the pair between     | `relay-reads`, `publish-lost`                                                                                 |
 
-| Step              | Focal region (RSP-5)                               | Window at the end | Move in the step (CAM-14)                                                            | At 864 px and wider (CAM-5) |
-| ----------------- | -------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------ | --------------------------- |
-| `stakes`          | Mobile app to Payments service                     | P                 | none                                                                                 | The whole scene             |
-| `dual-write`      | Wallet ledger, the dashed rail, then Notifications | S                 | Q for the lines; then a pan from P to S with the `PUB` (RSP-6); P for `PAID`; then S | The whole scene             |
-| `commit-crash`    | Payments service and Wallet ledger                 | Q                 | P for the `PAY`, then P to Q                                                         | The whole scene             |
-| `event-lost`      | none: the strip changes                            | Q                 | none                                                                                 | The whole scene             |
-| `one-transaction` | Wallet ledger and the Outbox                       | R                 | P for the `PAY`, then P to R                                                         | The whole scene             |
-| `relay-reads`     | The Outbox to the Relay                            | T                 | A pan from R to T with the `ROW` (RSP-6): the two windows have one top               | The whole scene             |
-| `relay-publishes` | The Relay to the broker, then Notifications        | S                 | T for the `PUB` and the `ACK`; R for the cell; then S for the `EVE`                  | The whole scene             |
-| `notified`        | Notifications                                      | S                 | none                                                                                 | The whole scene             |
-| `alt-polling`     | The Outbox to the Relay, then Notifications        | S                 | P, R, a pan from R to T with the `ROW` (RSP-6), T, R for the cell, then S            | The whole scene             |
-| `relay-crash`     | The Relay                                          | T                 | P, R, a pan from R to T, then T                                                      | The whole scene             |
-| `published-again` | The Outbox to the Relay, then Notifications        | S                 | S for the row; a pan from R to T with the `ROW`; T; then S                           | The whole scene             |
-| `publish-lost`    | The Relay to the broker                            | T                 | P, R, a pan from R to T, then T                                                      | The whole scene             |
-| `late-not-lost`   | The Relay to the broker, then Notifications        | S                 | T, R for the cell, then S                                                            | The whole scene             |
-| The stills        | none (RSP-7)                                       | The window before | none                                                                                 | The whole scene             |
-
-- **One column, one window.** Each hop of the fix after the read is inside window S or window T, with its packets and their tags. Windows S and T have the same x, so the camera moves only up and down in the event column.
-- **Two pans.** The rail from the Outbox to the Relay and the dashed rail are longer than a window. Each has its source and its target in two windows, and the camera goes with the packet (RSP-6). In reduced motion the window shows the target, with the label "from Outbox" or "from Payments service".
-- **Window R is the picture of the fix.** The two ledger lines and the Outbox row are in one window when they come in. The chip `CRASHED` of step 6 is above that window: the card says that the service crashes. The window has its top at y 224, so it ends at y 666, 22 px under the Outbox.
-- **Many moves in a step.** Steps 2, 8, 10, 11, 12, 15 and 16 have hops in two columns, so the camera moves three to six times in one step. Step 10 has the most: six. The task of the camera (P1-147) must check that each move ends before the next hop starts ([Requests](#requests-to-other-tasks), item 5).
-- At 864 px and wider the lit elements of most steps are in two columns, so the camera shows the whole scene (CAM-5). The camera computes its own level.
+- **Two pans.** The rail from the Outbox to the Relay and the dashed rail are longer than a window. The camera goes with the packet (RSP-6). In reduced motion the window shows the end place at once.
+- **`one-transaction` ends on window Q**, with the chip `CRASHED`, because the crash is the last event. The window shows the first part of the Outbox.
+- **Many moves in a step.** `alt-polling`, `relay-crash` and `publish-lost` have the most: 6 each.
+- **`relay-crash` ends on window S**, because the broker sends the event after the Relay stops.
+- At 864 px and wider (CAM-5), full motion shows `stakes`, `relay-reads` and `notified` at zoom 1.3. Each other step, and reduced motion, shows the whole scene.
 - The invariant strip is above the viewport, in the stage card (LSN-3). The predict question and the app pane are outside the viewport (CAM-13).
 
-### Today
-
-Until P1-147 merges, the renderer does not go below scale 0.72, and a narrow host scrolls the scene sideways. At 375 px the learner sees x 0 to 520: the write path. The event column is one scroll to the right.
-
-### 768 to 1199 px
-
-The camera crops the scene below a viewport of 864 px (RSP-2). The window is larger than at 375 px and starts at the same top-left corner. From a window width of 1104 scene px, one window holds both columns.
+At 768 px the window is 997 by 561 scene px, and it holds both columns.
 
 ## Compare mode
 
@@ -355,12 +332,12 @@ The camera crops the scene below a viewport of 864 px (RSP-2). The window is lar
 | Fixed design, publish first | The learner chooses the design; no step opens on it | Left: as the right side of the default pair. Right: the ledger with no line, Notifications `1 message`, a cross in row E                                                                                                           |
 
 - The default pair is the outbox against the dual write, under one fault: the crash after the commit. Only `variant` differs.
-- The second pair has one fault and one seed. Only `relay-lag` and `retry-after` differ, so the two sides differ in time only. The wiring task must check that the shared clock of compare mode shows the wait of 960 ms.
+- The second pair has one fault and one seed. Only `relay-lag` and `retry-after` differ, so the two sides differ in time only. The latency row of the compare strip shows the wait.
 - The third pair does not have one fault: see [Designs and runs](#designs-and-runs). The compare strip of CMP-6 must not say that the inputs are the same for it.
 - The part has one step, so no step pairs the fix with the design `publish-first`. The card of that design is step 5, a still in the break part.
 - The list `designs` has no entry for the runs of parts 6 and 8, so the player names them "the naive design" (`designName`): see [Requests](#requests-to-other-tasks), item 4.
 - Each actor that is on both sides has the same centre, and each zone rule is at the same y (CMP-4). The boxes that differ are in [Actors](#actors).
-- In compare mode each side plays its one run on all 21 steps, so a run is played by the first steps that bind its markers. On the left the crash plays at `event-lost`, the first step that binds `service-crashed`. On the right the read plays at `relay-reads`. The wiring task must check this reading ([Requests](#requests-to-other-tasks), item 4).
+- In compare mode each side plays its one run on all 21 steps, so a run is played by the first steps that bind its markers. On the left the crash plays at `event-lost`, the first step that binds `service-crashed`. On the right the read plays at `relay-reads`. `d1-page.spec.ts` checks the pairs.
 
 ## Requests to other tasks
 
@@ -369,26 +346,26 @@ None of these blocks the wiring. The scene invents nothing (ST-26).
 1. **Draw `seq` as the MON-9 stamp**: done (#305, #310).
 2. **One box rule for a queue and an empty store**: done (#306).
 3. **A publish stage** (product, STG-9): issue #307. The lesson has no stage until then.
-4. **Compare mode and part scenarios** (wiring, P1-18.D1, with the player owner). Check what each side shows at each step. Check the names of the runs: `dual-write-good` is a naive run; `outbox-relay-crash` and `outbox-publish-lost` are runs of the fix, and the player names them "the naive design" (`designName`). E2 and B2 have the same request.
+4. **Done: compare mode.** `d1-page.spec.ts` checks each pair and the names of the runs in both motions.
 5. **Camera moves in a step with hops in two columns** (P1-147): see [Camera focus for each step](#camera-focus-for-each-step).
 6. **A run with two outbox rows** (model, P1-05, with the design owner). Two rows show stamp order, and a relay that stays down shows as a second row that stays `pending`. The model has that run. This scene cannot hold it: a ledger of four lines and an outbox of two rows need 348 px, and the column has 276 px under the dashed rail. A model parameter that keeps one ledger entry in view, or a ledger that folds older lines, would make room.
 7. **Markers on the crash and on the restart** (model, P1-05): see [Rebinding requests](#rebinding-requests).
-8. **The wait of the polling relay** (P1-148, with the wiring task). In `alt-polling` the only difference from the fix is the time of the `ROW`. Its travel time is 900 ms against 400 ms (MOT-2), for a lag of 1,000 ms against 40 ms. The latency badge on `outbox-to-relay` must show `1,000 ms`, or the step looks like the fix.
+8. **Done: the wait of the polling relay.** The badge on `outbox-to-relay` shows `1 000 ms` in `alt-polling`, and in no other step (`d1-page.spec.ts`).
 
 ## Ready-to-paste scene block
 
-The `[scene]` block of `lessons/d1-dual-writes-outbox-cdc/lesson.toml`. The script in this pull request already has it, so the wiring task pastes nothing. The edge order is part of the layout.
+The `[scene]` block of `lessons/d1-dual-writes-outbox-cdc/lesson.toml`. The lesson has this block. The edge order is part of the layout.
 
 ```toml
 [scene]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
   { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 168, y = 184 },
-  { id = "notifications", name = "Notifications", icon = "worker", zone = "services", x = 792, y = 216 },
-  { id = "broker", name = "Message broker", icon = "message-broker", zone = "data", x = 792, y = 408 },
-  { id = "relay", name = "Relay", icon = "worker", zone = "data", x = 792, y = 600 },
-  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 200, y = 440 },
-  { id = "outbox", name = "Outbox", icon = "database", zone = "data", x = 200, y = 584 },
+  { id = "notifications", name = "Notifications", icon = "worker", zone = "services", x = 680, y = 208 },
+  { id = "broker", name = "Message broker", icon = "message-broker", zone = "data", x = 680, y = 400 },
+  { id = "relay", name = "Relay", icon = "worker", zone = "data", x = 680, y = 576 },
+  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 200, y = 432 },
+  { id = "outbox", name = "Outbox", icon = "database", zone = "data", x = 200, y = 576 },
 ]
 edges = [
   { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
@@ -409,11 +386,11 @@ Done in this lane:
 - `sdc check` and `sdc build` on the lesson with the block above: no problems (ST-41).
 - The renderer of `main` (`buildTimeline` and `renderFrameSvg`) drew the end frame of all 21 steps from the seven golden traces, with the steps and scenarios that `sdc build` resolves. Runs: full and reduced motion, scale 1 and 0.72. The routes, the boxes, the zone rules, the chips, the packet labels, the table texts, the order badges, the accessible names and the element counts on this page come from those frames. They are not synthetic traces (ST-42).
 - Chromium drew each of those frames at 1200 px with the token and player stylesheets and the icon sprite: 42 frames in Sheet at each of the two scales, and the 21 reduced frames at scale 1 in Vault. In them no node name, chip, table header or zone label is cut or covered, and no rail passes through a box. The overlaps and the cut tag are items 4 to 6 of [Known gaps](#known-gaps). The frames of the run `publish-first-crash` are those of the earlier revision: no step plays that run now, so this revision did not draw it again.
-- **Layouts that the frames rejected.** A row of three boxes (payments service, broker, consumer) leaves 84 px for each rail, and the tags cover the boxes. An event column at x 976 puts the tag rows over the label `DATA` and, at scale 0.72, outside the scene. A relay at y 584, level with the Outbox, makes the pair above it 84 px long: at scale 0.72 the tag of the `ACK` covers the Relay's chip `CRASHED`, which is the focal element of `relay-crash`. At y 600 the chip is clear.
+- **Layouts that the frames of P1-17 rejected.** A row of three boxes (payments service, broker, consumer) leaves 84 px for each rail, and the tags cover the boxes. An event column at x 976 puts the tag rows over the label `DATA` and, at scale 0.72, outside the scene. A relay at y 584, level with the Outbox, makes the pair above it 84 px long: at scale 0.72 the tag of the `ACK` covers the Relay's chip `CRASHED`, which is the focal element of `relay-crash`. At y 600 the chip is clear.
 
-Not done in this lane, and left to the wiring task (P1-18.D1) with its captures (ST-40):
+The frames of this list are those of the earlier positions. P1-18.D1 then moved the event column to x 680 and the lower row to y 576, and checked these on the built page:
 
-- The lesson page. The lesson is a draft, so the site does not build its page. No frame here has the card, the strip, the predict card or the app pane.
-- Frames inside a step, and motion: the fill of a lit rail, the ring, the stop of the lost `PUB`, the one-at-a-time ledger lines.
-- The latency badges and the "lost" badge of NEP-34 (P1-148), and the camera windows P to T (P1-147).
-- Compare mode on the built page.
+- Each step at 1280, 768, 375 and 320 px with Follow on, in full and in reduced motion. No text has an ellipsis.
+- The end window of each step at 375 px and 320 px (`camera.spec.ts`).
+- The compare pairs, the predict questions, the badge `1 000 ms` and the invariant rows (`d1-page.spec.ts`), and at most 12 animations at one time (`every-step.spec.ts`).
+- The largest end frame has 249 SVG elements at 1280 px, in reduced motion.

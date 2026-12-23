@@ -23,9 +23,9 @@ y 64                               [ Mobile app ]
 y224 [ Wallet ledger ] <========== [ Payments service ]  [ Shared pool ]
        Dr        Cr    ==========>      |  ^
 y352 [ Wallet pool ]  [ Core banking pool ]  |  ^        [ Circuit breaker ]
-                                        v  |            rule y = 424
+                                        v  |            rule y = 408
                                                   EXTERNAL PARTIES
-y552                          [ Core banking ledger ]
+y536                          [ Core banking ledger ]
                                  Dr           Cr
 ```
 
@@ -72,10 +72,10 @@ The breaker model has no API gateway. The payments service has three pairs of ed
 | ---------------- | ----------------------------------------------------------------- | ----------------- | ---------------------------- | ------------------------------------- |
 | Customer         | Mobile app                                                        | first: no fill    | none                         | `CUSTOMER`, right edge at x 1188      |
 | Services         | Payments service, Wallet ledger, the three pools, Circuit breaker | second: band fill | 120 (RP-9)                   | `SERVICES`, baseline 18 px under rule |
-| External parties | Core banking ledger                                               | third: no fill    | 424; 448 in the good-day run | `EXTERNAL PARTIES`, as above          |
+| External parties | Core banking ledger                                               | third: no fill    | 408; 432 in the good-day run | `EXTERNAL PARTIES`, as above          |
 
-- Vertical budget (ST-8): 32 + 64 + 232 + 192 + 48 × 2 = 616, under 651. The Services zone has two rows, from y 152 to y 384.
-- The External parties rule is at y 424 in the four runs with a fault: Core banking ledger has four lines there. In the good-day run it has two lines, and the rule is at y 448 (ST-5).
+- Vertical budget (ST-8): The lowest box ends at y 632, under 651. The Services zone has two rows, from y 152 to y 384.
+- The External parties rule is at y 408 in the four runs with a fault: Core banking ledger has four lines there. In the good-day run it has two lines, and the rule is at y 432 (ST-5).
 - The Edge zone and the Data zone are not drawn (RP-4). No table of this model is in Data.
 - No box is right of x 1176, and the three labels are right-aligned at x 1188 above the boxes. No node, chip or rail touches a label (NEP-19).
 
@@ -90,12 +90,12 @@ The breaker model has no API gateway. The payments service has three pairs of ed
 | `wallet-pool`  | Wallet pool         | `worker`           | services | `service`: node                     | 200, 352    | 64 to 336, 320 to 384            |
 | `core-pool`    | Core banking pool   | `worker`           | services | `service`: node                     | 520, 352    | 384 to 656, 320 to 384           |
 | `breaker`      | Circuit breaker     | `worker`           | services | `service`: node                     | 1040, 352   | 904 to 1176, 320 to 384          |
-| `core-banking` | Core banking ledger | `core-banking`     | external | `external`, with entries: T-account | 720, 552    | 544 to 896, 456 to 648 (4 lines) |
+| `core-banking` | Core banking ledger | `core-banking`     | external | `external`, with entries: T-account | 720, 536    | 544 to 896, 440 to 632 (4 lines) |
 
 Checks:
 
 - Each centre is on the 8 px grid, and each box keeps 24 px from the scene's edges (ST-4). The first box starts at y 32 (ST-9).
-- Zone spacing (ID-10): 56 px between the app and the Services row, and 72 px between the pools and Core banking ledger.
+- Zone spacing (ID-10): 56 px between the app and the Services row, and 56 px between the pools and Core banking ledger.
 - Core banking pool ends 56 px left of the request rail at x 712. Circuit breaker starts 176 px right of the reply rail at x 728. The tag row of a `DEB` at rest reaches x 828 at scale 1, and it rests at the ledger end, below the pools' row.
 - Wallet pool is 24 px under Wallet ledger. It is a node, not a table, so it does not read as a second table of the wallet (ST-17).
 - `sdc check` accepts the block: SDC090 to SDC095 report nothing in any of the five runs.
@@ -109,8 +109,8 @@ Checks:
 | 2     | `payments-to-app`    | x 728, y 192 to 96  | 96     | `paid`, `rejected`, `pending` | 10 ms   | 340 ms              |
 | 3     | `payments-to-wallet` | y 216, x 584 to 376 | 208    | `debit`                       | 20 ms   | 360 ms              |
 | 4     | `wallet-to-payments` | y 232, x 376 to 584 | 208    | `ok`                          | 20 ms   | 360 ms              |
-| 5     | `payments-to-core`   | x 712, y 256 to 456 | 200    | `debit`                       | 20 ms   | 360 ms              |
-| 6     | `core-to-payments`   | x 728, y 456 to 256 | 200    | `ok`                          | 20 ms   | 360 ms              |
+| 5     | `payments-to-core`   | x 712, y 256 to 440 | 184    | `debit`                       | 20 ms   | 360 ms              |
+| 6     | `core-to-payments`   | x 728, y 440 to 256 | 184    | `ok`                          | 20 ms   | 360 ms              |
 
 - All six rails are `sync`: a bed and a solid line (NEP-16). The first of each pair is shifted up or left (ST-16).
 - **The late reply.** While core banking is slow, its `OK` takes 2,020 ms. The travel time is 900 ms, the most that MOT-2 gives. The `OK` goes to the midpoint of its rail and rests there with the hourglass glyph until its `receive`, which is in the last step of the run (MOT-15). This packet at rest is the picture of "slow".
@@ -187,9 +187,9 @@ The state vocabulary (K-10, K-13) has these roles since #302. The column "Before
 | Distinct keys               | 4     | 0                                                      | Count                                                                                                                                                                                              |
 
 - Compare mode draws two scenes. Twice the count is 418 today, for the last step of the naive run beside a larger-pool run. The limit of 400 applies to each scene (CMP-10), and each scene is under it: 209 at most.
-- The limit of MOT-13 applies to the page in compare mode: two arrivals in one frame are 18. The wiring task must measure this.
+- The limit of MOT-13 applies to the page in compare mode: two arrivals in one frame are 18 by the estimate. Compare mode has no accent script (P1-148). P1-18 counted 12 at most in steps 1 to 9 at 1280 px.
 - On a phone the counts are those of the single view. The camera crops the scene and adds one animated element, which is in the 9.
-- The wiring task must measure the Live Rails counts on the renderer after P1-148 (ST-39).
+- `every-step.spec.ts` checks the limits of the single view on the built page (ST-39).
 
 ## Per-step table
 
@@ -276,7 +276,8 @@ In reduced motion nothing changes position, and no animation is longer than 120 
 1. **An actor of another design: closed** (#303). The renderer draws only the actors of the run (CMP-4). So the naive run shows no Wallet pool, no Core banking pool and no Circuit breaker, and the fix run shows no Shared pool.
 2. **Two late `OK` at one point: closed** (#303). In `slow-core` and `wallet-waits` the second `OK` rests 26 px behind the first one, at y 382 (MOT-15).
 3. **The `TIMEOUT` chip stays to the end of the run: closed.** The model now sends `UP` for Payments service at its next `PAID` or `REJ`, or when a late `OK` arrives. The last frame of the fix shows `UP` beside `CLOSED`.
-4. **Account names are cut at scale 0.72.** `wallet payer` and `wallet payee` both read `wallet p…` in Wallet ledger. `Dr` and `Cr` still tell them apart. See [Requests](#requests-to-other-tasks), item 2.
+4. **Closed: the account names were cut at scale 0.72.** The model now uses `payer`, `payee`, `bank` and `wallets`.
+5. **Dimmed parts at the window edge on a phone.** At 320 px the edge cuts the dimmed `OK` slip in steps 3 to 12 and the chip of Wallet pool in step 12. The change that the card names is whole.
 
 ### Reading order and accessible names
 
@@ -293,7 +294,7 @@ The scene group holds the nodes in the order of the `[scene]` block (A11Y-11): M
 | Circuit breaker     | `half-open`       | Circuit breaker, worker, Services zone, state: half open              |
 | Circuit breaker     | `probe`           | Circuit breaker, worker, Services zone, state: closed                 |
 | Core banking ledger | `slow-core`       | Core banking ledger, core banking, External parties zone, state: slow |
-| A line of a ledger  | `wallet-on-time`  | debit 120.00 EUR to wallet-payer, entry e2                            |
+| A line of a ledger  | `wallet-on-time`  | debit 120.00 EUR to payer, entry e2                                   |
 
 The name of a pool says "worker", which is the icon's name. See [Requests](#requests-to-other-tasks), item 3.
 
@@ -301,40 +302,24 @@ The name of a pool says "worker", which is the icon's name. See [Requests](#requ
 
 ### Camera focus for each step
 
-Narrower than 864 px the camera shows a window of 520 by 442 scene px at 375 px (RSP-5). E1 needs four windows:
+Narrower than 864 px the camera shows a window (RSP-5). At 375 px it is 474 by 403 scene px. P1-18 measured the end of each step on the built page, in full and in reduced motion. The two agree. E1 has these end windows:
 
-| Window | Top-left | Shows                                                                                            |
-| ------ | -------- | ------------------------------------------------------------------------------------------------ |
-| L      | 456, 0   | Mobile app, Payments service, the upper rails, and the first 186 px of the rails to core banking |
-| M      | 0, 136   | All of Wallet ledger and Wallet pool, and the wallet rails as far as x 520                       |
-| N      | 376, 232 | Core banking pool, all of Core banking ledger, and both rails to it                              |
-| O      | 672, 0   | Shared pool and Circuit breaker with their chips, and the upper rails at the window's left       |
+| Window | Top-left | Shows whole                                      | Steps that end on it                                                              |
+| ------ | -------- | ------------------------------------------------ | --------------------------------------------------------------------------------- |
+| L      | 483, 0   | Mobile app, Payments service and the upper rails | Each playing step but two. The left edge is x 444 to 490 and the top is y 0 to 22 |
+| N      | 483, 272 | Core banking ledger                              | `slow-core`, `rejected-open`                                                      |
+| Home   | 0, 0     | Wallet ledger and Wallet pool                    | The stills (RSP-7)                                                                |
 
-| Step                             | Focal region (RSP-5)                          | Window at the end | Move in the step (CAM-14)                                   | At 864 px and wider (CAM-5) |
-| -------------------------------- | --------------------------------------------- | ----------------- | ----------------------------------------------------------- | --------------------------- |
-| `stakes`                         | The app to core banking                       | L                 | L, N for the `DEB` and the two lines, then L for the `PAID` | The whole scene             |
-| `good-day`, `wallet-on-time`     | The service to the wallet                     | L                 | L, M for the `DEB` and the two lines, then L for the `PAID` | The whole scene             |
-| `slow-core`                      | The service to core banking, then Shared pool | O                 | L, N for each `DEB`, then O for `IN USE 2`                  | The whole scene             |
-| `wallet-waits`                   | The app to the service                        | L                 | none                                                        | The upper rails: zoom 1.3   |
-| `deadline-missed`                | The service to the wallet                     | M                 | L for the `PEN`, then M                                     | The whole scene             |
-| `paid-late`                      | The app to core banking                       | L                 | L and N in turn, by CAM-14                                  | The whole scene             |
-| `own-pools`                      | The service to core banking                   | L                 | L, N for the chip `IN USE 1` and the `DEB`, then L          | The whole scene             |
-| `rejected-full`, `rejected-open` | The service to the app                        | L                 | none                                                        | The upper rails: zoom 1.3   |
-| `breaker-open`, `half-open`      | Circuit breaker, then the app to the service  | L                 | O for the chip, then L for the `PAY`                        | The whole scene             |
-| `probe`                          | The service to core banking, then the breaker | L                 | N for the `DEB` and the `OK`, O for `CLOSED`, then L        | The whole scene             |
-| The stills                       | none (RSP-7)                                  | O                 | none                                                        | The whole scene             |
-
-- **The wallet rails need the pan of RSP-6.** Wallet ledger and Payments service together are 832 px wide, more than one window. The window starts on the service and pans to the ledger with the `DEB`. In reduced motion it shows the ledger, with the label "from Payments service".
-- **A chip and its packet are in two windows.** Payments service and Circuit breaker with its chip are 592 px wide together. The camera cuts from the chip to the packet (CAM-14). So a phone shows the cause and the effect one after the other, and the card names both.
-- Window O cuts the names of Mobile app and Payments service at its left edge. It is the window of a chip change only.
+- **The rails to the wallet and to core banking need the pan of RSP-6.** The window starts on the sender and goes to the receiver. In reduced motion it shows the end place at once.
+- **A chip and its packet are in two windows.** Payments service and Circuit breaker with its chip are 592 px wide together. The camera goes from the chip to the packet (CAM-14). So a phone shows the cause and the effect one after the other, and the card names both.
+- **Window O is gone.** The plan of P1-17 had a window on Shared pool and Circuit breaker. No step ends there: the pool or the breaker shows inside the step, and the reply to the app is the last event.
+- At 864 px and wider (CAM-5), full motion shows `wallet-waits`, `rejected-full`, `breaker-open` and `half-open` at zoom 1.3, and `wallet-on-time` at zoom 1.15. Each other step, and reduced motion, shows the whole scene.
 
 ### Phone counts
 
 | Count                            | Value                                                                              |
 | -------------------------------- | ---------------------------------------------------------------------------------- |
-| Windows                          | 4 (L, M, N, O)                                                                     |
-| Steps with no camera move        | 4 playing steps of 13, and the 10 stills                                           |
-| Camera moves in one step         | 2 or 3; `paid-late` has 9                                                          |
+| Camera moves in one step         | 2 to 8; `paid-late` has 16                                                         |
 | SVG elements                     | As the single view: 209 at most                                                    |
 | Elements animating at once       | 9 at most, the camera included                                                     |
 | Steps that need the pan of RSP-6 | 3: `good-day`, `deadline-missed`, `wallet-on-time`                                 |
@@ -353,7 +338,7 @@ No step has an `app` view. The app has up to three payments open at one time, an
 | The fix, larger pool              | `alt-larger-pool`   | Right: Shared pool goes to `IN USE 3`, three `PEN` in the run, and Core banking ledger `+4`. Row D holds on both sides                                              |
 
 - **The strip of CMP-6 shows row D.** Left "Violated · 1 payments", right "Holds · 0 payments". Row R holds on each side of each pair, because no run can break it. The strip must not give row R as a difference.
-- Each actor is at the same position on both sides, and the Services rule is at y 120 and the External parties rule at y 424 on both (CMP-4). The two scenes share one crop (CMP-5).
+- Each actor is at the same position on both sides, and the Services rule is at y 120 and the External parties rule at y 408 on both (CMP-4). The two scenes share one crop (CMP-5).
 - **What each side plays.** In compare mode each side plays its one run on all 23 steps, so a run is played by the first steps that bind its markers. `partition` gives these steps:
 
 | Run                     | Steps that play it, with events                                                                                                             |
@@ -363,7 +348,7 @@ No step has an `app` view. The app has up to three payments open at one time, an
 | `bulkhead-only-slow`    | `stakes` 0 to 15, `good-day` 16 to 24, `paid-late` 25 to 27, `breaker-open` 28 to 52                                                        |
 | `larger-pool-slow`      | `stakes` 0 to 18, `good-day` 19 to 27, `paid-late` 28 to 30, `breaker-open` 31 to 68                                                        |
 
-- So in the default pair the two sides run together to step 6, where the left side ends. The right side then plays the breaker alone in steps 10 to 13. At the alternative steps both sides are at the end of their runs. The wiring task must check this reading; see [Requests](#requests-to-other-tasks), item 4.
+- So in the default pair the two sides run together to step 6, where the left side ends. The right side then plays the breaker alone in steps 10 to 13. At the alternative steps both sides are at the end of their runs. `e1-page.spec.ts` checks the pairs.
 - At the end, the fix against the naive run: 16 messages against 20, and the invariant status differs.
 
 ## Requests to other tasks
@@ -371,14 +356,14 @@ No step has an `app` view. The app has up to three payments open at one time, an
 None of these blocks the wiring. Each is a new issue for its owner, and the scene invents nothing (ST-26).
 
 1. **Roles for the state words** (design owner, K-13, then the player): the table under [State words and colour roles](#state-words-and-colour-roles). Issue #302.
-2. **Model, P1-07.** Done: a state for the payments service after a timeout, and a `closed` state event at the start of a run with a breaker. Open: a state word that says that a pool is full. Short account names, such as `payer` and `payee`. The three markers of [Rebinding requests](#rebinding-requests).
+2. **Model, P1-07.** Done: a state for the payments service after a timeout, and a `closed` state event at the start of a run with a breaker. Done: short account names. Open: a state word that says that a pool is full. The three markers of [Rebinding requests](#rebinding-requests).
 3. **An icon for a pool and for a breaker** (design owner, ICO). The scene uses `worker`, and the accessible name says "worker".
-4. **Compare mode and part scenarios** (wiring, P1-18.E1, with the player owner). Check what each side shows at each step, as the Compare mode section describes. Check that the strip gives row D and not row R. Check the name of `shared-pool-quiet`, which is a naive run.
+4. **Done: compare mode.** `e1-page.spec.ts` checks each pair and the names of the runs in both motions. The strip gives row D.
 5. **The renderer gaps** of [Known gaps](#known-gaps), items 1 and 2. Issue #303.
 
 ## Ready-to-paste scene block
 
-The `[scene]` block of `lessons/e1-circuit-breaker-bulkhead/lesson.toml`. The script in this pull request already has it, so the wiring task pastes nothing. The edge order is part of the layout.
+The `[scene]` block of `lessons/e1-circuit-breaker-bulkhead/lesson.toml`. The lesson has this block. The edge order is part of the layout.
 
 ```toml
 [scene]
@@ -390,7 +375,7 @@ actors = [
   { id = "wallet-pool", name = "Wallet pool", icon = "worker", zone = "services", x = 200, y = 352 },
   { id = "core-pool", name = "Core banking pool", icon = "worker", zone = "services", x = 520, y = 352 },
   { id = "breaker", name = "Circuit breaker", icon = "worker", zone = "services", x = 1040, y = 352 },
-  { id = "core-banking", name = "Core banking ledger", icon = "core-banking", zone = "external", x = 720, y = 552 },
+  { id = "core-banking", name = "Core banking ledger", icon = "core-banking", zone = "external", x = 720, y = 536 },
 ]
 edges = [
   { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
@@ -411,9 +396,9 @@ Done in this lane:
 - The same code gave the steps that each run plays in compare mode, with each run on all 23 steps.
 - Chromium drew these end frames with the token and player stylesheets and the icon sprite: the 13 playing steps in reduced motion at 1200 px in Sheet (nine were read: steps 3 to 7, 9 and 11 to 13), and `slow-core`, `paid-late`, `wallet-on-time` and `probe` at scale 0.72 and 864 px in Sheet and in Vault (two were read). No node name, chip or zone label is cut or covered in them, and no rail passes through a box or a label. The overlaps are those of the known gaps.
 
-Not done in this lane, and left to the wiring task (P1-18.E1) with its captures (ST-40):
+P1-18.E1 moved Core banking ledger to y 536 and checked these on the built page:
 
-- The Live Rails forms of P1-148: the rail fill, the flow dashes, the ring and the latency badge. The renderer of `main` at this commit draws the plates, the chips and the zone bands of P1-151.
-- Frames inside a step, and the invariant strip, which is not a part of the scene.
-- The camera windows L to O, and the Live Rails element and animation counts.
-- Compare mode on the built page.
+- Each step at 1280, 768, 375 and 320 px with Follow on, in full and in reduced motion. No text has an ellipsis.
+- The end window of each step at 375 px and 320 px (`camera.spec.ts`).
+- The compare pairs, the predict questions, the invariant rows, the first chip `CLOSED` and the end of `TIMEOUT` (`e1-page.spec.ts`), and at most 12 animations at one time (`every-step.spec.ts`).
+- The largest end frame has 196 SVG elements at 1280 px, in reduced motion.

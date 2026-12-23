@@ -51,6 +51,7 @@ Durations and easings are the tokens of [`tokens.md`](tokens.md#motion). "Gap" i
 - **K-8** A `row-update` that sets a field to `voided`, `deleted`, `expired` or `cancelled` must strike the row through and put a cross in its gutter (**NEP-14**). The row stays. This applies to store rows only. A posted ledger entry is never struck: its reversal is a new entry (**MON-16**).
 - **K-27** A unit in the trace is a plural slug. The player must show it in words: hyphens as spaces, and at a count of 1 (or −1) without its final `s`, so "1 message" and "2 messages". A unit that ends in `ss` does not change. The cell, the row's accessible name, the invariant strip and the transcript must use this one text (#310).
 - **K-28** A row field with the name `seq` that holds a whole number must be drawn as a sequence stamp (**MON-9**) in its column. The row's accessible name says the number in words, as for each field (#305).
+- **K-29** A row whose `resolution` field is the word `open` must show the hourglass in its gutter, and a row whose `resolution` is `cleared` must show the tick (P1-18.G1). The glyph stays on later steps. The field has no column of its own, and the row's accessible name says the word.
 - **K-9** A T-account must show one row for each `post-entry`: the account, and the amount in the column of its `side`. A 1 px rule in `--ls-color-rule` separates one journal entry from the next. The rows of a reversal entry carry the back-arrow glyph (**MON-16**).
 
 ## State vocabulary

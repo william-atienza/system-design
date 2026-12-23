@@ -1,12 +1,12 @@
 # E2 Rate limiting for open banking APIs: scene and motion specification
 
-Owner: P1-17 (Motion and Visual Designer). Status: slice E2, single view and compare view.
+Owner: P1-17 (Motion and Visual Designer). Status: slice E2, single view and compare view. P1-18.E2 wired and published the lesson, and moved Client limits to the right.
 
 This page fixes where each actor of the E2 lesson sits, and what each step lights and moves. It also says how the scene reads in reduced motion and on a phone. It follows the [scene template](../scene-template.md) and the Live Rails rules of the [design language](../../design-language.md).
 
 Sources:
 
-- The script: [`lessons/e2-rate-limiting-open-banking/`](../../../lessons/e2-rate-limiting-open-banking/), in the same pull request: 19 steps and six golden traces.
+- The script: [`lessons/e2-rate-limiting-open-banking/`](../../../lessons/e2-rate-limiting-open-banking/), with 19 steps and six golden traces.
 - The rate limiter model (P1-08, `crates/sim-models/src/limiter.rs` on `main`, `limiter::MARKERS`).
 - The design language: [`design-language.md`](../../design-language.md), [`kind-to-visual.md`](../../design-language/kind-to-visual.md) and [`tokens.md`](../../design-language/tokens.md).
 
@@ -15,7 +15,7 @@ The positions, the zone rules, the texts, the accessible names and the measured 
 ## The scene at a glance
 
 ```text
-x:   0     168          312        488        664               1200
+x:   0     168                    480        656       832    1200
                                                              CUSTOMER
 y 64   [ Mobile app ]
          |  ^                                          rule y = 120
@@ -23,10 +23,10 @@ y 64   [ Mobile app ]
 y184   [ Open banking API ]
          ^  |                                          rule y = 232
          |  |                                                    DATA
-y336     |  |           [ Client limits ]
-         |  |             KEY          STATUS    LIMIT
-         |  |             third-party  rejected  2 requests
-         |  |             bank-app     allowed   2 requests
+y336     |  |                     [ Client limits ]
+         |  |                       KEY          STATUS    LIMIT
+         |  |                       third-party  rejected  2 requests
+         |  |                       bank-app     allowed   2 requests
          |  v                                          rule y = 424
                                                      EXTERNAL PARTIES
 y488   [ Third-party provider ]
@@ -63,7 +63,7 @@ The limiter model has two clients and one API, and each client has a pair of edg
 - Mobile app stays at 168, 64 (RP-1). So the column has x 168.
 - The API is at 168, 184. That is the API gateway's place in the R1 table, and the API has the gateway's role: the first hop from the app. It keeps the gateway's icon. The Services rule stays at y 120 (RP-9). The R1 page records this as RP-18.
 - The third party is below the API, so its zone is after Services (ID-9). It is in External parties: a different company controls it. The design language gives Customer as the default zone of its icon; a default is not a rule, and Customer has no place below the API. Its box starts at y 456, where the External parties boxes of R1 start.
-- Client limits is in Data, at the y of the R1 tables (336). Its x is 488: right of the column and clear of both rails, their packets and their latency badges (ST-17). The R1 page records this as RP-19.
+- Client limits is in Data, at the y of the R1 tables (336). Its x is 656: right of the column and clear of both rails, their packets and their latency badges (ST-17). A phone window then holds the whole table, or none of it. At x 488 the window of the column cut the table after STATUS. The R1 page records this as RP-19.
 
 ### Zones
 
@@ -77,7 +77,7 @@ The limiter model has two clients and one API, and each client has a pair of edg
 - Vertical budget (ST-8): 32 + 64 + 64 + 144 + 64 + 48 × 3 = 512, under 651.
 - No rule moves between runs. The table has two rows in each of the six runs, so its height is 144 in each (NEP-11, ST-5).
 - The Edge zone is not drawn (RP-4).
-- The labels are right-aligned at the scene's right edge (ID-12). No box is right of x 664, so no node, chip or rail can touch a label (NEP-19). The renderer of `main` still draws the labels at the left edge; there the label `EXTERNAL PARTIES` ends at about x 131, and the rails are at x 160 and x 176.
+- The labels are right-aligned at the scene's right edge (ID-12). No box is right of x 832, so no node, chip or rail can touch a label (NEP-19). The renderer of `main` still draws the labels at the left edge; there the label `EXTERNAL PARTIES` ends at about x 131, and the rails are at x 160 and x 176.
 
 ### Actors
 
@@ -85,14 +85,14 @@ The limiter model has two clients and one API, and each client has a pair of edg
 | ------------- | -------------------- | ---------------------- | -------- | --------------------- | ----------- | ---------------------- |
 | `bank-app`    | Mobile app           | `mobile-app`           | customer | `client`: node        | 168, 64     | 32 to 304, 32 to 96    |
 | `api`         | Open banking API     | `api-gateway`          | services | `service`: node       | 168, 184    | 32 to 304, 152 to 216  |
-| `limits`      | Client limits        | `database`             | data     | `store`: 2 rows       | 488, 336    | 312 to 664, 264 to 408 |
+| `limits`      | Client limits        | `database`             | data     | `store`: 2 rows       | 656, 336    | 480 to 832, 264 to 408 |
 | `third-party` | Third-party provider | `third-party-provider` | external | `client`: node        | 168, 488    | 32 to 304, 456 to 520  |
 
 Checks:
 
 - Every centre is on the 8 px grid, and every box keeps 24 px from the scene's edges (ST-4). The first box starts at y 32 (ST-9).
 - Zone spacing (ID-10): 56 px between the app and the API, and exactly 48 px between the API and the table, and between the table and the third party.
-- The table is not under another actor's box, and it is not in the corridor of a rail (ST-17). Its left edge is 136 px right of the reply rail.
+- The table is not under another actor's box, and it is not in the corridor of a rail (ST-17). Its left edge is 304 px right of the reply rail.
 - `sdc check` accepts the block: SDC090 to SDC095 report nothing in any of the six runs.
 
 ### Edges
@@ -155,9 +155,9 @@ Each actor and each row is in each run, at the same place (CMP-4). The table has
 | Distinct keys               | 4     | 0                                                       | Count                                                                                                                                                                        |
 
 - Compare mode draws two scenes. Twice the count is 260 today and 450 with the Live Rails allowances; the limit of 400 applies to each scene (CMP-10), and each scene is under it.
-- The limit of MOT-13 applies to the page in compare mode: two arrivals in one frame are 18. The clock of compare mode starts side B two frames after side A, and the wiring task must measure this.
+- The limit of MOT-13 applies to the page in compare mode: two arrivals in one frame are 18 by the estimate. Compare mode has no accent script (P1-148). P1-18 counted 12 at most in steps 1 to 9 at 1280 px.
 - On a phone the counts are those of the single view: the camera crops the scene and adds one animated element, which is in the 9.
-- The wiring task must measure the Live Rails counts on the renderer after P1-151 and P1-148 (ST-39).
+- `every-step.spec.ts` checks the limits of the single view on the built page (ST-39).
 
 ## Per-step table
 
@@ -198,7 +198,7 @@ Notes on the table:
 - **The strip in step 3.** Row W changes to a cross before the question. It shows that the third party has more than its quota. It does not show what the API does with the app.
 - **The later request of the third party.** The model puts `follow-up-rejected` and `follow-up-allowed` on the reply, and it has no marker on the `send` of that request. So the request and its row change are in steps 4 and 8, and the cards of those steps name them.
 - **The `REJECTED` chip of the third party at the end of each burst run.** The model gives a client `rejected` when the API rejected one or more of its requests. So the last frame of the fix shows `REJECTED` on the third party, and both rows `allowed`. The card of step 9 says that the API allowed 4 of the 6 requests. See [Requests](#requests-to-other-tasks), item 3.
-- **Steps 3, 6 and 14 play a run from its first event.** Each has more than six state-diff lines (ST-31). The wiring task must check that the focal lines are among the lines shown: the last `allowed` in step 3, and the change to `rejected` in steps 6 and 14.
+- **Steps 3, 6 and 14 play a run from its first event.** Each has more than six state-diff lines (ST-31). The card shows the first six. The transcript has the others, and the change to `rejected` is one of them.
 - **Colour.** `ALL` and `REJ` are both In-flight while they travel (K-12). They differ by their label, by the STATUS cell and by the chip, never by colour alone.
 
 ### Rebinding requests
@@ -262,39 +262,21 @@ The row name is where a reader of the page finds the four values that the card o
 
 ### Camera focus for each step
 
-Narrower than 864 px the camera shows a window of 520 by 442 scene px at 375 px (RSP-5). E2 needs three windows:
+Narrower than 864 px the camera shows a window (RSP-5). At 375 px it is 474 by 403 scene px. P1-18 measured the end of each step on the built page, in full and in reduced motion. The two agree. E2 has three end windows, and each one shows its nodes whole:
 
-| Window | Top-left | Shows                                                                                       |
-| ------ | -------- | ------------------------------------------------------------------------------------------- |
-| I      | 0, 0     | Mobile app, the API, and the columns KEY and STATUS of Client limits                        |
-| J      | 0, 136   | The API, the third party, both lower rails, and the columns KEY and STATUS of Client limits |
-| K      | 160, 136 | All of Client limits, and the two lower rails at the window's left edge                     |
+| Window | Top-left | Shows whole                                   | Steps that end on it                                           |
+| ------ | -------- | --------------------------------------------- | -------------------------------------------------------------- |
+| I      | 0, 0     | Mobile app and the API                        | `good-day`, `burst`, `own-bucket`, `same-rule`, and the stills |
+| J      | 0, 135   | The API, the third party and both lower rails | `stakes`, `payments-stopped`, `refill`, `audit`                |
+| K      | 419, 135 | Client limits, with its three columns         | `app-rejected`, `app-allowed`                                  |
 
-| Step                          | Focal region (RSP-5)                        | Window at the end | Move in the step (CAM-14)                                 | At 864 px and wider (CAM-5)                      |
-| ----------------------------- | ------------------------------------------- | ----------------- | --------------------------------------------------------- | ------------------------------------------------ |
-| `stakes`                      | The third party to the API                  | J                 | K for the two rows, then K to J with the first `REQ`      | The API, the table and the third party: zoom 1.3 |
-| `good-day`                    | Mobile app to the API                       | I                 | J to I before the first `REQ`                             | The app, the API and the table: zoom 1.3         |
-| `burst`, `own-bucket`         | The third party to the API                  | J                 | K for the two rows, then K to J with the first `REQ`      | All four nodes: the whole scene                  |
-| `four-values`                 | Client limits                               | K                 | J to K                                                    | Nothing new is lit: the whole scene              |
-| `app-rejected`, `app-allowed` | Mobile app to the API, then the third party | J                 | I for the app's requests, then I to J with the last `REQ` | All four nodes: the whole scene                  |
-| `payments-stopped`, `refill`  | The API to the third party                  | J                 | none                                                      | The API, the table and the third party: zoom 1.3 |
-| `same-rule`                   | Mobile app to the API                       | I                 | K for the two rows, then K to I with the first `REQ`      | All four nodes: the whole scene                  |
-| `audit`                       | The third party to the API                  | J                 | I to J before the first `REQ`                             | The API, the table and the third party: zoom 1.3 |
-| The other stills              | none (RSP-7)                                | J                 | none                                                      | The whole scene                                  |
+- No step needs the pan of RSP-6: each rail pair fits one window with its two nodes.
+- `burst` and `own-bucket` end on the app, because its chip changes to `WAITING` last. The question of the step is about the app.
+- A step has 6 camera moves at most: `burst` and `own-bucket`.
+- At 864 px and wider (CAM-5), full motion shows `good-day`, `payments-stopped`, `refill` and `audit` at zoom 1.3. Each other step, and reduced motion, shows the whole scene.
+- The invariant strip, the predict question and the app pane are outside the viewport (LSN-3, CAM-13).
 
-- No step needs the pan of RSP-6: each rail pair fits one window with its two nodes and 16 px around them.
-- Windows I and J cut the table after STATUS, at x 520. The LIMIT column is out of the window; KEY and STATUS, which carry the lesson, are in it. CAM-14 moves the camera to the table on a row event. In a burst that is one move for each request. The wiring task must check that windows I and J count as "the store table" for the rows that they show, so that the camera stays still in a burst.
-- The camera computes its own level (CAM-5). The levels in the last column are what the rule gives for these boxes.
-- The invariant strip is above the viewport, in the stage card (LSN-3). The camera does not move it.
-- The predict question and the app pane are outside the viewport (CAM-13).
-
-### Today
-
-Until P1-147 merges, the renderer does not go below scale 0.72, and a narrow host scrolls the scene sideways. At 375 px the learner sees x 0 to 520: the column of three nodes, and the table as far as STATUS.
-
-### 768 to 1199 px
-
-The camera crops the scene below a viewport of 864 px (RSP-2). The window is larger than at 375 px and starts at the same top-left corner. From a window width of 680 scene px, windows I and J hold all of the table.
+At 768 px the window is 997 by 561 scene px, and it holds the column and the table.
 
 ## Compare mode
 
@@ -306,7 +288,7 @@ The camera crops the scene below a viewport of 864 px (RSP-2). The window is lar
 
 - Both alternative steps bind `follow-up-allowed`. The fix run, the sliding window run and the fixed quota run each record that marker, so no side has an empty binding.
 - Each actor is at the same position on both sides, and each zone rule is at the same y (CMP-4). The two scenes share one crop (CMP-5): window J holds the focal region of each side.
-- In compare mode each side plays its one run on all 19 steps, so a run is played by the first steps that bind its markers. The right side of the second pair plays its `REJ` at `payments-stopped`, the first step that binds `follow-up-rejected`. At the alternative steps both sides are at the end of their runs. So the learner sees the difference when they play compare mode from the first step, and the compare strip gives the counts at each step. The wiring task must check this reading; see [Requests](#requests-to-other-tasks), item 5.
+- In compare mode each side plays its one run on all 19 steps, so a run is played by the first steps that bind its markers. The right side of the second pair plays its `REJ` at `payments-stopped`, the first step that binds `follow-up-rejected`. At the alternative steps both sides are at the end of their runs. So the learner sees the difference when they play compare mode from the first step. The cards of the two steps say so in text.
 - The strip of CMP-6 at the end, fix against sliding window: the same messages (16) and the same invariant status. Fix against naive: the invariant status differs.
 
 ## Requests to other tasks
@@ -317,20 +299,20 @@ None of these blocks the wiring. Each is a new issue for its owner, and the scen
 2. **Mark the burst as concurrent** (model, P1-08). The four `send` events of a burst have one time and no `concurrent` group. With the group, the four packets start together under a bracket (MOT-5, TL-7), which is the picture of "at once".
 3. **A client state for "some requests rejected"** (model, P1-08, and K-13 for the word). The third party ends each burst run as `rejected`, also in the fix. There the API allows 4 of its 6 requests.
 4. **A marker on the `send` of the first later request** (model, P1-08): see [Rebinding requests](#rebinding-requests).
-5. **Compare mode and part scenarios** (wiring, P1-18.E2, with the player owner). Check what each side shows at each step, as the Compare mode section describes. Check also the name of the two runs that are neither the break, the fix nor an alternative: `shared-limit-quiet` is a naive run, but `token-bucket-app-burst` is a run of the fix, and the player names it "the naive design" (`designName`). B2 has the same request for a second run of the fix.
+5. **Done: compare mode.** `e2-page.spec.ts` checks each pair and the names of the runs in both motions.
 6. **`allowed` in the state vocabulary** (design owner, K-13). The row status `allowed` selects no role today. Committed would give it the tick of that role. The scene is correct without it.
 7. **The packet label `ALL`** (model, P1-08). NEP-24 gives `ALL` for `allowed`, which a reader can take for the word "all". An `op` such as `allow` gives `ALLO`; an `op` of two parts gives two letters. The scene keeps `ALL`.
 
 ## Ready-to-paste scene block
 
-The `[scene]` block of `lessons/e2-rate-limiting-open-banking/lesson.toml`. The script in this pull request already has it, so the wiring task pastes nothing. The edge order is part of the layout.
+The `[scene]` block of `lessons/e2-rate-limiting-open-banking/lesson.toml`. The lesson has this block. The edge order is part of the layout.
 
 ```toml
 [scene]
 actors = [
   { id = "bank-app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
   { id = "api", name = "Open banking API", icon = "api-gateway", zone = "services", x = 168, y = 184 },
-  { id = "limits", name = "Client limits", icon = "database", zone = "data", x = 488, y = 336 },
+  { id = "limits", name = "Client limits", icon = "database", zone = "data", x = 656, y = 336 },
   { id = "third-party", name = "Third-party provider", icon = "third-party-provider", zone = "external", x = 168, y = 488 },
 ]
 edges = [
@@ -349,10 +331,9 @@ Done in this lane:
 - The renderer of `main` (`buildTimeline` and `renderFrameSvg`) drew the end frame of all 19 steps from the six golden traces, with the steps and scenarios that `sdc build` resolves. Runs: full and reduced motion, scale 1 and 0.72. The zone rules, the boxes, the chips, the packet labels, the table texts, the order badges, the accessible names and the element counts on this page come from those frames. They are not synthetic traces (ST-42).
 - Chromium drew the end frames of the ten playing steps in reduced motion at 1200 px in Sheet, `app-rejected` at 864 px, and `refill` in Vault, with the token and player stylesheets and the icon sprite. No node name, chip, table text or zone label is cut or covered in them, and no rail passes through a box or a label. The one overlap is the known gap of `same-rule`.
 
-Not done in this lane, and left to the wiring task (P1-18.E2) with its captures (ST-40):
+P1-18.E2 checked these on the built page:
 
-- The Live Rails forms. The renderer of `main` at this commit draws the earlier forms of the node, the rail and the packet. The bands, the plates, the lit rails, the rings, the latency badges and the strip on this page follow the rules, and no frame of them exists yet.
-- Frames inside a step: the four packets at rest at the API end in a burst.
-- The still frames with packets on the 56 px rails, at 0.72 in both themes (ST-37).
-- The camera windows I, J and K, and the Live Rails element and animation counts.
-- Compare mode on the built page.
+- Each step at 1280, 768, 375 and 320 px with Follow on, in full and in reduced motion. No text has an ellipsis: LIMIT shows `2 requests`.
+- The end window of each step at 375 px and 320 px (`camera.spec.ts`).
+- The compare pairs, the predict questions and the invariant rows (`e2-page.spec.ts`), and at most 12 animations at one time (`every-step.spec.ts`).
+- The largest end frame has 143 SVG elements at 1280 px, in reduced motion.

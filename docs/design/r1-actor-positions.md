@@ -11,18 +11,15 @@ Sources: the B1 scene ([`scenes/b1-idempotency-keys.md`](scenes/b1-idempotency-k
 ## The shared scene
 
 ```text
-x:   0     168   200                 648              1000      1200
-     CUSTOMER
+x:   0     168   200        376       504    680    856      1200
 y 64   [ Mobile app ]
-         |  ^                                                        rule y = 120
-     SERVICES
-y184   [ API gateway ] -------> [ Payments service ]
-                       <-------      |  ^                            rule: see Rules and rows
-     DATA                            |  |
-y336 [ Payment records ]             |  |         [ Idempotency keys ]
-                                     v  |                            rule: see Rules and rows
-     EXTERNAL PARTIES
-y552                     [ Core banking ledger ]
+         |  ^                                          rule y = 116
+y184   [ Payments service ]
+y208       :                           [ Notifications ]
+           :...............................^  |        rule y = 328
+y400                                   [ Message broker ]
+y432 [ Wallet ledger ]                     |  ^
+y576 [ Outbox ] =====================> [ Relay ]
 ```
 
 ## Actors
@@ -174,40 +171,39 @@ y600                       '============> [ Relay ]
 | --------------- | ---------------- | ------------------ | -------- | --------------------------- | ----------- | -------------------------- | ------- |
 | `app`           | Mobile app       | `mobile-app`       | customer | node                        | 168, 64     | x 32 to 304, y 32 to 96    | D1      |
 | `payments`      | Payments service | `payments-service` | services | node                        | 168, 184    | x 32 to 304, y 152 to 216  | D1      |
-| `notifications` | Notifications    | `worker`           | services | table, 1 row; a node with 0 | 792, 216    | x 616 to 968, y 156 to 276 | D1      |
-| `broker`        | Message broker   | `message-broker`   | data     | queue: a table with no row  | 792, 408    | x 616 to 968, y 348 to 468 | D1      |
-| `relay`         | Relay            | `worker`           | data     | node                        | 792, 600    | x 656 to 928, y 568 to 632 | D1      |
-| `ledger`        | Wallet ledger    | `ledger`           | data     | T-account, 2 lines          | 200, 440    | x 24 to 376, y 368 to 512  | D1      |
-| `outbox`        | Outbox           | `database`         | data     | store, 1 row                | 200, 584    | x 24 to 376, y 524 to 644  | D1      |
+| `notifications` | Notifications    | `worker`           | services | table, 1 row; a node with 0 | 680, 208    | x 504 to 856, y 148 to 268 | D1      |
+| `broker`        | Message broker   | `message-broker`   | data     | queue: a node               | 680, 400    | x 544 to 816, y 368 to 432 | D1      |
+| `relay`         | Relay            | `worker`           | data     | node                        | 680, 576    | x 544 to 816, y 544 to 608 | D1      |
+| `ledger`        | Wallet ledger    | `ledger`           | data     | T-account, 2 lines          | 200, 432    | x 24 to 376, y 360 to 504  | D1      |
+| `outbox`        | Outbox           | `database`         | data     | store, 1 row                | 200, 576    | x 24 to 376, y 516 to 636  | D1      |
 
 | Order | Edge id                   | From, to                           | Route (scene px)                                        | Latency in P1-05 | Travel time (MOT-2) |
 | ----- | ------------------------- | ---------------------------------- | ------------------------------------------------------- | ---------------- | ------------------- |
 | 1     | `app-to-payments`         | Mobile app to Payments service     | x 160, y 96 to 152                                      | 20 ms            | 360 ms              |
 | 2     | `payments-to-app`         | Payments service to Mobile app     | x 176, y 152 to 96                                      | 20 ms            | 360 ms              |
-| 3     | `payments-to-broker`      | Payments service to Message broker | x 168 from y 216 to 332; y 332 to x 792; x 792 to y 348 | 20 ms            | 360 ms              |
-| 4     | `outbox-to-relay`         | Outbox to Relay                    | y 584 from x 376 to 512; x 512 to y 600; y 600 to x 656 | 40 ms            | 400 ms              |
-| 5     | `relay-to-broker`         | Relay to Message broker            | x 784, y 568 to 468                                     | 20 ms            | 360 ms              |
-| 6     | `broker-to-relay`         | Message broker to Relay            | x 800, y 468 to 568                                     | 20 ms            | 360 ms              |
-| 7     | `broker-to-notifications` | Message broker to Notifications    | x 784, y 348 to 276                                     | 20 ms            | 360 ms              |
-| 8     | `notifications-to-broker` | Notifications to Message broker    | x 800, y 276 to 348                                     | 20 ms            | 360 ms              |
+| 3     | `payments-to-broker`      | Payments service to Message broker | x 168 from y 216 to 352; y 352 to x 680; x 680 to y 368 | 20 ms            | 360 ms              |
+| 4     | `outbox-to-relay`         | Outbox to Relay                    | y 576 from x 376 to 544                                 | 40 ms            | 400 ms              |
+| 5     | `relay-to-broker`         | Relay to Message broker            | x 688, y 544 to 432                                     | 20 ms            | 360 ms              |
+| 6     | `broker-to-relay`         | Message broker to Relay            | x 672, y 432 to 544                                     | 20 ms            | 360 ms              |
+| 7     | `broker-to-notifications` | Message broker to Notifications    | x 672, y 368 to 268                                     | 20 ms            | 360 ms              |
+| 8     | `notifications-to-broker` | Notifications to Message broker    | x 688, y 268 to 368                                     | 20 ms            | 360 ms              |
 
 The rule numbers start at RP-30. The E2 scene (pull request #299) uses RP-18 to RP-22, and RP-23 to RP-29 are free for the E1 scene of the same batch.
 
-- **RP-30** A scene on the outbox model puts Payments service at 168, 184, which is the API gateway's place. This is an exception to RP-2. Mobile app stays at 168, 64 (RP-1), and its pair of rails needs one x (ST-15). The Services rule stays at y 120 (RP-9). The exception applies only to a scene that draws no API gateway.
-- **RP-31** The two tables of the payments service are "Wallet ledger" at 200, 440 and "Outbox" at 200, 584, in the column of Payment records. They are 12 px apart: two tables of one database, which one phone window shows together. The service writes them in place, so they have no edge from it (ST-17). RP-15 applies: this `ledger` is the outbox model's actor.
-- **RP-32** The event column is at x 792: Notifications at y 216, Message broker at y 408 and Relay at y 600. Each of its two pairs is vertical, so a phone window holds a pair with its tags. The broker and the relay are in Data. RP-7 keeps boxes out of x 376 to 824 for the path to core banking; a scene on the outbox model has no such path.
-- **RP-33** Row budget: 2 lines in Wallet ledger, 1 row in the Outbox and 1 row in Notifications. So each run has one payment. The Data rule is at y 316 in each run. The External parties zone is not drawn.
-- **RP-34** A later lesson on the outbox model keeps these seven actors in these places. A second consumer goes at 1024, 216 only if the event column moves left; the scene that adds it records it here (RP-10).
+- **RP-30** A scene on the outbox model puts Payments service at 168, 184, which is the API gateway's place. This is an exception to RP-2. Mobile app stays at 168, 64 (RP-1), and its pair of rails needs one x (ST-15). The Services rule is at y 116, and at y 120 when Notifications has no row. The exception applies only to a scene that draws no API gateway.
+- **RP-31** The two tables of the payments service are "Wallet ledger" at 200, 432 and "Outbox" at 200, 576, in the column of Payment records. They are 12 px apart: two tables of one database. The service writes them in place, so they have no edge from it (ST-17). RP-15 applies: this `ledger` is the outbox model's actor.
+- **RP-32** The event column is at x 680: Notifications at y 208, Message broker at y 400 and Relay at y 576. Each of its two pairs is vertical, so a phone window holds a pair with its tags. The broker and the relay are in Data. RP-7 keeps boxes out of x 376 to 824 for the path to core banking; a scene on the outbox model has no such path.
+- **RP-33** Row budget: 2 lines in Wallet ledger, 1 row in the Outbox and 1 row in Notifications. So each run has one payment. The Data rule is at y 328, and at y 336 in a run where Wallet ledger has no line. The External parties zone is not drawn.
+- **RP-34** A later lesson on the outbox model keeps these seven actors in these places. A second consumer goes right of x 904, which is free in each run of D1. The scene that adds it records it here (RP-10).
 
-Phone windows of the outbox model, each 520 by 442 scene px (RSP-5). The letters L to O are free for the E1 scene:
+Phone windows of the outbox model at 375 px, each 474 by 403 scene px (RSP-5), as the built page ends a step:
 
-| Window | Top-left (scene px) | Shows                                                              | First used by |
-| ------ | ------------------- | ------------------------------------------------------------------ | ------------- |
-| P      | 0, 0                | Mobile app, Payments service, the first part of the dashed rail    | D1            |
-| Q      | 0, 136              | Payments service, all of Wallet ledger, the header of the Outbox   | D1            |
-| R      | 0, 224              | All of Wallet ledger and all of the Outbox                         | D1            |
-| S      | 584, 140            | Notifications, the broker, and the pair between them with its tags | D1            |
-| T      | 584, 224            | The broker, the Relay, and the pair between them with its tags     | D1            |
+| Window | Top-left (scene px) | Shows whole                                      | First used by |
+| ------ | ------------------- | ------------------------------------------------ | ------------- |
+| P      | 0, 0                | Mobile app, Payments service                     | D1            |
+| Q      | 0, 136              | Payments service, Wallet ledger                  | D1            |
+| S      | 488, 89             | Notifications, the broker, the pair between them | D1            |
+| T      | 374, 272            | The broker, the Relay, the pair between them     | D1            |
 
 The source is the D1 scene ([`scenes/d1-dual-writes-outbox-cdc.md`](scenes/d1-dual-writes-outbox-cdc.md)), which gives the reasons in full.
 
@@ -216,12 +212,12 @@ The source is the D1 scene ([`scenes/d1-dual-writes-outbox-cdc.md`](scenes/d1-du
 E2 plays the rate limiter model (P1-08), not the payment path model. That model has four actors: two clients, the API and its table. Each row and each rule here is new; no row or rule above changes.
 
 ```text
-x:   0     168          312        488        664               1200
+x:   0     168                    480        656       832    1200
 y 64   [ Mobile app ]
          |  ^                                          rule y = 120
 y184   [ Open banking API ]
          ^  |                                          rule y = 232
-y336     |  |           [ Client limits ]
+y336     |  |                     [ Client limits ]
          |  v                                          rule y = 424
 y488   [ Third-party provider ]
 ```
@@ -230,7 +226,7 @@ y488   [ Third-party provider ]
 | ------------- | -------------------- | ---------------------- | -------- | ------------- | ----------- | -------------------------- | ------- |
 | `bank-app`    | Mobile app           | `mobile-app`           | customer | node          | 168, 64     | x 32 to 304, y 32 to 96    | E2      |
 | `api`         | Open banking API     | `api-gateway`          | services | node          | 168, 184    | x 32 to 304, y 152 to 216  | E2      |
-| `limits`      | Client limits        | `database`             | data     | store, 2 rows | 488, 336    | x 312 to 664, y 264 to 408 | E2      |
+| `limits`      | Client limits        | `database`             | data     | store, 2 rows | 656, 336    | x 480 to 832, y 264 to 408 | E2      |
 | `third-party` | Third-party provider | `third-party-provider` | external | node          | 168, 488    | x 32 to 304, y 456 to 520  | E2      |
 
 | Order | Edge id              | From, to                                 | Ports                      | Route (scene px)    | Latency in P1-08 | Travel time (MOT-2) |
@@ -243,18 +239,18 @@ y488   [ Third-party provider ]
 The rule numbers start at RP-18, because the B2 scene (pull request #289) uses RP-13 to RP-17.
 
 - **RP-18** A scene on the limiter model puts the API at 168, 184, which is the API gateway's place, with the gateway's icon. This is an exception to RP-2. The API has the gateway's role: it is the first hop from the app. Mobile app stays at 168, 64 (RP-1), and its pair of rails needs one x (ST-15). The Services rule stays at y 120 (RP-9). The model's id of the app is `bank-app`; the name, the icon, the zone and the centre are those of `app`. The exception applies only to a scene that draws no API gateway.
-- **RP-19** The table of the limiter model is "Client limits", at 488, 336. It has the y of the R1 tables. Its x is new: the two rails to the third party run at x 160 and x 176, so the table cannot be at x 200. The API writes it in place, so it has no edge (ST-17). RP-7 keeps boxes out of x 376 to 824 for the path to core banking; a scene on the limiter model has no such path.
+- **RP-19** The table of the limiter model is "Client limits", at 656, 336. It has the y of the R1 tables. Its x is new: the two rails to the third party run at x 160 and x 176, so the table cannot be at x 200. At x 656 a phone window holds the whole table or none of it. The API writes it in place, so it has no edge (ST-17). RP-7 keeps boxes out of x 376 to 824 for the path to core banking; a scene on the limiter model has no such path.
 - **RP-20** The third party is "Third-party provider", at 168, 488, in External parties. A pair of rails joins it to the API, so it has the API's x (ST-15), and it is below the API because the app is above. Its box starts at y 456, as the External parties boxes of the shared scene do. It uses a part of the free region "External, left".
 - **RP-21** Row budget: 2 rows in Client limits, one for each client. The Data rule is at y 232 and the External parties rule at y 424 in each run.
-- **RP-22** A later lesson on the limiter model keeps these four actors in these places. A new actor goes right of x 688, which is free in each run of E2, and the scene that adds it records it here (RP-10).
+- **RP-22** A later lesson on the limiter model keeps these four actors in these places. A new actor goes right of x 880, which is free in each run of E2, and the scene that adds it records it here (RP-10).
 
-Phone windows of the limiter model, each 520 by 442 scene px (RSP-5):
+Phone windows of the limiter model at 375 px, each 474 by 403 scene px (RSP-5), as the built page ends a step:
 
-| Window | Top-left (scene px) | Shows                                                                   | First used by |
-| ------ | ------------------- | ----------------------------------------------------------------------- | ------------- |
-| I      | 0, 0                | Mobile app, the API, and Client limits as far as STATUS                 | E2            |
-| J      | 0, 136              | The API, the third party, and Client limits as far as STATUS            | E2            |
-| K      | 160, 136            | All of Client limits, and the two lower rails at the window's left edge | E2            |
+| Window | Top-left (scene px) | Shows whole                                | First used by |
+| ------ | ------------------- | ------------------------------------------ | ------------- |
+| I      | 0, 0                | Mobile app, the API                        | E2            |
+| J      | 0, 135              | The API, the third party, both lower rails | E2            |
+| K      | 419, 135            | Client limits                              | E2            |
 
 The source is the E2 scene ([`scenes/e2-rate-limiting-open-banking.md`](scenes/e2-rate-limiting-open-banking.md)), which gives the reasons in full.
 
@@ -268,8 +264,8 @@ y 64                               [ Mobile app ]
                                         |  ^            rule y = 120
 y224 [ Wallet ledger ] <=========> [ Payments service ]  [ Shared pool ]
 y352 [ Wallet pool ]  [ Core banking pool ]  |  ^        [ Circuit breaker ]
-                                        v  |            rule y = 424
-y552                          [ Core banking ledger ]
+                                        v  |            rule y = 408
+y536                          [ Core banking ledger ]
 ```
 
 | Actor id       | Name on the node    | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest          | Used by |
@@ -281,7 +277,7 @@ y552                          [ Core banking ledger ]
 | `wallet-pool`  | Wallet pool         | `worker`           | services | node               | 200, 352    | x 64 to 336, y 320 to 384   | E1      |
 | `core-pool`    | Core banking pool   | `worker`           | services | node               | 520, 352    | x 384 to 656, y 320 to 384  | E1      |
 | `breaker`      | Circuit breaker     | `worker`           | services | node               | 1040, 352   | x 904 to 1176, y 320 to 384 | E1      |
-| `core-banking` | Core banking ledger | `core-banking`     | external | T-account, 4 lines | 720, 552    | x 544 to 896, y 456 to 648  | E1      |
+| `core-banking` | Core banking ledger | `core-banking`     | external | T-account, 4 lines | 720, 536    | x 544 to 896, y 440 to 632  | E1      |
 
 | Order | Edge id              | From, to                                | Ports                      | Route (scene px)    | Latency in P1-07 | Travel time (MOT-2) |
 | ----- | -------------------- | --------------------------------------- | -------------------------- | ------------------- | ---------------- | ------------------- |
@@ -289,25 +285,23 @@ y552                          [ Core banking ledger ]
 | 2     | `payments-to-app`    | Payments service to Mobile app          | top, bottom; shifted right | x 728, y 192 to 96  | 10 ms            | 340 ms              |
 | 3     | `payments-to-wallet` | Payments service to Wallet ledger       | left, right; shifted up    | y 216, x 584 to 376 | 20 ms            | 360 ms              |
 | 4     | `wallet-to-payments` | Wallet ledger to Payments service       | right, left; shifted down  | y 232, x 376 to 584 | 20 ms            | 360 ms              |
-| 5     | `payments-to-core`   | Payments service to Core banking ledger | bottom, top; shifted left  | x 712, y 256 to 456 | 20 ms            | 360 ms              |
-| 6     | `core-to-payments`   | Core banking ledger to Payments service | top, bottom; shifted right | x 728, y 456 to 256 | 20 ms            | 360 ms              |
+| 5     | `payments-to-core`   | Payments service to Core banking ledger | bottom, top; shifted left  | x 712, y 256 to 440 | 20 ms            | 360 ms              |
+| 6     | `core-to-payments`   | Core banking ledger to Payments service | top, bottom; shifted right | x 728, y 440 to 256 | 20 ms            | 360 ms              |
 
 The rule numbers start at RP-23, because the E2 scene (pull request #299) uses RP-18 to RP-22.
 
 - **RP-23** A scene on the breaker model puts Mobile app, Payments service and Core banking ledger in one column at x 720, and Payments service at y 224. This is an exception to RP-1 for these three actors; their names, icons and zones do not change. The payments service has three pairs of rails, so one partner is above it, one is below it, and one is on its row (ST-15). The partner on the row is a T-account, so the row is at y 224 to keep the Services rule at y 120 (RP-9). The row needs 208 px for the packets at rest, so the column is at x 720 and not at x 648.
 - **RP-24** The wallet is "Wallet ledger", at 200, 224, in Services: it is the firm's own system, and it shows `Dr` and `Cr` (ST-12). Core banking stays in External parties (RP-5).
 - **RP-25** An actor that shows only a state word is a node with no rail. Core banking pool is left of the rails to core banking and Circuit breaker is right of them, on one row at y 352. Wallet pool is under Wallet ledger. Shared pool is right of Payments service.
-- **RP-26** Row budget: 2 lines in Wallet ledger and 4 lines in Core banking ledger. The External parties rule is at y 424, and at y 448 in a run that posts one account payment.
+- **RP-26** Row budget: 2 lines in Wallet ledger and 4 lines in Core banking ledger. The External parties rule is at y 408, and at y 432 in a run that posts one account payment.
 - **RP-27** A later lesson on the breaker model (E5) keeps these eight actors in these places. No region of the Services zone is free; a new actor needs a change to this section (RP-10).
 
-Phone windows of the breaker model, each 520 by 442 scene px (RSP-5):
+Phone windows of the breaker model at 375 px, each 474 by 403 scene px (RSP-5), as the built page ends a step:
 
-| Window | Top-left (scene px) | Shows                                                                    | First used by |
-| ------ | ------------------- | ------------------------------------------------------------------------ | ------------- |
-| L      | 456, 0              | Mobile app, Payments service, and the start of the rails to core banking | E1            |
-| M      | 0, 136              | Wallet ledger, Wallet pool, and the wallet rails as far as x 520         | E1            |
-| N      | 376, 232            | Core banking pool, Core banking ledger, and both rails to it             | E1            |
-| O      | 672, 0              | Shared pool and Circuit breaker with their chips                         | E1            |
+| Window | Top-left (scene px) | Shows whole                                   | First used by |
+| ------ | ------------------- | --------------------------------------------- | ------------- |
+| L      | 483, 0              | Mobile app, Payments service, the upper rails | E1            |
+| N      | 483, 272            | Core banking ledger                           | E1            |
 
 The source is the E1 scene ([`scenes/e1-circuit-breaker-bulkhead.md`](scenes/e1-circuit-breaker-bulkhead.md)), which gives the reasons in full.
 
@@ -316,44 +310,46 @@ The source is the E1 scene ([`scenes/e1-circuit-breaker-bulkhead.md`](scenes/e1-
 G1 plays the reconciliation model (P1-09), not the payment path model. That model has no app, no API gateway and no core banking. It has the payments service with its ledger, an external processor, the reconciler and the table of breaks. The scene adds no actor to those of the model. Each row and each rule here is new; no row or rule above changes.
 
 ```text
-x:   0     200       400       624        840              1200
-y184            [ Payments service ]   [ Reconciler ]
-                  |    |                     ^        rule y = 232
-y360 [ Ledger ] <-'    |     [ Breaks ]      :
-                       |                     :        rule y = 488
-y552                   '-------------> [ Payment processor ]
+x:   0     200       520            832                    1200
+y 64            [ Payments service ]   [ Reconciler ]
+                  |    |                     ^        rule y = 112
+y240 [ Ledger ] <-'    |                     :
+y440 [ Breaks ]        |                     :        rule y = 552
+y616                   '-------------> [ Payment processor ]
 ```
 
 | Actor id     | Name on the node  | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest         | Used by |
 | ------------ | ----------------- | ------------------ | -------- | ------------------ | ----------- | -------------------------- | ------- |
-| `payments`   | Payments service  | `payments-service` | services | node               | 400, 184    | x 264 to 536, y 152 to 216 | G1      |
-| `reconciler` | Reconciler        | `worker`           | services | node               | 840, 184    | x 704 to 976, y 152 to 216 | G1      |
-| `ledger`     | Ledger            | `ledger`           | data     | T-account, 4 lines | 200, 360    | x 24 to 376, y 264 to 456  | G1      |
-| `breaks`     | Breaks            | `database`         | data     | store, 3 rows      | 624, 360    | x 448 to 800, y 276 to 444 | G1      |
-| `processor`  | Payment processor | `acquirer`         | external | node               | 840, 552    | x 704 to 976, y 520 to 584 | G1      |
+| `payments`   | Payments service  | `payments-service` | services | node               | 520, 64     | x 384 to 656, y 32 to 96   | G1      |
+| `reconciler` | Reconciler        | `worker`           | services | node               | 832, 64     | x 696 to 968, y 32 to 96   | G1      |
+| `ledger`     | Ledger            | `ledger`           | data     | T-account, 4 lines | 200, 240    | x 24 to 376, y 144 to 336  | G1      |
+| `breaks`     | Breaks            | `database`         | data     | store, 3 rows      | 200, 440    | x 24 to 376, y 356 to 524  | G1      |
+| `processor`  | Payment processor | `acquirer`         | external | node               | 832, 616    | x 696 to 968, y 584 to 648 | G1      |
 
-| Order | Edge id                   | From, to                              | Route (scene px)                                        | Latency in P1-09 | Travel time (MOT-2) |
-| ----- | ------------------------- | ------------------------------------- | ------------------------------------------------------- | ---------------- | ------------------- |
-| 1     | `payments-to-processor`   | Payments service to Payment processor | x 400 from y 216 to 504; y 504 to x 840; x 840 to y 520 | 20 ms            | 360 ms              |
-| 2     | `payments-to-ledger`      | Payments service to Ledger            | x 400 from y 216 to 248; y 248 to x 200; x 200 to y 264 | 20 ms            | 360 ms              |
-| 3     | `processor-to-reconciler` | Payment processor to Reconciler       | x 840, y 520 to 216                                     | 20 ms            | 360 ms              |
+| Order | Edge id                   | From, to                              | Route (scene px)                                       | Latency in P1-09 | Travel time (MOT-2) |
+| ----- | ------------------------- | ------------------------------------- | ------------------------------------------------------ | ---------------- | ------------------- |
+| 1     | `payments-to-processor`   | Payments service to Payment processor | x 520 from y 96 to 568; y 568 to x 832; x 832 to y 584 | 20 ms            | 360 ms              |
+| 2     | `payments-to-ledger`      | Payments service to Ledger            | x 520 from y 96 to 128; y 128 to x 200; x 200 to y 144 | 20 ms            | 360 ms              |
+| 3     | `processor-to-reconciler` | Payment processor to Reconciler       | x 832, y 584 to 96                                     | 20 ms            | 360 ms              |
 
 The rule numbers start at RP-35. RP-28 and RP-29 stay free.
 
-- **RP-35** A scene on the reconciliation model puts Payments service at 400, 184. This is an exception to RP-1: the service keeps its row and not its x. The model has two rails that cross the Data zone, and each needs an x clear of both tables. Ledger, the collect rail, Breaks, the statement rail and its tag rows fit in 1200 px in that order only. The row of Mobile app stays empty (RP-2).
-- **RP-36** The table of the payments service is "Ledger", at 200, 360, in the column of Payment records and at the centre of Wallet accounts (RP-14). It shows `Dr` and `Cr` in each run, so it has the word "ledger" (ST-12). RP-15 applies: this `ledger` is the reconciliation model's actor.
-- **RP-37** The statement column is at x 840: Reconciler at y 184 and Payment processor at y 552, with one straight rail. The processor is in External parties, at the y of Core banking ledger. At scale 0.72 the tag rows of the rail end at x 1120, and the tag of a `COL` at rest ends 26 px left of the label `EXTERNAL PARTIES`.
-- **RP-38** The table of the reconciler is "Breaks", at 624, 360, 40 px left of the statement rail. The reconciler writes Breaks and Ledger in place, so neither has an edge from it (ST-17). RP-7 keeps boxes out of x 376 to 824 for the path to core banking; a scene on the reconciliation model has no such path.
-- **RP-39** A scene on the reconciliation model has no node for the auditor. The model has no auditor and no message to one, so no step can light such a node. The EVIDENCE card names the auditor. The space under Breaks, left of x 680 in External parties, stays free.
-- **RP-40** Row budget: 4 lines in Ledger, then a `+n` count, and 3 rows in Breaks. The Data rule is at y 232 and the External parties rule at y 488 in each run. The Services rule is not drawn, because Services is the first zone with a box.
+- **RP-35** A scene on the reconciliation model puts Payments service at 520, 64. This is an exception to RP-1. The model has two rails that cross the Data zone, and each needs an x clear of both tables. Ledger and Breaks are one above the other at x 200, so that one phone window can hold a posting and its row. The two tables need the full height, so Services is the first row. The row of Mobile app stays empty (RP-2).
+- **RP-36** The table of the payments service is "Ledger", at 200, 240, in the column of Payment records. It shows `Dr` and `Cr` in each run, so it has the word "ledger" (ST-12). RP-15 applies: this `ledger` is the reconciliation model's actor.
+- **RP-37** The statement column is at x 832: Reconciler at y 64 and Payment processor at y 616, with one straight rail. The processor is in External parties.
+- **RP-38** The table of the reconciler is "Breaks", at 200, 440, under Ledger. The reconciler writes Breaks and Ledger in place, so neither has an edge from it (ST-17). RP-7 keeps boxes out of x 376 to 824 for the path to core banking; a scene on the reconciliation model has no such path.
+- **RP-39** A scene on the reconciliation model has no node for the auditor. The model has no auditor and no message to one, so no step can light such a node. The EVIDENCE card names the auditor. The space left of x 648 in External parties stays free.
+- **RP-40** Row budget: 4 lines in Ledger, then a `+n` count, and 3 rows in Breaks. The Data rule is at y 112 and the External parties rule at y 552 in each run. The Services rule is not drawn, because Services is the first zone with a box.
 - **RP-41** A later lesson on the reconciliation model (F10, K4) keeps these five actors in these places. A new actor goes in the row of Mobile app, which is free in each run of G1, or left of x 384 in External parties. The scene that adds it records it here (RP-10).
 
-Phone windows of the reconciliation model, each 520 by 442 scene px (RSP-5):
+Phone windows of the reconciliation model at 375 px, each 474 by 403 scene px (RSP-5), as the built page ends a step:
 
-| Window | Top-left (scene px) | Shows                                                                   | First used by |
-| ------ | ------------------- | ----------------------------------------------------------------------- | ------------- |
-| U      | 24, 136             | Payments service, all of Ledger, and the start of both rails            | G1            |
-| V      | 656, 136            | Reconciler, Payment processor, and the statement rail with its tag rows | G1            |
-| W      | 400, 136            | All of Breaks, and the statement rail without its tag rows              | G1            |
+| Window | Top-left (scene px) | Shows whole                | First used by |
+| ------ | ------------------- | -------------------------- | ------------- |
+| U      | 0, 39               | Ledger                     | G1            |
+| V      | 672, 0              | Reconciler                 | G1            |
+| W      | 0, 239              | Breaks with 3 rows         | G1            |
+| X      | 0, 114              | Ledger, Breaks with no row | G1            |
+| Y      | 0, 125              | Ledger, Breaks with 2 rows | G1            |
 
 The source is the G1 scene ([`scenes/g1-reconciliation.md`](scenes/g1-reconciliation.md)), which gives the reasons in full.
