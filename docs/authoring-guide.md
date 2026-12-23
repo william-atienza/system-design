@@ -250,6 +250,15 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | lost update        | a committed write that a later write replaces with no error   | overwrite, clobber                 |
 | write skew         | two transactions read the same rows and write different rows  | none                               |
 | combined limit     | one limit on the sum of two rows                              | shared cap, joint limit            |
+| fee                | what a provider takes from a payment                          | commission, cut                    |
+| minor unit         | the smallest unit of a currency that a ledger holds           | subunit, penny                     |
+| minor digits       | the digits of a currency after the decimal point              | exponent, scale, decimal places    |
+| exact fee          | a fee before its rounding, with more digits                   | raw fee, unrounded fee             |
+| rounding point     | the place in a calculation where the rounding occurs          | rounding step                      |
+| rounding mode      | the rule for an amount that ends in a half                    | rounding rule, rounding method     |
+| rounding policy    | the document that names each rounding point and mode          | rounding rules                     |
+| allocate           | to divide an amount so that the parts sum to the whole        | split, distribute, apportion       |
+| remainder          | what is left when each part has no fraction                   | residual, leftover, rest           |
 
 Add a word in the same pull request as the first text that uses it.
 
