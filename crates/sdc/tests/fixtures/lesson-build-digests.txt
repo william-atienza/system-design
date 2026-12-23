@@ -80,7 +80,8 @@ f7a20218e0b956ba   2314 traces/toy/happy-path.json
 # other line changed. The lines are at the end, away from the B2 lines that P1-18.B2 changes.
 # The scene fixes of P1-18 updated the G1 lines: a break row shows a short status word, and five cards
 # use these words. The good-day trace and the trace with no reconciliation did not change.
-0b28f7723dc9cf30  28014 lessons/g1/lesson.json
+# P1-255 updated the G1 `lesson.json` line: the scene names the columns of Breaks. No trace changed.
+c7fa9d55403da58f  28191 lessons/g1/lesson.json
 94ae0529ca74eb55  12117 traces/g1/gross-three-faults.json
 c1a83220dc7505a1   7817 traces/g1/no-reconciliation-three-faults.json
 92d34d1b316695c4   6485 traces/g1/tolerance-good-day.json
@@ -88,7 +89,9 @@ c1a83220dc7505a1   7817 traces/g1/no-reconciliation-three-faults.json
 eb1116ede2910e98   9119 traces/g1/zero-tolerance-three-faults.json
 # P1-14 and P1-18.B3 added the lesson B3: its `lesson.json` and seven traces are the lines below, and
 # no other line changed.
-8555bf3ff062ac73  34053 lessons/b3/lesson.json
+# P1-255 updated the B3 `lesson.json` line: the scene names the columns of Wallet database, and the
+# node is 16 px lower. No trace changed.
+0f4dadfeb6510f6e  34381 lessons/b3/lesson.json
 ec5e8f4bd2f27a78   6214 traces/b3/read-committed-pair.json
 027eb30a4e3e36bd   5490 traces/b3/read-committed-serial.json
 0439c203847e1dd5   7054 traces/b3/row-lock-pair.json
