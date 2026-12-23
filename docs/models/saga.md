@@ -75,6 +75,19 @@ An orchestrated saga always gets to one of these three states. The choreographed
 
 Two things lead to `needs-repair`: a service that stays down, or messages that are lost or late for two days.
 
+The palette role of each word is in [kind-to-visual.md](../design-language/kind-to-visual.md#state-vocabulary). `stuck` and `needs-repair` have the Waiting role, not the Failed role: the saga is open. The word `expired` has no role.
+
+## Answers
+
+An answer of a wallet service has a short `op`, so its packet label is not the label of its command. The events of the choreographed design keep their names.
+
+| `op`   | Answer to         | Meaning                                                 |
+| ------ | ----------------- | ------------------------------------------------------- |
+| `ok`   | `debit`, `credit` | The entry is posted. To a `cancel`: the credit is there |
+| `no`   | `credit`          | The account is closed. No credit                        |
+| `void` | `cancel`          | A tombstone is there. A late credit gets this answer    |
+| `back` | `refund`          | The sender has the money                                |
+
 ## Invariants
 
 | Invariant                  | Rule that must be true                             | Result in `no-saga`                            |
@@ -93,7 +106,6 @@ In `choreographed`, a transfer is open while the `debits` row is `posted` or `ex
 - The broker of the choreographed design never crashes.
 - An outbox has one row for each transfer. The row shows the last event of the service.
 - The app gets one answer for each transfer. If a fault loses that answer, the app stays in `waiting`. Lesson A2 shows how to solve this.
-- The words `debiting`, `crediting`, `cancelling`, `requested`, `expired`, `settled`, `stuck` and `needs-repair` have no palette role in [kind-to-visual.md](../design-language/kind-to-visual.md). The player shows them with no colour.
 
 ## Markers
 

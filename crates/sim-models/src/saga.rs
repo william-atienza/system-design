@@ -27,10 +27,10 @@
 //!
 //! | State | Command | Answer that ends the state | At `step-deadline` |
 //! | --- | --- | --- | --- |
-//! | `debiting` | `debit` to `sender` | `debited`: go to `crediting` | go to `refunding` |
-//! | `crediting` | `credit` to `receiver` | `credited`: `completed`. `refused`: go to `refunding` | go to `cancelling` |
-//! | `cancelling` | `cancel` to `receiver` | `cancelled` or `refused`: go to `refunding`. `credited`: `completed` | stuck-saga alarm |
-//! | `refunding` | `refund` to `sender` | `refunded`: `compensated` | stuck-saga alarm |
+//! | `debiting` | `debit` to `sender` | `ok`: go to `crediting` | go to `refunding` |
+//! | `crediting` | `credit` to `receiver` | `ok`: `completed`. `no`: go to `refunding` | go to `cancelling` |
+//! | `cancelling` | `cancel` to `receiver` | `void` or `no`: go to `refunding`. `ok`: `completed` | stuck-saga alarm |
+//! | `refunding` | `refund` to `sender` | `back`: `compensated` | stuck-saga alarm |
 //! | `completed` | | The receiver has the money | |
 //! | `compensated` | | The sender has the money | |
 //! | `needs-repair` | | A person must look at the transfer | |
@@ -107,9 +107,9 @@
 //! | `transfers-to-app` | `transfers` | `app` | `completed`, `failed` |
 //! | | | | **`no-saga` and `orchestrated`** |
 //! | `transfers-to-sender` | `transfers` | `sender` | `debit`, `refund` |
-//! | `sender-to-transfers` | `sender` | `transfers` | `debited`, `refunded` |
+//! | `sender-to-transfers` | `sender` | `transfers` | `ok`, `back` |
 //! | `transfers-to-receiver` | `transfers` | `receiver` | `credit`, `cancel` |
-//! | `receiver-to-transfers` | `receiver` | `transfers` | `credited`, `refused`, `cancelled` |
+//! | `receiver-to-transfers` | `receiver` | `transfers` | `ok`, `no`, `void` |
 //! | | | | **`choreographed`** |
 //! | `transfers-to-broker` | `transfers` | `broker` | `requested`, `acked` |
 //! | `broker-to-transfers` | `broker` | `transfers` | `credited`, `refunded`, `accepted` |
@@ -124,6 +124,11 @@
 //! edges, so one fault plan runs on both. `choreographed` keeps `app`, `transfers`, `sender`,
 //! `receiver`, `ledger` and the two edges of the app. A crash fault thus runs on all three
 //! designs. A fault on an edge that the run does not declare is refused.
+//!
+//! A packet label comes from the `op`. An answer has a short `op` of its own, so its label is
+//! not the label of its command (NEP-25): `ok` (the debit or the credit is posted), `no` (the
+//! account refuses the credit), `void` (a credit is not possible now) and `back` (the sender
+//! has the money).
 //!
 //! Transfer `n` has the reference `tr-n`. A repeated command or event has an `attempt` above 1.
 //! The key of an event is the reference and the event, for example `tr-1-debited`. The answers
@@ -596,11 +601,11 @@ impl Answer {
     /// Its `op`, and the edge it travels on.
     const fn route(self) -> (&'static str, &'static str) {
         match self {
-            Self::Debited => ("debited", SENDER_TO_TRANSFERS),
-            Self::Refunded => ("refunded", SENDER_TO_TRANSFERS),
-            Self::Credited => ("credited", RECEIVER_TO_TRANSFERS),
-            Self::Refused => ("refused", RECEIVER_TO_TRANSFERS),
-            Self::Cancelled => ("cancelled", RECEIVER_TO_TRANSFERS),
+            Self::Debited => ("ok", SENDER_TO_TRANSFERS),
+            Self::Refunded => ("back", SENDER_TO_TRANSFERS),
+            Self::Credited => ("ok", RECEIVER_TO_TRANSFERS),
+            Self::Refused => ("no", RECEIVER_TO_TRANSFERS),
+            Self::Cancelled => ("void", RECEIVER_TO_TRANSFERS),
         }
     }
 }

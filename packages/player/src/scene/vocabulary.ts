@@ -18,6 +18,8 @@ const ROLE_WORDS: Readonly<Record<Role, readonly string[]>> = {
     'authorizing',
     'submitting',
     'half-open',
+    'debiting',
+    'crediting',
   ],
   committed: [
     'committed',
@@ -42,6 +44,7 @@ const ROLE_WORDS: Readonly<Record<Role, readonly string[]>> = {
     'rolling-back',
     'rolled-back',
     'released',
+    'cancelling',
   ],
   waiting: [
     'waiting',
@@ -57,6 +60,9 @@ const ROLE_WORDS: Readonly<Record<Role, readonly string[]>> = {
     'authorized',
     'open',
     'slow',
+    'requested',
+    'stuck',
+    'needs-repair',
   ],
   unknown: ['unknown'],
 };
