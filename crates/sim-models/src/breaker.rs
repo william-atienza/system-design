@@ -41,7 +41,7 @@
 //! | --- | --- |
 //! | `paid` | The dependency posted the payment and answered in time |
 //! | `rejected` | A definite reject: the payment was never sent to a dependency, so no money moves |
-//! | `pending` | The dependency did not answer in time. The outcome is unknown |
+//! | `pend` | The dependency did not answer in time. The outcome is unknown |
 //!
 //! A call that times out is never answered `rejected`: the dependency can still post it. The
 //! payments service ignores a reply that comes after the timeout. Resolving an unknown
@@ -63,7 +63,7 @@
 //! | Edge | From | To | Carries |
 //! | --- | --- | --- | --- |
 //! | `app-to-payments` | `app` | `payments` | `pay` |
-//! | `payments-to-app` | `payments` | `app` | `paid`, `rejected`, `pending` |
+//! | `payments-to-app` | `payments` | `app` | `paid`, `rejected`, `pend` |
 //! | `payments-to-core` | `payments` | `core-banking` | `debit` |
 //! | `core-to-payments` | `core-banking` | `payments` | `ok` |
 //! | `payments-to-wallet` | `payments` | `wallet` | `debit` |
@@ -133,7 +133,7 @@
 //! | `breaker-open` | the breaker first opens |
 //! | `rejected-open` | the first reject by the breaker |
 //! | `half-open` | the breaker first becomes half open |
-//! | `probe` | the first probe `debit` |
+//! | `probe` | the pool slot of the first probe, just before its `debit` |
 //! | `probe-failed` | the breaker opens again after a probe timeout |
 //! | `breaker-closed` | the breaker closes again |
 //! | `bypassed` | a `marker` event on the breaker: a call first passes because the check failed open |
@@ -331,7 +331,7 @@ impl Answer {
         match self {
             Self::Paid => "paid",
             Self::Rejected => "rejected",
-            Self::Pending => "pending",
+            Self::Pending => "pend",
         }
     }
 }
@@ -719,21 +719,20 @@ impl CircuitBreaker {
         let n = state.pool_of(class);
         let pool = state.pool_mut(n)?;
         let taken = pool.taken.checked_add(1).ok_or(Error::CounterOverflow)?;
-        let full = if n == 0 && taken == pool.slots {
+        let marker = if probe {
+            ctx.marker("probe")?
+        } else if n == 0 && taken == pool.slots {
             ctx.marker("pool-full")?
         } else {
             Annotations::NONE
         };
-        pool.set(ctx, taken, full)?;
-        let marker = if probe {
+        pool.set(ctx, taken, marker)?;
+        if probe {
             state.probes_sent = state
                 .probes_sent
                 .checked_add(1)
                 .ok_or(Error::CounterOverflow)?;
-            ctx.marker("probe")?
-        } else {
-            Annotations::NONE
-        };
+        }
         let edge = match class {
             Class::Core => PAYMENTS_TO_CORE,
             Class::Wallet => PAYMENTS_TO_WALLET,
@@ -741,8 +740,7 @@ impl CircuitBreaker {
         let msg = ctx.send(
             message(edge, "debit", Msg::Debit(i), reference)?
                 .latency(state.dependency_latency)
-                .amount(state.amount)
-                .on_send(marker),
+                .amount(state.amount),
         )?;
         let timer = ctx.set_timer(
             ActorId::new(PAYMENTS)?,

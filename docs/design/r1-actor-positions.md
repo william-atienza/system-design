@@ -202,8 +202,9 @@ Phone windows of the outbox model at 375 px, each 474 by 403 scene px (RSP-5), a
 | ------ | ------------------- | ------------------------------------------------ | ------------- |
 | P      | 0, 0                | Mobile app, Payments service                     | D1            |
 | Q      | 0, 136              | Payments service, Wallet ledger                  | D1            |
-| S      | 488, 89             | Notifications, the broker, the pair between them | D1            |
-| T      | 374, 272            | The broker, the Relay, the pair between them     | D1            |
+| S      | 483, 89             | Notifications, the broker, the pair between them | D1            |
+| T      | 376, 272            | The broker, the Relay, the pair between them     | D1            |
+| Z      | 528, 272            | As T, with the tags of a lost `PUB` at the right | D1            |
 
 The source is the D1 scene ([`scenes/d1-dual-writes-outbox-cdc.md`](scenes/d1-dual-writes-outbox-cdc.md)), which gives the reasons in full.
 
@@ -259,11 +260,12 @@ The source is the E2 scene ([`scenes/e2-rate-limiting-open-banking.md`](scenes/e
 E1 plays the circuit breaker model (P1-07), not the payment path model. That model has no API gateway. It has two systems that the payments service calls, and four actors with no edge: three pools and the breaker. Each row and each rule here is new; no row or rule above changes.
 
 ```text
-x:   0        200          520        720           1040     1200
+x:   0        200                     720           1040     1200
 y 64                               [ Mobile app ]
                                         |  ^            rule y = 120
-y224 [ Wallet ledger ] <=========> [ Payments service ]  [ Shared pool ]
-y352 [ Wallet pool ]  [ Core banking pool ]  |  ^        [ Circuit breaker ]
+y224 [ Wallet ledger ] <=========> [ Payments service ]
+y264                                    |  ^             [ Shared pool ] or [ Core banking pool ]
+y352 [ Wallet pool ]                    |  ^             [ Circuit breaker ]
                                         v  |            rule y = 408
 y536                          [ Core banking ledger ]
 ```
@@ -273,9 +275,9 @@ y536                          [ Core banking ledger ]
 | `app`          | Mobile app          | `mobile-app`       | customer | node               | 720, 64     | x 584 to 856, y 32 to 96    | E1      |
 | `wallet`       | Wallet ledger       | `ledger`           | services | T-account, 2 lines | 200, 224    | x 24 to 376, y 152 to 296   | E1      |
 | `payments`     | Payments service    | `payments-service` | services | node               | 720, 224    | x 584 to 856, y 192 to 256  | E1      |
-| `shared-pool`  | Shared pool         | `worker`           | services | node               | 1040, 224   | x 904 to 1176, y 192 to 256 | E1      |
+| `shared-pool`  | Shared pool         | `worker`           | services | node               | 1040, 264   | x 904 to 1176, y 232 to 296 | E1      |
 | `wallet-pool`  | Wallet pool         | `worker`           | services | node               | 200, 352    | x 64 to 336, y 320 to 384   | E1      |
-| `core-pool`    | Core banking pool   | `worker`           | services | node               | 520, 352    | x 384 to 656, y 320 to 384  | E1      |
+| `core-pool`    | Core banking pool   | `worker`           | services | node               | 1040, 264   | x 904 to 1176, y 232 to 296 | E1      |
 | `breaker`      | Circuit breaker     | `worker`           | services | node               | 1040, 352   | x 904 to 1176, y 320 to 384 | E1      |
 | `core-banking` | Core banking ledger | `core-banking`     | external | T-account, 4 lines | 720, 536    | x 544 to 896, y 440 to 632  | E1      |
 
@@ -292,7 +294,7 @@ The rule numbers start at RP-23, because the E2 scene (pull request #299) uses R
 
 - **RP-23** A scene on the breaker model puts Mobile app, Payments service and Core banking ledger in one column at x 720, and Payments service at y 224. This is an exception to RP-1 for these three actors; their names, icons and zones do not change. The payments service has three pairs of rails, so one partner is above it, one is below it, and one is on its row (ST-15). The partner on the row is a T-account, so the row is at y 224 to keep the Services rule at y 120 (RP-9). The row needs 208 px for the packets at rest, so the column is at x 720 and not at x 648.
 - **RP-24** The wallet is "Wallet ledger", at 200, 224, in Services: it is the firm's own system, and it shows `Dr` and `Cr` (ST-12). Core banking stays in External parties (RP-5).
-- **RP-25** An actor that shows only a state word is a node with no rail. Core banking pool is left of the rails to core banking and Circuit breaker is right of them, on one row at y 352. Wallet pool is under Wallet ledger. Shared pool is right of Payments service.
+- **RP-25** An actor that shows only a state word is a node with no rail. Core banking pool and Circuit breaker are right of the rails to core banking, one above the other. Shared pool has the place of Core banking pool, because no run draws both. Wallet pool is under Wallet ledger.
 - **RP-26** Row budget: 2 lines in Wallet ledger and 4 lines in Core banking ledger. The External parties rule is at y 408, and at y 432 in a run that posts one account payment.
 - **RP-27** A later lesson on the breaker model (E5) keeps these eight actors in these places. No region of the Services zone is free; a new actor needs a change to this section (RP-10).
 

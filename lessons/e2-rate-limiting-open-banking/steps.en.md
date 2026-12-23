@@ -8,7 +8,7 @@ A third-party provider, a company that acts for the bank's customers, sends 2 re
 
 ## good-day: The naive design: one limit for all clients
 
-The API has one limit for all clients: 4 requests each second. The bank's app sends 2 payment requests of 120.00 EUR each, and the API allows both.
+The API has one limit for all clients: 4 requests each second. The bank expects 2 from each client. The bank's app sends 2 payment requests of 120.00 EUR each, and the API allows both.
 
 ## burst: The third party sends 4 requests at once
 
@@ -28,7 +28,7 @@ Give each client a bucket of 2 tokens. A request takes 1 token. The third party 
 
 ## four-values: The reply to a rejected request says when to send again
 
-The reply carries four values: limit 2, remaining 0, reset 1,000 ms, retry-after 500 ms. After 500 ms, 1 token is back; after 1,000 ms, the bucket is full. Over HTTP, a common form is status 429 with a Retry-After header in whole seconds.
+The reply carries 4 values. The table shows only the limit. The values are limit 2, remaining 0, reset 1 000 ms, retry-after 500 ms. After 500 ms, 1 token is back; after 1 000 ms, the bucket is full. Over HTTP, a common form is status 429 with a Retry-After header in whole seconds.
 
 ## app-allowed: The API allows the app's payments
 
@@ -40,7 +40,7 @@ So the API allows that request, and one more 500 ms later. Of the third party's 
 
 ## alt-sliding-window: Alternative: a sliding window
 
-A sliding window allows each client 2 requests in any 1 second. Here it rejects the request at 500 ms, which the token bucket allows. The end of the run is the same. It is strict: the token bucket allowed 3 requests in the first second.
+A sliding window allows each client 2 requests in any 1 second. Here it rejects the request at 500 ms, which the token bucket allows. The end of the run is the same. It is the strictest design: the token bucket allowed 3 requests in the first second.
 
 ## alt-fixed-quota: Alternative: a fixed quota
 
@@ -54,7 +54,7 @@ Indicative (verify with SME).
 | ----------- | ----------------------------------------------------------- |
 | Consistency | One step checks and counts; all API servers share one count |
 | Latency     | One read and one write for each request                     |
-| Storage     | Two numbers for each client                                 |
+| Storage     | 2 numbers for each client                                   |
 | Operations  | A limit for each client; an alert on rejected requests      |
 | Failure     | Client limits down: allow all, or reject all                |
 
@@ -66,23 +66,23 @@ Indicative (verify with SME).
 
 ## same-rule: The same rule for the bank's own app
 
-Here the bank's own app sends the burst. The API allows 2 requests and rejects 2, with the same four values. The limit does not depend on who the client is.
+Here the bank's own app sends the burst. The API allows 2 requests and rejects 2, with the same 4 values. The limit does not depend on who the client is.
 
 ## audit: What an auditor can check
 
-The API allows the third party's 2 requests. Record each rejected request: client, time and the four values. An auditor can then check that the same rule applies to all clients. Equal service for third parties is commonly mapped to the PSD2 technical standards (verify with SME).
+The API allows the third party's 2 requests. Record each rejected request: client, time and the 4 values. An auditor can then check that the same rule applies to all clients. Equal service for third parties is commonly mapped to the PSD2 technical standards (verify with SME).
 
 ## decide-third-party-limit: Decide: a lower limit for third parties?
 
-On payday the bank's app is slow. Keep the same rule for all, give third parties half of the app's limit, or block them at the peak? Keep the same rule. The other two stop the payments of third-party customers.
+On payday the bank's app is slow. Keep the same rule for all, give third parties half of the app's limit, or block them at the peak? Keep the same rule. The other two stop the payments of customers who pay through a third party.
 
 ## decide-daily-limit: Decide: a daily payment limit
 
-A customer can pay at most 1,000.00 EUR each day. Use the API rate limit to count the payments, or count the amount in the transaction of each debit? Do not use the rate limit: it counts requests, not money. With a count outside the transaction, payments in parallel can exceed the limit (MF-43, lesson B3).
+A customer can pay at most 1 000.00 EUR each day. Use the API rate limit to count the payments, or count the amount in the transaction of each debit? Do not use the rate limit: it counts requests, not money. With a count outside the transaction, payments in parallel can exceed the limit (MF-43, lesson B3).
 
 ## decide-reply-values: Decide: rejected clients send again at once
 
-Your API rejects with no values, so rejected clients send again at once. Lower the limit, add the four values to each reply, or block those clients? Add the values: each client then knows when to send again. A lower limit rejects more payments. A block stops all payments of that client.
+Your API rejects with no values, so rejected clients send again at once. Lower the limit, add the 4 values to each reply, or block those clients? Add the values: each client then knows when to send again. A lower limit rejects more payments. A block stops all payments of that client.
 
 ## decide-strict-cap: Decide: core banking has a hard limit
 
@@ -92,10 +92,10 @@ Core banking fails if one client sends more than 2 requests in any second. Token
 
 - explain-shared-limit: Explain how one client's burst stops another client's payments when all clients share one limit.
 - describe-token-bucket: Describe how a token bucket allows a burst and then refills.
-- read-reply-values: Read the four values in the reply to a rejected request: limit, remaining, reset and retry-after.
+- read-reply-values: Read the 4 values in the reply to a rejected request: limit, remaining, reset and retry-after.
 - compare-mechanisms: Compare a token bucket with a sliding window and with a fixed quota.
 - weigh-costs: Name the costs of a rate limit for each client.
-- name-the-limits: Name three problems that a rate limit does not solve.
+- name-the-limits: Name 3 problems that a rate limit does not solve.
 - name-the-evidence: Name the evidence that shows the same rule for all clients.
 
 ## Predict

@@ -113,6 +113,17 @@ for (const [lesson, scenario, moves, amount] of [
   });
 }
 
+void test('the chip shows the stakes amount, and no amount where the trace has none', () => {
+  const stakes = { minor: '12000', currency: 'EUR' };
+  const chip = (lesson: string, scenario: string): string => {
+    const trace = golden(lesson, scenario);
+    return previewOf(trace, actorsOf(trace), false, stakes).amount;
+  };
+  // A fault changes the first payment of this run to 119.50 EUR.
+  assert.equal(chip('g1-reconciliation', 'zero-tolerance-three-faults'), '120.00 EUR');
+  assert.equal(chip('e2-rate-limiting-open-banking', 'token-bucket-burst'), '');
+});
+
 void test('the names under the stops of a narrow card fit their columns', () => {
   assert.ok(narrowFits(['Mobile app', 'Payments service', 'Core banking ledger']));
   assert.ok(narrowFits(['Message broker', 'Notifications']));

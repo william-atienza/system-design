@@ -33,11 +33,11 @@ supported_faults = ["crash-before-commit", "crash-after-commit", "drop"]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
   { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 168, y = 184 },
-  { id = "notifications", name = "Notifications", icon = "worker", zone = "services", x = 680, y = 208 },
-  { id = "broker", name = "Message broker", icon = "message-broker", zone = "data", x = 680, y = 400 },
-  { id = "relay", name = "Relay", icon = "worker", zone = "data", x = 680, y = 576 },
   { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 200, y = 432 },
   { id = "outbox", name = "Outbox", icon = "database", zone = "data", x = 200, y = 576 },
+  { id = "relay", name = "Relay", icon = "worker", zone = "data", x = 680, y = 576 },
+  { id = "broker", name = "Message broker", icon = "message-broker", zone = "data", x = 680, y = 400 },
+  { id = "notifications", name = "Notifications", icon = "worker", zone = "services", x = 680, y = 208 },
 ]
 edges = [
   { id = "app-to-payments", from = "app", to = "payments", style = "sync" },

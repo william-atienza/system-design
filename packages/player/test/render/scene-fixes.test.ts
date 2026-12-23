@@ -217,7 +217,7 @@ void test('K-28: the seq field of a row is a sequence stamp, and the row says it
   const svg = renderFrameSvg(frameAt(t, 2));
   const row = /data-id="row:outbox[\s\S]*?ls-stamp"[\s\S]*?ls-stamp__text[^>]*>1</.exec(svg);
   assert.ok(row);
-  assert.match(row[0], /aria-label="evt-1, seq 1, status published"/);
+  assert.match(row[0], /aria-label="p1, seq 1, status published"/);
 });
 
 void test('NEP-10: a queue with no row is a node, a store with no row is a table (#306)', () => {
@@ -231,9 +231,9 @@ void test('CMP-4: a dual write draws no outbox and no relay (#303)', () => {
   assert.deepEqual(ids('dual-write-crash'), [
     'app',
     'payments',
-    'notifications',
-    'broker',
     'ledger',
+    'broker',
+    'notifications',
   ]);
   assert.equal(ids('outbox-crash').length, 7);
 });
@@ -254,7 +254,7 @@ void test('K-27: a unit is singular at a count of 1, in the cell, the row name a
   assert.equal(reading?.detail, '1 payment, expected 0 payments (+1 payment).');
   const t = play(D1, 'outbox-crash', ['start', 'notified'], 'full');
   const svg = renderFrameSvg(frameAt(t, 2));
-  assert.match(svg, /aria-label="evt-1, sent 1 message"/);
+  assert.match(svg, /aria-label="p1, sent 1 message"/);
   assert.match(svg, />1 message</);
 });
 

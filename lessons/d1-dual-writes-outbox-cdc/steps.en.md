@@ -40,13 +40,13 @@ The customer gets one message for the payment of 120.00 EUR. Both invariants hol
 
 ## alt-polling: Alternative: a polling relay
 
-A polling relay reads the outbox table each second, not the database log. It is simple and needs no access to the log. But it is slower, and each read loads the table. The events are those of the fix. Only the wait for the row differs. The customer waits up to 1,060 ms for the message, not 100 ms.
+A polling relay reads the outbox table each second, not the database log. It is simple and needs no access to the log. It is slower, and each read loads the table. The events are those of the fix. Only the wait for the row differs. The customer waits up to 1 060 ms for the message, not 100 ms.
 
 ## relay-crash: The cost: the relay can crash before its checkpoint
 
 Here the service does not crash. The relay publishes the event, and the broker acknowledges it. Then the relay crashes, before it writes its checkpoint. The row stays pending.
 
-## published-again: At least once: the customer gets two messages
+## published-again: At least once: the customer gets 2 messages
 
 The customer gets one message. Then the relay restarts and reads the pending row again, as attempt 2. It publishes the event again, then writes its checkpoint. The customer gets a second message. Delivery is at least once, so each consumer, a service that gets events, must accept a duplicate. Lesson D4 shows how.
 
@@ -88,22 +88,22 @@ Your service commits a posting, then publishes. After a crash, some merchants ge
 
 A balance table is in the database of the ledger. Update it through an outbox and a relay, or in the transaction of the posting? Do not use an outbox: one transaction covers both writes. A relay makes the balance late.
 
-## decide-relay-down: Decide: 4,000 pending rows
+## decide-relay-down: Decide: 4 000 pending rows
 
-The relay was down for 2 hours: 4,000 rows are pending. Restart the relay, delete the rows, or publish them yourself? Restart the relay: it publishes in stamp order. Deleted rows leave postings with no event. If you publish them yourself, a refund can come before its payment.
+The relay was down for 2 hours: 4 000 rows are pending. Restart the relay, delete the rows, or publish them yourself? Restart the relay: it publishes in stamp order. Deleted rows leave postings with no event. If you publish them yourself, a refund can come before its payment.
 
-## decide-two-messages: Decide: customers get two messages
+## decide-two-messages: Decide: customers get 2 messages
 
-Some customers get two messages for one payment. Write the checkpoint before the relay publishes, or make the consumer accept a duplicate? Change the consumer (lesson D4). With the checkpoint first, a relay crash loses the event.
+Some customers get 2 messages for one payment. Write the checkpoint before the relay publishes, or make the consumer accept a duplicate? Change the consumer (lesson D4). With the checkpoint first, a relay crash loses the event.
 
 ## Outcomes
 
 - explain-dual-write: Explain how a crash between two writes leaves a posting with no event, or an event with no posting.
 - describe-outbox: Describe how one transaction and a relay give each committed posting an event.
 - compare-relays: Compare a relay that reads the database log with a polling relay.
-- explain-at-least-once: Explain why a relay can publish one event two times.
+- explain-at-least-once: Explain why a relay can publish one event 2 times.
 - weigh-costs: Name the costs of an outbox with a relay.
-- name-the-limits: Name three cases where an outbox is the wrong choice.
+- name-the-limits: Name 3 cases where an outbox is the wrong choice.
 - name-the-evidence: Name the evidence that shows which events the relay published and which are late.
 
 ## Predict

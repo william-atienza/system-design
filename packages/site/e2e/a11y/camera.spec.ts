@@ -45,7 +45,7 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   // prettier-ignore
   [E1]: [
     'app', 'app', 'core-banking', 'payments', 'payments', 'payments', 'payments', 'app', 'app',
-    'payments', 'core-banking', { 375: 'payments', 320: 'core-pool' }, 'payments',
+    'payments', 'core-banking', 'payments', 'payments',
   ],
   // prettier-ignore
   [E2]: [
@@ -154,13 +154,14 @@ for (const width of [375, 320] as const) {
 }
 
 /** The chips, slips, stamps, tags, badges and order markers that an edge of the viewport cuts. */
-const cut = (page: Page) =>
-  page.evaluate(() => {
+const PARTS =
+  '.ls-chip__box, .ls-packet__shape, .ls-packet > .ls-stamp, .ls-tag, .ls-order, .ls-latency';
+const cut = (page: Page, parts = PARTS) =>
+  page.evaluate((select) => {
     const scene = document.querySelector('sd-player .ls-scene') as Element;
     const frame = scene.parentElement?.closest('.ls-scene-scroll')?.getBoundingClientRect();
     if (!frame) throw new Error('no viewport');
-    const parts = '.ls-chip__box, .ls-packet__shape, .ls-packet > .ls-stamp, .ls-tag, .ls-order';
-    const seen = [...scene.querySelectorAll(`${parts}, .ls-latency`)].filter((e) =>
+    const seen = [...scene.querySelectorAll(select)].filter((e) =>
       e.checkVisibility({ opacityProperty: true }),
     );
     const faults = seen.flatMap((e) => {
@@ -183,7 +184,7 @@ const cut = (page: Page) =>
           ];
     });
     return { seen: seen.length, faults };
-  });
+  }, parts);
 
 for (const url of Object.keys(ENDS))
   test(`at 375 px no edge cuts a chip, a slip or a tag of ${url} (RSP-10)`, async ({ page }) => {
@@ -203,6 +204,37 @@ for (const url of Object.keys(ENDS))
     }
     expect(seen, 'the lesson draws such parts').toBeGreaterThan(8);
   });
+
+for (const motion of ['no-preference', 'reduce'] as const) {
+  test(`E1 at 375 px: no edge cuts a node's name, ${motion} (RSP-10)`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await open(page, E1, 375);
+    for (let at = 1; at <= 13; at += 1) {
+      await seek(page, at);
+      const names = await cut(page, '.ls-node__name');
+      expect(names.seen, `step ${String(at)}`).toBeGreaterThan(0);
+      expect(names.faults, `step ${String(at)}`).toEqual([]);
+    }
+  });
+
+  test(`D1 at 375 px: the PUB is whole, with its tags and "lost", ${motion} (CAM-14)`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await open(page, D1, 375);
+    for (const at of [8, 10, 11, 12, 15]) {
+      await seek(page, at);
+      // Full motion keeps only the lost PUB; the message ids are those of the runs.
+      const pub = `[data-id="packet:${{ 8: 'm3', 10: 'm3', 11: 'm4', 12: 'm9', 15: 'm4' }[at] ?? ''}"]`;
+      const slip = await cut(page, `${pub} .ls-packet__shape, ${pub} .ls-tag`);
+      expect(slip.faults, `step ${String(at)}`).toEqual([]);
+      if (motion === 'reduce' || at === 15) expect(slip.seen, `step ${String(at)}`).toBe(3);
+    }
+    const lost = page.locator('.ls-scene .ls-edge__badge').filter({ hasText: 'lost' });
+    await expect(lost).toHaveCount(1);
+    expect((await cut(page, '.ls-edge__badge.ls-role--failed')).faults).toEqual([]);
+  });
+}
 
 for (const motion of ['no-preference', 'reduce'] as const)
   test(`B2 at 375 px: CRASHED is whole, with the table, ${motion} (CAM-14)`, async ({ page }) => {

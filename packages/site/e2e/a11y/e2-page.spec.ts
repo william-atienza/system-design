@@ -55,19 +55,22 @@ lessonPageTests({
     { step: 'app-rejected', node: 'limits', shows: ['bank-app', 'rejected', '4 requests'] },
     { step: 'app-allowed', node: 'limits', shows: ['2 requests'], not: ['rejected'] },
     { step: 'app-allowed', node: 'bank-app', shows: ['DONE'] },
+    // The chip of a client is its last reply.
+    { step: 'payments-stopped', node: 'third-party', shows: ['DONE'], not: ['REJECTED'] },
+    { step: 'refill', node: 'third-party', shows: ['DONE'], not: ['REJECTED'] },
     { step: 'same-rule', node: 'bank-app', shows: ['REJECTED'] },
   ],
   hops: [
     {
       step: 'good-day',
       count: 8,
-      newest: 'Open banking API → Mobile app ALL 20 ms',
+      newest: 'Open banking API → Mobile app OK 20 ms',
       meters: ['1 240 ms', '0'],
     },
     {
       step: 'refill',
       count: 16,
-      newest: 'Open banking API → Third-party provider ALL 20 ms',
+      newest: 'Open banking API → Third-party provider OK 20 ms',
       meters: ['1 940 ms', '0'],
     },
   ],

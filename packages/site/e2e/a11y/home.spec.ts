@@ -440,7 +440,7 @@ const CARDS: readonly (readonly [id: string, name: string, slug: string, amount?
   ['d1', 'Dual writes, the transactional outbox and CDC', 'd1-dual-writes-outbox-cdc'],
   ['e1', 'Circuit breaker and bulkhead', 'e1-circuit-breaker-bulkhead'],
   ['e2', 'Rate limiting for open banking APIs', 'e2-rate-limiting-open-banking', ''],
-  ['g1', 'Reconciliation', 'g1-reconciliation', '119.50 EUR'],
+  ['g1', 'Reconciliation', 'g1-reconciliation'],
 ];
 for (const [id, name, slug, amount = '120.00 EUR'] of CARDS) {
   test(`the card of ${id} links to its lesson, with a preview and its badge`, async ({ page }) => {

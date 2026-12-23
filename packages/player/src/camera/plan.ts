@@ -206,7 +206,11 @@ function track(ctx: DrawContext, f: Frame, step: TimelineStep, from: Area): Move
         go(early, begin, hold(source, slip(ctx, target, 'from')), first, first);
         // Up and down it is on the node only, so a chip above the other end is whole or all out.
         const last = lost ? hold(message) : room(edge.to);
-        go(begin, end, lost ? want : [hold(goal, message)[0], last[1]], last, last);
+        // It leans to a packet that a drop left there, so that its tags and its badge show. The hero
+        // keeps its own rule.
+        const left = [...ctx.state.packets.values()].find((p) => !f.hero && p.form === 'failed');
+        const lean = left ? hold(packetBoxes(ctx, left).map(areaOf)) : hold(goal, message);
+        go(begin, end, lost ? want : [lean[0], last[1]], last, last);
       }
     } else if (kind !== 'absorb') {
       // A place that changes just before a packet leaves gets no move: the window would go there

@@ -4,13 +4,13 @@
 
 A payment processor can take 120.00 EUR twice. The ledger shows one payment.
 
-The payments service collects three payments through the processor. Each posting debits the clearing account: money that the processor owes.
+The payments service collects 3 payments through the processor. Each posting debits the clearing account: money that the processor owes.
 
 ## good-day: The naive design: match with a tolerance
 
 The processor sends a statement: one line for each payment. The reconciler is a job that matches each line to its posting. A difference up to the tolerance, 1.00 EUR, still matches. When all lines match, the clearing account returns to zero.
 
-## three-faults: A day with three faults
+## three-faults: A day with 3 faults
 
 The processor pays 119.50 EUR for payment 1, not 120.00 EUR. Payment 2 reaches the processor a day late, and payment 3 reaches it twice. The reconciler posts line 1: 119.50 EUR.
 
@@ -24,15 +24,15 @@ The same day runs again, with zero tolerance. The reconciler posts line 1: 119.5
 
 ## mismatch: A difference becomes a break
 
-The reconciler records a break: a difference that it cannot match. Its class is amount mismatch, "amount" in the table (verify with SME), for 0.50 EUR. Then line 2 matches payment 3.
+The reconciler records a break: a difference that it cannot match. Its class is amount mismatch, "amount" in the table, for 0.50 EUR. Then line 2 matches payment 3.
 
 ## duplicate: A second line for one payment
 
-The reconciler puts the second 120.00 EUR in the suspense account, which holds money that no posting explains. It records a break: duplicate, "twice" in the table (verify with SME), 120.00 EUR.
+The reconciler puts the second 120.00 EUR in the suspense account, which holds money that no posting explains. It records a break: duplicate, "twice" in the table, 120.00 EUR.
 
 ## day-1-close: Day 1 ends: payment 2 has no line
 
-Payment 2 has a posting and no line. The reconciler records a break: missing in statement, "no-line" in the table (verify with SME), 120.00 EUR.
+Payment 2 has a posting and no line. The reconciler records a break: missing in statement, "no-line" in the table, 120.00 EUR.
 
 ## late-line: Day 2: the late line arrives
 
@@ -40,7 +40,7 @@ Payment 2 reaches the processor a day late. The day-2 statement has a line for i
 
 ## cleared: The late line clears the break
 
-The reconciler changes the class to timing difference, "late" in the table (verify with SME), and clears the break. The row stays. Two breaks are still open: 0.50 EUR and 120.00 EUR.
+The reconciler changes the class to timing difference, "late" in the table (verify with SME), and clears the break. The row stays. Still open: 2 breaks, 0.50 EUR and 120.00 EUR.
 
 ## alt-no-reconciliation: Alternative: no reconciliation
 
@@ -48,11 +48,11 @@ The service trusts its own ledger, and no one reads the statement. No fault gets
 
 ## alt-gross-settlement: Alternative: gross settlement
 
-Here the processor charges 1.00 EUR for each payment. In net settlement, one line pays 119.00 EUR: a reconciler that expects 120.00 EUR records a break (MF-39). In gross settlement, one line pays 120.00 EUR, and a second line charges the fee. These words do not name settlement between banks.
+Here the processor charges 1.00 EUR for each payment. In net settlement, one line pays 119.00 EUR: a reconciler that expects 120.00 EUR records a break (MF-39). In gross settlement, one line pays 120.00 EUR, and a second line charges the fee. Here, net and gross say how the processor takes its fee, not how banks settle.
 
 ## costs: What reconciliation costs
 
-Indicative: one day of three payments (verify with SME).
+Indicative (verify with SME).
 
 | Dimension   | Reconciliation with zero tolerance      |
 | ----------- | --------------------------------------- |
@@ -78,7 +78,7 @@ A daily reconciliation is commonly mapped to rules for the safeguarding of custo
 
 ## decide-small-tolerance: Decide: a small tolerance
 
-Each day, 2,000 lines differ by 0.01 EUR. Keep zero tolerance, or accept 0.05 EUR to save work? Keep zero: 0.05 EUR on 2,000 lines can hide 100.00 EUR a day. Find the cause of the 0.01 EUR.
+Each day, 2 000 lines differ by 0.01 EUR. Keep zero tolerance, or accept 0.05 EUR to save work? Keep zero: 0.05 EUR on 2 000 lines can hide 100.00 EUR a day. Find the cause of the 0.01 EUR.
 
 ## decide-no-line: Decide: a payment with no line
 
@@ -92,11 +92,11 @@ A customer pays 120.00 EUR, and the app gets no reply. Support must give the out
 
 - explain-tolerance-risk: Explain how a tolerance hides a real difference.
 - describe-matching: Describe how a reconciler matches a statement line to a posting.
-- name-break-classes: Name four classes of break and the cause of each.
+- name-break-classes: Name 4 classes of break and the cause of each.
 - tell-late-from-missing: Tell a late line from a payment that the processor did not pay.
 - compare-alternatives: Compare the fix with no reconciliation and with gross settlement.
 - weigh-costs: Name the costs of reconciliation.
-- name-the-limits: Name three problems that reconciliation does not solve.
+- name-the-limits: Name 3 problems that reconciliation does not solve.
 - name-the-evidence: Name the record that shows what the reconciler found.
 
 ## Predict
