@@ -1,0 +1,294 @@
+# C1 Replication and RPO: draft (P1-103.C1, with the scene of P1-106; batch 20 lane B). It follows
+# the B1 template (docs/authoring-guide.md, "Template notes from B1") and the form of D3.
+#
+# Status `draft`. The replication model (P1-36 slice 1, `crates/sim-models/src/replication.rs`) is
+# not on main. Each line with "GOLDEN" has a name or a number that this draft took from the P1-36
+# spec and not from a run: the model name, the parameters, the faults, the markers, the invariant
+# and the numbers of the cards. docs/design/scenes/c1-replication-and-rpo.md lists them. The wiring
+# (P1-110.C1) sets each one from the model and its goldens.
+#
+# Sources of the sentences that the model does not show:
+# - `rpo`: NIST SP 800-34 Rev. 1, "Contingency Planning Guide for Federal Information Systems",
+#   the definition of the recovery point objective.
+# - `alt-one-of-two`: PostgreSQL documentation, "Synchronous Replication" (`ANY 1 (...)` in
+#   `synchronous_standby_names`).
+# - `alt-timeout`, `decide-timeout`: MySQL Reference Manual, "Semisynchronous Replication" (after
+#   the timeout the source continues with asynchronous replication; the default is 10 s).
+# - `reference`, `decide-reference`: BK-24 of docs/plan/research/book-insights.md: Martin
+#   Kleppmann, "Designing Data-Intensive Applications", chapter 5. The words are ours.
+# - `audit`: AICPA, "2017 Trust Services Criteria (With Revised Points of Focus - 2022)", A1.2
+#   and A1.3.
+#
+# Word list (added to docs/authoring-guide.md): the "primary" takes each write. The "replica" gets
+# a copy of each posting. "Replication" is synchronous or asynchronous. The "lag" is how late the
+# replica is. A "failover" makes the replica the primary. The replica "confirms" a copy.
+#
+# C1 teaches the RPO through the replication mode. It does not teach how a failover is done: that
+# is G3 (P1-103, implementation notes).
+#
+# Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. No step
+# has a stage, no app view and no lens notes, as D3.
+schema_version = "1.2"
+id = "c1"
+slug = "replication-and-rpo"
+title = "Replication and RPO"
+kind = "design"
+status = "draft"
+duration_minutes = 11
+difficulty = "intermediate"
+prerequisites = ["a2", "b2"]
+supported_faults = ["crash-after-commit", "dependency-down"]  # GOLDEN: the fault kinds of the runs
+
+# Scene: docs/design/scenes/c1-replication-and-rpo.md (P1-106 slice C1). C1 and C2 have one actor
+# layout. The column is at x 200: a pair of rails to a table needs the x of the table (ST-15), and
+# a table centre starts at x 200. Mobile app and Payments service are thus not at the centres of
+# RP-1 (RP-12). The two databases are in one row, so the replication rail is straight and 448 px
+# long. GOLDEN: the actor ids and the kind `store` of the two databases.
+[scene]
+actors = [
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 184 },
+  { id = "primary", name = "Primary database", icon = "database", zone = "data", x = 200, y = 368 },
+  { id = "replica", name = "Replica database", icon = "database", zone = "data", x = 1000, y = 368 },
+]
+edges = [
+  { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
+  { id = "payments-to-app", from = "payments", to = "app", style = "sync" },
+  { id = "payments-to-primary", from = "payments", to = "primary", style = "sync" },
+  { id = "primary-to-payments", from = "primary", to = "payments", style = "sync" },
+  { id = "primary-to-replica", from = "primary", to = "replica", style = "replication" },
+  { id = "replica-to-primary", from = "replica", to = "primary", style = "replication" },
+]
+
+# One story, one seed: one payment of 120.00 EUR, posting p-1. Only `variant` changes between the
+# break and the fix: the primary crashes after its reply in both.
+#
+# GOLDEN: the model id, the parameter `variant` and its 2 values, and each fault below.
+#
+# The good day: asynchronous replication and no fault.
+[[scenarios]]
+id = "async-good"
+model = "replication"
+seed = "42"
+params = { variant = "asynchronous" }
+
+# The break: the primary commits p-1, replies and crashes before it sends the copy. Then the
+# replica becomes the primary.
+[[scenarios]]
+id = "async-crash"
+model = "replication"
+seed = "42"
+params = { variant = "asynchronous" }
+faults = [{ id = "crash", kind = "crash-after-commit", target = "primary", params = { nth = { qty = "1", unit = "commits" } } }]
+
+# The fix: the same crash. The primary replied after the replica confirmed.
+[[scenarios]]
+id = "sync-crash"
+model = "replication"
+seed = "42"
+params = { variant = "synchronous" }
+faults = [{ id = "crash", kind = "crash-after-commit", target = "primary", params = { nth = { qty = "1", unit = "commits" } } }]
+
+# The cost: the replica is down, so no confirmation comes and the write waits.
+[[scenarios]]
+id = "sync-replica-down"
+model = "replication"
+seed = "42"
+params = { variant = "synchronous" }
+faults = [{ id = "down", kind = "dependency-down", target = "replica" }]
+
+# GOLDEN: the id and the label are those of the model. The card `lost` has the label in quotes.
+[[invariants]]
+id = "paid-posting-kept"
+label = "Each paid posting stays after a failover"
+
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+scenario = "async-good"
+
+[parts.naive]
+scenario = "async-good"
+
+[parts.break]
+scenario = "async-crash"
+
+[parts.fix]
+scenario = "sync-crash"
+
+# The two alternatives are stills of the fix: the model has 1 replica and no timeout.
+# - `one-of-two`: the primary waits for 1 of 2 replicas.
+# - `wait-with-timeout`: the primary waits for a set time, then continues with asynchronous
+#   replication.
+[parts.alternatives]
+scenario = "sync-crash"
+designs = [
+  { id = "one-of-two", scenario = "sync-crash" },
+  { id = "wait-with-timeout", scenario = "sync-crash" },
+]
+
+# A second run of the fix: the replica is down, and writes stop.
+[parts.trade-offs]
+scenario = "sync-replica-down"
+
+# Stills of the fix.
+[parts.when-not]
+
+[parts.compliance]
+
+# Each decide step has one question and one question mark.
+[parts.decide]
+questions = [
+  { id = "ledger", options = ["asynchronous", "synchronous"], answer = "synchronous" },
+  { id = "timeout", options = ["keep-timeout", "writes-wait"], answer = "writes-wait" },
+  { id = "reference", options = ["row-number", "service-reference"], answer = "service-reference" },
+]
+
+# Steps, in part order. GOLDEN: each marker is a request to the model (see the scene page). A step
+# that binds a marker that an earlier step of the same run has is a still (ST-29).
+
+# 1. Stakes and 2. the naive design (async-good).
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "start"
+
+[[steps]]
+id = "two-databases"
+part = "naive"
+card = "situation"
+marker = "committed"
+
+# 3. The break (async-crash). `crash` holds the posting, the reply and the crash: its question
+# comes before the failover. `rpo` is a still.
+[[steps]]
+id = "crash"
+part = "break"
+card = "failure"
+marker = "start"
+predict = { options = ["posting", "nothing", "pending"], answer = "nothing", reveal = "lost" }
+
+[[steps]]
+id = "lost"
+part = "break"
+card = "failure"
+marker = "failover"
+
+[[steps]]
+id = "rpo"
+part = "break"
+card = "failure"
+marker = "failover"
+
+# 4. The fix (sync-crash). `waits` holds the copy, the confirmation, the reply and the crash.
+[[steps]]
+id = "waits"
+part = "fix"
+card = "mechanism"
+marker = "start"
+predict = { options = ["posting", "nothing"], answer = "posting", reveal = "kept" }
+
+[[steps]]
+id = "kept"
+part = "fix"
+card = "mechanism"
+marker = "failover"
+
+# 5. Alternatives: stills of the last frame of the fix.
+[[steps]]
+id = "alt-one-of-two"
+part = "alternatives"
+card = "decision"
+marker = "failover"
+
+[[steps]]
+id = "alt-timeout"
+part = "alternatives"
+card = "decision"
+marker = "failover"
+
+# 6. Trade-offs (sync-replica-down). `costs` is a still.
+[[steps]]
+id = "replica-down"
+part = "trade-offs"
+card = "trade-off"
+marker = "start"
+predict = { options = ["replies", "waits", "deletes"], answer = "waits", reveal = "writes-stop" }
+
+[[steps]]
+id = "writes-stop"
+part = "trade-offs"
+card = "trade-off"
+marker = "write-waits"
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "write-waits"
+
+# 7 to 9. Stills of the last frame of the fix.
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "failover"
+
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "failover"
+
+[[steps]]
+id = "reference"
+part = "compliance"
+card = "evidence"
+marker = "failover"
+
+[[steps]]
+id = "decide-ledger"
+part = "decide"
+card = "decision"
+marker = "failover"
+
+[[steps]]
+id = "decide-timeout"
+part = "decide"
+card = "decision"
+marker = "failover"
+
+[[steps]]
+id = "decide-reference"
+part = "decide"
+card = "decision"
+marker = "failover"
+
+# The "you will be able to" checklist. Ids are stable once published.
+[[outcomes]]
+id = "explain-lost-posting"
+step = "lost"
+
+[[outcomes]]
+id = "define-rpo"
+step = "rpo"
+
+[[outcomes]]
+id = "describe-synchronous"
+step = "kept"
+
+[[outcomes]]
+id = "name-the-cost"
+step = "writes-stop"
+
+[[outcomes]]
+id = "compare-modes"
+step = "costs"
+
+[[outcomes]]
+id = "name-the-limits"
+step = "when-not"
+
+[[outcomes]]
+id = "choose-reference"
+step = "reference"
