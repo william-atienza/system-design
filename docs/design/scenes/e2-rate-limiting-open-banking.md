@@ -114,17 +114,17 @@ Checks:
 
 Only existing tokens, icons and glyphs are used (ST-26).
 
-| Element         | Where in E2                                                                                                                                                                 | Rule                  |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| Packet labels   | `REQ` (`request`), `ALL` (`allowed`), `REJ` (`rejected`). Three ops, three labels: no clash                                                                                 | NEP-24, NEP-25        |
-| Packet shapes   | `ALL` and `REJ` are notched pills. A client's first `REQ` and the `REQ` of a burst are pills. Each later `REQ` of a client is a notched pill ([Known gaps](#known-gaps), 2) | NEP-26, K-15          |
-| Table           | KEY, STATUS, LIMIT. Two rows: `third-party` and `bank-app`                                                                                                                  | K-7                   |
-| Touched rows    | A row that the step changed takes the mark fill and a glyph in its gutter, for that step                                                                                    | NEP-15, NEP-15a       |
-| Chips           | Both clients: `WAITING`, then `DONE` or `REJECTED`. All three words are in the state vocabulary                                                                             | NEP-6, NEP-7a, K-10   |
-| Row status      | `ready` and `allowed` select no role: ink text and a tick. `rejected` selects Failed: a cross in the gutter                                                                 | K-10                  |
-| Invariant strip | Two rows. Each expects 0 requests, so no row has a gauge                                                                                                                    | INV-3, INV-11, INV-12 |
-| Latency badge   | On the lower rails only (see Edges)                                                                                                                                         | NEP-34                |
-| Amount tag, key | None                                                                                                                                                                        | MON-1, MON-4          |
+| Element         | Where in E2                                                                                                 | Rule                  |
+| --------------- | ----------------------------------------------------------------------------------------------------------- | --------------------- |
+| Packet labels   | `REQ` (`request`), `ALL` (`allowed`), `REJ` (`rejected`). Three ops, three labels: no clash                 | NEP-24, NEP-25        |
+| Packet shapes   | `ALL` and `REJ` are notched pills. Each `REQ` is a pill                                                     | NEP-26, K-15          |
+| Table           | KEY, STATUS, LIMIT. Two rows: `third-party` and `bank-app`                                                  | K-7                   |
+| Touched rows    | A row that the step changed takes the mark fill and a glyph in its gutter, for that step                    | NEP-15, NEP-15a       |
+| Chips           | Both clients: `WAITING`, then `DONE` or `REJECTED`. All three words are in the state vocabulary             | NEP-6, NEP-7a, K-10   |
+| Row status      | `ready` and `allowed` select no role: ink text and a tick. `rejected` selects Failed: a cross in the gutter | K-10                  |
+| Invariant strip | Two rows. Each expects 0 requests, so no row has a gauge                                                    | INV-3, INV-11, INV-12 |
+| Latency badge   | On the lower rails only (see Edges)                                                                         | NEP-34                |
+| Amount tag, key | None                                                                                                        | MON-1, MON-4          |
 
 The table shows the field `limit` in its third column, because K-7 takes the first field of the row after `status`. The fields `remaining`, `reset` and `retry-after` are in the row's accessible name and in the state diff, and not in the scene. See [Requests](#requests-to-other-tasks), item 1.
 
@@ -215,29 +215,31 @@ The script's bindings are kept. No step needs a new marker to be wired.
 
 In reduced motion nothing changes position, and no animation is longer than 120 ms (A11Y-2). Each step ends on the same frame as in full motion, with order badges, lit rails and the step's packets at rest. The camera does not move by itself at 864 px and wider (CAM-10).
 
-| Step               | Order badges (A11Y-3)                                                  | Still frame                                                                                                                              |
-| ------------------ | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `stakes`           | 1, 2 `third-party-to-api`; 3, 4 `api-to-third-party`                   | Both lower rails lit. Two `REQ` at rest at the API end and two `ALL` at the third-party end. `DONE`                                      |
-| `good-day`         | 1, 3 `bank-app-to-api`; 2, 4 `api-to-bank-app`                         | Both upper rails lit, with two `REQ` and two `ALL` at rest. The row `bank-app` `allowed`. `DONE` on the app                              |
-| `burst`            | 1 to 4 `third-party-to-api`; 5 to 8 `api-to-third-party`               | Both lower rails lit. Four `ALL` at rest at the third-party end. The four `REQ` are not kept (NEP-32)                                    |
-| `app-rejected`     | 1, 3 `bank-app-to-api`; 2, 4 `api-to-bank-app`; 5 `third-party-to-api` | Upper rails lit, with a `REQ` and two `REJ` at rest; `REJECTED` on the app. One `REQ` at rest at the API end of the lower request rail   |
-| `payments-stopped` | 1, 3 `api-to-third-party`; 2 `third-party-to-api`                      | `REJ` and `ALL` at rest at the third-party end, `REQ` at the API end. `REJECTED` on the third party                                      |
-| `own-bucket`       | 1 to 4 `third-party-to-api`; 5 to 8 `api-to-third-party`               | Two `ALL` and two `REJ` at rest at the third-party end. The row `third-party` `rejected`, with its cross                                 |
-| `app-allowed`      | 1, 3 `bank-app-to-api`; 2, 4 `api-to-bank-app`; 5 `third-party-to-api` | Upper rails lit, with a `REQ` and two `ALL` at rest; `DONE` on the app. One `REQ` at rest on the lower request rail                      |
-| `refill`           | 1, 3 `api-to-third-party`; 2 `third-party-to-api`                      | Two `ALL` at rest at the third-party end, `REQ` at the API end. `REJECTED` on the third party                                            |
-| `same-rule`        | 1 to 4 `bank-app-to-api`; 5 to 8 `api-to-bank-app`                     | Upper rails lit. Two `ALL` and two `REJ` at one point at the app end (a known gap). The row `bank-app` `rejected`; `REJECTED` on the app |
-| `audit`            | 1, 3 `third-party-to-api`; 2, 4 `api-to-third-party`                   | Lower rails lit, with two `REQ` and two `ALL` at rest. The row `third-party` `allowed`; `DONE` on the third party                        |
-| The stills         | none                                                                   | The run's last frame                                                                                                                     |
+| Step               | Order badges (A11Y-3)                                                  | Still frame                                                                                                                            |
+| ------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `stakes`           | 1, 2 `third-party-to-api`; 3, 4 `api-to-third-party`                   | Both lower rails lit. Two `REQ` at rest at the API end and two `ALL` at the third-party end. `DONE`                                    |
+| `good-day`         | 1, 3 `bank-app-to-api`; 2, 4 `api-to-bank-app`                         | Both upper rails lit, with two `REQ` and two `ALL` at rest. The row `bank-app` `allowed`. `DONE` on the app                            |
+| `burst`            | 1 to 4 `third-party-to-api`; 5 to 8 `api-to-third-party`               | Both lower rails lit. Four `ALL` at rest at the third-party end. The four `REQ` are not kept (NEP-32)                                  |
+| `app-rejected`     | 1, 3 `bank-app-to-api`; 2, 4 `api-to-bank-app`; 5 `third-party-to-api` | Upper rails lit, with a `REQ` and two `REJ` at rest; `REJECTED` on the app. One `REQ` at rest at the API end of the lower request rail |
+| `payments-stopped` | 1, 3 `api-to-third-party`; 2 `third-party-to-api`                      | `REJ` and `ALL` at rest at the third-party end, `REQ` at the API end. `REJECTED` on the third party                                    |
+| `own-bucket`       | 1 to 4 `third-party-to-api`; 5 to 8 `api-to-third-party`               | Two `ALL` and two `REJ` at rest at the third-party end. The row `third-party` `rejected`, with its cross                               |
+| `app-allowed`      | 1, 3 `bank-app-to-api`; 2, 4 `api-to-bank-app`; 5 `third-party-to-api` | Upper rails lit, with a `REQ` and two `ALL` at rest; `DONE` on the app. One `REQ` at rest on the lower request rail                    |
+| `refill`           | 1, 3 `api-to-third-party`; 2 `third-party-to-api`                      | Two `ALL` at rest at the third-party end, `REQ` at the API end. `REJECTED` on the third party                                          |
+| `same-rule`        | 1 to 4 `bank-app-to-api`; 5 to 8 `api-to-bank-app`                     | Upper rails lit. Two `ALL` and two `REJ` in a row between the two nodes. The row `bank-app` `rejected`; `REJECTED` on the app          |
+| `audit`            | 1, 3 `third-party-to-api`; 2, 4 `api-to-third-party`                   | Lower rails lit, with two `REQ` and two `ALL` at rest. The row `third-party` `allowed`; `DONE` on the third party                      |
+| The stills         | none                                                                   | The run's last frame                                                                                                                   |
 
 - The order badges keep the order of each exchange: a request has the number before its reply.
 - **More than four messages.** `burst`, `own-bucket` and `same-rule` have eight messages, and `app-rejected` and `app-allowed` have five. The four latest packets stay at rest, which are the replies (NEP-32). Each of the eight messages keeps its order badge.
-- **The upper rails are 56 px long.** In `good-day`, `app-rejected` and `app-allowed`, three or four packets rest on that pair, 16 px apart along the line; their shapes touch and their labels stay readable. In `same-rule` the renderer of `main` puts the four replies at one point, at the app end, so only the last `REJ` shows. See [Known gaps](#known-gaps).
+- **The upper rails are 56 px long.** In `good-day`, `app-rejected`, `app-allowed` and `same-rule`, three or four packets rest on that pair. They rest in a row to the right, in the order of the messages. Each order badge is after its packet (A11Y-33).
 - Nothing that the lesson teaches needs motion (A11Y-5): each result is a STATUS cell and a chip.
 
 ### Known gaps
 
-1. **Four replies at one point in `same-rule`, reduced motion.** A 56 px rail has no room for four packets at rest that do not share a place (A11Y-33), so the renderer of `main` draws them on top of each other. The frame still shows the eight order badges, the row `bank-app` `rejected` and the chip `REJECTED`, and the card gives the count: "allows 2 and rejects 2". This is a defect of the renderer and not a design choice (ST-34). The issue is #300. The transcript is the stopgap. The 56 px length comes from the R1 positions of the app and the gateway, so each later lesson with a burst from the app has the same gap.
-2. **A client's later `REQ` is a notched pill.** The reducer counts each delivery on a sync edge as an open request of the receiver (K-15, K-17). A reply that a client receives is such a delivery. So the next `REQ` of that client takes the shape of a response. On the goldens these are `m7` in `shared-limit-quiet`, `m11` in each other run, and `m13` and `m15` in the four runs with later requests. The label `REQ`, the direction and the order badge still show a request. This is a defect of the rule or the reducer and not a design choice (ST-34). The issue is #301.
+None is open. Two were closed with the player:
+
+1. **Three or four packets on the upper rails, reduced motion** (#300). The 56 px rails cannot hold them one after the other. They rest in a row, between the two nodes. In `same-rule` the row is `ALL` 5, `ALL` 6, `REJ` 7, `REJ` 8 (A11Y-33).
+2. **A client's later `REQ`** (#301) is a pill. A delivered reply no longer counts as an open request (K-15).
 
 ### Reading order and accessible names
 

@@ -280,7 +280,11 @@ mod reconciliation {
                     "{params:?}"
                 );
                 assert!(markers(&f.run.trace).contains(&class.as_str()));
-                assert_eq!(cell(&f, reference, "status"), word(class.as_str()));
+                assert_eq!(cell(&f, reference, "status"), word(class.status()));
+                assert!(
+                    class.status().len() <= 8,
+                    "the STATUS column holds 8 letters"
+                );
                 assert_eq!(cell(&f, reference, "discrepancy"), money(discrepancy));
                 assert_eq!(
                     cell(&f, reference, "resolution"),
@@ -339,10 +343,7 @@ mod reconciliation {
                 _ => None,
             })
             .collect();
-        assert_eq!(
-            row,
-            [word("missing-in-statement"), word("timing-difference")]
-        );
+        assert_eq!(row, [word("no-line"), word("late")]);
         assert_eq!(balance(&f, "rail-clearing"), 0);
         let seen = markers(&f.run.trace);
         let story = [

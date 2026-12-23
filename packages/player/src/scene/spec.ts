@@ -91,7 +91,7 @@ function usage(checked: CheckedTrace): Usage {
 
 function nodeKind(id: string, traceKind: string | undefined, use: Usage): NodeKind {
   if (use.ledger.has(id) || traceKind === 'ledger') return 'ledger';
-  if (use.store.has(id) || traceKind === 'store' || traceKind === 'queue') return 'store';
+  if (use.store.has(id) || traceKind === 'store') return 'store';
   return 'node';
 }
 
@@ -174,7 +174,9 @@ function fromLesson(lesson: Lesson, checked: CheckedTrace, use: Usage): SceneSpe
       );
     }
   }
-  const nodes: NodeSpec[] = lesson.scene.actors.map((a) => {
+  // CMP-4: an actor that this run does not have is not drawn, and its rails have no route.
+  const drawn = lesson.scene.actors.filter((a) => traceKinds.has(a.id));
+  const nodes: NodeSpec[] = drawn.map((a) => {
     const kind = nodeKind(a.id, traceKinds.get(a.id), use);
     return {
       id: a.id,

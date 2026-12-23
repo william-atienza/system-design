@@ -1,7 +1,7 @@
 // A quantity on the invariant bar, in the state diff and in the sentences (P1-22, #156 slice 2).
 // INV-3 and INV-5 for a quantity: the count with its unit, never as money. Every count stays a
 // decimal string. An at-most violation reads as passing the limit, with the amount as measured. This file is the one place that reads the contract 1.2 `bound`: the rest asks `boundOf`.
-import { formatCount, type WireAmount } from '../money.ts';
+import { formatCount, unitWords, type WireAmount } from '../money.ts';
 
 /** The payload of an `invariant` event, as far as the bar reads it. */
 export interface InvariantAmounts {
@@ -24,11 +24,10 @@ export function boundOf(payload: InvariantAmounts): Bound {
   return (payload as { bound?: unknown }).bound === 'at-most' ? 'at-most' : 'exact';
 }
 
-/** A unit as the bar writes it: the usual abbreviation, otherwise the slug in words. */
+/** A unit as the bar writes it: the usual abbreviation, otherwise in words (K-27). */
 const SHORT: Readonly<Record<string, string>> = { milliseconds: 'ms', seconds: 's' };
-export const unitWords = (unit: string): string => SHORT[unit] ?? unit.replaceAll('-', ' ');
 
-const withUnit = (q: Quantity): string => `${formatCount(q.qty)} ${unitWords(q.unit)}`;
+const withUnit = (q: Quantity): string => `${formatCount(q.qty)} ${SHORT[q.unit] ?? unitWords(q)}`;
 const signed = (q: Quantity): string => `${/^[1-9]/.test(q.qty) ? '+' : ''}${withUnit(q)}`;
 
 export interface QuantityReading {

@@ -11,7 +11,9 @@
 //! | SDC095 | NEP-24, NEP-25    | two different `op` values never give the same packet label              |
 //!
 //! A store's height follows the run being played (NEP-11): 96 plus 24 for each row the store
-//! holds at most, from 1 to 4. So SDC090, SDC091 and SDC094 are judged once for each scenario
+//! holds at most, from 1 to 4. An actor of the trace kind `store` or `ledger` is a store with no
+//! row too, as in the player. An actor that a run does not have keeps the box of a node: the
+//! player does not draw it, and its place stays free (CMP-4). So SDC090, SDC091 and SDC094 are judged once for each scenario
 //! the lesson runs, with the heights of that run. A scenario that cannot run is reported by
 //! `sdc build` (SDC072 to SDC074); here it is skipped. Chips and zone labels have no place in
 //! the scene data, so NEP-19 covers node boxes only: the renderer checks the rest.
@@ -49,7 +51,7 @@ const BEND_ABOVE: i32 = 16;
 /// What one scenario's run says about the scene.
 struct Run {
     scenario: String,
-    /// Rows each actor holds at most, by actor id (NEP-11).
+    /// Rows each store holds at most, by actor id (NEP-11).
     rows: BTreeMap<String, usize>,
     /// Every `op` the run sends.
     ops: BTreeSet<String>,
@@ -80,7 +82,7 @@ fn rows_run(scenario: &str, trace: &Json) -> Run {
                 .unwrap_or_default()
         };
         match kind {
-            "row-insert" => {
+            "row-insert" | "row-update" => {
                 keys.entry(actor.to_owned()).or_default().insert(format!(
                     "{}/{}",
                     text("table"),
@@ -102,7 +104,14 @@ fn rows_run(scenario: &str, trace: &Json) -> Run {
     let mut rows: BTreeMap<String, usize> = keys.into_iter().map(|(a, k)| (a, k.len())).collect();
     for (actor, n) in legs {
         let slot = rows.entry(actor).or_default();
-        *slot = slot.saturating_add(n);
+        *slot = (*slot).max(n);
+    }
+    let actors = trace.get("actors").and_then(Json::as_array);
+    for a in actors.into_iter().flatten() {
+        let text = |k: &str| a.get(k).and_then(Json::as_str).unwrap_or_default();
+        if matches!(text("kind"), "store" | "ledger") {
+            rows.entry(text("id").to_owned()).or_default();
+        }
     }
     Run {
         scenario: scenario.to_owned(),
@@ -578,6 +587,27 @@ mod tests {
             )]
         );
         assert_eq!(label_clashes(&[run("a", &["pay", "paid", "ok"])]), vec![]);
+    }
+
+    #[test]
+    fn a_store_kind_is_a_store_with_no_row_and_a_queue_is_a_node() {
+        let run = rows_run(
+            "a",
+            &serde_json::json!({
+                "actors": [
+                    { "id": "outbox", "kind": "store" },
+                    { "id": "books", "kind": "ledger" },
+                    { "id": "broker", "kind": "queue" },
+                    { "id": "worker", "kind": "service" },
+                ],
+                "events": [
+                    { "kind": "row-update", "actor": "worker",
+                      "payload": { "table": "t", "key": "k" } },
+                ],
+            }),
+        );
+        let rows: Vec<(&str, usize)> = run.rows.iter().map(|(a, n)| (a.as_str(), *n)).collect();
+        assert_eq!(rows, [("books", 0), ("outbox", 0), ("worker", 1)]);
     }
 
     #[test]

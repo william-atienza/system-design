@@ -37,7 +37,9 @@ Each fault is on the default run.
 | `timing-difference`    | `delay` on `payments-to-processor`, `by` 1,200 ms                                  | the amount (cleared) |
 | `unmatched-reference`  | `inject-message` on `payments-to-processor`: `op` `collect`, a new `ref`, `amount` | the line amount      |
 
-At the day-1 close, a late item shows as `missing-in-statement`. The day-2 statement changes it to `timing-difference` and clears it.
+The row of a break shows a short word in `status`, so that the table does not cut it: `no-entry` for `missing-in-ledger`, `no-line` for `missing-in-statement`, `amount` for `amount-mismatch`, `twice` for `duplicate`, `late` for `timing-difference` and `no-match` for `unmatched-reference`. The marker keeps the name of the class.
+
+At the day-1 close, a late item is `missing-in-statement`. The day-2 statement changes it to `timing-difference` and clears it.
 
 `duplicate`, `unmatched-reference` and `missing-in-ledger` park the money in `suspense`.
 

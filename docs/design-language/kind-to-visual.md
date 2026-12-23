@@ -49,25 +49,27 @@ Durations and easings are the tokens of [`tokens.md`](tokens.md#motion). "Gap" i
 
 - **K-7** A store table's first column must be the row key. Its other two columns must be `status`, when a row has that field, and then the row's first money field. When either is absent, the next field in the trace's order takes its place.
 - **K-8** A `row-update` that sets a field to `voided`, `deleted`, `expired` or `cancelled` must strike the row through and put a cross in its gutter (**NEP-14**). The row stays. This applies to store rows only. A posted ledger entry is never struck: its reversal is a new entry (**MON-16**).
+- **K-27** A unit in the trace is a plural slug. The player must show it in words: hyphens as spaces, and at a count of 1 (or −1) without its final `s`, so "1 message" and "2 messages". A unit that ends in `ss` does not change. The cell, the row's accessible name, the invariant strip and the transcript must use this one text (#310).
+- **K-28** A row field with the name `seq` that holds a whole number must be drawn as a sequence stamp (**MON-9**) in its column. The row's accessible name says the number in words, as for each field (#305).
 - **K-9** A T-account must show one row for each `post-entry`: the account, and the amount in the column of its `side`. A 1 px rule in `--ls-color-rule` separates one journal entry from the next. The rows of a reversal entry carry the back-arrow glyph (**MON-16**).
 
 ## State vocabulary
 
 `state.to`, a row's `status` and a message's `op` are free slugs in version 1.0 of the contract. These lists decide which palette role a word selects. A word that is in no list selects no role: the chip is ink, the node's outline is solid, and there is no glyph. That is a correct and common result, not an error.
 
-| Role         | Words                                                                                                                            |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| In-flight    | `sending`, `sent`, `processing`, `in-progress`, `working`, `authorising`, `authorizing`, `submitting`                            |
-| Committed    | `committed`, `done`, `completed`, `settled`, `posted`, `captured`, `acked`, `delivered`, `applied`, `succeeded`                  |
-| Failed       | `failed`, `crashed`, `rejected`, `declined`, `down`, `aborted`, `lost`, `violated`                                               |
-| Compensating | `compensating`, `compensated`, `reversing`, `reversed`, `refunding`, `refunded`, `rolling-back`, `rolled-back`, `released`       |
-| Waiting      | `waiting`, `queued`, `retrying`, `backing-off`, `timed-out`, `held`, `pending`, `blocked`, `lagging`, `authorised`, `authorized` |
-| Unknown      | `unknown`                                                                                                                        |
+| Role         | Words                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| In-flight    | `sending`, `sent`, `processing`, `in-progress`, `working`, `authorising`, `authorizing`, `submitting`, `half-open`                               |
+| Committed    | `committed`, `done`, `completed`, `settled`, `posted`, `captured`, `acked`, `delivered`, `applied`, `succeeded`                                  |
+| Failed       | `failed`, `crashed`, `rejected`, `declined`, `down`, `aborted`, `lost`, `violated`                                                               |
+| Compensating | `compensating`, `compensated`, `reversing`, `reversed`, `refunding`, `refunded`, `rolling-back`, `rolled-back`, `released`                       |
+| Waiting      | `waiting`, `queued`, `retrying`, `backing-off`, `timed-out`, `held`, `pending`, `blocked`, `lagging`, `authorised`, `authorized`, `open`, `slow` |
+| Unknown      | `unknown`                                                                                                                                        |
 
 - **K-10** A chip, a node's outline and a row's gutter glyph must take the role of the state word by an exact match against this table. No other word may select a role.
 - **K-11** A message is a compensating message when the first hyphen-separated part of its `op` is one of: `reverse`, `refund`, `rollback`, `compensate`, `void`, `release`, `cancel`, `chargeback`, `return`. Its packet, edge and timeline bar must take the Compensating cues.
 - **K-12** A message that is neither a duplicate nor compensating must take the In-flight cues while it travels.
-- **K-13** A new word enters this table only by a change to this page, reviewed like any change to the specification. `unknown` entered by that route (P0-05, issue 162).
+- **K-13** A new word enters this table only by a change to this page, reviewed like any change to the specification. `unknown` entered by that route (P0-05, issue 162). So did `open`, `slow` and `half-open` (#302): an open breaker waits for its open time, and a half-open breaker has one probe in progress. `closed`, `up` and `in-use-0` to `in-use-8` stay in no list: the word is the message.
 - **K-25** The word `unknown` means the outcome of an action is not known to the actor that took it: a request was sent, no answer came, and nobody has checked. It is not a failure and not a wait for a known reply. It selects the Unknown role. A chip and a node take its cues: the question-mark glyph, a long-dash-short outline (`--ls-dash-unknown`), the word, and `--ls-color-muted` as the colour (the palette's Muted token; no new colour, and so not one of the state colours that **PAL-8** counts). The chip word is `UNKNOWN`. A row takes the question-mark glyph in its gutter (**NEP-15**) and the word `unknown` in its status cell, and no dashed outline: a row has no box to outline. The outline and the glyph carry the role; the colour is the weakest cue of the three (**PAL-1**).
 - **K-26** The transcript says "unknown" for the word, as **K-23** says for every slug ("changes from pending to unknown"). The node's accessible name says "state: unknown". Neither says "uncertain", "pending" or "failed".
 
@@ -76,14 +78,14 @@ Durations and easings are the tokens of [`tokens.md`](tokens.md#motion). "Gap" i
 The trace has no field that marks a reply. The player derives it.
 
 - **K-14** A message on an `async` or `replication` edge must be an event (a hexagon).
-- **K-15** A message that actor X sends to actor Y on a `sync` edge **answers an open request** when X has received more messages from Y on `sync` edges than X has already sent to Y as responses. It must be a response (a notched pill).
+- **K-15** A message that actor X sends to actor Y on a `sync` edge **answers an open request** when X has received more **requests** from Y on `sync` edges than X has already sent to Y as responses. A response that X receives opens nothing, so the next message of X is a request (#301). It must be a response (a notched pill).
 - **K-16** Every other message on a `sync` edge must be a request (a pill).
-- **K-17** A redelivery (`duplicate: true`) counts as a received message in **K-15**. A dropped message does not.
+- **K-17** A redelivery (`duplicate: true`) of a request counts as a received request in **K-15**. A dropped message does not.
 
 ## Steps and packets
 
 - **K-18** A step must hold the events from its marker up to, but not including, the next marker that a step binds to.
-- **K-19** When a `send` and its `receive` or `drop` are in different steps, the packet must rest at the route midpoint between them (**MOT-15**).
+- **K-19** When a `send` and its `receive` or `drop` are in different steps, the packet must rest at the route midpoint between them, or behind a packet that already rests there (**MOT-15**).
 - **K-20** A `send` with no later `receive` or `drop` in the trace must travel to the route midpoint and rest there, in its in-flight form, until the end of the run.
 - **K-21** The events of a step must play in `seq` order. Each event waits for the one before it to end, plus the gap, unless the two share a `concurrent` group. The events of a `concurrent` group start together, with one exception: `post-entry` events of one group are drawn in `seq` order with the gap between them (**MON-15**). The player never reorders events.
 

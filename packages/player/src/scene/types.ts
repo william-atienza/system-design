@@ -117,6 +117,8 @@ export interface PacketState {
   /** NEP-28: a duplicate is a ghost for its whole life. */
   readonly ghost: boolean;
   readonly place: PacketPlace;
+  /** MOT-15: how many places behind the midpoint it rests; none is the midpoint itself. */
+  readonly slot?: number;
   readonly form: PacketForm;
   readonly amount: Money | null;
   readonly key: string | null;
@@ -178,6 +180,8 @@ export interface MessageInfo {
   /** The simulated time of its send, and how long it took to its first receive (NEP-34). */
   readonly sent: number;
   readonly took?: number;
+  /** Its packet's `slot`. */
+  readonly slot?: number;
   /** The last seq that refers to it. After that step, with no packet left, it leaves the scene. */
   readonly last: number;
 }

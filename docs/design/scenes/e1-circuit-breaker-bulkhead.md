@@ -134,20 +134,20 @@ Only existing tokens, icons and glyphs are used (ST-26).
 
 ### State words and colour roles
 
-The state vocabulary (K-10) has no role for the words of this model. Today each chip is ink, with no glyph: the word carries the state. That is correct by K-10, and the lesson reads with it. This table proposes roles with existing tokens only. A word enters the vocabulary by a change to `kind-to-visual.md` (K-13); the issue is #302.
+The state vocabulary (K-10, K-13) has these roles since #302. The column "Before" is the chip before that change.
 
-| Word                     | On                  | Today         | Proposed role | Cue (existing token and glyph)                      | Why                                                                     |
-| ------------------------ | ------------------- | ------------- | ------------- | --------------------------------------------------- | ----------------------------------------------------------------------- |
-| `closed`                 | Circuit breaker     | ink, no glyph | none          | The word only                                       | The usual state. A colour here spends one of the three of PAL-8         |
-| `open`                   | Circuit breaker     | ink, no glyph | Waiting       | `--ls-color-waiting`, the hourglass, dotted outline | The breaker waits for the open time. It is not a failure of the breaker |
-| `half-open`              | Circuit breaker     | ink, no glyph | In-flight     | `--ls-color-in-flight`, the chevron, solid outline  | One probe is in progress                                                |
-| `slow`                   | Core banking ledger | ink, no glyph | Waiting       | As `open`                                           | `lagging` is in the same row of the vocabulary                          |
-| `up`                     | Core banking ledger | ink, no glyph | none          | The word only                                       | The usual state                                                         |
-| `in-use-0` to `in-use-8` | The three pools     | ink, no glyph | none          | The word only                                       | The count is the message. The word does not say that the pool is full   |
+| Word                     | On                  | Before        | Role      | Cue (existing token and glyph)                      | Why                                                                     |
+| ------------------------ | ------------------- | ------------- | --------- | --------------------------------------------------- | ----------------------------------------------------------------------- |
+| `closed`                 | Circuit breaker     | ink, no glyph | none      | The word only                                       | The usual state. A colour here spends one of the three of PAL-8         |
+| `open`                   | Circuit breaker     | ink, no glyph | Waiting   | `--ls-color-waiting`, the hourglass, dotted outline | The breaker waits for the open time. It is not a failure of the breaker |
+| `half-open`              | Circuit breaker     | ink, no glyph | In-flight | `--ls-color-in-flight`, the chevron, solid outline  | One probe is in progress                                                |
+| `slow`                   | Core banking ledger | ink, no glyph | Waiting   | As `open`                                           | `lagging` is in the same row of the vocabulary                          |
+| `up`                     | Core banking ledger | ink, no glyph | none      | The word only                                       | The usual state                                                         |
+| `in-use-0` to `in-use-8` | The three pools     | ink, no glyph | none      | The word only                                       | The count is the message. The word does not say that the pool is full   |
 
 - With these roles a step lights at most Waiting and In-flight, so PAL-8 holds in each step.
 - `REJ` is In-flight while it travels (K-12). The reject differs from `PAID` by its label, never by colour alone.
-- Failed is not proposed for `open`. The cross of that role is on the app's side of a failure in the other R1 lessons, and an open breaker is the design at work.
+- Failed is not the role of `open`. The cross of that role is on the app's side of a failure in the other R1 lessons, and an open breaker is the design at work.
 
 ## Designs and runs
 
@@ -273,8 +273,8 @@ In reduced motion nothing changes position, and no animation is longer than 120 
 
 ### Known gaps
 
-1. **An actor of another design is drawn as an empty node.** The naive run draws Wallet pool, Core banking pool and Circuit breaker with no chip, and the fix run draws Shared pool with no chip. A viewer can read that the naive design has a breaker. The trace says which actors a run has, so the renderer can know. This is a gap of the renderer and not a design choice (ST-34). The issue is #303. Until the fix, the cards name the design of each run.
-2. **Two late `OK` at one point.** In `slow-core` and `wallet-waits`, the two `OK` of payments 1 and 2 rest at one midpoint of the reply rail (x 728, y 356), so one shows. The rule of A11Y-33 applies to packets at rest at an end, and not at a midpoint. The issue is #303.
+1. **An actor of another design: closed** (#303). The renderer draws only the actors of the run (CMP-4). So the naive run shows no Wallet pool, no Core banking pool and no Circuit breaker, and the fix run shows no Shared pool.
+2. **Two late `OK` at one point: closed** (#303). In `slow-core` and `wallet-waits` the second `OK` rests 26 px behind the first one, at y 382 (MOT-15).
 3. **The `TIMEOUT` chip stays on Payments service to the end of the run.** The model sends no later state for that actor. In the last frame of the fix, the service shows `TIMEOUT` beside `CLOSED`. See [Requests](#requests-to-other-tasks), item 2.
 4. **Account names are cut at scale 0.72.** `wallet payer` and `wallet payee` both read `wallet p…` in Wallet ledger. `Dr` and `Cr` still tell them apart. See [Requests](#requests-to-other-tasks), item 2.
 
