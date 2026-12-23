@@ -36,7 +36,7 @@ Core banking replies "found", so the service marks the payment captured. In this
 
 ## paid-once: One "paid", and one gap
 
-The app shows "paid" after 360 ms, inside its 500 ms budget. The fix protects one hop only. The app's retry looks like a new payment. Each hop must check one reference that the app creates (lesson B1).
+The app shows "paid" after 360 ms, inside its 500 ms budget. The fix protects one hop only. If the app retries, its retry looks like a new payment. Each hop must check one reference that the app creates (lesson B1).
 
 ## alt-give-up: Alternative: report "failed" and do not retry
 
@@ -67,7 +67,7 @@ Indicative, against the blind retry. Verify with SME before sizing.
 
 ## audit: What an auditor can check
 
-Each payment row keeps its states, the core banking reference and each inquiry result. An auditor can sample timed-out payments and confirm one debit per reference. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME). This is teaching material, not legal advice.
+Each payment row keeps its states, the core banking reference and each inquiry result. An auditor can sample timed-out payments and confirm one debit per reference. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME).
 
 ## resolve-unknown: Each unknown needs an owner and a deadline
 

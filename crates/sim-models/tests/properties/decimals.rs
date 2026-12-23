@@ -98,7 +98,7 @@ fn fixed_never_makes_or_loses_a_minor_unit() {
             "payment" => assert_eq!(-get("customer"), volume, "{what}"),
             "fee" => {
                 let fee = round(volume * units, RATE_SCALE, mode);
-                assert_eq!(get("fee-income"), fee, "{what}");
+                assert_eq!(get("fees"), fee, "{what}");
             }
             "interest" => {
                 let interest = round(volume * units, 365 * RATE_SCALE, mode);
@@ -107,7 +107,7 @@ fn fixed_never_makes_or_loses_a_minor_unit() {
             "statement" => {
                 let each = |n: i128| round(n * amount.minor * units, RATE_SCALE, mode);
                 let fees = each(1) + each(3) + each(5) + each(7);
-                assert_eq!(get("fee-income"), fees, "{what}");
+                assert_eq!(get("fees"), fees, "{what}");
             }
             "split" => assert_eq!(-get("customer"), amount.minor, "{what}"),
             _ => assert!(accounts.values().all(|b| *b == 0), "{what}"),

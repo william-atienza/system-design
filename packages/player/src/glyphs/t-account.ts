@@ -7,7 +7,7 @@ import { ERROR_TEXT } from '../errors.ts';
 import { formatAmount, parseMoney, type Money } from '../money.ts';
 import { STORE_ROWS_MAX } from '../scene/spec.ts';
 import { STORE_ROW_HEIGHT, STORE_WIDTH } from '../render/svg/constants.ts';
-import { monLayout, monLegCells, monHeads, widestAmount } from '../render/svg/mon7.ts';
+import { monLayout, monLegCells, monHeads, widestText } from '../render/svg/mon7.ts';
 import { h, type VNode } from '../render/svg/vtree.ts';
 import type { EventPostEntry } from '../generated/trace-v1.ts';
 
@@ -71,7 +71,7 @@ export function tAccountTranscript(state: TAccountState): string[] {
 
 /**
  * MON-7: columns account, Dr and Cr; a 1 px ink rule between Dr and Cr and one under the header
- * form the T. When the widest amount needs more than half the table the table switches to journal
+ * form the T. When the amounts leave no room for an account name the table switches to journal
  * form: side label, account, one right-aligned amount column. The layout is the scene's own
  * (`render/svg/mon7.ts`); a hidden-leg count `+n` shows in the header past four legs.
  */
@@ -81,7 +81,12 @@ export function renderTAccount(state: TAccountState, options: GlyphOptions = {})
   const width = STORE_WIDTH;
   const head = ROW;
   const amounts = shown.map((l) => formatAmount(l.amount));
-  const tl = monLayout(width, 0, widestAmount(amounts));
+  const tl = monLayout(
+    width,
+    0,
+    widestText(amounts),
+    widestText(shown.map((l) => words(l.account))),
+  );
   const bottom = head + Math.max(shown.length, 1) * ROW;
   const base = (row: number) => row * ROW + 16;
 

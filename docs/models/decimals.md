@@ -6,7 +6,7 @@ Task P1-73, lesson B7. The model id is `decimals`. It is in the `module-b` bundl
 
 The seed of each scenario is 73. The model draws no random number, so the seed does not change the events. Parameters that a row does not name have their default. "Naive" and "Fixed" give the total in the ledger. All amounts are in minor units.
 
-The first six scenarios are the scenarios of the lesson.
+Lesson B7 plays `payment-float` with two lines, `fee-batch`, `statement-modes`, `refund-sign` and `fee-lines`. It also plays `fee-batch` with a rate that gives whole cents.
 
 | Scenario          | Parameters                                                       | Catalogue          |       Correct |        Naive |         Fixed |
 | ----------------- | ---------------------------------------------------------------- | ------------------ | ------------: | -----------: | ------------: |
@@ -22,6 +22,8 @@ The first six scenarios are the scenarios of the lesson.
 | `fee-zero`        | `amount` 1.00 EUR, `rate` 0.003, `lines` 1,000                   | MF-53              |           300 |            0 |           300 |
 | `fee-lines`       | `lines` 3                                                        | MF-57              |            76 |           75 |            76 |
 | `split-thirds`    | `calculation` `split`, `split` `three-parts`, `amount` 10.00 EUR | MF-33              |         1,000 |          999 |         1,000 |
+
+Half-up rounds a half away from zero: 2.5 gives 3, and −2.5 gives −3.
 
 In `statement-modes`, "Correct" is the total of `control`. In the naive variant `control` rounds half-even and gets 8. In the fixed variant `control` uses the mode of the calculator, half-up, and gets 10.
 
@@ -40,23 +42,30 @@ Two tests compare the 64 bits of each result with the `f64` of the processor:
 - `binary64_agrees_with_the_hardware`: the amounts 1 to 50,000 with zero to three decimals, times 100. Then 200,000 random amounts to 10^12, with factors 1 to 1,000. It also compares the cut to an integer and the printed value.
 - `binary64_agrees_with_a_text_parser`: the texts `0.01` to `200.00`.
 
-These tests hold the only float exception of the workspace. The native trace and the WebAssembly trace are equal, because the two builds use only integers.
+These comparisons do not reach two lines of the rounding: the bit for a remainder, and the carry to 54 bits. Two unit tests in the module need these lines: `a_remainder_after_a_half_rounds_up` and `a_carry_keeps_53_bits`.
+
+The two comparisons hold the only float exception of the workspace. The native trace and the WebAssembly trace are equal, because the two builds use only integers.
 
 ## Invariants
 
-| Id                   | Rule                           | `naive`                              | `fixed` |
-| -------------------- | ------------------------------ | ------------------------------------ | ------- |
-| `parts-equal-whole`  | Sum of parts equals the whole  | Violated in all scenarios but refund | Holds   |
-| `charge-refund-zero` | Charge plus refund equals zero | Violated in `refund-sign`            | Holds   |
+| Id                   | Rule                           | `naive`                                                                                | `fixed` |
+| -------------------- | ------------------------------ | -------------------------------------------------------------------------------------- | ------- |
+| `parts-equal-whole`  | Sum of parts equals the whole  | Violated, except in `refund-sign` and in `statement-modes` with `rounding` `half-even` | Holds   |
+| `charge-refund-zero` | Charge plus refund equals zero | Violated in `refund-sign`                                                              | Holds   |
 
-`expected` is the correct total of the lines that are posted. In `fee-batch`, the naive variant thus holds after the first line. It is wrong by one cent after the second.
+`expected` is the correct total of the lines that are posted. So in `fee-batch` the naive variant holds after the first line. It is wrong by one cent after the second.
+
+With `half-even`, the calculator and `control` use the same mode, so `statement-modes` holds. A naive run also holds when each exact amount is a whole number of minor units.
 
 Debits equal credits in each run. A rounding break does not show as an entry that does not balance.
 
 ## Limits of the model
 
+- The table field `exact-eur` has the exact value as text, in the main unit: `0.254`. Its name has the currency code of the run, such as `exact-jpy`. Thus the header of the column has the unit.
+- For a float, the text has at most four decimals of a minor unit, not rounded: `19.989999` for 19.99 times 100. The calculation uses the full value, and a test compares its text `1998.9999999999998`.
 - The bulk is one line of the allocation in the fixed variant. The model does not show the division between its 1,999,997 lines.
 - `control` has its own copy of the lines. The trace has no message for that copy.
 - Interest uses a year of 365 days and no compounding. The loan model (P1-130) has the other conventions.
+- In the fixed fee run, the table first gets each fee without its fraction. Then the first fee gets the minor unit that is left.
 - The amount on a `line` message is correct in each variant. The error occurs when the calculator reads it.
 - The model does not show MF-47, MF-51, MF-52 or MF-55.

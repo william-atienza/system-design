@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"balance-consistency","scenario":"strong-primary-down","seed":"42","params":{"variant":"strong"},"faults":[{"id":"down","kind":"dependency-down","target":"primary","params":{"at":{"qty":"100","unit":"milliseconds"}}}]}

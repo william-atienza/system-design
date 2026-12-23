@@ -61,6 +61,13 @@ void test('a planned row has no lesson; a built lesson takes its row over', () =
   assert.equal(rows.filter((r) => r.kind === 'planned').length, 9);
   const extra = { ...toy, id: 'z9', slug: 'extra' } as SiteLesson;
   assert.equal(gridRows([extra]).at(-1)?.kind, 'built');
+  // A lesson after the ten R1 lessons has its place in the curriculum, not the last one.
+  const [b10, b7] = ['b10', 'b7'].map((id) => ({ ...toy, id, slug: id }));
+  assert.ok(b10 && b7);
+  assert.deepEqual(
+    gridRows([b10, b7]).map((r) => (r.kind === 'built' ? r.lesson.id : r.planned.id)),
+    ['a1', 'a2', 'b1', 'b2', 'b3', 'b7', 'b10', 'd1', 'd3', 'e1', 'e2', 'g1'],
+  );
 });
 
 void test('the cards are the published lessons and the list is the rest, in curriculum order', () => {
