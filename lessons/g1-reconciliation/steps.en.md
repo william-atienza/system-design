@@ -2,7 +2,7 @@
 
 ## stakes: A second charge that the ledger does not show
 
-A payment processor can take 120.00 EUR twice. The ledger shows one payment.
+A payment processor can charge 120.00 EUR twice. The ledger shows 1 payment.
 
 The payments service collects 3 payments through the processor. Each posting debits the clearing account: money that the processor owes.
 
@@ -28,7 +28,7 @@ The reconciler records a break: a difference that it cannot match. Its class is 
 
 ## duplicate: A second line for one payment
 
-The reconciler puts the second 120.00 EUR in the suspense account, which holds money that no posting explains. It records a break: duplicate, "twice" in the table, 120.00 EUR.
+The reconciler posts the second 120.00 EUR to the suspense account, which holds money that no posting explains. It records a break: duplicate, "twice" in the table, 120.00 EUR.
 
 ## day-1-close: Day 1 ends: payment 2 has no line
 
@@ -82,11 +82,11 @@ Each day, 2 000 lines differ by 0.01 EUR. Keep zero tolerance, or accept 0.05 
 
 ## decide-no-line: Decide: a payment with no line
 
-A payment has no line at the end of day 1. Reverse its posting now, or keep the break open for one day? Keep it open: a late line clears it. After a reversal, the late line makes a second break.
+A payment has no line at the end of day 1. Reverse its posting now, or keep the break open for 1 day? Keep it open: a late line clears it. After a reversal, the late line makes a second break.
 
 ## decide-no-reply: Decide: a payment with no reply
 
-A customer pays 120.00 EUR, and the app gets no reply. Support must give the outcome in one hour. Send an inquiry, or use the next reconciliation? Send an inquiry (lesson A2). Reconciliation is a day late.
+A customer pays 120.00 EUR, and the app gets no reply. Support must give the outcome in 1 hour. Send an inquiry, or use the next reconciliation? Send an inquiry (lesson A2). Reconciliation is a day late.
 
 ## Outcomes
 
@@ -112,7 +112,7 @@ A customer pays 120.00 EUR, and the app gets no reply. Support must give the out
   - reverses: It reverses the posting of line 1.
   - Reason: With zero tolerance, each difference is a break. The 0.50 EUR now has a record.
 - late-line: The late line agrees with payment 2. How many breaks stay open?
-  - none: None. The late line was the last fault.
-  - one: One: the duplicate.
-  - two: Two: the 0.50 EUR and the duplicate.
+  - none: 0: the late line was the last fault.
+  - one: 1: the duplicate.
+  - two: 2: the 0.50 EUR and the duplicate.
   - Reason: The reconciler clears only the late break. The breaks of 0.50 EUR and 120.00 EUR stay open.
