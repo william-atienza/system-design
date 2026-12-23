@@ -114,10 +114,19 @@ const accents = !wasm;
 const camera = accents;
 /** The entries of "More" (CAM-8): what each does, and its name. */
 const views = [
+  { view: 'pan', name: s('lesson.camera.pan') },
   { view: 'fit', name: s('lesson.camera.fit') },
   { view: 'in', name: s('lesson.camera.in', { zoom: '{zoom}' }) },
   { view: 'out', name: s('lesson.camera.out', { zoom: '{zoom}' }) },
 ];
+/** The pan buttons (CAM-15), which the first of these shows in the deck: the key and its name. */
+const pans = [
+  { view: 'ArrowLeft', name: s('lesson.camera.left') },
+  { view: 'ArrowUp', name: s('lesson.camera.up') },
+  { view: 'ArrowDown', name: s('lesson.camera.down') },
+  { view: 'ArrowRight', name: s('lesson.camera.right') },
+];
+const panId = `pan-${lesson.id}`;
 // The seed control (P1-23). It starts disabled with its reason; rerun.ts enables it once the
 // player has loaded and the browser can run WebAssembly.
 const seedId = `seed-${lesson.id}`;
@@ -285,14 +294,34 @@ const deckId = `deck-${lesson.id}`;
           class="ls-button"
           type="button"
           data-menu
-          data-stay={view === 'fit' ? undefined : ''}
+          data-stay={view === 'in' || view === 'out' ? '' : undefined}
           data-view={view}
           data-name={name}
+          aria-expanded={view === 'pan' ? 'false' : undefined}
+          aria-controls={view === 'pan' ? panId : undefined}
           hidden
         >
           <span>{name.replace('{zoom}', '1')}</span>
         </button>
       ))
+  }
+  {
+    camera && (
+      <div
+        class="ls-pan"
+        id={panId}
+        data-pan-row
+        role="group"
+        aria-label={s('lesson.camera.pan')}
+        hidden
+      >
+        {pans.map(({ view, name }) => (
+          <button class="ls-button" type="button" data-view={view} data-name={name} hidden>
+            <span>{name}</span>
+          </button>
+        ))}
+      </div>
+    )
   }
   {
     data.compare && (

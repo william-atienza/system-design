@@ -56,7 +56,7 @@ export interface StepPlan {
 }
 
 /** The same for the two axes. */
-const axes = <T>(of: (k: 0 | 1) => T): readonly [T, T] => [of(0), of(1)];
+export const axes = <T>(of: (k: 0 | 1) => T): readonly [T, T] => [of(0), of(1)];
 /** Whether it is true of both axes. */
 const both = (of: (k: 0 | 1) => boolean): boolean => of(0) && of(1);
 
@@ -102,6 +102,14 @@ export const lookAt = (f: Frame, z: number, want: Area, must = want): Area =>
     const from = Math.max(-space, Math.min(near, f.world[k] - size + space));
     return [from, from + size];
   });
+
+/** `view`, moved by `by` scene px, or as far as the scene goes (CAM-4). */
+export const pan = (f: Frame, view: Area, by: readonly [x: number, y: number]): Area =>
+  lookAt(
+    f,
+    zoomOf(f, view),
+    axes((k) => [view[k][0] + by[k], view[k][1] + by[k]]),
+  );
 
 /** Whether `view` shows all of `area` that is on the scene. */
 export const shows = (f: Frame, view: Area, area: Area): boolean =>
