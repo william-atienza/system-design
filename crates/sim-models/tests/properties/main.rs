@@ -21,7 +21,7 @@ mod common;
 mod breaker;
 #[cfg(feature = "module-b")]
 mod idempotency;
-#[cfg(feature = "module-b")]
+#[cfg(feature = "module-b3")]
 mod isolation;
 #[cfg(feature = "module-b")]
 mod ledger;
