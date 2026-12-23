@@ -1,5 +1,6 @@
 // The data a page hands to <sd-player> (P0-30 follow-up, "mount the player"): the compiled
-// lesson and its traces, exactly as `sdc build` wrote them (P0-82). The build reads the files and
+// lesson and its traces, as `sdc build` wrote them (P0-82), with one cut: the player gets no answer
+// of a decide step (LSN-15). The build reads the files and
 // LessonPlayer.astro writes them, minified, into data attributes of the mount, so the page plays
 // with no further request: the browser script has no fetch() and no variable load target
 // (`pnpm csp:check`), and the lesson plays offline whenever the page itself is cached.
@@ -8,11 +9,30 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { stepScenarios } from '../../../player/src/scheduler/scenarios.ts';
 import { compareDesigns } from '../../../player/src/compare/designs.ts';
-import type { Lesson } from '../../../player/src/generated/lesson-v1.ts';
+import type { LessonJson } from '../../../player/src/generated/lesson-v1.ts';
+import { decideAsk } from '../lib/decide.ts';
 import type { SiteLesson } from '../lib/lessons.ts';
+
+/**
+ * The prose the player gets (P1-27 slice 2): a decide step ends at its question. The card, the live
+ * text and the transcript of the player read this prose, so none of them can show the answer. The
+ * answer stays in the script of the page, behind its disclosure. No other text changes.
+ */
+function playerProse(lesson: LessonJson): LessonJson['prose'] {
+  const asks = new Set(lesson.steps.filter((s) => s.part === 'decide').map((s) => s.id));
+  return Object.fromEntries(
+    Object.entries(lesson.prose).map(([lang, steps]) => [
+      lang,
+      Object.fromEntries(
+        Object.entries(steps).map(([id, body]) => [id, asks.has(id) ? decideAsk(body) : body]),
+      ),
+    ]),
+  );
+}
 
 /** The compiled lesson and its traces, each as compact JSON text. */
 export interface MountData {
+  /** The lesson, with each decide step cut at its question. */
   readonly lesson: string;
   /** The default trace: the one `scenario` names. */
   readonly trace: string;
@@ -58,8 +78,7 @@ export function mountData(
     return compact(readFileSync(file, 'utf8'), file);
   };
   const lessonFile = join(lessonsDir, lesson.id, 'lesson.json');
-  const lessonText = compact(readFileSync(lessonFile, 'utf8'), lessonFile);
-  const parsed = JSON.parse(lessonText) as Lesson;
+  const parsed = JSON.parse(compact(readFileSync(lessonFile, 'utf8'), lessonFile)) as LessonJson;
   // Compare mode (P1-24) pairs the naive, the fixed and each alternative design, so the page also
   // carries an alternative's run that no step plays.
   const designs = compareDesigns(parsed).map((d) => d.scenario);
@@ -69,7 +88,7 @@ export function mountData(
       )
     : [];
   return {
-    lesson: lessonText,
+    lesson: JSON.stringify({ ...parsed, prose: playerProse(parsed) }),
     trace: traceText(scenario),
     scenarios: others.length === 0 ? undefined : `[${others.map(traceText).join(',')}]`,
     compare: parts && designs.length >= 2,
