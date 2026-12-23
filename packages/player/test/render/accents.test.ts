@@ -9,6 +9,7 @@ import { accents } from '../../src/anim/accents.ts';
 import { FLOW_DASH_GAP, FLOW_DASH_PERIOD, RING_SIZE_TO } from '../../src/accents/constants.ts';
 import { STEP_FRAMES } from '../../src/player/frames.ts';
 import { TAG_HEIGHT } from '../../src/render/svg/constants.ts';
+import { makeContext } from '../../src/render/svg/context.ts';
 import { labels } from '../../src/accents/labels.ts';
 import { play } from '../../src/accents/motion.ts';
 import type { AnimationBatch, BatchPart } from '../../src/anim/driver.ts';
@@ -397,6 +398,36 @@ void test('two messages at once on routes with two bends: each segment fills in 
   const flows = named(p.accents, 'ls-flow').length;
   assert.ok(flows >= 2 && flows <= 4, `${String(flows)} flow lines`);
   assert.equal(most([...p.core, ...p.accents]) <= 12, true);
+});
+
+void test('on a rail with one bend the two segments fill in turn, up to the packet (NEP-18 rule 3a)', async () => {
+  const base = cases().find((c) => c.name === 'b1')?.timeline;
+  assert.ok(base);
+  const nodes = base.spec.nodes.map((n) => (n.id === 'api' ? { ...n, x: 816, y: 368 } : n));
+  const timeline = { ...base, spec: { ...base.spec, nodes } };
+  const r = makeContext(timeline.spec, frameAt(timeline, 0).state, 'full', null, '', 1).routes.get(
+    'client-to-api',
+  );
+  assert.ok(r && r.bend > 0);
+  const index = timeline.steps.findIndex(
+    (s) => s.intents.filter((i) => i.kind === 'travel').length === 1,
+  );
+  const [along, down, ...more] = strips((await playStep(timeline, index)).accents);
+  assert.ok(along && down);
+  assert.equal(more.length, 0);
+  const share = (k: Keyframe | undefined) =>
+    Number(/scale\(([\d.e-]+),1\)/.exec(String(k?.transform))?.[1]);
+  assert.equal(share(along.keyframes.at(-1)), 1);
+  assert.equal(share(down.keyframes.at(-1)), 1);
+  along.keyframes.forEach((k, i) => {
+    if (share(down.keyframes[i]) > 1e-9) assert.equal(share(k), 1);
+  });
+  // The first strip starts at the port and lies along the first segment.
+  const [from] = r.points;
+  assert.match(
+    String(along.keyframes[0]?.transform),
+    new RegExp(`,${String(from?.x)},${String(from?.y)}\\)`),
+  );
 });
 
 void test('a drop has one failed ring, and its rail fills to the midpoint in the colour of the message', async () => {

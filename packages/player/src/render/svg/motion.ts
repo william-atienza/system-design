@@ -294,14 +294,23 @@ export function motionKeyframes(
           if (!r) continue;
           const d0 = placeOf(ctx, r, s.packet, s.from);
           const d1 = placeOf(ctx, r, s.packet, s.to);
-          for (let n = 0; n <= TRAVEL_SAMPLES; n++) {
-            const u = n / TRAVEL_SAMPLES;
-            const p = along(r.points, d0 + (d1 - d0) * ease(s.easing, u)).p;
+          const show = (u: number, d: number): void => {
+            const { p } = along(r.points, d);
             const scalePart = k === 1 ? '' : ` scale(${String(k)})`;
             push({
               offset: at(s.start + s.duration * u),
               transform: `translate(${num(p.x)}px, ${num(p.y)}px)${scalePart}`,
             });
+          };
+          // NEP-18 rule 3a: a packet turns at the bend of its route, so one more frame is there.
+          let before = d0;
+          for (let n = 0; n <= TRAVEL_SAMPLES; n++) {
+            const u = n / TRAVEL_SAMPLES;
+            const d = d0 + (d1 - d0) * ease(s.easing, u);
+            if (before < r.bend && r.bend < d)
+              show(u - (d - r.bend) / (d - before) / TRAVEL_SAMPLES, r.bend);
+            show(u, d);
+            before = d;
           }
         }
       }
