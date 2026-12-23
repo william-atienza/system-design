@@ -3,6 +3,8 @@
 // INJECTED fault tag. It is drawn at device size, anchored on its route.
 import type { PacketState, Role } from '../../scene/types.ts';
 import {
+  CHIP_HANG_INSET,
+  CHIP_HEIGHT,
   CHIP_PADDING_X,
   GLYPH_SIZE,
   MONO_CHAR_WIDTH,
@@ -17,7 +19,8 @@ import {
   TAG_HEIGHT,
 } from './constants.ts';
 import { classes, dimClass, spriteAt, type DrawContext } from './context.ts';
-import { along, placeDistance, type Box, type Point } from './edge-router.ts';
+import { chipWidth } from './chip.ts';
+import { along, nodeBox, placeDistance, type Box, type Point } from './edge-router.ts';
 import { ARROWHEAD_LENGTH } from './constants.ts';
 import { keyTag } from '../../glyphs/key-tag.ts';
 import { stamp, stampWidth } from '../../glyphs/stamps.ts';
@@ -96,6 +99,19 @@ function restDistance(ctx: DrawContext, packet: RestingPacket): number {
   return Math.max(Math.min(behind * k, r.length), r.length - ahead * k - clear - rest);
 }
 
+/** The box of the chip (NEP-7a) on the node that a packet left, in scene px; none without a chip. */
+function senderChip(ctx: DrawContext, packet: PacketState): Box[] {
+  const from = ctx.spec.edges.find((e) => e.id === packet.edge)?.from ?? '';
+  const node = ctx.nodes.get(from);
+  const chip = ctx.state.nodes.get(from)?.chip;
+  if (!node || !chip) return [];
+  const b = nodeBox(node);
+  const width = chipWidth(chip) * ctx.sprite;
+  const height = CHIP_HEIGHT * ctx.sprite;
+  const right = b.x + b.width - CHIP_HANG_INSET * ctx.sprite;
+  return [{ x: right - width, y: b.y - height / 2, width, height }];
+}
+
 function crowds(a: readonly Box[], b: readonly Box[], gap: number): boolean {
   return a.some((p) =>
     b.some(
@@ -112,9 +128,10 @@ function crowds(a: readonly Box[], b: readonly Box[], gap: number): boolean {
  * A11Y-33: the packets at rest at their `to` end, each given a place that no packet already shown
  * shares (`fixed`: the packets the state keeps, such as a dropped one at its midpoint, then the
  * resting packets before it). A packet takes the first place, nearest its clear spot at the end,
- * that keeps TAG_GAP from them all, toward the node first and then back along the route; if none
- * does, the first that touches none. Only when a route is too short for that, the packet takes
- * the place nearest the node where it covers no packet, even over the node's side (it then may
+ * that keeps TAG_GAP from them all and is off the chip of the node it left, toward the node first
+ * and then back along the route. If none does, it takes the first that keeps TAG_GAP, and so it
+ * covers that chip; if none does, the first that touches no packet. Only when a route is too short
+ * for that, the packet takes the place nearest the node where it covers no packet, even over the node's side (it then may
  * cover the node's name: the lesser loss, because a packet under another one is lost), else, after
  * trying the reverse order and then the packets of short routes nearer their nodes, all rest
  * at their route's end. Other packets pass through unchanged.
@@ -155,7 +172,9 @@ export function stackResting(
       for (let d = clear + step; d < most; d += step) over.push(-d);
       over.push(-most);
       const at = (rest: number) => packetBoxes(ctx, { ...packet, rest });
+      const chip = senderChip(ctx, packet);
       const rest =
+        tries.find((t) => !crowds(at(t), taken, gap) && !crowds(at(t), chip, 0)) ??
         tries.find((t) => !crowds(at(t), taken, gap)) ??
         tries.find((t) => !crowds(at(t), taken, least)) ??
         over.find((t) => !crowds(at(t), taken, least));

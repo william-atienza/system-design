@@ -233,6 +233,12 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | allow, reject      | what an API does with a request at a rate limit               | admit, pass, refuse, throttle      |
 | send again         | to send a request again after a reply that rejected it        | retry                              |
 | quota              | one client's part of a limit                                  | fair share, allowance              |
+| statement          | the processor's record of the payments of one day             | report, settlement file            |
+| line               | one entry of a statement                                      | row, record, item                  |
+| break              | a difference that the reconciler records                      | exception, mismatch, discrepancy   |
+| tolerance          | the largest difference that still matches                     | threshold, margin                  |
+| clearing account   | the account for money that the processor owes                 | transit account, rail clearing     |
+| suspense account   | the account for money that no posting explains                | holding account                    |
 | burst              | many requests from one client at one time                     | spike, flood                       |
 
 Add a word in the same pull request as the first text that uses it.
@@ -446,7 +452,8 @@ field = "key"                # ... and the text field of its payload that holds 
 - **Bind where the change appears.** Choose the marker in the scenario the step's part plays. Bind both alternative steps to a marker the fix and every alternative share, such as the arrival of the retry.
 - **Two steps to break it.** The first shows the fault and what the client cannot know. The second states the money outcome and names the invariant in quotes.
 - **One mechanism per fix step.** Order the fix steps the way the scene shows them: the key is sent, written first, completed, then replayed.
-- **Alternatives one pair at a time.** One step for each alternative, each compared with the fix only: what it shares with the fix, then where it differs.
+- **Alternatives one pair at a time.** One step for each alternative, each compared with the fix only: what it shares with the fix, then where it differs. If one alternative needs more steps, it must be the first one, and the part plays its run (B2).
+- **A second run of the fix.** A later part can play the fix with another fault or a bad input. The player calls it "the fixed design", so do not list it as an alternative. An alternative that keeps the naive design names the break run as its `scenario`.
 - **Trade-offs as a table.** One card with five rows (consistency, latency, storage or cost, operations, failure behaviour), labelled indicative.
 - **When not as checks.** Each item is a condition a reader can test on their own system.
 - **Compliance in two cards.** First what an auditor can check, with "commonly mapped to", a "(verify with SME)" tag and the disclaimer sentence. Then what the data may hold.
