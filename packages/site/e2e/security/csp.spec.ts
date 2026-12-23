@@ -153,15 +153,10 @@ for (const [name, reason, text, route] of [
   [
     'tampered with',
     'bad-module',
-    'Re-running is unavailable: the simulation file is not valid. The default run is shown.',
+    'The simulation file is not valid. You see the default run.',
     'tamper',
   ],
-  [
-    'blocked',
-    'fetch-failed',
-    'Re-running is unavailable: the simulation could not be loaded. The default run is shown.',
-    'block',
-  ],
+  ['blocked', 'fetch-failed', 'The simulation did not load. You see the default run.', 'block'],
 ] as const) {
   test(`with the bundle ${name}, the prebuilt trace plays and a polite notice shows`, async ({
     page,

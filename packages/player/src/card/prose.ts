@@ -1,6 +1,7 @@
 // Build the compiler's prose structure as DOM nodes. Text goes in with `textContent`; nothing
 // is parsed, and no HTML sink is used. A link keeps its destination only when it is a web,
 // mail or relative address; anything else (a `javascript:` or `data:` address) shows as text.
+import { appendRows } from '../a11y/table.ts';
 import type { Block } from '../generated/guide-v1.ts';
 import { CURRENCY_EXPONENT } from '../money.ts';
 
@@ -103,12 +104,16 @@ function inlines(doc: Document, parent: Element, nodes: readonly Inline[], depth
   }
 }
 
-/** Append the blocks to `parent`. Heading levels start at 4, below the card title (h3). */
+/**
+ * Append the blocks to `parent`. Heading levels start at 4, below the card title (h3). `name` is
+ * the accessible name of a table: the title of its step.
+ */
 export function renderBlocks(
   doc: Document,
   parent: Element,
   blocks: readonly Block[],
   depth = 0,
+  name?: string,
 ): void {
   if (depth > 6) return;
   for (const block of blocks) {
@@ -132,7 +137,7 @@ export function renderBlocks(
         }
         for (const item of block.items) {
           const li = doc.createElement('li');
-          renderBlocks(doc, li, item, depth + 1);
+          renderBlocks(doc, li, item, depth + 1, name);
           list.appendChild(li);
         }
         parent.appendChild(list);
@@ -148,23 +153,10 @@ export function renderBlocks(
       }
       case 'table': {
         const table = doc.createElement('table');
-        const head = doc.createElement('tr');
-        for (const cell of block.head) {
-          const th = doc.createElement('th');
-          th.setAttribute('scope', 'col');
-          inlines(doc, th, cell, 0);
-          head.appendChild(th);
-        }
-        table.appendChild(head);
-        for (const row of block.rows) {
-          const tr = doc.createElement('tr');
-          for (const cell of row) {
-            const td = doc.createElement('td');
-            inlines(doc, td, cell, 0);
-            tr.appendChild(td);
-          }
-          table.appendChild(tr);
-        }
+        if (name !== undefined) table.setAttribute('aria-label', name);
+        appendRows(doc, table, [block.head, ...block.rows], (el, cell) => {
+          inlines(doc, el, cell, 0);
+        });
         parent.appendChild(table);
         break;
       }

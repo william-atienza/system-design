@@ -134,7 +134,8 @@ sd-player[data-compare] > .ls-stage > :is(.ls-cmp-strip, .ls-transport) {
   padding: var(--ls-space-4) var(--ls-space-8);
   text-align: start;
   border-block-end: 1px solid var(--ls-color-rule);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 
 /* Below 768 px both bars sit in the summary, away from their scenes: each shows its name. */
@@ -149,6 +150,14 @@ sd-player[data-compare] > .ls-stage > :is(.ls-cmp-strip, .ls-transport) {
   .ls-cmp-strip th,
   .ls-cmp-strip td {
     padding-inline: var(--ls-space-4);
+  }
+}
+
+/* Four columns of whole words need about 350 px. Below that a word breaks at its soft hyphen. */
+@media (max-width: 359px) {
+  .ls-cmp-strip th,
+  .ls-cmp-strip td {
+    overflow-wrap: anywhere;
     hyphens: auto;
   }
 }

@@ -136,7 +136,7 @@ test('F opens the deck only while the player has focus; toggle, re-run, share, r
   await expect(close(page)).toBeFocused();
   // FLT-8: announced once in the deck's status region, with the invariant verdict.
   await expect(page.locator('[data-deck-status]')).toHaveText(
-    /^Scenario re-run with no faults\. \d+ events\. .+: (holds|violated)\.$/,
+    /^New run with no faults\. \d+ events\. .+: (holds|violated)\.$/,
   );
   expect(page.url()).toMatch(/#v=1&s=naive-reply-lost&f=$/);
 
@@ -304,7 +304,7 @@ test('below 640 px a fault toggled from the keyboard keeps the sheet open and fo
   await page.keyboard.press('Space');
   await nthRun(page, 1);
   // The new run starts at the first step, whose own faults replace the toggle that had focus.
-  await expect(page.locator('[data-deck-status]')).toHaveText(/^Scenario re-run with no faults\./);
+  await expect(page.locator('[data-deck-status]')).toHaveText(/^New run with no faults\./);
   await expect(close(page)).toBeFocused();
   await expect(page.locator('[data-deck-panel]')).toBeVisible();
   const at = await page.evaluate(() => {

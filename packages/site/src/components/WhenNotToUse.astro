@@ -9,10 +9,13 @@ import Prose from './Prose.astro';
 
 interface Props {
   lang: Locale;
+  /** The id of the step, which makes the id of the list's name unique on the page. */
+  step: string;
   blocks: readonly Block[];
 }
-const { lang, blocks } = Astro.props;
+const { lang, step, blocks } = Astro.props;
 const s = strings(lang);
+const nameId = `when-not-${step}`;
 const parts = splitList(blocks);
 const before = parts?.before ?? blocks;
 const after = parts?.after ?? [];
@@ -32,9 +35,9 @@ const after = parts?.after ?? [];
         <span class="part-tile">
           <Glyph name="stop" />
         </span>
-        <strong>{s('parts.when-not')}</strong>
+        <strong id={nameId}>{s('parts.when-not')}</strong>
       </p>
-      <ul role="list">
+      <ul role="list" aria-labelledby={nameId}>
         {parts.list.items.map((item) => (
           <li>
             <Glyph name="cross" />
