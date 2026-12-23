@@ -67,3 +67,13 @@ dcdbaee96497bec2  10086 traces/e1/larger-pool-slow.json
 fcbb6f8263d935d6   3093 traces/toy/fixed-reply-lost.json
 f7a20218e0b956ba   2314 traces/toy/happy-path.json
 2137b0586941f198   3351 traces/toy/naive-reply-lost.json
+# P1-16.G1 added the draft lesson G1: its `lesson.json` and five traces are the lines below, and no
+# other line changed. The lines are at the end, away from the B2 lines that P1-18.B2 changes.
+# The scene fixes of P1-18 updated the G1 lines: a break row shows a short status word, and five cards
+# use these words. The good-day trace and the trace with no reconciliation did not change.
+f5a0416018ddc8e0  27453 lessons/g1/lesson.json
+271d5acc9cd51d6b  11991 traces/g1/gross-three-faults.json
+7405d524d69e4ee6   7853 traces/g1/no-reconciliation-three-faults.json
+0d44efebffa150c5   6475 traces/g1/tolerance-good-day.json
+a10d39878a23b316   9211 traces/g1/tolerance-three-faults.json
+20c921ef44e7a938   9120 traces/g1/zero-tolerance-three-faults.json
