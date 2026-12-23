@@ -6,30 +6,30 @@ This page fixes where each actor of the B3 lesson sits, and what each step light
 
 Sources:
 
-- The script: [`lessons/b3-isolation-levels-and-balances/`](../../../lessons/b3-isolation-levels-and-balances/), with 29 steps, five golden traces and two runs that wait for slice 2 of P1-04.
+- The script: [`lessons/b3-isolation-levels-and-balances/`](../../../lessons/b3-isolation-levels-and-balances/), with 29 steps and seven golden traces.
 - The isolation model (P1-04, `crates/sim-models/src/isolation/`, `isolation::MARKERS`) and its [matrix](../../models/isolation-matrix.md).
 
-**What is measured and what is not.** `sdc check` accepts the scene block: SDC090 to SDC095 report nothing in the five runs of slice 1. The event numbers are those of the five goldens. The phone windows, the table columns and the element counts are computed from the rules. No renderer drew them. Each line about a write-skew run has the tag "slice 2".
+**What is measured and what is not.** `sdc check` and `sdc build` accept the scene block in the seven runs. The event numbers are those of the seven goldens. The built page was looked at in each of the 29 steps, at 1280 and 375 px, with motion and with reduced motion ([Verification](#verification)). The element counts are not measured.
 
 ## The scene at a glance
 
 ```text
-x:   0  32      304 352      624 696          1048   1200
+x:   0  32      304  376   464      736         1200
                                                     CUSTOMER
-y 64          [ Mobile app ]
-            .------^  ^------.                 rule y = 120
+y 64 [ Mobile app ]
+            ^-------------------.              rule y = 128
                                                     SERVICES
-y184 [ Withdrawal w-1 ] [ Withdrawal w-2 ]
-                                               rule y = 232
+y192 [ Withdrawal w-1 ]      [ Withdrawal w-2 ]
+                                               rule y = 240
                                                         DATA
-y360      [ Wallet database ]       [ Wallet ledger ]
-            KEY     BALANCE  ...      Dr        Cr
-            wallet  500.00 EUR
-            w-1
-            w-2
+y368 [ Wallet database ]     [ Wallet ledger ]
+       KEY     BALANCE     VERSION
+       wallet  500.00 EUR  v1
+       w-1                 v1
+       w-2                 v1
 ```
 
-Five nodes, two rails, three trust zones. The two withdrawals are side by side at one height: neither is first. The one table that both read and write is below the two, between them.
+Five nodes, two rails, three trust zones. The two withdrawals are side by side at one height. The table that both read and write is below Withdrawal w-1. The ledger is below Withdrawal w-2.
 
 The lesson needs four pictures that a viewer understands without the card:
 
@@ -40,7 +40,7 @@ The lesson needs four pictures that a viewer understands without the card:
 | The cost of a fix   | `version-check`, `alt-deadlock` | Withdrawal w-2 takes the chip `ABORTED`, and row `w-2` shows `write-conflict` or `deadlock`. Then `RETRYING` |
 | Two results at once | `lost-update`                   | Two `DONE` packets go to Mobile app at the same time, and the invariant strip shows "Violated"               |
 
-Each cost is a chip with a word (K-10): `BLOCKED` is the wait, `ABORTED` is the abort, `RETRYING` is the retry. The word `deadlock` is in the row, not in a chip.
+Each cost is a chip with a word (K-10): `BLOCKED` is the wait, `ABORTED` is the abort, `RETRYING` is the second attempt. The word `deadlock` is in the row, not in a chip.
 
 ## Names
 
@@ -54,50 +54,49 @@ Each cost is a chip with a word (K-10): `BLOCKED` is the wait, `ABORTED` is the 
 
 ## Layout on the 1200 by 675 grid
 
-### Mobile app is not at 168, 64
+### Mobile app is at 168, 64
 
-RP-1 puts Mobile app at 168, 64. This scene puts it at 328, 64, and asks for the exception on the R1 page (RP-12). The reasons:
+Mobile app is at its R1 place (RP-1), above Withdrawal w-1. The first draft had it at 328, 64, between the two withdrawals. The built page showed the fault of that place, and the reason for this one:
 
-- The two withdrawals are equal, so the app is above the middle of the two. Each rail has the same length and the same two bends.
-- A phone window is 474 scene px wide. With the app at x 328, the app and one withdrawal are 432 px wide: each rail fits one window with both of its nodes. With the app at x 168, the rail from Withdrawal w-2 needs the pan of RSP-6 in each run.
-
-E1 has the same exception for the same reason: its model has no API gateway, and its app is above its payments service.
+- A chip hangs at the right end of its node (NEP-7a). A rail that leaves a node to the right has its first bend 16 px above the node. So the packet at rest and the latency label of that rail were on the chip.
+- With the app at x 168, the rail of Withdrawal w-1 is one straight line, and the rail of Withdrawal w-2 goes left. Withdrawal w-2 is at x 600: at that place the latency label of its rail is between the two withdrawals, and not on the chip of Withdrawal w-1.
+- The withdrawals are at y 192, 64 px below the app. With 56 px, two packets at rest at the app touched the chip of Withdrawal w-1.
 
 ### Zones
 
 | Zone     | Actors                         | Zone rule at y | Label (ID-12)                    |
 | -------- | ------------------------------ | -------------- | -------------------------------- |
 | Customer | Mobile app                     | none           | `CUSTOMER`, right edge at x 1188 |
-| Services | Withdrawal w-1, Withdrawal w-2 | 120 (RP-9)     | `SERVICES`                       |
-| Data     | Wallet database, Wallet ledger | 232            | `DATA`                           |
+| Services | Withdrawal w-1, Withdrawal w-2 | 128            | `SERVICES`                       |
+| Data     | Wallet database, Wallet ledger | 240            | `DATA`                           |
 
-- Vertical budget (ST-8): 32 + 64 + 64 + 192 + 48 × 2 = 448, under 651.
+- Vertical budget (ST-8): 32 + 64 + 64 + 192 + 64 + 48 = 464, under 651.
 - The Edge zone and the External parties zone are not drawn.
-- No box is right of x 1048, so no box touches a zone label (NEP-19).
+- No box is right of x 776, so no box touches a zone label (NEP-19).
 
 ### Actors
 
-| Actor id   | Name            | Icon               | Zone     | Kind (from the trace)         | Centre x, y | Box at its tallest      |
-| ---------- | --------------- | ------------------ | -------- | ----------------------------- | ----------- | ----------------------- |
-| `app`      | Mobile app      | `mobile-app`       | customer | `client`: node                | 328, 64     | 192 to 464, 32 to 96    |
-| `tx-1`     | Withdrawal w-1  | `payments-service` | services | `service`: node               | 168, 184    | 32 to 304, 152 to 216   |
-| `tx-2`     | Withdrawal w-2  | `payments-service` | services | `service`: node               | 488, 184    | 352 to 624, 152 to 216  |
-| `accounts` | Wallet database | `database`         | data     | `store`: 3 rows; 4 in slice 2 | 328, 360    | 152 to 504, 264 to 456  |
-| `ledger`   | Wallet ledger   | `ledger`           | data     | `store`: T-account, 4 lines   | 872, 360    | 696 to 1048, 264 to 456 |
+| Actor id   | Name            | Icon               | Zone     | Kind (from the trace)       | Centre x, y | Box at its tallest     |
+| ---------- | --------------- | ------------------ | -------- | --------------------------- | ----------- | ---------------------- |
+| `app`      | Mobile app      | `mobile-app`       | customer | `client`: node              | 168, 64     | 32 to 304, 32 to 96    |
+| `tx-1`     | Withdrawal w-1  | `payments-service` | services | `service`: node             | 168, 192    | 32 to 304, 160 to 224  |
+| `tx-2`     | Withdrawal w-2  | `payments-service` | services | `service`: node             | 600, 192    | 464 to 736, 160 to 224 |
+| `accounts` | Wallet database | `database`         | data     | `store`: 3 rows, or 4       | 200, 368    | 24 to 376, 272 to 464  |
+| `ledger`   | Wallet ledger   | `ledger`           | data     | `store`: T-account, 4 lines | 600, 368    | 424 to 776, 272 to 464 |
 
 - Each centre is on the 8 px grid, and each box keeps 24 px from the scene's edges (ST-4).
-- Zone spacing (ID-10): 56 px from the app to the withdrawals, and 48 px from the withdrawals to the two tables at their tallest.
-- Wallet database is under the two withdrawals and between them, so it reads as the table of both (ST-17). No rail goes below y 152, so no table is in the corridor of a rail.
+- Zone spacing (ID-10): 64 px from the app to the withdrawals, and 48 px from the withdrawals to the two tables at their tallest.
+- Each table is below one withdrawal. No rail goes below y 160, so no table is in the corridor of a rail (ST-17).
 - A run posts three entries, which are six lines. The T-account shows four lines and a count (RP-8 gives the same limit).
 
 ### Edges
 
 | Order | Edge id       | Route (scene px)                                       | Length | Carries                      | Latency |
 | ----- | ------------- | ------------------------------------------------------ | ------ | ---------------------------- | ------- |
-| 1     | `tx-1-to-app` | x 168 from y 152 to 136; y 136 to x 328; x 328 to y 96 | 216    | `done`, `rejected`, `failed` | 20 ms   |
-| 2     | `tx-2-to-app` | x 488 from y 152 to 136; y 136 to x 328; x 328 to y 96 | 216    | `done`, `rejected`, `failed` | 20 ms   |
+| 1     | `tx-1-to-app` | x 168 from y 160 to y 96                               | 64     | `done`, `rejected`, `failed` | 20 ms   |
+| 2     | `tx-2-to-app` | x 600 from y 160 to 144; y 144 to x 168; x 168 to y 96 | 496    | `done`, `rejected`, `failed` | 20 ms   |
 
-- Each rail is `sync`, with two bends at y 136 (NEP-18 rule 3). The two share the last segment, from y 136 to the app (NEP-18 rule 5).
+- Each rail is `sync`. The rail of Withdrawal w-1 is straight. The rail of Withdrawal w-2 has two bends at y 144 (NEP-18 rule 3). The two share the last segment, from y 144 to the app (NEP-18 rule 5).
 - No rail is one of a pair, so ST-15 and ST-16 do not apply. The app sends no message in this model: a withdrawal starts by itself.
 
 ### Glyphs, tags and labels used
@@ -109,10 +108,10 @@ Only existing tokens, icons and glyphs are used (ST-26).
 | Packet labels | `DONE` (`done`), `REJ` (`rejected`), `FAI` (`failed`). Three ops, three labels of four letters or fewer: no clash                    | NEP-24, NEP-25 |
 | Amount tag    | Each `done` carries the amount of its withdrawal                                                                                     | MON-1          |
 | Chips         | `PROCESSING` (In-flight), `BLOCKED` and `RETRYING` (Waiting), `ABORTED` (Failed), `COMMITTED` (Committed). All are in the vocabulary | K-10           |
-| Table         | KEY, then the first money field. Rows `wallet`, `w-1`, `w-2`. The third column is not known before the page is built                 | K-7            |
+| Table         | KEY, BALANCE and VERSION (measured). Rows `wallet`, or `wallet-1` and `wallet-2`; then `w-1` and `w-2`                               | K-7            |
 | T-account     | One line for each leg, with `Dr` and `Cr`                                                                                            | K-9, MON-7     |
 
-`REJ` occurs only in the second write-skew run (slice 2). No run of the lesson sends `failed`.
+`REJ` occurs only in the second write-skew run. No run of the lesson sends `failed`. The chip `REJECTED` is in that run also.
 
 ## Designs and runs
 
@@ -123,8 +122,8 @@ Only existing tokens, icons and glyphs are used (ST-26).
 | `snapshot-pair`              | fix, compliance, decide | `snapshot`                 | `opening`, `first-read`, `second-read`, `first-write`, `lock-wait`, `first-commit`, `write-conflict`, `retry`, `second-commit`, `done`           |
 | `row-lock-pair`              | alternatives            | `repeatable-read-locking`  | `opening`, `first-read`, `second-read`, `lock-wait`, `deadlock`, `lock-granted`, `first-write`, `first-commit`, `retry`, `second-commit`, `done` |
 | `serializable-snapshot-pair` | compare mode only       | `serializable-snapshot`    | As `snapshot-pair`: the same 36 events                                                                                                           |
-| `snapshot-skew`              | trade-offs (slice 2)    | `snapshot`                 | Not known                                                                                                                                        |
-| `serializable-snapshot-skew` | when-not (slice 2)      | `serializable-snapshot`    | Not known                                                                                                                                        |
+| `snapshot-skew`              | trade-offs              | `snapshot`                 | `opening`, `first-read`, `second-read`, `first-write`, `first-commit`, `second-commit`, `write-skew`, `done`                                     |
+| `serializable-snapshot-skew` | when-not                | `serializable-snapshot`    | `opening`, `first-read`, `second-read`, `first-write`, `first-commit`, `serialization-failure`, `retry`, `rejected`, `done`                      |
 
 Each actor is in each run, at the same place (CMP-4).
 
@@ -142,7 +141,7 @@ Each actor is in each run, at the same place (CMP-4).
 
 ## Per-step table
 
-A step holds the events from its marker up to the next step's marker in the same run. The first step of each run opens at the run's first event (ST-27). A step whose marker is already used is a still (ST-29). The invariant is "The wallet balance equals its ledger balance" (B).
+A step holds the events from its marker up to the next step's marker in the same run. The first step of each run opens at the run's first event (ST-27). A step whose marker is already used is a still (ST-29). Column B is the invariant "The wallet balance equals its ledger balance". In steps 16 to 24 it is "The sum of the two wallets is not below zero".
 
 | #        | Step                              | Scenario                     | Marker, events           | Shows                                                                                                                                                             | Focal element                          | State colours                 | B                                     |
 | -------- | --------------------------------- | ---------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------- | ------------------------------------- |
@@ -161,19 +160,19 @@ A step holds the events from its marker up to the next step's marker in the same
 | 13       | `alt-deadlock`                    | `row-lock-pair`              | `lock-wait`, 11 to 14    | w-1 takes `BLOCKED`. w-2 takes `BLOCKED`, then `ABORTED`. Row `w-2` shows `deadlock`                                                                              | The two `BLOCKED` chips                | Waiting, Failed               | (Holds)                               |
 | 14       | `alt-lock-cost`                   | `row-lock-pair`              | `lock-granted`, 15 to 36 | w-1 takes `PROCESSING`, writes 380.00 EUR and commits; its `DONE` arrives. w-2 takes `RETRYING`, reads 380.00 EUR and commits 300.00 EUR; its `DONE` goes         | Row `wallet`                           | In-flight, Committed, Waiting | Holds                                 |
 | 15       | `alt-serializable`                | `row-lock-pair`              | `done`, 37               | The `DONE` of w-2 is at the app. Nothing new moves                                                                                                                | None                                   | Committed                     | (Holds)                               |
-| 16       | `two-wallets`                     | `snapshot-skew`              | `opening` (slice 2)      | Two wallet rows come in, each with 250.00 EUR                                                                                                                     | The two wallet rows                    | Slice 2                       | Slice 2                               |
-| 17       | `both-check`                      | `snapshot-skew`              | `first-read` (slice 2)   | Rows `w-1` and `w-2` come in                                                                                                                                      | Rows `w-1` and `w-2`                   | Slice 2                       | Slice 2                               |
-| 18       | `skew`                            | `snapshot-skew`              | `first-write` (slice 2)  | Each wallet row changes to 50.00 EUR. No chip shows `BLOCKED` or `ABORTED`                                                                                        | The two wallet rows                    | Slice 2                       | Slice 2                               |
-| 19       | `limit-broken`                    | `snapshot-skew`              | `write-skew` (slice 2)   | The two `DONE` arrive. The strip shows the second invariant violated                                                                                              | The strip                              | Slice 2                       | Slice 2                               |
+| 16       | `two-wallets`                     | `snapshot-skew`              | `opening`, 0 to 10       | Rows `wallet-1` (300.00 EUR) and `wallet-2` (200.00 EUR) come in. The ledger gets the opening entry                                                               | The two wallet rows                    | In-flight                     | Holds                                 |
+| 17       | `both-check`                      | `snapshot-skew`              | `first-read`, 11 to 13   | Rows `w-1` and `w-2` come in, each with 500.00 EUR. Both withdrawals have `PROCESSING`                                                                            | Rows `w-1` and `w-2`                   | In-flight                     | Holds                                 |
+| 18       | `skew`                            | `snapshot-skew`              | `first-write`, 14 to 26  | Row `wallet-1` changes to 0.00 EUR, and row `wallet-2` to −100.00 EUR. w-1 takes `COMMITTED` and sends `DONE`. No chip shows `BLOCKED` or `ABORTED`               | The two wallet rows                    | In-flight, Committed          | Holds                                 |
+| 19       | `limit-broken`                    | `snapshot-skew`              | `write-skew`, 27 to 35   | w-2 takes `COMMITTED`. The two `DONE` arrive. The strip shows the second invariant violated                                                                       | The strip                              | Committed, In-flight          | Violated: −100.00, expected 0.00 EUR  |
 | 20       | `costs`                           | `snapshot-skew`              | still                    | The last frame of step 19                                                                                                                                         | None                                   |                               |                                       |
-| 21       | `serializable-aborts`             | `serializable-snapshot-skew` | `first-read` (slice 2)   | The run starts again. w-2 takes `ABORTED`                                                                                                                         | The chip `ABORTED`                     | Slice 2                       | Slice 2                               |
-| 22       | `serializable-rejects`            | `serializable-snapshot-skew` | `retry` (slice 2)        | w-2 takes `RETRYING`, then `REJECTED`. A `REJ` goes to the app                                                                                                    | The `REJ` packet                       | Slice 2                       | Slice 2                               |
+| 21       | `serializable-aborts`             | `serializable-snapshot-skew` | `first-read`, 0 to 26    | The run starts again. Row `wallet-1` changes to 0.00 EUR. w-1 takes `COMMITTED`; its `DONE` arrives. w-2 takes `ABORTED`                                          | The chip `ABORTED`                     | Committed, Failed, In-flight  | Holds                                 |
+| 22       | `serializable-rejects`            | `serializable-snapshot-skew` | `retry`, 27 to 33        | w-2 takes `RETRYING`, then `REJECTED`. Row `w-2` changes to 200.00 EUR. A `REJ` goes to the app                                                                   | The chip `REJECTED`                    | Waiting, Failed, In-flight    | Holds                                 |
 | 23 to 24 | `when-not`, `level-names`         | `serializable-snapshot-skew` | still                    | The last frame of step 22                                                                                                                                         | None                                   |                               |                                       |
 | 25 to 29 | `audit`, the four `decide-` steps | `snapshot-pair`              | still                    | The last frame of step 11                                                                                                                                         | None                                   |                               |                                       |
 
 - Each step of a pair run has all its events at 0 ms. The player shows them in trace order, so the cards give the order in words.
 - Steps 4, 8 and 12 show the same picture, because the three behaviours differ only after the reads. The cards say what each read takes: no lock, a snapshot, a shared lock.
-- Wallet database gets two `state` events at the start of each pair run (`queued` to `processing`, from the fault). P1-18.B3 looks at the chip that they give.
+- Wallet database gets two `state` events at the start of each pair run (`queued` to `processing`, from the fault). They give it the chip `PROCESSING` with the reference `w-2`, which stays to the end of the run. P1-04 owns this.
 
 ## Reduced motion
 
@@ -183,23 +182,15 @@ In reduced motion each step ends on the frame of full motion, with its packets a
 
 ### Camera focus for each step
 
-Narrower than 864 px the camera shows a window (RSP-5). At 375 px it is 474 by 403 scene px. These five windows are computed from the boxes, with the window inside the scene (CAM-4). P1-18.B3 measures the built page.
+Narrower than 864 px the camera shows a window (RSP-5). At 375 px it is 474 by 403 scene px. The built page gives these results:
 
-| Window | Top-left | Shows whole                                                     | Steps that end on it                                                                                     |
-| ------ | -------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| BA     | 16, 0    | Mobile app, Withdrawal w-1 and its rail                         | `version-check`                                                                                          |
-| BB     | 150, 0   | Mobile app, Withdrawal w-2 and its rail                         | `good-day`, `lost-update`, `retry`, `alt-lock-cost`, `alt-serializable`, stills                          |
-| BC     | 30, 69   | Withdrawal w-1 and Wallet database                              | `stakes`                                                                                                 |
-| BD     | 150, 69  | Withdrawal w-2, Wallet database, and the chip of Withdrawal w-1 | `one-at-a-time`, `both-read`, `second-waits`, `snapshot`, `first-writer`, `alt-row-lock`, `alt-deadlock` |
-| BE     | 680, 135 | Wallet ledger                                                   | `replaced`                                                                                               |
-
-- Window BD is the window of the lesson: both chips and the three rows are in it. The chip of a node hangs at the node's right end (NEP-7a), so the chip of Withdrawal w-1 is at x 214 to 294, inside the window.
-- No rail needs the pan of RSP-6: the app and one withdrawal are 432 px wide.
-- In `version-check` the camera goes from the `ABORTED` chip (BD) to the `DONE` of w-1 at the app (BA). The step ends on BA, so the card names the abort and its error in words.
-- `replaced` ends on the ledger. The question of the step is the balance, which is in Wallet database. P1-18.B3 looks at this: a request to end the step on BD is in [Requests](#requests-to-other-tasks).
-- At 320 px the window is 444 px wide. Windows BA and BB still hold their two nodes. Window BD does not: it holds Wallet database, or one withdrawal with the table cut.
-- At 768 px the window is 997 by 561 scene px. The five boxes are 1016 px wide, so the window does not hold both Withdrawal w-1 and Wallet ledger whole.
-- The longest table cell of `costs` has 54 characters. The longest of E2 has 59, and the page of E2 cuts no text at 375 px.
+- The left window holds Mobile app, Withdrawal w-1 and the top of Wallet database. The steps that end at the app end on it.
+- A step that changes rows ends on Wallet database, with Withdrawal w-1 above it.
+- The scene is 752 px wide, so no window holds both withdrawals. The window goes to Withdrawal w-2 for its chip, and the edge of the window cuts the other withdrawal. The camera does this in each lesson (CAM-14).
+- Mobile app, one withdrawal and Wallet database with four rows are 432 px high. So in steps 19 to 24 the window that holds the app cuts the table below row `wallet-1`. In steps 21 to 24 the strip has two results, the window is less high, and it cuts row `wallet-2`.
+- In `serializable-rejects` the window stays on the left. The chip `REJECTED` of Withdrawal w-2 is not in it: the card gives the result in words.
+- No text is on other text at 375 px or at 1280 px, with motion or with reduced motion.
+- The longest table cell of `costs` has 53 characters, and the page cuts no text of that table at 375 px.
 
 ## Compare mode
 
@@ -213,9 +204,9 @@ The four runs record `first-read`, `first-commit` and `done`, so no side has an 
 
 ## Requests to other tasks
 
-1. **P1-04, slice 2.** The lesson needs, for the write-skew story: two wallet rows; a combined limit as a parameter; an invariant for the limit; a marker where the limit is first broken; `rejected` for the retry that the limit stops. The row keys of the two wallets must be short, because the key column is narrow.
-2. **P1-18.B3.** Measure the table columns (K-7): the cards name the balance, the value that a withdrawal read, its version, and the error. If the table shows only two of these, the others are in the state diff.
-3. **P1-18.B3.** Look at the end window of `replaced` and of `version-check` on a phone.
+1. **Player.** A packet at rest at the start of its rail, and a latency label, can be on the chip of the node that the rail leaves (NEP-7a). The player keeps a packet off that chip only at the end of a rail. This scene has no such place now, because of its layout. A scene with two senders that are right of their receiver has no such layout.
+2. **Player.** The table shows KEY, BALANCE and VERSION (K-7). The value that a withdrawal read, its write and its error are only in the state diff. The cards give them in words.
+3. **Player.** The T-account shortens `settlement-bank` to "settleme…" at each width. B2 has the same fault.
 4. **Player (not in this batch).** The "concurrent" bracket on the timeline, which P1-17 names for B3, is not built. The two withdrawals side by side and the two `DONE` packets show the parallel work.
 
 ## Ready-to-paste scene block
@@ -224,7 +215,8 @@ The block is in [`lesson.toml`](../../../lessons/b3-isolation-levels-and-balance
 
 ## Verification
 
-- `cargo run -p sdc -- check` reports no problem.
-- `cargo run -p sdc -- build` stops at the two write-skew scenarios (SDC073): the model of `main` has no write-skew parameters.
-- On a copy with those two runs replaced, `sdc build` compiled the lesson, and each marker of steps 1 to 15 and 25 to 29 was in its trace.
-- Not done: a built page, captures at 1280, 768 and 375 px, element counts, compare mode on the page.
+- `cargo run -p sdc -- check` reports no problem. `cargo run -p sdc -- build` compiles the lesson, and each marker of the 29 steps is in its trace.
+- The seven goldens are those of `sdc build`, byte for byte (`crates/sdc/tests/golden.rs`).
+- A local build with the status `unreviewed` showed the page. Each of the 29 steps was looked at, at 1280 and 375 px, with motion and with reduced motion: 116 captures. A script measured each text of the scene against each other text, and against the edge of the scene's frame.
+- Result: no text is on other text. At 1280 px the frame cuts only the top 6 to 12 px of the box of Mobile app, in steps where that node is not lit (CAM-5). At 375 px the window cuts as [Phone and narrow screens](#phone-and-narrow-screens) says.
+- Not done: captures at 768 px, element counts, compare mode on the page, the dark theme.

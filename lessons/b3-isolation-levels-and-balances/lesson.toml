@@ -6,10 +6,11 @@
 # crates/sim-models/src/isolation/, `isolation::MARKERS`). Each behaviour sentence of the script
 # has its cell in docs/models/isolation-matrix.md.
 #
-# SLICE 2: the two write-skew scenarios need slice 2 of P1-04. Their parameters, their markers,
-# the second invariant and each number on their cards are written from the P1-04 specification.
-# Each such line has the tag `SLICE 2`. Until slice 2 is on `main`, those two scenarios have no
-# golden, and `sdc check` reports them.
+# The two write-skew scenarios play slice 2 of P1-04 (`workload` `two-wallets`). Each number on
+# their cards is from their golden traces.
+#
+# Word list: "retry" is "to send a request again after no reply". A transaction that aborted
+# "starts again". The model keeps its own names: the marker `retry` and the state `retrying`.
 #
 # Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Every
 # playing step has a stage. No app view and no lens notes: the wiring task adds the app view.
@@ -26,16 +27,17 @@ mitigates = ["mf-09", "mf-11"]
 supported_faults = ["concurrent-pair"]
 
 # Scene: docs/design/scenes/b3-isolation-levels-and-balances.md (P1-17 slice B3). Positions are
-# those of docs/design/r1-actor-positions.md, "Lessons on the isolation model". The transactions
-# write both tables in place, so no table has an edge (ST-17). The cards name a transaction by its
-# withdrawal, `w-1` or `w-2`, because the rows have those keys.
+# those of docs/design/r1-actor-positions.md, "Lessons on the isolation model". They are measured
+# on the built page: with the app between the two withdrawals, a packet covered a chip. The
+# transactions write both tables in place, so no table has an edge (ST-17). The cards name a
+# transaction by its withdrawal, `w-1` or `w-2`, because the rows have those keys.
 [scene]
 actors = [
-  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 328, y = 64 },
-  { id = "tx-1", name = "Withdrawal w-1", icon = "payments-service", zone = "services", x = 168, y = 184 },
-  { id = "tx-2", name = "Withdrawal w-2", icon = "payments-service", zone = "services", x = 488, y = 184 },
-  { id = "accounts", name = "Wallet database", icon = "database", zone = "data", x = 328, y = 360 },
-  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 872, y = 360 },
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
+  { id = "tx-1", name = "Withdrawal w-1", icon = "payments-service", zone = "services", x = 168, y = 192 },
+  { id = "tx-2", name = "Withdrawal w-2", icon = "payments-service", zone = "services", x = 600, y = 192 },
+  { id = "accounts", name = "Wallet database", icon = "database", zone = "data", x = 200, y = 368 },
+  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 600, y = 368 },
 ]
 edges = [
   { id = "tx-1-to-app", from = "tx-1", to = "app", style = "sync" },
@@ -82,31 +84,32 @@ seed = "42"
 params = { isolation = "serializable-snapshot" }
 faults = [{ id = "pair", kind = "concurrent-pair", target = "accounts", params = { at = { qty = "0", unit = "milliseconds" }, schedule = "ababab" } }]
 
-# SLICE 2: the second story. Two wallets of one customer hold 250.00 EUR each. The combined limit:
-# together they hold 200.00 EUR or more. w-1 takes 200.00 EUR from wallet A and w-2 takes
-# 200.00 EUR from wallet B. The parameter names `story`, `limit` and the amounts are a proposal.
+# The second story. Two wallets of one customer: `wallet-1` holds 300.00 EUR and `wallet-2` holds
+# 200.00 EUR. The combined limit: one wallet can go below zero, but the sum cannot. w-1 takes
+# 300.00 EUR from `wallet-1` and w-2 takes 300.00 EUR from `wallet-2`. The defaults of the model
+# give no overdraft, so the four amounts are set here.
 [[scenarios]]
 id = "snapshot-skew"
 model = "balance-isolation"
 seed = "42"
-params = { isolation = "snapshot", story = "write-skew", opening = { minor = "25000", currency = "EUR" }, amount-1 = { minor = "20000", currency = "EUR" }, amount-2 = { minor = "20000", currency = "EUR" }, limit = { minor = "20000", currency = "EUR" } }
+params = { isolation = "snapshot", workload = "two-wallets", opening = { minor = "30000", currency = "EUR" }, opening-2 = { minor = "20000", currency = "EUR" }, amount-1 = { minor = "30000", currency = "EUR" }, amount-2 = { minor = "30000", currency = "EUR" } }
 faults = [{ id = "pair", kind = "concurrent-pair", target = "accounts", params = { at = { qty = "0", unit = "milliseconds" }, schedule = "ababab" } }]
 
 [[scenarios]]
 id = "serializable-snapshot-skew"
 model = "balance-isolation"
 seed = "42"
-params = { isolation = "serializable-snapshot", story = "write-skew", opening = { minor = "25000", currency = "EUR" }, amount-1 = { minor = "20000", currency = "EUR" }, amount-2 = { minor = "20000", currency = "EUR" }, limit = { minor = "20000", currency = "EUR" } }
+params = { isolation = "serializable-snapshot", workload = "two-wallets", opening = { minor = "30000", currency = "EUR" }, opening-2 = { minor = "20000", currency = "EUR" }, amount-1 = { minor = "30000", currency = "EUR" }, amount-2 = { minor = "30000", currency = "EUR" } }
 faults = [{ id = "pair", kind = "concurrent-pair", target = "accounts", params = { at = { qty = "0", unit = "milliseconds" }, schedule = "ababab" } }]
 
-# The first invariant is the model's. SLICE 2: the second id and label are a proposal.
+# Both ids are the model's. `combined-balance-not-negative` is in the `two-wallets` runs only.
 [[invariants]]
 id = "balance-matches-ledger"
 label = "The wallet balance equals its ledger balance"
 
 [[invariants]]
-id = "combined-limit-holds"
-label = "The wallets together hold the combined limit or more"
+id = "combined-balance-not-negative"
+label = "The sum of the two wallets is not below zero"
 
 [parts.stakes]
 amount = { minor = "12000", currency = "EUR" }
@@ -131,11 +134,11 @@ designs = [
   { id = "serializable-snapshot", scenario = "serializable-snapshot-pair" },
 ]
 
-# SLICE 2. The limit of the fix is shown, not only stated: the fix allows write skew.
+# The limit of the fix is shown, not only stated: the fix allows write skew.
 [parts.trade-offs]
 scenario = "snapshot-skew"
 
-# SLICE 2. The behaviour to use where the fix is not sufficient.
+# The behaviour to use where the fix is not sufficient.
 [parts.when-not]
 scenario = "serializable-snapshot-skew"
 
@@ -238,7 +241,7 @@ id = "retry"
 part = "fix"
 card = "mechanism"
 marker = "retry"
-stage = "retry"
+stage = "ledger-write"
 
 # 5. Alternatives (row-lock-pair). The first three steps are about `row-lock`. `alt-serializable`
 # plays the end of the run and is about the second alternative; compare mode pairs each with the
@@ -263,7 +266,7 @@ id = "alt-lock-cost"
 part = "alternatives"
 card = "decision"
 marker = "lock-granted"
-stage = "retry"
+stage = "ledger-write"
 
 [[steps]]
 id = "alt-serializable"
@@ -272,8 +275,8 @@ card = "decision"
 marker = "done"
 stage = "reply"
 
-# 6. Trade-offs (snapshot-skew). SLICE 2: the marker `write-skew` is a proposal, the twin of
-# `lost-update`.
+# 6. Trade-offs (snapshot-skew). `skew` plays both writes and both commits. The marker
+# `write-skew` is the twin of `lost-update`.
 [[steps]]
 id = "two-wallets"
 part = "trade-offs"
@@ -308,8 +311,8 @@ part = "trade-offs"
 card = "trade-off"
 marker = "write-skew"
 
-# 7. When not to use (serializable-snapshot-skew). SLICE 2. `serializable-aborts` opens the run and
-# plays it up to the abort. `serializable-rejects` plays the retry and the end.
+# 7. When not to use (serializable-snapshot-skew). `serializable-aborts` opens the run and plays it
+# up to the abort. `serializable-rejects` plays the second attempt and the end.
 [[steps]]
 id = "serializable-aborts"
 part = "when-not"
@@ -322,7 +325,7 @@ id = "serializable-rejects"
 part = "when-not"
 card = "decision"
 marker = "retry"
-stage = "retry"
+stage = "reply"
 
 [[steps]]
 id = "when-not"

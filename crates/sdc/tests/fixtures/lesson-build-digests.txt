@@ -79,3 +79,13 @@ eb03215ac392a32a  12183 traces/g1/gross-three-faults.json
 0d44efebffa150c5   6475 traces/g1/tolerance-good-day.json
 a10d39878a23b316   9211 traces/g1/tolerance-three-faults.json
 20c921ef44e7a938   9120 traces/g1/zero-tolerance-three-faults.json
+# P1-14 and P1-18.B3 added the draft lesson B3: its `lesson.json` and seven traces are the lines below, and
+# no other line changed.
+7733993ec8f5bbdc  34038 lessons/b3/lesson.json
+8764b264f8394edc   6299 traces/b3/read-committed-pair.json
+ea34f94930e4d317   5575 traces/b3/read-committed-serial.json
+724a13c528c2e62b   7191 traces/b3/row-lock-pair.json
+2ec8b265fa5c3c12   7010 traces/b3/serializable-snapshot-pair.json
+f369041e55d993e0   6718 traces/b3/serializable-snapshot-skew.json
+5cf17695b1df43ba   6997 traces/b3/snapshot-pair.json
+038b8926b088a800   7160 traces/b3/snapshot-skew.json

@@ -44,9 +44,9 @@ As before, w-1 writes 380.00 EUR, and w-2 waits for the row lock.
 
 w-1 commits: the balance is 380.00 EUR at version v2. Before w-2 writes, the database checks the version of the row. w-2 read v1, and the row now has v2. So the database aborts w-2 with the error "write-conflict". The first writer wins.
 
-## retry: The cost: w-2 aborts and retries
+## retry: The cost: w-2 aborts and starts again
 
-The application must retry w-2 from its first read. w-2 now reads 380.00 EUR at version v2, writes 300.00 EUR and commits. The balance equals the ledger. The cost: w-2 does its work two times, and the application needs code for the retry.
+The application must start the whole transaction again, from its first read. w-2 now reads 380.00 EUR at version v2, writes 300.00 EUR and commits. The balance equals the ledger. The cost: w-2 does its work two times, and the application needs code for this.
 
 ## alt-row-lock: Alternative: a row lock for each read
 
@@ -56,9 +56,9 @@ With lock-based repeatable read, a read takes a shared lock on the row and keeps
 
 w-1 waits for w-2 to release its lock, and w-2 waits for w-1. Neither can continue: this is a deadlock. The database finds it and aborts one transaction. In this model, that is the transaction that started last: w-2.
 
-## alt-lock-cost: The cost: waits, a deadlock and a retry
+## alt-lock-cost: The cost: waits, a deadlock and a second attempt
 
-w-1 gets the lock, writes 380.00 EUR and commits. w-2 retries: it reads 380.00 EUR and commits 300.00 EUR. The balance is correct. The cost: both waited, and the database aborted one. Other databases select the transaction to abort by other rules.
+w-1 gets the lock, writes 380.00 EUR and commits. w-2 starts again: it reads 380.00 EUR and commits 300.00 EUR. The balance is correct. The cost: both waited, and the database aborted one. Other databases select the transaction to abort by other rules.
 
 ## alt-serializable: Alternative: serializable snapshot isolation
 
@@ -68,45 +68,45 @@ In this run, serializable snapshot isolation does the same as the fix. It also r
 
 ## two-wallets: A limit on two rows
 
-This run has snapshot isolation again. One customer has two wallets: wallet A and wallet B hold 250.00 EUR each. The combined limit: the two wallets together must hold 200.00 EUR or more.
+This run has snapshot isolation again. One customer has two wallets: wallet-1 holds 300.00 EUR and wallet-2 holds 200.00 EUR. The combined limit: one wallet can go below zero, but their sum cannot.
 
 ## both-check: Each withdrawal reads 500.00 EUR
 
-w-1 takes 200.00 EUR from wallet A, and w-2 takes 200.00 EUR from wallet B. Each reads both rows: 500.00 EUR together. For each, 300.00 EUR stays. That is above the limit, so each continues.
+w-1 takes 300.00 EUR from wallet-1, and w-2 takes 300.00 EUR from wallet-2. Each reads both rows: 500.00 EUR together. For each, 200.00 EUR stays. That is not below zero, so each continues.
 
 ## skew: Different rows: no wait and no abort
 
-w-1 writes 50.00 EUR to wallet A. w-2 writes 50.00 EUR to wallet B. The rows are different, so no withdrawal waits. No row has a newer version, so each version check finds no conflict. Both commit.
+w-1 writes 0.00 EUR to wallet-1. w-2 writes −100.00 EUR to wallet-2. The rows are different, so no withdrawal waits. No row has a newer version, so each version check finds no conflict. Both commit.
 
-## limit-broken: The wallets are 100.00 EUR below the limit
+## limit-broken: The wallets are 100.00 EUR below zero
 
-The two wallets together hold 100.00 EUR. This breaks "The wallets together hold the combined limit or more". The app gets "done" for each withdrawal, and no error occurs. This is write skew (MF-11). Read committed also allows it. Lock-based repeatable read prevents it for rows that a transaction read.
+The sum of the two wallets is −100.00 EUR. This breaks "The sum of the two wallets is not below zero". The app gets "done" for each withdrawal, and no error occurs. This is write skew (MF-11). Read committed also allows it. Row locks prevent it, but only for rows that exist.
 
 ## costs: What snapshot isolation costs
 
 Indicative (verify with SME).
 
-| Dimension   | Snapshot isolation                                     |
-| ----------- | ------------------------------------------------------ |
-| Consistency | Prevents a lost update; allows write skew              |
-| Latency     | A read does not wait; a write waits for a write        |
-| Storage     | Old versions of a row, while a transaction reads them  |
-| Operations  | Retry code in each caller; an alert on the abort rate  |
-| Failure     | Abort and retry; after the last attempt, payment fails |
+| Dimension   | Snapshot isolation                                    |
+| ----------- | ----------------------------------------------------- |
+| Consistency | Prevents a lost update; allows write skew             |
+| Latency     | A read does not wait; a write waits for a write       |
+| Storage     | Old versions of a row, while a transaction reads them |
+| Operations  | Code for a second attempt; an alert on the abort rate |
+| Failure     | Abort, start again; after the last attempt, it fails  |
 
 ## serializable-aborts: Serializable snapshot isolation aborts w-2
 
-The same two withdrawals, with serializable snapshot isolation. Each read a row that the other wrote. The database finds this and aborts w-2.
+The same two withdrawals, with serializable snapshot isolation. Each read a row that the other wrote. w-1 commits. The database finds the conflict and refuses the commit of w-2: the error is "serialization-failure".
 
-## serializable-rejects: w-2 retries, and the limit stops it
+## serializable-rejects: w-2 starts again, and the limit stops it
 
-w-2 retries from its first read. The wallets now hold 300.00 EUR together, and only 100.00 EUR would stay. That is below the limit, so the app gets "rejected" for w-2. The wallets keep 300.00 EUR. The cost: this behaviour also aborts some transactions that are safe.
+w-2 starts again from its first read. The wallets now hold 200.00 EUR together, and w-2 takes 300.00 EUR. The sum would go below zero, so the app gets "rejected" for w-2. The wallets keep 200.00 EUR. The cost: safe transactions also abort, and long ones more often.
 
 ## when-not: When not to use snapshot isolation alone
 
 - A check reads a row that the transaction does not write: use a serializable behaviour (MF-11).
 - Many transactions write one row, such as a fee account: aborts increase. Use a race control (lesson B4).
-- The transaction calls a different system: a retry sends that call again (lesson B1).
+- The transaction calls a different system: a second attempt sends that call again (lesson B1).
 
 ## level-names: The level name does not tell the behaviour
 
@@ -118,15 +118,15 @@ The ledger has one entry for each committed withdrawal, with its reference, such
 
 ## decide-combined-limit: Decide: two cards share one limit
 
-Two cards share a limit of 1\u202F000.00 EUR. Each payment reads the totals of both cards and writes the total of its own card. Read committed, snapshot isolation or serializable snapshot isolation? Serializable snapshot isolation: each payment reads a row that it does not write. The other two allow write skew, so the cards can exceed the limit.
+Two cards share a limit of 900.00 EUR. Each payment reads the totals of both cards and writes the total of its own card. Read committed, snapshot isolation or serializable snapshot isolation? Serializable snapshot isolation: each payment reads a row that it does not write. The other two allow write skew, so the cards can exceed the limit.
 
-## decide-no-retry: Decide: the code has no retry
+## decide-no-retry: Decide: no code for a second attempt
 
-Your payment code does not retry an aborted transaction. You change from read committed to snapshot isolation. Release now, or add the retry first? Add the retry first. Without it, each write conflict is a failed payment for the customer.
+Your payment code does not start an aborted transaction again. You change from read committed to snapshot isolation. Release now, or add that code first? Add that code first. Without it, each write conflict is a failed payment for the customer.
 
 ## decide-fee-account: Decide: a fee account with many writes
 
-Each payment adds a fee to one fee account: 200 writes each second. Snapshot isolation, lock-based repeatable read, or neither? Neither: do not use an isolation level alone. With snapshot isolation, payments abort and retry many times. With row locks, they wait and deadlock (verify with SME). Use a race control (lesson B4).
+Each payment adds a fee to one fee account: 200 writes each second. Snapshot isolation, lock-based repeatable read, or neither? Neither: do not use an isolation level alone. With snapshot isolation, payments abort and start again many times. With row locks, they wait and deadlock (verify with SME). Use a race control (lesson B4).
 
 ## decide-level-name: Decide: a new database with the same level name
 
@@ -154,7 +154,7 @@ You move to a different database. Each product names its level "repeatable read"
   - writes-old: It lets w-2 write 420.00 EUR.
   - reads-again: It gives w-2 the new balance of 380.00 EUR.
   - aborts: It aborts w-2.
-  - Reason: The row has a newer version than the snapshot of w-2. The database does not change what a transaction read. It aborts the transaction, and the application retries it.
+  - Reason: The row has a newer version than the snapshot of w-2. The database does not change what a transaction read. It aborts the transaction, and the application starts it again.
 - alt-row-lock: Both withdrawals hold the shared lock, and each must now write. What occurs?
   - second-waits: w-2 waits, and then it writes 300.00 EUR.
   - deadlock: Each waits for the other, and the database aborts one.
