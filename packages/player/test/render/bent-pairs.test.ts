@@ -169,6 +169,29 @@ void test('a packet at rest at the end of a bent rail covers no node, and its ta
   assert.ok(seen > 0);
 });
 
+void test('packets in a row at the middle of a bent rail keep their tags apart (MOT-15)', () => {
+  let seen = 0;
+  // The middle of these two is on the side part, where a row of tags lies along the rail.
+  for (const layout of LAYOUTS.slice(0, 2)) {
+    const t = bent(layout, 'reduce');
+    t.steps.forEach((step, i) => {
+      const { state } = frameAt(t, i + 1);
+      const ctx = makeContext(t.spec, state, 'reduce', step, 'ls-', 0.72);
+      for (const p of restingPackets(state, step, 'reduce')) {
+        const r = ctx.routes.get(p.edge);
+        if (!r?.bend || p.key === null) continue;
+        assert.ok(r.midDir.x);
+        const at = (slot: number): Box[] =>
+          packetBoxes(ctx, { ...p, amount: null, place: 'mid', slot });
+        const [a, b] = [at(0), at(1)];
+        assert.ok(a.length > 1 && !a.some((m) => b.some((n) => overlap(m, n))), p.id);
+        seen += 1;
+      }
+    });
+  }
+  assert.ok(seen > 0);
+});
+
 before(() => {
   accents.labels = labels;
 });

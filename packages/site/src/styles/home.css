@@ -1073,6 +1073,19 @@
   }
 }
 
+/* RSP-2: the bars of a browser leave a laptop 680 to 730 px: the header and the band stand closest. */
+@media (min-width: 1000px) and (max-height: 767px) {
+  .site-header .header-inner {
+    min-height: 0;
+    padding-block: 2px;
+  }
+
+  .hero-inner {
+    gap: var(--ls-space-12);
+    padding-block: var(--ls-space-12);
+  }
+}
+
 /*
  * The gap between the two columns is x 368 to 880. The scale grows with the window, so that a view
  * of one column ends in that gap: no edge cuts a node.

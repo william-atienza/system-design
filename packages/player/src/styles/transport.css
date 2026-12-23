@@ -88,35 +88,17 @@
   cursor: pointer;
 }
 
-/* RSP-10: from 640 px the route is whole in its card. A stop is 24 px wide or more, and only a
-   long lesson in a narrow card makes it smaller. A part's name that has no room goes to a second
-   line, which does not show; the name of the current part always shows. */
+/* RSP-10: from 640 px the route is whole in its card. A stop is 24 px wide or more and each part
+   shows its name. A long route in a narrow card goes on in a second row. */
 @media (min-width: 640px) {
   .ls-route-parts {
+    flex-wrap: wrap;
+    row-gap: var(--ls-space-4);
     inline-size: 100%;
   }
 
-  .ls-route-part {
-    flex-shrink: 1;
-    grid-template-columns: minmax(0, 1fr);
-    min-inline-size: 0;
-  }
-
-  .ls-route-part[data-at='now'] {
-    flex-shrink: 0;
-  }
-
   .ls-route-name {
-    display: flex;
-    flex-wrap: wrap;
-    block-size: 16px;
     padding-inline: 6px;
-    overflow: hidden;
-  }
-
-  .ls-route-name::before {
-    content: '';
-    block-size: 16px;
   }
 
   .ls-stop {
@@ -531,6 +513,18 @@
     .ls-button[data-icon]:not([data-control='play']):is(:hover, :focus-visible)
     > .ls-label {
     clip-path: none;
+  }
+}
+
+/* A phone: the deck stands closer, so that it is in one view with the strip and the scene. */
+@media (max-width: 639px) {
+  .ls-transport {
+    gap: var(--ls-space-4);
+    padding-block: var(--ls-space-4) var(--ls-space-8);
+  }
+
+  .ls-controls {
+    row-gap: var(--ls-space-8);
   }
 }
 

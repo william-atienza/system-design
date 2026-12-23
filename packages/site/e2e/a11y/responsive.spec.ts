@@ -1,7 +1,8 @@
 // Pages outside compare mode fit phones, tablets, laptops and large monitors (P1-258; RSP-1 to
-// RSP-3, RSP-10, RSP-11, LSN-2): the home page and each lesson, in six windows. Nothing goes past
-// the side of the window, no box but the scene and a phone's route scrolls sideways, and from
-// 1280 by 800 px the strip, the scene, the deck and the step card are in the first view.
+// RSP-3, RSP-10, RSP-11, LSN-2): the home page and each lesson, in ten windows. Nothing goes past
+// the side of the window, and no box but the scene and a phone's route scrolls sideways. From 1280
+// by 800 px the strip, the scene, the deck and the step card are in the first view. In a lower
+// window, as the bars of a browser leave it, they are in one view when the header is scrolled away.
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
@@ -12,8 +13,12 @@ const PAGES = builtPages(join(import.meta.dirname, '../../../..', DIST)).filter(
   /^\/en\/(lessons\/.*)?$/.test(url),
 );
 const WINDOWS = [
+  [360, 660],
   [360, 800],
   [768, 1024],
+  [1024, 768],
+  [1280, 680],
+  [1536, 730],
   [1280, 800],
   [1536, 864],
   [1920, 1080],
@@ -55,7 +60,7 @@ test('the home page and the lessons are in the build', () => {
 });
 
 for (const url of PAGES) {
-  test(`${url} fits six windows`, async ({ page }) => {
+  test(`${url} fits ten windows`, async ({ page }) => {
     const lesson = url !== '/en/';
     await page.goto(url);
     if (lesson)
@@ -83,14 +88,45 @@ for (const url of PAGES) {
         `${at}: a box scrolls sideways`,
       ).toEqual([]);
 
+      if (lesson && width >= 640) {
+        const route = await page.evaluate(() => ({
+          small: [...document.querySelectorAll('.ls-stop')].filter((e) => {
+            const box = e.getBoundingClientRect();
+            return box.width < 24 || box.height < 24;
+          }).length,
+          cut: [...document.querySelectorAll('.ls-route-name')]
+            .filter((e) => e.scrollWidth > e.clientWidth || e.clientHeight < 16)
+            .map((e) => e.textContent),
+        }));
+        expect(route, `${at}: a stop is 24 px, a part shows its name`).toEqual({
+          small: 0,
+          cut: [],
+        });
+      }
+
+      if (width < 1280 && (!lesson || !camera)) continue;
+      // The height that the scene and its controls take. For less than 800 px, the header is away.
+      const [top, bottom] = lesson
+        ? ['.ls-inv-bar', '.ls-transport']
+        : ['.hero-stage', '.hero-bar'];
+      const block = await page.evaluate(
+        ([a, b]) =>
+          (document.querySelector(b) as Element).getBoundingClientRect().bottom -
+          (document.querySelector(a) as Element).getBoundingClientRect().top,
+        [top, bottom] as const,
+      );
+      expect(block, `${at}: the scene and its controls are in one view`).toBeLessThanOrEqual(
+        height,
+      );
       if (width < 1280) continue;
       if (!lesson) {
         const bar = await page
           .locator('.hero-bar')
           .evaluate((e) => e.getBoundingClientRect().bottom);
-        expect(bar, `${at}: the hero and its bar are in the first view`).toBeLessThanOrEqual(
-          height,
-        );
+        if (height >= 730)
+          expect(bar, `${at}: the hero and its bar are in the first view`).toBeLessThanOrEqual(
+            height,
+          );
         continue;
       }
       const view = await page.evaluate(() => {
@@ -106,7 +142,9 @@ for (const url of PAGES) {
         };
       });
       expect(view.strip, at).toBeGreaterThan(0);
-      expect(view.deck, `${at}: the deck is in the first view`).toBeLessThanOrEqual(height);
+      // The part of the header and the head that scrolls away: at most their own height.
+      const away = height < 768 ? view.strip : 0;
+      expect(view.deck - away, `${at}: the deck is in the view`).toBeLessThanOrEqual(height);
       expect(view.card, `${at}: the step card is in the first view`).toBeLessThanOrEqual(height);
       expect(view.scene, `${at}: the scene is whole`).toBeGreaterThanOrEqual(864);
       expect(view.rail, at).toBeGreaterThanOrEqual(320);
