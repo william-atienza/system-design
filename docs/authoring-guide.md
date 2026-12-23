@@ -250,6 +250,12 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | lost update        | a committed write that a later write replaces with no error   | overwrite, clobber                 |
 | write skew         | two transactions read the same rows and write different rows  | none                               |
 | combined limit     | one limit on the sum of two rows                              | shared cap, joint limit            |
+| saga               | a sequence of steps, each one commit in one service           | distributed transaction, workflow  |
+| compensation       | a new entry that gives back the money of a step               | rollback, undo, reversal           |
+| coordinator        | the service that sends the commands of a saga                 | orchestrator, saga manager         |
+| command            | a request for one step of a saga                              | instruction, call                  |
+| tombstone          | a row that makes a late step impossible                       | marker row, cancel record          |
+| needs-repair       | the state of a saga that a person must decide                 | failed, dead                       |
 
 Add a word in the same pull request as the first text that uses it.
 

@@ -279,9 +279,12 @@ const says = (row: RowState, field: string, word: string): boolean => {
 /** K-25: a row whose `status` is the word `unknown`. */
 export const isUnknownRow = (row: RowState): boolean => says(row, 'status', 'unknown');
 
-/** K-29: an open break keeps the hourglass, and a cleared break keeps the tick. */
+/**
+ * K-29: an open break keeps the hourglass, and a cleared break keeps the tick. K-30: a row that a
+ * person must look at keeps the hourglass, because a tick looks like a success.
+ */
 const rowGlyph = (row: RowState): GlyphName | null =>
-  says(row, 'resolution', 'open')
+  says(row, 'resolution', 'open') || says(row, 'status', 'needs-repair')
     ? 'hourglass'
     : says(row, 'resolution', 'cleared')
       ? 'tick'
