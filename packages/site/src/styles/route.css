@@ -1,0 +1,432 @@
+/*
+ * The lesson route (P1-252; LSN-14): two cards and the rail of the Release 1 lessons. Linked from
+ * LessonRoute.astro, so only a lesson page carries it. Token variables only. 640 px is
+ * BREAKPOINT_MEDIUM and 1200 px is SCENE_WIDTH (docs/design-language/tokens.md): from there each of
+ * the ten stops has room for its longest word. `--route-dot` is the stop; the current stop is 1.5
+ * times larger, as on the route of the deck (LSN-5).
+ */
+.lesson-route {
+  --route-dot: 20px;
+  --route-here: calc(1.5 * var(--route-dot));
+  display: grid;
+  gap: var(--ls-space-16) var(--ls-space-24);
+  margin-block-start: var(--ls-space-64);
+}
+
+.route-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--ls-space-24);
+}
+
+.route-head h2 {
+  letter-spacing: var(--ls-tracking-display);
+}
+
+.route-head p,
+.route-label,
+.route-facts,
+.route-code,
+.route-state {
+  color: var(--ls-color-muted);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+}
+
+/* ---- The two cards ---- */
+.route-card {
+  display: grid;
+  grid-template-columns: var(--ls-size-target) minmax(0, 1fr);
+  gap: var(--ls-space-16);
+  align-items: center;
+  padding: var(--ls-space-16) var(--ls-space-24);
+  background: var(--ls-color-card);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-card);
+  box-shadow: 0 var(--ls-plate-card) 0 0 var(--ls-color-rule);
+  text-decoration: none;
+}
+
+.route-card:hover,
+.route-card:focus-visible {
+  box-shadow: 0 var(--ls-plate-card) 0 0 var(--ls-color-ink);
+}
+
+.route-card-text {
+  display: grid;
+  gap: var(--ls-space-4);
+  min-width: 0;
+}
+
+.route-label {
+  letter-spacing: var(--ls-tracking-caps);
+  text-transform: uppercase;
+}
+
+.route-card-title {
+  font-size: var(--ls-text-20);
+  line-height: var(--ls-leading-20);
+  font-weight: var(--ls-weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.route-facts {
+  display: flex;
+  gap: var(--ls-space-12);
+}
+
+.route-facts .route-code {
+  color: var(--ls-color-ink);
+}
+
+/* The way on is an ink tile. The way back is the same tile in outline, and its arrow turns. */
+.route-arrow {
+  display: grid;
+  place-items: center;
+  width: var(--ls-size-target);
+  height: var(--ls-size-target);
+  background: var(--ls-color-ink);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-control);
+  color: var(--ls-color-card);
+}
+
+.route-card[data-side='previous'] .route-arrow {
+  background: var(--ls-color-card);
+  color: var(--ls-color-ink);
+}
+
+.route-card[data-side='previous'] .glyph {
+  rotate: 180deg;
+}
+
+/* ---- The rail: rows below 640 px, columns from there ---- */
+.route-rail {
+  display: grid;
+  margin: 0;
+  margin-block-start: var(--ls-space-16);
+  padding: 0;
+  list-style: none;
+}
+
+.route-stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--route-here) 24px minmax(0, 1fr) auto;
+  gap: var(--ls-space-12);
+  align-items: center;
+  min-height: 48px;
+  padding-block: var(--ls-space-4);
+}
+
+/* A bed and a line on it, from the centre of this stop to the centre of the next one. */
+.route-stop::before,
+.route-stop::after {
+  content: '';
+  position: absolute;
+  inset-block: 50% -50%;
+  inset-inline-start: calc((var(--route-here) - var(--ls-stroke-bed)) / 2);
+  width: var(--ls-stroke-bed);
+  background: var(--ls-color-rule);
+}
+
+.route-stop::after {
+  inset-inline-start: calc((var(--route-here) - var(--ls-stroke-line)) / 2);
+  width: var(--ls-stroke-line);
+  background: var(--ls-color-muted);
+}
+
+/* The way to this lesson is lit: a place on the line, not a record of what was read. The way to the
+   next lesson lights while its card has the pointer or the focus. */
+.route-stop[data-lit]::after,
+.route-card[data-side='next']:is(:hover, :focus-visible) ~ .route-rail [data-ahead]::after {
+  inset-inline-start: calc((var(--route-here) - var(--ls-stroke-lit)) / 2);
+  width: var(--ls-stroke-lit);
+  background: var(--ls-color-ink);
+  transform-origin: top;
+}
+
+.route-stop:last-child::before,
+.route-stop:last-child::after {
+  content: none;
+}
+
+.route-mark {
+  z-index: 1;
+  justify-self: center;
+  width: var(--route-dot);
+  height: var(--route-dot);
+  background: var(--ls-color-card);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: 50%;
+}
+
+.route-stop[data-stop='planned'] .route-mark {
+  width: var(--ls-space-12);
+  height: var(--ls-space-12);
+  background: var(--ls-color-paper);
+  border-color: var(--ls-color-muted);
+}
+
+/* The current stop takes the marker, as the current stop of the deck does (PAL-17). */
+.route-stop[data-stop='here'] .route-mark {
+  width: var(--route-here);
+  height: var(--route-here);
+  background: var(--ls-color-accent);
+  border-color: var(--ls-color-accent-ink);
+}
+
+.route-title {
+  min-width: 0;
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+  overflow-wrap: anywhere;
+}
+
+.route-stop:is([data-stop='open'], [data-stop='here']) .route-code {
+  color: var(--ls-color-ink);
+}
+
+.route-stop[data-stop='here'] :is(.route-title, .route-state) {
+  color: var(--ls-color-ink);
+}
+
+.route-stop[data-stop='here'] .route-title {
+  font-weight: var(--ls-weight-strong);
+}
+
+.route-stop[data-stop='planned'] .route-title {
+  color: var(--ls-color-muted);
+}
+
+/* The whole stop is the target of its link (A11Y-27). */
+.route-title[href]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: var(--ls-radius-control);
+}
+
+.route-title[href]:focus-visible {
+  outline: none;
+}
+
+.route-title[href]:focus-visible::after {
+  outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
+}
+
+@media (min-width: 640px) {
+  /* A card keeps its side when the other one is absent. */
+  .lesson-route {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .route-head,
+  .route-rail {
+    grid-column: 1 / -1;
+  }
+
+  .route-card[data-side='next'] {
+    grid-template-columns: minmax(0, 1fr) var(--ls-size-target);
+    grid-column: 2;
+    text-align: end;
+  }
+
+  .route-card[data-side='next'] .route-arrow {
+    order: 1;
+  }
+
+  .route-card[data-side='next'] .route-facts {
+    justify-content: end;
+  }
+
+  .route-rail {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    row-gap: var(--ls-space-24);
+  }
+
+  .route-stop {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--ls-space-4);
+    padding-block: 0 var(--ls-space-4);
+    padding-inline-end: var(--ls-space-16);
+  }
+
+  .route-mark,
+  .route-stop[data-stop] .route-mark {
+    justify-self: start;
+    margin-block: calc((var(--ls-size-target) - var(--route-size)) / 2);
+    margin-inline-start: calc((var(--route-here) - var(--route-size)) / 2);
+  }
+
+  .route-mark {
+    --route-size: var(--route-dot);
+  }
+
+  .route-stop[data-stop='planned'] .route-mark {
+    --route-size: var(--ls-space-12);
+  }
+
+  .route-stop[data-stop='here'] .route-mark {
+    --route-size: var(--route-here);
+  }
+
+  /* The ring stays clear of the next stop's text. */
+  .route-title[href]::after {
+    inset-inline: calc(-1 * var(--ls-space-4)) var(--ls-space-8);
+  }
+
+  .route-stop::before,
+  .route-stop::after,
+  .route-stop[data-lit]::after,
+  .route-card[data-side='next']:is(:hover, :focus-visible) ~ .route-rail [data-ahead]::after {
+    inset-block: calc((var(--ls-size-target) - var(--route-line)) / 2) auto;
+    inset-inline: calc(var(--route-here) / 2) calc(var(--route-here) / -2);
+    width: auto;
+    height: var(--route-line);
+  }
+
+  .route-stop::before {
+    --route-line: var(--ls-stroke-bed);
+  }
+
+  .route-stop::after {
+    --route-line: var(--ls-stroke-line);
+  }
+
+  .route-stop[data-lit]::after,
+  .route-card[data-side='next']:is(:hover, :focus-visible) ~ .route-rail [data-ahead]::after {
+    --route-line: var(--ls-stroke-lit);
+    transform-origin: left;
+  }
+}
+
+/* Two rows of five: the line leaves the first row at its end. */
+@media (min-width: 640px) and (max-width: 1199px) {
+  .route-stop:nth-child(5n)::before,
+  .route-stop:nth-child(5n)::after,
+  .route-stop[data-lit]:nth-child(5n)::after,
+  .route-card[data-side='next']:is(:hover, :focus-visible)
+    ~ .route-rail
+    [data-ahead]:nth-child(5n)::after {
+    inset-inline-end: 0;
+  }
+}
+
+@media (min-width: 1200px) {
+  .route-rail {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+
+  .route-stop {
+    padding-inline-end: var(--ls-space-12);
+  }
+}
+
+/* ---- Motion: transform and opacity only (MOT-8), and each one ends ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .route-card,
+  .route-arrow .glyph,
+  .route-mark {
+    transition: transform var(--ls-motion-quick) var(--ls-ease-arrive);
+  }
+
+  .route-card:hover,
+  .route-card:focus-visible {
+    transform: translateY(-4px);
+    box-shadow: 0 calc(var(--ls-plate-card) + 4px) 0 0 var(--ls-color-ink);
+  }
+
+  /* The turned arrow of the previous card moves the other way with the same rule. */
+  .route-card:is(:hover, :focus-visible) .glyph {
+    transform: translateX(4px);
+  }
+
+  .route-stop[data-stop='open']:is(:hover, :focus-within) .route-mark,
+  .route-card[data-side='next']:is(:hover, :focus-visible)
+    ~ .route-rail
+    [data-near='next']
+    .route-mark,
+  .route-card[data-side='previous']:is(:hover, :focus-visible)
+    ~ .route-rail
+    [data-near='previous']
+    .route-mark {
+    transform: scale(1.2);
+  }
+
+  /* The line runs from this lesson to the next one, past a planned one, and then the stop grows. */
+  .route-card[data-side='next']:is(:hover, :focus-visible) ~ .route-rail [data-ahead]::after {
+    animation: route-run var(--ls-motion-quick) var(--ls-ease-travel) backwards;
+  }
+
+  .route-card[data-side='next']:is(:hover, :focus-visible)
+    ~ .route-rail
+    [data-ahead]
+    + [data-ahead]::after {
+    animation-delay: var(--ls-motion-quick);
+  }
+
+  .route-card[data-side='next']:is(:hover, :focus-visible)
+    ~ .route-rail
+    [data-near='next']
+    .route-mark {
+    transition-delay: var(--ls-motion-quick);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-card:hover .route-card-title {
+    text-decoration: underline;
+  }
+}
+
+@keyframes route-run {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (min-width: 640px) {
+  @keyframes route-run {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}
+
+/* Forced colours draw no plate (ID-24). The line and the current stop take a system
+   colour. */
+@media (forced-colors: active) {
+  .route-card,
+  .route-card:is(:hover, :focus-visible) {
+    box-shadow: none;
+  }
+
+  .route-stop::after {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+
+  .route-stop[data-lit]::after,
+  .route-card[data-side='next']:is(:hover, :focus-visible) ~ .route-rail [data-ahead]::after {
+    background: CanvasText;
+  }
+
+  .route-stop[data-stop='here'] .route-mark {
+    forced-color-adjust: none;
+    background: CanvasText;
+    border-color: CanvasText;
+  }
+}
+
+/* A link to the next page has no use on paper. */
+@media print {
+  .lesson-route {
+    display: none;
+  }
+}
