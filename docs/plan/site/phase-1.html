@@ -3435,6 +3435,736 @@ passed.</label></li>
 <li><strong>Escalate if:</strong> a lesson page would pass 59,800 B:
 stop with a draft pull request, <code>needs:lead</code> (PERF-9).</li>
 </ul>
+<h4 id="p1-278--design-of-the-payload-inspector">P1-278 · Design of the
+payload inspector</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Motion and
+Visual Designer · <strong>Model:</strong> Fable 5.2 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
+agent-hours (elapsed about the same); planned finish day 7.3</li>
+<li><strong>Depends on:</strong> P0-26, P0-28, P1-150, P1-152</li>
+<li><strong>Goal:</strong> A design that a developer can build with no
+more questions: where the panel sits, what each part shows, and how each
+mark looks.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/payload-inspector.md</code> (read fully);
+<code>docs/design-language.md</code> and
+<code>docs/design-language/tokens.md</code> ("Live Rails values");
+<code>docs/design/lesson-companions.md</code> (the customer-app pane);
+<code>docs/accessibility-checklist.md</code>.</li>
+<li><strong>Scope:</strong> In: rules with identifiers in the design
+language; the two layouts (side pane, bottom sheet); the marks Added,
+Changed and Removed; the route strip; the value detail; the Raw view;
+focus order and key map; how the panel and the customer-app pane share
+the side of the page; a proposed size allowance. Out: player or site
+code; trace or schema changes; lesson text.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>A "Payload inspector" section in
+<code>docs/design-language.md</code>, with rule identifiers.</li>
+<li>Figures under <code>docs/design-language/figures/</code> for 1280,
+768 and 375 px, both themes.</li>
+<li>Rows in
+<code>docs/design-language/conformance-checklist.md</code>.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Use existing tokens. A new token needs a reason in the pull
+request.</li>
+<li>A mark never uses colour only: each has a sign and a word.</li>
+<li>The panel is not a modal dialog. It does not cover the scene on a
+wide screen.</li>
+<li>Packets and edges stay out of the keyboard focus order. A pointer
+shortcut is permitted.</li>
+<li>Define the reduced-motion variant: no slide, no flash.</li>
+<li>Propose the size allowance for the page script. A lead rules on it
+before P1-280 starts.</li>
+<li>All interface strings follow Simplified Technical English.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>vale docs/ &amp;&amp; lychee --offline docs/</code>:
+clean.</li>
+<li>Manual: each part of the design record has a rule or a stated reason
+for a difference.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Design section, figures and
+checklist rows merged.</label></li>
+<li><label><input type="checkbox" />Peer review by the Senior Front-End
+Developer.</label></li>
+<li><label><input type="checkbox" />Design gate recorded by the Product
+and Team Lead; accessibility review recorded; Technical Writer key
+recorded for the strings.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the panel and the customer-app pane
+cannot share the page at 1280 px: <code>needs:lead</code>, propose a
+default.</li>
+</ul>
+<h4 id="p1-279--lesson-schema-13-step-switch-and-field-notes">P1-279 ·
+Lesson schema 1.3: step switch and field notes</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Product
+Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
+same); planned finish day 5</li>
+<li><strong>Depends on:</strong> P0-83, P0-19</li>
+<li><strong>Goal:</strong> An author can turn the inspector on for a
+step and write a note for a field. A lesson that uses neither compiles
+to the same bytes as before.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/payload-inspector.md</code> ("Data model");
+<code>docs/lesson-format.md</code> ("Schema 1.2: step companions",
+"Versioning"); <code>docs/sdc-errors.md</code>; ADR-003.</li>
+<li><strong>Scope:</strong> In: <code>crates/lesson-schema</code>,
+<code>crates/sdc</code>, the JSON Schema,
+<code>docs/lesson-format.md</code>, <code>docs/sdc-errors.md</code>,
+<code>docs/authoring-guide.md</code> (the test with three questions).
+Out: player and site code; any lesson content; the trace contract.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Step field <code>inspect</code> (Boolean, default off) and the
+<code>## Fields</code> section parser.</li>
+<li><code>lesson.json</code> output: <code>inspect</code> on the step,
+and <code>field_texts.&lt;lang&gt;.&lt;field&gt;</code> as plain
+strings.</li>
+<li>New <code>sdc</code> error codes with tests, and the identity test
+extended to schema 1.3.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>A 1.0, 1.1 or 1.2 lesson that uses <code>inspect</code> or
+<code>## Fields</code> is an error.</li>
+<li><code>sdc check</code> reports a step with
+<code>inspect = true</code> that sends or receives no message in the
+scenario that it plays.</li>
+<li>A note has at most 30 words. A note is not mandatory.</li>
+<li>A note for a field that no trace of the lesson carries is an error.
+Until P1-283 lands, the fields are the six fields of today.</li>
+<li>Field notes are text, never markup, as for predict and lens
+texts.</li>
+<li>Add the test with three questions to the authoring guide: when a
+step gets the inspector.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo test -p lesson-schema -p sdc</code> passes.</li>
+<li><code>cargo run -p sdc -- check</code> and
+<code>cargo run -p sdc -- build</code>: no existing lesson output
+changes (<code>crates/sdc/tests/identity.rs</code>).</li>
+<li><code>cargo clippy --workspace --all-targets -- -D warnings</code>
+is clean.</li>
+<li><code>pnpm -r typecheck</code> passes with the regenerated lesson
+types.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Schema 1.3 merged with docs and
+error codes.</label></li>
+<li><label><input type="checkbox" />Architecture gate recorded by the
+Solution Architect (schema change).</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer; QA gate passed.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the additions cannot stay additive:
+<code>needs:arch</code>.</li>
+</ul>
+<h4 id="p1-280--payload-inspector-slice-1-the-fields-of-today">P1-280 ·
+Payload inspector, slice 1: the fields of today</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Senior
+Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 7.7</li>
+<li><strong>Depends on:</strong> P1-278, P1-279, P0-26</li>
+<li><strong>Goal:</strong> On a marked step, a reader opens the panel
+and reads the message of the step: sender, receiver, operation,
+reference, key, amount, attempt and fault tags.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/payload-inspector.md</code> ("Interface", "Fit
+with the player"); the design section of P1-278;
+<code>docs/player-architecture.md</code> ("Step card, state diff and
+checklist", "Accessibility layer", "Run values");
+<code>docs/trace-contract.md</code>.</li>
+<li><strong>Scope:</strong> In: a pure
+<code>messageView(trace, message, base)</code> function with unit tests;
+the panel (header, field table, value detail with type and full value,
+Follow steps and pin, the <code>I</code> key);
+<code>inspect = true</code> on the steps of A1, A2 and B1 that the
+content lead names. Out: change marks, the route strip, the Request and
+Response tabs and the Raw view (P1-284); the page layout (P1-281); any
+trace change.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>messageView</code> and its tests.</li>
+<li>The panel script and styles, loaded at the first open.</li>
+<li><code>inspect = true</code> on the named steps of A1, A2 and
+B1.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Read trace events only, as the state diff and the transcript
+do.</li>
+<li>Each name and value reaches the page through
+<code>textContent</code>.</li>
+<li>Money shows through <code>formatAmount</code>. The detail also shows
+the wire form.</li>
+<li>A closed panel adds no nodes, no listeners and no timer.</li>
+<li>A step with no <code>inspect</code> shows no button.</li>
+<li>After a run again, the panel reads the new trace.</li>
+<li>Keep inside the size allowance that the lead ruled on for
+P1-278.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm -r typecheck &amp;&amp; pnpm -r lint &amp;&amp; pnpm -r test</code>
+pass.</li>
+<li><code>pnpm e2e</code>: the panel opens and closes by button and by
+<code>I</code>; focus returns to the button; axe clean in both
+themes.</li>
+<li><code>pnpm budget:size &amp;&amp; pnpm budget:perf</code>: all
+budgets pass; the idle check is clean.</li>
+<li><code>pnpm --filter site build &amp;&amp; pnpm csp:check</code>:
+clean.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Panel merged with
+tests.</label></li>
+<li><label><input type="checkbox" />Peer review by the Product
+Engineer.</label></li>
+<li><label><input type="checkbox" />Accessibility, QA and design gates
+passed; Technical Writer key recorded for the strings.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a lesson page would pass its size
+line: stop with a draft pull request, <code>needs:lead</code>.</li>
+</ul>
+<h4 id="p1-281--payload-inspector-on-the-lesson-page">P1-281 · Payload
+inspector on the lesson page</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Product
+Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
+same); planned finish day 7.8</li>
+<li><strong>Depends on:</strong> P1-280, P1-152</li>
+<li><strong>Goal:</strong> The panel has its place on the lesson page at
+each width, and a reader of the transcript can open the same
+fields.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/payload-inspector.md</code> ("Interface"); the
+design section of P1-278;
+<code>packages/site/src/styles/lesson.css</code>;
+<code>docs/player-architecture.md</code> ("Site mount", "Accessibility
+layer").</li>
+<li><strong>Scope:</strong> In: the lesson page grid, the bottom sheet,
+i18n strings, the transcript Inspect button, captures. Out: the panel
+logic (P1-280); marks and route strip (P1-284).</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Layout and strings, with end-to-end tests.</li>
+<li>Real-Chromium captures at 1280, 768 and 375 px, both themes, motion
+and reduced, of A1 and B1.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The panel does not cover the scene on a wide screen.</li>
+<li>The panel and the customer-app pane share the side of the page as
+P1-278 says.</li>
+<li>With script off nothing shows; the transcript carries the same
+facts.</li>
+<li>A lesson with no marked step has no pane, no sheet and no
+script.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm --filter site test &amp;&amp; pnpm e2e</code>: pass in
+both themes and reduced motion.</li>
+<li><code>pnpm budget:size</code>: lesson pages at or under their lines;
+a lesson with no marked step does not grow.</li>
+<li><code>pnpm --filter site build &amp;&amp; pnpm csp:check</code>:
+clean.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Layout merged with tests and
+captures.</label></li>
+<li><label><input type="checkbox" />Peer review by the Senior Front-End
+Developer.</label></li>
+<li><label><input type="checkbox" />Accessibility, QA and design gates
+passed; Technical Writer key recorded.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the layout needs a change inside
+<code>&lt;sd-player&gt;</code>: <code>needs:arch</code>.</li>
+</ul>
+<h4
+id="p1-282--decision-record-and-trace-contract-13-for-message-content">P1-282
+· Decision record and trace contract 1.3 for message content</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Solution
+Architect · <strong>Model:</strong> Opus 5.5 · <strong>Effort:</strong>
+xhigh · <strong>Estimate:</strong> 17.2 agent-hours (elapsed about the
+same); planned finish day 4.8</li>
+<li><strong>Depends on:</strong> P0-10, P0-42</li>
+<li><strong>Goal:</strong> The trace can carry the payload of a message
+and its links, as an additive minor version that changes no committed
+golden trace.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/payload-inspector.md</code> ("Data model");
+ADR-002; <code>docs/trace-contract.md</code> ("Versioning and
+migration", "Changing the contract");
+<code>docs/contracts/trace-v1.schema.json</code>;
+<code>tools/contracts/validate.mjs</code>;
+<code>docs/golden-traces.md</code>.</li>
+<li><strong>Scope:</strong> In: a new ADR with the next free number; the
+schema; the rules that a schema cannot state; valid and invalid examples
+with reasons; the regenerated types;
+<code>docs/trace-contract.md</code>. Out: the Rust recorder (P1-283);
+models (P1-285); player code.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The ADR, Accepted when the architecture gate passes, and a dated
+amendment line in ADR-002.</li>
+<li>Schema 1.3, <code>validate.mjs</code> rules, examples under
+<code>docs/contracts/examples/</code> and <code>reasons.tsv</code>.</li>
+<li><code>docs/trace-contract.md</code> at version 1.3.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Decide the open points of the design record: field names as text or
+slugs, the name <code>made_from</code>, the format list.</li>
+<li>A writer stamps 1.3 only on a trace that uses a new field.</li>
+<li><code>reply_to</code> and <code>made_from</code> name a message that
+an earlier <code>send</code> made. A message has at most one of
+each.</li>
+<li><code>line</code>, <code>headers</code> and <code>body</code> are
+flat maps of at most 32 fields. Keep the depth limit of 10 and the
+forbidden characters.</li>
+<li><code>key</code> and <code>amount</code> agree with the same fields
+in <code>content</code>, when both exist.</li>
+<li>State the rule for the order of keys in a map, so that one trace has
+one spelling.</li>
+<li>A 1.2 player ignores the new fields. Confirm this with a test
+trace.</li>
+<li>Say what lab parity (P4-04) reads. It must not read
+<code>content</code> in this version.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm contracts:check</code>: each valid example passes; each
+invalid example fails for its stated reason.</li>
+<li><code>pnpm -r typecheck</code>: passes with the regenerated
+types.</li>
+<li><code>cargo insta test --workspace --check</code>: no existing
+golden differs.</li>
+<li><code>vale docs/ &amp;&amp; lychee --offline docs/</code>:
+clean.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />ADR, schema, rules, examples and
+contract page merged.</label></li>
+<li><label><input type="checkbox" />Architecture gate recorded; peer
+review by the Principal Software Engineer.</label></li>
+<li><label><input type="checkbox" />Security review of the new text
+surface requested from the Application Security Engineer.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the change cannot stay additive, or it
+needs a new WASM export: stop, <code>needs:arch</code>, and propose a
+major version.</li>
+</ul>
+<h4 id="p1-283--engine-recorder-for-message-content">P1-283 · Engine
+recorder for message content</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Principal
+Software Engineer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 5.2</li>
+<li><strong>Depends on:</strong> P1-282, P0-16</li>
+<li><strong>Goal:</strong> A model can record the payload and the links
+of a message, and the engine refuses a trace that breaks a 1.3
+rule.</li>
+<li><strong>Context:</strong> The ADR and contract page of P1-282;
+<code>crates/sim-core/src/trace.rs</code>; <code>crates/sim-wasm</code>;
+<code>docs/wasm-abi.md</code>; "Coding standards per language"
+(Rust).</li>
+<li><strong>Scope:</strong> In: <code>sim-core</code> trace types and
+recorder checks; the <code>sim-wasm</code> writer; unit tests. Out: any
+model (P1-285); the WASM ABI; player code.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Types and recorder rules in <code>crates/sim-core</code>.</li>
+<li>Writer support in <code>crates/sim-wasm</code>, with the version
+stamp rule.</li>
+<li>Tests for each new rule.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>No change to the five WASM exports.</li>
+<li>A trace with no new field is byte for byte what the writer made
+before.</li>
+<li>The recorder applies the same rules as
+<code>validate.mjs</code>.</li>
+<li>Field values reuse the existing value types. Add no float.</li>
+<li>Only <code>crates/sim-wasm-abi</code> may hold
+<code>unsafe</code>.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo fmt --all -- --check</code> and
+<code>cargo clippy --workspace --all-targets -- -D warnings</code>:
+clean.</li>
+<li><code>cargo test --workspace</code> passes.</li>
+<li><code>cargo insta test --workspace --check</code>: no existing
+golden differs.</li>
+<li><code>pnpm wasm:build &amp;&amp; pnpm budget:size</code>
+passes.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Recorder and writer merged with
+tests.</label></li>
+<li><label><input type="checkbox" />Peer review approved by the Solution
+Architect; QA gate passed.</label></li>
+<li><label><input type="checkbox" />Native and WASM traces match byte
+for byte.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a size budget fails, or a rule of
+P1-282 cannot be enforced: <code>needs:arch</code>.</li>
+</ul>
+<h4 id="p1-284--payload-inspector-slice-2-marks-route-and-values">P1-284
+· Payload inspector, slice 2: marks, route and values</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Senior
+Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 8</li>
+<li><strong>Depends on:</strong> P1-280, P1-283</li>
+<li><strong>Goal:</strong> A reader sees what each hop added, changed or
+removed, follows the request along its route, and reads the note, source
+and history of each value.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/payload-inspector.md</code> ("Interface", "Data
+model"); the design section of P1-278; the contract page of P1-282; the
+panel of P1-280.</li>
+<li><strong>Scope:</strong> In: <code>messageView</code> with a base
+message; marks; Changes only; Compare with (Hop before, Attempt before,
+Nothing); the route strip from <code>made_from</code>; the tabs from
+<code>reply_to</code>; Set by, History and Note in the value detail; the
+Raw view with Copy; the field search; the fields in the transcript. Out:
+editing a payload; a comparison of two designs; store rows.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The slice 2 panel with unit tests for each mark, each base and each
+fault tag.</li>
+<li>The transcript rows with their fields.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The player calculates each mark from the trace. No list of changes
+is authored.</li>
+<li>A message with no <code>content</code> shows the six fields of
+today, as in slice 1.</li>
+<li>A lost response shows as text with its time.</li>
+<li>The Raw view is text in a <code>pre</code> element. Copy runs only
+from a user action.</li>
+<li>One polite message announces a new message when Follow steps is on.
+It is silent while the scrubber moves.</li>
+<li>Field notes come from <code>field_texts</code> of the lesson
+JSON.</li>
+<li>Keep inside the size allowance. A closed panel does no work.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm -r typecheck &amp;&amp; pnpm -r lint &amp;&amp; pnpm -r test</code>
+pass.</li>
+<li><code>pnpm e2e</code>: marks have a sign and a word; keyboard path
+through table, detail and tabs; axe clean in both themes; reduced motion
+has no slide.</li>
+<li><code>pnpm budget:size &amp;&amp; pnpm budget:perf</code>: all
+budgets pass.</li>
+<li><code>pnpm --filter site build &amp;&amp; pnpm csp:check</code>:
+clean.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Slice 2 merged with
+tests.</label></li>
+<li><label><input type="checkbox" />Peer review by the Product
+Engineer.</label></li>
+<li><label><input type="checkbox" />Accessibility, QA and design gates
+passed; Technical Writer key recorded for the strings.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a lesson page would pass its size
+line: stop with a draft pull request, <code>needs:lead</code>.</li>
+</ul>
+<h4 id="p1-285--message-content-in-the-models-of-a1-a2-and-b1">P1-285 ·
+Message content in the models of A1, A2 and B1</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Product
+Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
+same); planned finish day 7.2</li>
+<li><strong>Depends on:</strong> P1-283, P1-01, P1-02, P1-18</li>
+<li><strong>Goal:</strong> The traces of A1, A2 and B1 carry true
+payloads for the marked steps, and the payloads stay true after a new
+seed, a fault or a retry.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/payload-inspector.md</code> ("Which lessons and
+steps have the inspector", "Data model");
+<code>crates/sim-models/src/payment_path.rs</code> and the idempotency
+model; <code>docs/golden-traces.md</code> (the change policy); "Content
+safety rules".</li>
+<li><strong>Scope:</strong> In: the two models; their unit tests; the
+golden traces of A1, A2 and B1; the marker lists in
+<code>docs/models/</code>. Out: other models; lesson text (P1-286);
+player code.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>content</code> and links in the two models, for the messages
+that the content lead names.</li>
+<li>Regenerated golden traces of A1, A2 and B1, with the reason that the
+change policy needs.</li>
+<li>Updated model pages.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Write <code>content</code> only where the payload matters. Other
+messages stay as they are.</li>
+<li>Each value is made up. A secret is a placeholder, such as
+<code>Bearer (token)</code>.</li>
+<li>A retry in B1 carries the same key as the first attempt. A new seed
+gives a new key in each field that shows it.</li>
+<li><code>key</code> and <code>amount</code> agree with
+<code>content</code>.</li>
+<li>The gateway hop shows one removed field and at least one added
+field, as the design record example does.</li>
+<li>No golden of another lesson changes.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo test -p sim-models</code> passes.</li>
+<li><code>cargo insta test --workspace --check</code>: only the goldens
+of A1, A2 and B1 differ, and they are committed.</li>
+<li><code>pnpm contracts:check</code> passes on the new traces.</li>
+<li><code>cargo run -p sdc -- check &amp;&amp; cargo run -p sdc -- build</code>
+pass; <code>pnpm wasm:build &amp;&amp; pnpm budget:size</code>
+passes.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Models and goldens
+merged.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer; QA gate passed.</label></li>
+<li><label><input type="checkbox" />Fintech SME Reviewer confirms that
+each payload is realistic and safe.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a payload needs a value type that the
+contract does not have: <code>needs:arch</code>.</li>
+</ul>
+<h4 id="p1-286--field-notes-for-a1-a2-and-b1">P1-286 · Field notes for
+A1, A2 and B1</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Fintech
+Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
+<strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
+agent-hours (elapsed about the same); planned finish day 7.4</li>
+<li><strong>Depends on:</strong> P1-285, P1-279, P1-13</li>
+<li><strong>Goal:</strong> Each field that a reader must understand has
+a short note that says why it exists and who sets it.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/payload-inspector.md</code>;
+<code>docs/authoring-guide.md</code> ("Simplified Technical English" and
+the test with three questions); the scripts of A1, A2 and B1.</li>
+<li><strong>Scope:</strong> In: the <code>## Fields</code> section of
+<code>steps.en.md</code> for A1, A2 and B1; the final list of marked
+steps. Out: card text; model changes; other lessons.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Field notes in the three steps files.</li>
+<li>A short list in the pull request: each marked step and the question
+of the test that it passes.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>A note has at most 30 words. Write no note for a field that explains
+itself.</li>
+<li>A note says why the field exists and which system sets it. It does
+not repeat the value.</li>
+<li>Do not teach a second topic in a note. Link to the lesson that owns
+the topic.</li>
+<li>Remove <code>inspect</code> from a step that fails the test.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check</code>: no error for the three
+lessons.</li>
+<li><code>vale lessons/ &amp;&amp; lychee --offline lessons/</code>:
+clean.</li>
+<li>Manual: each note agrees with the payload that P1-285 writes.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Field notes merged.</label></li>
+<li><label><input type="checkbox" />Technical Writer key
+recorded.</label></li>
+<li><label><input type="checkbox" />Peer review by the Fintech SME
+Reviewer.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a field needs more than 30 words to
+explain: <code>needs:lead</code>; it is a sign that the lesson text has
+a gap.</li>
+</ul>
+<h4 id="p1-287--tests-of-the-payload-inspector">P1-287 · Tests of the
+payload inspector</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> QA and QE
+Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
+same); planned finish day 8.3</li>
+<li><strong>Depends on:</strong> P1-284, P1-285, P1-286</li>
+<li><strong>Goal:</strong> Prove that the panel, the scene, the step
+card and the transcript agree, on each marked step and after a run
+again.</li>
+<li><strong>Context:</strong> "Quality strategy";
+<code>docs/plan/research/payload-inspector.md</code>;
+<code>docs/accessibility-checklist.md</code>;
+<code>docs/budgets.md</code>.</li>
+<li><strong>Scope:</strong> In: property tests, end-to-end tests, visual
+captures, the manual keyboard and screen-reader list. Out: fixing
+defects.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Property tests of <code>messageView</code>.</li>
+<li>End-to-end and visual tests for the two layouts and the two motion
+settings.</li>
+<li>New rows in <code>docs/accessibility-checklist.md</code>.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Property: added, changed, removed and same fields together equal the
+union of the two messages.</li>
+<li>Property: the route strip visits each <code>made_from</code> link
+one time and has no loop.</li>
+<li>Each marked step: the key and the amount in the panel equal those in
+the state diff and the transcript.</li>
+<li>After a new seed in B1, the panel shows the new key.</li>
+<li>A lesson with no marked step loads no inspector script.</li>
+<li>Check the panel with two screen readers and keyboard only.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm -r test &amp;&amp; pnpm e2e</code> pass in both themes
+and reduced motion.</li>
+<li><code>pnpm budget:size &amp;&amp; pnpm budget:perf</code>: all
+budgets pass.</li>
+<li>Manual: a mark that is broken on purpose makes at least one test
+fail.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Tests merged; defects filed against
+P1-280, P1-284 or P1-285.</label></li>
+<li><label><input type="checkbox" />Peer review approved by the Senior
+Front-End Developer; QA gate recorded by a lead.</label></li>
+<li><label><input type="checkbox" />Accessibility review recorded by the
+Accessibility Reviewer.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the panel and the transcript disagree
+on a value: file a bug and label <code>needs:arch</code>.</li>
+</ul>
+<h4 id="p1-288--security-review-of-the-payload-inspector">P1-288 ·
+Security review of the payload inspector</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3a · <strong>Owner:</strong>
+Application Security Engineer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 8.4</li>
+<li><strong>Depends on:</strong> P1-284, P1-285</li>
+<li><strong>Goal:</strong> No payload value can run as markup, and no
+real secret or card number can enter a trace.</li>
+<li><strong>Context:</strong> "Content safety rules";
+<code>docs/security/</code> (the threat model and the agent security
+policy); <code>docs/trace-contract.md</code> ("Forbidden characters");
+<code>docs/plan/research/payload-inspector.md</code>.</li>
+<li><strong>Scope:</strong> In: review of the panel, the Raw view and
+the Copy action; a threat model entry; the lint rule and its tests;
+hostile example traces. Out: fixing defects in the panel; other
+features.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>A review record under <code>docs/reviews/</code>.</li>
+<li>The lint rule in <code>sdc check</code>, with an error code and
+tests.</li>
+<li>Hostile fixtures: markup in a field name and in a value, a long
+value, a value with a look-alike token.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Each name and value reaches the page as text. Confirm that no HTML
+sink exists.</li>
+<li>The Copy action runs only from a user action and copies text
+only.</li>
+<li>The lint rule checks for a card number that passes the Luhn check
+and for common token shapes. A placeholder such as
+<code>Bearer (token)</code> passes.</li>
+<li>A trace from the URL state or the embed goes through the same checks
+as a built trace.</li>
+<li>The content security policy and Trusted Types stay unchanged.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo test -p sdc</code> passes with the new rule.</li>
+<li><code>pnpm e2e</code>: each hostile fixture shows as text.</li>
+<li><code>pnpm --filter site build &amp;&amp; pnpm csp:check</code>:
+clean.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Review record and lint rule
+merged.</label></li>
+<li><label><input type="checkbox" />Findings filed as issues; each high
+finding is closed.</label></li>
+<li><label><input type="checkbox" />Peer review by the Solution
+Architect; security gate recorded.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a finding needs a contract change:
+<code>needs:arch</code>.</li>
+</ul>
 <hr />
 <h2
 id="sub-phase-1b-failure-catalogue-and-release-1-hardening">Sub-phase 1b

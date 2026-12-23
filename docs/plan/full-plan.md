@@ -35,34 +35,34 @@ What the plan adds to that core:
 | Design Lab challenges | 7 (DL1 to DL7) |
 | Phases | 6 (Phase 0 to Phase 5) |
 | Milestones | 7 (M0 to M6); M3 ships in six parts, M3a to M3f |
-| Tasks | 484 |
+| Tasks | 495 |
 | Owner decisions | 18, of which 7 are decided |
-| Estimated effort | 4,235 agent-hours, including 25% contingency |
+| Estimated effort | 4,327 agent-hours, including 25% contingency |
 | Estimated time to complete | About 22 days with 8 agents in parallel around the clock; about 9 to 10 weeks if agents run 8 hours a day |
 
 | Phase | Tasks |
 |---|---|
 | Phase 0: foundation | 85 |
-| Phase 1: general system design | 248 |
+| Phase 1: general system design | 259 |
 | Phase 2: design to technology fit | 46 |
 | Phase 3: technology to design fit | 19 |
 | Phase 4: best-practice sample code | 67 |
 | Phase 5: Design Lab | 19 |
-| **Total** | **484** |
+| **Total** | **495** |
 
-Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (4,235 hours), so rows may not add exactly.
+Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (4,327.0625 hours), so rows may not add exactly.
 
 | Phase | Estimated agent-hours |
 |---|---|
 | Phase 0: foundation | 597 |
-| Phase 1: general system design | 2,369 |
+| Phase 1: general system design | 2,461 |
 | Phase 2: design to technology fit | 345 |
 | Phase 3: technology to design fit | 140 |
 | Phase 4: best-practice sample code | 591 |
 | Phase 5: Design Lab | 193 |
-| **Total** | **4,235** |
+| **Total** | **4,327** |
 
-Effort split: 3 max, 46 xhigh, 270 high, 159 medium, 6 low. Every task starts in status Pending.
+Effort split: 3 max, 47 xhigh, 278 high, 161 medium, 6 low. Every task starts in status Pending.
 
 ### Identifier scheme
 
@@ -133,6 +133,8 @@ Recorded in ADR-011 (`docs/adr/ADR-011-python-for-ai-lessons.md`) and ADR-012 (`
 **Cloud code, the words of the owner.** Verbatim, from the project chat on 2026-12-22: "Add AWS/Azure programming/scripting in the plan if the infrastructure part like gateway, bucket, etc.. is demanding it". The owner asked for cloud code. The Fable lead decided the demand test, the four parts, the tools and the safety rules under delegation. The table gets no new decision number. Decision 3 covers the product names, and decision 16 covers the languages. Recorded in ADR-015 (`docs/adr/ADR-015-cloud-code-for-infrastructure-parts.md`). See "Cloud code for infrastructure parts".
 
 **Data formats lesson, the words of the owner.** Verbatim, from the project chat on 2026-12-23: "add a lesson to show pros and cons of using json, protobuf and avro". The Fable lead decided the place, the scope and the catalogue entries under delegation. No decision number is new. The design record is [`docs/plan/research/data-formats-lesson.md`](https://github.com/william-atienza/system-design/blob/main/docs/plan/research/data-formats-lesson.md). No D7 task starts before the owner says continue.
+
+**Payload inspector, the words of the owner.** Verbatim, from the project chat on 2026-12-23: "design a feature where user can inspect the request and response payload so that it can see what's added in every step of the way (if any) and how it can inspect all the values in the payload", then "not all lesson should have payload. only when it matter", then "add in the main plan". The Fable lead decided the data source, the panel, the test for a step and the tasks under delegation. No decision number is new. The design record is [`docs/plan/research/payload-inspector.md`](https://github.com/william-atienza/system-design/blob/main/docs/plan/research/payload-inspector.md).
 
 **Decision 3, adopted 2026-12-01.** The recommended default is adopted: open-source and cloud products are named, and core-banking vendors appear only as "core banking system".
 Basis: the owner's standing delegation rule of 2026-12-01 (recorded below, "Owner delegation rule"). It is applied ahead of M2 because P2-02 (PR #55) and the Phase 2 fit notes depend on it now.
@@ -711,6 +713,17 @@ Under the card, a **state diff** lists what the step changed: rows added, values
 - A compare strip between them shows deltas: latency, messages, storage writes, invariant status.
 - Typical pairs: naive versus idempotent; orchestrated versus choreographed saga; outbox versus dual write; 2PC versus saga; rules versus scorecard; trees versus graph features; exact versus fuzzy match; image policy versus signed-data policy; detector only versus detector with capture origin; call only versus request record with call-back; prevention versus detection; each check alone versus one sign-up decision.
 - Comparison is always pairwise. A lesson with more than two designs, such as B4 with seven, Q7, Q14, Q17, Q19, Q21 to Q25 and the Detection bench, adds a selector for each side.
+
+### Payload inspector
+
+- A panel on the lesson page shows the request or response of a message: request line or status line, headers and body.
+- The inspector is off by default. An author turns it on for a step (`inspect = true`) only when the payload teaches something. A lesson with no such step has no panel, no payloads and no field notes.
+- The model writes the payload into the trace (trace contract 1.3, additive: `content`, `reply_to`, `made_from`). The author types no payload.
+- The player calculates the marks Added, Changed and Removed from the trace. A mark has a sign and a word, never colour only.
+- A route strip shows each hop of a request. Tabs show the request and its response. A lost response shows as text with its time.
+- The reader selects a field to see its full value, its type, the system that set it, its history and a short note from the author.
+- Each value is made up. A secret is a placeholder. A lint rule rejects a value that looks like a secret or a card number.
+- First lessons: A1, A2 and B1. Tasks: P1-278 to P1-288. Design record: [`docs/plan/research/payload-inspector.md`](https://github.com/william-atienza/system-design/blob/main/docs/plan/research/payload-inspector.md).
 
 ### Reduced motion, keyboard and screen readers
 
@@ -1368,19 +1381,19 @@ How to read the tables:
 | Phase | Sub-phases | Epics | Tasks |
 |---|---|---|---|
 | Phase 0: foundation | 6 | 9 | 85 |
-| Phase 1: general system design | 9 | 14 | 248 |
+| Phase 1: general system design | 9 | 14 | 259 |
 | Phase 2: design to technology fit | 6 | 8 | 46 |
 | Phase 3: technology to design fit | 5 | 5 | 19 |
 | Phase 4: best-practice sample code | 4 | 7 | 67 |
 | Phase 5: Design Lab | 4 | 4 | 19 |
-| **Total** | **34** | **47** | **484** |
+| **Total** | **34** | **47** | **495** |
 
 | Milestone | Tasks |
 |---|---|
 | M0 | 62 |
 | M1 | 11 |
 | M2 | 59 |
-| M3a | 30 |
+| M3a | 41 |
 | M3b | 31 |
 | M3c | 44 |
 | M3d | 27 |
@@ -1391,9 +1404,9 @@ How to read the tables:
 | After M5 | 6 |
 | M6 | 17 |
 | M1 to M6 | 1 |
-| **Total** | **484** |
+| **Total** | **495** |
 
-Effort: 3 max, 46 xhigh, 270 high, 159 medium, 6 low. Models: 115 Fable 5.2, 132 Opus 5.5, 231 Sonnet 5.5, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
+Effort: 3 max, 47 xhigh, 278 high, 161 medium, 6 low. Models: 117 Fable 5.2, 137 Opus 5.5, 235 Sonnet 5.5, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
 
 ### Phase 0: foundation
 
@@ -1598,6 +1611,17 @@ Effort: 3 max, 46 xhigh, 270 high, 159 medium, 6 low. Models: 115 Fable 5.2, 132
 | P1-151 | Draw every scene in the Live Rails skin as a still: zone bands, node plates and icon tiles, hanging chips, rails with beds, 22 px slips and touched rows; no lesson scene data changes. | Senior Front-End Developer | Opus 5.5 | high | P1-150, P0-84 | M2 | 8.6 h | Pending |
 | P1-152 | Rebuild the lesson page as the Live Rails bench: stage card with invariant strip, scene and deck (route and regrouped controls), a 320 px rail with step card, predict question and app pane, the script as a reading list; the timeline leaves the player core. | Senior Front-End Developer | Sonnet 5.5 | high | P1-150, P0-84, P1-142 to P1-144 | M2 | 7.5 h | Pending |
 | P1-153 | Under the lesson bench, the last five hops with message, amount and latency, and three run meters, from trace events already played; own script of at most 900 B. | Product Engineer | Sonnet 5.5 | medium | P1-152 | M2 | 3.8 h | Pending |
+| P1-278 | Design the payload inspector in the Live Rails design: panel, route strip, field table, change marks, value detail, wide and narrow layouts, and the size allowance. | Motion and Visual Designer | Fable 5.2 | high | P0-26, P0-28, P1-150, P1-152 | M3a | 9.4 h | Pending |
+| P1-279 | Lesson schema 1.3: the optional step field `inspect` and the `## Fields` notes in the steps file, with `sdc check` and `sdc build`. | Product Engineer | Sonnet 5.5 | high | P0-83, P0-19 | M3a | 7.5 h | Pending |
+| P1-280 | Payload inspector, slice 1: `messageView` and the panel with the six fields that the trace carries today, on the steps that A1, A2 and B1 mark. | Senior Front-End Developer | Opus 5.5 | high | P1-278, P1-279, P0-26 | M3a | 8.6 h | Pending |
+| P1-281 | Place the payload inspector on the lesson page: side pane, bottom sheet on narrow screens, interface strings, and the Inspect button in the transcript. | Product Engineer | Sonnet 5.5 | medium | P1-280, P1-152 | M3a | 3.8 h | Pending |
+| P1-282 | Write the decision record and trace contract 1.3: optional `content`, `reply_to` and `made_from` on a `send` event, with schema, rules, examples and types. | Solution Architect | Opus 5.5 | xhigh | P0-10, P0-42 | M3a | 17.2 h | Pending |
+| P1-283 | Engine recorder for contract 1.3: the `content`, `reply_to` and `made_from` types, the recorder rules and the compact writer. | Principal Software Engineer | Opus 5.5 | high | P1-282, P0-16 | M3a | 8.6 h | Pending |
+| P1-284 | Payload inspector, slice 2: change marks, the route strip, Request and Response tabs, Compare with, the full value detail and the Raw view, from contract 1.3. | Senior Front-End Developer | Opus 5.5 | high | P1-280, P1-283 | M3a | 8.6 h | Pending |
+| P1-285 | The payment path and idempotency models write `content`, `reply_to` and `made_from` for the messages that matter in A1, A2 and B1; new golden traces. | Product Engineer | Sonnet 5.5 | high | P1-283, P1-01, P1-02, P1-18 | M3a | 7.5 h | Pending |
+| P1-286 | Write the field notes of A1, A2 and B1 and confirm the marked steps, with the Technical Writer review. | Fintech Domain SME and Content Author | Fable 5.2 | medium | P1-285, P1-279, P1-13 | M3a | 4.7 h | Pending |
+| P1-287 | Tests of the payload inspector: properties of `messageView`, end-to-end paths, visual captures and accessibility checks for A1, A2 and B1. | QA and QE Lead | Sonnet 5.5 | high | P1-284, P1-285, P1-286 | M3a | 7.5 h | Pending |
+| P1-288 | Security review of the payload inspector: the new text surface, the Copy action, and a lint rule in `sdc check` that rejects a value that looks like a secret or a card number. | Application Security Engineer | Opus 5.5 | high | P1-284, P1-285 | M3a | 8.6 h | Pending |
 
 #### Sub-phase 1b Failure catalogue and Release 1 hardening
 
@@ -4089,7 +4113,7 @@ Principles:
 | Accessibility treated as late polish | Expensive rework | Accessibility layer is in Phase 0; gate applies from the first lesson |
 | Translations break layouts | Clipped labels and cards | Text limits in the compiler, 30% expansion test with pseudo-localisation (P0-80) |
 | Agent reviewers agree on a wrong claim | Author, reviewer and verifier share blind spots; errors ship as "verified" | Cross-model verification, primary sources required, "AI-verified, not professional advice" note on every page, and a public "report an error" link that opens an issue |
-| The plan is large: 484 tasks and 104 lessons | Later milestones slip or thin out | M3 split into six gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
+| The plan is large: 495 tasks and 104 lessons | Later milestones slip or thin out | M3 split into six gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
 | A bad deploy or service-worker release reaches users | Broken or stale site for offline users | Rollback runbook and kill switch (P0-78), rehearsed before M2 |
 | Agents merge weak work by reviewing each other | Quality drifts unseen | Separate bot accounts, gate holders that never author, two-key approval on sensitive paths, merge queue |
 | Core banking product details differ by bank and country | Module N reads as wrong to some teams | Generic postings against a published chart of accounts; local rules flagged "(verify with SME)"; SME Verifier gate (P1-137) |
@@ -4158,7 +4182,7 @@ Tasks split into sub-issues multiply by the number of sub-issues (for example P1
 
 | Measure | Estimate |
 |---|---|
-| Total effort | 4,235 agent-hours |
+| Total effort | 4,327 agent-hours |
 | Critical path (unlimited agents) | About 14 days: P0-04, the core engine chain (P0-10 to P0-22), the R1 lesson template and wiring (P1-11 to P1-35), the core module wiring (P1-108 to P1-110), then the module Q scripts, scenes, connection and reviews (P1-171 to P1-211) |
 | 4 agents in parallel, around the clock | About 40 days |
 | **8 agents in parallel, around the clock (plan baseline)** | **About 22 days** |
@@ -4179,7 +4203,7 @@ Days are elapsed time from the start of M0 on the plan baseline (8 agents in par
 | M0 Walking skeleton | 62 | Phase 0 tasks tagged M0, and the home page on the toy lesson (P1-140). One toy lesson live on the custom domain: engine, compiler, player, shell, home page, CI, vault, Graphify spike, product security baseline, bot accounts and merge queue. | All budgets pass on the toy lesson. Every gate exercised once. ADRs accepted. Design language approved by the Fable lead; shown to the owner in the digest, not gated on a reply. Owner bootstrap (P0-00) done. Decisions 1, 2, 5, 8 and 10 closed or defaulted by the Program Supervisor. | 429 h; days 0 to 5.3 |
 | M1 Template lesson | 11 | B1 Idempotency keys complete in all nine parts, with fault deck, invariant bar and compare mode. A1 and A2 playable. | Fable lead and SME Verifier approve B1 as the template. Accessibility gate passes on B1. The look is shown to the owner in the digest; feedback becomes new tasks. | 103 h; days 3.1 to 5.7 |
 | M2 Release 1 (public) | 59 | All ten R1 lessons, offline support, search, progress, failure catalogue with break-it mode, embeddable player, security notes, contributor docs. | QA, accessibility, SME and security gates pass for all ten lessons, the catalogue and the embed. Performance budgets met. Threat model current. Scorecard target of 7 met. Signed release with SBOM. Disclosure policy live. Rollback rehearsed. Decisions 3, 6 and 13 closed or defaulted. | 472 h; days 0.5 to 7.8 |
-| M3a Core curriculum | 30 | The rest of modules A to G: 29 lessons in four batches, starting with B7. Shared foundation for guides. Policy extraction (P5-01, P5-02). | Each batch passes the same gates as R1. Golden traces unchanged by the extraction. Decisions 7, 9 and 12 closed or defaulted at entry. | 389 h; days 2.4 to 11.7 |
+| M3a Core curriculum | 41 | The rest of modules A to G: 29 lessons in four batches, starting with B7. Shared foundation for guides. Policy extraction (P5-01, P5-02). The payload inspector (P1-278 to P1-288). | Each batch passes the same gates as R1. Golden traces unchanged by the extraction. Decisions 7, 9 and 12 closed or defaulted at entry. | 481 h; days 2.4 to 11.7 |
 | M3b Security, flows and systems | 31 | F7 to F13 and the Security playbook. Module I, B4 and the race explorer. H1 to H6. Fit rubric and "Explore the map". | Each batch passes the same gates as R1. Every "(verify with SME)" tag in shipped content is cleared or badged. Graph has no broken links or orphans. Graphify audit triaged; advisory only. | 367 h; days 2.1 to 12.2 |
 | M3c Extension modules | 44 | Napkin math with the calculator. Lesson D7 on data formats. Modules J, K and N. Cheat sheets. One additional language if chosen. | Each batch passes the same gates as R1. All 79 lessons of modules A to K and N live. The 70 entries from MF-01 to MF-72 and the 3 entries MF-132 to MF-134 live. Worked examples recomputed by `napkin`. | 388 h; days 1.6 to 12.1 |
 | M3d Fraud and detection | 27 | Q1 to Q12 of module Q, the Detection bench, the Python reference trainer. | Q1 to Q12 and 94 catalogue entries live. Committed model tables reproduce. Content-safety review and Red-Team co-sign recorded. | 332 h; days 16 to 22 |
@@ -4191,7 +4215,7 @@ Days are elapsed time from the start of M0 on the plan baseline (8 agents in par
 
 If M3f is released before M3e, the M3f gate has 100 lessons and 121 entries. The M3e gate then has "All 104 lessons and 132 catalogue entries live".
 
-Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 484 tasks and 4,235 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; module Q tasks start on day 16, after the other milestones, and the 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
+Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 495 tasks and 4,327 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; module Q tasks start on day 16, after the other milestones, and the 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
 
 Sequencing notes:
 

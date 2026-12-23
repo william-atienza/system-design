@@ -44,7 +44,7 @@ pre{overflow-x:auto;background:var(--panel);padding:12px}pre code{background:non
 </style></head><body>
 <header class="top"><span class="tab">Full plan</span><h1>System Design:
 Full
-Plan</h1><p>Consolidated plan after the Fable 5.2 review: 484 tasks, 104 lessons, phases 0 to 5.</p>
+Plan</h1><p>Consolidated plan after the Fable 5.2 review: 495 tasks, 104 lessons, phases 0 to 5.</p>
 <nav class="pages"><a href="index.html" class="on">Full plan</a> <a href="tracker.html">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html">Open questions</a> <a href="review.html">Review</a></nav></header>
 <div class="wrap"><nav id="TOC"><ul>
 <li><a href="#system-design-full-plan"
@@ -120,6 +120,8 @@ typology</a></li>
 id="toc-scenarios-and-fault-injection">Scenarios and fault
 injection</a></li>
 <li><a href="#compare-mode" id="toc-compare-mode">Compare mode</a></li>
+<li><a href="#payload-inspector" id="toc-payload-inspector">Payload
+inspector</a></li>
 <li><a href="#reduced-motion-keyboard-and-screen-readers"
 id="toc-reduced-motion-keyboard-and-screen-readers">Reduced motion,
 keyboard and screen readers</a></li>
@@ -474,7 +476,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Tasks</td>
-<td>484</td>
+<td>495</td>
 </tr>
 <tr class="odd">
 <td>Owner decisions</td>
@@ -482,7 +484,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Estimated effort</td>
-<td>4,235 agent-hours, including 25% contingency</td>
+<td>4,327 agent-hours, including 25% contingency</td>
 </tr>
 <tr class="odd">
 <td>Estimated time to complete</td>
@@ -505,7 +507,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
-<td>248</td>
+<td>259</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
@@ -525,12 +527,12 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>484</strong></td>
+<td><strong>495</strong></td>
 </tr>
 </tbody>
 </table>
 <p>Rows are rounded to the nearest hour; every total in this plan is the
-rounded exact sum (4,235 hours), so rows may not add exactly.</p>
+rounded exact sum (4,327.0625 hours), so rows may not add exactly.</p>
 <table>
 <thead>
 <tr class="header">
@@ -545,7 +547,7 @@ rounded exact sum (4,235 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
-<td>2,369</td>
+<td>2,461</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
@@ -565,11 +567,11 @@ rounded exact sum (4,235 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>4,235</strong></td>
+<td><strong>4,327</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort split: 3 max, 46 xhigh, 270 high, 159 medium, 6 low. Every
+<p>Effort split: 3 max, 47 xhigh, 278 high, 161 medium, 6 low. Every
 task starts in status Pending.</p>
 <h3 id="identifier-scheme">Identifier scheme</h3>
 <p>Every identifier has one meaning. Agents must never guess from a bare
@@ -898,6 +900,15 @@ the place, the scope and the catalogue entries under delegation. No
 decision number is new. The design record is <a
 href="https://github.com/william-atienza/system-design/blob/main/docs/plan/research/data-formats-lesson.md"><code>docs/plan/research/data-formats-lesson.md</code></a>.
 No D7 task starts before the owner says continue.</p>
+<p><strong>Payload inspector, the words of the owner.</strong> Verbatim,
+from the project chat on 2026-12-23: "design a feature where user can
+inspect the request and response payload so that it can see what's added
+in every step of the way (if any) and how it can inspect all the values
+in the payload", then "not all lesson should have payload. only when it
+matter", then "add in the main plan". The Fable lead decided the data
+source, the panel, the test for a step and the tasks under delegation.
+No decision number is new. The design record is <a
+href="https://github.com/william-atienza/system-design/blob/main/docs/plan/research/payload-inspector.md"><code>docs/plan/research/payload-inspector.md</code></a>.</p>
 <p><strong>Decision 3, adopted 2026-12-01.</strong> The recommended
 default is adopted: open-source and cloud products are named, and
 core-banking vendors appear only as "core banking system". Basis: the
@@ -2847,6 +2858,29 @@ decision.</li>
 <li>Comparison is always pairwise. A lesson with more than two designs,
 such as B4 with seven, Q7, Q14, Q17, Q19, Q21 to Q25 and the Detection
 bench, adds a selector for each side.</li>
+</ul>
+<h3 id="payload-inspector">Payload inspector</h3>
+<ul>
+<li>A panel on the lesson page shows the request or response of a
+message: request line or status line, headers and body.</li>
+<li>The inspector is off by default. An author turns it on for a step
+(<code>inspect = true</code>) only when the payload teaches something. A
+lesson with no such step has no panel, no payloads and no field
+notes.</li>
+<li>The model writes the payload into the trace (trace contract 1.3,
+additive: <code>content</code>, <code>reply_to</code>,
+<code>made_from</code>). The author types no payload.</li>
+<li>The player calculates the marks Added, Changed and Removed from the
+trace. A mark has a sign and a word, never colour only.</li>
+<li>A route strip shows each hop of a request. Tabs show the request and
+its response. A lost response shows as text with its time.</li>
+<li>The reader selects a field to see its full value, its type, the
+system that set it, its history and a short note from the author.</li>
+<li>Each value is made up. A secret is a placeholder. A lint rule
+rejects a value that looks like a secret or a card number.</li>
+<li>First lessons: A1, A2 and B1. Tasks: P1-278 to P1-288. Design
+record: <a
+href="https://github.com/william-atienza/system-design/blob/main/docs/plan/research/payload-inspector.md"><code>docs/plan/research/payload-inspector.md</code></a>.</li>
 </ul>
 <h3 id="reduced-motion-keyboard-and-screen-readers">Reduced motion,
 keyboard and screen readers</h3>
@@ -4851,7 +4885,7 @@ label.</li>
 <td>Phase 1: general system design</td>
 <td>9</td>
 <td>14</td>
-<td>248</td>
+<td>259</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
@@ -4881,7 +4915,7 @@ label.</li>
 <td><strong>Total</strong></td>
 <td><strong>34</strong></td>
 <td><strong>47</strong></td>
-<td><strong>484</strong></td>
+<td><strong>495</strong></td>
 </tr>
 </tbody>
 </table>
@@ -4907,7 +4941,7 @@ label.</li>
 </tr>
 <tr class="even">
 <td>M3a</td>
-<td>30</td>
+<td>41</td>
 </tr>
 <tr class="odd">
 <td>M3b</td>
@@ -4951,12 +4985,12 @@ label.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>484</strong></td>
+<td><strong>495</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort: 3 max, 46 xhigh, 270 high, 159 medium, 6 low. Models: 115
-Fable 5.2, 132 Opus 5.5, 231 Sonnet 5.5, 6 Haiku 5.5. The three
+<p>Effort: 3 max, 47 xhigh, 278 high, 161 medium, 6 low. Models: 117
+Fable 5.2, 137 Opus 5.5, 235 Sonnet 5.5, 6 Haiku 5.5. The three
 <code>max</code> tasks are P0-05, P0-10 and P1-04.</p>
 <h3 id="phase-0-foundation-1">Phase 0: foundation</h3>
 <h4 id="sub-phase-0a-governance-and-repository">Sub-phase 0a Governance
@@ -6784,6 +6818,149 @@ script of at most 900 B.</td>
 <td>P1-152</td>
 <td>M2</td>
 <td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-278</td>
+<td>Design the payload inspector in the Live Rails design: panel, route
+strip, field table, change marks, value detail, wide and narrow layouts,
+and the size allowance.</td>
+<td>Motion and Visual Designer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>P0-26, P0-28, P1-150, P1-152</td>
+<td>M3a</td>
+<td>9.4 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-279</td>
+<td>Lesson schema 1.3: the optional step field <code>inspect</code> and
+the <code>## Fields</code> notes in the steps file, with
+<code>sdc check</code> and <code>sdc build</code>.</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P0-83, P0-19</td>
+<td>M3a</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-280</td>
+<td>Payload inspector, slice 1: <code>messageView</code> and the panel
+with the six fields that the trace carries today, on the steps that A1,
+A2 and B1 mark.</td>
+<td>Senior Front-End Developer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P1-278, P1-279, P0-26</td>
+<td>M3a</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-281</td>
+<td>Place the payload inspector on the lesson page: side pane, bottom
+sheet on narrow screens, interface strings, and the Inspect button in
+the transcript.</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P1-280, P1-152</td>
+<td>M3a</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-282</td>
+<td>Write the decision record and trace contract 1.3: optional
+<code>content</code>, <code>reply_to</code> and <code>made_from</code>
+on a <code>send</code> event, with schema, rules, examples and
+types.</td>
+<td>Solution Architect</td>
+<td>Opus 5.5</td>
+<td>xhigh</td>
+<td>P0-10, P0-42</td>
+<td>M3a</td>
+<td>17.2 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-283</td>
+<td>Engine recorder for contract 1.3: the <code>content</code>,
+<code>reply_to</code> and <code>made_from</code> types, the recorder
+rules and the compact writer.</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P1-282, P0-16</td>
+<td>M3a</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-284</td>
+<td>Payload inspector, slice 2: change marks, the route strip, Request
+and Response tabs, Compare with, the full value detail and the Raw view,
+from contract 1.3.</td>
+<td>Senior Front-End Developer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P1-280, P1-283</td>
+<td>M3a</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-285</td>
+<td>The payment path and idempotency models write <code>content</code>,
+<code>reply_to</code> and <code>made_from</code> for the messages that
+matter in A1, A2 and B1; new golden traces.</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P1-283, P1-01, P1-02, P1-18</td>
+<td>M3a</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-286</td>
+<td>Write the field notes of A1, A2 and B1 and confirm the marked steps,
+with the Technical Writer review.</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>P1-285, P1-279, P1-13</td>
+<td>M3a</td>
+<td>4.7 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-287</td>
+<td>Tests of the payload inspector: properties of
+<code>messageView</code>, end-to-end paths, visual captures and
+accessibility checks for A1, A2 and B1.</td>
+<td>QA and QE Lead</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P1-284, P1-285, P1-286</td>
+<td>M3a</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-288</td>
+<td>Security review of the payload inspector: the new text surface, the
+Copy action, and a lint rule in <code>sdc check</code> that rejects a
+value that looks like a secret or a card number.</td>
+<td>Application Security Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P1-284, P1-285</td>
+<td>M3a</td>
+<td>8.6 h</td>
 <td>Pending</td>
 </tr>
 </tbody>
@@ -20860,7 +21037,7 @@ not professional advice" note on every page, and a public "report an
 error" link that opens an issue</td>
 </tr>
 <tr class="even">
-<td>The plan is large: 484 tasks and 104 lessons</td>
+<td>The plan is large: 495 tasks and 104 lessons</td>
 <td>Later milestones slip or thin out</td>
 <td>M3 split into six gated parts; Release 1 fixed at ten lessons; leads
 re-rank after each milestone</td>
@@ -21263,7 +21440,7 @@ in parallel. P0-79 counts six reviews, one per milestone exit.</p>
 <tbody>
 <tr class="odd">
 <td>Total effort</td>
-<td>4,235 agent-hours</td>
+<td>4,327 agent-hours</td>
 </tr>
 <tr class="even">
 <td>Critical path (unlimited agents)</td>
@@ -21360,13 +21537,13 @@ defaulted.</td>
 </tr>
 <tr class="even">
 <td>M3a Core curriculum</td>
-<td>30</td>
+<td>41</td>
 <td>The rest of modules A to G: 29 lessons in four batches, starting
-with B7. Shared foundation for guides. Policy extraction (P5-01,
-P5-02).</td>
+with B7. Shared foundation for guides. Policy extraction (P5-01, P5-02).
+The payload inspector (P1-278 to P1-288).</td>
 <td>Each batch passes the same gates as R1. Golden traces unchanged by
 the extraction. Decisions 7, 9 and 12 closed or defaulted at entry.</td>
-<td>389 h; days 2.4 to 11.7</td>
+<td>481 h; days 2.4 to 11.7</td>
 </tr>
 <tr class="odd">
 <td>M3b Security, flows and systems</td>
@@ -21455,7 +21632,7 @@ entries live".</p>
 <p>Seven tasks sit outside that table. P4-15, P4-16 and the mobile
 client labs (P4-60 to P4-63) continue lab expansion after M5 and gate
 nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total).
-The six expansion tasks add 68 h. That makes 484 tasks and 4,235
+The six expansion tasks add 68 h. That makes 495 tasks and 4,327
 agent-hours. The mobile client labs run from day 15.6 to about day 16.8;
 module Q tasks start on day 16, after the other milestones, and the
 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is
