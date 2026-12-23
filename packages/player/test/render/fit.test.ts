@@ -239,17 +239,35 @@ void test('table headers, cells and key tags stay in their column and the box, a
   assert.ok(checked > 500, `${String(checked)} texts checked`);
 });
 
-void test('the FUNDS HOLD header is cut to its column at the smallest scale (ID-8)', () => {
+void test('the FUNDS HOLD header is whole at each scale: the columns share the table by need (NEP-13)', () => {
   const faulted = cases().find((c) => c.name === 'faulted');
   assert.ok(faulted);
-  const tree = sceneTree(frameAt(faulted.timeline, 2), { scale: SCENE_SCALE_MIN });
-  const heads = all(tree, (n) => classOf(n).includes('ls-table__head')).map((n) => n.text ?? '');
-  assert.ok(
-    heads.some((h) => h.startsWith('FUNDS') && h.endsWith('…')),
-    heads.join(' | '),
-  );
-  const full = sceneTree(frameAt(faulted.timeline, 2));
-  assert.ok(all(full, (n) => n.text === 'FUNDS HOLD').length === 1, 'whole at scale 1');
+  for (const scale of SCALES) {
+    const tree = sceneTree(frameAt(faulted.timeline, 2), { scale });
+    assert.equal(all(tree, (n) => n.text === 'FUNDS HOLD').length, 1, String(scale));
+  }
+});
+
+void test('columns that the table cannot hold whole keep their shares, and are cut (NEP-13, ID-8)', () => {
+  const word = (text: string) => ({ type: 'text', text }) as const;
+  const row = (status: string): RowState => ({
+    table: 't',
+    key: 'a-long-row-key',
+    fields: [
+      ['status', word(status)],
+      ['reference', word('a-long-reference')],
+    ],
+    struck: false,
+    glyph: null,
+  });
+  const faulted = cases().find((c) => c.name === 'faulted');
+  assert.ok(faulted);
+  const { state, motion, step } = frameAt(faulted.timeline, 2);
+  const ctx = makeContext(faulted.timeline.spec, state, motion, step, 'ls-', SCENE_SCALE_MIN);
+  const { width } = tableColumns(ctx, [row('in-progress')]);
+  assert.equal(new Set(width.slice(1).map((w) => w.toFixed(6))).size, 1, 'even shares');
+  const inner = 352 * SCENE_SCALE_MIN - 16;
+  assert.ok(Math.abs(width.reduce((a, w) => a + w, 0) - inner) < 1e-6, 'the whole table');
 });
 
 void test('reduced-motion order badges never cover each other (A11Y-3, A11Y-5)', () => {

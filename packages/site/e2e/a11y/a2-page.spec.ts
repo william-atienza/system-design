@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { companionTests } from '../support/companions.ts';
-import { expect, test } from '../support/fixtures.ts';
+import { expect, fast, test } from '../support/fixtures.ts';
 
 const PAGE = '/en/lessons/a2-timeouts-retries-unknown-outcome/';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -66,6 +66,7 @@ async function open(
   await page.goto(PAGE);
   await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+  await fast(page);
 }
 
 /** Show the scene after `position` steps, then wait for any fade to settle. */

@@ -64,6 +64,8 @@ export interface TableColumns {
   readonly dropped: readonly string[];
 }
 
+const NONE: CellValue = { type: 'text', text: '' };
+
 /** The width an amount column needs: its widest amount (a hold in brackets) and an 8 px pad. */
 function amountNeed(field: string | undefined, rows: readonly RowState[]): number {
   let need = 0;
@@ -87,6 +89,8 @@ function amountNeed(field: string | undefined, rows: readonly RowState[]): numbe
  * 3. The key column gets what is left, up to its share and with no floor: a key tag that no longer
  *    fits falls back to plain key text, cut, or to nothing.
  * 4. Anything still left widens the amount columns to their even share, then the key column.
+ * 5. If that cuts a header or a text and the table can hold each column whole, the key column and
+ *    the last column get what they need, and the column between them gets the rest (NEP-13).
  *
  * `twins` are old rows a stage crossfades out: their amounts are measured too (QA #86).
  */
@@ -125,7 +129,23 @@ export function tableColumns(
     return n + extra;
   });
   key += left;
-  const all = [key, ...width];
+  const whole = [
+    Math.max(
+      ...shown.map((r) => (ctx.keys.has(r.key) ? KEY_COLUMN_MIN : dataWidth(r.key) + 8)),
+      3 * HEAD_CHAR_WIDTH + 8,
+    ),
+    ...fields.map((f) =>
+      Math.max(
+        codePoints(f).length * HEAD_CHAR_WIDTH + 8,
+        amountNeed(f, shown),
+        ...shown.map((r) => dataWidth(cellText(r.fields.find(([g]) => g === f)?.[1] ?? NONE)) + 8),
+      ),
+    ),
+  ];
+  let all = [key, ...width];
+  const rest = inner - whole.reduce((a, n) => a + n, 0);
+  if (dropped.length === 0 && rest >= 0 && whole.some((n, i) => n > (all[i] ?? 0) + KEY_FIT_SLACK))
+    all = whole.map((n, i) => (i === Math.max(0, whole.length - 2) ? n + rest : n));
   const x: number[] = [];
   let at = STORE_GUTTER_WIDTH;
   for (const w of all) {
@@ -251,11 +271,22 @@ function mark(l: Layout, y: number): VNode {
   });
 }
 
-/** K-25: a row whose `status` is the word `unknown`. The word is exact, as everywhere (K-10). */
-export function isUnknownRow(row: RowState): boolean {
-  const v = row.fields.find(([f]) => f === 'status')?.[1];
-  return v?.type === 'text' && v.text === 'unknown';
-}
+/** Whether a row's field holds a word. The word is exact, as everywhere (K-10). */
+const says = (row: RowState, field: string, word: string): boolean => {
+  const v = row.fields.find(([f]) => f === field)?.[1];
+  return v?.type === 'text' && v.text === word;
+};
+
+/** K-25: a row whose `status` is the word `unknown`. */
+export const isUnknownRow = (row: RowState): boolean => says(row, 'status', 'unknown');
+
+/** K-29: an open break keeps the hourglass, and a cleared break keeps the tick. */
+const rowGlyph = (row: RowState): GlyphName | null =>
+  says(row, 'resolution', 'open')
+    ? 'hourglass'
+    : says(row, 'resolution', 'cleared')
+      ? 'tick'
+      : row.glyph;
 
 /** MON-12: a money field named hold or held, or ending in -hold, is a hold marker. */
 function isHold(field: string): boolean {
@@ -350,7 +381,7 @@ export function storeRow(
     // and stays on later steps; no dashed outline is drawn on a row.
     isUnknownRow(row)
       ? gutter(ctx, l, 'unknown', y, 'ls-table__glyph ls-table__glyph--unknown')
-      : gutter(ctx, l, row.glyph, y),
+      : gutter(ctx, l, rowGlyph(row), y),
     ...cells,
     row.struck
       ? h('line', {

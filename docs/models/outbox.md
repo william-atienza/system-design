@@ -23,7 +23,7 @@ Model id: `transactional-outbox`. Source: `crates/sim-models/src/outbox.rs` (P1-
 | Missing event, no crash | `dual-write`                 | `drop` on `payments-to-broker`                           | `posting-has-event` is violated. The app shows `done`        |
 | Phantom event           | `dual-write`, `event-first`  | `crash-before-commit` on `payments`                      | `event-has-posting` is violated. The customer gets a message |
 | The fix                 | `outbox`                     | `crash-after-commit` on `payments`                       | Both invariants hold. The relay publishes the event          |
-| Duplicate               | `outbox`                     | `crash-before-commit` on `relay`, `restart-after` 100 ms | Both invariants hold. The relay publishes `evt-1` two times  |
+| Duplicate               | `outbox`                     | `crash-before-commit` on `relay`, `restart-after` 100 ms | Both invariants hold. The relay publishes `p1` two times     |
 
 A `dual-write` run has no outbox and no relay. It does not declare them, and it refuses a fault on them.
 

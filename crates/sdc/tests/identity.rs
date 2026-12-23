@@ -1,6 +1,6 @@
 //! Schema 1.2 is opt-in (P0-83; batch 13 ruling 10): a lesson changes only when it declares 1.2.
 //! This test builds the repository with `sdc build` and compares every output file, byte for
-//! byte by digest, with the output of the four lessons on main before 1.2
+//! byte by digest, with the output that the last lesson change recorded
 //! (`fixtures/lesson-build-digests.txt`). The goldens prove the traces on their own; this proves
 //! `lesson.json` too.
 #![forbid(unsafe_code)]
@@ -37,7 +37,7 @@ fn files(dir: &Path, base: &Path, out: &mut Vec<String>) {
 }
 
 #[test]
-fn the_four_lessons_build_byte_identical_to_main_before_schema_1_2() {
+fn every_lesson_builds_byte_identical_to_its_pinned_digest() {
     let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join("identity-build");
     let _ = std::fs::remove_dir_all(&out);
     let run = Command::new(env!("CARGO_BIN_EXE_sdc"))
@@ -65,7 +65,7 @@ fn the_four_lessons_build_byte_identical_to_main_before_schema_1_2() {
     want.sort_by(|a, b| a.get(24..).cmp(&b.get(24..)));
     assert_eq!(
         got, want,
-        "sdc build output differs from main before schema 1.2: a 1.0 or 1.1 lesson must compile to the same bytes"
+        "sdc build output differs from the pinned digests: a lesson that did not change on purpose must compile to the same bytes"
     );
 }
 
