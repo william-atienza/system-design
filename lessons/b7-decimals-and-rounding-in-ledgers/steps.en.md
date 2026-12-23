@@ -2,7 +2,7 @@
 
 ## stakes: 2 000 000 postings, each correct to the nearest cent
 
-A provider posted 2 000 000 fees. Each exact fee was 0.254 EUR, and each posting was 0.25 EUR. Each posting lost 0.004 EUR. Together they became a break of 8 000.00 EUR (MF-33).
+A provider posted 2 000 000 fees. Each exact fee was 0.254 EUR, and each posting was 0.25 EUR. Each posting lost 0.004 EUR. The break was 8 000.00 EUR (MF-33).
 
 ## round-each: The naive design: round each fee
 
@@ -18,11 +18,11 @@ On a second day, each payment is 12.70 EUR. The exact fee is 0.254 EUR. The ledg
 
 ## two-more: Each posting is correct to the nearest cent
 
-fee-2 and fee-3 are 0.254 EUR also, so the service rounds them to 0.25 EUR. After fee-2, the ledger holds 0.50 EUR. By the contract, 2% of 25.40 EUR is 0.508 EUR: 0.51 EUR.
+The service rounds fee-2 and fee-3 to 0.25 EUR also. After fee-2, the ledger holds 0.50 EUR. By the contract, 2% of 25.40 EUR is 0.508 EUR: 0.51 EUR.
 
 ## cent-missing: 0.01 EUR is missing
 
-The ledger holds 0.75 EUR. By the contract, 2% of 38.10 EUR is 0.762 EUR: 0.76 EUR. The reconciler records a break of 0.01 EUR. But each posting is correct to the nearest cent (MF-33).
+The ledger holds 0.75 EUR. By the contract, 2% of 38.10 EUR is 0.762 EUR: 0.76 EUR. The reconciler records a break of 0.01 EUR (MF-33).
 
 ## money-type: The fix: whole minor units, never a float
 
@@ -34,7 +34,7 @@ The fee service records each exact fee in minor units, with its fraction: 25.4. 
 
 ## round-once: The rounding policy names the point and the mode
 
-The rounding policy of the product states 2 things for each calculation. The rounding point: here, the total of the day. The rounding mode: here, half-up, which rounds a half away from zero. So the service rounds one time: 0.762 EUR becomes 0.76 EUR.
+The rounding policy states 2 things. The rounding point: the total of the day. The rounding mode: half-up, which rounds a half away from zero. So the service rounds one time: 0.762 EUR becomes 0.76 EUR.
 
 ## last-cent: Largest remainder: fee-1 gets the last cent
 
@@ -42,7 +42,7 @@ The service allocates 0.76 EUR to the 3 fees. Each fee first gets 0.25 EUR, and 
 
 ## parts-sum: The parts sum to the whole
 
-The ledger posts 0.26, 0.25 and 0.25 EUR: 0.76 EUR. The reconciler finds no break. The cost: a fee is final only after the rounding point.
+The ledger posts 0.26, 0.25 and 0.25 EUR: 0.76 EUR. The reconciler finds no break.
 
 ## alt-half-even: Alternative: the rounding mode half-even
 
@@ -50,7 +50,7 @@ On a third day, 4 fees each end in a half: 0.005, 0.015, 0.025 and 0.035 EUR. Ha
 
 ## alt-one-cent: The 2 modes differ by 0.02 EUR
 
-Half-even gives 0.00, 0.02, 0.02 and 0.04 EUR: 0.08 EUR. The modes differ only on a half. Open Compare: the reconciler rounds half-even, so it records a break for half-up (MF-48). No mode is the correct one. Use the mode that the contract names.
+Half-even gives 0.00, 0.02, 0.02 and 0.04 EUR: 0.08 EUR. The modes differ only on a half. Open Compare: the reconciler rounds half-even, so it records a break for half-up (MF-48). Neither mode is wrong. Use the mode that the contract names.
 
 ## float-boundary: A float at a boundary loses 0.01 EUR each time
 
@@ -78,7 +78,7 @@ A fee of 0.025 EUR rounds to 0.03 EUR. Some functions round each half toward the
 - 0.3% of 1.00 EUR rounds to 0.00 EUR: set a minimum fee (MF-53).
 - Interest for each day: round at the posting, not each day (MF-50).
 
-## currency-digits: Not each currency has 2 minor digits
+## currency-digits: Some currencies do not have 2 minor digits
 
 ISO 4217 gives the minor digits of each currency: JPY has 0, EUR has 2 and KWD has 3. So 1 000 minor units is 1 000 JPY, 10.00 EUR or 1.000 KWD (MF-34). Always send the currency code with the amount.
 
@@ -96,7 +96,7 @@ An account holds 1 000.00 EUR. The rate is 2% for a year of 365 days: about 0.
 
 ## decide-new-currency: Decide: an API for JPY and KWD
 
-Your API sends 10.5 as a JSON number, and each client reads it as EUR. Now you add JPY and KWD. Keep the number, or send minor units as a string with the currency code? Send the string and the code. Many clients read a JSON number as a float (MF-46).
+Your API sends 10.5 as a JSON number, and each client reads it as EUR. Now you add JPY and KWD. Keep the number, or send minor units as a string with the currency code? Send the string and the code: many clients read a JSON number as a float (MF-46).
 
 ## Outcomes
 

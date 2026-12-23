@@ -194,8 +194,6 @@ const REFUND: &str = "refund";
 /// Lines with a message of their own when the batch has more than four.
 const SEPARATE: i128 = 3;
 const DAYS_IN_YEAR: i128 = 365;
-/// Most decimals that the field `exact` shows.
-const SHOWN_DECIMALS: u32 = 4;
 
 const fn quantity(name: &'static str, unit: &'static str, max: i128, default: i128) -> ParamSpec {
     ParamSpec {
@@ -499,37 +497,25 @@ pub(crate) fn decimal(digits: i128, places: u32) -> Result<String, Error> {
     Ok(format!("{sign}{whole}.{}", fraction.trim_end_matches('0')))
 }
 
-/// An exact amount as text, for the field `exact`.
-fn shown((numerator, denominator): (i128, i128)) -> Result<String, Error> {
-    let scale = 10_i128
-        .checked_pow(SHOWN_DECIMALS)
-        .ok_or(Error::AmountOverflow)?;
+/// `numerator / denominator` as text with at most four decimals, for the field `exact`.
+pub(crate) fn shown(
+    (numerator, denominator): (i128, i128),
+    mode: RoundingMode,
+) -> Result<String, Error> {
     // The whole part is separate, so the product stays small.
     let whole = numerator
         .checked_div(denominator)
         .ok_or(Error::DivideByZero)?;
     let rest = numerator
         .checked_rem(denominator)
-        .and_then(|r| r.checked_mul(scale))
+        .and_then(|r| r.checked_mul(10_000))
         .ok_or(Error::AmountOverflow)?;
+    let fraction = div_round(rest, denominator, mode)?;
     let digits = whole
-        .checked_mul(scale)
-        .and_then(|w| w.checked_add(div_round(rest, denominator, RoundingMode::HalfEven).ok()?))
+        .checked_mul(10_000)
+        .and_then(|w| w.checked_add(fraction))
         .ok_or(Error::AmountOverflow)?;
-    decimal(digits, SHOWN_DECIMALS)
-}
-
-/// `text` with its first [`SHOWN_DECIMALS`] decimals only. It does not round: a rounding would
-/// hide the error of the float.
-fn first_decimals(text: &str) -> Result<String, Error> {
-    let places = usize::try_from(SHOWN_DECIMALS).map_err(|_| Error::AmountOverflow)?;
-    Ok(match text.split_once('.') {
-        Some((whole, fraction)) => {
-            let fraction: String = fraction.chars().take(places).collect();
-            format!("{whole}.{fraction}")
-        }
-        None => String::from(text),
-    })
+    decimal(digits, 4)
 }
 
 /// Sends one message, with the marker `marker` if there is one.
@@ -653,7 +639,7 @@ impl Decimals {
         }
         if state.in_batch() {
             let line = state.line(i)?;
-            let text = shown(state.exact(line.volume()?)?)?;
+            let text = shown(state.exact(line.volume()?)?, RoundingMode::HalfEven)?;
             let key = line.reference.clone();
             add_row(state, ctx, &key, Some(&text), None, "accrued")?;
             return if state.lines.iter().all(|l| l.received) {
@@ -681,12 +667,11 @@ impl Decimals {
                     on_post = Some("float-truncated");
                 }
                 // The float is the value of one line, so the bulk row does not show it.
-                let text = if count == 1 {
-                    Some(first_decimals(&text)?)
-                } else {
-                    None
-                };
-                (text, Money::from_minor(minor, currency), "float-read")
+                (
+                    (count == 1).then_some(text),
+                    Money::from_minor(minor, currency),
+                    "float-read",
+                )
             }
             Calculation::Payment => {
                 let text = decimal(volume.minor(), 0)?;
@@ -707,7 +692,11 @@ impl Decimals {
                 {
                     on_post = Some("mode-mismatch");
                 }
-                (Some(shown(state.exact(volume)?)?), one, "rounded-alone")
+                (
+                    Some(shown(state.exact(volume)?, RoundingMode::HalfEven)?),
+                    one,
+                    "rounded-alone",
+                )
             }
         };
         let amount = one.checked_mul_int(count)?;
@@ -730,17 +719,16 @@ impl Decimals {
     /// Rounds the total of the batch one time, and posts it.
     fn close(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
         let currency = state.posted.currency();
-        let mut volumes = Vec::new();
+        let mut volume = Money::zero(currency);
+        let mut floor = volume;
         let mut weights = Vec::new();
         for line in &state.lines {
-            let volume = line.volume()?;
-            weights.push(u64::try_from(volume.minor()).map_err(|_| Error::AmountOverflow)?);
-            volumes.push(volume);
+            let one = line.volume()?;
+            weights.push(u64::try_from(one.minor()).map_err(|_| Error::AmountOverflow)?);
+            volume = volume.checked_add(one)?;
+            floor = floor.checked_add(state.round(one, RoundingMode::TowardZero)?)?;
         }
-        let whole = state.round(
-            Money::checked_sum(currency, volumes.iter().copied())?,
-            state.rounding,
-        )?;
+        let whole = state.round(volume, state.rounding)?;
         ctx.record_marker(Some(ActorId::new(CALCULATOR)?), "rounded-once")?;
         if state.calculation == Calculation::Interest {
             let posting = Posting {
@@ -752,9 +740,7 @@ impl Decimals {
         }
         let parts = whole.allocate(&weights)?;
         let mut postings = Vec::new();
-        let mut floor = Money::zero(currency);
-        for ((line, volume), amount) in state.lines.iter().zip(volumes).zip(parts) {
-            floor = floor.checked_add(state.round(volume, RoundingMode::TowardZero)?)?;
+        for (line, amount) in state.lines.iter().zip(parts) {
             state.table.update(
                 ctx,
                 line.reference.as_str(),
@@ -800,7 +786,7 @@ impl Decimals {
             } else {
                 "accrued"
             };
-            let text = shown((exact, sum))?;
+            let text = shown((exact, sum), RoundingMode::HalfEven)?;
             add_row(state, ctx, &reference, Some(&text), Some(part), marker)?;
             postings.push(Posting {
                 reference,

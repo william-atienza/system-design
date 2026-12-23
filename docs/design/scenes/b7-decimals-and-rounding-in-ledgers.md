@@ -14,18 +14,17 @@ Sources:
 ## The scene at a glance
 
 ```text
-x:   0  24  32     304 376     624         976      1200
-y120 [ Reconciler ] <---+                              DATA
-y160                    +------ [ Fee ledger ]
-y208  [ Payments service ]        ACCOUNT  Dr  Cr
-            |                         ^
-            v      +------------------+   y 320 or 332
-y432 [ Fee service ]
-       KEY    POSTED    EXACT
-       fee-1  0.25 EUR  25.4
+x:   0   112 152       424 464 520              872     1200
+y64                            [ Fee ledger ]           DATA
+y88        [ Payments service ]  ACCOUNT  Dr  Cr
+                 |                     ^ |     y 256
+                 v    +----------------+ |     y 320 or 332
+y336       [ Fee service ]               |
+            KEY    POSTED    EXACT       v
+y480        fee-1  0.25 EUR  25.4  [ Reconciler ]
 ```
 
-Four nodes, three rails, one zone. The money goes down at the left, up to the ledger at the right, and its total goes left to the reconciler.
+Four nodes, three rails, one zone. The money goes down at the left, then up to the ledger at the right. The total goes down from the ledger to the reconciler.
 
 | Picture                    | Where                      | What the viewer sees                                                                                        |
 | -------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -49,11 +48,11 @@ The cards name a fee by its row key: `fee-1`. The model's word "line" is not in 
 
 ### One window holds the scene at 768 px
 
-A window at 768 px is 997 by 561 scene px. The four boxes and their messages at rest are 984 by 496 scene px. So the window at 768 px does not move, and it cuts nothing. A phone window (375 px) is 474 by 403 scene px, and a table is 352 wide. So:
+A window at 768 px is 997 by 561 scene px. The four boxes are 760 by 480 scene px. So the window at 768 px does not move, and it cuts nothing. A phone window (375 px) is 474 by 403 scene px, and a table is 352 wide. So:
 
 - The rail to Fee service comes straight down from Payments service. The messages rest on it one above the other, with their tags at the right (MON-2).
-- The rail to Fee ledger comes from below. Its last part holds each `POST` of a step.
-- The rail to the Reconciler goes sideways, with a step of 40 px. A node is 272 wide, so the node, a `TOT` and its tag fit in one phone window.
+- The rail to Fee ledger comes from below. Its last part holds the `POST` messages of a step.
+- The rail to the Reconciler goes straight down from Fee ledger. The node, a `TOT` and its tag fit in one phone window.
 - Two tables are never in one phone window as the target of a step.
 
 ### Zones
@@ -63,40 +62,40 @@ A window at 768 px is 997 by 561 scene px. The four boxes and their messages at 
 | Data | All four | none      | `DATA`, right edge at x 1188 |
 
 - **Decision (ST-10).** The rail to the ledger must go up, so the ledger is above its sender. With two zones, a box of Services is then below a box of Data, and ID-10 refuses that. The lesson does not teach a zone boundary. The ledger holds the money, so it keeps its zone, and the three services are drawn in it. The Design gate must accept this, or name a different zone.
-- The lowest box is Fee service. It ends at y 528, under 651 (ST-8). The first box starts at y 64 (ST-9).
-- Fee ledger ends at x 976, so it keeps off the label `DATA` (NEP-19).
+- The lowest box is the Reconciler. It ends at y 544, under 651 (ST-8). The first box starts at y 64 (ST-9).
+- Fee ledger ends at x 872, so it keeps off the label `DATA` (NEP-19).
 
 ### Actors
 
-| Actor id     | Name             | Icon               | Kind (from the trace)             | Centre x, y | Box at its tallest    |
-| ------------ | ---------------- | ------------------ | --------------------------------- | ----------- | --------------------- |
-| `control`    | Reconciler       | `payments-service` | `service`: node                   | 168, 120    | 32 to 304, 88 to 152  |
-| `ledger`     | Fee ledger       | `ledger`           | `ledger`: T-account, 4 lines      | 800, 160    | 624 to 976, 64 to 256 |
-| `payments`   | Payments service | `payments-service` | `service`: node                   | 200, 208    | 64 to 336, 176 to 240 |
-| `calculator` | Fee service      | `database`         | `service` with rows: 3 rows, or 4 | 200, 432    | 24 to 376, 336 to 528 |
+| Actor id     | Name             | Icon               | Kind (from the trace)             | Centre x, y | Box at its tallest     |
+| ------------ | ---------------- | ------------------ | --------------------------------- | ----------- | ---------------------- |
+| `control`    | Reconciler       | `payments-service` | `service`: node                   | 696, 512    | 560 to 832, 480 to 544 |
+| `ledger`     | Fee ledger       | `ledger`           | `ledger`: T-account, 4 lines      | 696, 160    | 520 to 872, 64 to 256  |
+| `payments`   | Payments service | `payments-service` | `service`: node                   | 288, 120    | 152 to 424, 88 to 152  |
+| `calculator` | Fee service      | `database`         | `service` with rows: 3 rows, or 4 | 288, 432    | 112 to 464, 336 to 528 |
 
 - Each centre is on the 8 px grid, and each box keeps 24 px from the scene's edges (ST-4).
 - Fee service has 4 rows in `fee-batch-naive` and `statement-half-even`, 2 rows in `refund-sign-naive` and `payment-float-naive`, and 3 rows in each other run. Its place is for 4 rows (ST-5).
 - A run posts 2 to 4 entries. The T-account shows 4 lines and a count (K-9).
 - Each of the four places has a measured reason:
 
-| Place                   | Reason                                                                                                                  |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Fee service, y 432      | At 375 px, the window on the Reconciler ends at y 403. It holds the name "Fee service" whole. At y 440 it cuts the name |
-| Payments service, y 208 | 24 px below the Reconciler, and 96 px above Fee service: two `LINE` packets rest there                                  |
-| Fee ledger, x 800       | More to the right, the amount tags at its right are out of the window at 768 px                                         |
-| Fee ledger, y 160       | Higher, the window on it at 375 px cuts the `20 ms` badge of its rail                                                   |
-| Reconciler, y 120       | 40 px above Fee ledger. From 48 px on, the rail leaves from the top (NEP-18) and goes through a box                     |
+| Place                        | Reason                                                                                                                                                                                              |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Payments service, y 120      | 184 px above Fee service. So at 1280 px a step that lights both shows the whole of Fee ledger and its name (steps 7, 8 and 12). In a lower place, the camera zooms to 1.3 and cuts them             |
+| Reconciler, below Fee ledger | At 375 px, the window on the Reconciler does not show the table header of Fee service (steps 1 and 13)                                                                                              |
+| Reconciler, y 512            | Fee ledger and the Reconciler are 480 px high together. So at 1280 px the camera does not zoom on them, and cuts no other box. Higher, the `20 ms` badge of the rail touches the rail to Fee ledger |
+| Fee ledger, y 160            | 8 px lower, the window of step 9 at 1280 px cuts its table header                                                                                                                                   |
+| 408 px between the columns   | With 8 px more, the window of step 1 at 375 px cuts a `20 ms` badge                                                                                                                                 |
 
 ### Edges
 
 | Order | Edge id                  | Route (scene px)                                        | Length | Carries          | Latency |
 | ----- | ------------------------ | ------------------------------------------------------- | ------ | ---------------- | ------- |
-| 1     | `payments-to-calculator` | x 200 from y 240 to 336                                 | 96     | `line`, `refund` | 20 ms   |
-| 2     | `calculator-to-ledger`   | x 200 from y 336 to 320; y 320 to x 800; x 800 to y 256 | 680    | `post`           | 20 ms   |
-| 3     | `ledger-to-control`      | y 160 from x 624 to 464; to y 120; y 120 to x 304       | 360    | `total`          | 20 ms   |
+| 1     | `payments-to-calculator` | x 288 from y 152 to 336                                 | 184    | `line`, `refund` | 20 ms   |
+| 2     | `calculator-to-ledger`   | x 288 from y 336 to 320; y 320 to x 696; x 696 to y 256 | 488    | `post`           | 20 ms   |
+| 3     | `ledger-to-control`      | x 696 from y 256 to 480                                 | 224    | `total`          | 20 ms   |
 
-- Edges 1 and 2 share the top port of Fee service and the 16 px above it (NEP-18 rule 5). One comes in and one goes out.
+- Edges 1 and 2 share the top port of Fee service and the 16 px above it (NEP-18 rule 5). Edges 2 and 3 share the bottom port of Fee ledger and the 64 px below it. At each port, one comes in and one goes out.
 - No rail goes through a box, a chip or the zone label (NEP-19). No rail is one of a pair, so ST-15 and ST-16 do not apply.
 
 ### Glyphs, tags and labels used
@@ -175,16 +174,16 @@ A step holds the events from its marker up to the next step's marker in the same
 
 In reduced motion each step ends on the frame of full motion, with its messages at rest and with order badges. At most four messages rest (NEP-32): the last four of the step. The cards give the order of events in words. Each chip has its word, and each row its text, so no step needs colour to be read.
 
-Node names in reading order (A11Y-11): Reconciler, Fee ledger, Payments service, Fee service.
+Node names in reading order (A11Y-11): Payments service, Fee service, Fee ledger, Reconciler.
 
 ## Phone and narrow screens
 
 Narrower than 864 px the camera shows a window (RSP-5). The built page gives these results at the end of each step:
 
 - **768 px:** no window cuts a text, a box, a packet, a tag, a chip or a badge, with motion and in reduced motion.
-- **375 px, with motion:** no window cuts a text, a packet, a tag, a chip or a badge (RSP-10). The windows on the Reconciler show the name row of Fee service and cut its rows. No card of these steps names the rows.
-- **375 px, reduced motion:** as with motion, but the edge cuts one order badge in step 13 and one in step 16. Each belongs to an earlier message of the step. They are in the list of **CAM-14**.
-- **1280 px, with motion:** the camera zooms on Fee service in steps 7 to 9 and 12. The edge cuts the dimmed Fee ledger. In steps 7, 8 and 12 it also cuts 2 to 7 px of the name "Fee ledger". In reduced motion it cuts nothing.
+- **375 px, with motion:** no window cuts a text, a packet, a tag, a chip or a badge (RSP-10). In some steps, 5 px of the side of an unlit table show at an edge. In a still, the edge cuts the rows of Fee service under its header.
+- **375 px, reduced motion:** as with motion, but the edge cuts the tag of one `LINE` in step 1, and one order badge in steps 6 and 11. Each belongs to an earlier message of the step. They are in the list of **CAM-14**.
+- **1280 px, with motion:** steps 7, 8 and 12 show each box whole. In step 9 the camera zooms on Fee service, and the edge cuts the top of the dimmed Fee ledger. It cuts no text. In reduced motion it cuts nothing.
 - No table text has an ellipsis at any width, and no text is on other text.
 
 ## Compare mode

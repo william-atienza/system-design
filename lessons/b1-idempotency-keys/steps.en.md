@@ -65,7 +65,7 @@ Indicative, against the design with no key. Verify with SME before you size a sy
 
 ## audit: What an auditor can check
 
-The key table links each request to one payment and its stored reply. An auditor can sample retries and confirm one debit per key. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME). This is teaching material, not legal advice.
+The key table links each request to one payment and its stored reply. An auditor can sample retries and confirm one debit per key. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME).
 
 ## data-scope: What the key table may hold
 

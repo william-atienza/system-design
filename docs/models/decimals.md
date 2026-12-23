@@ -23,6 +23,8 @@ Lesson B7 plays `payment-float` with two lines, `fee-batch`, `statement-modes`, 
 | `fee-lines`       | `lines` 3                                                        | MF-57              |            76 |           75 |            76 |
 | `split-thirds`    | `calculation` `split`, `split` `three-parts`, `amount` 10.00 EUR | MF-33              |         1,000 |          999 |         1,000 |
 
+Half-up rounds a half away from zero: 2.5 gives 3, and −2.5 gives −3.
+
 In `statement-modes`, "Correct" is the total of `control`. In the naive variant `control` rounds half-even and gets 8. In the fixed variant `control` uses the mode of the calculator, half-up, and gets 10.
 
 ## The stakes
@@ -40,16 +42,20 @@ Two tests compare the 64 bits of each result with the `f64` of the processor:
 - `binary64_agrees_with_the_hardware`: the amounts 1 to 50,000 with zero to three decimals, times 100. Then 200,000 random amounts to 10^12, with factors 1 to 1,000. It also compares the cut to an integer and the printed value.
 - `binary64_agrees_with_a_text_parser`: the texts `0.01` to `200.00`.
 
-These tests hold the only float exception of the workspace. The native trace and the WebAssembly trace are equal, because the two builds use only integers.
+These comparisons do not reach two lines of the rounding: the bit for a remainder, and the carry to 54 bits. Two unit tests in the module need these lines: `a_remainder_after_a_half_rounds_up` and `a_carry_keeps_53_bits`.
+
+The two comparisons hold the only float exception of the workspace. The native trace and the WebAssembly trace are equal, because the two builds use only integers.
 
 ## Invariants
 
-| Id                   | Rule                           | `naive`                              | `fixed` |
-| -------------------- | ------------------------------ | ------------------------------------ | ------- |
-| `parts-equal-whole`  | Sum of parts equals the whole  | Violated in all scenarios but refund | Holds   |
-| `charge-refund-zero` | Charge plus refund equals zero | Violated in `refund-sign`            | Holds   |
+| Id                   | Rule                           | `naive`                                                                                | `fixed` |
+| -------------------- | ------------------------------ | -------------------------------------------------------------------------------------- | ------- |
+| `parts-equal-whole`  | Sum of parts equals the whole  | Violated, except in `refund-sign` and in `statement-modes` with `rounding` `half-even` | Holds   |
+| `charge-refund-zero` | Charge plus refund equals zero | Violated in `refund-sign`                                                              | Holds   |
 
-`expected` is the correct total of the lines that are posted. In `fee-batch`, the naive variant thus holds after the first line. It is wrong by one cent after the second.
+`expected` is the correct total of the lines that are posted. So in `fee-batch` the naive variant holds after the first line. It is wrong by one cent after the second.
+
+With `half-even`, the calculator and `control` use the same mode, so `statement-modes` holds. A naive run also holds when each exact amount is a whole number of minor units.
 
 Debits equal credits in each run. A rounding break does not show as an entry that does not balance.
 

@@ -66,7 +66,7 @@ Indicative, against the blind retry. Verify with SME before sizing.
 
 ## audit: What an auditor can check
 
-Each payment row keeps its states, the core banking reference and each inquiry result. An auditor can sample timed-out payments and confirm one debit per reference. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME). This is teaching material, not legal advice.
+Each payment row keeps its states, the core banking reference and each inquiry result. An auditor can sample timed-out payments and confirm one debit per reference. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME).
 
 ## resolve-unknown: Each unknown needs an owner and a deadline
 

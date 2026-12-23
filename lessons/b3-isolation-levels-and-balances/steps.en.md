@@ -114,7 +114,7 @@ w-2 starts again from its first read. The wallets now hold 200.00 EUR together, 
 
 ## audit: What an auditor can check
 
-The ledger has one entry for each committed withdrawal, with its reference, such as w-1. An auditor can sum the entries and compare the result with the balance. Record each abort: withdrawal, attempt and error. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME). This is teaching material, not legal advice.
+The ledger has one entry for each committed withdrawal, with its reference, such as w-1. An auditor can sum the entries and compare the result with the balance. Record each abort: withdrawal, attempt and error. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME).
 
 ## decide-combined-limit: Decide: 2 cards share one limit
 

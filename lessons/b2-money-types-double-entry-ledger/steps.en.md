@@ -96,7 +96,7 @@ A balanced entry can still be wrong. Double entry does not stop two transfers th
 
 ## audit: What an auditor can check
 
-The journal keeps each posting with its entry and transfer reference, such as tr-1. An auditor can sum the postings of an account to get its balance, and confirm that debits equal credits. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME). This is teaching material, not legal advice.
+The journal keeps each posting with its entry and transfer reference, such as tr-1. An auditor can sum the postings of an account to get its balance, and confirm that debits equal credits. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME).
 
 ## customer-funds: The ledger shows what the provider owes customers
 
