@@ -240,6 +240,15 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | clearing account   | the account for money that the processor owes                 | transit account, rail clearing     |
 | suspense account   | the account for money that no posting explains                | holding account                    |
 | burst              | many requests from one client at one time                     | spike, flood                       |
+| isolation level    | the rule for what one transaction sees of another             | isolation mode                     |
+| behaviour          | what a database does at an isolation level                    | semantics                          |
+| abort              | the database stops a transaction and keeps none of its writes | roll back, kill, cancel            |
+| start again        | to do an aborted transaction again from its first read        | retry, rerun, replay               |
+| wait (for a lock)  | a transaction stops until another releases a lock             | stall, hang                        |
+| deadlock           | two transactions that each wait for the other                 | deadly embrace, lock cycle         |
+| lost update        | a committed write that a later write replaces with no error   | overwrite, clobber                 |
+| write skew         | two transactions read the same rows and write different rows  | none                               |
+| combined limit     | one limit on the sum of two rows                              | shared cap, joint limit            |
 
 Add a word in the same pull request as the first text that uses it.
 

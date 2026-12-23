@@ -16,7 +16,7 @@
 //! 2. **Write** the new balance of its wallet, which is the balance that it read minus its
 //!    amount. If the balance that it checks is too low, it rejects the withdrawal.
 //! 3. **Commit.** The new balance becomes the last committed version, and the ledger gets one
-//!    entry, Dr the wallet and Cr `settlement-bank`.
+//!    entry, Dr the wallet and Cr `bank`.
 //!
 //! `workload` selects the rows:
 //!
@@ -172,7 +172,7 @@ use sim_core::invariant::{DebitsEqualCredits, Posting};
 use sim_core::model::{
     Ctx, Message, Model, ParamKind, ParamSpec, Params, Status, Table, actor, edge,
 };
-use sim_core::trace::{Actor, Annotations, Edge, Fields, Quantity, Value};
+use sim_core::trace::{Actor, Annotations, Edge, Fields, Value};
 use sim_core::{
     ActorId, Currency, Duration, EdgeId, Error, FaultKind, Invariant, Lane, Money, Next, Outcome,
     Slug, Text,
@@ -253,7 +253,7 @@ const ONE_WALLET: &[Row] = &["wallet"];
 /// The rows of `two-wallets`: both transactions read both. `tx-1` writes the first and `tx-2`
 /// writes the second.
 const TWO_WALLETS: &[Row] = &["wallet-1", "wallet-2"];
-const SETTLEMENT_BANK: &str = "settlement-bank";
+const SETTLEMENT_BANK: &str = "bank";
 
 const fn account(id: &'static str, kind: AccountType) -> AccountSpec {
     AccountSpec { id, kind }
@@ -629,9 +629,9 @@ fn names(i: TxId) -> Result<(&'static str, &'static str, &'static str), Error> {
     TXS.get(i).copied().ok_or(Error::UnknownRow)
 }
 
+/// The number alone: with a unit, the row's name says "attempt 1 attempt".
 fn attempts(tx: &Tx) -> Result<Value, Error> {
-    let qty = i128::from(tx.attempt);
-    Ok(Value::Quantity(Quantity::new(qty, Slug::new("attempts")?)))
+    word(&format!("{}", tx.attempt))
 }
 
 fn number(params: &Params, name: &str) -> Result<u32, Error> {

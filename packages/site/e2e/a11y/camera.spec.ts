@@ -12,6 +12,7 @@ const A1 = '/en/lessons/a1-anatomy-of-a-payment-request/';
 const A2 = '/en/lessons/a2-timeouts-retries-unknown-outcome/';
 const B1 = '/en/lessons/b1-idempotency-keys/';
 const B2 = '/en/lessons/b2-money-types-double-entry-ledger/';
+const B3 = '/en/lessons/b3-isolation-levels-and-balances/';
 const D1 = '/en/lessons/d1-dual-writes-outbox-cdc/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
 const E2 = '/en/lessons/e2-rate-limiting-open-banking/';
@@ -36,6 +37,12 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   [B2]: [
     'ledger', 'transfers', 'ledger', 'app', 'ledger', null, null, 'ledger', 'transfers',
     'ledger', null, 'transfers', 'ledger', null, 'transfers', 'app', 'app',
+  ],
+  // prettier-ignore
+  [B3]: [
+    'accounts', 'tx-2', 'app', 'accounts', 'accounts', 'tx-2', 'app', 'accounts', 'accounts',
+    'app', 'app', 'accounts', 'tx-1', 'app', 'app', 'accounts', 'accounts', 'accounts', 'app',
+    'app', 'app',
   ],
   // prettier-ignore
   [D1]: [
@@ -204,6 +211,17 @@ for (const url of Object.keys(ENDS))
     }
     expect(seen, 'the lesson draws such parts').toBeGreaterThan(8);
   });
+
+test('B3 at 375 px: two messages at rest are whole, reduce (RSP-10)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, B3, 375);
+  for (const at of [3, 7, 14, 19]) {
+    await seek(page, at);
+    const found = await cut(page, '.ls-packet__shape, .ls-packet .ls-tag');
+    expect(found.seen, `step ${String(at)}`).toBe(4);
+    expect((await cut(page)).faults, `step ${String(at)}`).toEqual([]);
+  }
+});
 
 for (const motion of ['no-preference', 'reduce'] as const) {
   test(`E1 at 375 px: no edge cuts a node's name, ${motion} (RSP-10)`, async ({ page }) => {

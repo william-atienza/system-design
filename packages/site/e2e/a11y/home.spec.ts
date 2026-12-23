@@ -421,10 +421,10 @@ test('one primary action, which opens the lesson that the hero plays', async ({ 
 test('the planned lessons are a list with no link', async ({ page }) => {
   await open(page);
   const planned = page.locator('.line-list [data-planned]');
-  // Eight of the ten R1 lessons are built (P1-18). B3 and D3 are still planned.
-  await expect(planned).toHaveCount(2);
+  // Nine of the ten R1 lessons are built (P1-18). D3 is still planned.
+  await expect(planned).toHaveCount(1);
   await expect(planned.locator('a')).toHaveCount(0);
-  for (const id of ['a1', 'a2', 'b1', 'b2', 'd1', 'e1', 'e2', 'g1']) {
+  for (const id of ['a1', 'a2', 'b1', 'b2', 'b3', 'd1', 'e1', 'e2', 'g1']) {
     await expect(page.locator(`[data-lesson="${id}"][data-planned]`)).toHaveCount(0);
   }
 });
@@ -435,6 +435,7 @@ const CARDS: readonly (readonly [id: string, name: string, slug: string, amount?
   ['a2', 'Timeouts, retries and the unknown outcome', 'a2-timeouts-retries-unknown-outcome'],
   ['b1', 'Idempotency keys', 'b1-idempotency-keys'],
   ['b2', 'Money types and the double-entry ledger', 'b2-money-types-double-entry-ledger'],
+  ['b3', 'Isolation levels and balances', 'b3-isolation-levels-and-balances'],
   ['d1', 'Dual writes, the transactional outbox and CDC', 'd1-dual-writes-outbox-cdc'],
   ['e1', 'Circuit breaker and bulkhead', 'e1-circuit-breaker-bulkhead'],
   ['e2', 'Rate limiting for open banking APIs', 'e2-rate-limiting-open-banking', ''],

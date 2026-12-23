@@ -488,8 +488,12 @@ export function computeTimeline(timeline: Timeline, width: number = TRACK_WIDTH)
         messages += 1;
         // TL-13: a resend only (attempt 2 or more); a first send is not a retry.
         if (e.payload.attempt !== undefined && e.payload.attempt > 1) resends += 1;
-      } else if (messages > 0 && e.kind === 'post-entry' && e.payload.side === 'Dr') {
-        // TL-13: a debit before the first send is an opening entry and does not count.
+      } else if (
+        e.kind === 'post-entry' &&
+        e.payload.side === 'Dr' &&
+        e.payload.transfer !== 'opening'
+      ) {
+        // TL-13: every debit but that of the opening entry, as the run meters count (LSN-9).
         const m = parseMoney(e.payload.amount.minor, e.payload.amount.currency);
         const sum = moved.get(m.currency);
         moved.set(m.currency, sum === undefined ? m.minor : addMinorUnits(sum, m.minor));

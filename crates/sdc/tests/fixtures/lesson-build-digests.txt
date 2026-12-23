@@ -82,3 +82,13 @@ c1a83220dc7505a1   7817 traces/g1/no-reconciliation-three-faults.json
 92d34d1b316695c4   6485 traces/g1/tolerance-good-day.json
 6e064ac69393a381   9210 traces/g1/tolerance-three-faults.json
 eb1116ede2910e98   9119 traces/g1/zero-tolerance-three-faults.json
+# P1-14 and P1-18.B3 added the lesson B3: its `lesson.json` and seven traces are the lines below, and
+# no other line changed.
+a09bf074d0dfc5a7  34012 lessons/b3/lesson.json
+ec5e8f4bd2f27a78   6214 traces/b3/read-committed-pair.json
+027eb30a4e3e36bd   5490 traces/b3/read-committed-serial.json
+0439c203847e1dd5   7054 traces/b3/row-lock-pair.json
+b55ad4f322cc8446   6873 traces/b3/serializable-snapshot-pair.json
+292772fc8649c37c   6592 traces/b3/serializable-snapshot-skew.json
+ac41bfe505b0e51e   6860 traces/b3/snapshot-pair.json
+c036a39e380b2e32   7075 traces/b3/snapshot-skew.json
