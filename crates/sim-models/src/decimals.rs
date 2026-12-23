@@ -50,8 +50,9 @@
 //! | `calculator-to-ledger` | `calculator` | `ledger` | `post` |
 //! | `ledger-to-control` | `ledger` | `control` | `total` |
 //!
-//! The field `unrounded` of the table is text, in minor units. It is for display only: the model
-//! never reads it. It has at most four decimals, or 17 significant digits for a binary float.
+//! The field `exact` of the table is the amount before the rounding, as text in minor units. It is
+//! for display only: the model never reads it. It has at most four decimals. For a binary float
+//! these are the first four: `1998.9999` for 1998.9999999999998.
 //!
 //! An amount that rounds to zero has no journal entry. A negative amount (a refund) is an entry
 //! with the two accounts exchanged.
@@ -193,7 +194,7 @@ const REFUND: &str = "refund";
 /// Lines with a message of their own when the batch has more than four.
 const SEPARATE: i128 = 3;
 const DAYS_IN_YEAR: i128 = 365;
-/// Most decimals that the field `unrounded` shows for an exact amount.
+/// Most decimals that the field `exact` shows.
 const SHOWN_DECIMALS: u32 = 4;
 
 const fn quantity(name: &'static str, unit: &'static str, max: i128, default: i128) -> ParamSpec {
@@ -285,7 +286,7 @@ impl Calculation {
     const fn accounts(self) -> (&'static str, &'static str) {
         match self {
             Self::Payment | Self::Split => ("customer", "merchant"),
-            Self::Fee | Self::Statement | Self::Refund => ("merchant", "fee-income"),
+            Self::Fee | Self::Statement | Self::Refund => ("merchant", "fees"),
             Self::Interest => ("interest-expense", "customer"),
         }
     }
@@ -498,7 +499,7 @@ pub(crate) fn decimal(digits: i128, places: u32) -> Result<String, Error> {
     Ok(format!("{sign}{whole}.{}", fraction.trim_end_matches('0')))
 }
 
-/// An exact amount as text, for the field `unrounded`.
+/// An exact amount as text, for the field `exact`.
 fn shown((numerator, denominator): (i128, i128)) -> Result<String, Error> {
     let scale = 10_i128
         .checked_pow(SHOWN_DECIMALS)
@@ -516,6 +517,19 @@ fn shown((numerator, denominator): (i128, i128)) -> Result<String, Error> {
         .and_then(|w| w.checked_add(div_round(rest, denominator, RoundingMode::HalfEven).ok()?))
         .ok_or(Error::AmountOverflow)?;
     decimal(digits, SHOWN_DECIMALS)
+}
+
+/// `text` with its first [`SHOWN_DECIMALS`] decimals only. It does not round: a rounding would
+/// hide the error of the float.
+fn first_decimals(text: &str) -> Result<String, Error> {
+    let places = usize::try_from(SHOWN_DECIMALS).map_err(|_| Error::AmountOverflow)?;
+    Ok(match text.split_once('.') {
+        Some((whole, fraction)) => {
+            let fraction: String = fraction.chars().take(places).collect();
+            format!("{whole}.{fraction}")
+        }
+        None => String::from(text),
+    })
 }
 
 /// Sends one message, with the marker `marker` if there is one.
@@ -546,13 +560,13 @@ fn add_row(
     state: &mut State,
     ctx: &mut Ctx<Msg>,
     key: &Text,
-    unrounded: Option<&str>,
+    exact: Option<&str>,
     posted: Option<Money>,
     marker: &str,
 ) -> Result<(), Error> {
     let mut fields = Fields::new();
-    if let Some(text) = unrounded {
-        fields.insert(Slug::new("unrounded")?, Value::Text(Text::new(text)?))?;
+    if let Some(text) = exact {
+        fields.insert(Slug::new("exact")?, Value::Text(Text::new(text)?))?;
     }
     if let Some(amount) = posted {
         fields.insert(Slug::new("posted")?, Value::Money(amount.to_wire()))?;
@@ -667,7 +681,11 @@ impl Decimals {
                     on_post = Some("float-truncated");
                 }
                 // The float is the value of one line, so the bulk row does not show it.
-                let text = (count == 1).then_some(text);
+                let text = if count == 1 {
+                    Some(first_decimals(&text)?)
+                } else {
+                    None
+                };
                 (text, Money::from_minor(minor, currency), "float-read")
             }
             Calculation::Payment => {

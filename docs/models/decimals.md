@@ -6,7 +6,7 @@ Task P1-73, lesson B7. The model id is `decimals`. It is in the `module-b` bundl
 
 The seed of each scenario is 73. The model draws no random number, so the seed does not change the events. Parameters that a row does not name have their default. "Naive" and "Fixed" give the total in the ledger. All amounts are in minor units.
 
-The first six scenarios are the scenarios of the lesson.
+Lesson B7 plays `payment-float` with two lines, `fee-batch`, `statement-modes`, `refund-sign` and `fee-lines`. It also plays `fee-batch` with a rate that gives whole cents.
 
 | Scenario          | Parameters                                                       | Catalogue          |       Correct |        Naive |         Fixed |
 | ----------------- | ---------------------------------------------------------------- | ------------------ | ------------: | -----------: | ------------: |
@@ -55,6 +55,7 @@ Debits equal credits in each run. A rounding break does not show as an entry tha
 
 ## Limits of the model
 
+- The column `exact` shows at most the first four decimals of a float, not rounded: `1998.9999` for 19.99 times 100. The calculation uses the full value, and a test compares its text `1998.9999999999998`.
 - The bulk is one line of the allocation in the fixed variant. The model does not show the division between its 1,999,997 lines.
 - `control` has its own copy of the lines. The trace has no message for that copy.
 - Interest uses a year of 365 days and no compounding. The loan model (P1-130) has the other conventions.
