@@ -249,9 +249,3 @@
 .predict-text ul {
   padding-inline-start: var(--ls-space-24);
 }
-
-@media print {
-  .predict-text[hidden] {
-    display: grid;
-  }
-}

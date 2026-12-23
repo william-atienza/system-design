@@ -1,6 +1,7 @@
 // Scene graph: a pure reducer per trace event (K-2), and seek(N) equals play-to-N.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { applyStep, buildTimeline } from '../src/scheduler/timeline.ts';
 import { beginStep, initialScene, reduceEvent } from '../src/scene/reducer.ts';
 import { packetLabel, roleOfWord, isCompensatingOp } from '../src/scene/vocabulary.ts';
@@ -209,6 +210,57 @@ void test('a reversal leg is marked, and the original stays (MON-16)', () => {
       ['e2', 'Cr', true],
       ['e2', 'Dr', true],
     ],
+  );
+});
+
+void test('an entry is a reversal only when all its legs match one earlier entry (MON-16)', () => {
+  const run = (path: string) => {
+    const file = new URL(`../../../${path}`, import.meta.url);
+    const trace = JSON.parse(readFileSync(file, 'utf8')) as Trace;
+    const t = buildTimeline({ trace });
+    return [...(t.frames.at(-1)?.journal.values() ?? [])].flat();
+  };
+  const marked = (path: string) =>
+    run(path)
+      .filter((l) => l.reversal)
+      .map((l) => `${l.entry} ${l.account} ${l.side}`);
+  const d3 = 'lessons/d3-saga-for-transfers/golden';
+  // The credit takes the money out of clearing: one leg matches the debit, and the entry does not.
+  const good = 'crates/sim-wasm/tests/fixtures/module-d-saga-choreographed-success.expected.json';
+  for (const path of [good, `${d3}/no-saga-good.snap.json`, `${d3}/saga-crash.snap.json`]) {
+    assert.equal(run(path).length, 4, path);
+    assert.deepEqual(marked(path), [], path);
+  }
+  for (const id of ['saga-refused', 'saga-late-credit'])
+    assert.deepEqual(marked(`${d3}/${id}.snap.json`), ['e2 clearing Dr', 'e2 wallet-a Cr'], id);
+  // A settlement clears a payment, and does not reverse it.
+  const g1 = 'lessons/g1-reconciliation/golden/tolerance-good-day.snap.json';
+  assert.equal(run(g1).length, 12);
+  assert.deepEqual(marked(g1), []);
+});
+
+void test('an entry with one more leg than the earlier entry is not a reversal (MON-16)', () => {
+  const trace = clone(retry);
+  const legs = trace.events.filter((e) => e.kind === 'post-entry');
+  const next = [...legs, ...legs.slice(1)].map((e, n): TraceEvent => {
+    return {
+      ...e,
+      seq: trace.events.length + n,
+      t: 2000,
+      concurrent: 'post-e2',
+      payload: {
+        ...e.payload,
+        entry: 'e2',
+        account: n === legs.length ? 'fee-income' : e.payload.account,
+        side: e.payload.side === 'Dr' ? 'Cr' : 'Dr',
+      },
+    };
+  });
+  const t = buildTimeline({ trace: { ...trace, events: [...trace.events, ...next] } });
+  const journal = t.frames.at(-1)?.journal.get('ledger') ?? [];
+  assert.deepEqual(
+    journal.map((l) => l.reversal),
+    [false, false, false, false, false],
   );
 });
 

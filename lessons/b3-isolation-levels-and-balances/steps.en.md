@@ -38,7 +38,7 @@ Each committed balance has a version: v1, then v2. With snapshot isolation, a tr
 
 ## first-writer: w-1 writes first, and w-2 waits
 
-As before, w-1 writes 380.00 EUR, and w-2 waits for the row lock.
+w-1 writes 380.00 EUR: 500.00 EUR minus 120.00 EUR. It does not commit yet, so w-2 waits for the row lock.
 
 ## version-check: The version check aborts w-2
 

@@ -39,6 +39,53 @@ void test('mount data is the compiled lesson and the scenario trace, compacted',
   assert.equal((JSON.parse(data.trace) as { scenario: string }).scenario, 'fixed-reply-lost');
 });
 
+void test('the player gets a decide step as far as its question, and no other text changes (LSN-15)', () => {
+  const root = mkdtempSync(join(tmpdir(), 'sda-decide-'));
+  try {
+    const lessons = join(root, 'lessons');
+    mkdirSync(join(lessons, 'toy'), { recursive: true });
+    cpSync(fileURLToPath(new URL('../fixtures/traces/', import.meta.url)), join(root, 'traces'), {
+      recursive: true,
+    });
+    const doc = JSON.parse(read('../fixtures/lessons/toy/lesson.json')) as LessonJson;
+    const step = doc.steps.find((s) => s.part === 'decide');
+    const other = doc.steps.find((s) => s.part !== 'decide');
+    assert.ok(step && other);
+    // A question in a step of another part keeps the text after it.
+    const asked = (question: string, answer: string) => [
+      {
+        kind: 'paragraph',
+        children: [{ kind: 'text', text: `A key came. ${question} ${answer}` }],
+      },
+    ];
+    const en = {
+      ...doc.prose.en,
+      [step.id]: asked('Keep it, or not?', 'Keep it.'),
+      [other.id]: asked('Why?', 'Because.'),
+    };
+    writeFileSync(
+      join(lessons, 'toy', 'lesson.json'),
+      JSON.stringify({ ...doc, prose: { ...doc.prose, en } }),
+    );
+    const lesson = loadLessons(lessons + '/').find((l) => l.id === 'toy');
+    assert.ok(lesson);
+    const got = JSON.parse(
+      mountData(lesson, lesson.scenario, lessons + '/', true).lesson,
+    ) as LessonJson;
+    const text = (value: string) => ({ kind: 'text', text: value });
+    const cut = [
+      { kind: 'paragraph', children: [text('A key came.')] },
+      { kind: 'paragraph', children: [{ kind: 'strong', children: [text('Keep it, or not?')] }] },
+      { kind: 'paragraph', children: [text('The answer is in the lesson text.')] },
+    ];
+    assert.deepEqual(got, { ...doc, prose: { ...doc.prose, en: { ...en, [step.id]: cut } } });
+    // The page still has the answer, for its disclosure.
+    assert.match(JSON.stringify(lesson.prose.steps[step.id]), /Keep it, or not\? Keep it\./);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 void test('without parts the mount has one trace: the home hero is unchanged', () => {
   assert.equal(mountData(toy(), 'fixed-reply-lost', lessonsDir).scenarios, undefined);
 });

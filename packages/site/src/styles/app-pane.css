@@ -252,9 +252,3 @@
   font-weight: var(--ls-weight-strong);
   color: var(--ls-color-ink);
 }
-
-@media print {
-  .app-text[hidden] {
-    display: flex;
-  }
-}

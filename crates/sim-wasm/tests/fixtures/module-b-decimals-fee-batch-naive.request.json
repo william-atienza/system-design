@@ -1,0 +1,1 @@
+{"schema_version":"1.0","model":"decimals","scenario":"fee-batch-naive","seed":"73","params":{"variant":"naive","calculation":"fee","amount":{"minor":"1270","currency":"EUR"},"rate":{"rate":"0.02"},"lines":{"qty":"2000000","unit":"lines"}},"faults":[]}

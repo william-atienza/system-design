@@ -28,7 +28,7 @@ The wallet payment takes 140 ms, not 60 ms. Account payments 2 and 3 also get no
 
 ## own-pools: The fix, part 1: a bulkhead
 
-A bulkhead gives each called system its own pool. Each pool here has 1 slot. Core banking is slow again. Account payment 1 takes the core banking slot. The app sends account payment 2.
+A bulkhead gives each called system its own pool. Each pool here has 1 slot. Core banking is slow. Account payment 1 takes the core banking slot. The app sends account payment 2.
 
 ## rejected-full: A full pool rejects at once
 

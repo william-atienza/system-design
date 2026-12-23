@@ -1,7 +1,7 @@
 /*
  * The decide card (P1-27 slice 1; LSN-15): the panel of a decide step, on the panel of parts.css.
  * Linked after it from pages/[lang]/lessons/[id].astro. Token variables only, but for the 1 px box
- * that hides the label on the screen.
+ * that hides the label on the screen. The print form is in print.css.
  */
 .decide {
   border: var(--ls-stroke-line) solid var(--ls-color-ink);
@@ -74,6 +74,12 @@
   transform: rotate(90deg);
 }
 
+/* The control says what it does next. Only one of its two names is on the page at a time. */
+.decide-reveal[open] .decide-show,
+.decide-reveal:not([open]) .decide-hide {
+  display: none;
+}
+
 /* The answer starts under the question. */
 .decide-answer {
   padding: var(--ls-space-4) var(--part-pad) var(--ls-space-16);
@@ -122,22 +128,5 @@
 @keyframes decide-fade {
   from {
     opacity: 0;
-  }
-}
-
-/* Paper cannot open a disclosure: the answer shows under its own label, and the control goes. */
-@media print {
-  .decide-reveal::details-content {
-    display: block;
-    content-visibility: visible;
-  }
-
-  .decide-reveal summary {
-    position: absolute;
-    visibility: hidden;
-  }
-
-  .decide-answer {
-    padding-block-start: var(--ls-space-12);
   }
 }
