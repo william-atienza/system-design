@@ -1426,6 +1426,7 @@ Goal: a searchable catalogue in which every R1-fixed failure reproduces in the s
   - Expiry then late retry: the time-to-live is shorter than the retry horizon. The fix adds business-level uniqueness.
   - Double tap: two taps mint two keys. The fix mints the key when the screen opens.
   - Each scenario records its fault and seed, for the catalogue binding. Existing B1 goldens stay byte-identical.
+  - Book insights: read B1 BK-03, BK-04 in `docs/plan/research/book-insights.md`. Use a finding only if it helps the learner to decide.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` and `cargo run -p sdc -- build` pass; all steps bind.
   - `cargo insta test --workspace --check` is clean; only new goldens are added.
@@ -1457,6 +1458,7 @@ Goal: a searchable catalogue in which every R1-fixed failure reproduces in the s
   - Use the concurrent-pair preset and seeded schedule control from P0-57. The same seed always gives the same interleaving.
   - The limit-bypass scenario shows the defence and the effect only. No guidance on evading reporting thresholds.
   - Existing B3 goldens stay byte-identical. Any change needs the reason stated, and the architecture and SME gates once B3 has shipped.
+  - Book insights: read B3 BK-05, BK-06, BK-07, BK-08 in `docs/plan/research/book-insights.md`. Use a finding only if it helps the learner to decide.
 - **Acceptance checks:**
   - `cargo test -p sim-models isolation` passes with the new cases.
   - `cargo run -p sdc -- check` and `cargo run -p sdc -- build` pass.
@@ -1491,6 +1493,7 @@ Goal: a searchable catalogue in which every R1-fixed failure reproduces in the s
   - MF-23: a timeout fires compensation while the forward step still lands. The tombstone is the fix.
   - MF-39: the rail settles gross less fees. Posting fees as separate lines restores zero-tolerance matching.
   - Record fault and seed per scenario. Existing goldens stay byte-identical.
+  - Book insights: read A2 BK-01, BK-02; D1 BK-09, BK-10; D3 BK-11, BK-12; G1 BK-16, BK-17 in `docs/plan/research/book-insights.md`. Use a finding only if it helps the learner to decide.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` and `cargo run -p sdc -- build` pass; all steps bind.
   - `cargo insta test --workspace --check` is clean; only new goldens are added.
@@ -2309,6 +2312,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - B5 must not teach the seven race controls; link to B4. B6 links to D4 for the inbox.
   - Compliance notes say "commonly mapped to", carry the disclaimer and link control notes.
   - Trade-off numbers are labelled indicative, with a source or stated assumption.
+  - Book insights: read A3 BK-18, BK-19; B6 BK-22 in `docs/plan/research/book-insights.md`. Use a finding only if it helps the learner to decide.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check`: no schema, kind, money-format or word-limit error for the five lessons.
   - `vale lessons/ && lychee --offline lessons/`: no error-level finding or broken link.
@@ -2341,6 +2345,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - C3 stays generic on hot keys; I8 applies it to merchant, fee and settlement accounts.
   - Alternatives are compared one pair at a time, with at least two alternatives per lesson.
   - Same prose, money and compliance-wording rules as P1-102.
+  - Book insights: read C1 BK-24; C2 BK-25, BK-26; C3 BK-27; C4 BK-28; C6 BK-29, BK-30 in `docs/plan/research/book-insights.md`. Use a finding only if it helps the learner to decide.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check`: no error for the six lessons.
   - `vale lessons/ && lychee --offline lessons/`: clean.
@@ -2373,6 +2378,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - E5 teaches stand-in only within pre-agreed limits, and names fail-open as the naive design.
   - D6 keeps rails generic. Philippine examples go in brackets and carry "(verify with SME)".
   - Same prose, money and compliance-wording rules as P1-102.
+  - Book insights: read D2 BK-31, BK-32, BK-33; D4 BK-34; D5 BK-35, BK-36; D6 BK-37; E3 BK-38; E5 BK-39 in `docs/plan/research/book-insights.md`. Use a finding only if it helps the learner to decide.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check`: no error for the seven lessons.
   - `vale lessons/ && lychee --offline lessons/`: clean.
@@ -2405,6 +2411,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - G5 and G6 state the failure as money: wrong amounts written, or wrong fees posted before rollback.
   - Each lesson has at least one EVIDENCE step: what an auditor could verify.
   - Same prose, money and compliance-wording rules as P1-102.
+  - Book insights: read G2 BK-41; G3 BK-42; G5 BK-43 in `docs/plan/research/book-insights.md`. Use a finding only if it helps the learner to decide.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check`: no error for the five lessons.
   - `vale lessons/ && lychee --offline lessons/`: clean.
@@ -2438,6 +2445,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - F5 carries a jurisdiction toggle: global default, Philippines (RA 10173), EU (GDPR). Philippine items keep "(verify with SME)".
   - Cite requirement and control ids only. Never copy text of paid standards. Never write "compliant" or "satisfies".
   - Show defences and failure effects only: no exploit payloads, bypass steps or fraud scripts.
+  - Book insights: read F5 BK-40 in `docs/plan/research/book-insights.md`. Use a finding only if it helps the learner to decide.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check`: no error for the five lessons.
   - `cargo run -p sdc -- graph --check`: every `commonly_mapped_to` link resolves.
@@ -2472,6 +2480,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - State all five design rules from the plan, word for word in meaning, in the fix or "when not to use" parts.
   - Do not repeat B2's double-entry teaching; link to it. MF-47 is mentioned as Java and Kotlin only.
   - Amounts in TOML are minor-unit strings, including the sub-unit example; express 0.004 as an explicit higher-precision fixture, not a TOML float.
+  - Book insights: read B7 BK-23 in `docs/plan/research/book-insights.md`. Use a finding only if it helps the learner to decide.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check`: no error for B7; no float in `lesson.toml`.
   - `vale lessons/ && lychee --offline lessons/`: clean.
@@ -2800,6 +2809,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - All nine anatomy parts apply. The naive design is the system missing one defence; the break shows which lesson supplies it.
   - H1 includes a 3-D Secure sub-scene; H5 keeps fraud scoring inside the latency budget from A3.
   - Card scheme and rail rules stay generic and tagged "(verify with SME)". Vendor naming follows owner decision 3.
+  - Book insights: read H1 BK-44 in `docs/plan/research/book-insights.md`. Use a finding only if it helps the learner to decide.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` and `cargo run -p sdc -- build`: six lessons validate; every step binds.
   - `cargo insta test --workspace --check`: no existing golden differs.
@@ -3472,6 +3482,7 @@ Goal: one shared transfer state machine and one hot-account model drive nine flo
   - I8 part 2 links to C3. I9 part 2 links to A2. Neither repeats the naive design.
   - MF-44 and MF-45 are abuse-adjacent. Show defences and effects only; no fraud steps.
   - QR payload, merchant fee and refund rules carry "(verify with SME)".
+  - Book insights: read B4 BK-20, BK-21; I9 BK-45 in `docs/plan/research/book-insights.md`. Use a finding only if it helps the learner to decide.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes for the five lessons.
   - `vale . && lychee --offline .` reports no error-level finding.
@@ -3994,6 +4005,7 @@ Goal: six lessons teach bank boundaries, with one new aggregate model and reused
   - J2 and J4 reuse isolation and ledger models. J3 reuses the outbox. J6 reuses the saga against a monolith baseline.
   - J1 uses the timeline as the event-storming board. Write steps that the chips can show.
   - J6 must give honest "when not to use" guidance for both monolith and microservices.
+  - Book insights: read J1 BK-46; J2 BK-47; J3 BK-48; J4 BK-49 in `docs/plan/research/book-insights.md`. Use a finding only if it helps the learner to decide.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes for the six lessons.
   - `vale . && lychee --offline .` reports no error-level finding.
@@ -4237,6 +4249,7 @@ Goal: six lessons teach migration off a legacy core as reversible steps guarded 
   - Every SWIFT MT and ISO 20022 claim, and every field mapping in K3 and K6, carries "(verify with SME)".
   - K6 links to module I for rails and does not repeat it.
   - Compliance notes use "commonly mapped to". Sentences stay under 25 words.
+  - Book insights: read K4 BK-50 in `docs/plan/research/book-insights.md`. Use a finding only if it helps the learner to decide.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes for the six lessons.
   - `vale . && lychee --offline .` reports no error-level finding.
