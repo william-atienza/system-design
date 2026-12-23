@@ -172,7 +172,7 @@ use sim_core::invariant::{DebitsEqualCredits, Posting};
 use sim_core::model::{
     Ctx, Message, Model, ParamKind, ParamSpec, Params, Status, Table, actor, edge,
 };
-use sim_core::trace::{Actor, Annotations, Edge, Fields, Quantity, Value};
+use sim_core::trace::{Actor, Annotations, Edge, Fields, Value};
 use sim_core::{
     ActorId, Currency, Duration, EdgeId, Error, FaultKind, Invariant, Lane, Money, Next, Outcome,
     Slug, Text,
@@ -629,9 +629,9 @@ fn names(i: TxId) -> Result<(&'static str, &'static str, &'static str), Error> {
     TXS.get(i).copied().ok_or(Error::UnknownRow)
 }
 
+/// The number alone: with a unit, the row's name says "attempt 1 attempt".
 fn attempts(tx: &Tx) -> Result<Value, Error> {
-    let qty = i128::from(tx.attempt);
-    Ok(Value::Quantity(Quantity::new(qty, Slug::new("attempts")?)))
+    word(&format!("{}", tx.attempt))
 }
 
 fn number(params: &Params, name: &str) -> Result<u32, Error> {

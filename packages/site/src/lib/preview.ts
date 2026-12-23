@@ -120,10 +120,13 @@ const actorsIn = (list: readonly Message[]): Set<string> =>
 const NAME_CHAR_WIDTH = 7.2;
 const NAME_PADDING = 4;
 
+/** A stop's name for a label. A word joiner keeps an id, such as `w-1`, on one line. */
+export const labelOf = (name: string): string => name.replace(/-(?=\d)/g, '-\u2060');
+
 /** Whether a narrow card has room for these stops: few enough, and each word fits its column. */
 export function narrowFits(names: readonly string[]): boolean {
   const room = WIDTH.narrow / names.length - NAME_PADDING;
-  const words = names.flatMap((name) => name.split(/\s|(?<=-)/));
+  const words = names.flatMap((name) => name.split(/\s|(?<=-)(?!\d)/));
   return names.length <= NARROW_STOPS_MAX && words.every((w) => w.length * NAME_CHAR_WIDTH <= room);
 }
 

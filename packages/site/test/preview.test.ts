@@ -6,6 +6,7 @@ import { globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { checkStylesheet } from '../src/lib/dist-check.ts';
 import {
+  labelOf,
   moveSpans,
   narrowFits,
   previewCss,
@@ -130,6 +131,11 @@ void test('the names under the stops of a narrow card fit their columns', () => 
   assert.ok(narrowFits(['Message broker', 'Notifications']));
   assert.ok(!narrowFits(['Relay', 'Message broker', 'Notifications']), 'a long word');
   assert.ok(!narrowFits(['A', 'B', 'C', 'D']), 'too many stops');
+});
+
+void test('a label keeps an id on one line', () => {
+  assert.equal(labelOf('Withdrawal w-1'), 'Withdrawal w-\u20601');
+  assert.equal(labelOf('Third-party app'), 'Third-party app');
 });
 
 void test('every recorded run of every lesson has a preview', () => {
