@@ -18,43 +18,43 @@ On a second day, each payment is 12.70 EUR. The exact fee is 0.254 EUR. The ledg
 
 ## two-more: Each posting is correct to the nearest cent
 
-The service rounds fee-2 and fee-3 to 0.25 EUR also. After fee-2, the ledger holds 0.50 EUR. By the contract, 2% of 25.40 EUR is 0.508 EUR: 0.51 EUR.
+The service rounds fee-2 to 0.25 EUR also. The ledger holds 0.50 EUR. By the contract, 2% of 25.40 EUR is 0.508 EUR: 0.51 EUR.
 
 ## cent-missing: 0.01 EUR is missing
 
-The ledger holds 0.75 EUR. By the contract, 2% of 38.10 EUR is 0.762 EUR: 0.76 EUR. The reconciler records a break of 0.01 EUR (MF-33).
+The service rounds fee-3 to 0.25 EUR, so the ledger holds 0.75 EUR. By the contract, 2% of 38.10 EUR is 0.762 EUR: 0.76 EUR. The reconciler records a break of 0.01 EUR (MF-33).
 
 ## money-type: The fix: whole minor units, never a float
 
-A money amount is a whole number of minor units with its currency code, or a fixed-scale decimal. It is never a binary float (lesson B2). A rate is a different type.
+The ledger posts a whole number of minor units with a currency code. An amount before its rounding, such as 0.254 EUR, is a fixed-scale decimal. That is a whole number and a fixed count of decimals. Neither is a binary float (lesson B2). A rate is a different type.
 
 ## exact-fees: The service keeps each exact fee
 
-The fee service records each exact fee in minor units, with its fraction: 25.4. It does not round the 3 fees. Their total is 0.762 EUR.
+The day has the same 3 payments of 12.70 EUR. The fee service records each exact fee, 0.254 EUR, and does not round it. The total of the 3 exact fees is 0.762 EUR.
 
-## round-once: The rounding policy names the point and the mode
+## round-once: The rounding policy: one point, one mode
 
-The rounding policy states 2 things. The rounding point: the total of the day. The rounding mode: half-up, which rounds a half away from zero. So the service rounds one time: 0.762 EUR becomes 0.76 EUR.
+The rounding policy states 3 things: the rounding point, the rounding mode and the tie rule. The point is the total of the day. The mode is half-up, which rounds a half away from zero. So 0.762 EUR becomes 0.76 EUR. Each fee first gets 0.25 EUR, and 0.01 EUR remains.
 
 ## last-cent: Largest remainder: fee-1 gets the last cent
 
-The service allocates 0.76 EUR to the 3 fees. Each fee first gets 0.25 EUR, and 0.01 EUR remains. The fee with the largest remainder gets it. Here the 3 remainders are equal, so the first fee gets it.
+The service allocates the last 0.01 EUR to the fee with the largest remainder. Here the 3 remainders are equal: 0.004 EUR. The tie rule says that the first fee gets it. So fee-1 changes from 0.25 EUR to 0.26 EUR.
 
 ## parts-sum: The parts sum to the whole
 
-The ledger posts 0.26, 0.25 and 0.25 EUR: 0.76 EUR. The reconciler finds no break.
+The ledger posts each amount of the table as one entry. The 3 entries sum to 0.76 EUR, which is the whole. The reconciler finds no break.
 
 ## alt-half-even: Alternative: the rounding mode half-even
 
 On a third day, 4 fees each end in a half: 0.005, 0.015, 0.025 and 0.035 EUR. Half-up rounds each one up: 0.10 EUR. Half-even rounds a half to the nearest even digit.
 
-## alt-one-cent: The 2 modes differ by 0.02 EUR
+## alt-two-cents: The 2 modes differ by 0.02 EUR
 
 Half-even gives 0.00, 0.02, 0.02 and 0.04 EUR: 0.08 EUR. The modes differ only on a half. Open Compare: the reconciler rounds half-even, so it records a break for half-up (MF-48). Neither mode is wrong. Use the mode that the contract names.
 
 ## float-boundary: A float at a boundary loses 0.01 EUR each time
 
-A client sends 2 payments of 19.99 EUR as JSON numbers. The receiver reads each one as a binary float and multiplies it by 100. The result is 1998.9999999999998 minor units. The receiver removes the fraction: 1 998 minor units, or 19.98 EUR (MF-46). So send a string or whole minor units.
+A client sends 2 payments of 19.99 EUR as JSON numbers. The receiver reads each one as a binary float and multiplies it by 100. The result is 1998.9999999999998 minor units. The table shows it in EUR: 19.989999. The receiver removes the fraction: 1 998 minor units, or 19.98 EUR (MF-46). So send a string or whole minor units.
 
 ## costs: What minor units and one rounding policy cost
 
@@ -101,7 +101,7 @@ Your API sends 10.5 as a JSON number, and each client reads it as EUR. Now you a
 ## Outcomes
 
 - explain-rounded-parts: Explain how a break occurs when each posting is correct to the cent.
-- name-the-policy: Name the 2 things that a rounding policy states.
+- name-the-policy: Name the 3 things that a rounding policy states.
 - allocate-remainder: Allocate an amount so that the parts sum to the whole.
 - compare-modes: State when half-up and half-even differ.
 - explain-float: Explain how a binary float loses a cent at a boundary.
@@ -116,11 +116,11 @@ Your API sends 10.5 as a JSON number, and each client reads it as EUR. Now you a
   - equal: 0.76 EUR: each posting is correct.
   - more: 0.78 EUR: each fee rounds up.
   - Reason: Each fee of 0.254 EUR rounds down to 0.25 EUR.
-- exact-fees: The policy rounds the total, 0.762 EUR, to 0.76 EUR. What does the service post for the 3 fees?
+- round-once: Each of the 3 fees has 0.25 EUR, and the total is 0.76 EUR. What does the service post for the 3 fees?
   - none: 0.25 EUR for each fee: 0.01 EUR is in no posting.
   - any: 0.26 EUR for one fee, which the service selects.
   - first: 0.26 EUR for fee-1, and 0.25 EUR for the others.
-  - Reason: The policy names the order, so each service gives the same 3 postings.
+  - Reason: The policy has a tie rule, so each service gives the same 3 postings.
 - alt-half-even: The 4 exact fees are 0.08 EUR together, and half-up posts 0.10 EUR. What does half-even post?
   - same: 0.10 EUR: the 2 modes round a half the same way.
   - even: 0.08 EUR: 2 fees go down, and 2 go up.

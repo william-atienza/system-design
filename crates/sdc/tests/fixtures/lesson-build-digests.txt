@@ -31,10 +31,10 @@
 # material, not legal advice." is removed, because the page adds the disclaimer one time. No trace changed.
 # P1-254 updated the `lesson.json` lines of A2, B1, B2, B3, D1, E1, E2 and G1: one fix card of each
 # lesson no longer refers to a step that the printed card leaves out. No trace changed.
-d6218e8717bb7b56  21327 lessons/a1/lesson.json
-8f9e2811eacf87f5  24635 lessons/a2/lesson.json
-ef87f9c41d34950f  26176 lessons/b1/lesson.json
-82893dd5dee8079a  32065 lessons/b2/lesson.json
+49aaaf43625b456a  21282 lessons/a1/lesson.json
+17cbc759edf96d5f  24590 lessons/a2/lesson.json
+586988c941bfd189  26131 lessons/b1/lesson.json
+d3336b00f81c535a  32020 lessons/b2/lesson.json
 11a5ac48e9ebb810  28700 lessons/d1/lesson.json
 6b8ab460655149d7  25680 lessons/e2/lesson.json
 5dc9e19d93b67e1f  31091 lessons/e1/lesson.json
@@ -90,7 +90,7 @@ c1a83220dc7505a1   7817 traces/g1/no-reconciliation-three-faults.json
 eb1116ede2910e98   9119 traces/g1/zero-tolerance-three-faults.json
 # P1-14 and P1-18.B3 added the lesson B3: its `lesson.json` and seven traces are the lines below, and
 # no other line changed.
-8555bf3ff062ac73  34053 lessons/b3/lesson.json
+724cd5cfeaa17cf1  34008 lessons/b3/lesson.json
 ec5e8f4bd2f27a78   6214 traces/b3/read-committed-pair.json
 027eb30a4e3e36bd   5490 traces/b3/read-committed-serial.json
 0439c203847e1dd5   7054 traces/b3/row-lock-pair.json
@@ -109,12 +109,12 @@ b6ed90aaab357531   6400 traces/d3/saga-crash.json
 4f13d730ed53a3e3   6058 traces/d3/saga-repair.json
 # P1-110.B7 added the lesson B7: its `lesson.json` and eight traces are the lines below, and no other
 # line changed.
-ef7d6ee1f6dc7b69  26915 lessons/b7/lesson.json
-6e030c42fb135b17   6839 traces/b7/fee-batch-naive.json
-ae59a97876dda49f   4940 traces/b7/fee-lines-fixed.json
-d703a92272e0d677   5409 traces/b7/fee-lines-naive.json
-870b691f902e46db   5425 traces/b7/fee-whole-cents-naive.json
-cf3b43eae5eb36ec   4172 traces/b7/payment-float-naive.json
-146d8798af1622a2   3879 traces/b7/refund-sign-naive.json
-cdac786f79acd1d9   6137 traces/b7/statement-half-even.json
-97cc833fc512b858   6756 traces/b7/statement-half-up.json
+26e971422f3d48b8  27256 lessons/b7/lesson.json
+ae34c680880c8957   6936 traces/b7/fee-batch-naive.json
+0c2116073e0e9c12   5216 traces/b7/fee-lines-fixed.json
+b8410e179a039fb2   5502 traces/b7/fee-lines-naive.json
+8ad9a2d3696e4afe   5510 traces/b7/fee-whole-cents-naive.json
+e44a7f84f22e5b20   4205 traces/b7/payment-float-naive.json
+7d5bd0c1c4ed6bcd   3945 traces/b7/refund-sign-naive.json
+3d860f0e485b6031   6240 traces/b7/statement-half-even.json
+da4b79633188ed98   6858 traces/b7/statement-half-up.json

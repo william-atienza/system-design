@@ -51,8 +51,9 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   ],
   // prettier-ignore
   [B7]: [
-    'control', 'ledger', 'control', 'ledger', 'ledger', 'control', 'calculator', 'calculator',
-    'calculator', 'ledger', 'control', 'calculator', 'control', 'control', null, 'control',
+    'control', 'calculator', 'control', 'calculator', 'ledger', 'control', 'calculator',
+    'calculator', 'calculator', 'calculator', 'control', 'calculator', 'control', 'control', null,
+    'control',
   ],
   // prettier-ignore
   [D1]: [

@@ -61,9 +61,11 @@ Debits equal credits in each run. A rounding break does not show as an entry tha
 
 ## Limits of the model
 
-- The column `exact` shows at most the first four decimals of a float, not rounded: `1998.9999` for 19.99 times 100. The calculation uses the full value, and a test compares its text `1998.9999999999998`.
+- The table field `exact-eur` has the exact value as text, in the main unit: `0.254`. Its name has the currency code of the run, such as `exact-jpy`. Thus the header of the column has the unit.
+- For a float, the text has at most four decimals of a minor unit, not rounded: `19.989999` for 19.99 times 100. The calculation uses the full value, and a test compares its text `1998.9999999999998`.
 - The bulk is one line of the allocation in the fixed variant. The model does not show the division between its 1,999,997 lines.
 - `control` has its own copy of the lines. The trace has no message for that copy.
 - Interest uses a year of 365 days and no compounding. The loan model (P1-130) has the other conventions.
+- In the fixed fee run, the table first gets each fee without its fraction. Then the first fee gets the minor unit that is left.
 - The amount on a `line` message is correct in each variant. The error occurs when the calculator reads it.
 - The model does not show MF-47, MF-51, MF-52 or MF-55.

@@ -15,7 +15,8 @@
 #   third day:  fees of 0.005, 0.015, 0.025 and 0.035 EUR. Half-up 0.10 EUR; half-even 0.08 EUR.
 #     The reconciler of these two runs rounds half-even, so the half-up run has a break of 0.02 EUR.
 #   float:      19.99 x 100 as a binary float is 1998.9999999999998; cut to 1998 minor units. The
-#     table shows the first four decimals, 1998.9999, so that the cell holds it whole.
+#     table shows it in EUR, 19.989999, cut after four decimals of a minor unit, so that the cell
+#     holds it whole.
 #   refund:     0.025 EUR gives 0.03 EUR; -0.025 EUR gives -0.02 EUR in the naive variant.
 #
 # Sources of the claims that no run of this lesson shows:
@@ -57,10 +58,10 @@ supported_faults = []
 # is drawn as a table (ST-6). The places are measured on the built page at 1280, 768 and 375 px. All four actors are in one zone: the lesson does not teach a zone boundary (ST-10).
 [scene]
 actors = [
-  { id = "control", name = "Reconciler", icon = "payments-service", zone = "data", x = 696, y = 512 },
-  { id = "ledger", name = "Fee ledger", icon = "ledger", zone = "data", x = 696, y = 160 },
-  { id = "payments", name = "Payments service", icon = "payments-service", zone = "data", x = 288, y = 120 },
-  { id = "calculator", name = "Fee service", icon = "database", zone = "data", x = 288, y = 432 },
+  { id = "control", name = "Reconciler", icon = "payments-service", zone = "data", x = 744, y = 472 },
+  { id = "ledger", name = "Fee ledger", icon = "ledger", zone = "data", x = 744, y = 272 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "data", x = 216, y = 80 },
+  { id = "calculator", name = "Fee service", icon = "database", zone = "data", x = 216, y = 272 },
 ]
 edges = [
   { id = "payments-to-calculator", from = "payments", to = "calculator", style = "sync" },
@@ -205,35 +206,35 @@ stage = "record"
 id = "good-day"
 part = "naive"
 card = "situation"
-marker = "first-posted"
+marker = "first-post-sent"
 stage = "reconcile"
 
-# 3. Break it (fee-lines-naive). `two-more` plays the three postings, so the answer of the
-# question is in the ledger before `cent-missing` plays the total and the break.
+# 3. Break it (fee-lines-naive). `two-more` plays two postings, 0.50 EUR. `cent-missing` starts at
+# the third payment: it plays the last posting, the answer of the question, the total and the break.
 [[steps]]
 id = "fee-rounds"
 part = "break"
 card = "failure"
 marker = "rounded-alone"
 stage = "record"
-predict = { options = ["less", "equal", "more"], answer = "less", reveal = "two-more" }
+predict = { options = ["less", "equal", "more"], answer = "less", reveal = "cent-missing" }
 
 [[steps]]
 id = "two-more"
 part = "break"
 card = "failure"
-marker = "first-posted"
+marker = "first-post-sent"
 stage = "ledger-write"
 
 [[steps]]
 id = "cent-missing"
 part = "break"
 card = "failure"
-marker = "total-sent"
+marker = "last-line-sent"
 stage = "reconcile"
 
-# 4. The fix (fee-lines-fixed). `exact-fees` has the question: `round-once` plays the three
-# amounts into the table, so the question must come before it.
+# 4. The fix (fee-lines-fixed). `round-once` has the question: it plays 0.25 EUR into each row, and
+# `last-cent` plays the answer, 0.26 EUR for fee-1.
 [[steps]]
 id = "money-type"
 part = "fix"
@@ -247,7 +248,6 @@ part = "fix"
 card = "mechanism"
 marker = "accrued"
 stage = "record"
-predict = { options = ["none", "any", "first"], answer = "first", reveal = "round-once" }
 
 [[steps]]
 id = "round-once"
@@ -255,6 +255,7 @@ part = "fix"
 card = "mechanism"
 marker = "rounded-once"
 stage = "record"
+predict = { options = ["none", "any", "first"], answer = "first", reveal = "last-cent" }
 
 [[steps]]
 id = "last-cent"
@@ -267,7 +268,7 @@ stage = "record"
 id = "parts-sum"
 part = "fix"
 card = "mechanism"
-marker = "first-posted"
+marker = "last-post-sent"
 stage = "ledger-write"
 
 # 5. Alternatives (statement-half-even). `alt-half-even` plays the first line only, so its
@@ -278,10 +279,10 @@ part = "alternatives"
 card = "decision"
 marker = "start"
 stage = "record"
-predict = { options = ["same", "even", "down"], answer = "even", reveal = "alt-one-cent" }
+predict = { options = ["same", "even", "down"], answer = "even", reveal = "alt-two-cents" }
 
 [[steps]]
-id = "alt-one-cent"
+id = "alt-two-cents"
 part = "alternatives"
 card = "decision"
 marker = "rounded-alone"
@@ -326,26 +327,26 @@ marker = "rounded-alone"
 id = "audit"
 part = "compliance"
 card = "evidence"
-marker = "first-posted"
+marker = "last-post-sent"
 
 # 9. Decide
 [[steps]]
 id = "decide-split"
 part = "decide"
 card = "decision"
-marker = "first-posted"
+marker = "last-post-sent"
 
 [[steps]]
 id = "decide-interest"
 part = "decide"
 card = "decision"
-marker = "first-posted"
+marker = "last-post-sent"
 
 [[steps]]
 id = "decide-new-currency"
 part = "decide"
 card = "decision"
-marker = "first-posted"
+marker = "last-post-sent"
 
 # The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
 [[outcomes]]
@@ -362,7 +363,7 @@ step = "last-cent"
 
 [[outcomes]]
 id = "compare-modes"
-step = "alt-one-cent"
+step = "alt-two-cents"
 
 [[outcomes]]
 id = "explain-float"

@@ -453,13 +453,13 @@ B7 plays the decimals model (P1-73). That model has four actors: the calculator,
 
 | Actor id     | Name on the node | Icon               | Zone | Kind               | Centre x, y | Box at its tallest         | Used by |
 | ------------ | ---------------- | ------------------ | ---- | ------------------ | ----------- | -------------------------- | ------- |
-| `control`    | Reconciler       | `payments-service` | data | node               | 696, 512    | x 560 to 832, y 480 to 544 | B7      |
-| `payments`   | Payments service | `payments-service` | data | node               | 288, 120    | x 152 to 424, y 88 to 152  | B7      |
-| `calculator` | Fee service      | `database`         | data | table, 4 rows      | 288, 432    | x 112 to 464, y 336 to 528 | B7      |
-| `ledger`     | Fee ledger       | `ledger`           | data | T-account, 4 lines | 696, 160    | x 520 to 872, y 64 to 256  | B7      |
+| `control`    | Reconciler       | `payments-service` | data | node               | 744, 472    | x 608 to 880, y 440 to 504 | B7      |
+| `payments`   | Payments service | `payments-service` | data | node               | 216, 80     | x 80 to 352, y 48 to 112   | B7      |
+| `calculator` | Fee service      | `database`         | data | table, 4 rows      | 216, 272    | x 40 to 392, y 176 to 368  | B7      |
+| `ledger`     | Fee ledger       | `ledger`           | data | T-account, 4 lines | 744, 272    | x 568 to 920, y 176 to 368 | B7      |
 
-- **RP-56** The four boxes are 760 by 480 scene px. So they fit, with their messages at rest, in the window at 768 px (997 by 561), and that window does not move.
-- **RP-57** The control is below the ledger, in one column, and the fee service is in the other column. So at 375 px the window on the control does not show the header of the fee table. The total goes down from the port through which the postings come in (NEP-18, point 5).
-- **RP-58** All four actors are in the zone Data, because the lesson does not teach a zone boundary (ST-10). With the services in their own zone, a box of Services is below a box of Data, and ID-10 refuses that.
+- **RP-56** The four boxes are 880 by 456 scene px. So they fit, with their messages at rest, in the window at 768 px (997 by 561).
+- **RP-57** The control is straight below the ledger, and the payments service is straight above the fee service. So each rail is one straight line. At 375 px one window holds the ledger and the control, and one window holds the other two.
+- **RP-58** All four actors are in the zone Data, because the lesson does not teach a zone boundary (ST-10). With the services in their own zone, a box of Services is beside a box of Data, and ID-10 refuses that.
 
 The [B7 scene](scenes/b7-decimals-and-rounding-in-ledgers.md) has the edges and the reason for each place.

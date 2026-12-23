@@ -256,7 +256,7 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | exact fee          | a fee before its rounding, with more digits                   | raw fee, unrounded fee             |
 | rounding point     | the place in a calculation where the rounding occurs          | rounding step                      |
 | rounding mode      | the rule for an amount that ends in a half                    | rounding rule, rounding method     |
-| rounding policy    | the document that names each rounding point and mode          | rounding rules                     |
+| rounding policy    | the document of the rounding point, the mode and the tie rule | rounding rules                     |
 | allocate           | to divide an amount so that the parts sum to the whole        | split, distribute, apportion       |
 | remainder          | what is left when each part has no fraction                   | residual, leftover, rest           |
 | saga               | a sequence of steps, each one commit in one service           | distributed transaction, workflow  |

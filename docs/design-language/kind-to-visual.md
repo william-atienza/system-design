@@ -63,7 +63,7 @@ Durations and easings are the tokens of [`tokens.md`](tokens.md#motion). "Gap" i
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | In-flight    | `sending`, `sent`, `processing`, `in-progress`, `working`, `authorising`, `authorizing`, `submitting`, `half-open`, `debiting`, `crediting`                                            |
 | Committed    | `committed`, `done`, `completed`, `settled`, `posted`, `captured`, `acked`, `delivered`, `applied`, `succeeded`                                                                        |
-| Failed       | `failed`, `crashed`, `rejected`, `declined`, `down`, `aborted`, `lost`, `violated`                                                                                                     |
+| Failed       | `failed`, `crashed`, `rejected`, `declined`, `down`, `aborted`, `lost`, `violated`, `break`                                                                                            |
 | Compensating | `compensating`, `compensated`, `reversing`, `reversed`, `refunding`, `refunded`, `rolling-back`, `rolled-back`, `released`, `cancelling`                                               |
 | Waiting      | `waiting`, `queued`, `retrying`, `backing-off`, `timed-out`, `held`, `pending`, `blocked`, `lagging`, `authorised`, `authorized`, `open`, `slow`, `requested`, `stuck`, `needs-repair` |
 | Unknown      | `unknown`                                                                                                                                                                              |

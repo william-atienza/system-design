@@ -182,8 +182,8 @@ fn ten_to(power: u32) -> Result<i128, Error> {
 
 /// `minor` minor units as a program sees them after it reads the amount as a binary float,
 /// multiplies it by 100 and drops the fraction. The factor 100 is wrong for a currency that does
-/// not have two decimals (MF-34). Returns the product with its first
-/// four decimals, and the result.
+/// not have two decimals (MF-34). Returns the product in the main unit
+/// of the currency, with the first four decimals of its minor units, and the result.
 ///
 /// # Errors
 /// [`Error::AmountOverflow`] outside the range of [`Binary64`].
@@ -192,6 +192,7 @@ pub fn through_a_float(minor: i128, decimals: u8) -> Result<(String, i128), Erro
     // The text is cut after four decimals: a rounding would hide the error of the float.
     let text = shown(
         (product.significand, product.denominator()?),
+        decimals,
         RoundingMode::TowardZero,
     )?;
     Ok((text, product.truncate()?))
