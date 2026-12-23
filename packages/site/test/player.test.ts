@@ -76,6 +76,7 @@ void test('the player gets a decide step as far as its question, and no other te
     const cut = [
       { kind: 'paragraph', children: [text('A key came.')] },
       { kind: 'paragraph', children: [{ kind: 'strong', children: [text('Keep it, or not?')] }] },
+      { kind: 'paragraph', children: [text('The answer is in the lesson text.')] },
     ];
     assert.deepEqual(got, { ...doc, prose: { ...doc.prose, en: { ...en, [step.id]: cut } } });
     // The page still has the answer, for its disclosure.

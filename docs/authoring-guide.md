@@ -483,6 +483,7 @@ field = "key"                # ... and the text field of its payload that holds 
 - **When not as checks.** Each item is a condition a reader can test on their own system.
 - **Compliance in two cards.** First what an auditor can check, with "commonly mapped to" and a "(verify with SME)" tag. The page adds the disclaimer below the last card of the part, so a card does not repeat it. Then what the data may hold.
 - **One question per decide step.** Give the situation, the options in the order of `options`, then the answer first and the reason after it.
+- **One printed page.** A lesson prints as a decision card of one A4 or US Letter page (LSN-16): the stakes, the fix, the trade-off table, the `when-not` list and the decide steps. The other steps are not on paper, so the text of a fix step must not refer to them, as "as before" or "again" does. If `print.spec.ts` finds a second page, make these steps shorter.
 - **Cite the catalogue.** Name the failure catalogue entry, such as "(MF-13)", after a failure claim. Tag a number or a rule with no source "(verify with SME)".
 - **Name stores by role.** "Idempotency keys" and "Payment records", never two stores a reader could confuse. Only a node that shows debits and credits (a `post-entry` trace) is a ledger (ST-12): never call a table of statuses or keys a ledger, even when the model's actor id says `ledger`.
 

@@ -196,7 +196,7 @@ In the examples of this section the predict step is step 4 and its reveal step i
 ### Reduced motion, no script and text forms
 
 - **PRD-23** In reduced motion a change of state is an opacity crossfade of 120 ms and nothing changes position by animation (**A11Y-2**). The reveal step plays in its reduced form (**A11Y-1**), and continuous play holds it for at least 2 seconds (**A11Y-6**). The states, the hold and the texts are the same.
-- **PRD-24** With script off, and in print, the question must read as static prose in the predict step's item of the step list: "Question (answer in step 5):" and the question, the options as a plain list, "What happens:" and the answer's text, then the reason. No radio, no button and no hidden answer is shown. The player's transcript says the stage and the card as before; the question's text form is this prose. With script on, the site script must set the `hidden` attribute on this prose when it starts, so the answer is not on the screen or in the accessibility tree under a question that still waits; the print style sheet shows it again.
+- **PRD-24** With script off the question must read as static prose in the predict step's item of the step list: "Question (answer in step 5):" and the question, the options as a plain list, "What happens:" and the answer's text, then the reason. No radio, no button and no hidden answer is shown. The player's transcript says the stage and the card as before; the question's text form is this prose. With script on, the site script must set the `hidden` attribute on this prose when it starts, so the answer is not on the screen or in the accessibility tree under a question that still waits.
 
 ## Customer-app pane
 
@@ -246,7 +246,7 @@ The pane shows what the customer sees while the system works. It is an illustrat
 - **PANE-11** The view must change on the player's `step-start`, `seek` and `design` events, by a crossfade of `--ls-motion-quick` inside the phone outline in which the new content also rises 8 px, as a card changes (**CARD-5**); in reduced motion it only fades. The outline and the pane's box must not move or resize. A view that stays the same does not fade.
 - **PANE-12** The pane must be a group named by its heading and its `ILLUSTRATION` word with `aria-labelledby` (**COM-13**), so that it reads "Customer's app, illustration". Each view's accessible text is its sentence of **PANE-14**; the glyph is decorative there.
 - **PANE-13** The pane must have one polite live sentence, sent only when the shown view changes and never while the scrubber moves (**A11Y-19**): "The app shows: Pending, 120.00 EUR." A screen with no amount drops the comma and the amount: "The app shows: Ready to pay." A carried view (**PANE-10**) is not announced again.
-- **PANE-14** The text form of a view is one sentence: "The customer's app shows: Pending, 120.00 EUR." A screen with no amount reads "The customer's app shows: Ready to pay." For `statement`: "The customer's app shows account activity: payment taken 120.00 EUR; payment taken 120.00 EUR."; a held line reads "pending 120.00 EUR". With script off, and in print, each step that has an app view shows this sentence in its item of the step list, with the screen's glyph and word before it, and the live pane is not shown. With script on, the site script must set the `hidden` attribute on these sentences when it starts, so no app view is read twice; the print style sheet shows them again.
+- **PANE-14** The text form of a view is one sentence: "The customer's app shows: Pending, 120.00 EUR." A screen with no amount reads "The customer's app shows: Ready to pay." For `statement`: "The customer's app shows account activity: payment taken 120.00 EUR; payment taken 120.00 EUR."; a held line reads "pending 120.00 EUR". With script off, each step that has an app view shows this sentence in its item of the step list, with the screen's glyph and word before it, and the live pane is not shown. With script on, the site script must set the `hidden` attribute on these sentences when it starts, so no app view is read twice.
 - **PANE-15** In reduced motion the crossfade is 120 ms, opacity only (**A11Y-1**, the card row). Nothing else differs.
 
 ### Place
@@ -300,7 +300,7 @@ The lens is a set of short notes on a step, seen through three questions: what c
 - **LNS-10** The `summary` must read "Security and compliance notes (n)" in the control type role, be at least 44 px high, and show the focus ring of **A11Y-25**. Its accessible name adds the step: "Security and compliance notes for step 7, 2 notes". The name is built from the summary's own text, never from `aria-label` (**COM-13**): the words "Security and compliance notes" are visible, " for step 7, 2 notes" is visually hidden text, and the visible "(2)" carries `aria-hidden="true"`.
 - **LNS-11** The focus order is the summary, then each control link in note order. A note is text and takes no focus.
 - **LNS-12** Opening and closing must not animate, in full or reduced motion. The browser's own disclosure triangle is the only indicator.
-- **LNS-13** In print every lens must be open, with its notes, links and disclaimer.
+- **LNS-13** In print no lens is printed. Paper has the decision card only, with the disclaimer in its footer (**LSN-16**).
 - **LNS-14** The text form of a note is its label in sentence case, a colon and its text: "Attacker view: ...". The notes are already text in the step list, so they need no second form. A step with no notes shows no lens and no empty summary.
 
 ## Layout
@@ -344,7 +344,7 @@ Below 1000 px
 - **LAY-7** Withdrawn by Live Rails (P1-152) with the bottom sheet. Until P1-152 merges, the bottom sheet below 768 px must never cover a focused control of the predict card (**A11Y-26**).
 - **LAY-8** The pane is drawn as a secondary panel: a `--ls-color-card` fill, `--ls-radius-card`, `--ls-space-16` of padding and a 1 px outline in `--ls-color-rule`, with the outline and the padding inside the panel's width (`box-sizing: border-box`); the phone keeps its own ink outline inside the pane. The predict question has no panel of its own: it is the lower part of the step card, under a 1 px dashed rule (**LSN-7**), inside the step card's ink outline and plate (**ID-24**, **ID-27**). `--ls-elevation-chrome` is withdrawn.
 - **LAY-9** In compare mode the rail moves under the stage card (**LSN-2**) and keeps its order. The pane shows the sentence of **PANE-18** and no question is asked (**PRD-14**).
-- **LAY-10** In print the predict question and the pane are not printed. The step list carries every text form (**COM-5**).
+- **LAY-10** In print the predict question, the pane and their text forms are not printed. Paper has the decision card only (**LSN-16**).
 
 Focus order on a lesson page, top to bottom: the header links, the player's controls and nodes, the predict card's controls when a question is in view and Asked or Revealed (or its card is kept by **PRD-26**), then the step list with its lens summaries and control links. The pane adds no tab stop.
 

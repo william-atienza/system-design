@@ -11,12 +11,14 @@ import { stepScenarios } from '../../../player/src/scheduler/scenarios.ts';
 import { compareDesigns } from '../../../player/src/compare/designs.ts';
 import type { LessonJson } from '../../../player/src/generated/lesson-v1.ts';
 import { decideAsk } from '../lib/decide.ts';
-import type { SiteLesson } from '../lib/lessons.ts';
+import { isLocale, t } from '../i18n/index.ts';
+import type { Block, SiteLesson } from '../lib/lessons.ts';
 
 /**
  * The prose the player gets (P1-27 slice 2): a decide step ends at its question. The card, the live
- * text and the transcript of the player read this prose, so none of them can show the answer. The
- * answer stays in the script of the page, behind its disclosure. No other text changes.
+ * text and the transcript of the player read this prose, so none of them can show the answer. After
+ * the question, one sentence says that the answer is in the lesson text: the script of the page,
+ * behind its disclosure. No other text changes.
  */
 function playerProse(lesson: LessonJson): LessonJson['prose'] {
   const asks = new Set(lesson.steps.filter((s) => s.part === 'decide').map((s) => s.id));
@@ -24,10 +26,19 @@ function playerProse(lesson: LessonJson): LessonJson['prose'] {
     Object.entries(lesson.prose).map(([lang, steps]) => [
       lang,
       Object.fromEntries(
-        Object.entries(steps).map(([id, body]) => [id, asks.has(id) ? decideAsk(body) : body]),
+        Object.entries(steps).map(([id, body]) => {
+          const ask = asks.has(id) ? decideAsk(body) : body;
+          return [id, ask === body ? body : [...ask, where(lang)]];
+        }),
       ),
     ]),
   );
+}
+
+/** The sentence after the question, in the locale of the prose. */
+function where(lang: string): Block {
+  if (!isLocale(lang)) throw new Error(`no strings for the prose of ${JSON.stringify(lang)}`);
+  return { kind: 'paragraph', children: [{ kind: 'text', text: t(lang, 'decide.where') }] };
 }
 
 /** The compiled lesson and its traces, each as compact JSON text. */

@@ -8,7 +8,7 @@ The sender wallet and the receiver wallet are 2 services. No transaction covers 
 
 ## two-commits: The naive design: a debit, then a credit
 
-The sender wallet commits the debit: 120.00 EUR goes from wallet-a to the clearing account. Then the receiver wallet commits the credit: clearing to wallet-b. The transfers service keeps the transfer only in its memory.
+The sender wallet commits the debit: 120.00 EUR goes from wallet a to the clearing account. Then the receiver wallet commits the credit: clearing to wallet b. The transfers service keeps the transfer only in its memory.
 
 ## debit-crash: The service crashes between the 2 steps
 
@@ -20,7 +20,7 @@ The service restarts with no memory of the transfer. The sender paid 120.00 EUR,
 
 ## saga-log: The fix: a saga with a saga log
 
-A saga is a sequence of steps: each is one commit in one service, and each has a compensation. The transfers service is now the coordinator. It writes the state of the saga to the saga log before each command. Then it crashes, as before.
+A saga is a sequence of steps: each is one commit in one service, and each has a compensation. The transfers service is now the coordinator. It writes the state of the saga to the saga log before each command. Then it crashes, before it requests the credit.
 
 ## continues: The coordinator reads the saga log and continues
 
@@ -40,7 +40,7 @@ Here the account of the receiver is closed. The sender wallet commits the debit:
 
 ## refund: Compensation is a new entry, not an undo
 
-The coordinator requests a refund. The sender wallet commits a second entry: 120.00 EUR goes from clearing to wallet-a. The debit stays in the ledger. The saga ends compensated. The cost: for a short time, the sender has a debit and no refund.
+The coordinator requests a refund. The sender wallet commits a second entry: 120.00 EUR goes from clearing to wallet a. The debit stays in the ledger. The saga ends compensated. The cost: for a short time, the sender has a debit and no refund.
 
 ## costs: Orchestration compared with choreography
 
@@ -60,11 +60,11 @@ Here the credit command is 3 000 ms late. The coordinator gets no reply. It ca
 
 ## cancel-first: A timer ends the step, and the cancel comes first
 
-The step has 1 000 ms. A timer ends it, not a reply: no reply comes. The coordinator requests a cancel before the refund. The receiver wallet finds no credit, so it writes a tombstone: a row with the status cancelled. Then the coordinator requests the refund. If the wallet finds the credit, the saga completes with no refund.
+After 1 000 ms, a timer ends the step: no reply comes. The coordinator requests a cancel before the refund. The receiver wallet finds no credit, so it writes a tombstone: a cancelled row. Then the coordinator requests the refund. If the wallet finds the credit, the saga completes with no refund. At 3 080 ms the late credit arrives.
 
 ## late-credit: The tombstone rejects the late credit
 
-At 3 080 ms the late credit arrives. The receiver wallet finds the tombstone and posts nothing. Without the tombstone, the sender gets the refund and the receiver gets the credit: 240.00 EUR for one debit (MF-23).
+The receiver wallet finds the tombstone and posts nothing. Without the tombstone, the sender gets the refund and the receiver gets the credit: 240.00 EUR for one debit (MF-23).
 
 ## when-not: When not to use a saga
 
@@ -92,7 +92,7 @@ The saga log changes the state to needs-repair, and the retries stop. The 2 inva
 
 ## audit: What an auditor can check
 
-The saga log has the state of tr-1, and the ledger has each entry. Keep each change of state with its time. Each saga in needs-repair has an owner and a record of the repair. This evidence is commonly mapped to SOC 2 processing integrity (AICPA Trust Services Criteria, PI1) (verify with SME). This is teaching material, not legal advice.
+The saga log has the state of tr-1, and the ledger has each entry. Keep each change of state with its time. Each saga in needs-repair has an owner and a record of the repair. This evidence is commonly mapped to SOC 2 processing integrity (AICPA Trust Services Criteria, PI1) (verify with SME).
 
 ## decide-refund-fails: Decide: the refund fails for 1 hour
 
