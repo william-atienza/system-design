@@ -201,10 +201,10 @@ test('the Replay step button and the key list show R and P', async ({ page }) =>
   await openMore(page);
   await page.getByRole('button', { name: /Keyboard shortcuts/ }).click();
   const dialog = page.locator('dialog.ls-key-dialog');
-  await expect(
-    dialog.locator('tr', { hasText: 'Replay the current step from its start' }),
-  ).toHaveCount(1);
-  await expect(dialog.locator('tr', { hasText: 'Play or pause, as Space does' })).toHaveCount(1);
+  for (const row of ['R Replay the current step', 'P Play or pause', 'Space Play or pause'])
+    await expect(
+      dialog.getByRole('row', { name: `${row} Player focused`, exact: true }),
+    ).toHaveCount(1);
 });
 
 for (const theme of THEMES) {

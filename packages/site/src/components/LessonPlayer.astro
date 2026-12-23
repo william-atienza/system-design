@@ -27,7 +27,7 @@
 // Nothing is inline: the lesson and the trace are data attributes (player/data.ts), read by the
 // external module ../player/mount.ts. The wrapper gets data-state="ready" and dispatches
 // `sda-player-ready` ({ detail: { player } }) once the first frame shows, or data-state="failed":
-// then the player is hidden and the "could not load" line shows (#143).
+// then the player is hidden and the "did not load" line shows (#143).
 import { strings, type Locale } from '../i18n/index.ts';
 import type { SiteLesson } from '../lib/lessons.ts';
 import { lessonsDir, mountData } from '../player/data.ts';

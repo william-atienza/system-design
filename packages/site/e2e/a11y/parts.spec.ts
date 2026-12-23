@@ -130,6 +130,32 @@ for (const url of pages) {
       await expect(table.locator('thead th[scope="col"]')).toHaveCount(2);
       await expect(table).toHaveAccessibleName(/\S/);
     }
+    for (const list of await page.locator('.when-not ul').all())
+      await expect(list).toHaveAccessibleName('Do not use it in these cases');
+  });
+
+  test(`${url}: a table in the step card of the player has a name and row headers`, async ({
+    page,
+  }) => {
+    await open(page, url);
+    await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+    const at = await page
+      .locator('.step')
+      .evaluateAll((steps) => steps.findIndex((s) => s.querySelector('.trade-off') !== null));
+    if (at < 0) {
+      // Only the toy lesson has no trade-off table.
+      expect(url).toContain('/toy-');
+      return;
+    }
+    await page.evaluate((p) => {
+      (document.querySelector('sd-player') as unknown as { seek(n: number): void }).seek(p);
+    }, at + 1);
+    const table = page.locator('.ls-card-body table');
+    await expect(table).toHaveAccessibleName(await page.locator('.ls-card-title').innerText());
+    const rows = await table.locator('tr').count();
+    expect(rows).toBeGreaterThan(1);
+    await expect(table.getByRole('rowheader')).toHaveCount(rows - 1);
+    await expect(table.getByRole('columnheader')).toHaveCount(2);
   });
 
   for (const width of [1280, 768, 375, 320]) {

@@ -70,9 +70,9 @@ export function positionAtX(model: TimelineModel, x: number): number {
 
 const METRICS = ['elapsed', 'resends', 'messages', 'moved'] as const;
 const METRIC_LABEL: Readonly<Record<(typeof METRICS)[number], string>> = {
-  elapsed: 'Elapsed',
-  resends: 'Resends',
-  messages: 'Messages',
+  elapsed: 'Simulated time',
+  resends: 'Retries',
+  messages: 'Messages sent',
   moved: 'Money moved',
 };
 

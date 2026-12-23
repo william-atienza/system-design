@@ -223,30 +223,30 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 
 ### Key map
 
-| Key                | Action                                                           | Scope                       |
-| ------------------ | ---------------------------------------------------------------- | --------------------------- |
-| Right arrow        | Next step                                                        | Player focused              |
-| Left arrow         | Previous step                                                    | Player focused              |
-| Space              | Play or pause                                                    | Player focused              |
-| Home               | Restart: first step, paused                                      | Player focused              |
-| End                | Last step, paused                                                | Player focused              |
-| 1 to 9             | Jump to that step                                                | Player focused              |
-| R                  | Replay the current step from its start                           | Player focused              |
-| P                  | Play or pause, as Space does                                     | Player focused              |
-| F                  | Open or close the fault deck                                     | Player focused              |
-| C                  | Turn compare mode on or off                                      | Player focused              |
-| T                  | Open or close the transcript                                     | Player focused              |
-| 0                  | Fit view                                                         | Player focused              |
-| + or =             | Zoom in one level                                                | Player focused              |
-| -                  | Zoom out one level                                               | Player focused              |
-| /                  | Open search                                                      | Player focused              |
-| ?                  | List the keys                                                    | Player focused              |
-| Escape             | Close the open panel, sheet, dialog or tooltip; leave fullscreen | Anywhere in the player      |
-| Tab, Shift+Tab     | Next or previous control or node                                 | Anywhere                    |
-| Enter              | Activate the focused control                                     | A control                   |
-| Left, Right arrow  | Move the playhead by one step                                    | Scrubber focused            |
-| Page Up, Page Down | Move the playhead by one step                                    | Scrubber focused            |
-| Up, Down arrow     | Move between options                                             | A selector, tabs or a group |
+| Key                | Action                                               | Scope                       |
+| ------------------ | ---------------------------------------------------- | --------------------------- |
+| Right arrow        | Next step                                            | Player focused              |
+| Left arrow         | Previous step                                        | Player focused              |
+| Space              | Play or pause                                        | Player focused              |
+| Home               | Go to the first step and pause                       | Player focused              |
+| End                | Go to the last step and pause                        | Player focused              |
+| 1 to 9             | Go to that step                                      | Player focused              |
+| R                  | Replay the current step                              | Player focused              |
+| P                  | Play or pause                                        | Player focused              |
+| F                  | Open or close the fault deck                         | Player focused              |
+| C                  | Turn compare mode on or off                          | Player focused              |
+| T                  | Open or close the transcript                         | Player focused              |
+| 0                  | Fit view                                             | Player focused              |
+| + or =             | Zoom in one level                                    | Player focused              |
+| -                  | Zoom out one level                                   | Player focused              |
+| /                  | Open search                                          | Player focused              |
+| ?                  | Show the keyboard shortcuts                          | Player focused              |
+| Escape             | Close the open panel or dialog, or leave full screen | Anywhere in the player      |
+| Tab, Shift+Tab     | Next or previous control or node                     | Anywhere                    |
+| Enter              | Use the focused control                              | A control                   |
+| Left, Right arrow  | Move by one step                                     | Position slider focused     |
+| Page Up, Page Down | Move by one step                                     | Position slider focused     |
+| Up, Down arrow     | Move between options                                 | A selector, tabs or a group |
 
 ## Step card, state diff and checklist
 
