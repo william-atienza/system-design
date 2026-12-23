@@ -30,7 +30,7 @@ Before any money moves, the service inserts the key into the key table. The row 
 
 ## reply-stored: The service stores the reply with the key
 
-Core banking debits 120.00 EUR. The service stores "paid" on the key row and marks the row completed. Then the reply is lost again.
+Core banking debits 120.00 EUR. The service stores "paid" on the key row and marks the row completed. Then the reply is lost.
 
 ## replayed: The retry gets the stored reply
 

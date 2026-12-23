@@ -20,6 +20,8 @@ mod common;
 #[cfg(feature = "module-e")]
 mod breaker;
 #[cfg(feature = "module-b")]
+mod decimals;
+#[cfg(feature = "module-b")]
 mod idempotency;
 #[cfg(feature = "module-b3")]
 mod isolation;

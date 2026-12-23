@@ -1,7 +1,8 @@
-// The printed lesson page (P1-254, LSN-16): each built lesson is a decision card of one A4 page, with
-// and without printed backgrounds. A later lesson is covered the day it is built.
+// The printed lesson page (P1-254, LSN-16): each built lesson is a decision card of one page, on A4
+// and US Letter, with and without printed backgrounds, and with and without script. A later lesson is covered the day it is built.
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
 import { builtPages } from '../support/pages.ts';
 
@@ -21,12 +22,46 @@ test('there are lesson pages to print, and the page count of a PDF is right', as
   expect(sheets(await page.pdf({ format: 'A6' }))).toBeGreaterThan(1);
 });
 
+/** What no paper has. Without script, the build does not hide the text forms, so print.css must. */
+const GONE = [
+  '.site-header',
+  '.bench',
+  '.footer-links',
+  '.outcomes',
+  '.lesson-route',
+  '.predict-text',
+  '.app-text',
+];
+
+async function onePage(page: Page): Promise<void> {
+  for (const format of ['A4', 'Letter'])
+    for (const printBackground of [false, true])
+      expect(sheets(await page.pdf({ format, printBackground })), format).toBe(1);
+}
+
+async function answersAndNothingElse(page: Page): Promise<void> {
+  for (const answer of await page.locator('.decide-answer').all())
+    await expect(answer).toBeVisible();
+  for (const gone of GONE)
+    for (const part of await page.locator(gone).all()) await expect(part).toBeHidden();
+}
+
 for (const url of pages) {
-  test(`${url}: the lesson prints as one A4 page`, async ({ page }) => {
+  test(`${url}: the lesson prints as one page without script`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL: baseURL ?? '' });
+    const page = await context.newPage();
+    await page.goto(url);
+    await onePage(page);
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.step').first()).toBeVisible();
+    await answersAndNothingElse(page);
+    await context.close();
+  });
+
+  test(`${url}: the lesson prints as one page`, async ({ page }) => {
     await page.goto(url);
     await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
-    for (const printBackground of [false, true])
-      expect(sheets(await page.pdf({ format: 'A4', printBackground }))).toBe(1);
+    await onePage(page);
 
     // A4 less its margins, in CSS pixels.
     await page.setViewportSize({ width: 725, height: 1054 });
@@ -62,9 +97,6 @@ for (const url of pages) {
     // The sample lesson has no table and no list, so it prints three steps.
     expect(seen.steps.length).toBeGreaterThan(url.includes('/toy-') ? 2 : 4);
     expect(seen).toMatchObject({ small: 0, cut: 0 });
-    for (const answer of await page.locator('.decide-answer').all())
-      await expect(answer).toBeVisible();
-    for (const gone of ['.site-header', '.bench', '.footer-links', '.outcomes', '.lesson-route'])
-      for (const part of await page.locator(gone).all()) await expect(part).toBeHidden();
+    await answersAndNothingElse(page);
   });
 }

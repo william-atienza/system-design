@@ -2,6 +2,10 @@
 /** CAM-2: the levels the camera chooses, from the highest, and the levels the learner steps through. */
 export const CAMERA_AUTO_LEVELS = [1.3, 1.15, 1] as const;
 export const CAMERA_MANUAL_LEVELS = [1, 1.25, 1.5] as const;
+/** CAM-15: the pan keys, in the order of the axes: the first two go back, the last two go on. */
+export const CAMERA_PAN_KEYS = ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'] as const;
+/** CAM-15: how far a pointer goes, in px, before it drags the scene. A shorter one is a click. */
+export const DRAG_SLOP = 5;
 /** CAM-5: the space around the lit elements, in px, when the viewport shows the whole scene. */
 export const CAMERA_LIT_PADDING = 56;
 /** RSP-5: the space around what a window must show, in scene px. */

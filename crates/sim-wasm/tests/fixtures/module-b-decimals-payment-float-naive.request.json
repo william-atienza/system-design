@@ -1,0 +1,1 @@
+{"schema_version":"1.0","model":"decimals","scenario":"payment-float-naive","seed":"73","params":{"variant":"naive","calculation":"payment","amount":{"minor":"1999","currency":"EUR"},"lines":{"qty":"3","unit":"lines"}},"faults":[]}

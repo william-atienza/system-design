@@ -24,7 +24,7 @@ The API allows the next third-party request. It allowed 5 third-party requests a
 
 ## own-bucket: The fix: a token bucket for each client
 
-Give each client a bucket of 2 tokens. A request takes 1 token. The third party sends 4 requests at once again. The API allows 2 and rejects 2: the bucket is empty.
+Give each client a bucket of 2 tokens. A request takes 1 token. The third party sends 4 requests at once. The API allows 2 and rejects 2: the bucket is empty.
 
 ## four-values: The reply to a rejected request says when to send again
 

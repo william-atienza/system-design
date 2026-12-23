@@ -48,6 +48,23 @@ sd-player {
   transform-origin: 0 0;
 }
 
+/* CAM-15: a drag sideways pans the scene. Up and down, a finger scrolls the page. */
+.ls-scene-scroll[data-camera] {
+  touch-action: pan-y pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* The camera has more to show. On hover only: a step changes this, and a cursor is inherited, so
+   the whole scene would get its styles again in that frame. */
+[data-pan]:hover {
+  cursor: grab;
+}
+
+[data-pan]:hover:active {
+  cursor: grabbing;
+}
+
 @media (max-width: 639px) {
   .has-camera sd-player:not([data-compare]) .ls-scene-scroll {
     aspect-ratio: 20 / 17;

@@ -14,6 +14,8 @@ const pages = builtPages(resolve(REPO, process.env['E2E_DIST'] ?? 'packages/site
 );
 const B1 = '/en/lessons/b1-idempotency-keys/';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+/** What the player says after a decide question: the answer is not in the player. */
+const WHERE = 'The answer is in the lesson text.';
 const squash = (s: string): string => s.replace(/\s+/g, ' ').trim();
 
 /** The authored text of the steps of a lesson page, by step id. */
@@ -112,7 +114,7 @@ for (const url of pages) {
       await expect(card.locator('.ls-card-title')).toHaveText(
         await page.locator('.step [data-step-title]').nth(at).innerText(),
       );
-      expect(squash(await card.locator('.ls-card-body').innerText())).toBe(ask);
+      expect(squash(await card.locator('.ls-card-body').innerText())).toBe(`${ask} ${WHERE}`);
       // The card, the live regions and the transcript read this data, so none can say the answer.
       const said = await page.locator('sd-player').evaluate((e) => e.textContent);
       expect(squash(said)).not.toContain(reply);
@@ -122,7 +124,9 @@ for (const url of pages) {
     await page.getByRole('button', { name: 'Transcript' }).click();
     const list = page.locator('.ls-transcript-steps > li');
     for (const { at, ask } of parts)
-      expect(squash(await list.nth(at).locator('.ls-transcript-card').innerText())).toBe(ask);
+      expect(squash(await list.nth(at).locator('.ls-transcript-card').innerText())).toBe(
+        `${ask} ${WHERE}`,
+      );
   });
 }
 

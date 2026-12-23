@@ -1,5 +1,5 @@
 /*
- * The printed lesson page (P1-254; LSN-16): one A4 page, the decision card. It has the
+ * The printed lesson page (P1-254; LSN-16): one A4 or US Letter page, the decision card. It has the
  * title, the problem, the design, the trade-off table, the cases the design is not for and the decide
  * questions with their answers. `data-print-card` marks its steps and their parts (lib/print-card.ts).
  * Linked last from pages/[lang]/lessons/[id].astro. Token variables only, but for the paper margin and
@@ -109,7 +109,7 @@
   /* A step is never cut between two columns or two pages. */
   .step {
     display: block;
-    padding: 0 0 var(--ls-space-8);
+    padding: 0 0 var(--ls-space-4);
     break-inside: avoid;
   }
 

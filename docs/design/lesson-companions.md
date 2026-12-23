@@ -300,7 +300,7 @@ The lens is a set of short notes on a step, seen through three questions: what c
 - **LNS-10** The `summary` must read "Security and compliance notes (n)" in the control type role, be at least 44 px high, and show the focus ring of **A11Y-25**. Its accessible name adds the step: "Security and compliance notes for step 7, 2 notes". The name is built from the summary's own text, never from `aria-label` (**COM-13**): the words "Security and compliance notes" are visible, " for step 7, 2 notes" is visually hidden text, and the visible "(2)" carries `aria-hidden="true"`.
 - **LNS-11** The focus order is the summary, then each control link in note order. A note is text and takes no focus.
 - **LNS-12** Opening and closing must not animate, in full or reduced motion. The browser's own disclosure triangle is the only indicator.
-- **LNS-13** In print every lens must be open, with its notes, links and disclaimer.
+- **LNS-13** In print no lens is printed. Paper has the decision card only, with the disclaimer in its footer (**LSN-16**).
 - **LNS-14** The text form of a note is its label in sentence case, a colon and its text: "Attacker view: ...". The notes are already text in the step list, so they need no second form. A step with no notes shows no lens and no empty summary.
 
 ## Layout
