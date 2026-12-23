@@ -31,7 +31,8 @@ fn keyed(rng: &mut Rng) -> Params {
 }
 
 /// `true` if the app got an answer about `tr-1` after it sent `tr-2`. With `reuse-key` both have
-/// one key, so the app takes the old answer for the new payment (known defect, issue #320).
+/// one key, so the app takes the old answer for the new payment. This is an accepted limit of the
+/// model (issue #320, "Accepted limit" in the module documentation).
 fn old_answer_after_the_second_payment(run: &Run) -> bool {
     let mut sent = BTreeSet::new();
     let mut second_started = false;
@@ -58,7 +59,7 @@ fn the_keyed_design_holds_under_every_declared_fault() {
     sweep(&Idempotency, keyed, |seed, run, faults| {
         let what = format!("seed {seed} {faults:?}");
         assert_holds(run, &[CHARGED_ONCE], &what);
-        // Only the known defect is excused, and only for this invariant.
+        // Only the accepted limit is excused, and only for this invariant.
         if violated(run).contains(PAID_MEANS_CHARGED) && old_answer_after_the_second_payment(run) {
             excused += 1;
         } else {
@@ -68,10 +69,11 @@ fn the_keyed_design_holds_under_every_declared_fault() {
     assert!(excused < 20, "{excused}");
 }
 
-/// Pins the known defect (issue #320). The fix of the model turns this test red: then remove it
-/// and the excuse above.
+/// Pins the accepted limit (issue #320): a client that uses one key for two payments can take a
+/// late answer for the wrong one. If the model changes and this test goes red, remove it, the
+/// excuse above and the "Accepted limit" section of the module documentation.
 #[test]
-fn known_defect_a_late_answer_shows_the_second_payment_as_paid() {
+fn accepted_limit_a_late_answer_shows_the_second_payment_as_paid() {
     let faults = [
         fault(
             "late",

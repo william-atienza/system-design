@@ -8,12 +8,14 @@ The fault acts on `core-banking` with `at` 100 ms and `for` 500 ms. For `depende
 
 | `variant`          | Fault             | Events | Wallet payments that miss the deadline |
 | ------------------ | ----------------- | -----: | -------------------------------------: |
-| `shared-pool`      | `dependency-slow` |    169 |                                      2 |
-| `breaker-bulkhead` | `dependency-slow` |    134 |                                      0 |
-| `shared-pool`      | `dependency-down` |    149 |                                      2 |
-| `breaker-bulkhead` | `dependency-down` |    122 |                                      0 |
+| `shared-pool`      | `dependency-slow` |    173 |                                      2 |
+| `breaker-bulkhead` | `dependency-slow` |    137 |                                      0 |
+| `shared-pool`      | `dependency-down` |    153 |                                      2 |
+| `breaker-bulkhead` | `dependency-down` |    125 |                                      0 |
 
 With `breaker-bulkhead`, the breaker opens at 530 ms. It is half open at 730 ms. It sends one probe at 810 ms and closes at 850 ms. These times are the same for both faults.
+
+A run with a breaker starts with the state change `idle` to `closed`. After a timeout, the payments service changes from `timeout` to `up`. This occurs at its next `paid` or `rejected` answer, or when a late reply arrives.
 
 ## Markers
 

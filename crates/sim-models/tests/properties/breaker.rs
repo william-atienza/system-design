@@ -199,6 +199,7 @@ fn a_state_change_clears_the_count_of_good_probes() {
     assert_eq!(
         got,
         words(&[
+            (0, "closed"),
             (430, "open"),
             (630, "half-open"),
             (1_130, "open"),
@@ -218,7 +219,12 @@ fn a_state_change_clears_the_count_of_failures() {
     );
     assert_eq!(
         got,
-        words(&[(430, "open"), (630, "half-open"), (750, "closed")])
+        words(&[
+            (0, "closed"),
+            (430, "open"),
+            (630, "half-open"),
+            (750, "closed")
+        ])
     );
 }
 
