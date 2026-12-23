@@ -16,7 +16,7 @@ import {
 import { classes, type DrawContext } from './context.ts';
 import { keyHash } from '../../glyphs/key-tag.ts';
 import { ROLE_GLYPH, charsIn, dataText, dataWidth, useGlyph } from './glyphs.ts';
-import { cut, h, num, t, type VNode } from './vtree.ts';
+import { cut, h, num, type VNode } from './vtree.ts';
 
 /** NEP-8: the chip word, at most 14 characters. */
 export function chipText(chip: Chip): string {
@@ -80,16 +80,14 @@ export function drawChip(
           'ls-chip__glyph',
         )
       : null,
-    t(
-      'text',
+    dataText(
       {
         class: 'ls-chip__word',
         x: wordX,
         y: 14,
-        textLength: word.length * MONO_CHAR_WIDTH,
-        lengthAdjust: 'spacingAndGlyphs',
       },
       word,
+      MONO_CHAR_WIDTH,
     ),
     refText(
       extra,

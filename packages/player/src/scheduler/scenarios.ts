@@ -5,6 +5,7 @@
 // lesson.json as `steps[].scenario`. This module only reads it, so the site build (which embeds
 // the traces) and the player (which plays them) cannot disagree with the build that checked each
 // step's marker against that trace. See docs/player-architecture.md, "Part scenarios".
+import { words } from '../scene/vocabulary.ts';
 import type { Lesson } from '../types/index.ts';
 
 /** A step as `sdc build` writes it: the lesson's step, plus the scenario its part plays. */
@@ -41,7 +42,7 @@ export function designName(lesson: Lesson | undefined, scenario: string): string
   const at = stepScenarios(lesson).indexOf(scenario);
   if (at < 0 || at > fix) {
     const alternative = lesson?.parts.alternatives?.designs.find((d) => d.scenario === scenario);
-    if (alternative) return `the ${alternative.id.replaceAll('-', ' ')} design`;
+    if (alternative) return `the ${words(alternative.id)} design`;
     if (at >= 0 && fix >= 0) return 'the fixed design';
   }
   return 'the naive design';

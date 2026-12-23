@@ -4,12 +4,19 @@
 import {
   formatAmount,
   formatSignedAmount,
+  formatWireAmount,
   parseMinorUnits,
   parseMoney,
   type Money,
 } from '../money.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
-import { boundOf, quantityReading, type Bound, type InvariantAmounts } from './quantity.ts';
+import {
+  boundOf,
+  quantityReading,
+  quantitySentence,
+  type Bound,
+  type InvariantAmounts,
+} from './quantity.ts';
 
 /** The bar shows at most four invariants (the plan: "one to four"). */
 export const BAR_MAX = 4;
@@ -88,6 +95,22 @@ export function violationDetail(measured: Money, expected: Money): string {
 /** The INV-5 sentence: `Customer charged exactly once: violated. 240.00 EUR, expected ...`. */
 export function violationText(label: string, measured: Money, expected: Money): string {
   return `${label}: violated. ${violationDetail(measured, expected)}`;
+}
+
+/** The INV-5 sentence of any violated invariant: the live region and the transcript say it alike. */
+export function violationSentence(label: string, payload: InvariantAmounts): string {
+  const { measured, expected, discrepancy } = payload;
+  return (
+    quantitySentence(label, payload) ??
+    ('minor' in measured && 'minor' in expected
+      ? violationText(
+          label,
+          parseMoney(measured.minor, measured.currency),
+          parseMoney(expected.minor, expected.currency),
+        )
+      : // Money amounts of mixed kinds never pass the trace check; say the amounts plainly.
+        `${label}: violated. ${formatWireAmount(measured)}, expected ${formatWireAmount(expected)} (${formatWireAmount(discrepancy)}).`)
+  );
 }
 
 /** `part` of `whole` as a number from 0 to 1, by whole thousandths: the exact amounts stay strings. */

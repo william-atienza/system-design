@@ -48,8 +48,8 @@ export function cut(text: string, n: number): string {
 
 /** Format a number for an attribute: at most two decimals, no exponent, no "-0". */
 export function num(n: number): string {
-  const r = Math.round(n * 100) / 100;
-  return Object.is(r, -0) ? '0' : String(r);
+  // String(-0) is "0".
+  return String(Math.round(n * 100) / 100);
 }
 
 /** Build an element. Attributes with null, undefined or false values are left out. */

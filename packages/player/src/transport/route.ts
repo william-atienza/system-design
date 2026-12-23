@@ -3,6 +3,7 @@
 // stops are pointer targets only and are hidden from it. A stop's state is its size and shape as
 // well as its colour. State is set with attributes, and the style sheet moves it by `transform`
 // and `opacity`.
+import { make } from '../icon.ts';
 import type { Player } from '../player/player.ts';
 
 export interface Route {
@@ -24,23 +25,16 @@ export function createRoute(
   titleOf: (index: number) => string | undefined,
   seek: (position: number) => void,
 ): Route {
-  const element = doc.createElement('div');
-  element.setAttribute('class', 'ls-route');
-  const slider = doc.createElement('input');
-  for (const [key, value] of [
-    ['type', 'range'],
-    ['class', 'ls-scrubber'],
-    ['data-control', 'scrubber'],
-    ['aria-label', 'Position'],
-    ['min', '0'],
-    ['step', '1'],
-  ] as const)
-    slider.setAttribute(key, value);
-  const parts = doc.createElement('div');
-  parts.setAttribute('class', 'ls-route-parts');
-  parts.setAttribute('aria-hidden', 'true');
-  element.appendChild(slider);
-  element.appendChild(parts);
+  const slider = make(doc, 'input', {
+    type: 'range',
+    class: 'ls-scrubber',
+    'data-control': 'scrubber',
+    'aria-label': 'Position',
+    min: '0',
+    step: '1',
+  });
+  const parts = make(doc, 'div', { class: 'ls-route-parts', 'aria-hidden': 'true' });
+  const element = make(doc, 'div', 'ls-route', [slider, parts]);
 
   let stops: HTMLElement[] = [];
   let groups: HTMLElement[] = [];
@@ -58,27 +52,26 @@ export function createRoute(
       const step = steps[i];
       if (line === null || step?.part !== last) {
         last = step?.part;
-        const group = doc.createElement('span');
-        group.setAttribute('class', 'ls-route-part');
-        const name = doc.createElement('span');
-        name.setAttribute('class', 'ls-route-name');
-        name.textContent = partName(last ?? '');
-        line = doc.createElement('span');
-        line.setAttribute('class', 'ls-route-line');
-        group.appendChild(name);
-        group.appendChild(line);
+        line = make(doc, 'span', 'ls-route-line');
+        const group = make(doc, 'span', 'ls-route-part', [
+          make(doc, 'span', 'ls-route-name', partName(last ?? '')),
+          line,
+        ]);
         parts.appendChild(group);
         groups.push(group);
       }
-      const stop = doc.createElement('span');
-      stop.setAttribute('class', 'ls-stop');
-      stop.setAttribute('data-step', String(i));
-      if (step?.predict !== undefined) stop.setAttribute('data-ask', '');
       const title = titleOf(i);
-      if (title !== undefined) stop.setAttribute('title', title);
-      const dot = doc.createElement('span');
-      dot.setAttribute('class', 'ls-stop-dot');
-      stop.appendChild(dot);
+      const stop = make(
+        doc,
+        'span',
+        {
+          class: 'ls-stop',
+          'data-step': String(i),
+          ...(step?.predict === undefined ? {} : { 'data-ask': '' }),
+          ...(title === undefined ? {} : { title }),
+        },
+        [make(doc, 'span', 'ls-stop-dot')],
+      );
       line.appendChild(stop);
       stops.push(stop);
     }

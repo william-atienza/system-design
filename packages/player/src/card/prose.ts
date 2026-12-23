@@ -2,6 +2,7 @@
 // is parsed, and no HTML sink is used. A link keeps its destination only when it is a web,
 // mail or relative address; anything else (a `javascript:` or `data:` address) shows as text.
 import { appendRows } from '../a11y/table.ts';
+import { make, type Attributes, type Content } from '../icon.ts';
 import type { Block } from '../generated/guide-v1.ts';
 import { CURRENCY_EXPONENT } from '../money.ts';
 
@@ -60,11 +61,8 @@ function appendText(doc: Document, parent: Element, text: string): void {
       if (start === m.index) continue;
     }
     if (start > from) parent.appendChild(doc.createTextNode(text.slice(from, start)));
-    const fact = doc.createElement('span');
-    fact.setAttribute('class', 'ls-fact');
     from = m.index + m[0].length;
-    fact.textContent = text.slice(start, from);
-    parent.appendChild(fact);
+    parent.appendChild(make(doc, 'span', 'ls-fact', text.slice(start, from)));
   }
   if (from < text.length || from === 0) parent.appendChild(doc.createTextNode(text.slice(from)));
 }
@@ -76,26 +74,19 @@ function inlines(doc: Document, parent: Element, nodes: readonly Inline[], depth
       case 'text':
         appendText(doc, parent, node.text);
         break;
+      case 'code':
+        parent.appendChild(make(doc, 'code', {}, node.text));
+        break;
       case 'emphasis':
-      case 'strong': {
-        const el = doc.createElement(node.kind === 'emphasis' ? 'em' : 'strong');
-        inlines(doc, el, node.children, depth + 1);
-        parent.appendChild(el);
-        break;
-      }
-      case 'code': {
-        const el = doc.createElement('code');
-        el.textContent = node.text;
-        parent.appendChild(el);
-        break;
-      }
+      case 'strong':
       case 'link': {
-        const href = safeHref(node.href);
-        const el = doc.createElement(href === null ? 'span' : 'a');
-        if (href !== null) {
-          el.setAttribute('href', href);
-          el.setAttribute('rel', 'noopener noreferrer');
-        }
+        const href = node.kind === 'link' ? safeHref(node.href) : null;
+        const el =
+          node.kind !== 'link'
+            ? make(doc, node.kind === 'emphasis' ? 'em' : 'strong')
+            : href === null
+              ? make(doc, 'span')
+              : make(doc, 'a', { href, rel: 'noopener noreferrer' });
         inlines(doc, el, node.children, depth + 1);
         parent.appendChild(el);
         break;
@@ -116,50 +107,47 @@ export function renderBlocks(
   name?: string,
 ): void {
   if (depth > 6) return;
+  const add = (
+    tag: keyof HTMLElementTagNameMap,
+    attributes: Attributes = {},
+    content?: Content,
+  ): HTMLElement => parent.appendChild(make(doc, tag, attributes, content));
   for (const block of blocks) {
     switch (block.kind) {
-      case 'paragraph': {
-        const p = doc.createElement('p');
-        inlines(doc, p, block.children, 0);
-        parent.appendChild(p);
+      case 'paragraph':
+        inlines(doc, add('p'), block.children, 0);
         break;
-      }
-      case 'heading': {
-        const h = doc.createElement(`h${String(Math.min(6, Math.max(4, block.level + 3)))}`);
-        inlines(doc, h, block.children, 0);
-        parent.appendChild(h);
+      case 'heading':
+        inlines(
+          doc,
+          add(`h${String(Math.min(6, Math.max(4, block.level + 3)))}` as 'h4'),
+          block.children,
+          0,
+        );
         break;
-      }
       case 'list': {
-        const list = doc.createElement(block.ordered ? 'ol' : 'ul');
-        if (block.ordered && block.start !== undefined && block.start !== 1) {
-          list.setAttribute('start', String(block.start));
-        }
-        for (const item of block.items) {
-          const li = doc.createElement('li');
-          renderBlocks(doc, li, item, depth + 1, name);
-          list.appendChild(li);
-        }
-        parent.appendChild(list);
+        const { ordered, start } = block;
+        const list = add(
+          ordered ? 'ol' : 'ul',
+          ordered && start !== undefined && start !== 1 ? { start: String(start) } : {},
+        );
+        for (const item of block.items)
+          renderBlocks(doc, list.appendChild(make(doc, 'li')), item, depth + 1, name);
         break;
       }
-      case 'code-block': {
-        const pre = doc.createElement('pre');
-        const code = doc.createElement('code');
-        code.textContent = block.text;
-        pre.appendChild(code);
-        parent.appendChild(pre);
+      case 'code-block':
+        add('pre', {}, [make(doc, 'code', {}, block.text)]);
         break;
-      }
-      case 'table': {
-        const table = doc.createElement('table');
-        if (name !== undefined) table.setAttribute('aria-label', name);
-        appendRows(doc, table, [block.head, ...block.rows], (el, cell) => {
-          inlines(doc, el, cell, 0);
-        });
-        parent.appendChild(table);
+      case 'table':
+        appendRows(
+          doc,
+          add('table', name === undefined ? {} : { 'aria-label': name }),
+          [block.head, ...block.rows],
+          (el, cell) => {
+            inlines(doc, el, cell, 0);
+          },
+        );
         break;
-      }
     }
   }
 }
