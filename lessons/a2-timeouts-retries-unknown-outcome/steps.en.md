@@ -36,7 +36,7 @@ Core banking replies "found", so the service marks the payment captured. In this
 
 ## paid-once: One "paid", and one gap
 
-The app shows "paid" after 360 ms, inside its 500 ms budget. The fix protects one hop only. The app's retry looks like a new payment. Each hop must check one reference that the app creates (lesson B1).
+The app shows "paid" after 360 ms, inside its 500 ms budget. The fix protects one hop only. If the app retries, its retry looks like a new payment. Each hop must check one reference that the app creates (lesson B1).
 
 ## alt-give-up: Alternative: report "failed" and do not retry
 

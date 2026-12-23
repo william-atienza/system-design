@@ -1,7 +1,7 @@
 // The store node's mini table (NEP-10 to NEP-15, K-7, K-8) and the ledger's T-account (MON-7,
 // MON-8, MON-15, MON-16, K-9). At most four body rows: the most recent, with a `+n` count of
 // the hidden ones.
-import { chipWord } from '../../scene/vocabulary.ts';
+import { chipWord, words } from '../../scene/vocabulary.ts';
 import { formatAmount, formatWireAmount } from '../../money.ts';
 import { STORE_ROWS_MAX } from '../../scene/spec.ts';
 import type { CellValue, EntryLine, NodeSpec, RowState } from '../../scene/types.ts';
@@ -27,7 +27,7 @@ import {
   monHeads,
   monLayout,
   monLegCells,
-  widestAmount,
+  widestText,
   type TLayout,
 } from './mon7.ts';
 import { codePoints, cut, h, type VNode } from './vtree.ts';
@@ -558,7 +558,8 @@ export function tAccount(
   const tl = monLayout(
     l.width,
     STORE_GUTTER_WIDTH,
-    widestAmount(shown.map((leg) => formatAmount(leg.amount))),
+    widestText(shown.map((leg) => formatAmount(leg.amount))),
+    widestText(shown.map((leg) => words(leg.account))),
   );
   const top = rowTop(l, 0);
   const bottom = rowTop(l, rowsHigh);

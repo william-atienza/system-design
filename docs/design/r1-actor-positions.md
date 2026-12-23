@@ -453,7 +453,7 @@ B7 plays the decimals model (P1-73). That model has four actors: the calculator,
 
 | Actor id     | Name on the node | Icon               | Zone | Kind               | Centre x, y | Box at its tallest         | Used by |
 | ------------ | ---------------- | ------------------ | ---- | ------------------ | ----------- | -------------------------- | ------- |
-| `control`    | Reconciler       | `payments-service` | data | node               | 744, 472    | x 608 to 880, y 440 to 504 | B7      |
+| `control`    | Reconciler       | `worker`           | data | node               | 744, 472    | x 608 to 880, y 440 to 504 | B7      |
 | `payments`   | Payments service | `payments-service` | data | node               | 216, 80     | x 80 to 352, y 48 to 112   | B7      |
 | `calculator` | Fee service      | `database`         | data | table, 4 rows      | 216, 272    | x 40 to 392, y 176 to 368  | B7      |
 | `ledger`     | Fee ledger       | `ledger`           | data | T-account, 4 lines | 744, 272    | x 568 to 920, y 176 to 368 | B7      |

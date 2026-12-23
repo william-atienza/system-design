@@ -1910,7 +1910,7 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
   - The `ObjectStore` port: `createIfAbsent`, `read` and `issueReadLink`, with the result types and the event-log fields.
   - The "not tested" list and the fixed label, as text that each lab copies.
 - **Implementation notes:**
-  - Apply the four statements of the demand test to all 103 lessons. Record one line for each part that passes or fails.
+  - Apply the four statements of the demand test to all 104 lessons. Record one line for each part that passes or fails.
   - A fifth part needs a new ruling by the Product and Team Lead. Do not add it here.
   - Give each rule a stable id, a naive value and a hardened value. A plan test names the rule id.
   - Open the provider documentation for each behaviour again. Give the page, the version or date, and the exact limit.

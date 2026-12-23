@@ -70,6 +70,8 @@ lessonPageTests({
   scene: [
     { step: 'stakes', node: 'calculator', shows: ['rest', '499\u202f999.25 EUR', '507999.238'] },
     { step: 'stakes', node: 'control', shows: ['BREAK'] },
+    // The amounts are wide, and the account names stay whole (MON-7).
+    { step: 'stakes', node: 'ledger', shows: ['merchant', 'fees', '499\u202f999.25 EUR'] },
     { step: 'round-each', node: 'calculator', shows: ['fee-1', '2.00 EUR', 'EXACT EUR'] },
     { step: 'good-day', node: 'control', shows: ['DONE'] },
     { step: 'fee-rounds', node: 'calculator', shows: ['0.25 EUR', '0.254'], not: ['fee-2'] },

@@ -69,7 +69,7 @@ A window at 768 px is 997 by 561 scene px. The four boxes are 880 by 456 scene p
 
 | Actor id     | Name             | Icon               | Kind (from the trace)             | Centre x, y | Box at its tallest     |
 | ------------ | ---------------- | ------------------ | --------------------------------- | ----------- | ---------------------- |
-| `control`    | Reconciler       | `payments-service` | `service`: node                   | 744, 472    | 608 to 880, 440 to 504 |
+| `control`    | Reconciler       | `worker`           | `service`: node                   | 744, 472    | 608 to 880, 440 to 504 |
 | `ledger`     | Fee ledger       | `ledger`           | `ledger`: T-account, 4 lines      | 744, 272    | 568 to 920, 176 to 368 |
 | `payments`   | Payments service | `payments-service` | `service`: node                   | 216, 80     | 80 to 352, 48 to 112   |
 | `calculator` | Fee service      | `database`         | `service` with rows: 3 rows, or 4 | 216, 272    | 40 to 392, 176 to 368  |
@@ -112,7 +112,7 @@ Only existing tokens, icons and glyphs are used (ST-26).
 
 - An amount changes by text replacement with the crossfade of MON-11. No number counts up or down.
 - EXACT EUR is text in the main unit: `0.254`. The header names the currency, because the cell has more decimals than an amount has. In `payment-float-naive` the cell is `19.989999`: the float, cut after four decimals of a minor unit. The card says so.
-- In `stakes` the T-account shows no account names: the two amounts of 499 999.25 EUR need the width (MON-7). The row's accessible name has them.
+- In `stakes` the T-account is in journal form at each width: `Dr` or `Cr`, the account, and one amount column. The two amounts of 499 999.25 EUR leave too little width for the names (MON-7). Each account name is whole.
 
 ## Designs and runs
 

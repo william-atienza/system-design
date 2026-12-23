@@ -254,10 +254,11 @@ mod replication {
         }
     }
 
-    /// A copy that arrives after the failover does not go into the new primary.
+    /// A copy that arrives after the failover does not go into the new primary. It arrives at
+    /// 411 ms: after the failover, and before the app sends `pay-2` again.
     #[test]
     fn the_new_primary_refuses_a_late_copy() {
-        let mut late = fault("delay", "primary-to-replica", &[("by", ms(1_000))]);
+        let mut late = fault("delay", "primary-to-replica", &[("by", ms(350))]);
         late.id = slug("late");
         let params = [
             design("async"),

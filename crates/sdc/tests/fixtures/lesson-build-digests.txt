@@ -31,12 +31,12 @@
 # material, not legal advice." is removed, because the page adds the disclaimer one time. No trace changed.
 # P1-254 updated the `lesson.json` lines of A2, B1, B2, B3, D1, E1, E2 and G1: one fix card of each
 # lesson no longer refers to a step that the printed card leaves out. No trace changed.
-49aaaf43625b456a  21282 lessons/a1/lesson.json
-05af7ccf8da430cf  24856 lessons/a2/lesson.json
-28d2f08cdd10644d  26136 lessons/b1/lesson.json
-d3336b00f81c535a  32020 lessons/b2/lesson.json
 # P1-16.books updated the `lesson.json` lines of A2, B1 and E2: card text only (book findings BK-01 to
 # BK-04, and one E2 sentence that is not true on the printed card). No trace changed.
+49aaaf43625b456a  21282 lessons/a1/lesson.json
+46f528f2a43cdcd6  24870 lessons/a2/lesson.json
+28d2f08cdd10644d  26136 lessons/b1/lesson.json
+d3336b00f81c535a  32020 lessons/b2/lesson.json
 11a5ac48e9ebb810  28700 lessons/d1/lesson.json
 b32ab0105c388ec1  25633 lessons/e2/lesson.json
 5dc9e19d93b67e1f  31091 lessons/e1/lesson.json
@@ -114,7 +114,7 @@ b6ed90aaab357531   6400 traces/d3/saga-crash.json
 4f13d730ed53a3e3   6058 traces/d3/saga-repair.json
 # P1-110.B7 added the lesson B7: its `lesson.json` and eight traces are the lines below, and no other
 # line changed.
-26e971422f3d48b8  27256 lessons/b7/lesson.json
+72c6f4c795a2c5e9  27283 lessons/b7/lesson.json
 ae34c680880c8957   6936 traces/b7/fee-batch-naive.json
 0c2116073e0e9c12   5216 traces/b7/fee-lines-fixed.json
 b8410e179a039fb2   5502 traces/b7/fee-lines-naive.json
