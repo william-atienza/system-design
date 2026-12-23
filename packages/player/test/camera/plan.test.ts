@@ -12,6 +12,7 @@ import {
   home,
   lookAt,
   nodesArea,
+  pan,
   plan,
   shows,
   zoomOf,
@@ -47,6 +48,19 @@ void test('at 375 px the window is 520 by 442 scene px (RSP-3, RSP-5)', () => {
   assert.ok(cropped(PHONE));
   assert.ok(!cropped(STAGE));
   assert.ok(cropped(frame(860)));
+});
+
+void test('a pan moves the view by its distance, and stops at the edge of the scene (CAM-4)', () => {
+  const [[x0, x1], [y0, y1]] = pan(PHONE, home(PHONE), [100, 50]);
+  assert.deepEqual([x0, y0].map(Math.round), [100, 50]);
+  assert.deepEqual([x1 - x0, y1 - y0].map(Math.round), PHONE.size.map(Math.round));
+  const far = pan(PHONE, home(PHONE), [9999, 9999]);
+  assert.deepEqual([Math.round(far[0][1]), Math.round(far[1][1])], [SCENE_WIDTH, SCENE_HEIGHT]);
+  // The zoom stays, and the whole scene has no other place to go.
+  const near = lookAt(STAGE, 1.5, area(500, 300, 100, 64));
+  assert.ok(Math.abs(zoomOf(STAGE, pan(STAGE, near, [-40, 10])) - 1.5) < 1e-9);
+  const whole = pan(STAGE, home(STAGE), [80, -80]);
+  assert.ok(whole.every(([from]) => Math.abs(from) < 1e-9));
 });
 
 void test('a view is centred on its target and never leaves the scene (CAM-4)', () => {

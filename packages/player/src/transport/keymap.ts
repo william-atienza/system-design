@@ -18,8 +18,11 @@ export type KeyAction =
    */
   | { readonly type: 'reserved'; readonly name: 'faults' | 'compare' | 'search' | CameraKey };
 
+/** Shift and an arrow key pan the camera: the key itself is the name (CAM-15). */
+export type PanKey = 'ArrowLeft' | 'ArrowUp' | 'ArrowRight' | 'ArrowDown';
+
 /** What a camera key asks for (CAM-8). */
-export type CameraKey = 'fit' | 'in' | 'out';
+export type CameraKey = 'fit' | 'in' | 'out' | PanKey;
 
 export interface KeyRow {
   readonly key: string;
@@ -44,6 +47,7 @@ export const KEY_LIST: readonly KeyRow[] = (
     ['0', 'Fit view'],
     ['+ or =', 'Zoom in one level'],
     ['-', 'Zoom out one level'],
+    ['Shift + arrow keys', 'Move the view'],
     ['/', 'Open search'],
     ['?', 'Show the keyboard shortcuts'],
     ['Escape', 'Close the open panel or dialog, or leave full screen', 'Anywhere in the player'],
@@ -67,11 +71,12 @@ export interface KeyLike {
 export function actionForKey(event: KeyLike): KeyAction | null {
   if (event.ctrlKey === true || event.altKey === true || event.metaKey === true) return null;
   const shift = event.shiftKey === true;
+  if (shift && /^Arrow/.test(event.key)) return { type: 'reserved', name: event.key as PanKey };
   switch (event.key) {
     case 'ArrowRight':
-      return shift ? null : { type: 'next' };
+      return { type: 'next' };
     case 'ArrowLeft':
-      return shift ? null : { type: 'previous' };
+      return { type: 'previous' };
     case 'p':
     case 'P':
       return { type: 'toggle' };

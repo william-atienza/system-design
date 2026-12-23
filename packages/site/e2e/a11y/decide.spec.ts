@@ -74,6 +74,65 @@ for (const url of pages) {
   });
 }
 
+for (const url of pages) {
+  test(`${url}: the player asks each decide question and never gives the answer`, async ({
+    page,
+  }) => {
+    await page.goto(url);
+    const mount = page.locator('[data-player-mount]');
+    await expect(mount).toHaveAttribute('data-state', 'ready');
+    const items = await page
+      .locator('.step')
+      .evaluateAll((all) =>
+        all.flatMap((e, at) =>
+          e.querySelector('.decide') ? [{ at, id: e.id.replace(/^step-/, '') }] : [],
+        ),
+      );
+    if (url.includes('/toy-')) expect(items).toEqual([]);
+    else expect(items.length).toBeGreaterThan(0);
+    const texts = authored(url);
+    const data = (await mount.getAttribute('data-lesson')) ?? '';
+    const parts = items.map(({ at, id }) => {
+      const text = texts.get(id) ?? '';
+      const cut = text.indexOf('?') + 1;
+      return { at, ask: text.slice(0, cut), answer: text.slice(cut).trim() };
+    });
+    for (const { at, ask, answer: reply } of parts) {
+      await page.evaluate((n) => {
+        (document.querySelector('sd-player') as unknown as { seek(n: number): void }).seek(n);
+      }, at + 1);
+      const card = page.locator('.ls-card');
+      await expect(card.locator('.ls-card-title')).toHaveText(
+        await page.locator('.step [data-step-title]').nth(at).innerText(),
+      );
+      expect(squash(await card.locator('.ls-card-body').innerText())).toBe(ask);
+      // The card, the live regions and the transcript read this data, so none can say the answer.
+      const said = await page.locator('sd-player').evaluate((e) => e.textContent);
+      expect(squash(said)).not.toContain(reply);
+      expect(data).not.toContain(reply);
+    }
+    if (parts.length === 0) return;
+    await page.getByRole('button', { name: 'Transcript' }).click();
+    const list = page.locator('.ls-transcript-steps > li');
+    for (const { at, ask } of parts)
+      expect(squash(await list.nth(at).locator('.ls-transcript-card').innerText())).toBe(ask);
+  });
+}
+
+test('the live text of a decide step has its number and title, and no answer', async ({ page }) => {
+  await page.goto(B1);
+  await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+  const at = await page
+    .locator('.step')
+    .evaluateAll((all) => all.findIndex((e) => e.querySelector('.decide') !== null));
+  await page.evaluate((n) => {
+    (document.querySelector('sd-player') as unknown as { seek(n: number): void }).seek(n);
+  }, at + 1);
+  const live = page.locator('sd-player [role="status"].ls-live');
+  await expect(live).toContainText('Decide: how wide is a key?');
+  await expect(live).not.toContainText('Per client');
+});
+
 test('the keyboard opens and closes the answer, and a screen reader hears the state', async ({
   page,
 }) => {
