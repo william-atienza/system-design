@@ -1,0 +1,325 @@
+# G1 Reconciliation (P1-16 slice G1, with the decide questions of P1-21 and the scene of P1-17;
+# batch 16 lane D). It follows the B1 template (docs/authoring-guide.md, "Template notes from B1").
+#
+# Status `draft`: `sdc check` and `sdc build` check it, and the site does not publish it. The
+# wiring task (P1-18.G1) publishes it. The model, parameter and marker names are those of the
+# reconciliation model (P1-09, crates/sim-models/src/reconciliation.rs, `reconciliation::MARKERS`).
+# Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Every
+# playing step has a stage. No step has an `app` view: the model has no customer app. No lens
+# notes: P1-145 has no notes yet.
+schema_version = "1.2"
+id = "g1"
+slug = "reconciliation"
+title = "Reconciliation"
+kind = "design"
+status = "draft"
+duration_minutes = 9
+difficulty = "intermediate"
+prerequisites = ["b2"]
+# The catalogue names G1 in MF-38 to MF-41. The fix finds the money that stays in clearing and in
+# suspense (MF-40). No run shows a netted fee as a break, so `mf-39` is not here: one card cites
+# it. The repair of a break (MF-41) is F10.
+mitigates = ["mf-40"]
+supported_faults = ["delay", "duplicate", "inject-message"]
+
+# Scene: docs/design/scenes/g1-reconciliation.md (P1-17 slice G1). Positions are those of
+# docs/design/r1-actor-positions.md, "Lessons on the reconciliation model". The model has no app
+# and no API gateway. The processor and the reconciler are in one column, so the statement rail is
+# straight. The two tables have no edge: the reconciler writes them in place. The scene has no
+# auditor: the model has none, and no step can light one. The evidence card names the auditor.
+[scene]
+actors = [
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 400, y = 184 },
+  { id = "reconciler", name = "Reconciler", icon = "worker", zone = "services", x = 840, y = 184 },
+  { id = "ledger", name = "Ledger", icon = "ledger", zone = "data", x = 200, y = 360 },
+  { id = "breaks", name = "Breaks", icon = "database", zone = "data", x = 624, y = 360 },
+  { id = "processor", name = "Payment processor", icon = "acquirer", zone = "external", x = 840, y = 552 },
+]
+edges = [
+  { id = "payments-to-processor", from = "payments", to = "processor", style = "sync" },
+  { id = "payments-to-ledger", from = "payments", to = "ledger", style = "sync" },
+  { id = "processor-to-reconciler", from = "processor", to = "reconciler", style = "async" },
+]
+
+# One story, one seed. The payments service collects 3 payments of 120.00 EUR, one each 100 ms.
+# Day 1 closes at 1,000 ms and day 2 at 2,000 ms. The four runs with faults have the same three
+# faults. A message changes payment 1 to 119.50 EUR at the processor. Payment 2 gets to the
+# processor 1,200 ms late, which is after the day-1 close. Payment 3 gets to the processor twice.
+# Only `variant` changes between the break and the fix, so compare mode lines them up.
+#
+# The good day: no fault. The tolerance is 1.00 EUR.
+[[scenarios]]
+id = "tolerance-good-day"
+model = "reconciliation"
+seed = "42"
+params = { variant = "tolerance", amount = { minor = "12000", currency = "EUR" }, payments = { qty = "3", unit = "payments" }, tolerance = { minor = "100", currency = "EUR" } }
+
+[[scenarios]]
+id = "tolerance-three-faults"
+model = "reconciliation"
+seed = "42"
+params = { variant = "tolerance", amount = { minor = "12000", currency = "EUR" }, payments = { qty = "3", unit = "payments" }, tolerance = { minor = "100", currency = "EUR" } }
+faults = [
+  { id = "paid-less", kind = "inject-message", target = "payments-to-processor", params = { op = "amend", ref = "in-1", amount = { minor = "11950", currency = "EUR" }, at = { qty = "0", unit = "milliseconds" } } },
+  { id = "late", kind = "delay", target = "payments-to-processor", params = { nth = { qty = "2", unit = "messages" }, by = { qty = "1200", unit = "milliseconds" } } },
+  { id = "paid-twice", kind = "duplicate", target = "payments-to-processor", params = { nth = { qty = "3", unit = "messages" } } },
+]
+
+[[scenarios]]
+id = "zero-tolerance-three-faults"
+model = "reconciliation"
+seed = "42"
+params = { variant = "exact", amount = { minor = "12000", currency = "EUR" }, payments = { qty = "3", unit = "payments" } }
+faults = [
+  { id = "paid-less", kind = "inject-message", target = "payments-to-processor", params = { op = "amend", ref = "in-1", amount = { minor = "11950", currency = "EUR" }, at = { qty = "0", unit = "milliseconds" } } },
+  { id = "late", kind = "delay", target = "payments-to-processor", params = { nth = { qty = "2", unit = "messages" }, by = { qty = "1200", unit = "milliseconds" } } },
+  { id = "paid-twice", kind = "duplicate", target = "payments-to-processor", params = { nth = { qty = "3", unit = "messages" } } },
+]
+
+# The first alternative: no one reads the statement.
+[[scenarios]]
+id = "no-reconciliation-three-faults"
+model = "reconciliation"
+seed = "42"
+params = { variant = "none", amount = { minor = "12000", currency = "EUR" }, payments = { qty = "3", unit = "payments" } }
+faults = [
+  { id = "paid-less", kind = "inject-message", target = "payments-to-processor", params = { op = "amend", ref = "in-1", amount = { minor = "11950", currency = "EUR" }, at = { qty = "0", unit = "milliseconds" } } },
+  { id = "late", kind = "delay", target = "payments-to-processor", params = { nth = { qty = "2", unit = "messages" }, by = { qty = "1200", unit = "milliseconds" } } },
+  { id = "paid-twice", kind = "duplicate", target = "payments-to-processor", params = { nth = { qty = "3", unit = "messages" } } },
+]
+
+# The second alternative: the fix with a fee of 1.00 EUR on its own statement line. In this model
+# `net` and `gross` say how the processor takes its fee. They do not name interbank settlement.
+[[scenarios]]
+id = "gross-three-faults"
+model = "reconciliation"
+seed = "42"
+params = { variant = "exact", settlement = "gross", fee = { minor = "100", currency = "EUR" }, amount = { minor = "12000", currency = "EUR" }, payments = { qty = "3", unit = "payments" } }
+faults = [
+  { id = "paid-less", kind = "inject-message", target = "payments-to-processor", params = { op = "amend", ref = "in-1", amount = { minor = "11950", currency = "EUR" }, at = { qty = "0", unit = "milliseconds" } } },
+  { id = "late", kind = "delay", target = "payments-to-processor", params = { nth = { qty = "2", unit = "messages" }, by = { qty = "1200", unit = "milliseconds" } } },
+  { id = "paid-twice", kind = "duplicate", target = "payments-to-processor", params = { nth = { qty = "3", unit = "messages" } } },
+]
+
+# The two invariants of the reconciliation model. The second label is shorter than the model's:
+# an open break explains the money that stays in the two accounts.
+[[invariants]]
+id = "lines-classified"
+label = "Every statement line is matched or classified"
+
+[[invariants]]
+id = "clearing-zero"
+label = "No unexplained money in clearing or suspense"
+
+# The stakes card plays the start of the good day. 120.00 EUR is one payment.
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+scenario = "tolerance-good-day"
+
+[parts.naive]
+scenario = "tolerance-good-day"
+
+[parts.break]
+scenario = "tolerance-three-faults"
+
+[parts.fix]
+scenario = "zero-tolerance-three-faults"
+
+# The part plays no run of its own: both steps show the last frame of the fix (ST-29), as in B1.
+# Compare mode pairs the fix with the k-th design at the k-th step. Both steps bind `cut-off`, a
+# marker that the fix and both alternatives record.
+[parts.alternatives]
+designs = [
+  { id = "no-reconciliation", scenario = "no-reconciliation-three-faults" },
+  { id = "gross-settlement", scenario = "gross-three-faults" },
+]
+
+[parts.trade-offs]
+
+[parts.when-not]
+
+# The breaks table is the record of the control `ledger-reconciliation`.
+[parts.compliance]
+controls = ["ledger-reconciliation"]
+
+# The final questions (P1-21, ruling 2 of batch 15). Each decide step has one question. The answer
+# of `no-reply` is "do not use this design". The right option is first, last and first.
+[parts.decide]
+questions = [
+  { id = "small-tolerance", options = ["zero", "five-cents"], answer = "zero" },
+  { id = "no-line", options = ["reverse-now", "keep-open"], answer = "keep-open" },
+  { id = "no-reply", options = ["inquiry", "reconciliation"], answer = "inquiry" },
+]
+
+# Steps, in part order. Each binds to the marker where its change first appears in the scenario
+# its part plays. The scene specification lists the events of each step.
+
+# 1. Stakes (tolerance-good-day)
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "start"
+stage = "request"
+
+# 2. Naive design, on a good day (tolerance-good-day)
+[[steps]]
+id = "good-day"
+part = "naive"
+card = "situation"
+marker = "statement"
+stage = "reconcile"
+
+# 3. Break it (tolerance-three-faults). `three-faults` ends when the reconciler has posted line 1,
+# which each design does. The record of the difference comes after it, so the question comes
+# before the answer. `hidden` plays the answer.
+[[steps]]
+id = "three-faults"
+part = "break"
+card = "failure"
+marker = "start"
+stage = "request"
+predict = { options = ["matches", "records-break", "holds-line"], answer = "matches", reveal = "hidden" }
+
+[[steps]]
+id = "hidden"
+part = "break"
+card = "failure"
+marker = "tolerated"
+stage = "reconcile"
+
+# 4. The fix (zero-tolerance-three-faults). `zero-tolerance` is the first step of the run, so it
+# opens at the first event and ends as `three-faults` does, and `mismatch` plays the answer: the
+# record of 0.50 EUR. `day-1-close` ends when the reconciler has posted the late line, and `cleared`
+# plays the answer. The break run showed the duplicate and the late line already, so the two
+# questions of the fix ask only for what that run cannot show: the break of 0.50 EUR, and the two
+# breaks that stay open.
+[[steps]]
+id = "zero-tolerance"
+part = "fix"
+card = "mechanism"
+marker = "statement"
+stage = "settle"
+predict = { options = ["no-record", "records-break", "reverses"], answer = "records-break", reveal = "mismatch" }
+
+[[steps]]
+id = "mismatch"
+part = "fix"
+card = "mechanism"
+marker = "amount-mismatch"
+stage = "reconcile"
+
+[[steps]]
+id = "duplicate"
+part = "fix"
+card = "mechanism"
+marker = "suspense"
+stage = "reconcile"
+
+[[steps]]
+id = "day-1-close"
+part = "fix"
+card = "mechanism"
+marker = "cut-off"
+stage = "reconcile"
+predict = { options = ["none", "one", "two"], answer = "two", reveal = "cleared" }
+
+[[steps]]
+id = "cleared"
+part = "fix"
+card = "mechanism"
+marker = "timing-difference"
+stage = "reconcile"
+
+# 5. Alternatives: stills of the fix. The k-th step pairs the fix with the k-th design in compare
+# mode.
+[[steps]]
+id = "alt-no-reconciliation"
+part = "alternatives"
+card = "decision"
+marker = "cut-off"
+
+[[steps]]
+id = "alt-gross-settlement"
+part = "alternatives"
+card = "decision"
+marker = "cut-off"
+
+# 6. Trade-offs
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "cut-off"
+
+# 7. When not to use
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "cut-off"
+
+# 8. Compliance notes. The steps show the last frame of the fix.
+[[steps]]
+id = "evidence"
+part = "compliance"
+card = "evidence"
+marker = "cut-off"
+
+[[steps]]
+id = "rules"
+part = "compliance"
+card = "evidence"
+marker = "cut-off"
+
+# 9. Decide. The steps show the last frame of the fix.
+[[steps]]
+id = "decide-small-tolerance"
+part = "decide"
+card = "decision"
+marker = "cut-off"
+
+[[steps]]
+id = "decide-no-line"
+part = "decide"
+card = "decision"
+marker = "cut-off"
+
+[[steps]]
+id = "decide-no-reply"
+part = "decide"
+card = "decision"
+marker = "cut-off"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "explain-tolerance-risk"
+step = "hidden"
+
+[[outcomes]]
+id = "describe-matching"
+step = "mismatch"
+
+[[outcomes]]
+id = "name-break-classes"
+step = "cleared"
+
+[[outcomes]]
+id = "tell-late-from-missing"
+step = "cleared"
+
+[[outcomes]]
+id = "compare-alternatives"
+step = "alt-gross-settlement"
+
+[[outcomes]]
+id = "weigh-costs"
+step = "costs"
+
+[[outcomes]]
+id = "name-the-limits"
+step = "when-not"
+
+[[outcomes]]
+id = "name-the-evidence"
+step = "evidence"

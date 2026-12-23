@@ -233,6 +233,12 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | allow, reject      | what an API does with a request at a rate limit               | admit, pass, refuse, throttle      |
 | send again         | to send a request again after a reply that rejected it        | retry                              |
 | quota              | one client's part of a limit                                  | fair share, allowance              |
+| statement          | the processor's record of the payments of one day             | report, settlement file            |
+| line               | one entry of a statement                                      | row, record, item                  |
+| break              | a difference that the reconciler records                      | exception, mismatch, discrepancy   |
+| tolerance          | the largest difference that still matches                     | threshold, margin                  |
+| clearing account   | the account for money that the processor owes                 | transit account, rail clearing     |
+| suspense account   | the account for money that no posting explains                | holding account                    |
 | burst              | many requests from one client at one time                     | spike, flood                       |
 
 Add a word in the same pull request as the first text that uses it.
