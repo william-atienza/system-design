@@ -58,13 +58,14 @@ type Player = {
   position: number;
 };
 
-async function open(page: Page, url: string): Promise<void> {
+/** `clock` is `real` for a test of a frame in the middle of a play, which `fast` must not serve. */
+async function open(page: Page, url: string, clock: 'fast' | 'real' = 'fast'): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(url);
   await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
   await expect(page.locator('[data-predict-text]').first()).toBeHidden();
-  await fast(page);
+  if (clock === 'fast') await fast(page);
 }
 
 const seek = (page: Page, position: number): Promise<void> =>
@@ -133,7 +134,8 @@ export function companionTests(c: Companions): void {
   test('a right answer is revealed at its reveal step with the answer and the reason', async ({
     page,
   }) => {
-    await open(page, c.page);
+    // Check plays the next step, which can be the reveal step. The state `answered` is in that play.
+    await open(page, c.page, 'real');
     test.setTimeout(120_000);
     for (const [n, q] of c.questions.entries()) {
       const el = await ask(page, c, n);
