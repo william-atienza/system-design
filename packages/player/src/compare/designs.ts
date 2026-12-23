@@ -46,8 +46,9 @@ export function defaultPair(
   const k = step ? steps.indexOf(step) : -1;
   const alt = k < 0 ? undefined : runs[Math.max(0, k - Math.max(0, steps.length - runs.length))];
   const played = lesson?.parts.alternatives?.scenario;
-  if (alt && runs.findIndex((d) => d.scenario === played) > 0)
-    return [runs[0]?.scenario ?? '', played ?? ''];
+  const first = runs[0]?.scenario;
+  if (alt && has(first) && has(played) && runs.findIndex((d) => d.scenario === played) > 0)
+    return [first, played];
   if (has(fix) && has(alt?.scenario) && fix !== alt.scenario) return [fix, alt.scenario];
   return [designs[0]?.scenario ?? '', designs[1]?.scenario ?? ''];
 }

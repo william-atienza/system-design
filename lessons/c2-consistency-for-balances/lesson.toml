@@ -27,16 +27,19 @@ status = "unreviewed"
 duration_minutes = 11
 difficulty = "intermediate"
 prerequisites = ["b1", "c1"]
+mitigates = ["mf-30"]
 supported_faults = ["replica-lag", "dependency-down"]
 
 # Scene: docs/design/scenes/c2-consistency-for-balances.md (P1-106 slice C2). The 4 actors have
-# the places of C1. Each table shows the balance and its version.
+# the names and the x places of C1. Payments service is 24 px higher and the databases are 16 px
+# higher, so that a phone window shows the whole "lost" badge of `primary-down`. Each table shows
+# the balance and its version.
 [scene]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
-  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 232 },
-  { id = "primary", name = "Primary database", icon = "database", zone = "data", x = 200, y = 496, columns = [{ table = "wallets", fields = ["balance", "seq"] }] },
-  { id = "replica", name = "Replica database", icon = "database", zone = "data", x = 816, y = 496, columns = [{ table = "wallets", fields = ["balance", "seq"] }] },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 208 },
+  { id = "primary", name = "Primary database", icon = "database", zone = "data", x = 200, y = 480, columns = [{ table = "wallets", fields = ["balance", "seq"] }] },
+  { id = "replica", name = "Replica database", icon = "database", zone = "data", x = 816, y = 480, columns = [{ table = "wallets", fields = ["balance", "seq"] }] },
 ]
 edges = [
   { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
@@ -51,7 +54,7 @@ edges = [
 
 # One story, one seed: the wallet has 500.00 EUR, and the customer pays a rent of 120.00 EUR. Only
 # `variant` changes between the break, the fix and the first alternative: the replica is 600 ms late
-# in each.
+# in each. The lag ends at 1 100 ms, when the last copy of the break is on the replica.
 #
 # The good day: the copy is on the replica before the app reads the balance.
 [[scenarios]]
@@ -66,7 +69,7 @@ id = "replica-late"
 model = "balance-consistency"
 seed = "42"
 params = { variant = "eventual" }
-faults = [{ id = "lag", kind = "replica-lag", target = "replica", params = { by = { qty = "600", unit = "milliseconds" } } }]
+faults = [{ id = "lag", kind = "replica-lag", target = "replica", params = { at = { qty = "0", unit = "milliseconds" }, for = { qty = "1100", unit = "milliseconds" }, by = { qty = "600", unit = "milliseconds" } } }]
 
 # The fix: the app sends the version of its last payment. The replica does not have it, so the
 # service reads the primary.
@@ -75,7 +78,7 @@ id = "own-write-late"
 model = "balance-consistency"
 seed = "42"
 params = { variant = "own-writes" }
-faults = [{ id = "lag", kind = "replica-lag", target = "replica", params = { by = { qty = "600", unit = "milliseconds" } } }]
+faults = [{ id = "lag", kind = "replica-lag", target = "replica", params = { at = { qty = "0", unit = "milliseconds" }, for = { qty = "1100", unit = "milliseconds" }, by = { qty = "600", unit = "milliseconds" } } }]
 
 # The alternative: the primary gives each balance.
 [[scenarios]]
@@ -83,7 +86,7 @@ id = "primary-late"
 model = "balance-consistency"
 seed = "42"
 params = { variant = "strong" }
-faults = [{ id = "lag", kind = "replica-lag", target = "replica", params = { by = { qty = "600", unit = "milliseconds" } } }]
+faults = [{ id = "lag", kind = "replica-lag", target = "replica", params = { at = { qty = "0", unit = "milliseconds" }, for = { qty = "1100", unit = "milliseconds" }, by = { qty = "600", unit = "milliseconds" } } }]
 
 # The cost of that alternative: the primary is down when the app reads.
 [[scenarios]]

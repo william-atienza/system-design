@@ -211,6 +211,7 @@ mod replication {
                 (40, "posted"),
                 (60, "paid"),
                 (140, "primary-crashed"),
+                (340, "primary-timeout"),
                 (340, "promoted"),
                 (340, "payment-lost"),
                 (500, "pay-retried"),
@@ -218,6 +219,43 @@ mod replication {
                 (580, "done"),
             ]
         );
+    }
+
+    /// The payments service stops waiting for `pay-2`, then the replica becomes the primary. The
+    /// service is `up` again when the app sends `pay-2` again.
+    #[test]
+    fn the_service_times_out_before_the_failover() {
+        for (variant, first) in [("async", "m6"), ("sync", "m8")] {
+            let f = run(variant, &[crash()]);
+            let seen: Vec<_> = f
+                .run
+                .trace
+                .events()
+                .iter()
+                .filter_map(|e| match &e.payload {
+                    Payload::Timeout(p) => Some((
+                        e.t.as_millis(),
+                        format!("{} {}", p.msg.as_str(), p.after.as_millis()),
+                    )),
+                    Payload::State(p) if e.t.as_millis() > 200 => {
+                        Some((e.t.as_millis(), p.to.as_str().to_owned()))
+                    }
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(
+                seen,
+                [
+                    (340, format!("{first} 220")),
+                    (340, "primary".to_owned()),
+                    (520, "up".to_owned()),
+                    (580, "done".to_owned()),
+                ]
+            );
+        }
+        // No crash, no timeout.
+        let f = run("sync", &[replica_down()]);
+        assert!(!markers(&f).iter().any(|m| m.1 == "primary-timeout"));
     }
 
     #[test]

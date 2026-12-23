@@ -20,7 +20,7 @@ The app shows "Paid" for pay-1. Then it sends pay-2. The primary commits pay-2 a
 
 ## lost: The failover loses the payment
 
-The replica becomes the primary: this is a failover. It does not have pay-1. The customer has a "Paid" screen for 120.00 EUR, and the new primary has no payment. This breaks "Each paid payment is in the database". No request failed, so no error shows the loss.
+No reply comes for pay-2, so the replica becomes the primary: this is a failover. It does not have pay-1. The customer has a "Paid" screen for 120.00 EUR, and the new primary has no payment. This breaks "Each paid payment is in the database". No request for pay-1 failed, so no error shows the loss.
 
 ## rpo: RPO: the loss that you accept
 
@@ -40,11 +40,11 @@ The app shows "Paid" for pay-1: 2 databases have it. Then the primary writes pay
 
 ## kept: The replica has the paid payment
 
-The replica becomes the primary, and it has pay-1. So the failover loses 0 paid payments: the RPO is zero.
+The replica becomes the primary, and it has pay-1. So the failover loses 0 paid payments. This meets an RPO of zero.
 
 ## sends-again: The payment with no reply
 
-The app has no reply for pay-2, so it sends pay-2 again. The new primary did not have pay-2. It posts pay-2 as number 2 (SEQ).
+The app has no reply for pay-2, so it retries pay-2. The new primary did not have pay-2. It posts pay-2 as number 2 (SEQ).
 
 ## alt-one-of-two: Alternative: wait for 1 of 2 replicas
 
@@ -52,7 +52,7 @@ Add a second replica. The primary replies when 1 of the 2 replicas confirms. So 
 
 ## alt-timeout: Alternative: wait only for a set time
 
-If no confirmation comes in the set time, the primary replies and continues with asynchronous replication. MySQL does this (MySQL Reference Manual, "Semisynchronous Replication"). Writes continue. But a slow replica brings the loss back, and no request fails. Put an alarm on each change of mode.
+If no confirmation comes in the set time, the primary replies and continues with asynchronous replication. MySQL does this (MySQL Reference Manual, "Semisynchronous Replication"). Writes continue. But with a slow replica, a failover can lose a paid payment, and no request fails. Put an alarm on each change of mode.
 
 ## replica-down: The replica is down
 
@@ -88,7 +88,7 @@ Then state the RPO that you accept, and put an alarm on the lag.
 
 ## reference: One number for 2 payments
 
-This is the naive run after the failover. The app sends pay-2 again, and the new primary gives it number 1 (SEQ). The lost pay-1 had number 1. In another system, 2 payments then have one reference. So make the payment reference in the service, not from a database counter (Kleppmann, "Designing Data-Intensive Applications", chapter 5).
+This is the naive run after the failover. The app retries pay-2, and the new primary gives it number 1 (SEQ). The lost pay-1 had number 1. In another system, 2 payments then have one reference. So make the payment reference in the service, not from a database counter (Kleppmann, "Designing Data-Intensive Applications", chapter 5).
 
 ## audit: What an auditor can check
 

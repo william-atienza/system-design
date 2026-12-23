@@ -39,8 +39,8 @@ difficulty = "intermediate"
 prerequisites = ["a2", "b2"]
 supported_faults = ["crash-after-commit", "dependency-down"]
 
-# Scene: docs/design/scenes/c1-replication-and-rpo.md (P1-106 slice C1). C1 and C2 have one actor
-# layout. The column is at x 200: a pair of rails to a table needs the x of the table (ST-15), and
+# Scene: docs/design/scenes/c1-replication-and-rpo.md (P1-106 slice C1). C2 has the
+# same actors, with other y places. The column is at x 200: a pair of rails to a table needs the x of the table (ST-15), and
 # a table centre starts at x 200. The two databases are in one row, so the replication rail is
 # straight. They are so far down that a phone window with Mobile app has no part of a table. SEQ is
 # the number that a database gives to a payment: the card `reference` needs it.
@@ -152,7 +152,8 @@ questions = [
 ]
 
 # Steps, in part order. `replica-down` ends before the copy leaves, so that no phone window ends
-# between the two tables. A step that binds a marker that an earlier step of the same run has is a
+# between the two tables. `lost` and `kept` start at the timeout of Payments service, just before
+# the failover. So the camera at 1280 px shows the whole scene, and not only Replica database. A step that binds a marker that an earlier step of the same run has is a
 # still (ST-29).
 
 [[steps]]
@@ -184,13 +185,13 @@ predict = { options = ["payment", "nothing", "pending"], answer = "nothing", rev
 id = "lost"
 part = "break"
 card = "failure"
-marker = "promoted"
+marker = "primary-timeout"
 
 [[steps]]
 id = "rpo"
 part = "break"
 card = "failure"
-marker = "promoted"
+marker = "primary-timeout"
 
 [[steps]]
 id = "waits"
@@ -215,7 +216,7 @@ predict = { options = ["payment", "nothing"], answer = "payment", reveal = "kept
 id = "kept"
 part = "fix"
 card = "mechanism"
-marker = "promoted"
+marker = "primary-timeout"
 
 [[steps]]
 id = "sends-again"

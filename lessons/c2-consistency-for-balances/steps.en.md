@@ -40,7 +40,7 @@ The app reads the balance and sends version 2. The service asks the replica for 
 
 ## own-write: The primary gives the balance
 
-The replica replies LATE, so the service reads the primary: 380.00 EUR. The customer sees their own payment and does not pay again. When the replica has version 2, the replica replies.
+The replica replies "LATE", so the service reads the primary: 380.00 EUR. The customer sees their own payment and does not pay again. When the replica has version 2, the replica replies.
 
 ## alt-primary: Alternative: each read from the primary
 
@@ -58,13 +58,13 @@ Here each read goes to the primary, and the primary stops after pay-1. The app g
 
 Indicative, from the runs of this model (verify with SME).
 
-| Dimension   | Own-write reads, compared with replica reads |
-| ----------- | -------------------------------------------- |
-| Consistency | The own payment; replica: an old balance     |
-| Latency     | Late replica: 120 ms; replica reads: 80 ms   |
-| Storage     | One version in the app; replica reads: none  |
-| Operations  | Some reads on the primary; replica: none     |
-| Failure     | Both: the replica replies                    |
+| Dimension   | Own-write reads, compared with replica reads         |
+| ----------- | ---------------------------------------------------- |
+| Consistency | The own payment; replica: an old balance             |
+| Latency     | Late replica: 120 ms; replica: 80 ms                 |
+| Storage     | One version in the app; replica: none                |
+| Operations  | Some reads on the primary; replica: none             |
+| Failure     | Primary down: the replica replies, if it is not late |
 
 ## when-not: When not to use own-write reads
 
@@ -80,9 +80,9 @@ For each screen that shows a balance, record where it reads: the primary or a re
 
 A debit must check that the wallet has sufficient money. The replica is at most 50 ms late. Read the balance from the replica, or from the primary? From the primary, in the transaction of the debit. An old balance can permit a debit that the wallet cannot pay (lesson B3).
 
-## decide-statement: Decide: a statement from a late replica
+## decide-statement: Decide: a monthly summary from a late replica
 
-A job makes each monthly statement from a replica that is 1 hour late. Move the job to the primary, or keep the replica? Keep the replica, and print the time of the data. A statement can be late. Its sum must never be wrong.
+A job makes the monthly summary of each account from a replica that is 1 hour late. Move the job to the primary, or keep the replica? Keep the replica, and print the time of the data. A summary can be late. Its sum must never be wrong.
 
 ## decide-two-devices: Decide: a phone and a laptop
 

@@ -65,6 +65,7 @@ lessonPageTests({
     { step: 'reply-first', node: 'primary', shows: ['pay-1', 'posted'] },
     { step: 'reply-first', node: 'replica', shows: [], not: ['pay-1'] },
     { step: 'crash', node: 'primary', shows: ['CRASHED', 'pay-2'] },
+    { step: 'lost', node: 'payments', shows: ['TIMEOUT'] },
     { step: 'lost', node: 'replica', shows: ['PRIMARY'], not: ['pay-1', 'pay-2'] },
     { step: 'waits', node: 'primary', shows: ['pay-1', 'pending'] },
     { step: 'confirmed', node: 'replica', shows: ['pay-1'] },
