@@ -1,7 +1,7 @@
 // The store node's mini table (NEP-10 to NEP-15, K-7, K-8) and the ledger's T-account (MON-7,
 // MON-8, MON-15, MON-16, K-9). At most four body rows: the most recent, with a `+n` count of
 // the hidden ones.
-import { formatAmount } from '../../money.ts';
+import { formatAmount, formatWireAmount } from '../../money.ts';
 import { STORE_ROWS_MAX } from '../../scene/spec.ts';
 import type { CellValue, EntryLine, RowState } from '../../scene/types.ts';
 import {
@@ -16,6 +16,7 @@ import {
 } from './constants.ts';
 import { classes, px, type DrawContext } from './context.ts';
 import { keyHash, keyTag, keyTagWidth } from '../../glyphs/key-tag.ts';
+import { stamp, stampWidth } from '../../glyphs/stamps.ts';
 import { charsIn, dataWidth, useGlyph, type GlyphName } from './glyphs.ts';
 import {
   HEAD_CHAR_WIDTH,
@@ -156,7 +157,7 @@ export function cellText(value: CellValue): string {
     case 'rate':
       return value.rate;
     case 'quantity':
-      return `${value.qty} ${value.unit}`;
+      return formatWireAmount(value);
     case 'boolean':
       return value.value ? 'true' : 'false';
     case 'null':
@@ -304,6 +305,12 @@ export function storeRow(
     const value = row.fields.find(([g]) => g === f)?.[1];
     if (!value) return;
     const x = cols.x[c + 1] ?? 0;
+    // K-28: the sequence number of a row is a stamp (MON-9).
+    if (f === 'seq' && value.type === 'text' && /^\d+$/.test(value.text)) {
+      const n = Number(value.text);
+      cells.push(stamp(n, x + 4 + stampWidth(n) / 2, y + l.row / 2));
+      return;
+    }
     const hold = value.type === 'money' && isHold(f);
     const text = hold ? holdText(value) : cellText(value);
     cells.push(

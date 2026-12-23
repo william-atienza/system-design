@@ -11,11 +11,11 @@
 </defs>
 <g class="ls-layer ls-layer--zones">
 <text class="ls-zone__label" data-id="zone:customer" x="-12" y="18" transform="translate(1200 0)">CUSTOMER</text>
-<rect class="ls-zone__band" y="244" width="1200" height="216">
+<rect class="ls-zone__band" y="272" width="1200" height="188">
 </rect>
-<line class="ls-zone__rule" x1="0" y1="244" x2="1200" y2="244">
+<line class="ls-zone__rule" x1="0" y1="272" x2="1200" y2="272">
 </line>
-<text class="ls-zone__label" data-id="zone:services" x="-12" y="18" transform="translate(1200 244)">SERVICES</text>
+<text class="ls-zone__label" data-id="zone:services" x="-12" y="18" transform="translate(1200 272)">SERVICES</text>
 <line class="ls-zone__rule" x1="0" y1="460" x2="1200" y2="460">
 </line>
 <text class="ls-zone__label" data-id="zone:data" x="-12" y="18" transform="translate(1200 460)">DATA</text>
@@ -30,15 +30,15 @@
 </path>
 </g>
 <g class="ls-edge ls-edge--async ls-role--failed" data-id="edge:api-to-broker">
-<path class="ls-edge__bed" d="M440,336 L664,336">
+<path class="ls-edge__bed" d="M440,336 L704,336">
 </path>
-<path class="ls-edge__line" d="M440,336 L656,336">
+<path class="ls-edge__line" d="M440,336 L696,336">
 </path>
-<path class="ls-edge__lit" data-id="lit:api-to-broker" d="M440,336 L552,336">
+<path class="ls-edge__lit" data-id="lit:api-to-broker" d="M440,336 L572,336">
 </path>
-<path class="ls-edge__arrow" d="M0,0 L-8,4.5 L-8,-4.5 Z" transform="translate(664 336)">
+<path class="ls-edge__arrow" d="M0,0 L-8,4.5 L-8,-4.5 Z" transform="translate(704 336)">
 </path>
-<path class="ls-edge__chevrons" d="M-19,3 L-13,0 L-19,-3 M-3,3 L3,0 L-3,-3 M13,3 L19,0 L13,-3" transform="translate(496 336)">
+<path class="ls-edge__chevrons" d="M-19,3 L-13,0 L-19,-3 M-3,3 L3,0 L-3,-3 M13,3 L19,0 L13,-3" transform="translate(506 336)">
 </path>
 </g>
 <g class="ls-edge ls-edge--sync ls-dim" data-id="edge:api-to-wallets">
@@ -59,7 +59,7 @@
 <path class="ls-edge__arrow" d="M0,0 L-8,4.5 L-8,-4.5 Z" transform="translate(664 552)">
 </path>
 </g>
-<g class="ls-edge__badge ls-role--failed" data-id="badge:api-to-broker" transform="translate(552 356)">
+<g class="ls-edge__badge ls-role--failed" data-id="badge:api-to-broker" transform="translate(572 356)">
 <use class="ls-glyph" href="#ls-glyph-cross" x="-8" y="-8" width="16" height="16" aria-hidden="true">
 </use>
 </g>
@@ -98,20 +98,17 @@
 </g>
 </g>
 </g>
-<g class="ls-node ls-node--store ls-role--none ls-dim" data-id="node:broker" transform="translate(664 276)" role="group" tabindex="0" aria-label="Broker, message broker, Services zone">
-<rect class="ls-node__plate" y="4" width="352" height="120">
+<g class="ls-node ls-node--node ls-role--none ls-dim" data-id="node:broker" transform="translate(704 304)" role="group" tabindex="0" aria-label="Broker, message broker, Services zone">
+<rect class="ls-node__plate" y="4" width="272" height="64">
 </rect>
-<rect class="ls-node__box" width="352" height="120">
+<rect class="ls-node__box" width="272" height="64">
 </rect>
 <g class="ls-node__content" transform="translate(0 0)">
-<rect class="ls-node__tile" x="8" y="20" width="24" height="24">
+<rect class="ls-node__tile" x="8" y="17" width="30" height="30">
 </rect>
-<use class="ls-icon" href="#ls-actor-message-broker" x="11" y="23" width="18" height="18" aria-hidden="true">
+<use class="ls-icon" href="#ls-actor-message-broker" x="14" y="23" width="18" height="18" aria-hidden="true">
 </use>
-<text class="ls-node__name" x="42" y="37">Broker</text>
-<line class="ls-node__rule" x1="0" y1="64" x2="352" y2="64">
-</line>
-<text class="ls-table__head" x="20" y="80" textLength="24" lengthAdjust="spacingAndGlyphs">KEY</text>
+<text class="ls-node__name" x="48" y="37">Broker</text>
 </g>
 </g>
 <g class="ls-node ls-node--store ls-role--none ls-dim" data-id="node:wallets" transform="translate(128 492)" role="group" tabindex="0" aria-label="Wallets, database, Data zone">
@@ -165,7 +162,7 @@
 </g>
 </g>
 <g class="ls-layer ls-layer--packets">
-<g class="ls-packet ls-packet--event ls-packet--failed" data-id="packet:m2" transform="translate(552 336)">
+<g class="ls-packet ls-packet--event ls-packet--failed" data-id="packet:m2" transform="translate(572 336)">
 <path class="ls-packet__shape" d="M-26,0 L-22,-11 H22 L26,0 L22,11 H-22 Z">
 </path>
 <use class="ls-glyph ls-packet__glyph" href="#ls-glyph-cross" x="-20" y="-6" width="12" height="12" aria-hidden="true">

@@ -20,13 +20,15 @@
 # line changed.
 # P1-18.B2 published B2: its `lesson.json` line has the scene, the app amounts and two more steps.
 # `reconcile-later-crash` is removed, because it was a copy of `single-entry-crash`. No trace changed.
-e454a61d662dbb19  20202 lessons/a1/lesson.json
-220ba7f857d118fb  23489 lessons/a2/lesson.json
-f5ab89890fc7685f  26176 lessons/b1/lesson.json
-990c40669b5754cb  31147 lessons/b2/lesson.json
-e92b9efab3de541e  28639 lessons/d1/lesson.json
-9bcddbfd5dbf6413  25532 lessons/e2/lesson.json
-a3f187e8c55eca65  31069 lessons/e1/lesson.json
+# P1-21 updated the `lesson.json` lines of A1, A2, B1, B2, D1, E1 and E2: decide questions and reviewer
+# text. A1, A2 and B2 each have one more decide step. No trace changed.
+d6218e8717bb7b56  21327 lessons/a1/lesson.json
+50ad4945822a250b  24625 lessons/a2/lesson.json
+5cebba15fa08b813  26182 lessons/b1/lesson.json
+bfe7b34751ab728f  32080 lessons/b2/lesson.json
+11465c4a3c5d0219  28713 lessons/d1/lesson.json
+629a50bd4e770b17  25532 lessons/e2/lesson.json
+754ad630803d5635  31102 lessons/e1/lesson.json
 54cf5b10ad1fc9ef   8344 lessons/toy/lesson.json
 61c39738b48f5a25   4242 traces/a1/happy-path.json
 422b7a58fb58ad71   4623 traces/a1/slow-core-flat-timeouts.json
@@ -69,9 +71,11 @@ f7a20218e0b956ba   2314 traces/toy/happy-path.json
 2137b0586941f198   3351 traces/toy/naive-reply-lost.json
 # P1-16.G1 added the draft lesson G1: its `lesson.json` and five traces are the lines below, and no
 # other line changed. The lines are at the end, away from the B2 lines that P1-18.B2 changes.
-6c5f7ca07cccb0c6  27333 lessons/g1/lesson.json
-010148d4881f9133  12043 traces/g1/gross-three-faults.json
+# The scene fixes of P1-18 updated the G1 lines: a break row shows a short status word, and five cards
+# use these words. The good-day trace and the trace with no reconciliation did not change.
+f5a0416018ddc8e0  27453 lessons/g1/lesson.json
+271d5acc9cd51d6b  11991 traces/g1/gross-three-faults.json
 7405d524d69e4ee6   7853 traces/g1/no-reconciliation-three-faults.json
 0d44efebffa150c5   6475 traces/g1/tolerance-good-day.json
-76bd8dd04900514d   9254 traces/g1/tolerance-three-faults.json
-d15ea44ff83de6c8   9172 traces/g1/zero-tolerance-three-faults.json
+a10d39878a23b316   9211 traces/g1/tolerance-three-faults.json
+20c921ef44e7a938   9120 traces/g1/zero-tolerance-three-faults.json

@@ -35,6 +35,7 @@ const STEPS = [
   'decide-source',
   'decide-timeouts',
   'decide-new-hop',
+  'decide-batch-rail',
 ] as const;
 /** The position that shows the end of a step: `step index + 1` (the player counts steps done). */
 const at = (id: (typeof STEPS)[number]): number => STEPS.indexOf(id) + 1;
@@ -192,6 +193,7 @@ const STAGES: readonly (readonly [id: string, stage: string | null])[] = [
   ['decide-source', null],
   ['decide-timeouts', null],
   ['decide-new-hop', null],
+  ['decide-batch-rail', null],
 ];
 
 test('every playing step says its stage, in the static steps and on the card', async ({ page }) => {
@@ -215,7 +217,7 @@ test('every playing step says its stage, in the static steps and on the card', a
 
 companionTests({
   page: PAGE,
-  steps: 16,
+  steps: 17,
   questions: [
     {
       step: 2,
@@ -242,6 +244,7 @@ companionTests({
     'sending',
     'sending',
     'sending',
+    'done',
     'done',
     'done',
     'done',
