@@ -1,0 +1,277 @@
+# C2 Consistency for balances: draft (P1-103.C2, with the scene of P1-106; batch 20 lane B). It
+# follows the B1 template (docs/authoring-guide.md, "Template notes from B1") and the form of D3.
+#
+# Status `draft`. The consistency model (P1-36 slice 2, `crates/sim-models/src/consistency.rs`) is
+# not on main. Each line with "GOLDEN" has a name or a number that this draft took from the P1-36
+# spec and not from a run. docs/design/scenes/c2-consistency-for-balances.md lists them. The
+# wiring (P1-110.C2) sets each one from the model and its goldens.
+#
+# Sources of the sentences that the model does not show
+# (docs/plan/research/book-insights.md, the words are ours):
+# - BK-25: Martin Kleppmann, "Designing Data-Intensive Applications", chapter 5
+#   (`alt-fixed-replica`, the last line of `when-not`, `decide-two-devices`).
+# - BK-26: the same book, chapter 12 (`late-or-wrong`, `decide-statement`).
+# - `audit`: AICPA, "2017 Trust Services Criteria (With Revised Points of Focus - 2022)", PI1.4.
+#
+# Word list: as C1 (primary, replica, lag). A "version" is the number of a write of one balance.
+# An "old" balance is a balance that a later write replaced.
+#
+# Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. No step
+# has a stage, no app view and no lens notes, as D3.
+schema_version = "1.2"
+id = "c2"
+slug = "consistency-for-balances"
+title = "Consistency for balances"
+kind = "design"
+status = "draft"
+duration_minutes = 11
+difficulty = "intermediate"
+prerequisites = ["b1", "c1"]
+supported_faults = ["replica-lag"]
+
+# Scene: docs/design/scenes/c2-consistency-for-balances.md (P1-106 slice C2). The 4 actors have
+# the places of C1. C2 has no `replica-to-primary` rail: its replication is asynchronous. The
+# service reads a database in place (as B3), so no rail goes from Payments service to the replica:
+# a pair of rails to both databases cannot be straight (ST-15). GOLDEN: the actor ids, the kind
+# `store` of the two databases, and reads in place.
+[scene]
+actors = [
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 184 },
+  { id = "primary", name = "Primary database", icon = "database", zone = "data", x = 200, y = 368 },
+  { id = "replica", name = "Replica database", icon = "database", zone = "data", x = 1000, y = 368 },
+]
+edges = [
+  { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
+  { id = "payments-to-app", from = "payments", to = "app", style = "sync" },
+  { id = "payments-to-primary", from = "payments", to = "primary", style = "sync" },
+  { id = "primary-to-payments", from = "primary", to = "payments", style = "sync" },
+  { id = "primary-to-replica", from = "primary", to = "replica", style = "replication" },
+]
+
+# One story, one seed: wallet a has 500.00 EUR, and the customer pays 120.00 EUR (p-1). Only
+# `variant` changes between the break and the fix: the replica is late in both.
+#
+# GOLDEN: the model id, the parameter `variant` and its 2 values, and the fault parameters.
+#
+# The good day: the copy arrives before the app reads the balance.
+[[scenarios]]
+id = "replica-good"
+model = "consistency"
+seed = "42"
+params = { variant = "replica-reads" }
+
+# The break (MF-30): the replica is late, the app shows 500.00 EUR, and the customer pays again.
+[[scenarios]]
+id = "replica-late"
+model = "consistency"
+seed = "42"
+params = { variant = "replica-reads" }
+faults = [{ id = "lag", kind = "replica-lag", target = "replica", params = { at = { qty = "0", unit = "milliseconds" }, for = { qty = "10000", unit = "milliseconds" }, by = { qty = "10000", unit = "milliseconds" } } }]
+
+# The fix: the same lag. The reply has the new balance, and a read after a write uses the primary.
+[[scenarios]]
+id = "own-write-late"
+model = "consistency"
+seed = "42"
+params = { variant = "own-writes" }
+faults = [{ id = "lag", kind = "replica-lag", target = "replica", params = { at = { qty = "0", unit = "milliseconds" }, for = { qty = "10000", unit = "milliseconds" }, by = { qty = "10000", unit = "milliseconds" } } }]
+
+# GOLDEN: the ids and the labels are those of the model. The card `double` has the first label
+# in quotes.
+[[invariants]]
+id = "reads-own-payment"
+label = "A customer reads their own payment"
+
+[[invariants]]
+id = "paid-once"
+label = "One purchase, one payment"
+
+[parts.stakes]
+amount = { minor = "24000", currency = "EUR" }
+scenario = "replica-good"
+
+[parts.naive]
+scenario = "replica-good"
+
+[parts.break]
+scenario = "replica-late"
+
+[parts.fix]
+scenario = "own-write-late"
+
+# The two alternatives.
+# - `primary-reads`: each read uses the primary. A still of the fix, where the read uses the
+#   primary also.
+# - `fixed-replica`: one replica for each customer. The model has 1 replica, so it keeps the naive
+#   design and names the break run.
+[parts.alternatives]
+scenario = "own-write-late"
+designs = [
+  { id = "primary-reads", scenario = "own-write-late" },
+  { id = "fixed-replica", scenario = "replica-late" },
+]
+
+# Stills of the fix.
+[parts.trade-offs]
+
+[parts.when-not]
+
+[parts.compliance]
+
+# Each decide step has one question and one question mark.
+[parts.decide]
+questions = [
+  { id = "debit-check", options = ["replica", "primary"], answer = "primary" },
+  { id = "statement", options = ["move-to-primary", "keep-replica"], answer = "keep-replica" },
+  { id = "two-devices", options = ["in-the-app", "in-the-service"], answer = "in-the-service" },
+]
+
+# Steps, in part order. GOLDEN: each marker is a request to the model (see the scene page). A step
+# that binds a marker that an earlier step of the same run has is a still (ST-29).
+
+# 1. Stakes and 2. the naive design (replica-good).
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "start"
+
+[[steps]]
+id = "read-replica"
+part = "naive"
+card = "situation"
+marker = "posted"
+
+# 3. The break (replica-late). `paid` holds the payment and its reply. `old-balance` holds the
+# read. `pays-again` holds the second request. `double` holds the second posting.
+[[steps]]
+id = "paid"
+part = "break"
+card = "failure"
+marker = "start"
+predict = { options = ["new", "old", "none"], answer = "old", reveal = "old-balance" }
+
+[[steps]]
+id = "old-balance"
+part = "break"
+card = "failure"
+marker = "stale-read"
+
+[[steps]]
+id = "pays-again"
+part = "break"
+card = "failure"
+marker = "second-payment"
+predict = { options = ["stops", "posts", "rejects"], answer = "posts", reveal = "double" }
+
+[[steps]]
+id = "double"
+part = "break"
+card = "failure"
+marker = "paid-twice"
+
+# 4. The fix (own-write-late). `new-balance` holds the payment and its reply. `own-write` holds
+# the read.
+[[steps]]
+id = "new-balance"
+part = "fix"
+card = "mechanism"
+marker = "start"
+predict = { options = ["replica", "primary", "waits"], answer = "primary", reveal = "own-write" }
+
+[[steps]]
+id = "own-write"
+part = "fix"
+card = "mechanism"
+marker = "balance-read"
+
+# 5 to 9. Stills of the last frame of the fix.
+[[steps]]
+id = "alt-primary"
+part = "alternatives"
+card = "decision"
+marker = "balance-read"
+
+[[steps]]
+id = "alt-fixed-replica"
+part = "alternatives"
+card = "decision"
+marker = "balance-read"
+
+[[steps]]
+id = "late-or-wrong"
+part = "trade-offs"
+card = "trade-off"
+marker = "balance-read"
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "balance-read"
+
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "balance-read"
+
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "balance-read"
+
+[[steps]]
+id = "two-postings"
+part = "compliance"
+card = "evidence"
+marker = "balance-read"
+
+[[steps]]
+id = "decide-debit-check"
+part = "decide"
+card = "decision"
+marker = "balance-read"
+
+[[steps]]
+id = "decide-statement"
+part = "decide"
+card = "decision"
+marker = "balance-read"
+
+[[steps]]
+id = "decide-two-devices"
+part = "decide"
+card = "decision"
+marker = "balance-read"
+
+# The "you will be able to" checklist. Ids are stable once published.
+[[outcomes]]
+id = "explain-old-balance"
+step = "old-balance"
+
+[[outcomes]]
+id = "explain-second-payment"
+step = "double"
+
+[[outcomes]]
+id = "describe-own-write"
+step = "own-write"
+
+[[outcomes]]
+id = "compare-read-rules"
+step = "costs"
+
+[[outcomes]]
+id = "separate-late-and-wrong"
+step = "late-or-wrong"
+
+[[outcomes]]
+id = "name-the-limits"
+step = "when-not"
+
+[[outcomes]]
+id = "find-second-payment"
+step = "two-postings"
