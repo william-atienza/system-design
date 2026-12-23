@@ -97,6 +97,8 @@ const ELEMENTS = new Set([
   'form', 'fieldset', 'legend', 'label', 'input',
   // `g` groups the parts of a lesson preview (P1-139, HOME-9), so one class moves them together.
   'svg', 'g', 'path', 'rect',
+  // The native disclosure of the decide card (P1-27, LSN-15). Neither element loads a URL or runs code.
+  'details', 'summary',
   'sd-player',
 ]); // prettier-ignore
 

@@ -1,0 +1,160 @@
+// The decide card on every built lesson page (P1-27 slice 1, LSN-15): the question shows, the answer
+// is behind a native disclosure, and paper shows both. The words come from the lesson's source text.
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { expect, test } from '../support/fixtures.ts';
+import { builtPages } from '../support/pages.ts';
+
+const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
+const pages = builtPages(resolve(REPO, process.env['E2E_DIST'] ?? 'packages/site/dist')).filter(
+  (p) => /^\/[a-z]+\/lessons\/./.test(p),
+);
+const B1 = '/en/lessons/b1-idempotency-keys/';
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const squash = (s: string): string => s.replace(/\s+/g, ' ').trim();
+
+/** The authored text of the steps of a lesson page, by step id. */
+function authored(url: string): Map<string, string> {
+  const folder = url.split('/').at(-2) ?? '';
+  const name = readdirSync(resolve(REPO, 'lessons')).find((d) => d === folder) ?? '';
+  const source = readFileSync(resolve(REPO, 'lessons', name, 'steps.en.md'), 'utf8');
+  return new Map(
+    source
+      .split(/^## /m)
+      .slice(1)
+      .map((x) => [/^[\w-]+/.exec(x)?.[0] ?? '', squash(x.slice(x.indexOf('\n')))]),
+  );
+}
+
+const cards = (page: Page) => page.locator('.decide');
+const control = (page: Page) => cards(page).first().locator('summary');
+const answer = (page: Page) => cards(page).first().locator('.decide-answer');
+
+for (const url of pages) {
+  test(`${url}: each decide step asks first, and its answer opens and prints`, async ({ page }) => {
+    await page.goto(url);
+    const steps = page.locator('.step:has(.decide)');
+    const count = await steps.count();
+    // Only the sample lesson has no question.
+    if (url.includes('/toy-')) expect(count).toBe(0);
+    else expect(count).toBeGreaterThan(0);
+    const texts = authored(url);
+    for (const step of await steps.all()) {
+      const id = ((await step.getAttribute('id')) ?? '').replace(/^step-/, '');
+      const text = texts.get(id) ?? '';
+      const cut = text.indexOf('?') + 1;
+      expect(cut).toBeGreaterThan(0);
+      expect(squash((await step.locator('.decide-text').innerText()) || '')).toBe(
+        text.slice(0, cut),
+      );
+      await expect(step.locator('.decide-question')).toHaveText(/\?$/);
+      const body = step.locator('.decide-answer > p').last();
+      await expect(body).toBeHidden();
+      const summary = step.getByText('Show the answer', { exact: true });
+      await expect(summary).toHaveAccessibleDescription(
+        (await step.locator('[data-step-title]').innerText()).trim(),
+      );
+      await summary.click();
+      await expect(body).toBeVisible();
+      await expect(body).toHaveText(text.slice(cut).trim());
+      await summary.click();
+      await expect(body).toBeHidden();
+    }
+    // Paper: every answer, closed or open, with its label and without the control.
+    await page.emulateMedia({ media: 'print' });
+    for (const card of await cards(page).all()) {
+      await expect(card.locator('summary')).toBeHidden();
+      await expect(card.getByText('Answer', { exact: true })).toBeVisible();
+      const box = await card.locator('.decide-answer > p').last().boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThan(0);
+    }
+  });
+}
+
+test('the keyboard opens and closes the answer, and a screen reader hears the state', async ({
+  page,
+}) => {
+  await page.goto(B1);
+  await control(page).focus();
+  const state = () =>
+    cards(page)
+      .first()
+      .ariaSnapshot()
+      .then((x) => x.includes('Per client.'));
+  expect(await state()).toBe(false);
+  await page.keyboard.press('Enter');
+  await expect(answer(page)).toBeVisible();
+  expect(await state()).toBe(true);
+  await expect(control(page)).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(answer(page)).toBeHidden();
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  for (const width of [320, 375, 768, 1280]) {
+    test(`${String(width)} px, ${theme}: nothing is cut and axe is clean, closed and open`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+      await page.goto(B1);
+      for (const open of [false, true]) {
+        if (open) for (const c of await cards(page).locator('summary').all()) await c.click();
+        await page.waitForTimeout(200);
+        const seen = await page.evaluate(() => {
+          const wide = document.documentElement.clientWidth;
+          return {
+            page: document.documentElement.scrollWidth - wide,
+            out: [...document.querySelectorAll('.decide, .decide *:not(svg *)')].filter((e) => {
+              const r = e.getBoundingClientRect();
+              return r.left < -0.5 || r.right > wide + 0.5;
+            }).length,
+            low: [...document.querySelectorAll('.decide summary')].filter(
+              (e) => e.getBoundingClientRect().height < 44,
+            ).length,
+          };
+        });
+        expect(seen).toEqual({ page: 0, out: 0, low: 0 });
+        const axe = await new AxeBuilder({ page }).include('.decide').withTags(TAGS).analyze();
+        expect(axe.violations).toEqual([]);
+      }
+    });
+  }
+}
+
+test('the answer moves one time in full motion and only fades in reduced motion', async ({
+  page,
+}) => {
+  const names = () =>
+    page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => a instanceof CSSAnimation)
+        .map((a) => a.animationName)
+        .filter((n) => n.startsWith('decide-')),
+    );
+  for (const [motion, name] of [
+    ['no-preference', 'decide-in'],
+    ['reduce', 'decide-fade'],
+  ] as const) {
+    await page.emulateMedia({ reducedMotion: motion });
+    await page.goto(B1);
+    expect(await names()).toEqual([]);
+    await control(page).click();
+    await expect(answer(page)).toHaveCSS('animation-name', name);
+    await expect.poll(names).toEqual([]);
+  }
+});
+
+test('the answer opens without script', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL: baseURL ?? '' });
+  const page = await context.newPage();
+  await page.goto(B1);
+  await expect(answer(page)).toBeHidden();
+  await control(page).click();
+  await expect(answer(page)).toBeVisible();
+  await context.close();
+});
