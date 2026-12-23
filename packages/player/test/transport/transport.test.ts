@@ -12,12 +12,13 @@ import {
   actionForKey,
   controlOwnsKey,
   isTextTarget,
+  type CameraKey,
 } from '../../src/transport/keymap.ts';
 import { mountTransport } from '../../src/transport/transport.ts';
 import { FakeTimeline, RecordingRenderer, clone, example, flush, lesson } from '../helpers.ts';
 import { UiDocument, UiElement, html, htmlDoc, ui } from '../ui-fake.ts';
 
-function setup(options: { singleKey?: boolean } = {}) {
+function setup(options: { singleKey?: boolean; onCamera?: (key: CameraKey) => boolean } = {}) {
   const doc = new UiDocument();
   const host = doc.createElement('sd-player');
   const outside = doc.createElement('div');
@@ -38,6 +39,7 @@ function setup(options: { singleKey?: boolean } = {}) {
     onTranscript: () => {
       transcripts += 1;
     },
+    ...(options.onCamera ? { onCamera: options.onCamera } : {}),
   });
   return {
     doc,
@@ -69,10 +71,19 @@ void test('each key maps to its action', () => {
     ['?', { type: 'keys' }],
     ['f', { type: 'reserved', name: 'faults' }],
     ['C', { type: 'reserved', name: 'compare' }],
+    ['0', { type: 'reserved', name: 'fit' }],
+    ['+', { type: 'reserved', name: 'in' }],
+    ['=', { type: 'reserved', name: 'in' }],
+    ['-', { type: 'reserved', name: 'out' }],
     ['/', { type: 'reserved', name: 'search' }],
   ];
   for (const [k, action] of cases) assert.deepEqual(actionForKey({ key: k }), action, k);
-  assert.equal(actionForKey({ key: '0' }), null);
+  // The browser's own zoom keys keep working (A11Y-21, WCAG 1.4.4).
+  for (const k of ['0', '+', '=', '-']) {
+    assert.equal(actionForKey({ key: k, ctrlKey: true }), null, k);
+    assert.equal(actionForKey({ key: k, metaKey: true }), null, k);
+  }
+  assert.deepEqual(actionForKey({ key: '+', shiftKey: true }), { type: 'reserved', name: 'in' });
   assert.equal(actionForKey({ key: 'ArrowRight', ctrlKey: true }), null, 'a chord is not ours');
   assert.equal(actionForKey({ key: 't', metaKey: true }), null);
   assert.equal(actionForKey({ key: 'ArrowLeft', shiftKey: true }), null);
@@ -103,6 +114,21 @@ void test('keys step, play, restart and jump from inside the player', async () =
   // Reserved keys are registered and do nothing yet.
   const f = key(target, 'f');
   assert.equal(f.defaultPrevented, false);
+  assert.equal(key(target, '0').defaultPrevented, false, 'a page with no camera');
+});
+
+void test('the camera keys call the page, and are used only when the view changes', () => {
+  const asked: string[] = [];
+  const s = setup({
+    onCamera: (k) => {
+      asked.push(k);
+      return k !== 'out';
+    },
+  });
+  assert.equal(key(s.host, '0').defaultPrevented, true);
+  assert.equal(key(s.host, '+').defaultPrevented, true);
+  assert.equal(key(s.host, '-').defaultPrevented, false);
+  assert.deepEqual(asked, ['fit', 'in', 'out']);
 });
 
 void test('1 to 9 clamp to the step count', () => {

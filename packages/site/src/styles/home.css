@@ -101,16 +101,14 @@
  * `--hero-scene` is the width at which the player draws its 1200 px grid. The wrapper that the
  * player observes has that width, so the player's scale is the scale the reader sees (ID-5, TYP-4).
  * The scene goes on 48 px at the right of the grid. In a narrower window the scale is at least
- * 0.72, 864 of 1200, and the viewport shows the left part: the app, the gateway and the keys.
+ * 0.72, 864 of 1200, and the camera moves the scene inside the viewport (P1-147).
  */
 .hero-view {
   --hero-scene: 864px;
-  --hero-start: -6px;
   position: relative;
   /* 504 scene px at the smallest scale. */
   height: 363px;
-  overflow: hidden;
-  scroll-padding: var(--ls-space-8);
+  overflow: clip;
 }
 
 .hero-view .ls-stage {
@@ -120,19 +118,9 @@
 .hero-view .ls-scene-scroll {
   position: absolute;
   inset-block-start: 0;
-  inset-inline-start: var(--hero-start);
+  inset-inline-start: 0;
   inline-size: var(--hero-scene);
   overflow: visible;
-}
-
-/* A11Y-26: the scene's width can scroll, so a node outside the crop shows when it has the focus. */
-.hero-view::after {
-  content: '';
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  inline-size: calc(var(--hero-scene) * 1248 / 1200);
-  block-size: 1px;
 }
 
 /* HOME-3: no zone band, rule or label in this scene. */
@@ -828,13 +816,12 @@
 }
 
 /*
- * Two edges are clear of every slip, tag and marker: x 696, on the long rail, and x 964, in the
- * service. The scale grows with the window so that the crop ends on one of them.
+ * The gap between the two columns is x 368 to 880. The scale grows with the window, so that a view
+ * of one column ends in that gap: no edge cuts a node.
  */
 @media (min-width: 536px) {
   .hero-view {
     --hero-scene: calc(100% * 1200 / 696);
-    --hero-start: 0px;
     height: auto;
     aspect-ratio: 696 / 504;
   }
@@ -842,8 +829,9 @@
 
 @media (min-width: 730px) {
   .hero-view {
-    --hero-scene: calc(100% * 1200 / 964);
-    aspect-ratio: 964 / 504;
+    --hero-scene: calc(100% * 1200 / 872);
+    max-height: 504px;
+    aspect-ratio: 872 / 504;
   }
 }
 
@@ -861,16 +849,6 @@
     margin-inline: calc(-1 * var(--ls-space-16));
     border-inline: 0;
     border-radius: 0;
-  }
-}
-
-/*
- * The last tag of the app's rail ends 324 px from the scene's left edge, and a marker after it
- * takes px 328 to 344. Below 340 px the marker has no room, so the crop always ends between the two.
- */
-@media (max-width: 339px) {
-  .hero-view {
-    --hero-start: calc(100% - 326px);
   }
 }
 

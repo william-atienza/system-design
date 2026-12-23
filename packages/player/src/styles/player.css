@@ -30,6 +30,31 @@ sd-player {
 }
 
 /*
+ * The scene camera (P1-147): `has-camera` is on the mount of a page that has the script, and
+ * `data-camera` on the viewport while the camera is on. CAM-1, RSP-3: the viewport clips the scene
+ * and keeps one ratio, 20:17 on a phone. Until the script runs, the scene scrolls inside it.
+ */
+.has-camera sd-player:not([data-compare]) .ls-scene-scroll {
+  min-block-size: 0;
+  max-block-size: 675px;
+  aspect-ratio: 16 / 9;
+}
+
+.ls-scene-scroll[data-camera] {
+  overflow: clip;
+}
+
+[data-camera] .ls-scene {
+  transform-origin: 0 0;
+}
+
+@media (max-width: 639px) {
+  .has-camera sd-player:not([data-compare]) .ls-scene-scroll {
+    aspect-ratio: 20 / 17;
+  }
+}
+
+/*
  * A scene drawn with a theme option (sheet or vault) carries data-theme on its <svg>. These
  * blocks scope the colour tokens to the scene, also in a page that loads the player's stylesheet
  * with other tokens (ID-19, ID-21). They are copies of the tokens.css blocks:

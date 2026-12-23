@@ -108,6 +108,7 @@ test('the page shows the unreviewed badge, the player and the steps', async ({
   const mount = page.locator('[data-player-mount]');
   expect(await mount.evaluate((el) => Object.keys(el.dataset).sort())).toEqual([
     // The lesson has two designs or more: compare mode (P1-24).
+    'camera',
     'compare',
     'lang',
     'lesson',

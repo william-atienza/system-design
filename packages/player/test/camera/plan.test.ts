@@ -1,0 +1,150 @@
+// The camera's plan (P1-147): the view of each step is a function of the lesson and of the
+// viewport's size only. The views of the built lessons are in packages/site/e2e/a11y/camera.spec.ts.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  CAMERA_AUTO_LEVELS,
+  CAMERA_MANUAL_LEVELS,
+  CROP_PADDING,
+} from '../../src/camera/constants.ts';
+import {
+  cropped,
+  home,
+  lookAt,
+  nodesArea,
+  plan,
+  shows,
+  zoomOf,
+  type Area,
+  type Frame,
+} from '../../src/camera/plan.ts';
+import { Player } from '../../src/player/player.ts';
+import { SCENE_HEIGHT, SCENE_WIDTH, type MotionMode } from '../../src/scheduler/motion.ts';
+import { example, lesson } from '../helpers.ts';
+
+const WORLD = [SCENE_WIDTH, SCENE_HEIGHT] as const;
+/** A viewport of `width` px at its real ratio (RSP-3), as camera.ts measures it. */
+function frame(width: number, more: Partial<Frame> = {}): Frame {
+  const scale = Math.max(0.72, Math.min(1, width / SCENE_WIDTH));
+  const height = width < 640 ? (width * 17) / 20 : (width * 9) / 16;
+  return { size: [width / scale, height / scale], world: WORLD, scale, ...more };
+}
+const PHONE = frame(375);
+const STAGE = frame(869);
+
+function player(motion: MotionMode = 'full'): Player {
+  const p = new Player({ motion });
+  p.load({ trace: example('idempotent-retry.json'), lesson: lesson('b1-lesson.json') });
+  return p;
+}
+const area = (x: number, y: number, width: number, height: number): Area => [
+  [x, x + width],
+  [y, y + height],
+];
+
+void test('at 375 px the window is 520 by 442 scene px (RSP-3, RSP-5)', () => {
+  assert.deepEqual(PHONE.size.map(Math.floor), [520, 442]);
+  assert.ok(cropped(PHONE));
+  assert.ok(!cropped(STAGE));
+  assert.ok(cropped(frame(860)));
+});
+
+void test('a view is centred on its target and never leaves the scene (CAM-4)', () => {
+  assert.ok(shows(PHONE, lookAt(PHONE, 1, area(32, 32, 272, 64)), home(PHONE)));
+  for (const f of [PHONE, STAGE, frame(320), frame(768)]) {
+    for (const z of [...CAMERA_AUTO_LEVELS, ...CAMERA_MANUAL_LEVELS]) {
+      for (const x of [0, 400, 1100]) {
+        const [[left, right], [top, bottom]] = lookAt(f, z, area(x, x / 2, 100, 64));
+        assert.ok(left >= 0 && top >= 0);
+        assert.ok(right <= SCENE_WIDTH + 1e-6 && bottom <= SCENE_HEIGHT + 1e-6);
+        assert.ok(
+          Math.abs(
+            zoomOf(f, [
+              [left, right],
+              [top, bottom],
+            ]) - z,
+          ) < 1e-9,
+        );
+      }
+    }
+  }
+});
+
+void test('a pan is the smallest that shows the whole node (CAM-9)', () => {
+  const node = area(464, 200, 272, 64);
+  const now = home(PHONE);
+  const view = lookAt(PHONE, 1, now, node);
+  assert.ok(shows(PHONE, view, node));
+  assert.equal(view[0][1], 736, 'the node touches the edge it came from');
+  assert.equal(view[1][0], 0, 'no move down');
+});
+
+void test('the hero may show its empty sides, and only the hero', () => {
+  const left = area(-40, 0, 200, 60);
+  assert.ok(lookAt({ ...PHONE, hero: true }, 1, left)[0][0] < 0);
+  assert.equal(Math.abs(lookAt(PHONE, 1, left)[0][0]), 0);
+});
+
+void test('the plan is a pure function: twice gives the same, and a seek changes nothing', () => {
+  const p = player();
+  for (const f of [PHONE, STAGE]) {
+    const first = plan(p, f);
+    p.seek(2);
+    assert.deepEqual(plan(p, f), first);
+    p.seek(0);
+  }
+});
+
+void test('864 px and wider: one move for each step, at an automatic level (CAM-2, CAM-14)', () => {
+  for (const f of [STAGE, frame(1200)]) {
+    for (const { moves, to } of plan(player(), f)) {
+      assert.equal(moves.length, 1);
+      assert.equal(moves[0]?.start, 0);
+      assert.ok(CAMERA_AUTO_LEVELS.some((z) => Math.abs(zoomOf(f, to) - z) < 1e-9));
+    }
+  }
+});
+
+for (const motion of ['full', 'reduce'] as const)
+  for (const width of [375, 320, 768])
+    void test(`${String(width)} px, ${motion}: moves in order, at zoom 1, inside the step`, () => {
+      const f = frame(width);
+      const p = player(motion);
+      let moved = 0;
+      plan(p, f).forEach(({ moves, to }, index) => {
+        const duration = p.timelineAt(index)?.steps[index]?.duration ?? 0;
+        let last = 0;
+        for (const m of moves) {
+          assert.ok(m.start >= last && m.end >= m.start, `step ${String(index + 1)}`);
+          assert.ok(m.end <= Math.max(duration, 480) + 1e-6, `step ${String(index + 1)}`);
+          assert.ok(Math.abs(zoomOf(f, m.view) - 1) < 1e-9);
+          last = m.end;
+          moved += 1;
+        }
+        if (moves.length > 0) assert.deepEqual(moves.at(-1)?.view, to);
+      });
+      assert.ok(moved > 0);
+    });
+
+void test('at a phone each packet that arrives last ends on its receiving node (CAM-14)', () => {
+  const p = player();
+  let seen = 0;
+  for (const width of [375, 320])
+    plan(p, frame(width)).forEach(({ to }, index) => {
+      const line = p.timelineAt(index);
+      const last = line?.steps[index]?.intents.findLast((i) =>
+        /travel|chip|row|post|timeout/.test(i.kind),
+      );
+      if (!line || last?.kind !== 'travel' || last.to !== 'to') return;
+      const message = line.frames[index + 1]?.messages.get(last.target.replace('packet:', ''));
+      const edge = line.spec.edges.find((e) => e.id === message?.edge);
+      const node = line.spec.nodes.filter((n) => n.id === edge?.to);
+      assert.equal(node.length, 1);
+      assert.ok(
+        shows(frame(width), to, nodesArea(node, CROP_PADDING)),
+        `step ${String(index + 1)}`,
+      );
+      seen += 1;
+    });
+  assert.ok(seen > 0);
+});

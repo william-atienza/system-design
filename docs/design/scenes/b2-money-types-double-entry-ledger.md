@@ -292,7 +292,9 @@ Narrower than 864 px the camera shows a window of 520 by 442 scene px at 375 px 
 
 ### Today
 
-Until P1-147 merges, the renderer does not go below scale 0.72, and a narrow host scrolls the scene sideways. At 375 px the learner sees x 0 to 520, which holds all three nodes. So B2 needs no sideways scroll on a phone today.
+The camera is built (P1-147). At 375 px each step that changes something ends on the window of the table above, in full and in reduced motion. The edge cuts no chip, slip or tag. The word `CRASHED` is whole in `debit-commits`, `one-entry` and `alt-no-journal`. `packages/site/e2e/a11y/camera.spec.ts` checks these points.
+
+One difference stays. `money-gone`, `no-trail`, `crash-holds` and the stills change nothing in the scene, so the camera shows window G for them (RSP-7), and not H.
 
 ### 768 to 1199 px
 

@@ -281,13 +281,19 @@ test.describe('reduced motion', () => {
   }
 
   for (const width of [768, 375]) {
-    test(`at ${String(width)} px a node with the focus is in view, and the crop comes back`, async ({
+    test(`at ${String(width)} px a node with the focus is in view, and the view of the still comes back`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 });
       await open(page);
       const view = page.locator('.hero-view');
-      const scroll = () => view.evaluate((v) => [v.scrollLeft, v.scrollTop]);
+      const shown = () =>
+        view.evaluate((v) => [
+          v.scrollLeft,
+          v.scrollTop,
+          getComputedStyle(v.querySelector('.ls-scene') as Element).transform,
+        ]);
+      const before = await shown();
       await page.locator('.actions a').last().focus();
       const seen = new Set<string | null>();
       for (let i = 0; i < 6; i += 1) {
@@ -311,7 +317,7 @@ test.describe('reduced motion', () => {
       expect(seen.size).toBe(6);
       await page.keyboard.press('Tab');
       await expect(toggle(page)).toBeFocused();
-      expect(await scroll()).toEqual([0, 0]);
+      expect(await shown()).toEqual(before);
     });
   }
 });

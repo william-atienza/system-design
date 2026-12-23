@@ -15,6 +15,7 @@ import {
   actionForKey,
   controlOwnsKey,
   isTextTarget,
+  type CameraKey,
   type KeyAction,
   type TargetLike,
 } from './keymap.ts';
@@ -33,6 +34,8 @@ export interface TransportOptions {
   readonly onFaults?: () => boolean;
   /** `C`, while the player has focus: the page's compare mode turns on or off (P1-24). */
   readonly onCompare?: () => boolean;
+  /** `0`, `+` and `-`, while the player has focus: the page's scene camera (P1-147). */
+  readonly onCamera?: (key: CameraKey) => boolean;
   /** The Full screen button. Escape leaves fullscreen natively, so there is no trap (A11Y-24). */
   readonly onFullscreen?: () => void;
   /** The title of step `index`, for the slider's value text (LSN-5). */
@@ -192,10 +195,12 @@ export function mountTransport(options: TransportOptions): Transport {
       case 'reserved':
         return (
           (action.name === 'faults'
-            ? options.onFaults
+            ? options.onFaults?.()
             : action.name === 'compare'
-              ? options.onCompare
-              : undefined)?.() ?? false
+              ? options.onCompare?.()
+              : action.name === 'search'
+                ? false
+                : options.onCamera?.(action.name)) ?? false
         );
       case 'keys':
         keyDialog.toggle(from ?? more);

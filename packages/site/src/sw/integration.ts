@@ -14,7 +14,16 @@ export interface Shell {
   readonly precache: readonly string[];
 }
 
-/** The shell of a build: hashed files under _astro/, the favicons and the pages above lessons. */
+/**
+ * Assets of the app screen pane and the predict card. Only lesson pages load them, and no lesson
+ * page is precached, so the worker stores them on first use with the page (P0-84, #275).
+ */
+const ON_FIRST_USE = /^_astro\/(app-pane|AppScript|predict)\./i;
+
+/**
+ * The shell of a build: hashed files under _astro/ (but not the ON_FIRST_USE ones), the favicons
+ * and the pages above lessons. The build id covers the ON_FIRST_USE files too.
+ */
 const SHELL_ICONS = new Set(['favicon.ico', 'favicon-32x32.png']);
 
 export function shellOf(dist: string, base: string): Shell {
@@ -24,7 +33,9 @@ export function shellOf(dist: string, base: string): Shell {
   for (const path of listFiles(dist)) {
     const page = /^([a-z]{2}(-[A-Z]{2})?\/)?index\.html$/.test(path);
     if (!path.startsWith('_astro/') && !SHELL_ICONS.has(path) && !page) continue;
-    precache.push(page ? `${prefix}${path.replace(/index\.html$/, '')}` : `${prefix}${path}`);
+    if (!ON_FIRST_USE.test(path)) {
+      precache.push(page ? `${prefix}${path.replace(/index\.html$/, '')}` : `${prefix}${path}`);
+    }
     hash
       .update(`${path}\0`)
       .update(readFileSync(join(dist, path)))
