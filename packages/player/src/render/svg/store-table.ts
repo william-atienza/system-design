@@ -63,18 +63,41 @@ export interface TableColumns {
   readonly width: readonly number[];
   /** Amount fields left out whole because the amounts alone do not fit (`+n` in the header). */
   readonly dropped: readonly string[];
+  /** The fields that the lesson names for its columns (K-7), if it names them. */
+  readonly named: readonly string[] | undefined;
+}
+
+/**
+ * One cell of a row: its column, its value and, when the two differ, the field that it holds (''
+ * for the heading of the next cell).
+ */
+type Cell = readonly [column: string, value: CellValue, field?: string];
+
+/**
+ * K-7: a row's cells by column. In a table with named columns, a row with none of them shows the
+ * heading of its first amount in the first column, and that amount in the second. So one table
+ * can show the balance of a wallet and the values that a transaction read and wrote.
+ */
+function cellsOf(row: RowState, named: readonly string[] | undefined): readonly Cell[] {
+  const [first, second] = named ?? [];
+  const own = row.fields.find(([, v]) => v.type === 'money') ?? row.fields[0];
+  if (!first || !second || !own || row.fields.some(([f]) => f === first || f === second))
+    return row.fields;
+  return [
+    [first, { type: 'text', text: chipWord(own[0]) }, ''],
+    [second, own[1], own[0]],
+  ];
 }
 
 const NONE: CellValue = { type: 'text', text: '' };
 
 /** The width an amount column needs: its widest amount (a hold in brackets) and an 8 px pad. */
-function amountNeed(field: string | undefined, rows: readonly RowState[]): number {
+function amountNeed(field: string, rows: readonly (readonly Cell[])[]): number {
   let need = 0;
-  if (field === undefined) return need;
   for (const r of rows) {
-    const v = r.fields.find(([g]) => g === field)?.[1];
+    const [, v, name = field] = r.find(([g]) => g === field) ?? [];
     if (v?.type === 'money')
-      need = Math.max(need, dataWidth(isHold(field) ? holdText(v) : cellText(v)) + 8);
+      need = Math.max(need, dataWidth(isHold(name) ? holdText(v) : cellText(v)) + 8);
   }
   return need;
 }
@@ -93,22 +116,25 @@ function amountNeed(field: string | undefined, rows: readonly RowState[]): numbe
  * 5. If that cuts a header or a text and the table can hold each column whole, the key column and
  *    the last column get what they need, and the column between them gets the rest (NEP-13).
  *
+ * `named` are the columns that the lesson names (K-7); without it `storeColumns` picks them.
  * `twins` are old rows a stage crossfades out: their amounts are measured too (QA #86).
  */
 export function tableColumns(
   ctx: DrawContext,
   rows: readonly RowState[],
   twins: readonly RowState[] = [],
+  named?: readonly string[],
 ): TableColumns {
   const inner = layout(ctx).width - STORE_GUTTER_WIDTH;
   // A stage sizes the columns over the old rows its crossfade twins show, too.
   const shown = [...visibleRows(rows).rows, ...twins];
+  const cells = shown.map((r) => cellsOf(r, named));
   const slots = STORE_COLUMNS_MAX - 1;
   const keyShare = Math.max(inner / STORE_COLUMNS_MAX, KEY_COLUMN_MIN);
   const even = (inner - keyShare) / slots;
-  let fields = storeColumns(rows);
+  let fields = named ?? storeColumns(rows);
   const dropped: string[] = [];
-  let need = fields.map((f) => amountNeed(f, shown));
+  let need = fields.map((f) => amountNeed(f, cells));
   while (need.reduce((a, n) => a + n, 0) > inner) {
     const last = need.findLastIndex((n) => n > 0);
     dropped.unshift(fields[last] ?? '');
@@ -138,8 +164,12 @@ export function tableColumns(
     ...fields.map((f) =>
       Math.max(
         codePoints(f).length * HEAD_CHAR_WIDTH + 8,
-        amountNeed(f, shown),
-        ...shown.map((r) => dataWidth(cellText(r.fields.find(([g]) => g === f)?.[1] ?? NONE)) + 8),
+        amountNeed(f, cells),
+        ...cells.map((r) => {
+          const [, v = NONE, name] = r.find(([g]) => g === f) ?? [];
+          const text = cellText(v);
+          return (name === '' ? codePoints(text).length * HEAD_CHAR_WIDTH : dataWidth(text)) + 8;
+        }),
       ),
     ),
   ];
@@ -153,7 +183,7 @@ export function tableColumns(
     x.push(at);
     at += w;
   }
-  return { fields, x, width: all, dropped };
+  return { fields, x, width: all, dropped, named };
 }
 
 /** The top of body row `i` (0 is the first row under the header). */
@@ -186,7 +216,7 @@ export function cellText(value: CellValue): string {
   }
 }
 
-/** K-7: the key, then `status` if a row has it, then the first money field; gaps take the next field. */
+/** K-7, when the lesson names no columns: the key, then `status` if a row has it, then the first money field; gaps take the next field. */
 export function storeColumns(rows: readonly RowState[]): string[] {
   // One pass over every field: first-seen order and the fields that hold money somewhere.
   const order = new Set<string>();
@@ -334,10 +364,15 @@ export function storeRow(
         cols.width[0] ?? 0,
       ),
     );
-  cols.fields.forEach((f, c) => {
-    const value = row.fields.find(([g]) => g === f)?.[1];
+  const own = cellsOf(row, cols.named);
+  cols.fields.forEach((column, c) => {
+    const [, value, f = column] = own.find(([g]) => g === column) ?? [];
     if (!value) return;
     const x = cols.x[c + 1] ?? 0;
+    if (!f) {
+      cells.push(headText(x + 4, baseline(l, y), cellText(value), cols.width[c + 1] ?? 0));
+      return;
+    }
     // K-28: the sequence number of a row is a stamp (MON-9).
     if (f === 'seq' && value.type === 'text' && /^\d+$/.test(value.text)) {
       const n = Number(value.text);
@@ -366,8 +401,9 @@ export function storeRow(
   // ROW_LABEL_MAX cap, after the rest. At most two fields can be dropped.
   const named = (fs: readonly (readonly [string, CellValue])[]) =>
     fs.map(([f, v]) => `${f} ${cellText(v)}`);
-  const kept = row.fields.filter(([f]) => !cols.dropped.includes(f));
-  const out = row.fields.filter(([f]) => cols.dropped.includes(f));
+  const gone = own.filter(([g]) => cols.dropped.includes(g)).map(([g, , f = g]) => f);
+  const kept = row.fields.filter(([f]) => !gone.includes(f));
+  const out = row.fields.filter(([f]) => gone.includes(f));
   const full = [cut([row.key, ...named(kept)].join(', '), ROW_LABEL_MAX), ...named(out)].join(', ');
   return h(
     'g',
@@ -408,7 +444,7 @@ export function visibleRows<T>(rows: readonly T[]): { rows: readonly T[]; hidden
 }
 
 export function storeTable(ctx: DrawContext, node: string, rows: readonly RowState[]): VNode[] {
-  const cols = tableColumns(ctx, rows, ctx.twinRows?.get(node));
+  const cols = tableColumns(ctx, rows, ctx.twinRows?.get(node), ctx.nodes.get(node)?.columns);
   const { rows: shown } = visibleRows(rows);
   return [
     ...header(layout(ctx), cols, ['KEY', ...cols.fields.map(chipWord)]),

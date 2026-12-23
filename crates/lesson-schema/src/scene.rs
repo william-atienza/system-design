@@ -5,7 +5,9 @@ use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::ident::{List, Slug, Text};
-use crate::limits::{GRID_HEIGHT, GRID_STEP, GRID_WIDTH, MAX_ACTOR_NAME_LEN, MAX_EDGES, MAX_NODES};
+use crate::limits::{
+    GRID_HEIGHT, GRID_STEP, GRID_WIDTH, MAX_ACTOR_NAME_LEN, MAX_EDGES, MAX_NODES, STORE_COLUMNS,
+};
 
 /// What the scene shows: at most 9 nodes and 12 edges.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -34,6 +36,10 @@ pub struct Actor {
     pub x: GridX,
     /// Vertical position of the node's centre, in px from the top.
     pub y: GridY,
+    /// The two row fields that a table draws after the key, in order (P1-255). Without it the
+    /// table takes `status` and the first amount (K-7).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub columns: Option<List<Slug, STORE_COLUMNS, STORE_COLUMNS>>,
 }
 
 /// A directed edge between two actors.

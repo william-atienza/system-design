@@ -1,0 +1,161 @@
+// P1-255: a scene names the two columns that a table draws after the key (K-7). The runs are the
+// B3 and G1 goldens at the least scene scale, which is the scale of a phone.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { sceneTree } from '../../src/render/svg/scene.ts';
+import { stageTree } from '../../src/render/svg/motion.ts';
+import { SCENE_SCALE_MIN } from '../../src/render/svg/constants.ts';
+import { attr, walk, type VNode } from '../../src/render/svg/vtree.ts';
+import { buildTimeline, type Timeline } from '../../src/scheduler/timeline.ts';
+import type { Frame } from '../../src/render/renderer.ts';
+import type { Lesson, Trace } from '../../src/types/index.ts';
+import { formatAmount, parseMoney } from '../../src/money.ts';
+import { clone, lesson } from '../helpers.ts';
+import { faulted, frameAt, transitionAt } from './cases.ts';
+
+const LESSONS = new URL('../../../../lessons/', import.meta.url);
+const B3 = 'b3-isolation-levels-and-balances';
+const G1 = 'g1-reconciliation';
+const BIG = '9007199254740993000';
+const SCALES = [SCENE_SCALE_MIN, 0.86, 1];
+
+/** A golden run in a scene that holds its actors and edges, with named columns for one actor. */
+function run(folder: string, scenario: string, actor: string, columns?: string[]): Timeline {
+  const file = new URL(`${folder}/golden/${scenario}.snap.json`, LESSONS);
+  const trace = JSON.parse(readFileSync(file, 'utf8')) as Trace;
+  return named(trace, actor, columns);
+}
+
+function named(trace: Trace, actor: string, columns?: string[]): Timeline {
+  const base = clone(lesson('b1-lesson.json')) as unknown as Record<string, unknown>;
+  const actors = trace.actors.map((a, i) => ({
+    id: a.id,
+    name: a.id,
+    icon: 'database',
+    zone: 'data',
+    x: 200 + (i % 3) * 400,
+    y: 200 + Math.floor(i / 3) * 232,
+    ...(a.id === actor && columns ? { columns } : {}),
+  }));
+  const edges = trace.edges.map((e) => ({ ...e, style: 'sync' }));
+  // The steps of B1 name markers of B1, so each marker of this run is one step.
+  const markers = trace.events.flatMap((e) => (e.marker === undefined ? [] : [e.marker]));
+  const steps = markers.map((marker, i) => ({
+    id: `s-${String(i)}`,
+    part: 'fix',
+    card: 'mechanism',
+    marker,
+  }));
+  const made = { ...base, scene: { actors, edges }, steps, invariants: [] };
+  return buildTimeline({ trace, lesson: made as unknown as Lesson });
+}
+
+function nodes(tree: VNode, test_: (n: VNode) => boolean): VNode[] {
+  const out: VNode[] = [];
+  walk(tree, (n) => {
+    if (test_(n)) out.push(n);
+  });
+  return out;
+}
+
+const texts = (n: VNode | undefined): string[] =>
+  n ? nodes(n, (x) => x.tag === 'text').map((x) => x.text ?? '') : [];
+
+/** The table of a node: its header, its rows as drawn, and their accessible names. */
+function table(frame: Frame, node: string, scale: number) {
+  const box = nodes(sceneTree(frame, { scale }), (n) => attr(n, 'data-id') === `node:${node}`)[0];
+  assert.ok(box);
+  const rows = nodes(box, (n) => (attr(n, 'data-id') ?? '').startsWith(`row:${node}/`));
+  const inRows = new Set(rows.flatMap((r) => nodes(r, () => true)));
+  const head = nodes(box, (n) => (attr(n, 'class') ?? '') === 'ls-table__head' && !inRows.has(n));
+  return {
+    head: head.map((n) => n.text),
+    rows: rows.map(texts),
+    labels: rows.map((r) => attr(r, 'aria-label')),
+  };
+}
+
+const last = (t: Timeline): Frame => frameAt(t, t.frames.length - 1);
+
+void test('B3: the table shows the values that w-1 and w-2 read and wrote, beside the balance', () => {
+  const t = run(B3, 'read-committed-pair', 'accounts', ['read', 'write']);
+  for (const scale of SCALES) {
+    const { head, rows, labels } = table(last(t), 'accounts', scale);
+    assert.deepEqual(head, ['KEY', 'READ', 'WRITE']);
+    assert.deepEqual(rows, [
+      ['wallet', 'BALANCE', '420.00 EUR'],
+      ['w-1', '500.00 EUR', '380.00 EUR'],
+      ['w-2', '500.00 EUR', '420.00 EUR'],
+    ]);
+    // The accessible name keeps each field, with its own name.
+    assert.equal(labels[0], 'wallet, balance 420.00 EUR, version v3');
+    assert.ok(labels[1]?.includes('version v1'), labels[1]);
+  }
+});
+
+void test('B3 and G1: no run cuts a text or drops a column, at any step and scale', () => {
+  for (const [folder, actor, columns] of [
+    [B3, 'accounts', ['read', 'write']],
+    [G1, 'breaks', ['status', 'discrepancy']],
+  ] as const) {
+    const files = readdirSync(new URL(`${folder}/golden/`, LESSONS)).filter((f) =>
+      f.endsWith('.snap.json'),
+    );
+    assert.ok(files.length >= 5);
+    for (const f of files) {
+      const t = run(folder, f.replace('.snap.json', ''), actor, [...columns]);
+      for (const scale of SCALES)
+        for (let p = 0; p < t.frames.length; p++) {
+          const { head, rows } = table(frameAt(t, p), actor, scale);
+          const where = `${f} ${String(p)} at ${String(scale)}`;
+          assert.deepEqual(head, ['KEY', ...columns.map((c) => c.toUpperCase())], where);
+          assert.ok(!rows.flat().some((x) => x.includes('…')), `${where}: ${rows.join(' | ')}`);
+          for (const r of rows) assert.equal(r.filter((x) => x !== '').length, 3, where);
+        }
+    }
+  }
+});
+
+void test('without named columns the table is as before', () => {
+  const t = run(B3, 'read-committed-pair', 'accounts');
+  const { head, rows } = table(last(t), 'accounts', 1);
+  assert.deepEqual(head, ['KEY', 'BALANCE', 'VERSION']);
+  assert.deepEqual(rows[1], ['w-1', 'v1']);
+});
+
+void test('the old row of a crossfade has the columns of the live row', () => {
+  const t = run(B3, 'read-committed-pair', 'accounts', ['read', 'write']);
+  let twins = 0;
+  for (let p = 1; p < t.frames.length - 1; p++) {
+    const { tree } = stageTree(transitionAt(t, p), { scale: SCENE_SCALE_MIN });
+    for (const old of nodes(tree, (n) => (attr(n, 'data-id') ?? '').startsWith('old:'))) {
+      const id = (attr(old, 'data-id') ?? '').slice(4);
+      const live = nodes(tree, (n) => attr(n, 'data-id') === id)[0];
+      assert.ok(live);
+      const x = (n: VNode) => nodes(n, (c) => c.tag === 'text').map((c) => attr(c, 'x'));
+      assert.deepEqual(x(old), x(live));
+      twins++;
+    }
+  }
+  assert.ok(twins > 0);
+});
+
+void test('a held amount in a named column keeps its brackets, and a dropped amount its name', () => {
+  const { trace } = faulted();
+  const at = (minor: string) => {
+    const events = trace.events.map((e): unknown =>
+      e.kind === 'row-insert'
+        ? { ...e, payload: { ...e.payload, row: { held: { minor, currency: 'EUR' } } } }
+        : e.kind === 'row-update'
+          ? { ...e, kind: 'state', payload: { to: 'idle' } }
+          : e,
+    );
+    const t = named({ ...trace, events } as unknown as Trace, 'wallets', ['read', 'write']);
+    return table(last(t), 'wallets', SCENE_SCALE_MIN);
+  };
+  assert.deepEqual(at('5000').rows, [['k:w-1', 'HELD', '[50.00 EUR]']]);
+  const big = at(BIG);
+  assert.ok(big.rows.flat().every((x) => !x.includes('…')));
+  assert.ok(big.labels[0]?.includes(`held ${formatAmount(parseMoney(BIG, 'EUR'))}`), big.labels[0]);
+});

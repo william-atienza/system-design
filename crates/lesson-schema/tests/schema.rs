@@ -102,3 +102,21 @@ fn errors_carry_a_span() {
     let span = e.span().unwrap();
     assert_eq!(&src[span], "120.0");
 }
+
+/// The JSON Schema states this too (`uniqueItems`), so it is not in `rules/` (P1-255).
+#[test]
+fn a_table_names_each_column_once() {
+    let src = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/valid/table-columns.toml"),
+    )
+    .unwrap()
+    .replace("[\"status\", \"reply\"]", "[\"status\", \"status\"]");
+    let Err(Error::Rules(v)) = parse_lesson(&src) else {
+        panic!("expected a rule error");
+    };
+    assert_eq!(v.len(), 1);
+    assert!(
+        v.iter()
+            .all(|x| x.rule.code() == "duplicate-id" && x.path == "scene.actors[2].columns[1]")
+    );
+}

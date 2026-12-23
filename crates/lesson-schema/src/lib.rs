@@ -140,6 +140,8 @@ pub mod limits {
     pub const MAX_NODES: usize = 9;
     /// Most edges in one scene.
     pub const MAX_EDGES: usize = 12;
+    /// The columns of a table after the key (NEP-13): an actor that names its columns names both.
+    pub const STORE_COLUMNS: usize = 2;
     /// Fewest invariants a lesson declares ("The invariant bar").
     pub const MIN_INVARIANTS: usize = 1;
     /// Most invariants a lesson declares.

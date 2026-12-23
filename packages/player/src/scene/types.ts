@@ -28,6 +28,8 @@ export interface NodeSpec {
   readonly kind: NodeKind;
   /** NEP-11: the greatest number of table rows (1 to 4) the node holds at any point of the run. */
   readonly rows: number;
+  /** K-7: the two fields that the lesson names for the table's columns after the key. */
+  readonly columns?: readonly string[] | undefined;
 }
 
 export interface EdgeSpec {

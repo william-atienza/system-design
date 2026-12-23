@@ -86,12 +86,28 @@ lessonPageTests({
   },
   scene: [
     { step: 'stakes', node: 'ledger', shows: ['bank', 'wallet', '500.00 EUR'] },
-    { step: 'good-day', node: 'accounts', shows: ['300.00 EUR', 'v3'] },
+    { step: 'good-day', node: 'accounts', shows: ['walletBALANCE300.00 EUR'] },
+    // READ, then WRITE, of each withdrawal (P1-255).
+    { step: 'both-read', node: 'accounts', shows: ['KEYREADWRITE', 'w-2500.00 EUR—'] },
+    {
+      step: 'lost-update',
+      node: 'accounts',
+      shows: ['w-1500.00 EUR380.00 EUR', 'w-2500.00 EUR420.00 EUR'],
+    },
     { step: 'second-waits', node: 'tx-2', shows: ['BLOCKED'] },
     { step: 'replaced', node: 'accounts', shows: ['420.00 EUR'] },
     { step: 'version-check', node: 'tx-2', shows: ['ABORTED'] },
-    { step: 'version-check', node: 'accounts', shows: ['380.00 EUR', 'v2'] },
-    { step: 'retry', node: 'accounts', shows: ['300.00 EUR', 'v3'], not: ['420.00 EUR'] },
+    {
+      step: 'version-check',
+      node: 'accounts',
+      shows: ['walletBALANCE380.00 EUR', 'w-2500.00 EUR—'],
+    },
+    {
+      step: 'retry',
+      node: 'accounts',
+      shows: ['walletBALANCE300.00 EUR', 'w-2380.00 EUR300.00 EUR'],
+      not: ['420.00 EUR'],
+    },
     { step: 'alt-deadlock', node: 'tx-1', shows: ['BLOCKED'] },
     { step: 'alt-deadlock', node: 'tx-2', shows: ['ABORTED'] },
     { step: 'limit-broken', node: 'accounts', shows: ['wallet-1', '0.00 EUR', '−100.00 EUR'] },

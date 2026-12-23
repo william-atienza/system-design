@@ -245,6 +245,16 @@ impl Lesson {
                         .map(|(n, e)| (format!("scene.edges[{n}].id"), e.id.as_str())),
                 ),
         );
+        for (n, a) in s.actors.iter().enumerate() {
+            out.unique(
+                "column",
+                a.columns
+                    .iter()
+                    .flatten()
+                    .enumerate()
+                    .map(|(c, x)| (format!("scene.actors[{n}].columns[{c}]"), x.as_str())),
+            );
+        }
         out.unique(
             "scenario id",
             self.scenarios

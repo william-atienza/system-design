@@ -24,6 +24,7 @@ use crate::limits::{
     MAX_QUESTIONS, MAX_RATE_FRACTION_DIGITS, MAX_RUN_LITERAL_LEN, MAX_RUN_VALUES, MAX_SCENARIOS,
     MAX_SLUG_LEN, MAX_STEP_TITLE_LEN, MAX_STEPS, MAX_TEXT_LEN, MAX_TITLE_LEN, MIN_ALTERNATIVES,
     MIN_DURATION_MINUTES, MIN_INVARIANTS, MIN_OPTIONS, MIN_QUESTIONS, MIN_RUN_LITERAL_LEN,
+    STORE_COLUMNS,
 };
 use crate::note::{
     Category, MAX_NOTE_TITLE_LEN, MAX_POINT_LEN, MAX_POINTS, MAX_SUMMARY_LEN, MAX_WHY_LEN, Need,
@@ -513,6 +514,14 @@ pub fn json_schema() -> Value {
                     "zone": r("zone"),
                     "x": coord(GRID_WIDTH),
                     "y": coord(GRID_HEIGHT),
+                    "columns": {
+                        "description": "The two row fields that a table draws after the key, in order (P1-255). Without it the table takes status and the first amount (K-7).",
+                        "type": "array",
+                        "items": r("slug"),
+                        "minItems": STORE_COLUMNS,
+                        "maxItems": STORE_COLUMNS,
+                        "uniqueItems": true,
+                    },
                 }),
                 &["id", "name", "icon", "zone", "x", "y"],
             ),

@@ -70,6 +70,7 @@ const CASES: &[(&str, &[Expected])] = &[
             ("SDC094", TOY, "id = \"service-to-client\""),
         ],
     ),
+    ("scene-columns", &[("SDC096", TOY, "columns = ")]),
     ("float-money", &[("SDC011", LESSON, "minor = 120.0")]),
     ("toml-syntax", &[("SDC010", LESSON, "title = ")]),
     ("unknown-field", &[("SDC012", LESSON, "colour = ")]),

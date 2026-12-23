@@ -188,6 +188,7 @@ function fromLesson(lesson: Lesson, checked: CheckedTrace, use: Usage): SceneSpe
       y: a.y,
       kind,
       rows: rowsOf(kind, a.id, use),
+      columns: a.columns,
     };
   });
   const shift = shifts(lessonEdges);

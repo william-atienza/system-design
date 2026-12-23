@@ -236,6 +236,22 @@ These strings are text, never markup. Character references in the Markdown decod
 - `pnpm lesson:check` runs every fixture through the emitted schema and fails if it judges one differently from the Rust types. `make web` runs it.
 - `emit-schema --out <file>` writes the schema to a file for other tools.
 
+## Table columns
+
+An actor of the scene that holds rows can name the two columns after the key (P1-255):
+
+```toml
+{ id = "accounts", name = "Wallet database", icon = "database", zone = "data", x = 200, y = 288, columns = ["read", "write"] },
+```
+
+- `columns` is optional. Without it, the table shows `status` and the first amount (K-7), as before.
+- It has exactly two different field names. The table draws them in this order, in each run and at each width.
+- Each name must be a field that a run gives to a row of the actor. If not, `sdc check` reports SDC096.
+- A store can hold rows of more than one table. A row with neither field shows the heading of its first amount, and then the amount: `wallet`, `BALANCE`, `420.00 EUR`.
+- An amount is never cut. The accessible name of a row, "What changed" and the transcript keep every field.
+
+`sdc build` copies the names to `lesson.json`.
+
 ## Versioning
 
 The schema version is `major.minor`. An additive change raises the minor version. A breaking change raises the major version and ships an `sdc` migration that rewrites every lesson in the same pull request (ADR-003, Compatibility). This reader accepts `1.0`, `1.1` and `1.2`; a lesson that claims a later minor version is an error until a reader that knows that version ships. A `1.0` lesson compiles to the same `lesson.json` as before 1.1, and a `1.0` or `1.1` lesson to the same as before 1.2 (`crates/sdc/tests/identity.rs` proves it for the four lessons). A lesson that uses an addition of a later version is an error, so no reader sees half a feature.
@@ -247,6 +263,8 @@ The schema version is `major.minor`. An additive change raises the minor version
 | 1.2     | Step companions `stage`, `predict`, `app` and `lens`; predict and lens texts (P0-83).            |
 
 The optional `[[run_values]]` table (#173) is additive and needs no version: any lesson may use it.
+
+The optional `columns` of an actor (P1-255) are additive and need no version, for the same reasons. Every valid file stays valid and builds to the same bytes. Every reader of the format ships from this repository. The trace contract is unchanged.
 
 Money run values and pending statement lines (#267) are part of 1.2, by the Solution Architect's ruling on P0-83. They complete the `app` field that 1.2 added: its amounts were always meant to be money, and no run value could hold one. Every valid 1.2 file stays valid and builds to the same bytes, a 1.0 or 1.1 lesson may use neither (SDC077), and every reader of the format ships from this repository, so a 1.3 would tell no reader anything. The trace contract is unchanged.
 

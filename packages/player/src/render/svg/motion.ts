@@ -205,7 +205,12 @@ export function stageTree(
               beforeCtx,
               node,
               old,
-              tableColumns(beforeCtx, after.rows.get(node) ?? [], twinRows.get(node)),
+              tableColumns(
+                beforeCtx,
+                after.rows.get(node) ?? [],
+                twinRows.get(node),
+                beforeCtx.nodes.get(node)?.columns,
+              ),
               index,
               'old:',
             ),
