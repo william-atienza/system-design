@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"transfer-saga","scenario":"saga-coordinator-crash","seed":"42","params":{"variant":"orchestrated"},"faults":[{"id":"crash","kind":"crash-after-commit","target":"transfers","params":{"nth":{"qty":"2","unit":"commits"},"restart-after":{"qty":"500","unit":"milliseconds"}}}]}
