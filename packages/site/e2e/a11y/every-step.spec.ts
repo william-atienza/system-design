@@ -3,8 +3,8 @@
 // (reduced-stills.spec.ts, which keeps the per-message checks of B1 that need its trace).
 //
 // Which lessons: every `lessons/<id>/` that has a `golden/` folder and whose `lesson.toml` status
-// is not `draft`, because the site builds only those. Today that is the toy lesson, A1, A2 and
-// B1. A lesson with goldens that is still a draft has no page, so this spec does not render it;
+// is not `draft`, because the site builds only those. Today that is the toy lesson, A1, A2, B1 and
+// B2. A lesson with goldens that is still a draft has no page, so this spec does not render it;
 // the spec asserts that, so a lesson that is published is drawn the day it is built, with no
 // list to update.
 //

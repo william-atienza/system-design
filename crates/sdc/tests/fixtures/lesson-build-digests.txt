@@ -18,10 +18,12 @@
 # line changed.
 # P1-16.E1 added the draft lesson E1: its `lesson.json` and five traces are new lines, and no other
 # line changed.
+# P1-18.B2 published B2: its `lesson.json` line has the scene, the app amounts and two more steps.
+# `reconcile-later-crash` is removed, because it was a copy of `single-entry-crash`. No trace changed.
 e454a61d662dbb19  20202 lessons/a1/lesson.json
 220ba7f857d118fb  23489 lessons/a2/lesson.json
 f5ab89890fc7685f  26176 lessons/b1/lesson.json
-874251a4c7c816b4  29237 lessons/b2/lesson.json
+990c40669b5754cb  31147 lessons/b2/lesson.json
 e92b9efab3de541e  28639 lessons/d1/lesson.json
 9bcddbfd5dbf6413  25532 lessons/e2/lesson.json
 a3f187e8c55eca65  31069 lessons/e1/lesson.json
@@ -42,7 +44,6 @@ ffad8663314dbb3a   5437 traces/b1/dedupe-window-reply-lost.json
 29039f48171013a5   2536 traces/b2/double-entry-crash.json
 fed770f1d90f3f3b   2111 traces/b2/double-entry-fee-leg-missing.json
 81d441d6093a8cf1   2446 traces/b2/one-transaction-crash.json
-e026978df8cc3723   3240 traces/b2/reconcile-later-crash.json
 288ed541f2f59cf9   3237 traces/b2/single-entry-crash.json
 e99d0e50609bd976   3491 traces/b2/single-entry-happy.json
 6998c5103b4ec189   2552 traces/d1/dual-write-crash.json

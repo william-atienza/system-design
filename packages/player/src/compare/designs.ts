@@ -27,7 +27,8 @@ export function compareDesigns(lesson: Lesson | undefined): CompareDesign[] {
 /**
  * The pair compare mode opens on at step `index`: the first two designs (naive against fixed),
  * except at the k-th step of part 5, which compares the fix with the k-th alternative ("one pair
- * at a time", docs/authoring-guide.md). Only designs of `designs` are chosen.
+ * at a time", docs/authoring-guide.md). When part 5 has more steps than alternatives, the extra
+ * steps belong to the first one, whose run the part plays. Only designs of `designs` are chosen.
  */
 export function defaultPair(
   lesson: Lesson | undefined,
@@ -38,7 +39,9 @@ export function defaultPair(
   const steps = lesson?.steps.filter((s) => s.part === 'alternatives') ?? [];
   const step = lesson?.steps[index];
   const fix = lesson?.parts.fix?.scenario;
-  const alt = step ? lesson.parts.alternatives?.designs[steps.indexOf(step)]?.scenario : undefined;
-  if (has(fix) && has(alt) && fix !== alt) return [fix, alt];
+  const runs = lesson?.parts.alternatives?.designs ?? [];
+  const k = step ? steps.indexOf(step) : -1;
+  const alt = k < 0 ? undefined : runs[Math.max(0, k - Math.max(0, steps.length - runs.length))];
+  if (has(fix) && has(alt?.scenario) && fix !== alt.scenario) return [fix, alt.scenario];
   return [designs[0]?.scenario ?? '', designs[1]?.scenario ?? ''];
 }

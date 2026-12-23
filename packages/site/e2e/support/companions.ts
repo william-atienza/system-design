@@ -27,6 +27,7 @@ export const SCREEN_WORDS = {
   sending: 'Sending',
   done: 'Paid',
   unknown: 'Checking your payment.',
+  failed: 'Payment failed',
   statement: 'account activity: payment taken 120.00 EUR; payment taken 120.00 EUR.',
 } as const;
 
@@ -41,6 +42,11 @@ export interface Companions {
    */
   screens: readonly (keyof typeof SCREEN_WORDS)[];
   questions: readonly Question[];
+  /**
+   * The amounts of the pane's views, in the order the screens first appear. A lesson that leaves
+   * it out shows amounts on a statement only: B1's two debits.
+   */
+  amounts?: readonly string[];
 }
 
 type Player = {
@@ -183,9 +189,9 @@ export function companionTests(c: Companions): void {
       );
       expect(text, `step ${String(step + 1)}`).toContain(SCREEN_WORDS[screen]);
     }
-    // Only a statement carries amounts, as money (PANE-6).
+    // The amounts are money, as the player formats it (PANE-6).
     expect(await pane.locator('.app-amount').allTextContents()).toEqual(
-      c.screens.includes('statement') ? ['120.00 EUR', '120.00 EUR'] : [],
+      c.amounts ?? (c.screens.includes('statement') ? ['120.00 EUR', '120.00 EUR'] : []),
     );
   });
 }

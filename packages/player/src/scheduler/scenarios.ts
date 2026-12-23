@@ -26,15 +26,24 @@ export function stepScenarios(
 }
 
 /**
- * How the learner hears a design. The fix part's scenario is the fixed design. An alternative of
- * part 5 is named by its id, hyphens as spaces ("the unique reference design"), so a part that
- * plays an alternative's run never announces the naive design (A11Y, PR #200). Any other scenario
- * is a naive run: the naive and break parts both run the naive design.
+ * How the learner hears a design. The fix part's scenario is the fixed design. Any other scenario
+ * is named by where the lesson first plays it, against the first fix step (P1-18.B2):
+ * - before it, the naive design, also when an alternative keeps that run ("reconcile later");
+ * - else an alternative of part 5 by its id, hyphens as spaces ("the unique reference design");
+ * - after it, the fixed design: a second run of the fix, such as another fault or a bad input.
+ * The rule looks at the place only: a second run of the fix that a step plays before the first fix
+ * step would be called the naive design. No lesson does that.
+ * A scenario that no step plays, and a lesson with no fix part, keep "the naive design".
  */
 export function designName(lesson: Lesson | undefined, scenario: string): string {
   if (lesson?.parts.fix?.scenario === scenario) return 'the fixed design';
-  const alternative = lesson?.parts.alternatives?.designs.find((d) => d.scenario === scenario);
-  if (alternative) return `the ${alternative.id.replaceAll('-', ' ')} design`;
+  const fix = lesson?.steps.findIndex((s) => s.part === 'fix') ?? -1;
+  const at = stepScenarios(lesson).indexOf(scenario);
+  if (at < 0 || at > fix) {
+    const alternative = lesson?.parts.alternatives?.designs.find((d) => d.scenario === scenario);
+    if (alternative) return `the ${alternative.id.replaceAll('-', ' ')} design`;
+    if (at >= 0 && fix >= 0) return 'the fixed design';
+  }
   return 'the naive design';
 }
 

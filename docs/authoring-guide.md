@@ -446,7 +446,8 @@ field = "key"                # ... and the text field of its payload that holds 
 - **Bind where the change appears.** Choose the marker in the scenario the step's part plays. Bind both alternative steps to a marker the fix and every alternative share, such as the arrival of the retry.
 - **Two steps to break it.** The first shows the fault and what the client cannot know. The second states the money outcome and names the invariant in quotes.
 - **One mechanism per fix step.** Order the fix steps the way the scene shows them: the key is sent, written first, completed, then replayed.
-- **Alternatives one pair at a time.** One step for each alternative, each compared with the fix only: what it shares with the fix, then where it differs.
+- **Alternatives one pair at a time.** One step for each alternative, each compared with the fix only: what it shares with the fix, then where it differs. If one alternative needs more steps, it must be the first one, and the part plays its run (B2).
+- **A second run of the fix.** A later part can play the fix with another fault or a bad input. The player calls it "the fixed design", so do not list it as an alternative. An alternative that keeps the naive design names the break run as its `scenario`.
 - **Trade-offs as a table.** One card with five rows (consistency, latency, storage or cost, operations, failure behaviour), labelled indicative.
 - **When not as checks.** Each item is a condition a reader can test on their own system.
 - **Compliance in two cards.** First what an auditor can check, with "commonly mapped to", a "(verify with SME)" tag and the disclaimer sentence. Then what the data may hold.

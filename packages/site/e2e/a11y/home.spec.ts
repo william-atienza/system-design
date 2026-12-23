@@ -417,10 +417,10 @@ test('one primary action, which opens the lesson that the hero plays', async ({ 
 test('the planned lessons are a list with no link', async ({ page }) => {
   await open(page);
   const planned = page.locator('.line-list [data-planned]');
-  // B1, A1 and A2 are built (P1-18.B1, A1, A2), so seven of the ten R1 rows are still planned.
-  await expect(planned).toHaveCount(7);
+  // A1, A2, B1 and B2 are built (P1-18), so six of the ten R1 rows are still planned.
+  await expect(planned).toHaveCount(6);
   await expect(planned.locator('a')).toHaveCount(0);
-  for (const id of ['a1', 'a2', 'b1']) {
+  for (const id of ['a1', 'a2', 'b1', 'b2']) {
     await expect(page.locator(`[data-lesson="${id}"][data-planned]`)).toHaveCount(0);
   }
 });
@@ -429,6 +429,7 @@ for (const [id, name, slug] of [
   ['a1', 'Anatomy of a payment request', 'a1-anatomy-of-a-payment-request'],
   ['a2', 'Timeouts, retries and the unknown outcome', 'a2-timeouts-retries-unknown-outcome'],
   ['b1', 'Idempotency keys', 'b1-idempotency-keys'],
+  ['b2', 'Money types and the double-entry ledger', 'b2-money-types-double-entry-ledger'],
 ] as const) {
   test(`the card of ${id} links to its lesson, with a preview and its badge`, async ({ page }) => {
     await open(page);

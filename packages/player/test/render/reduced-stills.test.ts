@@ -717,3 +717,53 @@ void test('A11Y-3: attach tries step by the badge width, so a wide badge clears 
     );
   }
 });
+
+void test('A11Y-33: a reply rests clear of the chip of its sender (B2 refused, REJECTED)', () => {
+  const trace = JSON.parse(
+    readFileSync(
+      new URL(
+        '../../../../lessons/b2-money-types-double-entry-ledger/golden/double-entry-fee-leg-missing.snap.json',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  ) as Trace;
+  const l = {
+    ...lesson('b1-lesson.json'),
+    scene: {
+      actors: [
+        { id: 'app', name: 'Mobile app', icon: 'mobile-app', zone: 'customer', x: 168, y: 64 },
+        {
+          id: 'transfers',
+          name: 'Transfers service',
+          icon: 'payments-service',
+          zone: 'services',
+          x: 168,
+          y: 184,
+        },
+        { id: 'ledger', name: 'Wallet accounts', icon: 'database', zone: 'data', x: 200, y: 360 },
+      ],
+      edges: [
+        { id: 'app-to-transfers', from: 'app', to: 'transfers', style: 'sync' },
+        { id: 'transfers-to-app', from: 'transfers', to: 'app', style: 'sync' },
+      ],
+    },
+    steps: ['start', 'rejected', 'app-rejected'].map((marker) => ({
+      id: marker,
+      part: 'trade-offs',
+      card: 'mechanism',
+      marker,
+    })),
+  } as unknown as Lesson;
+  const timeline = buildTimeline({ trace, lesson: l, motion: 'reduce' });
+  for (const scale of SCALES) {
+    const frame = frameAt(timeline, 2);
+    const ctx = makeContext(frame.spec, frame.state, 'reduce', frame.step, 'ls-', scale);
+    const [reply] = stackResting(ctx, restingPackets(frame.state, frame.step, 'reduce'));
+    assert.equal(reply?.label, 'REJ');
+    // The chip is 20 px high at device size and hangs on the node's top edge, y 152.
+    const top = 152 - 10 / scale;
+    for (const b of packetBoxes(ctx, reply))
+      assert.ok(b.y + b.height <= top + 0.01, `clear of the chip at ${String(scale)}`);
+  }
+});

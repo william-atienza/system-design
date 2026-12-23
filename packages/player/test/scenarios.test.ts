@@ -102,6 +102,92 @@ void test('a step plays the scenario the build resolved for it (#146, #154, #161
   assert.equal(designName(alt as unknown as Lesson, NAIVE), 'the naive design');
 });
 
+/** A lesson as `designName` reads it: the run each part plays, in part order, and part 5's list. */
+function played(
+  parts: readonly (readonly [part: string, scenario: string])[],
+  designs: readonly (readonly [id: string, scenario: string])[],
+): Lesson {
+  const fix = parts.find(([part]) => part === 'fix')?.[1];
+  return {
+    steps: parts.map(([part, scenario], i) => ({ id: `s${String(i)}`, part, scenario })),
+    parts: {
+      ...(fix === undefined ? {} : { fix: { scenario: fix } }),
+      alternatives: { designs: designs.map(([id, scenario]) => ({ id, scenario })) },
+    },
+  } as unknown as Lesson;
+}
+
+void test('a run is named by where it first plays: before the fix, in the list, or after the fix', () => {
+  // B2: the refusal run is a second run of the fix; "reconcile later" keeps the naive design.
+  const b2 = played(
+    [
+      ['stakes', 'single-entry-happy'],
+      ['naive', 'single-entry-happy'],
+      ['break', 'single-entry-crash'],
+      ['fix', 'double-entry-crash'],
+      ['alternatives', 'one-transaction-crash'],
+      ['trade-offs', 'double-entry-fee-leg-missing'],
+      ['when-not', 'double-entry-crash'],
+    ],
+    [
+      ['one-transaction', 'one-transaction-crash'],
+      ['reconcile-later', 'single-entry-crash'],
+    ],
+  );
+  assert.equal(designName(b2, 'single-entry-happy'), 'the naive design');
+  assert.equal(designName(b2, 'single-entry-crash'), 'the naive design');
+  assert.equal(designName(b2, 'double-entry-crash'), 'the fixed design');
+  assert.equal(designName(b2, 'one-transaction-crash'), 'the one transaction design');
+  assert.equal(designName(b2, 'double-entry-fee-leg-missing'), 'the fixed design');
+  // E2: the app's own burst plays in the compliance part. No step plays the alternatives' runs.
+  const e2 = played(
+    [
+      ['naive', 'shared-limit-quiet'],
+      ['break', 'shared-limit-burst'],
+      ['fix', 'token-bucket-burst'],
+      ['alternatives', 'token-bucket-burst'],
+      ['compliance', 'token-bucket-app-burst'],
+    ],
+    [
+      ['sliding-window', 'sliding-window-burst'],
+      ['fixed-quota', 'fixed-quota-burst'],
+    ],
+  );
+  assert.equal(designName(e2, 'shared-limit-quiet'), 'the naive design');
+  assert.equal(designName(e2, 'token-bucket-app-burst'), 'the fixed design');
+  assert.equal(designName(e2, 'sliding-window-burst'), 'the sliding window design');
+  // D1: two more runs of the fix, and an alternative that part 5 plays.
+  const d1 = played(
+    [
+      ['naive', 'dual-write-good'],
+      ['break', 'dual-write-crash'],
+      ['fix', 'outbox-crash'],
+      ['alternatives', 'publish-first-crash'],
+      ['trade-offs', 'outbox-relay-crash'],
+      ['compliance', 'outbox-publish-lost'],
+    ],
+    [['publish-first', 'publish-first-crash']],
+  );
+  assert.equal(designName(d1, 'publish-first-crash'), 'the publish first design');
+  assert.equal(designName(d1, 'outbox-relay-crash'), 'the fixed design');
+  assert.equal(designName(d1, 'outbox-publish-lost'), 'the fixed design');
+  // A concept lesson has no fix (A1): its break plays an alternative, which keeps its name.
+  const a1 = played(
+    [
+      ['stakes', 'happy-path'],
+      ['break', 'flat'],
+      ['trade-offs', 'nested'],
+    ],
+    [
+      ['nested-timeouts', 'nested'],
+      ['flat-timeouts', 'flat'],
+    ],
+  );
+  assert.equal(designName(a1, 'flat'), 'the flat timeouts design');
+  assert.equal(designName(a1, 'nested'), 'the nested timeouts design');
+  assert.equal(designName(a1, 'happy-path'), 'the naive design');
+});
+
 void test('a stakes step that names its own scenario plays that trace, then the fix and the break', () => {
   const lesson = clone(toy()) as unknown as { steps: { scenario: string }[] };
   assert.ok(lesson.steps[0]);
