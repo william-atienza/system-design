@@ -1,0 +1,1 @@
+{"schema_version":"1.0","model":"decimals","scenario":"split-two-parts-fixed","seed":"73","params":{"variant":"fixed","calculation":"split","amount":{"minor":"5","currency":"EUR"},"split":"two-parts"},"faults":[]}
