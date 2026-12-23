@@ -10,13 +10,13 @@ export type Role = 'in-flight' | 'committed' | 'failed' | 'compensating' | 'wait
 /** The words of each role, with a space between: no word holds one. */
 const ROLE_WORDS: Readonly<Record<Role, string>> = {
   'in-flight':
-    'sending sent processing in-progress working authorising authorizing submitting half-open',
+    'sending sent processing in-progress working authorising authorizing submitting half-open debiting crediting',
   committed: 'committed done completed settled posted captured acked delivered applied succeeded',
   failed: 'failed crashed rejected declined down aborted lost violated',
   compensating:
-    'compensating compensated reversing reversed refunding refunded rolling-back rolled-back released',
+    'compensating compensated reversing reversed refunding refunded rolling-back rolled-back released cancelling',
   waiting:
-    'waiting queued retrying backing-off timed-out held pending blocked lagging authorised authorized open slow',
+    'waiting queued retrying backing-off timed-out held pending blocked lagging authorised authorized open slow requested stuck needs-repair',
   unknown: 'unknown',
 };
 

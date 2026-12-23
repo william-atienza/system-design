@@ -286,6 +286,13 @@ void test('no text in a scene of E1, E2, D1 and G1 is cut, at each scale (NEP-13
   assert.ok(texts > 5000, String(texts));
 });
 
+void test('K-13: the roles of the saga words: a stuck saga waits, and no word is a success', () => {
+  for (const word of ['debiting', 'crediting']) assert.equal(roleOfWord(word), 'in-flight');
+  assert.equal(roleOfWord('cancelling'), 'compensating');
+  for (const word of ['requested', 'stuck', 'needs-repair'])
+    assert.equal(roleOfWord(word), 'waiting');
+});
+
 void test('K-29: an open break keeps the hourglass, and a cleared break keeps the tick', () => {
   const run = 'zero-tolerance-three-faults';
   const t = play(G1, run, markersOf(G1, run), 'reduce');
@@ -304,4 +311,26 @@ void test('K-29: an open break keeps the hourglass, and a cleared break keeps th
     'in-3': 'hourglass',
     'in-2': 'tick',
   });
+});
+
+void test('K-30, NEP-13: a saga table shows its end states whole, and needs-repair has no tick', () => {
+  const words = { compensated: 0, 'needs-repair': 0 };
+  for (const run of ['failed-compensation', 'choreographed-stopped']) {
+    const url = `../../../../crates/sim-wasm/tests/fixtures/module-d-saga-${run}.expected.json`;
+    const trace = JSON.parse(readFileSync(new URL(url, import.meta.url), 'utf8')) as Trace;
+    const t = buildTimeline({ trace, motion: 'reduce' });
+    const last = frameAt(t, t.frames.length - 1);
+    for (const scale of SCALES) {
+      const svg = renderFrameSvg(last, { scale });
+      for (const word of ['compensated', 'needs-repair'] as const)
+        for (const row of svg.split('data-id="row:').slice(1)) {
+          if (!row.includes(`status ${word}`) && !row.includes(`status ${word.replace('-', ' ')}`))
+            continue;
+          words[word]++;
+          assert.ok(row.includes(`>${word}</text>`), `${word} is cut at ${String(scale)}`);
+          if (word === 'needs-repair') assert.match(row, /ls-table__glyph[^>]*glyph-hourglass"/);
+        }
+    }
+  }
+  assert.deepEqual(words, { compensated: SCALES.length, 'needs-repair': SCALES.length });
 });
