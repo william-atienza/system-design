@@ -2827,6 +2827,239 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 ---
 
+#### P1-270 · Model for D7: one event in three formats
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 9
+- **Depends on:** P1-05, P1-100
+- **Goal:** One model shows what each format does with the same event and the same schema change. It reproduces MF-132 to MF-134.
+- **Context:** `docs/plan/research/data-formats-lesson.md` (read fully); "Coding standards per language" (Rust); "Compare mode"; the outbox model (P1-05) and the log model (P1-100).
+- **Scope:** In: a small encoder and decoder for each format, for one event with five fields at most; a compatibility check; an old and a new reader; replay of old events. Out: a general codec, a schema language parser, RPC, compression, a speed measurement; changes to the D1 or D2 models.
+- **Deliverables:**
+  - `crates/sim-models/src/formats.rs` in the `module-d` bundle, or its own bundle if the size budget needs it.
+  - Test vectors: the bytes of the same event from the official library of each format, with the tool version and the command in a comment.
+  - Unit tests, snapshot traces and a marker list in `docs/models/formats.md`.
+- **Implementation notes:**
+  - Write the encoders by hand. Add no dependency. The official libraries make the test vectors outside the repository build.
+  - Changes: rename a field, use a removed field number again, add an optional field, read an old event with a new reader.
+  - The naive reader uses 0 for a missing fee (MF-133). Protobuf with implicit presence gives the same result. Protobuf with an `optional` field lets the reader stop.
+  - For MF-132, the two fields have the same wire type. If not, the decoder can find the error.
+  - For MF-134, one reader converts a JSON number to double precision. Show this with integer rounding. Permit no float in the model. The IDs 9007199254740992 and 9007199254740993 become equal.
+  - The check has a mode: one direction (new reader, old event) or both directions, and the latest version or all versions. One scenario shows that the first direction alone accepts the rename.
+  - The Avro reader stops when it cannot get the schema of the writer. Its payments wait, and none is lost.
+  - Invariants: "fee posted equals fee sent" and "each payment is posted once".
+  - The model calculates message sizes. It gives no speed.
+- **Acceptance checks:**
+  - `cargo test -p sim-models` passes. Each encoder gives the same bytes as its test vector.
+  - `cargo insta test --workspace --check`: no existing golden differs.
+  - `cargo clippy --workspace --all-targets -- -D warnings` is clean.
+  - `pnpm wasm:build && pnpm budget:size` passes.
+- **Definition of done:**
+  - [ ] MF-132, MF-133 and MF-134 each have a naive scenario, a fixed variant and a seed.
+  - [ ] Each format has one run where it is the best choice and one run where it fails.
+  - [ ] Native and WASM traces match byte for byte.
+  - [ ] QA gate passed; peer review approved by the Solution Architect.
+  - [ ] Status label and this file updated.
+- **Escalate if:** an encoder needs a dependency, or the bundle is larger than its budget: `needs:arch`.
+
+#### P1-271 · Script for D7 and catalogue entries MF-132 to MF-134
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 9.4
+- **Depends on:** P1-270, P1-104, P1-11, P0-58
+- **Goal:** The D7 script helps a team to select JSON, Protobuf or Avro for one place, and to change an event with no break.
+- **Context:** `docs/plan/research/data-formats-lesson.md` (read fully); "Lesson anatomy"; the overlap rules for D7; `docs/authoring-guide.md` ("Simplified Technical English"). Catalogue: MF-132 to MF-134, MF-46.
+- **Scope:** In: the D7 script, all nine parts; the pros and cons table; four decide questions; `failure-mode` notes MF-132 to MF-134. Out: scene (P1-272), wiring (P1-273), labs, fit notes, bank message standards (K6).
+- **Deliverables:**
+  - `lessons/d7-data-formats/steps.en.md` and `lesson.toml`. Review state `draft`.
+  - `kb/failure-modes/mf-132.md` to `mf-134.md` with `status: planned`, and links to D7.
+- **Implementation notes:**
+  - Use the story of the design record: 120.00 EUR, a fee of 1.50 EUR, two services that do not release together.
+  - Obey the six fairness rules of the design record. Do not name a format as the best in all places.
+  - State the first two conditions of the fix: the check covers both directions, and a money field has no default of 0.
+  - Cut the pros and cons table to the rows that help the learner to decide. The table must fit a phone width.
+  - The decide questions: a partner webhook, a call between own services, a seven-year event log, and a long payment ID.
+  - Retention claims have the tag "(verify with SME)".
+  - Open each source of the design record again. Record the read date.
+  - Book insights: BK-48 belongs to J3. Link to J3 and do not repeat it.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check`: no error for D7 and the three entries.
+  - `cargo run -p sdc -- graph --check`: no broken link.
+  - `vale lessons/ kb/ && lychee --offline lessons/ kb/`: clean.
+  - Manual: each number equals the output of P1-270.
+- **Definition of done:**
+  - [ ] D7 script merged with all nine parts and catalogue links.
+  - [ ] Three entries merged with all eight columns.
+  - [ ] Technical Writer key recorded.
+  - [ ] Peer review by the Motion and Visual Designer.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a format claim does not agree with its specification: `needs:arch`. The scope grows past the design record: `needs:lead`.
+
+#### P1-272 · Scene and motion specification for D7
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 9.6
+- **Depends on:** P1-271, P1-12
+- **Goal:** A D7 scene that shows the event field by field, and shows which reader gets which value.
+- **Context:** `docs/plan/research/data-formats-lesson.md`; "Compare mode"; "Motion principles"; "Responsive behaviour"; `docs/design/scene-template.md`; `docs/design-language/kind-to-visual.md`.
+- **Scope:** In: the D7 scene, the field table, the compare layout for one pair of formats, the reduced-motion variant. Out: new glyphs; player code; wiring (P1-273).
+- **Deliverables:**
+  - The `[scene]` section of `lessons/d7-data-formats/lesson.toml`.
+  - A scene file under `docs/design/scenes/`.
+- **Implementation notes:**
+  - Use the actor positions of D1: payments service, broker, and the readers. Add one schema registry node with an existing icon.
+  - The field table has four rows at most: name or number, value sent, value read, state.
+  - Show a wrong value with a mark and text, not with colour alone.
+  - A size is a number with "bytes". Use no gauge.
+  - Do not use a format logo.
+  - Payload inspector: if it is built before P1-273, mark the steps that open it. If not, the field table is sufficient.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check`: the D7 scene validates; complexity limits pass.
+  - `pnpm e2e` for D7, when it is wired: both themes and reduced motion pass.
+  - Manual: design-language checklist signed in the pull request.
+- **Definition of done:**
+  - [ ] D7 scene and motion specification merged.
+  - [ ] Peer review by the Fintech SME Reviewer for meaning.
+  - [ ] Design gate recorded by the Product and Team Lead.
+  - [ ] Status label and this file updated.
+- **Escalate if:** the field table does not fit at 375 px with existing components: `needs:lead`, propose a default.
+
+#### P1-273 · Wire D7
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 9.8
+- **Depends on:** P1-270, P1-272
+- **Goal:** D7 plays end to end in the site, with each step bound to a trace marker.
+- **Context:** "Trace contract"; "Golden trace and schema policy"; "Scenarios and fault injection"; "Performance budget"; "Content status"; the P1-110 spec (the same rules).
+- **Scope:** In: step bindings, scenarios, supported faults, seeds, golden traces, catalogue bindings, page specs, home and route entries for D7. Out: model logic, script prose, scene design.
+- **Deliverables:**
+  - Completed `lessons/d7-data-formats/lesson.toml` and `golden/*.json`.
+  - MF-132 to MF-134 bound to D7 with scenario, fault and seed.
+  - Review state raised from `draft` to `unreviewed`.
+- **Implementation notes:**
+  - Each format pair in compare mode uses the same seed, payment and change.
+  - Commit only new goldens.
+  - If the payload inspector is built, turn it on for three steps: the renamed field, the number that is used again, and the long ID. Its design estimates 3.8 h for that. Ask the lead for the time first.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` and `cargo run -p sdc -- build`: each scenario runs; each step binds.
+  - `cargo insta test --workspace --check`: committed goldens match.
+  - `pnpm budget:size && pnpm budget:perf`: all budgets pass.
+  - `pnpm e2e` passes in both themes and reduced motion.
+  - `cargo run -p sdc -- graph --check` passes.
+- **Definition of done:**
+  - [ ] Golden traces committed for each authored scenario.
+  - [ ] Peer review by the Principal Software Engineer.
+  - [ ] QA gate and design gate passed; Technical Writer key recorded.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a marker is missing or a budget fails after three attempts: `needs:arch`.
+
+#### P1-274 · Property tests for D7 and MF-132 to MF-134
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 9.6
+- **Depends on:** P1-270, P1-271
+- **Goal:** Prove in both directions, over 1,000 seeds, that the naive designs of D7 fail and the fixed designs hold.
+- **Context:** "Quality strategy" (models); Phase 1 definition of done, item 2; the P1-270 marker list; MF-132 to MF-134.
+- **Scope:** In: `proptest` suites for the D7 model and the three entries. Out: fixing defects; end-to-end tests.
+- **Deliverables:**
+  - `crates/sim-models/tests/prop_formats.rs`.
+  - Status change to `reproducible` for each entry, when its test and its lesson binding exist.
+- **Implementation notes:**
+  - Each format: a value that is written and read with the same schema does not change.
+  - If the check in both directions accepts a change, no reader gets a wrong fee.
+  - A field number that is used again gives a wrong value when naive, and the check refuses it when fixed.
+  - Two different IDs stay different when the ID is a string.
+  - A reader that stops loses no payment.
+- **Acceptance checks:**
+  - `cargo test -p sim-models --test prop_formats` passes.
+  - `cargo test --workspace` passes within the CI time budget.
+  - Manual: a fix that is broken on purpose makes at least one property fail.
+- **Definition of done:**
+  - [ ] Each of MF-132 to MF-134 has one property pair.
+  - [ ] Defects filed against P1-270.
+  - [ ] Peer review approved by the Principal Software Engineer; QA gate recorded by a lead.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a fixed variant fails for any seed: file a bug and label `needs:arch`.
+
+#### P1-275 · SME gate for D7
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Fintech SME Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 10
+- **Depends on:** P1-273, P1-274
+- **Goal:** Verify each claim in D7 and MF-132 to MF-134, and hand the lesson to the SME Verifier.
+- **Context:** "Review gates" (SME); "Content status"; "Independent verification in batches"; the sources in `docs/plan/research/data-formats-lesson.md`.
+- **Scope:** In: claims, sources, numbers, balance between the formats. Out: rewriting; compliance wording (P1-276); accessibility (P1-277).
+- **Deliverables:**
+  - Findings filed as issues.
+  - Sign-off pack at `docs/reviews/m3c/d7.md`.
+  - Metadata update to `sme-reviewed`.
+- **Implementation notes:**
+  - The reviewer never reviews content that it authored.
+  - Open the JSON, Protobuf and Avro specifications again. Check each table cell against them.
+  - Check that each format has a fair case for and against it.
+  - Check that no sentence makes a speed claim.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` passes after the metadata update.
+  - `cargo run -p sdc -- graph --check` passes.
+  - Manual: the pack lists a source for each claim.
+- **Definition of done:**
+  - [ ] Findings closed or accepted by the Fable lead.
+  - [ ] Pack delivered to the SME Verifier.
+  - [ ] Task stays Under testing until the verification sign-off is recorded.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a claim has no primary source: `needs:sme` to the SME Verifier.
+
+#### P1-276 · Compliance wording review of D7
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Security and Compliance Reviewer  ·  **Model:** Opus 5.5  ·  **Effort:** medium  ·  **Estimate:** 4.3 agent-hours (elapsed about the same); planned finish day 10.2
+- **Depends on:** P1-275
+- **Goal:** D7 makes no unsupported claim on retention, evidence or audit.
+- **Context:** "Lesson anatomy" (part 8); "Review gates"; the P1-275 pack.
+- **Scope:** In: compliance notes of D7 and the sentences on signatures and long-term events. Out: other claims (P1-275); rewriting.
+- **Deliverables:**
+  - Review record at `docs/reviews/m3c/d7-compliance.md`.
+  - Findings filed as issues.
+- **Implementation notes:**
+  - Each retention period has a source, or the tag "(verify with SME)".
+  - The lesson gives no legal advice and does not use the word that the prose lint rejects.
+  - The line on signatures agrees with F6.
+- **Acceptance checks:**
+  - `vale lessons/`: clean.
+  - Manual: each compliance note has a source or a tag.
+- **Definition of done:**
+  - [ ] Findings closed or accepted by the Fable lead.
+  - [ ] Compliance gate recorded.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a rule differs between jurisdictions: `needs:sme`.
+
+#### P1-277 · Accessibility pass on D7
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Accessibility Reviewer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 10
+- **Depends on:** P1-273
+- **Goal:** D7 meets WCAG 2.2 AA, by automated checks and a signed manual checklist.
+- **Context:** "Reduced motion, keyboard and screen readers"; "Responsive behaviour"; "Quality strategy"; `docs/accessibility-checklist.md`.
+- **Scope:** In: one lesson with its compare view. Out: fixing defects; other lessons.
+- **Deliverables:**
+  - Findings filed as issues against P1-272 or P1-273.
+  - Signed checklist under `docs/reviews/a11y/m3c/`.
+- **Implementation notes:**
+  - The reviewer never builds what it reviews.
+  - Each field table has header associations. A screen reader gives the value sent and the value read in one row.
+  - A wrong value has a text state in the scene and in the transcript.
+  - With reduced motion, each step still shows the same state change.
+- **Acceptance checks:**
+  - `pnpm e2e` passes, including axe, in both themes and reduced motion.
+  - Manual: keyboard-only run with no trap; screen-reader pass with the transcript only.
+  - Manual: 200% and 400% zoom and phone width.
+- **Definition of done:**
+  - [ ] Checklist signed.
+  - [ ] Blocking findings fixed and checked again.
+  - [ ] Accessibility gate passed on the lesson issue.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a finding needs a player API change: `needs:arch`.
+
 ## Sub-phase 1d Security curriculum
 
 Purpose: deliver the security notes, the Security playbook, lessons F7 to F13 and the threat overlay (notes in M2; lessons in M3b).
@@ -3973,7 +4206,7 @@ Goal: six lessons teach bank boundaries, with one new aggregate model and reused
 - **Implementation notes:**
   - J6: one local transaction on the left; three network calls in a saga on the right. Same inputs, faults and seed.
   - J6 failure: a transfer half-completes when a call fails mid-saga without compensation.
-  - J3: each event carries a schema version. The naive consumer ignores it and miscalculates a fee.
+  - J3: the upstream team changes the fee from minor units to major units. The field name and type stay the same. The naive consumer miscalculates the fee. D7 (P1-270) shows a change of the schema; do not repeat it here.
   - J3 fix: a versioned contract with a consumer check that rejects or translates.
   - Additions must be opt-in. Existing D1 and D3 goldens stay byte-identical.
   - Fees use `Money` and a named rounding mode.
@@ -3999,7 +4232,7 @@ Goal: six lessons teach bank boundaries, with one new aggregate model and reused
 - **Deliverables:**
   - `lessons/j1-*/` to `lessons/j6-*/`, each with `steps.en.md` and a draft `lesson.toml`.
 - **Implementation notes:**
-  - Money failures: J1 missed "reversal received" event. J2 two meanings of "balance". J3 upstream field change alters a fee. J4 cross-aggregate limit breached. J5 direct balance writes break debits equal credits. J6 a transfer half-completes.
+  - Money failures: J1 missed "reversal received" event. J2 two meanings of "balance". J3 a change of unit with no schema change alters a fee. J4 cross-aggregate limit breached. J5 direct balance writes break debits equal credits. J6 a transfer half-completes.
   - Each stakes line names an amount.
   - Use the six contexts throughout: accounts, payments, cards, KYC, lending, ledger.
   - J2 and J4 reuse isolation and ledger models. J3 reuses the outbox. J6 reuses the saga against a monolith baseline.
@@ -4763,7 +4996,7 @@ Goal: close Phase 1 with M3c property tests, the M3c accessibility pass, cheat s
 
 - **Status:** Pending
 - **Milestone:** M3c  ·  **Owner:** Technical Writer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 12.1
-- **Depends on:** P1-41, P1-67, P1-89, P1-97, P1-110, P1-117, P1-133
+- **Depends on:** P1-41, P1-67, P1-89, P1-97, P1-110, P1-117, P1-133, P1-273
 - **Goal:** One printable page per module, generated from the lessons' trade-off tables.
 - **Context:** "Lesson anatomy" (part 6 and part 7); "Phase 1: general system design" module table; "Responsive behaviour"; site build rules and CSP.
 - **Scope:** In: a generator, a page template, print styles, twelve module pages (A to K and N). Out: hand-written summaries; PDF hosting; guide sets NM and TK.
@@ -7968,7 +8201,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - `cargo run -p sdc -- graph --check` reports no broken link or orphan.
   - `vale . && lychee --offline .` reports no error-level finding.
   - Manual: the overview table is in one note only.
-  - Manual: the full catalogue has 129 live entries if every other module Q entry is merged.
+  - Manual: the full catalogue has 132 live entries if every other module Q entry is merged.
 - **Definition of done:**
   - [ ] Four entries, the sign-up notes and the overview row merged.
   - [ ] Links for B2, B3, B5, N1, the Q lessons, MF-112 and MF-121 exist.
