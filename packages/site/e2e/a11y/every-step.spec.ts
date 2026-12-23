@@ -25,7 +25,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
-import { expect, test } from '../support/fixtures.ts';
+import { expect, fast, test } from '../support/fixtures.ts';
 import { liftPageWidth } from '../support/full-scale.ts';
 import { readLessonToml } from '../support/lesson-toml.ts';
 
@@ -111,6 +111,7 @@ async function open(
   await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
   if (width > 1200) await liftPageWidth(page);
+  await fast(page);
 }
 
 /** Seek to `position`; return the number of animations running right after it. */

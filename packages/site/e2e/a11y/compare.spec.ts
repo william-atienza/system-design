@@ -6,7 +6,7 @@
 // Captures for the PR are written when CMP_CAPTURES names a folder.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, test } from '../support/fixtures.ts';
+import { expect, fast, test } from '../support/fixtures.ts';
 import { pressCompare } from '../support/more.ts';
 
 const B1 = '/en/lessons/b1-idempotency-keys/';
@@ -117,6 +117,7 @@ for (const motion of ['no-preference', 'reduce'] as const) {
 
 test('the strip matches both traces at the end of the run', async ({ page }) => {
   await open(page, 'sheet', WIDTHS.wide);
+  await fast(page);
   await page.evaluate(() => {
     (
       document.querySelector('sd-player') as unknown as { compare: { toggle(): void } }

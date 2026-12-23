@@ -3,7 +3,7 @@
 // lesson page specs call `companionTests` with their lesson's own expectations, written
 // out by hand so that a change to the lesson file that moves a question or a screen fails here.
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.ts';
+import { expect, fast, test } from './fixtures.ts';
 
 export interface Question {
   /** Zero-based index of the step that asks. */
@@ -64,6 +64,7 @@ async function open(page: Page, url: string): Promise<void> {
   await page.goto(url);
   await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
   await expect(page.locator('[data-predict-text]').first()).toBeHidden();
+  await fast(page);
 }
 
 const seek = (page: Page, position: number): Promise<void> =>

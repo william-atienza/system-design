@@ -10,7 +10,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { companionTests, type Companions } from './companions.ts';
-import { expect, test } from './fixtures.ts';
+import { expect, fast, test } from './fixtures.ts';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const THEMES = ['sheet', 'vault'] as const;
@@ -96,6 +96,7 @@ export function lessonPageTests(c: LessonPage): void {
     await page.goto(c.page);
     await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await fast(page);
   }
 
   test('the page shows the unreviewed badge, the player and the steps, and makes no request', async ({

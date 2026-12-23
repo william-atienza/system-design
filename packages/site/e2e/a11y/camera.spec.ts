@@ -5,7 +5,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import type { SdPlayerElement } from '@sda/player/element';
-import { expect, test } from '../support/fixtures.ts';
+import { expect, fast, test } from '../support/fixtures.ts';
 import { openMore, pressCompare } from '../support/more.ts';
 
 const A1 = '/en/lessons/a1-anatomy-of-a-payment-request/';
@@ -121,6 +121,7 @@ for (const width of [375, 320] as const) {
         test.setTimeout(150_000);
         await page.emulateMedia({ reducedMotion: motion });
         await open(page, url, width);
+        await fast(page);
         for (const [i, end] of nodes.entries()) {
           const id = end !== null && typeof end === 'object' ? end[width] : end;
           await step(page);
@@ -187,6 +188,7 @@ const cut = (page: Page) =>
 for (const url of Object.keys(ENDS))
   test(`at 375 px no edge cuts a chip, a slip or a tag of ${url} (RSP-10)`, async ({ page }) => {
     await open(page, url, 375);
+    await fast(page);
     await expect(follow(page)).toHaveAttribute('aria-pressed', 'true');
     const count = await page.evaluate(
       () => (document.querySelector('sd-player') as unknown as Host).player.stepCount,
