@@ -251,7 +251,12 @@ mod breaker {
             let f = run(FIXED, &[fault]);
             assert_eq!(
                 states(&f.run.trace, "breaker"),
-                [(530, "open"), (730, "half-open"), (850, "closed")]
+                [
+                    (0, "closed"),
+                    (530, "open"),
+                    (730, "half-open"),
+                    (850, "closed")
+                ]
             );
             let seen = markers(&f.run.trace);
             for m in ["half-open", "probe", "breaker-closed"] {
@@ -271,6 +276,7 @@ mod breaker {
         assert_eq!(
             states(&f.run.trace, "breaker"),
             [
+                (0, "closed"),
                 (530, "open"),
                 (730, "half-open"),
                 (1_130, "open"),
@@ -296,18 +302,71 @@ mod breaker {
         // Two probes (at 810 and 910): the first answer does not close it, the second does.
         assert_eq!(
             states(&f.run.trace, "breaker"),
-            [(530, "open"), (730, "half-open"), (950, "closed")]
+            [
+                (0, "closed"),
+                (530, "open"),
+                (730, "half-open"),
+                (950, "closed")
+            ]
         );
     }
 
     #[test]
     fn failures_and_open_for_are_parameters() {
         let f = run_with(FIXED, &[(FAILURES, q(1, "failures"))], &[slow(500)]);
-        assert_eq!(states(&f.run.trace, "breaker")[0], (430, "open"));
+        assert_eq!(states(&f.run.trace, "breaker")[1], (430, "open"));
         let f = run_with(FIXED, &[(OPEN_FOR, ms(400))], &[slow(500)]);
-        assert_eq!(states(&f.run.trace, "breaker")[1], (930, "half-open"));
+        assert_eq!(states(&f.run.trace, "breaker")[2], (930, "half-open"));
         let f = run_with(FIXED, &[(CALL_TIMEOUT, ms(250))], &[slow(500)]);
-        assert_eq!(states(&f.run.trace, "breaker")[0], (460, "open"));
+        assert_eq!(states(&f.run.trace, "breaker")[1], (460, "open"));
+    }
+
+    /// The payments service does not show `timeout` to the end of the run. It is `up` after its
+    /// next definite answer, or when a late reply arrives.
+    #[test]
+    fn a_timeout_of_the_payments_service_ends() {
+        let last = |f: &Finished<State>| {
+            let mut timed_out = false;
+            let mut ups = 0;
+            for e in f.run.trace.events() {
+                if e.actor.as_ref().is_none_or(|a| a.as_str() != "payments") {
+                    continue;
+                }
+                match &e.payload {
+                    Payload::Timeout(_) => timed_out = true,
+                    Payload::State(s) => {
+                        assert_eq!((s.from.as_str(), s.to.as_str()), ("timeout", "up"));
+                        assert!(timed_out, "one `up` for each timeout state");
+                        timed_out = false;
+                        ups += 1;
+                    }
+                    _ => {}
+                }
+            }
+            (timed_out, ups)
+        };
+        for variant in BOTH {
+            assert_eq!(last(&run(variant, &[])), (false, 0), "{variant}");
+            for f in [slow(500), down(500)] {
+                let (timed_out, ups) = last(&run(variant, &[f]));
+                assert!(!timed_out && ups > 0, "{variant}");
+            }
+            // The only call times out, and its reply is late: no later answer, but a late reply.
+            let one = [(CORE_PAYMENTS, payments(1)), (WALLET_PAYMENTS, payments(0))];
+            let f = fault(
+                SLOW,
+                "core-banking",
+                &[("at", 0), ("for", 100), ("by", 2_000)],
+            );
+            assert_eq!(
+                last(&run_with(variant, &one, &[f])),
+                (false, 1),
+                "{variant}"
+            );
+            // With no reply at all, the timeout is the last thing that happened.
+            let f = fault(DOWN, "core-banking", &[("at", 0), ("for", 9_000)]);
+            assert_eq!(last(&run_with(variant, &one, &[f])), (true, 0), "{variant}");
+        }
     }
 
     /// Timeouts that are not in a row do not open the breaker.
@@ -327,9 +386,9 @@ mod breaker {
         };
         let f = run(FIXED, &[late(2), late(6)]);
         assert_eq!(answered(&f, Answer::Pending).len(), 2);
-        assert_eq!(states(&f.run.trace, "breaker"), []);
+        assert_eq!(states(&f.run.trace, "breaker"), [(0, "closed")]);
         let f = run(FIXED, &[late(2), late(3)]);
-        assert_eq!(states(&f.run.trace, "breaker")[0].1, "open");
+        assert_eq!(states(&f.run.trace, "breaker")[1].1, "open");
     }
 
     #[test]
@@ -359,7 +418,7 @@ mod breaker {
         assert_eq!(answers(&f)["core-10"], Answer::Paid);
         assert_eq!(
             states(&f.run.trace, "breaker"),
-            [(530, "open"), (730, "half-open")]
+            [(0, "closed"), (530, "open"), (730, "half-open")]
         );
     }
 

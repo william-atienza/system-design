@@ -52,6 +52,7 @@ function play(slug: string, run: string, markers: string[], motion: MotionMode):
 const E1 = 'e1-circuit-breaker-bulkhead';
 const E2 = 'e2-rate-limiting-open-banking';
 const D1 = 'd1-dual-writes-outbox-cdc';
+const G1 = 'g1-reconciliation';
 const slowCore = (motion: MotionMode) =>
   play(E1, 'shared-pool-slow', ['start', 'wallet-start', 'deadline-missed', 'wallet-paid'], motion);
 
@@ -220,10 +221,21 @@ void test('K-28: the seq field of a row is a sequence stamp, and the row says it
 });
 
 void test('NEP-10: a queue with no row is a node, a store with no row is a table (#306)', () => {
-  const t = play(D1, 'dual-write-crash', ['start'], 'full');
-  const kind = (id: string) => t.spec.nodes.find((n) => n.id === id)?.kind;
-  assert.equal(kind('broker'), 'node');
-  assert.equal(kind('outbox'), 'store');
+  const kind = (t: Timeline, id: string) => t.spec.nodes.find((n) => n.id === id)?.kind;
+  assert.equal(kind(play(D1, 'dual-write-crash', ['start'], 'full'), 'broker'), 'node');
+  assert.equal(kind(play(G1, 'tolerance-good-day', ['start'], 'full'), 'breaks'), 'store');
+});
+
+void test('CMP-4: a dual write draws no outbox and no relay (#303)', () => {
+  const ids = (run: string) => play(D1, run, ['start'], 'full').spec.nodes.map((n) => n.id);
+  assert.deepEqual(ids('dual-write-crash'), [
+    'app',
+    'payments',
+    'notifications',
+    'broker',
+    'ledger',
+  ]);
+  assert.equal(ids('outbox-crash').length, 7);
 });
 
 void test('K-27: a unit is singular at a count of 1, in the cell, the row name and the strip (#310)', () => {

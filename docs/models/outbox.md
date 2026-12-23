@@ -25,9 +25,13 @@ Model id: `transactional-outbox`. Source: `crates/sim-models/src/outbox.rs` (P1-
 | The fix                 | `outbox`                     | `crash-after-commit` on `payments`                       | Both invariants hold. The relay publishes the event          |
 | Duplicate               | `outbox`                     | `crash-before-commit` on `relay`, `restart-after` 100 ms | Both invariants hold. The relay publishes `evt-1` two times  |
 
+A `dual-write` run has no outbox and no relay. It does not declare them, and it refuses a fault on them.
+
 Delivery is at least once. A consumer must accept a duplicate. Lesson D4 shows how.
 
-If the relay stays down, the events are late and not lost. The rows stay `pending`, and both invariants hold.
+If the relay stays down, the events are late and not lost. The rows stay `pending`, and both invariants hold. While the relay is down, the outbox looks at it at least once each minute. So publishing resumes soon after a long outage.
+
+The broker does not know that a republished event is a repeat. It delivers each copy as `attempt` 1.
 
 ## Markers
 

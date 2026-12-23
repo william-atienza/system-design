@@ -167,6 +167,18 @@
 //!   the app shows as paid was charged. A replayed `paid` for a payment that never moved
 //!   money (MF-07) shows the amount the app believes it paid, expected 0.
 //!
+//! # Accepted limit: a reused key and a late answer
+//!
+//! The app matches an answer by its key only. It does not compare the reference of the answer.
+//! With `second-payment = reuse-key`, `tr-1` and `tr-2` have one key. If the `paid` for `tr-1`
+//! arrives after the app sent `tr-2`, the app shows `tr-2` as paid. Core banking did not charge
+//! it, so `paid-means-charged` is violated, also with `fingerprint = checked`.
+//!
+//! This is an accepted limit and not a defect of the model (issue #320). The payments service
+//! compares fingerprints, and it does so correctly here. The error is in the client: one key
+//! for two payments. No check in the service can correct an answer that is already on its way.
+//! A client that uses a new key for each payment does not have this problem.
+//!
 //! # Markers
 //!
 //! Each names the first time something happens, so a lesson step can bind to it. The payment
