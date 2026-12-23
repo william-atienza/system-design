@@ -7,7 +7,7 @@
 //  - the manifest: every file in dist/ listed with a matching hash, nothing listed that is missing;
 //  - WASM fetches, dynamic imports and workers in built scripts, each with a literal target that
 //    is in the manifest, except the pinned variable calls of the simulation loader's chunk (#145)
-//    and of the shell script's chunk, which registers the service worker (P0-84);
+//    and the pinned call sites of the shell script's chunk, which registers the worker (P0-84);
 //  - every module reference (data-wasm-src): same-site, a .wasm file in the manifest, with the
 //    manifest's digest, on a page type that may compile WASM (#145);
 //  - the generated `_headers` file.
@@ -252,17 +252,28 @@ const LOADER_CALLS: Readonly<Record<string, number>> = { 'new URL': 2, fetch: 0 
 // and compares registration scopes, so its fetch() and new URL() have variable targets. Like the
 // loader, its chunk is recognised by content, never by file name: every string of SHELL_SIGNATURE
 // must be in it (they come from src/sw/register.ts and src/security/trusted-types.ts), and only
-// one chunk of the build may carry them. In that chunk the variable targets must number exactly
-// SHELL_CALLS of each kind: one fetch() (version.json, src/sw/ui.ts) and three new URL() (the
-// two of swScriptUrlGuard and the one of retire()). One more fails, so a variable load added to
-// the theme switch or the offline indicator, which share the chunk, fails; one fewer fails too,
-// so the pin is reviewed whenever the shell changes. Literal targets keep the strict rule.
+// one chunk of the build may carry them. In that chunk a variable target passes only at a call
+// site of SHELL_SITES, and each site holds exactly one call. A new call fails, and so does a call
+// that replaces a pinned one, so the pin is reviewed whenever the shell changes. A site is matched
+// from the call itself, with any identifier, since the bundler renames them. Literal targets keep
+// the strict rule.
 const SHELL_SIGNATURE: readonly string[] = [
   'is not the service worker URL',
   'controllerchange',
   'updatefound',
 ];
-const SHELL_CALLS: Readonly<Record<string, number>> = { 'new URL': 3, fetch: 1 };
+const SHELL_SITES: readonly { readonly name: string; readonly at: RegExp }[] = [
+  // swScriptUrlGuard: the allowed URL, then the input of the policy.
+  { name: 'the allowed worker URL', at: /new URL\([\w$]+,[\w$]+\)\.href;return [\w$]+=>/y },
+  { name: 'the worker URL to vet', at: /new URL\([\w$]+,[\w$]+\)\.href!==/y },
+  // retire(): the scope of a registration.
+  {
+    name: 'the registration scope',
+    at: /new URL\([\w$]+\.scope,([`"'])https:\/\/site\.invalid\1\)\.pathname/y,
+  },
+  // The loader that ui.ts gives to isKilled(), which reads version.json.
+  { name: 'the version.json read', at: /(?<=\(([\w$]+),([\w$]+)\)=>[\w$]+\.)fetch\(\1,\2\)/y },
+];
 
 /** Whether a built script is the chunk of the shell script, which registers the worker. */
 export function isShellChunk(js: string): boolean {
@@ -287,8 +298,8 @@ export function checkScript(js: string, file: string, manifest: Manifest, base: 
   const loader = isLoaderChunk(js);
   const shell = isShellChunk(js);
   if (loader && shell) out.push("carries both the loader's and the shell's signature");
-  const pins = loader ? LOADER_CALLS : shell ? SHELL_CALLS : undefined;
-  const role = loader ? 'the loader' : 'the shell';
+  const pins = loader ? LOADER_CALLS : undefined;
+  const sites = new Set<string>();
   const used = new Map<string, number>();
   for (const m of js.matchAll(LOADERS)) {
     const kind = (m[1] ?? '').replace(/\s+/g, ' ');
@@ -302,8 +313,18 @@ export function checkScript(js: string, file: string, manifest: Manifest, base: 
         used.set(kind, count);
         if (count <= pinned) continue;
         out.push(
-          `${kind}(${arg}) is variable target ${String(count)} in ${role}, over ${String(pinned)}`,
+          `${kind}(${arg}) is variable target ${String(count)} in the loader, over ${String(pinned)}`,
         );
+        continue;
+      }
+      if (shell && !loader && LENIENT.has(kind)) {
+        const site = SHELL_SITES.find(({ name, at }) => {
+          at.lastIndex = m.index;
+          return !sites.has(name) && at.test(js);
+        });
+        if (site === undefined)
+          out.push(`${kind}(${arg}) is not at a pinned call site of the shell`);
+        else sites.add(site.name);
         continue;
       }
       if (kind === 'serviceWorker.register' && manifest.files['sw.js'] !== undefined) continue;
@@ -324,13 +345,8 @@ export function checkScript(js: string, file: string, manifest: Manifest, base: 
   }
   // The shell's pin is exact: a missing call means the shell changed, and the pin with it.
   if (shell && !loader) {
-    for (const [kind, pinned] of Object.entries(SHELL_CALLS)) {
-      const count = used.get(kind) ?? 0;
-      if (count < pinned) {
-        out.push(
-          `${kind}() has ${String(count)} variable targets in the shell, expected ${String(pinned)}`,
-        );
-      }
+    for (const { name } of SHELL_SITES) {
+      if (!sites.has(name)) out.push(`the shell has no call at the pinned site: ${name}`);
     }
   }
   return out;

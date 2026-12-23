@@ -155,7 +155,7 @@
           "children": [
             {
               "kind": "text",
-              "text": "The app sends no key. The service refuses a payment that matches a recent one: same customer, payee and amount within a few minutes. The app gets \"duplicate\" again. The window also blocks a genuine second purchase of 120.00 EUR, and misses a retry that arrives later."
+              "text": "The app sends no key. The service refuses a payment that matches a recent one: same customer, payee and amount within a few minutes. The app gets \"duplicate\" again. The window also blocks a genuine second purchase of 120.00 EUR, and misses a retry that arrives after the window."
             }
           ],
           "kind": "paragraph"
@@ -166,7 +166,7 @@
           "children": [
             {
               "kind": "text",
-              "text": "The app sends its own payment reference, and the Payment records table refuses a second row with it. The retry moves no money, and the first payment stands. But the app gets \"duplicate\", not \"paid\", so it must ask for the result."
+              "text": "The app sends its own payment reference, and Payment records refuses a second row with it. The retry moves no money, and the first payment stands. But the app gets \"duplicate\", not \"paid\", so it must ask for the result."
             }
           ],
           "kind": "paragraph"
@@ -445,7 +445,7 @@
                 "children": [
                   {
                     "kind": "text",
-                    "text": "A repeated request changes nothing more, such as when you set a status or replace a record."
+                    "text": "The request is already idempotent: a repeat changes nothing more, such as when you set a status."
                   }
                 ],
                 "kind": "paragraph"

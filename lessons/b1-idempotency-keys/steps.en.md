@@ -38,11 +38,11 @@ The app retries with the same key. The service finds the completed row, checks t
 
 ## alt-unique-reference: Alternative: a unique payment reference
 
-The app sends its own payment reference, and the Payment records table refuses a second row with it. The retry moves no money, and the first payment stands. But the app gets "duplicate", not "paid", so it must ask for the result.
+The app sends its own payment reference, and Payment records refuses a second row with it. The retry moves no money, and the first payment stands. But the app gets "duplicate", not "paid", so it must ask for the result.
 
 ## alt-dedupe-window: Alternative: a duplicate window on the server
 
-The app sends no key. The service refuses a payment that matches a recent one: same customer, payee and amount within a few minutes. The app gets "duplicate" again. The window also blocks a genuine second purchase of 120.00 EUR, and misses a retry that arrives later.
+The app sends no key. The service refuses a payment that matches a recent one: same customer, payee and amount within a few minutes. The app gets "duplicate" again. The window also blocks a genuine second purchase of 120.00 EUR, and misses a retry that arrives after the window.
 
 ## costs: What the key table costs
 
@@ -58,7 +58,7 @@ Indicative, against the design with no key. Verify with SME before you size a sy
 
 ## when-not: When not to use a key
 
-- A repeated request changes nothing more, such as when you set a status or replace a record.
+- The request is already idempotent: a repeat changes nothing more, such as when you set a status.
 - The called system already refuses a repeated reference and returns the first result (verify with SME).
 - A batch file has a unique file id that the receiver checks.
 - The request moves no money, such as a balance read.

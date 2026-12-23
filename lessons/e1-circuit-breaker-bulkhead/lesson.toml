@@ -140,9 +140,9 @@ controls = ["ledger-reconciliation"]
 [parts.decide]
 questions = [
   { id = "limit", options = ["after-one", "after-five"], answer = "after-five" },
-  { id = "open-reply", options = ["hold-for-later", "reject"], answer = "reject" },
+  { id = "open-reply", options = ["reject", "hold-for-later"], answer = "reject" },
   { id = "no-reply", options = ["breaker-state", "inquiry"], answer = "inquiry" },
-  { id = "probe-count", options = ["allow-all", "one-probe"], answer = "one-probe" },
+  { id = "probe-count", options = ["one-probe", "allow-all"], answer = "one-probe" },
 ]
 
 # Steps, in part order. Each binds to the marker where its change first appears in the scenario

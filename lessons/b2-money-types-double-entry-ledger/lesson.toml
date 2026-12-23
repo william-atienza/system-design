@@ -123,13 +123,14 @@ scenario = "double-entry-fee-leg-missing"
 [parts.compliance]
 controls = ["ledger-reconciliation"]
 
-# Provisional questions so the lesson passes `sdc check` (a design lesson requires the part).
-# P1-21 owns the decide questions and may replace them.
+# The final questions (P1-21). Each decide step has one question. The answer of `report-copy` is
+# "do not use this design".
 [parts.decide]
 questions = [
-  { id = "correction", options = ["edit", "delete", "new-entry"], answer = "new-entry" },
-  { id = "fee-legs", options = ["two-entries", "one-entry"], answer = "one-entry" },
+  { id = "correction", options = ["edit", "new-entry", "delete"], answer = "new-entry" },
+  { id = "fee-legs", options = ["one-entry", "two-entries"], answer = "one-entry" },
   { id = "two-systems", options = ["debit-alone", "post-nothing", "clearing-account"], answer = "clearing-account" },
+  { id = "report-copy", options = ["second-ledger", "derive-copy"], answer = "derive-copy" },
 ]
 
 # Steps, in part order. Each binds to the marker where its change first appears in the scenario
@@ -317,7 +318,7 @@ part = "compliance"
 card = "evidence"
 marker = "service-crashed"
 
-# 9. Decide (provisional, P1-21)
+# 9. Decide
 [[steps]]
 id = "decide-correction"
 part = "decide"
@@ -332,6 +333,12 @@ marker = "service-crashed"
 
 [[steps]]
 id = "decide-two-systems"
+part = "decide"
+card = "decision"
+marker = "service-crashed"
+
+[[steps]]
+id = "decide-report-copy"
 part = "decide"
 card = "decision"
 marker = "service-crashed"
