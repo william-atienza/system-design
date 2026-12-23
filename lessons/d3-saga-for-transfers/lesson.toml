@@ -1,0 +1,386 @@
+# D3 Saga for transfers (P1-15 slice D3, with the decide questions of P1-21 and the scene of
+# P1-17; batch 18 lane B). It follows the B1 template (docs/authoring-guide.md, "Template notes
+# from B1").
+#
+# Status `draft`: the script, the questions and the scene block. P1-18.D3 wires and publishes it.
+# The model, parameter, fault and marker names are those of the saga model (P1-06,
+# crates/sim-models/src/saga.rs, `saga::MARKERS`). Each number on a card is from the trace of its
+# run: docs/design/scenes/d3-saga-for-transfers.md lists the events of each step.
+#
+# NOT READY, two points (the scene page gives the details):
+# 1. `sdc check` reports SDC095 four times with the saga model of slice 1. The reply ops
+#    `debited`, `credited`, `refunded`, `refused` and `cancelled` give the packet labels of their
+#    commands (NEP-25). The model must rename the replies.
+# 2. The choreographed form is slice 2 of P1-06 and is not built. The steps `alt-events` and
+#    `alt-one-place`, and the right column of the `costs` table, follow the P1-06 spec. The lines
+#    marked SLICE 2 below bind them to the fix run until the choreographed run exists.
+#
+# Sources of two findings (docs/plan/research/book-insights.md): BK-11, Adam Bellemare, "Building
+# Event-Driven Microservices", chapter 8 (`alt-one-place`, `decide-five-services`); BK-12, Vaughn
+# Vernon, "Implementing Domain-Driven Design", chapter 4 (`cancel-first`, `alarm`,
+# `decide-deadline`). The words are ours.
+#
+# Word list: the "coordinator" is the transfers service in the saga. A "command" is a request for
+# one step. The "sender wallet" and the "receiver wallet" are the 2 wallet services. A saga that
+# did not end is "pending" (the model says "open").
+#
+# Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. No
+# step has a stage: the closed list has no stage for a crash with no reply, and a lesson uses
+# stages on each playing step or on none (STG-6), as D1. No app view and no lens notes: the
+# wiring task adds the app view.
+schema_version = "1.2"
+id = "d3"
+slug = "saga-for-transfers"
+title = "Saga for transfers"
+kind = "design"
+status = "draft"
+duration_minutes = 12
+difficulty = "intermediate"
+prerequisites = ["d1"]
+mitigates = ["mf-20", "mf-22", "mf-23"]
+supported_faults = ["crash-after-commit", "crash-before-commit", "delay"]
+
+# Scene: docs/design/scenes/d3-saga-for-transfers.md (P1-17 slice D3). Positions are those of
+# docs/design/r1-actor-positions.md, "Lessons on the saga model". They are measured on a local
+# build of the page. Mobile app, Transfers service and Receiver wallet are one column at x 760.
+# Sender wallet is left of Transfers service at one height. The column is not at x 168 (RP-1):
+# a pair of rails needs one x or one y (ST-15), and the rail to Receiver wallet is only 44 px
+# long, so its 2 packets at rest are side by side. They need the free space right of the column.
+# The services write the saga log and the ledger in place, so those have no edge (ST-17).
+[scene]
+actors = [
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 760, y = 64 },
+  { id = "transfers", name = "Transfers service", icon = "payments-service", zone = "services", x = 760, y = 208 },
+  { id = "sender", name = "Sender wallet", icon = "payments-service", zone = "services", x = 200, y = 208 },
+  { id = "receiver", name = "Receiver wallet", icon = "payments-service", zone = "services", x = 760, y = 344 },
+  { id = "saga-log", name = "Saga log", icon = "database", zone = "data", x = 760, y = 560 },
+  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 200, y = 552 },
+]
+edges = [
+  { id = "app-to-transfers", from = "app", to = "transfers", style = "sync" },
+  { id = "transfers-to-app", from = "transfers", to = "app", style = "sync" },
+  { id = "transfers-to-sender", from = "transfers", to = "sender", style = "sync" },
+  { id = "sender-to-transfers", from = "sender", to = "transfers", style = "sync" },
+  { id = "transfers-to-receiver", from = "transfers", to = "receiver", style = "sync" },
+  { id = "receiver-to-transfers", from = "receiver", to = "transfers", style = "sync" },
+]
+
+# One story, one seed: one transfer of 120.00 EUR, the default amount of the model. Only `variant`
+# changes between the break and the fix, so compare mode lines them up: the transfers service
+# crashes after the reply to the debit in both, and restarts 500 ms later.
+#
+# The good day: no saga and no fault.
+[[scenarios]]
+id = "no-saga-good"
+model = "transfer-saga"
+seed = "42"
+params = { variant = "no-saga" }
+
+# The break (MF-20): the debit commits, and the service crashes before it sends the credit.
+[[scenarios]]
+id = "no-saga-crash"
+model = "transfer-saga"
+seed = "42"
+params = { variant = "no-saga" }
+faults = [{ id = "crash", kind = "crash-after-commit", target = "transfers", params = { nth = { qty = "2", unit = "commits" }, restart-after = { qty = "500", unit = "milliseconds" } } }]
+
+# The fix: the same crash. The coordinator reads the saga log and continues.
+[[scenarios]]
+id = "saga-crash"
+model = "transfer-saga"
+seed = "42"
+params = { variant = "orchestrated" }
+faults = [{ id = "crash", kind = "crash-after-commit", target = "transfers", params = { nth = { qty = "2", unit = "commits" }, restart-after = { qty = "500", unit = "milliseconds" } } }]
+
+# Compensation: a closed account refuses the credit, and the coordinator refunds the sender.
+[[scenarios]]
+id = "saga-refused"
+model = "transfer-saga"
+seed = "42"
+params = { variant = "orchestrated", receiver-account = "closed" }
+
+# The race of MF-23: the `credit` message is 3,000 ms late, which is after the `step-deadline` of
+# 1,000 ms. The coordinator cancels first, and the tombstone rejects the late credit.
+# `retry-after` is 2,000 ms, more than the deadline, so the coordinator sends one credit only:
+# three credits at rest lie on each other in reduced motion.
+[[scenarios]]
+id = "saga-late-credit"
+model = "transfer-saga"
+seed = "42"
+params = { variant = "orchestrated", retry-after = { qty = "2000", unit = "milliseconds" } }
+faults = [{ id = "late", kind = "delay", target = "transfers-to-receiver", params = { op = "credit", count = { qty = "5", unit = "messages" }, by = { qty = "3000", unit = "milliseconds" } } }]
+
+# The failed compensation of MF-22: the sender wallet crashes when it gets the refund and does
+# not restart. The alarm occurs at 1,100 ms. After `REPAIR_AFTER` (2 days, a constant of the
+# model) the saga goes to `needs-repair`. `retry-after` is 60,000 ms, the largest value: the
+# alarm then comes before the first retry, and the run has 11 retries, not 19.
+[[scenarios]]
+id = "saga-repair"
+model = "transfer-saga"
+seed = "42"
+params = { variant = "orchestrated", receiver-account = "closed", retry-after = { qty = "60000", unit = "milliseconds" } }
+faults = [{ id = "down", kind = "crash-before-commit", target = "sender", params = { nth = { qty = "2", unit = "commits" } } }]
+
+# SLICE 2: add these runs when `variant` has `choreographed` (P1-06 slice 2). Names are proposals.
+# [[scenarios]]
+# id = "choreographed-crash"
+# model = "transfer-saga"
+# seed = "42"
+# params = { variant = "choreographed" }
+# faults = the crash of `saga-crash`
+
+# The three invariants of the saga model. The labels are the model's.
+[[invariants]]
+id = "transfer-whole"
+label = "Every transfer ends completed or fully compensated"
+
+[[invariants]]
+id = "debits-equal-credits"
+label = "Debits equal credits"
+
+[[invariants]]
+id = "clearing-returns-to-zero"
+label = "Clearing account returns to zero"
+
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+scenario = "no-saga-good"
+
+[parts.naive]
+scenario = "no-saga-good"
+
+[parts.break]
+scenario = "no-saga-crash"
+
+[parts.fix]
+scenario = "saga-crash"
+
+# The compare pair of the lesson: orchestrated against choreographed.
+# - `choreographed`: SLICE 2. Until the run exists, the part and the design name the fix run, so
+#   the two cards are stills of the fix. Then: `scenario = "choreographed-crash"` in both lines.
+# - `reconcile-only`: no saga. Reconciliation finds the money, and a person repairs the transfer.
+#   It keeps the naive design, so it names the break run. Its text is the last item of `when-not`.
+[parts.alternatives]
+scenario = "saga-crash"
+designs = [
+  { id = "choreographed", scenario = "saga-crash" },
+  { id = "reconcile-only", scenario = "no-saga-crash" },
+]
+
+# A second run of the fix: the compensation, and what it costs.
+[parts.trade-offs]
+scenario = "saga-refused"
+
+# A second run of the fix: the timer, the cancel and the tombstone (MF-23).
+[parts.when-not]
+scenario = "saga-late-credit"
+
+# A second run of the fix: the failed refund, the alarm and `needs-repair` (MF-22). No control
+# note exists for it yet.
+[parts.compliance]
+scenario = "saga-repair"
+
+# The final questions (P1-21). Each decide step has one question and one question mark.
+[parts.decide]
+questions = [
+  { id = "refund-fails", options = ["mark-failed", "keep-retries"], answer = "keep-retries" },
+  { id = "five-services", options = ["orchestration", "choreography"], answer = "orchestration" },
+  { id = "deadline", options = ["keep-check", "add-timer"], answer = "add-timer" },
+]
+
+# Steps, in part order. Each binds to a marker of `saga::MARKERS` in the run that its part plays.
+# A step holds the events from its marker up to the marker of the next step in the same run. The
+# first step of a run opens at the first event of the run.
+
+# 1. Stakes (no-saga-good): events 0 to 7.
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "start"
+
+# 2. Naive design, on a good day (no-saga-good): events 8 to 26.
+[[steps]]
+id = "two-commits"
+part = "naive"
+card = "situation"
+marker = "debited"
+
+# 3. Break it (no-saga-crash). `debit-crash` holds events 0 to 16: the debit, its reply and the
+# crash. Its question comes before the trace says what the crash cost. `partial` holds events 17
+# to 20: two invariants change to violated, and the service restarts.
+[[steps]]
+id = "debit-crash"
+part = "break"
+card = "failure"
+marker = "start"
+predict = { options = ["stays", "after-restart", "rolled-back"], answer = "stays", reveal = "partial" }
+
+[[steps]]
+id = "partial"
+part = "break"
+card = "failure"
+marker = "partial-transfer"
+
+# 4. The fix (saga-crash). `saga-log` holds events 0 to 17: the saga row, the debit, the change
+# to `crediting` and the same crash. `continues` holds events 18 to 32: the restart, the credit
+# and the end.
+[[steps]]
+id = "saga-log"
+part = "fix"
+card = "mechanism"
+marker = "start"
+
+[[steps]]
+id = "continues"
+part = "fix"
+card = "mechanism"
+marker = "coordinator-crashed"
+
+# 5. Alternatives. SLICE 2: both steps are stills of the last frame of the fix now. They bind
+# the last marker that the fix part claimed, so they take no event from `continues` (ST-29).
+# With the choreographed run, bind `alt-events` to `start` and `alt-one-place` to the marker of
+# the credit.
+[[steps]]
+id = "alt-events"
+part = "alternatives"
+card = "decision"
+marker = "coordinator-crashed"
+
+[[steps]]
+id = "alt-one-place"
+part = "alternatives"
+card = "decision"
+marker = "coordinator-crashed"
+
+# 6. Trade-offs (saga-refused). `refused` holds events 0 to 21: its question comes before the
+# coordinator acts. `refund` holds events 22 to 35. `costs` is a still of the last frame.
+[[steps]]
+id = "refused"
+part = "trade-offs"
+card = "trade-off"
+marker = "start"
+predict = { options = ["deletes", "refunds", "again"], answer = "refunds", reveal = "refund" }
+
+[[steps]]
+id = "refund"
+part = "trade-offs"
+card = "trade-off"
+marker = "compensation-started"
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "compensation-started"
+
+# 7. When not to use (saga-late-credit). `no-reply` holds events 0 to 17: the debit, and the
+# credit that gets no reply. `cancel-first` holds events 18 to 38: the timer runs out at
+# 1,060 ms, then the cancel, the tombstone and the refund. `late-credit` holds events 39 to 41.
+# `when-not` is a still.
+[[steps]]
+id = "no-reply"
+part = "when-not"
+card = "decision"
+marker = "start"
+predict = { options = ["refund-now", "cancel-first", "waits"], answer = "cancel-first", reveal = "cancel-first" }
+
+[[steps]]
+id = "cancel-first"
+part = "when-not"
+card = "decision"
+marker = "compensation-started"
+
+[[steps]]
+id = "late-credit"
+part = "when-not"
+card = "decision"
+marker = "late-step-rejected"
+
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "late-step-rejected"
+
+# 8. Compliance notes (saga-repair). `refund-fails` holds events 0 to 26: the refused credit and
+# the crash of the sender wallet. `alarm` holds event 27 only: the alarm at 1,100 ms, as an
+# evidence step. `retries` holds events 28 to 49: 11 refunds that the crash drops. `needs-repair`
+# holds events 50 and 51, at 172,800,100 ms. `audit` is a still.
+[[steps]]
+id = "refund-fails"
+part = "compliance"
+card = "evidence"
+marker = "start"
+
+[[steps]]
+id = "alarm"
+part = "compliance"
+card = "evidence"
+marker = "saga-stuck"
+
+[[steps]]
+id = "retries"
+part = "compliance"
+card = "evidence"
+marker = "compensation-retried"
+
+[[steps]]
+id = "needs-repair"
+part = "compliance"
+card = "evidence"
+marker = "needs-repair"
+
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "needs-repair"
+
+# 9. Decide. The steps show the last frame of the fix (ST-29).
+[[steps]]
+id = "decide-refund-fails"
+part = "decide"
+card = "decision"
+marker = "coordinator-crashed"
+
+[[steps]]
+id = "decide-five-services"
+part = "decide"
+card = "decision"
+marker = "coordinator-crashed"
+
+[[steps]]
+id = "decide-deadline"
+part = "decide"
+card = "decision"
+marker = "coordinator-crashed"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "explain-partial-transfer"
+step = "partial"
+
+[[outcomes]]
+id = "describe-saga-log"
+step = "continues"
+
+[[outcomes]]
+id = "compare-forms"
+step = "costs"
+
+[[outcomes]]
+id = "explain-compensation"
+step = "refund"
+
+[[outcomes]]
+id = "explain-cancel-first"
+step = "late-credit"
+
+[[outcomes]]
+id = "name-the-limits"
+step = "when-not"
+
+[[outcomes]]
+id = "handle-stuck-saga"
+step = "needs-repair"

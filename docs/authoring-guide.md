@@ -240,6 +240,12 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | clearing account   | the account for money that the processor owes                 | transit account, rail clearing     |
 | suspense account   | the account for money that no posting explains                | holding account                    |
 | burst              | many requests from one client at one time                     | spike, flood                       |
+| saga               | a sequence of steps, each one commit in one service           | distributed transaction, workflow  |
+| compensation       | a new entry that gives back the money of a step               | rollback, undo, reversal           |
+| coordinator        | the service that sends the commands of a saga                 | orchestrator, saga manager         |
+| command            | a request for one step of a saga                              | instruction, call                  |
+| tombstone          | a row that makes a late step impossible                       | marker row, cancel record          |
+| needs-repair       | the state of a saga that a person must decide                 | failed, dead                       |
 
 Add a word in the same pull request as the first text that uses it.
 

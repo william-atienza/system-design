@@ -357,3 +357,57 @@ Phone windows of the reconciliation model, each 520 by 442 scene px (RSP-5):
 | W      | 400, 136            | All of Breaks, and the statement rail without its tag rows              | G1            |
 
 The source is the G1 scene ([`scenes/g1-reconciliation.md`](scenes/g1-reconciliation.md)), which gives the reasons in full.
+
+## Lessons on the saga model
+
+D3 plays the saga model (P1-06), not the payment path model. That model has six actors: the app, the transfers service, two wallet services and two tables. Each row and each rule here is new; no row or rule above changes. The places are measured on a local build of the D3 page, with the reply names of [request 1](scenes/d3-saga-for-transfers.md#requests-to-other-tasks).
+
+```text
+x:   0  24      376         624    760    896          1200
+y 64                          [ Mobile app ]
+                                  |  ^                 rule y = 116
+y208 [ Sender wallet ] <====== [ Transfers service ]
+                    ======>       |  ^
+y344                          [ Receiver wallet ]
+                                                       rule y = 424
+y552 [ Wallet ledger ]
+y560                          [ Saga log ]
+```
+
+| Actor id    | Name on the node  | Icon               | Zone     | Kind                        | Centre x, y | Box at its tallest         | Used by |
+| ----------- | ----------------- | ------------------ | -------- | --------------------------- | ----------- | -------------------------- | ------- |
+| `app`       | Mobile app        | `mobile-app`       | customer | node                        | 760, 64     | x 624 to 896, y 32 to 96   | D3      |
+| `transfers` | Transfers service | `payments-service` | services | node                        | 760, 208    | x 624 to 896, y 176 to 240 | D3      |
+| `sender`    | Sender wallet     | `payments-service` | services | table, 1 row                | 200, 208    | x 24 to 376, y 148 to 268  | D3      |
+| `receiver`  | Receiver wallet   | `payments-service` | services | table, 1 row; a node with 0 | 760, 344    | x 584 to 936, y 284 to 404 | D3      |
+| `saga-log`  | Saga log          | `database`         | data     | store, 1 row                | 760, 560    | x 584 to 936, y 500 to 620 | D3      |
+| `ledger`    | Wallet ledger     | `ledger`           | data     | T-account, 4 lines          | 200, 552    | x 24 to 376, y 456 to 648  | D3      |
+
+| Order | Edge id                 | From, to                             | Route (scene px)    | Latency in P1-06 | Travel time (MOT-2) |
+| ----- | ----------------------- | ------------------------------------ | ------------------- | ---------------- | ------------------- |
+| 1     | `app-to-transfers`      | Mobile app to Transfers service      | x 752, y 96 to 176  | 20 ms            | 360 ms              |
+| 2     | `transfers-to-app`      | Transfers service to Mobile app      | x 768, y 176 to 96  | 20 ms            | 360 ms              |
+| 3     | `transfers-to-sender`   | Transfers service to Sender wallet   | y 200, x 624 to 376 | 20 ms            | 360 ms              |
+| 4     | `sender-to-transfers`   | Sender wallet to Transfers service   | y 216, x 376 to 624 | 20 ms            | 360 ms              |
+| 5     | `transfers-to-receiver` | Transfers service to Receiver wallet | x 752, y 240 to 284 | 20 ms            | 360 ms              |
+| 6     | `receiver-to-transfers` | Receiver wallet to Transfers service | x 768, y 284 to 240 | 20 ms            | 360 ms              |
+
+The rule numbers start at RP-50. The B3 scene uses the numbers after RP-41 on its branch.
+
+- **RP-50** A scene on the saga model puts Mobile app at 760, 64 and Transfers service at 760, 208. This is an exception to RP-1 and RP-13. The transfers service has three pairs of rails, and each pair needs one x or one y (ST-15). So one wallet is beside the service and one is below it. The rail to the wallet below is 44 px long (RP-52). Its two packets at rest are side by side, and they need the free space right of the column. With the column at x 200, the renderer put a packet on a table and on the `CRASHED` chip.
+- **RP-51** Sender wallet is at 200, 208, left of Transfers service, with a rail of 248 px. Its `CRASHED` chip is far from each packet at rest. Receiver wallet is at 760, 344, below Transfers service: it has no chip in D3.
+- **RP-52** The vertical budget is full (ST-8): 32 + 64 + 48 + 256 + 48 + 192 = 640 of 651. Sender wallet is a table, so its top is 28 px above the top of Transfers service. Thus Transfers service is at y 208, not at 184, and the rail to Receiver wallet has 44 px. On the 8 px grid, no longer rail fits above a ledger of four lines.
+- **RP-53** "Wallet ledger" is at 200, 552, below Sender wallet, and "Saga log" is at 760, 560, below Receiver wallet. The services write both in place, so neither has an edge (ST-17). At 768 px the window ends at y 561: the saga log at y 560 shows its name whole there.
+- **RP-54** Row budget: 1 row in each of Sender wallet, Receiver wallet and Saga log, and 4 lines in Wallet ledger. So each run has one transfer. The rules follow ID-11 and are not measured: the Services rule is at y 116 when Sender wallet has its row, and the Data rule is at y 424 when the ledger has four lines. The External parties zone is not drawn.
+- **RP-55** A later scene on the saga model keeps these six actors in these places. The packets at rest of the two rails of the column go as far as x 1154, between y 114 and y 304 (measured). So the free regions are: right of x 960 below y 320, and x 400 to 560 from y 292 to y 404. The choreographed form (P1-06 slice 2) puts a new actor there, and records it here (RP-10).
+
+Phone windows of the saga model at 375 px, each 474 by 403 scene px (RSP-5), as the built page ends a step:
+
+| Window | Top-left (scene px) | Shows whole                                          | First used by |
+| ------ | ------------------- | ---------------------------------------------------- | ------------- |
+| SA     | 539, 0              | Mobile app, Transfers service, Receiver wallet       | D3            |
+| SB     | 524, 89             | Transfers service, Receiver wallet, the pair between | D3            |
+| SC     | 524, 268            | Receiver wallet, Saga log                            | D3            |
+| SD     | 0, 0                | Sender wallet. Each still step ends here             | D3            |
+
+The source is the D3 scene ([`scenes/d3-saga-for-transfers.md`](scenes/d3-saga-for-transfers.md)), which gives the reasons in full.
