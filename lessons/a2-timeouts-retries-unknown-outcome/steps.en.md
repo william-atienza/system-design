@@ -74,15 +74,19 @@ An unknown payment starts no alert by default. Give it an owner, a deadline and 
 
 ## decide-timeout: Decide: what does a timeout mean?
 
-Core banking does not reply in 200 ms. Mark the payment failed, retry with a new reference, or hold it as unknown and ask? Hold it as unknown. "Failed" may be false, and a new reference can charge twice (MF-18).
+Core banking does not reply to a 120.00 EUR debit in 200 ms. Hold the payment as unknown and ask, mark it failed, or retry with a new reference? Hold it as unknown and ask. "Failed" can be false: the money may have moved. A new reference can charge 240.00 EUR (MF-18).
 
 ## decide-refund: Decide: refund on a timeout?
 
-Your wallet debited 120.00 EUR, then the payment rail timed out. Refund now, or wait for a definite reply? Wait. If you refund now and the rail completes later, the customer is refunded and the merchant is paid (MF-19).
+Your wallet debited 120.00 EUR, then the payment rail timed out. The customer wants the money back. Refund now, or wait for a definite reply? Wait. If you refund now and the rail completes later, the customer is refunded and the merchant is paid (MF-19).
 
 ## decide-spent: Decide: no inquiries left
 
-The last inquiry returned "not found". Tell the customer "failed", or "pending"? Pending. An earlier debit may still arrive. Reconciliation settles the payment, then you tell the customer.
+The service has no inquiries left for payment p-1. The last reply was "not found". Tell the customer "failed", tell the customer "pending", or retry with a new reference? Pending: an earlier debit may still arrive, and reconciliation settles the payment. "Failed" can be false. A new reference can charge twice.
+
+## decide-balance-read: Decide: a balance read times out
+
+A balance read to core banking gets no reply in 200 ms. Read again, or hold it as unknown and send an inquiry? Do not use an inquiry: read again. A balance read moves no money, so a repeat is safe. The unknown state adds a queue and an alert that protect no money.
 
 ## Outcomes
 

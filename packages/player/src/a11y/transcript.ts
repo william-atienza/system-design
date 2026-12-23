@@ -11,6 +11,7 @@ import { formatMs } from '../format-ms.ts';
 import { designName } from '../scheduler/scenarios.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
 import { sentenceFor } from './sentences.ts';
+import { appendRows, fillText } from './table.ts';
 
 export interface Transcript {
   readonly element: HTMLElement;
@@ -187,14 +188,8 @@ export function createTranscript(options: TranscriptOptions): Transcript {
         const caption = doc.createElement('caption');
         caption.textContent = `Events of step ${String(step.index + 1)}`;
         table.appendChild(caption);
-        const headRow = doc.createElement('tr');
-        for (const label of ['No.', 'Time', 'Actor', 'Event', 'Detail', 'Invariant', 'Scene']) {
-          const th = doc.createElement('th');
-          th.setAttribute('scope', 'col');
-          th.textContent = label;
-          headRow.appendChild(th);
-        }
-        table.appendChild(headRow);
+        const labels = ['No.', 'Time', 'Actor', 'Event', 'Detail', 'Invariant', 'Scene'];
+        appendRows(doc, table, [labels], fillText);
         for (const r of rows) table.appendChild(r);
         li.appendChild(table);
       }

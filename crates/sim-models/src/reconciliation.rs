@@ -30,6 +30,14 @@
 //!
 //! With `fee` at zero the two are the same.
 //!
+//! The fee of a duplicate is disputed money, so it is not a cost. It goes to `suspense` and not
+//! to `fee-expense`. In `net`, the break of the line covers it: the discrepancy is the gross
+//! amount. In `gross`, the second fee line of a reference gets its own `duplicate` break, for
+//! the amount of the fee (verify with SME).
+//!
+//! The fee of an `unmatched-reference` line still posts as a cost, in `fee-expense`. This is a
+//! simplification: that money also has no known owner (verify with SME).
+//!
 //! # Matching
 //!
 //! The reconciler matches on the reference first. Then it compares the amount, the currency
@@ -89,7 +97,9 @@
 //! - `reconciler`: `waiting`, `processing` after the day-1 close, `done` after the day-2
 //!   close. It stays `waiting` in `none`.
 //! - `breaks` rows: key the reference (`in-1-2` for a second break of one reference,
-//!   `in-1-fee` for a fee). `status` is the break class. `discrepancy` is the money at issue.
+//!   `in-1-fee` for a fee). A key that is too long is cut to the text limit, before its suffix.
+//!   `status` is a short word for the break class ([`BreakClass::status`]).
+//!   `discrepancy` is the money at issue.
 //!   `resolution` is `open` or `cleared`. The table shows four rows. [`State::breaks`] holds
 //!   all of them.
 //!
@@ -168,6 +178,7 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
+use sim_core::ids::TEXT_MAX;
 use sim_core::model::{
     Ctx, MAX_VISIBLE_ROWS, Message, Model, ParamError, ParamKind, ParamProblem, ParamSpec, Params,
     Status, Table, actor, edge,
@@ -382,7 +393,20 @@ impl BreakClass {
         Self::UnmatchedReference,
     ];
 
-    /// The slug in the `breaks` table. The marker of the class has the same name.
+    /// The `status` of a row in the `breaks` table: a word that fits the column at every scale.
+    #[must_use]
+    pub const fn status(self) -> &'static str {
+        match self {
+            Self::MissingInLedger => "no-entry",
+            Self::MissingInStatement => "no-line",
+            Self::AmountMismatch => "amount",
+            Self::Duplicate => "twice",
+            Self::TimingDifference => "late",
+            Self::UnmatchedReference => "no-match",
+        }
+    }
+
+    /// The name of the class, and of its marker.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -409,7 +433,7 @@ pub struct Break {
     pub discrepancy: Money,
     /// `true` until the money and the records agree.
     pub open: bool,
-    /// `true` for a fee line that did not arrive.
+    /// `true` for the break of a fee line: it did not arrive, or it arrived twice.
     pub fee: bool,
 }
 
@@ -616,6 +640,15 @@ impl Invariant<State> for ClearingZero {
 
 fn word(text: &str) -> Result<Value, Error> {
     Ok(Value::Text(Text::new(text)?))
+}
+
+/// `base` with `suffix`. The base is cut if the two together are too long for a key: an injected
+/// reference can have the full length of a text.
+fn suffixed(base: &str, suffix: &str) -> String {
+    let room = TEXT_MAX.saturating_sub(suffix.chars().count());
+    let mut key: String = base.chars().take(room).collect();
+    key.push_str(suffix);
+    key
 }
 
 fn bad_param(index: u8) -> Error {
@@ -988,9 +1021,14 @@ impl Reconciliation {
                 (SUSPENSE, Some("suspense"))
             };
             // The money reaches the bank, less the fee that the line holds back.
+            let fee_account = if class == Some(BreakClass::Duplicate) {
+                SUSPENSE
+            } else {
+                FEE_EXPENSE
+            };
             let legs = [
                 (Side::Dr, SETTLEMENT_BANK, line.amount),
-                (Side::Dr, FEE_EXPENSE, line.held_fee),
+                (Side::Dr, fee_account, line.held_fee),
                 (Side::Cr, account, gross),
             ];
             Self::post(state, ctx, reference, &legs, marker)?;
@@ -1008,20 +1046,23 @@ impl Reconciliation {
         fee: Money,
         same: bool,
     ) -> Result<(), Error> {
-        if let Some(i) = state.register.iter_mut().find(|i| i.reference == reference) {
-            i.fee_line = true;
-        }
+        // An earlier fee line already had this reference: the processor charged the fee again.
+        let duplicate = state
+            .register
+            .iter_mut()
+            .find(|i| i.reference == reference)
+            .is_some_and(|i| core::mem::replace(&mut i.fee_line, true));
         if same {
-            Self::post(
-                state,
-                ctx,
-                reference,
-                &[
-                    (Side::Dr, FEE_EXPENSE, fee),
-                    (Side::Cr, SETTLEMENT_BANK, fee),
-                ],
-                None,
-            )?;
+            let (account, marker) = if duplicate {
+                (SUSPENSE, Some("suspense"))
+            } else {
+                (FEE_EXPENSE, None)
+            };
+            let legs = [(Side::Dr, account, fee), (Side::Cr, SETTLEMENT_BANK, fee)];
+            Self::post(state, ctx, reference, &legs, marker)?;
+        }
+        if duplicate {
+            return Self::add_break(state, ctx, reference, BreakClass::Duplicate, fee, true);
         }
         let late = state
             .breaks
@@ -1102,19 +1143,21 @@ impl Reconciliation {
             .filter(|b| b.reference == reference && !b.fee)
             .count();
         let key = if fee {
-            format!("{reference}-fee")
+            suffixed(reference, "-fee")
         } else if earlier == 0 {
             reference.to_string()
         } else {
-            format!("{reference}-{}", earlier.saturating_add(1))
+            suffixed(reference, &format!("-{}", earlier.saturating_add(1)))
         };
-        // An injected reference can spell a key that is taken.
-        let taken = state.breaks.iter().any(|b| b.key == key);
-        let key = if taken {
-            format!("{key}-{}", state.breaks.len())
-        } else {
-            key
-        };
+        // An injected reference can spell a key that is taken, and a cut key can be taken too.
+        let taken = |key: &str| state.breaks.iter().any(|b| b.key == key);
+        let mut unique = key.clone();
+        let mut n = state.breaks.len();
+        while taken(&unique) {
+            unique = suffixed(&key, &format!("-{n}"));
+            n = n.saturating_add(1);
+        }
+        let key = unique;
         state.breaks.push(Break {
             key: key.clone(),
             reference: reference.to_string(),
@@ -1128,7 +1171,7 @@ impl Reconciliation {
             return Ok(());
         }
         let mut row = Fields::new();
-        row.insert(Slug::new("status")?, word(class.as_str())?)?;
+        row.insert(Slug::new("status")?, word(class.status())?)?;
         row.insert(
             Slug::new("discrepancy")?,
             Value::Money(discrepancy.to_wire()),
@@ -1161,7 +1204,7 @@ impl Reconciliation {
         }
         let marker = ctx.marker(class.as_str())?;
         let set = [
-            ("status", word(class.as_str())?),
+            ("status", word(class.status())?),
             ("discrepancy", Value::Money(discrepancy.to_wire())),
             ("resolution", word(if open { "open" } else { "cleared" })?),
         ];

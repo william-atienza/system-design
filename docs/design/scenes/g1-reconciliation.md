@@ -34,7 +34,7 @@ The lesson needs three pictures that a viewer understands without the card:
 | ------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
 | A difference with no record     | `three-faults`, `hidden` | Ledger shows `119.50 EUR` beside postings of `120.00 EUR`. Breaks gets no row for `in-1`. The second row of the strip is a cross |
 | A difference that is a row      | `mismatch`, `duplicate`  | Breaks gets the row `in-1` with `0.50 EUR`, then the row `in-3` with `120.00 EUR`. Ledger gets a `suspense` line                 |
-| A late line that clears its row | `day-1-close`, `cleared` | The row `in-2` says `missing-in-statement`. A `LINE` arrives on day 2, and the row changes to `timing-difference`                |
+| A late line that clears its row | `day-1-close`, `cleared` | The row `in-2` says `no-line`. A `LINE` arrives on day 2, and the row changes to `late`                                          |
 
 ## Names
 
@@ -83,14 +83,14 @@ The reconciliation model has no app, no API gateway and no core banking. It has 
 | `payments`   | Payments service  | `payments-service` | services | `service`: node              | 400, 184    | 264 to 536, 152 to 216          |
 | `reconciler` | Reconciler        | `worker`           | services | `service`: node              | 840, 184    | 704 to 976, 152 to 216          |
 | `ledger`     | Ledger            | `ledger`           | data     | `ledger`: T-account, 4 lines | 200, 360    | 24 to 376, 264 to 456           |
-| `breaks`     | Breaks            | `database`         | data     | `store`: table, 0 to 3 rows  | 624, 360    | 448 to 800, 276 to 444 (3 rows) |
+| `breaks`     | Breaks            | `database`         | data     | `store`: table, 0 to 4 rows  | 624, 360    | 448 to 800, 276 to 444 (3 rows) |
 | `processor`  | Payment processor | `acquirer`         | external | `external`: node             | 840, 552    | 704 to 976, 520 to 584          |
 
 Checks:
 
 - Each centre is on the 8 px grid, and each box keeps 24 px from the scene's edges (ST-4).
 - Zone spacing (ID-10): 48 px between Payments service and Ledger, and 64 px between Ledger and Payment processor.
-- Breaks has 0 rows in the good-day run and in the run with no reconciliation, 2 rows in the tolerance run and 3 rows in the fix. Its box is 120, 144 or 168 px high. The script needs 3 rows at most, under the limit of 4 (ST-7).
+- Breaks has 0 rows in the good-day run and in the run with no reconciliation, 2 rows in the tolerance run and 3 rows in the fix. It has 4 rows in the gross run. Its box is 120, 144, 168 or 192 px high. The limit is 4 rows (ST-7).
 - Breaks is beside the statement rail and under no box (ST-17). The reconciler writes it and Ledger in place, so neither has an edge from the reconciler.
 - `sdc check` accepts the block: SDC090 to SDC095 report nothing in any of the five runs.
 - The icons are the nearest existing ones (ST-26). See [Requests](#requests-to-other-tasks), item 3.
@@ -127,11 +127,11 @@ Only existing tokens, icons and glyphs are used (ST-26).
 
 ### State words and colour roles
 
-| Word                      | On         | Role today | Cue                               |
-| ------------------------- | ---------- | ---------- | --------------------------------- |
-| `processing`              | Reconciler | In-flight  | The chevron, and the word         |
-| `done`                    | Reconciler | Success    | The tick, and the word            |
-| The six break class names | Breaks     | none: ink  | The word in STATUS, with no glyph |
+| Word                       | On         | Role today | Cue                               |
+| -------------------------- | ---------- | ---------- | --------------------------------- |
+| `processing`               | Reconciler | In-flight  | The chevron, and the word         |
+| `done`                     | Reconciler | Success    | The tick, and the word            |
+| The six break status words | Breaks     | none: ink  | The word in STATUS, with no glyph |
 
 - The reconciler is `waiting` until the day-1 close, and the model sends no event for that word. So Reconciler has no chip while it posts the day-1 lines. See [Known gaps](#known-gaps), item 5.
 - A break class is a row status, not a state of a node, so it lights no state colour. A step lights at most In-flight and Success (PAL-8).
@@ -144,22 +144,22 @@ Only existing tokens, icons and glyphs are used (ST-26).
 | `tolerance-three-faults`         | break                                                       | tolerance of 1.00 EUR                 | 49     | `start`, `booked`, `statement`, `matched`, `tolerated`, `suspense`, `duplicate`, `cut-off`, `missing-in-statement`, `timing-difference`, `cleared`, `next-statement`, `done`       |
 | `zero-tolerance-three-faults`    | fix, alternatives, trade-offs, when-not, compliance, decide | zero tolerance                        | 48     | `start`, `booked`, `statement`, `amount-mismatch`, `matched`, `suspense`, `duplicate`, `cut-off`, `missing-in-statement`, `timing-difference`, `cleared`, `next-statement`, `done` |
 | `no-reconciliation-three-faults` | compare mode only (the first alternative)                   | no one reads the statement            | 41     | `start`, `booked`, `statement`, `unread`, `cut-off`, `next-statement`                                                                                                              |
-| `gross-three-faults`             | compare mode only (the second alternative)                  | zero tolerance, fee lines of 1.00 EUR | 64     | As the fix                                                                                                                                                                         |
+| `gross-three-faults`             | compare mode only (the second alternative)                  | zero tolerance, fee lines of 1.00 EUR | 65     | As the fix                                                                                                                                                                         |
 
 - Each run has three payments of 120.00 EUR, one each 100 ms. Day 1 closes at 1,000 ms and day 2 at 2,000 ms.
 - The four runs with faults have the same three faults. An `amend` message changes payment 1 to 119.50 EUR at the processor. The `collect` of payment 2 arrives 1,200 ms late, after the day-1 close. The `collect` of payment 3 arrives twice.
 - **What each run proves.** The cards give each design only what its run shows.
 
-| Run                              | Payment 1: 0.50 EUR less        | Payment 2: late                                      | Payment 3: twice            | Second row of the strip at the end |
-| -------------------------------- | ------------------------------- | ---------------------------------------------------- | --------------------------- | ---------------------------------- |
-| `tolerance-three-faults`         | no row                          | row `missing-in-statement`, then `timing-difference` | row `duplicate`, 120.00 EUR | Violated: 0.50 EUR                 |
-| `zero-tolerance-three-faults`    | row `amount-mismatch`, 0.50 EUR | as above                                             | as above                    | Holds                              |
-| `no-reconciliation-three-faults` | no row                          | no row                                               | no row                      | Violated: 360.00 EUR               |
-| `gross-three-faults`             | row `amount-mismatch`, 0.50 EUR | as above                                             | as above                    | Holds                              |
+| Run                              | Payment 1: 0.50 EUR less | Payment 2: late            | Payment 3: twice                    | Second row of the strip at the end |
+| -------------------------------- | ------------------------ | -------------------------- | ----------------------------------- | ---------------------------------- |
+| `tolerance-three-faults`         | no row                   | row `no-line`, then `late` | row `twice`, 120.00 EUR             | Violated: 0.50 EUR                 |
+| `zero-tolerance-three-faults`    | row `amount`, 0.50 EUR   | as above                   | as above                            | Holds                              |
+| `no-reconciliation-three-faults` | no row                   | no row                     | no row                              | Violated: 360.00 EUR               |
+| `gross-three-faults`             | row `amount`, 0.50 EUR   | as above                   | as above, and row `twice`, 1.00 EUR | Holds                              |
 
 - In the fix, two open rows explain the money that stays: 0.50 EUR in `rail-clearing` and 120.00 EUR in `suspense`. So the second row of the strip holds.
 - `net` and `gross` in this model say how the processor takes its fee. They do not name settlement between banks. The card `alt-gross-settlement` says so.
-- The gross run has a fee of 1.00 EUR, and the fix has no fee. So that pair shows the form of a gross statement, and not a difference in what the reconciler finds.
+- The gross run has a fee of 1.00 EUR, and the fix has no fee. So that pair shows the form of a gross statement. The gross run has one more row: the fee of the duplicate line, `in-3-fee`, 1.00 EUR.
 
 ## Complexity counts
 
@@ -196,10 +196,10 @@ How to read it:
 | 3   | `three-faults`           | break, `tolerance-three-faults`    | `start`, 0 to 27              | The run starts again. `AME` with `INJECTED`. `COL` and `BOOK` of payment 1. The `COL` of payment 2 rests at its midpoint; its `BOOK` arrives. `COL` of payment 3 and its ghost copy; `BOOK`. Three `LINE` leave. The first arrives: two lines of 119.50 EUR | The lines of 119.50 EUR in Ledger        | As step 1; 900 ms for the late `COL`      | In-flight          | Both hold                       |
 | 4   | `hidden`                 | break, `tolerance-three-faults`    | `tolerated`, 28 to 48         | Row N changes to a cross. `LINE` 2 and 3 arrive: two lines for each, the second with `suspense`. Row `in-3`. `PROCESSING`. Row `in-2`. The late `COL` arrives. The day-2 `LINE`: two lines, and row `in-2` changes. `DONE`                                  | Row N of the strip, then the rows        | Strip `--ls-motion-quick`; 360 ms travel  | In-flight, Success | N: violated, 0.50 EUR. L: holds |
 | 5   | `zero-tolerance`         | fix, `zero-tolerance-three-faults` | `statement`, 0 to 27          | The run starts again. As step 3, event for event                                                                                                                                                                                                            | The lines of 119.50 EUR in Ledger        | As step 3                                 | In-flight          | Both hold                       |
-| 6   | `mismatch`               | fix, `zero-tolerance-three-faults` | `amount-mismatch`, 28 to 32   | Row `in-1`: `amount-mismatch`, `0.50 EUR`. `LINE` 2 arrives: two lines of 120.00 EUR. `LINE` 3 arrives                                                                                                                                                      | The row `in-1`                           | Row `--ls-motion-quick`                   | In-flight          | (Both hold)                     |
-| 7   | `duplicate`              | fix, `zero-tolerance-three-faults` | `suspense`, 33 to 35          | Two lines: Dr `settlement bank`, Cr `suspense`, 120.00 EUR. Row `in-3`: `duplicate`, `120.00 EUR`                                                                                                                                                           | The line `suspense`, then the row `in-3` | Row `--ls-motion-quick`                   | none               | (Both hold)                     |
-| 8   | `day-1-close`            | fix, `zero-tolerance-three-faults` | `cut-off`, 36 to 43           | Reconciler `PROCESSING`. Row `in-2`: `missing-in-statement`, `120.00 EUR`. The late `COL` arrives at the processor. The day-2 `LINE` goes up: two lines of 120.00 EUR                                                                                       | The row `in-2`                           | Chip `--ls-motion-instant`; 360 ms travel | In-flight          | (Both hold)                     |
-| 9   | `cleared`                | fix, `zero-tolerance-three-faults` | `timing-difference`, 44 to 47 | Row `in-2`: the status changes to `timing-difference`. Reconciler `DONE`                                                                                                                                                                                    | The row `in-2`                           | Row `--ls-motion-quick`; chip instant     | Success            | (Both hold)                     |
+| 6   | `mismatch`               | fix, `zero-tolerance-three-faults` | `amount-mismatch`, 28 to 32   | Row `in-1`: `amount`, `0.50 EUR`. `LINE` 2 arrives: two lines of 120.00 EUR. `LINE` 3 arrives                                                                                                                                                               | The row `in-1`                           | Row `--ls-motion-quick`                   | In-flight          | (Both hold)                     |
+| 7   | `duplicate`              | fix, `zero-tolerance-three-faults` | `suspense`, 33 to 35          | Two lines: Dr `settlement bank`, Cr `suspense`, 120.00 EUR. Row `in-3`: `twice`, `120.00 EUR`                                                                                                                                                               | The line `suspense`, then the row `in-3` | Row `--ls-motion-quick`                   | none               | (Both hold)                     |
+| 8   | `day-1-close`            | fix, `zero-tolerance-three-faults` | `cut-off`, 36 to 43           | Reconciler `PROCESSING`. Row `in-2`: `no-line`, `120.00 EUR`. The late `COL` arrives at the processor. The day-2 `LINE` goes up: two lines of 120.00 EUR                                                                                                    | The row `in-2`                           | Chip `--ls-motion-instant`; 360 ms travel | In-flight          | (Both hold)                     |
+| 9   | `cleared`                | fix, `zero-tolerance-three-faults` | `timing-difference`, 44 to 47 | Row `in-2`: the status changes to `late`. Reconciler `DONE`                                                                                                                                                                                                 | The row `in-2`                           | Row `--ls-motion-quick`; chip instant     | Success            | (Both hold)                     |
 | 10  | `alt-no-reconciliation`  | alternatives, the fix run          | `cut-off`, none               | Still: the last frame of step 9                                                                                                                                                                                                                             | The card                                 | none                                      | Success            | Both hold                       |
 | 11  | `alt-gross-settlement`   | alternatives, the fix run          | `cut-off`, none               | Still, as step 10                                                                                                                                                                                                                                           | The card                                 | none                                      | Success            | As step 10                      |
 | 12  | `costs`                  | trade-offs, the fix run            | `cut-off`, none               | Still, as step 10                                                                                                                                                                                                                                           | The card                                 | none                                      | Success            | As step 10                      |
@@ -214,7 +214,7 @@ Notes on the table:
 
 - **Each step binds a marker of `reconciliation::MARKERS`.** The steps use `start`, `statement`, `tolerated`, `amount-mismatch`, `suspense`, `cut-off` and `timing-difference`. `duplicate`, `missing-in-statement` and `cleared` are inside the steps `duplicate`, `day-1-close` and `cleared`.
 - **The three predict questions.** Steps 3 and 5 end with the two lines of 119.50 EUR, which each design posts. The record, or no record, comes in steps 4 and 6. Step 8 ends with the day-2 lines in Ledger and the row `in-2` not changed: step 9 clears it, and two rows stay open. In each, the frame shows nothing of the answer.
-- **No question asks for what step 4 showed.** Step 4 shows the row `duplicate` and the late line that clears its row. So the two questions of the fix ask for what the break run cannot show: the row of 0.50 EUR, and the two rows that stay open at the end.
+- **No question asks for what step 4 showed.** Step 4 shows the row `twice` and the late line that clears its row. So the two questions of the fix ask for what the break run cannot show: the row of 0.50 EUR, and the two rows that stay open at the end.
 - **Steps 3 and 5 are the same 28 events.** Each design posts line 1 as the processor paid it. The designs differ from event 28.
 - **Each playing step ends with no packet on its way**, but for the late `COL`, and for `LINE` 2 and 3 at the end of steps 3 and 5. Those rest at a midpoint by MOT-15.
 - **Step 4 has 21 events and two days.** It is the rest of the break run. The script keeps it as one step. Its card gives the order: line 1 with no record, then the duplicate, then the late line. The fix shows the same events step by step.
@@ -234,17 +234,17 @@ The script's bindings are kept. No step needs a new marker to be wired.
 
 In reduced motion nothing changes position, and no animation is longer than 120 ms (A11Y-2). Each step ends on the same frame as in full motion, with order badges, lit rails and the step's packets at rest. The camera does not move by itself at 864 px and wider (CAM-10).
 
-| Step                             | Order badges (A11Y-3)                                                                       | Still frame                                                                                                                              |
-| -------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `stakes`                         | 1 `COL`, 2 `BOOK`, 3 `COL`, 4 `BOOK`, 5 `COL`, 6 `BOOK`                                     | Both rails from the service lit. The four latest packets rest: two `COL` at the processor, two `BOOK` at Ledger. Four marked lines, `+2` |
-| `good-day`                       | 1, 2, 3 `LINE`                                                                              | The statement rail lit. Three `LINE` at rest under Reconciler. `DONE`. Four marked lines, `+8`. Breaks: the header only                  |
-| `three-faults`, `zero-tolerance` | 1 `AME`, 2 `COL`, 3 `BOOK`, 4 `COL`, 5 `BOOK`, 6 `COL`, 7 `BOOK`, 8 `COL`; 9, 10, 11 `LINE` | The late `COL` at its midpoint, the ghost `COL` at the processor, two `LINE` at one midpoint of their rail. Four marked lines, `+4`      |
-| `hidden`                         | 1 `LINE`                                                                                    | Rows `in-3` and `in-2`, both marked. Three `LINE` at rest under Reconciler, the late `COL` at the processor. `DONE`                      |
-| `mismatch`                       | none                                                                                        | Row `in-1`, marked. Two `LINE` at rest under Reconciler, the late `COL` at its midpoint. Two marked lines of 120.00 EUR                  |
-| `duplicate`                      | none                                                                                        | Rows `in-1` and `in-3`; `in-3` marked. Two marked lines: `settlement bank` and `suspense`                                                |
-| `day-1-close`                    | 1 `LINE`                                                                                    | Three rows; `in-2` marked. `PROCESSING`. The late `COL` at the processor, the `LINE` under Reconciler                                    |
-| `cleared`                        | none                                                                                        | Three rows; `in-2` marked, with `timing-differ…`. `DONE`                                                                                 |
-| The stills                       | none                                                                                        | The last frame of the fix run                                                                                                            |
+| Step                             | Order badges (A11Y-3)                                                                       | Still frame                                                                                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `stakes`                         | 1 `COL`, 2 `BOOK`, 3 `COL`, 4 `BOOK`, 5 `COL`, 6 `BOOK`                                     | Both rails from the service lit. The four latest packets rest: two `COL` at the processor, two `BOOK` at Ledger. Four marked lines, `+2`  |
+| `good-day`                       | 1, 2, 3 `LINE`                                                                              | The statement rail lit. Three `LINE` at rest under Reconciler. `DONE`. Four marked lines, `+8`. Breaks: the header only                   |
+| `three-faults`, `zero-tolerance` | 1 `AME`, 2 `COL`, 3 `BOOK`, 4 `COL`, 5 `BOOK`, 6 `COL`, 7 `BOOK`, 8 `COL`; 9, 10, 11 `LINE` | The late `COL` at its midpoint, the ghost `COL` at the processor, two `LINE` on their rail, one behind the other. Four marked lines, `+4` |
+| `hidden`                         | 1 `LINE`                                                                                    | Rows `in-3` and `in-2`, both marked. Three `LINE` at rest under Reconciler, the late `COL` at the processor. `DONE`                       |
+| `mismatch`                       | none                                                                                        | Row `in-1`, marked. Two `LINE` at rest under Reconciler, the late `COL` at its midpoint. Two marked lines of 120.00 EUR                   |
+| `duplicate`                      | none                                                                                        | Rows `in-1` and `in-3`; `in-3` marked. Two marked lines: `settlement bank` and `suspense`                                                 |
+| `day-1-close`                    | 1 `LINE`                                                                                    | Three rows; `in-2` marked. `PROCESSING`. The late `COL` at the processor, the `LINE` under Reconciler                                     |
+| `cleared`                        | none                                                                                        | Three rows; `in-2` marked, with `late`. `DONE`                                                                                            |
+| The stills                       | none                                                                                        | The last frame of the fix run                                                                                                             |
 
 - Nothing that the lesson teaches needs motion (A11Y-5): each result is a row, a line in Ledger or a chip word. The order is in the badges and in the card.
 - **More than four messages.** `stakes` has six messages, and `three-faults` and `zero-tolerance` have eleven. The four latest packets stay at rest (NEP-32). Each message keeps its order badge.
@@ -252,32 +252,32 @@ In reduced motion nothing changes position, and no animation is longer than 120 
 
 ### Known gaps
 
-1. **The class names are cut, and the lesson teaches the class names.** At scale 1, STATUS shows `amount-mismat…`, `missing-in-st…` and `timing-differ…`. At scale 0.72 it shows eight letters: `amount-m…`, `missing-…` and `timing-d…`. NEP-13 allows the cut: the full word is in the transcript and in the name of the row, and the cards name each class. The third picture of this page still fails its own test, so short status words are a condition of the wiring. See [Requests](#requests-to-other-tasks), item 1.
+1. **Closed: the class names were cut.** STATUS now shows a short word for each class, and no word is cut at scale 0.72: `amount`, `twice`, `no-line` and `late`. The cards give the class name and the short word.
 2. **`resolution` has no column.** A table shows the key, the status and the first money field (K-7). So `open` and `cleared` are in the name of the row and in the card only. In `cleared`, the scene shows the change of the status alone.
 3. **The scene has no auditor.** `evidence` is a still, and nothing in the scene changes for it. The card carries that step, and the camera shows Breaks on a phone.
-4. **Two `LINE` at one point.** At the end of `three-faults` and `zero-tolerance`, `LINE` 2 and 3 rest at one midpoint of the statement rail (x 840, y 368), so one shows. The rule of A11Y-33 applies to packets at rest at an end. The issue is #303.
+4. **Closed: two `LINE` at one point.** At the end of `three-faults` and `zero-tolerance`, `LINE` 3 now rests behind `LINE` 2 on the statement rail, 4 px clear of it (MOT-15, #303).
 5. **Reconciler has no chip on day 1.** The model sends no state before the day-1 close. `PROCESSING` then comes after the reconciler posted three lines.
 6. **The clearing balance is not a number in the scene.** Ledger shows the four latest lines. "Returns to zero" is in the second row of the strip and in the card.
 7. **Eight keys in the gross run.** Each `LINE` and `FL` has its own key, and the rule gives four patterns for keys. The run is in compare mode only. No table shows these keys, so no viewer must match a pattern.
 8. **An empty Breaks is a header.** In the good-day run and in the run with no reconciliation, Breaks shows `KEY` and no row.
-9. **The gross run posts a fee for the duplicate line, with no row.** The second `fee-line` of `in-3` posts Dr `fee expense` 1.00 EUR as a normal cost: four fees for three payments. A fee on a duplicate is disputed money. The run is in compare mode only. The issue is #326.
-10. **The clear overwrites the class.** The row `in-2` changes from `missing-in-statement` to `timing-difference`, and the table does not keep the first class or the time of the change. An auditor wants both. That record is for F10.
+9. **Closed: the fee of the duplicate line** (#326). The second `fee-line` of `in-3` now posts Dr `suspense` 1.00 EUR, and Breaks gets the row `in-3-fee`: `twice`, 1.00 EUR. The run has three fees for three payments. The rule is a check for the Fintech SME.
+10. **The clear overwrites the class.** The row `in-2` changes from `no-line` to `late`, and the table does not keep the first class or the time of the change. An auditor wants both. That record is for F10.
 11. **On a phone, three end frames do not show the row that the card names.** `hidden` and `cleared` end in window V, on the chip `DONE`, and V cuts Breaks at its left. `day-1-close` ends in window U, on the lines in Ledger, and its question is about the row `in-2`. See [Requests](#requests-to-other-tasks), item 2.
 
 ### Reading order and accessible names
 
 The scene group holds the nodes in the order of the `[scene]` block (A11Y-11): Payments service; Reconciler; Ledger; Breaks; Payment processor.
 
-| Element           | State taught | Accessible name, as the renderer builds it today                           |
-| ----------------- | ------------ | -------------------------------------------------------------------------- |
-| Payments service  | none         | Payments service, Services zone                                            |
-| Reconciler        | `cleared`    | Reconciler, worker, Services zone, state: done                             |
-| Ledger            | none         | Ledger, Data zone                                                          |
-| A line of Ledger  | `duplicate`  | credit 120.00 EUR to suspense, entry e6                                    |
-| Breaks            | none         | Breaks, database, Data zone                                                |
-| A row of Breaks   | `mismatch`   | in-1, discrepancy 0.50 EUR, resolution open, status amount-mismatch        |
-| A row of Breaks   | `cleared`    | in-2, discrepancy 120.00 EUR, resolution cleared, status timing-difference |
-| Payment processor | none         | Payment processor, acquirer, External parties zone                         |
+| Element           | State taught | Accessible name, as the renderer builds it today              |
+| ----------------- | ------------ | ------------------------------------------------------------- |
+| Payments service  | none         | Payments service, Services zone                               |
+| Reconciler        | `cleared`    | Reconciler, worker, Services zone, state: done                |
+| Ledger            | none         | Ledger, Data zone                                             |
+| A line of Ledger  | `duplicate`  | credit 120.00 EUR to suspense, entry e6                       |
+| Breaks            | none         | Breaks, database, Data zone                                   |
+| A row of Breaks   | `mismatch`   | in-1, discrepancy 0.50 EUR, resolution open, status amount    |
+| A row of Breaks   | `cleared`    | in-2, discrepancy 120.00 EUR, resolution cleared, status late |
+| Payment processor | none         | Payment processor, acquirer, External parties zone            |
 
 The names say "worker" and "acquirer", which are the icons' names. See [Requests](#requests-to-other-tasks), item 3.
 
@@ -335,7 +335,7 @@ No step has an `app` view. The model has no customer app, and the lesson is abou
 | -------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Tolerance, zero tolerance  | The default pair        | Left: rows `in-3` and `in-2`, and a cross in row N for 0.50 EUR. Right: rows `in-1`, `in-3` and `in-2`, and two ticks                                              |
 | The fix, no reconciliation | `alt-no-reconciliation` | Right: Breaks has no row, Reconciler has no chip, Ledger has `+2` and no line of `settlement bank`, and both rows of the strip are crosses: 4 lines and 360.00 EUR |
-| The fix, gross settlement  | `alt-gross-settlement`  | Right: the same three rows. An `FL` follows each `LINE`, and Ledger has lines of `fee expense`: `+18`, not `+10`                                                   |
+| The fix, gross settlement  | `alt-gross-settlement`  | Right: the same three rows, and the row `in-3-fee` for 1.00 EUR. An `FL` follows each `LINE`, and Ledger has lines of `fee expense`: `+18`, not `+10`              |
 
 - **The strip of CMP-6 shows row N** in the default pair. Left: violated, 0.50 EUR. Right: holds. Row L holds on both sides.
 - Each actor is at the same position on both sides, and the two rules are at y 232 and y 488 on both (CMP-4). Breaks is 144 px high on the left of the default pair and 168 px on the right.
@@ -346,7 +346,7 @@ No step has an `app` view. The model has no customer app, and the lesson is abou
 | `tolerance-three-faults`         | `stakes` 0 to 21, `good-day` 22 to 27, `hidden` 28 to 33, `duplicate` 34 to 36, `day-1-close` 37 to 44, `cleared` 45 to 48   |
 | `zero-tolerance-three-faults`    | `stakes` 0 to 21, `good-day` 22 to 27, `mismatch` 28 to 32, `duplicate` 33 to 35, `day-1-close` 36 to 43, `cleared` 44 to 47 |
 | `no-reconciliation-three-faults` | `stakes` 0 to 21, `good-day` 22 to 33, `day-1-close` 34 to 40                                                                |
-| `gross-three-faults`             | `stakes` 0 to 21, `good-day` 22 to 30, `mismatch` 31 to 41, `duplicate` 42 to 47, `day-1-close` 48 to 56, `cleared` 57 to 63 |
+| `gross-three-faults`             | `stakes` 0 to 21, `good-day` 22 to 30, `mismatch` 31 to 41, `duplicate` 42 to 48, `day-1-close` 49 to 57, `cleared` 58 to 64 |
 | `tolerance-good-day`             | `stakes` 0 to 19, `good-day` 20 to 31, `day-1-close` 32 to 35                                                                |
 
 - So the two sides of the default pair share the markers `start`, `statement`, `suspense`, `cut-off` and `timing-difference`. They run together in five steps. In `hidden` the left side plays the tolerance alone, and in `mismatch` the right side plays the new row alone. The same faults are on the same payments on both sides.
@@ -355,20 +355,20 @@ No step has an `app` view. The model has no customer app, and the lesson is abou
 
 ## Requests to other tasks
 
-Item 1a, item 1b and the first part of item 2 are conditions of the wiring task: P1-18.G1 does not publish G1 before them. The others do not block the wiring. Each is an issue for its owner, and the scene invents nothing (ST-26).
+Item 1b and the first part of item 2 are conditions of the wiring task: P1-18.G1 does not publish G1 before them. The others do not block the wiring. Each is an issue for its owner, and the scene invents nothing (ST-26).
 
 1. **Model, P1-09.**
-   - a. **Short status words (a condition of the wiring).** STATUS shows eight letters at scale 0.72, so each word is 8 characters or fewer: `amount` for `amount-mismatch`, `twice` for `duplicate`, `no-line` for `missing-in-statement` and `late` for `timing-difference` (verify with SME). The two classes that no run of G1 shows need words too: `missing-in-ledger` and `unmatched-reference`. The cards keep the full class names.
+   - a. **Done: short status words.** STATUS shows eight letters at scale 0.72, so each word is 8 characters or fewer: `amount`, `twice`, `no-line`, `late`, `no-entry` and `no-match` (verify with SME). The [model note](../../models/reconciliation.md#break-classes-and-their-faults) gives the class of each word. The cards keep the full class names.
    - b. **`resolution` before `discrepancy` (a condition of the wiring)** in the row, so that the table shows `open` and `cleared` in the step `cleared` (K-7 shows the first fields).
-   - c. Send each `line` when the reconciler reads it. One `LINE` travels at a time today, but `LINE` 2 and 3 then rest at one point, and the end frame of `three-faults` shows two lines where the trace has three (Known gaps, item 4).
+   - c. Send each `line` when the reconciler reads it. One `LINE` travels at a time today, and `LINE` 2 and 3 then wait on the rail.
    - d. A `waiting` state event at the start of a run, so that Reconciler has a chip on day 1.
    - e. The two markers of [Rebinding requests](#rebinding-requests).
    - f. The column name: the cards say "difference", and the field is `discrepancy`.
-   - g. The fee line of a duplicate: issue #326.
+   - g. **Done: the fee line of a duplicate** (#326). It has its own row, and its money is in `suspense` (verify with SME).
 2. **Camera windows** (player owner, with the wiring task P1-18.G1). The end window of a step is the window of its focal element: W for `hidden`, `day-1-close` and `cleared` (a condition of the wiring). `evidence` shows window W, and not the region of RSP-7.
 3. **Icons** (design owner, ICO). The scene uses `worker` for the reconciler and `acquirer` for the processor. The accessible names say those words.
 4. **Compare mode** (wiring, P1-18.G1, with the player owner). Check what each side shows at each step, as the Compare mode section describes. In compare mode the cards of `stakes` and `good-day` must not describe a day without faults: if they do, the check fails. Check that the strip gives row N.
-5. **The renderer gaps** of [Known gaps](#known-gaps), items 1, 2 and 4. Item 4 is issue #303.
+5. **The renderer gaps** of [Known gaps](#known-gaps), item 2.
 6. **The word list** of the authoring guide. This pull request adds "statement", "line", "break", "tolerance", "clearing account" and "suspense account", each with one meaning.
 
 ## Ready-to-paste scene block
@@ -400,7 +400,7 @@ Done in this lane:
 - The count of packets that travel at one time is from the `travel` intents of each step, for the single view and for each of the five runs on all 18 steps.
 - The same code gave the steps that each run plays in compare mode, with each run on all 18 steps.
 - Chromium drew the end frame of each step with the token and player stylesheets and the icon sprite: full and reduced motion, in Sheet and in Vault, at 1200 px and scale 1, and at 864 px and scale 0.72. Ten captures were read at 765a924, with the auditor node: `stakes`, `three-faults`, `hidden`, `mismatch`, `duplicate`, `day-1-close` and `cleared`, in both themes and both sizes among them. No node name, chip or zone label is cut or covered in them, and no rail passes through a box or a label. At scale 0.72 the key tag of the first `LINE` at rest ends 8 scene px left of the label `DATA`. The overlaps are those of the known gaps.
-- After the auditor node went out, Chromium drew five end frames again at 37fcc99, and each was read: `three-faults` (Sheet, 1200 px, full and reduced motion), `hidden` (Vault, 864 px, reduced motion) and `cleared` (Sheet at 1200 px, Vault at 864 px). The two rules stay at y 232 and y 488. Nothing is cut or covered but the STATUS words of known gap 1.
+- After the auditor node went out, Chromium drew five end frames again at 37fcc99, and each was read: `three-faults` (Sheet, 1200 px, full and reduced motion), `hidden` (Vault, 864 px, reduced motion) and `cleared` (Sheet at 1200 px, Vault at 864 px). The two rules stay at y 232 and y 488. Nothing is cut or covered but the STATUS words, which were the long class names then.
 
 Not done in this lane, and left to the wiring task (P1-18.G1) with its captures (ST-40):
 

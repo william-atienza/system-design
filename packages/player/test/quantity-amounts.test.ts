@@ -150,5 +150,9 @@ void test('a quantity is written with grouped digits, a true minus and its unit 
     '\u22121\u202f500 milliseconds',
   );
   assert.equal(formatWireAmount({ qty: '3', unit: 'retry-attempts' }), '3 retry attempts');
+  // The plural is on the noun, before "per" (K-27).
+  const rate = 'payments-per-second';
+  assert.equal(formatWireAmount({ qty: '1', unit: rate }), '1 payment per second');
+  assert.equal(formatWireAmount({ qty: '186', unit: rate }), '186 payments per second');
   assert.equal(formatWireAmount({ minor: '12000', currency: 'EUR' }), '120.00 EUR');
 });

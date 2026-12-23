@@ -24,19 +24,19 @@ The same day runs again, with zero tolerance. The reconciler posts line 1: 119.5
 
 ## mismatch: A difference becomes a break
 
-The reconciler records a break: a difference that it cannot match. Its class is amount mismatch (verify with SME), for 0.50 EUR. Then line 2 matches payment 3.
+The reconciler records a break: a difference that it cannot match. Its class is amount mismatch, "amount" in the table (verify with SME), for 0.50 EUR. Then line 2 matches payment 3.
 
 ## duplicate: A second line for one payment
 
-The reconciler puts the second 120.00 EUR in the suspense account, which holds money that no posting explains. It records a break: duplicate (verify with SME), 120.00 EUR.
+The reconciler puts the second 120.00 EUR in the suspense account, which holds money that no posting explains. It records a break: duplicate, "twice" in the table (verify with SME), 120.00 EUR.
 
 ## day-1-close: Day 1 ends: payment 2 has no line
 
-Payment 2 has a posting and no line. The reconciler records a break: missing in statement (verify with SME), 120.00 EUR. The day-2 statement has the line, and the reconciler posts it.
+Payment 2 has a posting and no line. The reconciler records a break: missing in statement, "no-line" in the table (verify with SME), 120.00 EUR. The day-2 statement has the line, and the reconciler posts it.
 
 ## cleared: The late line clears the break
 
-The reconciler changes the class to timing difference (verify with SME) and clears the break. The row stays. Two breaks are still open: 0.50 EUR and 120.00 EUR.
+The reconciler changes the class to timing difference, "late" in the table (verify with SME), and clears the break. The row stays. Two breaks are still open: 0.50 EUR and 120.00 EUR.
 
 ## alt-no-reconciliation: Alternative: no reconciliation
 
@@ -66,7 +66,7 @@ Indicative: one day of three payments (verify with SME).
 
 ## evidence: What an auditor can check
 
-An auditor reads the breaks table. Each row has a payment reference, a class, an amount and a resolution: open or cleared.
+An auditor reads the breaks table. Each row has a payment reference, a status and an amount. The status "late" shows a break that is cleared.
 
 ## rules: The rules behind this design
 

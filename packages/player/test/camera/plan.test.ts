@@ -148,3 +148,66 @@ void test('at a phone each packet that arrives last ends on its receiving node (
     });
   assert.ok(seen > 0);
 });
+
+/**
+ * The plan at 375 px of one step in which `turns` change in turn, 100 ms apart, with the first
+ * three nodes of B1 at `places`. The step starts from a window at the other side of the scene.
+ */
+function windowOf(places: readonly (readonly [x: number, y: number])[], turns: readonly number[]) {
+  const line = player().timelineAt(0);
+  const step = line?.steps[0];
+  const lit = line?.frames.find((s) => s.lit.size > 0);
+  assert.ok(line && step && lit);
+  const nodes = places.map(([x, y], n) => {
+    const node = line.spec.nodes[n];
+    assert.ok(node);
+    return { ...node, kind: 'node' as const, x, y };
+  });
+  const intents = turns.map((n, k) => ({
+    seq: k,
+    kind: 'chip' as const,
+    target: `node:${nodes[n]?.id ?? ''}`,
+    start: 500 + 100 * k,
+    duration: 100,
+    easing: 'linear' as const,
+  }));
+  const stub = {
+    stepCount: 1,
+    timelineAt: () => ({
+      ...line,
+      spec: { ...line.spec, nodes },
+      steps: [{ ...step, intents, duration: 1000 }],
+      frames: [lit, lit],
+    }),
+  } as unknown as Player;
+  const [only] = plan(stub, PHONE);
+  assert.ok(only);
+  assert.equal(only.moves.length, 1, 'one move, for the first change');
+  return { to: only.to, rooms: nodes.map((n) => nodesArea([n], CROP_PADDING)) };
+}
+
+void test('a window also holds the place that changes next, where both fit (CAM-14)', () => {
+  // 300 px apart: the window with the first node in the middle does not touch the second one.
+  const places = [
+    [900, 200],
+    [900, 500],
+  ] as const;
+  const alone = windowOf(places, [0]);
+  assert.ok(!shows(PHONE, alone.to, alone.rooms[1] as Area));
+  const both = windowOf(places, [0, 1]);
+  for (const room of both.rooms) assert.ok(shows(PHONE, both.to, room));
+});
+
+void test('a window holds a node that its edge would cut, where both fit (CAM-14)', () => {
+  // The second node changes nothing. The window with the first one in the middle would cut it.
+  const { to, rooms } = windowOf(
+    [
+      [900, 200],
+      [900, 420],
+    ],
+    [0],
+  );
+  const [first, second] = rooms as [Area, Area];
+  assert.ok(!shows(PHONE, lookAt(PHONE, 1, first), second));
+  for (const room of rooms) assert.ok(shows(PHONE, to, room));
+});

@@ -10,8 +10,9 @@ import type { MotionKeyframe } from '../../anim/driver.ts';
 import type { MotionSpec, StepTransition } from '../renderer.ts';
 import { clampScale, makeContext, type DrawContext } from './context.ts';
 import { badgeId } from './edge.ts';
-import { along, ease, placeDistance } from './edge-router.ts';
+import { along, ease } from './edge-router.ts';
 import { chipId, nodeChip } from './node.ts';
+import { placeOf } from './packet.ts';
 import { packetFromMessage, restingPackets } from './rest.ts';
 import { rowId, storeRow, tableColumns, visibleRows } from './store-table.ts';
 import { sceneTree, type Extras, type SceneOptions } from './scene.ts';
@@ -36,7 +37,7 @@ interface Move {
   readonly start: number;
   readonly duration: number;
   readonly easing: EasingToken;
-  readonly edge: string;
+  readonly packet: PacketState;
   readonly from: PacketState['place'];
   readonly to: PacketState['place'];
 }
@@ -152,7 +153,7 @@ export function stageTree(
             start: i.start,
             duration: i.duration,
             easing: i.easing,
-            edge: packet.edge,
+            packet,
             from: i.from,
             to: i.to,
           });
@@ -284,10 +285,10 @@ export function motionKeyframes(
           push({ offset: at(s.start), opacity: s.from, easing: curve[s.easing] });
           push({ offset: at(s.start + s.duration), opacity: s.to });
         } else {
-          const r = ctx.routes.get(s.edge);
+          const r = ctx.routes.get(s.packet.edge);
           if (!r) continue;
-          const d0 = placeDistance(r, s.from);
-          const d1 = placeDistance(r, s.to);
+          const d0 = placeOf(ctx, r, s.packet, s.from);
+          const d1 = placeOf(ctx, r, s.packet, s.to);
           for (let n = 0; n <= TRAVEL_SAMPLES; n++) {
             const u = n / TRAVEL_SAMPLES;
             const p = along(r.points, d0 + (d1 - d0) * ease(s.easing, u)).p;

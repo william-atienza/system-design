@@ -1,0 +1,259 @@
+// The scenes of lessons E1, E2 and D1 (#300 to #306, #310): each run is a committed golden trace,
+// drawn on the [scene] of its lesson.toml.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { renderFrameSvg } from '../../src/render/svg/renderer.ts';
+import { makeContext } from '../../src/render/svg/context.ts';
+import { nodeBox, type Box } from '../../src/render/svg/edge-router.ts';
+import { packetBoxes, stackResting } from '../../src/render/svg/packet.ts';
+import { restingPackets } from '../../src/render/svg/rest.ts';
+import { motionKeyframes, stageTree } from '../../src/render/svg/motion.ts';
+import { roleOfWord } from '../../src/scene/vocabulary.ts';
+import { formatWireAmount } from '../../src/money.ts';
+import { quantityReading } from '../../src/invariant-bar/quantity.ts';
+import type { MotionMode } from '../../src/scheduler/motion.ts';
+import { buildTimeline, type Timeline } from '../../src/scheduler/timeline.ts';
+import type { Lesson, Trace } from '../../src/types/index.ts';
+import { lesson } from '../helpers.ts';
+import { frameAt, transitionAt } from './cases.ts';
+
+const SCALES = [0.72, 0.8, 0.86, 1];
+const lessons = new URL('../../../../lessons/', import.meta.url);
+
+/** The `{ key = "value", x = 1 }` rows of one list of the [scene] block. */
+function rows(toml: string, list: string): Record<string, string | number>[] {
+  const block = new RegExp(`^${list} = \\[\\n([\\s\\S]*?)^\\]`, 'm').exec(toml)?.[1] ?? '';
+  return [...block.matchAll(/\{([^}]*)\}/g)].map((row) =>
+    Object.fromEntries(
+      [...(row[1] ?? '').matchAll(/(\w+) = (?:"([^"]*)"|(\d+))/g)].map((m) => [
+        m[1] ?? '',
+        m[2] ?? Number(m[3]),
+      ]),
+    ),
+  );
+}
+
+/** A run of a lesson, with one step for each marker. */
+function play(slug: string, run: string, markers: string[], motion: MotionMode): Timeline {
+  const toml = readFileSync(new URL(`${slug}/lesson.toml`, lessons), 'utf8');
+  const trace = JSON.parse(
+    readFileSync(new URL(`${slug}/golden/${run}.snap.json`, lessons), 'utf8'),
+  ) as Trace;
+  const l = {
+    ...lesson('b1-lesson.json'),
+    scene: { actors: rows(toml, 'actors'), edges: rows(toml, 'edges') },
+    invariants: [],
+    steps: markers.map((marker) => ({ id: marker, part: 'fix', card: 'mechanism', marker })),
+  } as unknown as Lesson;
+  return buildTimeline({ trace, lesson: l, motion });
+}
+
+const E1 = 'e1-circuit-breaker-bulkhead';
+const E2 = 'e2-rate-limiting-open-banking';
+const D1 = 'd1-dual-writes-outbox-cdc';
+const G1 = 'g1-reconciliation';
+const slowCore = (motion: MotionMode) =>
+  play(E1, 'shared-pool-slow', ['start', 'wallet-start', 'deadline-missed', 'wallet-paid'], motion);
+
+const overlap = (a: Box, b: Box) =>
+  a.x < b.x + b.width - 0.01 &&
+  b.x < a.x + a.width - 0.01 &&
+  a.y < b.y + b.height - 0.01 &&
+  b.y < a.y + a.height - 0.01;
+
+/** The boxes of every packet of a still, one list for each packet. */
+function packets(t: Timeline, p: number, scale: number): Box[][] {
+  const { state, motion, step } = frameAt(t, p);
+  const ctx = makeContext(t.spec, state, motion, step, 'ls-', scale);
+  const fixed = [...state.packets.values()];
+  return [...fixed, ...stackResting(ctx, restingPackets(state, step, motion), fixed)].map((q) =>
+    packetBoxes(ctx, q),
+  );
+}
+
+function apart(all: Box[][], what: string): void {
+  all.forEach((a, i) => {
+    for (const b of all.slice(i + 1)) assert.ok(!a.some((x) => b.some((y) => overlap(x, y))), what);
+  });
+}
+
+void test('A11Y-33: four replies on the 56 px rail rest in a row, off both nodes (#300, E2 same-rule)', () => {
+  const t = play(E2, 'token-bucket-app-burst', ['burst', 'normal-start'], 'reduce');
+  for (const scale of SCALES) {
+    const all = packets(t, 1, scale);
+    assert.equal(all.length, 4);
+    apart(all, `two replies touch at scale ${String(scale)}`);
+    for (const node of t.spec.nodes)
+      for (const box of all.flat())
+        assert.ok(!overlap(box, nodeBox(node)), `a reply covers ${node.id}`);
+    // Each badge follows its own packet: 5 to 8, left to right, level with the row.
+    const svg = renderFrameSvg(frameAt(t, 1), { scale });
+    const at = (id: string) =>
+      Number(
+        new RegExp(`data-id="order:packet:${id}" transform="translate\\(([\\d.]+)`).exec(svg)?.[1],
+      );
+    const ids = [...frameAt(t, 1).state.messages.values()].filter((m) => m.shape === 'response');
+    assert.equal(ids.length, 4);
+    ids.forEach((m, i) => {
+      const box = all[i]?.[0];
+      assert.ok(box);
+      assert.ok(at(m.msg) > box.x + box.width);
+      assert.ok(at(m.msg) - (box.x + box.width) < 13 / scale);
+    });
+  }
+});
+
+void test('A11Y-33: requests and replies on the 56 px pair rest in one row, each badge clear (#300, E2)', () => {
+  for (const [run, step] of [
+    ['shared-limit-quiet', 1],
+    ['shared-limit-burst', 1],
+    ['token-bucket-burst', 1],
+  ] as const) {
+    const t = play(E2, run, ['burst', 'normal-start'], 'reduce');
+    for (const scale of SCALES) {
+      const what = `${run} at ${String(scale)}`;
+      const all = packets(t, step, scale);
+      assert.ok(all.length >= 3, what);
+      apart(all, what);
+      for (const node of t.spec.nodes)
+        for (const box of all.flat())
+          assert.ok(!overlap(box, nodeBox(node)), `${what}: a packet covers ${node.id}`);
+      const svg = renderFrameSvg(frameAt(t, step), { scale });
+      const badges = [
+        ...svg.matchAll(/data-id="order:[^"]*" transform="translate\(([\d.]+)[ ,]+([\d.]+)/g),
+      ].map((m) => ({
+        x: Number(m[1]) - 8 / scale,
+        y: Number(m[2]) - 8 / scale,
+        width: 16 / scale,
+        height: 16 / scale,
+      }));
+      assert.ok(badges.length >= 4, what);
+      apart([...all, ...badges.map((b) => [b])], `${what}, badges`);
+    }
+  }
+});
+
+void test('K-15: a request after a delivered reply is a request, and the replies are responses (#301)', () => {
+  const t = play(E2, 'shared-limit-burst', ['burst', 'normal-start', 'follow-up-rejected'], 'full');
+  const shapes = t.frames.flatMap((f) => [...f.messages.values()]);
+  assert.ok(shapes.some((m) => m.op === 'request' && m.msg === 'm11'));
+  for (const m of shapes)
+    assert.equal(m.shape, m.op === 'request' ? 'request' : 'response', `${m.msg} ${m.op}`);
+  const relay = play(D1, 'outbox-relay-crash', ['start', 'republished'], 'full');
+  const published = relay.frames
+    .flatMap((f) => [...f.messages.values()])
+    .filter((m) => m.edge === 'relay-to-broker');
+  assert.ok(published.some((m) => m.attempt === 2));
+  for (const m of published) assert.equal(m.shape, 'request');
+});
+
+void test('K-13: the roles of the breaker and pool words (#302)', () => {
+  assert.equal(roleOfWord('open'), 'waiting');
+  assert.equal(roleOfWord('slow'), 'waiting');
+  assert.equal(roleOfWord('half-open'), 'in-flight');
+  for (const word of ['closed', 'up', 'in-use-0', 'in-use-8']) assert.equal(roleOfWord(word), null);
+});
+
+void test('CMP-4: an actor that the run does not have is not drawn, and the others keep their place (#303)', () => {
+  const naive = slowCore('full');
+  const fix = play(E1, 'breaker-bulkhead-slow', ['start'], 'full');
+  const ids = (t: Timeline) => t.spec.nodes.map((n) => n.id);
+  assert.ok(ids(naive).includes('shared-pool') && !ids(naive).includes('breaker'));
+  assert.ok(!ids(fix).includes('shared-pool') && ids(fix).includes('breaker'));
+  const svg = renderFrameSvg(frameAt(naive, 1));
+  assert.ok(!svg.includes('Circuit breaker') && svg.includes('Shared pool'));
+  for (const n of naive.spec.nodes) {
+    const same = fix.spec.nodes.find((m) => m.id === n.id);
+    if (same) assert.deepEqual([same.x, same.y], [n.x, n.y]);
+  }
+});
+
+void test('MOT-15: two packets that wait on one rail do not share a place, and keep it (#303)', () => {
+  for (const motion of ['full', 'reduce'] as const) {
+    const t = slowCore(motion);
+    const waiting = (p: number) => [...(t.frames[p]?.packets.values() ?? [])];
+    assert.deepEqual(
+      waiting(1).map((q) => q.slot),
+      [undefined, 1],
+    );
+    for (const scale of SCALES) apart(packets(t, 1, scale), `${motion} at ${String(scale)}`);
+    // The second packet keeps its place when the first one leaves.
+    for (let p = 2; p < t.frames.length; p++)
+      for (const q of waiting(p)) {
+        const before = waiting(p - 1).find((b) => b.id === q.id);
+        if (before) assert.equal(q.slot, before.slot);
+      }
+  }
+});
+
+void test('MOT-15: a packet travels to its waiting place, and leaves from it (#303)', () => {
+  const t = slowCore('full');
+  const second = [...frameAt(t, 1).state.packets.values()][1];
+  assert.ok(second);
+  const id = `packet:${second.id}`;
+  const ctx = makeContext(t.spec, frameAt(t, 1).state, 'full', null, 'ls-', 1);
+  const box = packetBoxes(ctx, second)[0];
+  assert.ok(box);
+  const place = `translate(${String(box.x + box.width / 2)}px, ${String(box.y + box.height / 2)}px)`;
+  const moves = (p: number) => {
+    const tr = transitionAt(t, p);
+    const { segments } = stageTree(tr, {});
+    return motionKeyframes(tr, {}, segments)
+      .filter((a) => a.id === id)
+      .flatMap((a) => a.keyframes)
+      .filter((k) => k.transform !== undefined);
+  };
+  assert.equal(moves(0).at(-1)?.transform, place);
+  const leaves = t.steps.findIndex(
+    (s, i) => i > 0 && s.intents.some((x) => x.target === id && x.kind === 'travel'),
+  );
+  assert.ok(leaves > 0);
+  assert.equal(moves(leaves)[0]?.transform, place);
+});
+
+void test('K-28: the seq field of a row is a sequence stamp, and the row says it in words (#305)', () => {
+  const t = play(D1, 'outbox-crash', ['start', 'posted'], 'full');
+  const svg = renderFrameSvg(frameAt(t, 2));
+  const row = /data-id="row:outbox[\s\S]*?ls-stamp"[\s\S]*?ls-stamp__text[^>]*>1</.exec(svg);
+  assert.ok(row);
+  assert.match(row[0], /aria-label="evt-1, seq 1, status published"/);
+});
+
+void test('NEP-10: a queue with no row is a node, a store with no row is a table (#306)', () => {
+  const kind = (t: Timeline, id: string) => t.spec.nodes.find((n) => n.id === id)?.kind;
+  assert.equal(kind(play(D1, 'dual-write-crash', ['start'], 'full'), 'broker'), 'node');
+  assert.equal(kind(play(G1, 'tolerance-good-day', ['start'], 'full'), 'breaks'), 'store');
+});
+
+void test('CMP-4: a dual write draws no outbox and no relay (#303)', () => {
+  const ids = (run: string) => play(D1, run, ['start'], 'full').spec.nodes.map((n) => n.id);
+  assert.deepEqual(ids('dual-write-crash'), [
+    'app',
+    'payments',
+    'notifications',
+    'broker',
+    'ledger',
+  ]);
+  assert.equal(ids('outbox-crash').length, 7);
+});
+
+void test('K-27: a unit is singular at a count of 1, in the cell, the row name and the strip (#310)', () => {
+  const text = (qty: string, unit: string) => formatWireAmount({ qty, unit });
+  assert.equal(text('1', 'messages'), '1 message');
+  assert.equal(text('2', 'messages'), '2 messages');
+  assert.equal(text('0', 'messages'), '0 messages');
+  assert.equal(text('1', 'retry-attempts'), '1 retry attempt');
+  assert.equal(text('1', 'loss'), '1 loss');
+  const one = { qty: '1', unit: 'payments' };
+  const reading = quantityReading({
+    measured: one,
+    expected: { qty: '0', unit: 'payments' },
+    discrepancy: one,
+  });
+  assert.equal(reading?.detail, '1 payment, expected 0 payments (+1 payment).');
+  const t = play(D1, 'outbox-crash', ['start', 'notified'], 'full');
+  const svg = renderFrameSvg(frameAt(t, 2));
+  assert.match(svg, /aria-label="evt-1, sent 1 message"/);
+  assert.match(svg, />1 message</);
+});

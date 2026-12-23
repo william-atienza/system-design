@@ -287,7 +287,13 @@ export type WireAmount =
  */
 export function formatWireAmount(amount: WireAmount): string {
   if ('minor' in amount) return formatAmount(parseMoney(amount.minor, amount.currency));
-  return `${formatCount(amount.qty)} ${amount.unit.replaceAll('-', ' ')}`;
+  return `${formatCount(amount.qty)} ${unitWords(amount)}`;
+}
+
+/** K-27: a unit in words, without its plural `s` at a count of 1. The trace names it in the plural. */
+export function unitWords({ qty, unit }: { readonly qty: string; readonly unit: string }): string {
+  const words = unit.replaceAll('-', ' ');
+  return /^-?1$/.test(qty) ? words.replace(/([^s])s(?= per |$)/, '$1') : words;
 }
 
 /** A quantity's count from its integer string, digits grouped in threes, a true minus. */

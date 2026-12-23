@@ -271,7 +271,7 @@ A1 is a concept lesson, so its two alternatives are compared with each other, no
 | A    | `nested-timeouts` | `slow-core-nested-timeouts` | The app waits. `PAID` arrives at 210 ms and the chip goes from `WAITING` to `DONE`. `reply-in-budget`: 210 ms of 500                                                              |
 | B    | `flat-timeouts`   | `slow-core-flat-timeouts`   | The app's timer fires at 200 ms: chip `TIMEOUT`, hourglass badge on `app-to-gateway`. `PAID` arrives 10 ms later and changes nothing on the app. `reply-in-budget`: 210 ms of 500 |
 
-What both sides share: the same five actors at the same positions (CMP-4), the same rules at y 120, 244 and 448, the same row and the same entry. Core banking ledger shows the chip `SLOW`, which is in no role list and so is an ink chip with no glyph (K-10). The late `OK` waits at the midpoint of `core-to-payments` in its Waiting form, with an hourglass badge, then goes on (payload `delayed_by`).
+What both sides share: the same five actors at the same positions (CMP-4), the same rules at y 120, 244 and 448, the same row and the same entry. Core banking ledger shows the chip `SLOW`, which selects Waiting: the hourglass and a dotted outline (K-13). The late `OK` waits at the midpoint of `core-to-payments` in its Waiting form, with an hourglass badge, then goes on (payload `delayed_by`).
 
 | Budget, each side (CMP-10)  | Limit | Nested | Flat | How measured                                    |
 | --------------------------- | ----- | ------ | ---- | ----------------------------------------------- |

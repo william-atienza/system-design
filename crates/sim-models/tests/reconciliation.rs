@@ -274,13 +274,18 @@ mod reconciliation {
             for params in [vec![], net(150), gross(150)] {
                 let f = run(&params, &[named(class)]);
                 assert!(broken(&f).is_empty(), "{class:?} {params:?}");
-                assert_eq!(
-                    breaks(&f),
-                    [(reference, class, discrepancy, open)],
-                    "{params:?}"
-                );
+                let mut want = vec![(reference, class, discrepancy, open)];
+                // The second fee line of a duplicate is a break of its own.
+                if class == C::Duplicate && params == gross(150) {
+                    want.push((reference, class, 150, true));
+                }
+                assert_eq!(breaks(&f), want, "{params:?}");
                 assert!(markers(&f.run.trace).contains(&class.as_str()));
-                assert_eq!(cell(&f, reference, "status"), word(class.as_str()));
+                assert_eq!(cell(&f, reference, "status"), word(class.status()));
+                assert!(
+                    class.status().len() <= 8,
+                    "the STATUS column holds 8 letters"
+                );
                 assert_eq!(cell(&f, reference, "discrepancy"), money(discrepancy));
                 assert_eq!(
                     cell(&f, reference, "resolution"),
@@ -292,15 +297,22 @@ mod reconciliation {
     }
 
     /// The duplicate charges the customer twice. Its amount is the discrepancy, and it waits in
-    /// suspense.
+    /// suspense, less the fee that the processor took for it. That fee is not a cost.
     #[test]
     fn a_duplicate_external_payment_shows_its_amount() {
         for params in [vec![], net(150), gross(150)] {
             let f = run(&params, &[named(BreakClass::Duplicate)]);
-            assert_eq!(breaks(&f), [("in-2", BreakClass::Duplicate, GROSS, true)]);
-            assert_eq!(balance(&f, "suspense"), GROSS);
-            assert_eq!(balance(&f, "rail-clearing"), 0);
+            let mut want = vec![("in-2", BreakClass::Duplicate, GROSS, true)];
+            if params == gross(150) {
+                want.push(("in-2", BreakClass::Duplicate, 150, true));
+                assert_eq!(cell(&f, "in-2-fee", "status"), word("twice"));
+                assert_eq!(cell(&f, "in-2-fee", "discrepancy"), money(150));
+            }
+            assert_eq!(breaks(&f), want);
             let fee = if params.is_empty() { 0 } else { 150 };
+            assert_eq!(balance(&f, "suspense"), GROSS - fee);
+            assert_eq!(balance(&f, "fee-expense"), 3 * fee);
+            assert_eq!(balance(&f, "rail-clearing"), 0);
             assert_eq!(balance(&f, "settlement-bank"), 4 * (GROSS - fee));
             let posted = f.run.trace.events().iter().any(|e| {
                 matches!(&e.payload, Payload::PostEntry(p)
@@ -339,10 +351,7 @@ mod reconciliation {
                 _ => None,
             })
             .collect();
-        assert_eq!(
-            row,
-            [word("missing-in-statement"), word("timing-difference")]
-        );
+        assert_eq!(row, [word("no-line"), word("late")]);
         assert_eq!(balance(&f, "rail-clearing"), 0);
         let seen = markers(&f.run.trace);
         let story = [
@@ -666,6 +675,61 @@ mod reconciliation {
         );
         assert_eq!(f.state.breaks().len(), 2);
         assert_eq!(f.state.table().len(), 2);
+    }
+
+    /// The longest reference still gets a row for each of its breaks: its key is cut, and the
+    /// keys stay different.
+    #[test]
+    fn the_longest_injected_reference_has_a_row_for_each_break() {
+        for length in [250, 255, 256] {
+            let long = "r".repeat(length);
+            let faults: Vec<FaultEcho> = (0..4)
+                .map(|n| {
+                    let mut f = inject("collect", &long, eur(1_000), n);
+                    f.id = slug(&format!("long-{n}"));
+                    f
+                })
+                .collect();
+            for params in [vec![], gross(150)] {
+                let f = run(&params, &faults);
+                let keys: BTreeSet<&str> =
+                    f.state.breaks().iter().map(|b| b.key.as_str()).collect();
+                assert_eq!(keys.len(), 4, "{length}");
+                assert_eq!(f.state.table().len(), 4, "{length}");
+                assert!(broken(&f).is_empty(), "{length}");
+            }
+        }
+    }
+
+    /// Two keys in turn are taken: `in-9-2`, then `in-9-2-3`. The second break of `in-9` gets the
+    /// next free key.
+    #[test]
+    fn a_row_key_that_is_taken_two_times_gets_the_next_free_one() {
+        let faults: Vec<FaultEcho> = ["in-9-2", "in-9-2-3", "in-9", "in-9"]
+            .into_iter()
+            .zip(0..)
+            .map(|(reference, at)| inject("collect", reference, eur(1_000), at))
+            .collect();
+        let f = run(&[], &faults);
+        let keys: Vec<&str> = f.state.breaks().iter().map(|b| b.key.as_str()).collect();
+        assert_eq!(keys, ["in-9-2", "in-9-2-3", "in-9", "in-9-2-4"]);
+        assert_eq!(f.state.table().len(), 4);
+        assert!(broken(&f).is_empty());
+    }
+
+    /// The accepted limit in the module documentation: the fee of an unknown reference is a cost.
+    #[test]
+    fn the_fee_of_an_unmatched_reference_posts_as_a_cost() {
+        for params in [net(150), gross(150)] {
+            let f = run(&params, &[named(BreakClass::UnmatchedReference)]);
+            assert_eq!(
+                breaks(&f),
+                [("in-9", BreakClass::UnmatchedReference, 4_200, true)]
+            );
+            assert_eq!(balance(&f, "suspense"), 4_200);
+            assert_eq!(balance(&f, "fee-expense"), 4 * 150);
+            assert!(broken(&f).is_empty());
+        }
     }
 
     /// Amounts that the processor cannot take are refused.

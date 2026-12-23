@@ -55,21 +55,23 @@ const ALLOWED = /^[a-z0-9=&,-]*$/;
 const SEED = /^(0|[1-9][0-9]{0,19})$/;
 const U64_MAX = 18446744073709551615n;
 
+const NO_USE = 'This link does not work. You see the default run.';
+
 /** The fixed sentence for each problem. One more for a lesson that cannot re-run. */
 export const NOTICE_OF: Readonly<
   Record<FragmentProblem | 'unknown-scenario' | 'no-rerun', string>
 > = {
-  'too-long': 'This link does not work. You see the default run.',
-  characters: 'This link does not work. You see the default run.',
+  'too-long': NO_USE,
+  characters: NO_USE,
   version: 'This link is for another version of the player. You see the default run.',
-  syntax: 'This link does not work. You see the default run.',
-  'unknown-key': 'This link does not work. You see the default run.',
-  'duplicate-key': 'This link does not work. You see the default run.',
+  syntax: NO_USE,
+  'unknown-key': NO_USE,
+  'duplicate-key': NO_USE,
   seed: 'The seed in this link is not valid. You see the default run.',
-  scenario: 'This link does not work. You see the default run.',
+  scenario: NO_USE,
   fault: 'This lesson does not have the fault in this link. You see the default run.',
-  'too-many-faults': 'This link does not work. You see the default run.',
-  'faults-need-scenario': 'This link does not work. You see the default run.',
+  'too-many-faults': NO_USE,
+  'faults-need-scenario': NO_USE,
   'unknown-scenario': 'This lesson does not have the run in this link. You see the default run.',
   'no-rerun': 'You cannot change the runs of this lesson yet. You see the default run.',
 };

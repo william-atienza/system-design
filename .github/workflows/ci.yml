@@ -293,10 +293,16 @@ jobs:
 
   # P0-43: Playwright and axe (WCAG 2.2 AA) on every page of the site-preview artefact, served on
   # the loopback address with all external network blocked. Read-only token; nothing is uploaded.
+  # P0-94: five shards run side by side on the one site build. Each test is in one shard only. The
+  # shard total comes from the matrix, so an edit of the list cannot leave tests out.
   e2e:
-    name: e2e (Playwright, axe)
+    name: e2e (Playwright, axe, shard ${{ matrix.shard }} of ${{ strategy.job-total }})
     needs: preview
     if: github.event_name == 'pull_request'
+    strategy:
+      fail-fast: false # a failed shard does not stop the others, so one run shows every failure
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -315,10 +321,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The browser build that matches the pinned @playwright/test, from Playwright's own CDN.
       - run: pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium
-      - run: pnpm e2e
+      - run: pnpm e2e --shard="$SHARD/$SHARDS"
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
 
   # One stable required check. It fails if any job failed or was cancelled,
   # and passes when a job was skipped only because its paths did not change.
+  # A matrix job has one result here: it is `success` only when every shard passed. The preview and
+  # e2e jobs have no path condition, so on a pull request a skip of one of them is a failure too.
   ci-ok:
     name: ci-ok
     if: always()
@@ -344,6 +355,7 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
           RUST_FLAG: ${{ needs.changes.outputs.rust }}
+          EVENT: ${{ github.event_name }}
         run: |
           # The classifier must have produced its outputs; empty outputs would skip every job.
           if [ "$RUST_FLAG" != true ] && [ "$RUST_FLAG" != false ]; then
@@ -353,4 +365,8 @@ jobs:
             | { echo "| job | result |"; echo "|---|---|"; cat; } >> "$GITHUB_STEP_SUMMARY"
           if echo "$RESULTS" | jq -e 'to_entries[] | select(.value.result == "failure" or .value.result == "cancelled")' >/dev/null; then
             echo "::error::a CI job failed or was cancelled"; exit 1
+          fi
+          if [ "$EVENT" = pull_request ] \
+            && ! echo "$RESULTS" | jq -e '.preview.result == "success" and .e2e.result == "success"' >/dev/null; then
+            echo "::error::preview or e2e did not pass on a pull request"; exit 1
           fi

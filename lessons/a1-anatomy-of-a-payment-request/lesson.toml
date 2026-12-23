@@ -104,13 +104,14 @@ designs = [
 [parts.compliance]
 controls = ["ledger-reconciliation"]
 
-# Provisional questions so the lesson passes `sdc check` (a concept lesson requires the part).
-# P1-21 owns the decide questions and may replace them.
+# The final questions (P1-21). Each decide step has one question. The answer of `batch-rail` is
+# "do not use this design".
 [parts.decide]
 questions = [
   { id = "source-of-truth", options = ["payment-records", "core-banking"], answer = "core-banking" },
   { id = "who-waits-longest", options = ["app", "payments-service"], answer = "app" },
-  { id = "new-hop", options = ["add-it", "fit-the-budget"], answer = "fit-the-budget" },
+  { id = "new-hop", options = ["keep-timeouts", "set-timeouts-again"], answer = "set-timeouts-again" },
+  { id = "batch-rail", options = ["synchronous-path", "accept-then-tell", "longer-timeouts"], answer = "accept-then-tell" },
 ]
 
 # Steps, in part order. Each binds to the P1-01 marker where its change first appears in the
@@ -215,7 +216,7 @@ part = "compliance"
 card = "evidence"
 marker = "done"
 
-# 9. Decide (provisional, see [parts.decide])
+# 9. Decide
 [[steps]]
 id = "decide-source"
 part = "decide"
@@ -230,6 +231,12 @@ marker = "done"
 
 [[steps]]
 id = "decide-new-hop"
+part = "decide"
+card = "decision"
+marker = "done"
+
+[[steps]]
+id = "decide-batch-rail"
 part = "decide"
 card = "decision"
 marker = "done"

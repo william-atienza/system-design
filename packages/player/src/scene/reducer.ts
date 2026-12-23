@@ -113,8 +113,29 @@ export function thaw(state: SceneState): WorkState {
   };
 }
 
-/** End the work on a scene: the caller must not change `work` afterwards. */
+/**
+ * MOT-15: packets that rest at the midpoint of one rail at the end of a step each get a place of
+ * their own, the first free one. A packet keeps its place until it leaves, so it never jumps.
+ */
+function spread(w: WorkState): void {
+  const taken = new Set<string>();
+  const key = (p: PacketState, slot: number) => `${p.edge} ${String(slot)}`;
+  for (const p of w.packets.values()) if (p.slot) taken.add(key(p, p.slot));
+  for (const [id, p] of w.packets) {
+    if (p.slot) continue;
+    let slot = 0;
+    while (taken.has(key(p, slot))) slot += 1;
+    taken.add(key(p, slot));
+    const info = w.messages.get(p.msg);
+    if (!slot || !info) continue;
+    w.packets.set(id, { ...p, slot });
+    w.messages.set(p.msg, { ...info, slot });
+  }
+}
+
+/** End a step's work on a scene: the caller must not change `work` afterwards. */
 export function freeze(work: WorkState): SceneState {
+  spread(work);
   return { ...work };
 }
 
@@ -270,9 +291,9 @@ export function applyEvent(
       const edge = index.edges.get(event.edge);
       const received = info.received + 1;
       const id = info.received === 0 ? info.msg : `${info.msg}#${String(received)}`;
-      // K-17: every delivery on a sync edge, redeliveries included, opens a request.
-      const { style = 'sync' } = edge ?? {};
-      if (style === 'sync' && edge) {
+      // K-17: every delivery of a request, redeliveries included, opens a request; that of a
+      // response opens none.
+      if (info.shape === 'request' && edge) {
         const back = pair(edge.to, edge.from);
         w.open.set(back, (w.open.get(back) ?? 0) + 1);
       }
@@ -427,7 +448,7 @@ export function reduceEvent(
 ): SceneState {
   const w = thaw(state);
   applyEvent(w, event, index, unknown);
-  return freeze(w);
+  return { ...w };
 }
 
 /** K-5: true when an invariant event repeats the cell's current status and measured value. */

@@ -1,6 +1,7 @@
 // Build the compiler's prose structure as DOM nodes. Text goes in with `textContent`; nothing
 // is parsed, and no HTML sink is used. A link keeps its destination only when it is a web,
 // mail or relative address; anything else (a `javascript:` or `data:` address) shows as text.
+import { appendRows } from '../a11y/table.ts';
 import type { Block } from '../generated/guide-v1.ts';
 import { CURRENCY_EXPONENT } from '../money.ts';
 
@@ -153,24 +154,9 @@ export function renderBlocks(
       case 'table': {
         const table = doc.createElement('table');
         if (name !== undefined) table.setAttribute('aria-label', name);
-        const head = doc.createElement('tr');
-        for (const cell of block.head) {
-          const th = doc.createElement('th');
-          th.setAttribute('scope', 'col');
-          inlines(doc, th, cell, 0);
-          head.appendChild(th);
-        }
-        table.appendChild(head);
-        for (const row of block.rows) {
-          const tr = doc.createElement('tr');
-          for (const [i, cell] of row.entries()) {
-            const el = doc.createElement(i === 0 ? 'th' : 'td');
-            if (i === 0) el.setAttribute('scope', 'row');
-            inlines(doc, el, cell, 0);
-            tr.appendChild(el);
-          }
-          table.appendChild(tr);
-        }
+        appendRows(doc, table, [block.head, ...block.rows], (el, cell) => {
+          inlines(doc, el, cell, 0);
+        });
         parent.appendChild(table);
         break;
       }

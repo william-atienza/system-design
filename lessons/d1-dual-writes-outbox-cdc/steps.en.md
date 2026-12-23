@@ -32,7 +32,7 @@ A relay reads the outbox rows in stamp order. It is a different process, so the 
 
 ## relay-publishes: The relay publishes, then writes its checkpoint
 
-The relay publishes the event, and the broker acknowledges it. Then the relay writes its checkpoint: the row status changes to published.
+The relay publishes the event, and the broker acknowledges it. Then the relay writes its checkpoint: the row status changes to published. This model shows the log position of a real CDC relay as the row status.
 
 ## notified: The crash removed no event
 
@@ -40,7 +40,7 @@ The customer gets one message for the payment of 120.00 EUR. Both invariants hol
 
 ## alt-polling: Alternative: a polling relay
 
-A polling relay reads the outbox table each second, not the database log. It is simple and needs no access to the log. But it is slower, and each read loads the table. The transaction and the crash are the same. The customer gets the message after 1,060 ms, not 100 ms.
+A polling relay reads the outbox table each second, not the database log. It is simple and needs no access to the log. But it is slower, and each read loads the table. The events are those of the fix. Only the wait for the row differs. The customer waits up to 1,060 ms for the message, not 100 ms.
 
 ## relay-crash: The cost: the relay can crash before its checkpoint
 
@@ -82,7 +82,7 @@ Count the postings and the outbox rows: each posting has one row. The oldest pen
 
 ## decide-lost-notices: Decide: merchants get no payment message
 
-Your service commits a posting, then publishes. After a crash, some merchants get no message. Publish again from memory, publish first, or use an outbox? Use an outbox. A crash removes the memory. If you publish first, the service sends messages for payments that did not commit.
+Your service commits a posting, then publishes. After a crash, some merchants get no message. Publish again from memory, use an outbox, or publish first? Use an outbox. A crash removes the memory. If you publish first, the service sends messages for payments that did not commit.
 
 ## decide-same-database: Decide: a balance table in the same database
 
@@ -90,7 +90,7 @@ A balance table is in the database of the ledger. Update it through an outbox an
 
 ## decide-relay-down: Decide: 4,000 pending rows
 
-The relay was down for 2 hours: 4,000 rows are pending. Delete the rows, publish them by hand, or restart the relay? Restart the relay: it publishes in stamp order. Deleted rows leave postings with no event. By hand, a refund can come before its payment.
+The relay was down for 2 hours: 4,000 rows are pending. Restart the relay, delete the rows, or publish them by hand? Restart the relay: it publishes in stamp order. Deleted rows leave postings with no event. By hand, a refund can come before its payment.
 
 ## decide-two-messages: Decide: customers get two messages
 
@@ -113,9 +113,9 @@ Some customers get two messages for one payment. Write the checkpoint before the
   - after-restart: The service publishes the event after its restart.
   - rolled-back: Nothing is missing: the database removes the posting.
   - Reason: The event was only in the memory of the service, and the crash removed it. The posting is committed, so it stays.
-- one-transaction: The service crashed again, and it published no event. What happens to the event?
-  - lost: It is lost, as before.
-  - relay-publishes: A relay reads the committed row and publishes the event.
+- one-transaction: The service crashed again, and it published no event. What happens to the outbox row?
+  - lost: The crash removes it, as before.
+  - relay-reads: A different process reads it.
   - after-restart: It waits until the service restarts.
   - Reason: The row committed with the posting, so the crash did not remove it. The relay is a different process, and it reads the row.
 - relay-crash: The relay restarts, and the row still says pending. What does the relay do?

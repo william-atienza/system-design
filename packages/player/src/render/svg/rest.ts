@@ -29,6 +29,7 @@ export function packetFromMessage(state: SceneState, target: string): PacketStat
     role: info.role,
     ghost: info.ghost || copy !== undefined,
     place: 'from',
+    ...(info.slot && { slot: info.slot }),
     form: 'flight',
     amount: info.amount,
     key: info.key,

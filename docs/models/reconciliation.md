@@ -37,9 +37,15 @@ Each fault is on the default run.
 | `timing-difference`    | `delay` on `payments-to-processor`, `by` 1,200 ms                                  | the amount (cleared) |
 | `unmatched-reference`  | `inject-message` on `payments-to-processor`: `op` `collect`, a new `ref`, `amount` | the line amount      |
 
-At the day-1 close, a late item shows as `missing-in-statement`. The day-2 statement changes it to `timing-difference` and clears it.
+The row of a break shows a short word in `status`, so that the table does not cut it: `no-entry` for `missing-in-ledger`, `no-line` for `missing-in-statement`, `amount` for `amount-mismatch`, `twice` for `duplicate`, `late` for `timing-difference` and `no-match` for `unmatched-reference`. The marker keeps the name of the class.
+
+At the day-1 close, a late item is `missing-in-statement`. The day-2 statement changes it to `timing-difference` and clears it.
 
 `duplicate`, `unmatched-reference` and `missing-in-ledger` park the money in `suspense`.
+
+The fee of a duplicate is disputed money, not a cost. It goes to `suspense`. In `gross` settlement, the second fee line gets its own `duplicate` row, for the amount of the fee (verify with SME). In `net` settlement, the row of the line covers the fee.
+
+The fee of an `unmatched-reference` line posts as a cost, in `fee-expense`. This is a simplification: that money also has no known owner (verify with SME). The lesson runs do not have this fault with a fee.
 
 ## Variants
 

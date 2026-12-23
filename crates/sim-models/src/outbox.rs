@@ -31,7 +31,9 @@
 //! 3. The relay writes its checkpoint: the row's `status` changes to `published`. The write is
 //!    the relay's commit point, for the crash faults.
 //! 4. If the checkpoint does not move within `retry-after`, the outbox sends the same row
-//!    again. The wait doubles each time, up to one day.
+//!    again. The wait doubles each time, up to one day. While the relay is down, the outbox
+//!    sends nothing and looks again at least once each minute, so publishing resumes soon after
+//!    a long outage.
 //!
 //! The relay keeps nothing in memory that matters: after a restart it reads from the
 //! checkpoint. A crash between the publish and the checkpoint thus publishes the event a second
@@ -52,8 +54,8 @@
 //! | `app` | `client` | The customer app: sends payments, waits for answers |
 //! | `payments` | `service` | The payments service |
 //! | `ledger` | `ledger` | The journal: Dr `wallet-a`, Cr `wallet-b` for each payment |
-//! | `outbox` | `store` | The `outbox` table, in the same database as the ledger |
-//! | `relay` | `service` | Tails the outbox and publishes (idle in `dual-write`) |
+//! | `outbox` | `store` | The `outbox` table, in the same database as the ledger (`outbox` only) |
+//! | `relay` | `service` | Tails the outbox and publishes (`outbox` only) |
 //! | `broker` | `queue` | The message broker |
 //! | `notifications` | `service` | The consumer; its `messages` table counts side effects |
 //!
@@ -61,7 +63,7 @@
 //! | --- | --- | --- | --- |
 //! | `app-to-payments` | `app` | `payments` | `pay` |
 //! | `payments-to-app` | `payments` | `app` | `paid` |
-//! | `payments-to-broker` | `payments` | `broker` | `publish` (`dual-write` only) |
+//! | `payments-to-broker` | `payments` | `broker` | `publish` (idle in `outbox`) |
 //! | `outbox-to-relay` | `outbox` | `relay` | `row` (`outbox` only) |
 //! | `relay-to-broker` | `relay` | `broker` | `publish` (`outbox` only) |
 //! | `broker-to-relay` | `broker` | `relay` | `acked` (`outbox` only) |
@@ -69,11 +71,14 @@
 //! | `notifications-to-broker` | `notifications` | `broker` | `acked` |
 //!
 //! The payments service writes the ledger and the outbox in place, so there is no edge to
-//! them. Both designs declare the same actors and edges, so one fault plan runs on both sides
-//! of compare mode.
+//! them. A `dual-write` run does not declare the outbox, the relay and their three edges, so no
+//! empty node is drawn. A fault that targets one of them is refused in that run.
 //!
 //! Payment `n` has the reference `pay-n`, and its event has the id `evt-n` (the `key` of every
-//! message that carries it). A repeated `row`, `publish` or `event` has an `attempt` above 1.
+//! message that carries it). A repeated `row` or `publish` has an `attempt` above 1. The broker
+//! does not know that a republished event is a repeat: it delivers each copy that it accepted
+//! as `attempt` 1. An `event` has an `attempt` above 1 only when the broker delivers the same
+//! copy again, because no acknowledgement came.
 //!
 //! # State words and tables
 //!
@@ -117,7 +122,7 @@
 //! | `crash-after-commit` on `payments` | `ledger-first`: missing event | holds |
 //! | `crash-before-commit` on `payments` | `event-first`: phantom event | holds |
 //! | `drop` on `payments-to-broker` or `relay-to-broker` | missing event | holds, published again |
-//! | `crash-before-commit` on `relay`, with `restart-after` | no effect | holds, one duplicate |
+//! | `crash-before-commit` on `relay`, with `restart-after` | refused: no relay | holds, one duplicate |
 //!
 //! If the relay stays down, its rows stay `pending`. The events are late, not lost, and both
 //! invariants hold. [`State::pending`] counts them.
@@ -256,6 +261,9 @@ const ACCOUNTS: &[AccountSpec] = &[
         kind: AccountType::Liability,
     },
 ];
+
+/// Longest wait between two looks at a relay that is down.
+const MAX_DOWN_WAIT_MILLIS: u64 = 60_000;
 
 /// Highest `attempt` the trace contract allows. Later attempts repeat it.
 const MAX_ATTEMPT: u16 = 1000;
@@ -552,6 +560,11 @@ fn longer(wait: Duration) -> Result<Duration, Error> {
     Duration::from_millis(wait.as_millis().saturating_mul(2).min(MAX_FAULT_MILLIS))
 }
 
+/// `true` for the design with an outbox and a relay.
+fn has_outbox(params: &Params) -> Result<bool, Error> {
+    Ok(params.choice(VARIANT)? == "outbox")
+}
+
 fn next_attempt(attempt: u16) -> u16 {
     attempt.saturating_add(1).min(MAX_ATTEMPT)
 }
@@ -775,7 +788,7 @@ impl TransactionalOutbox {
         if seq <= state.checkpoint {
             return Ok(());
         }
-        let mut next = attempt;
+        let (mut next, mut wait) = (attempt, wait);
         if ctx.is_crashed(&ActorId::new(RELAY)?) {
             // A crash fault restarts its actor within a day, or never. After that, stop, so
             // that the run ends; the row stays `pending`.
@@ -784,6 +797,8 @@ impl TransactionalOutbox {
             {
                 return Ok(());
             }
+            // A long outage must not become a long wait after the restart.
+            wait = Duration::from_millis(wait.as_millis().min(MAX_DOWN_WAIT_MILLIS))?;
         } else {
             let marker = ctx.marker("row-read")?;
             ctx.send(
@@ -972,21 +987,26 @@ impl Model for TransactionalOutbox {
         FAULTS
     }
 
-    fn actors(&self, _: &Params) -> Result<Vec<Actor>, Error> {
-        Ok(vec![
+    fn actors(&self, params: &Params) -> Result<Vec<Actor>, Error> {
+        let mut actors = vec![
             actor(APP, "client")?,
             actor(SERVICE, "service")?,
             actor(LEDGER, "ledger")?,
-            actor(OUTBOX, "store")?,
-            actor(RELAY, "service")?,
-            actor(BROKER, "queue")?,
-            actor(NOTIFICATIONS, "service")?,
-        ])
+        ];
+        if has_outbox(params)? {
+            actors.push(actor(OUTBOX, "store")?);
+            actors.push(actor(RELAY, "service")?);
+        }
+        actors.push(actor(BROKER, "queue")?);
+        actors.push(actor(NOTIFICATIONS, "service")?);
+        Ok(actors)
     }
 
-    fn edges(&self, _: &Params) -> Result<Vec<Edge>, Error> {
+    fn edges(&self, params: &Params) -> Result<Vec<Edge>, Error> {
+        let outbox = has_outbox(params)?;
         EDGES
             .iter()
+            .filter(|(_, from, to)| outbox || (*from != RELAY && *to != RELAY))
             .map(|(id, from, to)| edge(id, from, to))
             .collect()
     }
