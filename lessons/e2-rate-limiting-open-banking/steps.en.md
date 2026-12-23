@@ -74,7 +74,7 @@ The API allows the third party's 2 requests. Record each rejected request: clien
 
 ## decide-third-party-limit: Decide: a lower limit for third parties?
 
-On payday the bank's app is slow. Give third parties half of the app's limit, block them at the peak, or keep the same rule for all? Keep the same rule. The other two stop the payments of third-party customers.
+On payday the bank's app is slow. Keep the same rule for all, give third parties half of the app's limit, or block them at the peak? Keep the same rule. The other two stop the payments of third-party customers.
 
 ## decide-daily-limit: Decide: a daily payment limit
 
@@ -82,7 +82,7 @@ A customer can pay at most 1,000.00 EUR each day. Use the API rate limit to coun
 
 ## decide-reply-values: Decide: rejected clients send again at once
 
-Your API rejects with no values, so rejected clients send again at once. Lower the limit, block those clients, or add the four values to each reply? Add the values: each client then knows when to send again. A lower limit rejects more payments. A block stops all payments of that client.
+Your API rejects with no values, so rejected clients send again at once. Lower the limit, add the four values to each reply, or block those clients? Add the values: each client then knows when to send again. A lower limit rejects more payments. A block stops all payments of that client.
 
 ## decide-strict-cap: Decide: core banking has a hard limit
 

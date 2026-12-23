@@ -165,9 +165,9 @@ scenario = "outbox-publish-lost"
 # of `same-database` is "do not use this design".
 [parts.decide]
 questions = [
-  { id = "lost-notices", options = ["publish-again", "publish-first", "outbox"], answer = "outbox" },
+  { id = "lost-notices", options = ["publish-again", "outbox", "publish-first"], answer = "outbox" },
   { id = "same-database", options = ["outbox", "one-transaction"], answer = "one-transaction" },
-  { id = "relay-down", options = ["delete-rows", "publish-by-hand", "restart-relay"], answer = "restart-relay" },
+  { id = "relay-down", options = ["restart-relay", "delete-rows", "publish-by-hand"], answer = "restart-relay" },
   { id = "two-messages", options = ["checkpoint-first", "consumer-accepts"], answer = "consumer-accepts" },
 ]
 
@@ -225,7 +225,7 @@ id = "one-transaction"
 part = "fix"
 card = "mechanism"
 marker = "start"
-predict = { options = ["lost", "relay-publishes", "after-restart"], answer = "relay-publishes", reveal = "relay-publishes" }
+predict = { options = ["lost", "relay-reads", "after-restart"], answer = "relay-reads", reveal = "relay-reads" }
 app = { screen = "sending" }
 
 [[steps]]
