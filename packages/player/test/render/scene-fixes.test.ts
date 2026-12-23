@@ -2,7 +2,7 @@
 // drawn on the [scene] of its lesson.toml.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { renderFrameSvg } from '../../src/render/svg/renderer.ts';
 import { makeContext } from '../../src/render/svg/context.ts';
 import { nodeBox, type Box } from '../../src/render/svg/edge-router.ts';
@@ -256,4 +256,52 @@ void test('K-27: a unit is singular at a count of 1, in the cell, the row name a
   const svg = renderFrameSvg(frameAt(t, 2));
   assert.match(svg, /aria-label="evt-1, sent 1 message"/);
   assert.match(svg, />1 message</);
+});
+
+/** Each run of the four lessons, with a step for each marker of its trace. */
+const RUNS = [E1, E2, D1, G1].flatMap((slug) =>
+  readdirSync(new URL(`${slug}/golden/`, lessons))
+    .filter((f) => f.endsWith('.snap.json'))
+    .map((f) => [slug, f.replace('.snap.json', '')] as const),
+);
+const markersOf = (slug: string, run: string): string[] => {
+  const trace = JSON.parse(
+    readFileSync(new URL(`${slug}/golden/${run}.snap.json`, lessons), 'utf8'),
+  ) as Trace;
+  return [...new Set(trace.events.flatMap((e) => (e.marker ? [e.marker] : [])))];
+};
+
+void test('no text in a scene of E1, E2, D1 and G1 is cut, at each scale (NEP-13)', () => {
+  let texts = 0;
+  for (const [slug, run] of RUNS) {
+    const t = play(slug, run, markersOf(slug, run), 'reduce');
+    for (let p = 0; p < t.frames.length; p++)
+      for (const scale of SCALES) {
+        const svg = renderFrameSvg(frameAt(t, p), { scale });
+        texts += svg.split('<text').length - 1;
+        const cut = [...svg.matchAll(/>([^<>]*…)</g)].map((m) => m[1]);
+        assert.deepEqual(cut, [], `${run} frame ${String(p)} at ${String(scale)}`);
+      }
+  }
+  assert.ok(texts > 5000, String(texts));
+});
+
+void test('K-29: an open break keeps the hourglass, and a cleared break keeps the tick', () => {
+  const run = 'zero-tolerance-three-faults';
+  const t = play(G1, run, markersOf(G1, run), 'reduce');
+  const glyphs = (p: number): Record<string, string> => {
+    const svg = renderFrameSvg(frameAt(t, p));
+    const rows = svg.split('data-id="row:breaks/').slice(1);
+    return Object.fromEntries(
+      rows.map((r) => [
+        /^[^/"]+\/([^"]+)"/.exec(r)?.[1] ?? '',
+        /<use[^>]*ls-table__glyph[^>]*#[\w-]*glyph-(\w+)"/.exec(r)?.[1] ?? '',
+      ]),
+    );
+  };
+  assert.deepEqual(glyphs(t.frames.length - 1), {
+    'in-1': 'hourglass',
+    'in-3': 'hourglass',
+    'in-2': 'tick',
+  });
 });

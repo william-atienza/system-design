@@ -57,13 +57,14 @@ export interface StepPlan {
 
 /** The same for the two axes. */
 const axes = <T>(of: (k: 0 | 1) => T): readonly [T, T] => [of(0), of(1)];
+/** Whether it is true of both axes. */
+const both = (of: (k: 0 | 1) => boolean): boolean => of(0) && of(1);
 
 /** The view before the first step, and of a step that changes nothing (RSP-7). */
 export const home = (f: Frame): Area => axes((k) => [0, f.size[k]]);
 
 /** RSP-5: a window that does not show the whole scene. 2 px of tolerance, for rounding. */
-export const cropped = (f: Frame): boolean =>
-  f.size[0] < f.world[0] - 2 || f.size[1] < f.world[1] - 2;
+export const cropped = (f: Frame): boolean => !both((k) => f.size[k] >= f.world[k] - 2);
 
 /** The camera zoom of a view (CAM-2). */
 export const zoomOf = (f: Frame, [x]: Area): number => f.size[0] / (x[1] - x[0]);
@@ -104,15 +105,15 @@ export const lookAt = (f: Frame, z: number, want: Area, must = want): Area =>
 
 /** Whether `view` shows all of `area` that is on the scene. */
 export const shows = (f: Frame, view: Area, area: Area): boolean =>
-  axes(
+  both(
     (k) =>
       view[k][0] <= Math.max(area[k][0], 0) + 0.5 &&
       view[k][1] >= Math.min(area[k][1], f.world[k]) - 0.5,
-  ).every(Boolean);
+  );
 
 /** Whether a view can hold `area` at zoom `z`. */
 const fits = (f: Frame, area: Area, z = 1): boolean =>
-  axes((k) => area[k][1] - area[k][0] <= f.size[k] / z).every(Boolean);
+  both((k) => area[k][1] - area[k][0] <= f.size[k] / z);
 
 const idOf = (target: string): string => target.split(/[:/#]/)[1] as string;
 
@@ -129,7 +130,7 @@ const slip = (ctx: DrawContext, target: string, place: PacketPlace): Area[] => {
 /** A node's box, for its id or for the scene id of a part of it. */
 const spot = (ctx: DrawContext, id: string): Area[] => {
   const node = ctx.nodes.get(id);
-  return node ? [areaOf(nodeBox(node))] : [];
+  return node ? [nodesArea([node])] : [];
 };
 
 /**
@@ -150,7 +151,7 @@ function litView(ctx: DrawContext, f: Frame): Area {
 }
 
 /** A change in place: a table's row, a line of an account or a node's chip. */
-const still = (i?: Intent): boolean => !!i && /chip|row|post/.test(i.kind);
+const still = (i?: Intent): boolean => /chip|row|post/.test(i?.kind as string);
 
 /** CAM-14: the moves of a window in one step, from the view `from`. */
 function track(ctx: DrawContext, f: Frame, step: TimelineStep, from: Area): Move[] {
@@ -159,7 +160,8 @@ function track(ctx: DrawContext, f: Frame, step: TimelineStep, from: Area): Move
   let view = from;
   /** The time from which the camera is free: what it showed last has ended. */
   let free = 0;
-  const room = (id: string): Area => around(spot(ctx, id), margin);
+  const hold = (...parts: Area[][]): Area => around(parts.flat(), margin);
+  const room = (id: string): Area => hold(spot(ctx, id));
   /** Show `seen`, which `want` and `must` place, unless the view shows it already. */
   const go = (start: number, end: number, want: Area, must = want, seen = want): void => {
     if (shows(f, view, seen)) return;
@@ -178,8 +180,8 @@ function track(ctx: DrawContext, f: Frame, step: TimelineStep, from: Area): Move
       const source = spot(ctx, edge.from);
       const goal = spot(ctx, edge.to);
       const message = slip(ctx, target, i.to as PacketPlace);
-      const want = around([...source, ...goal, ...message], margin);
-      const rail = around([...source, ...goal], margin);
+      const want = hold(source, goal, message);
+      const rail = hold(source, goal);
       if (fits(f, rail)) {
         let row = want;
         if (f.hero) {
@@ -201,13 +203,10 @@ function track(ctx: DrawContext, f: Frame, step: TimelineStep, from: Area): Move
         const lost = i.to === 'mid';
         const first = room(edge.from);
         const begin = shows(f, view, first) ? Math.max(free, start) : (early + end) / 2;
-        go(early, begin, around([...source, ...slip(ctx, target, 'from')], margin), first, first);
-        go(
-          begin,
-          end,
-          lost ? want : around([...goal, ...message], margin),
-          around(lost ? message : goal, margin),
-        );
+        go(early, begin, hold(source, slip(ctx, target, 'from')), first, first);
+        // Up and down it is on the node only, so a chip above the other end is whole or all out.
+        const last = lost ? hold(message) : room(edge.to);
+        go(begin, end, lost ? want : [hold(goal, message)[0], last[1]], last, last);
       }
     } else if (kind !== 'absorb') {
       // A place that changes just before a packet leaves gets no move: the window would go there
@@ -226,14 +225,14 @@ function track(ctx: DrawContext, f: Frame, step: TimelineStep, from: Area): Move
       // edge would cut.
       for (const { id } of ctx.spec.nodes) {
         const near = room(id);
-        const both = around([must, near]);
+        const pair = around([must, near]);
         const turns = rest
           .slice(1)
           .some((o) => o.start < (next?.start ?? 1 / 0) && idOf(o.target) === id);
-        const meets = axes((k) => middle[k][0] < near[k][1] && near[k][0] < middle[k][1]);
-        if (fits(f, both) && (turns || meets.every(Boolean))) {
-          must = both;
-          if (turns) seen = both;
+        const meets = both((k) => middle[k][0] < near[k][1] && near[k][0] < middle[k][1]);
+        if (fits(f, pair) && (turns || meets)) {
+          must = pair;
+          if (turns) seen = pair;
         }
       }
       if (!brief) go(early, early + MOTION.settle, place, must, seen);

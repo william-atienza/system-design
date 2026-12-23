@@ -37,7 +37,7 @@ export const labels: NonNullable<Accents['labels']> = (ctx) => {
     out.set(edge, {
       width: w * k,
       height: TAG_HEIGHT * k,
-      across: side * (LATENCY_BADGE_OFFSET + (r.axis === 'vertical' ? w : TAG_HEIGHT) / 2),
+      across: side * (LATENCY_BADGE_OFFSET + (r.midDir.y ? w : TAG_HEIGHT) / 2),
       draw: (centre) =>
         h(
           'g',
