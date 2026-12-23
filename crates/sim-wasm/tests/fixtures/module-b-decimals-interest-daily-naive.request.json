@@ -1,0 +1,1 @@
+{"schema_version":"1.0","model":"decimals","scenario":"interest-daily-naive","seed":"73","params":{"variant":"naive","calculation":"interest","amount":{"minor":"100000","currency":"EUR"},"rate":{"rate":"0.02"},"lines":{"qty":"30","unit":"lines"}},"faults":[]}

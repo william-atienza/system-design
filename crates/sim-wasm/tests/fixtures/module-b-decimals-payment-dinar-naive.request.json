@@ -1,0 +1,1 @@
+{"schema_version":"1.0","model":"decimals","scenario":"payment-dinar-naive","seed":"73","params":{"variant":"naive","calculation":"payment","amount":{"minor":"12000","currency":"KWD"},"lines":{"qty":"1","unit":"lines"}},"faults":[]}
