@@ -6,7 +6,7 @@
 //! The payments service collects `payments` payments from customers through an external
 //! processor. The processor later pays the money to the service's bank account. For each
 //! payment the service does two things at once: it sends `collect` to the processor, and it
-//! sends `book` to its ledger. The booking is Dr `rail-clearing`, Cr `merchant-wallet`: the
+//! sends `book` to its ledger. The booking is Dr `clearing`, Cr `merchant`: the
 //! processor now owes the money. The reference of payment `n` is `in-n`.
 //!
 //! The processor records what it actually processed. At the cut-off (`cut-off`) it sends a
@@ -23,15 +23,15 @@
 //! The `settlement` parameter says how the processor pays, with a fee of `fee` per item:
 //!
 //! - **`net`** (default): one line per item. The amount on the line is the gross amount less
-//!   the fee. The reconciler posts one entry: Dr `settlement-bank` (net), Dr `fee-expense`
-//!   (fee), Cr `rail-clearing` (gross).
+//!   the fee. The reconciler posts one entry: Dr `bank` (net), Dr `fees`
+//!   (fee), Cr `clearing` (gross).
 //! - **`gross`**: one line with the gross amount, and a separate `fee-line` for the fee. The
-//!   fee line posts Dr `fee-expense`, Cr `settlement-bank`.
+//!   fee line posts Dr `fees`, Cr `bank`.
 //!
 //! With `fee` at zero the two are the same.
 //!
 //! The fee of a duplicate is disputed money, so it is not a cost. It goes to `suspense` and not
-//! to `fee-expense`. In `net`, the break of the line covers it: the discrepancy is the gross
+//! to `fees`. In `net`, the break of the line covers it: the discrepancy is the gross
 //! amount. In `gross`, the second fee line of a reference gets its own `duplicate` break, for
 //! the amount of the fee (verify with SME).
 //!
@@ -53,7 +53,7 @@
 //! arrives later is judged again: a day-2 line clears the break as a `timing-difference`. In
 //! `gross` settlement, a settled item with no fee line is also `missing-in-statement`, for the
 //! amount of the fee. A booking that arrives after its line moves the money from `suspense`
-//! back to `rail-clearing`.
+//! back to `clearing`.
 //!
 //! **Money tolerance is zero** in the fixed design. A line with a different currency posts
 //! nothing, and stays a break.
@@ -62,11 +62,11 @@
 //!
 //! The `variant` parameter picks the design:
 //!
-//! - **`none`** (naive): no one reads the statement. Lines stay unread, and `rail-clearing`
+//! - **`none`** (naive): no one reads the statement. Lines stay unread, and `clearing`
 //!   never returns to zero.
 //! - **`tolerance`** (naive): as `exact`, but an amount that differs by at most `tolerance`
 //!   counts as matched. A small real break hides, and its difference stays in
-//!   `rail-clearing`.
+//!   `clearing`.
 //! - **`exact`** (the fix, default): zero tolerance.
 //!
 //! # Actors and edges
@@ -141,7 +141,7 @@
 //! - `lines-classified` ("Every statement line is matched or classified"): `measured` is the
 //!   number of lines that arrived and are neither matched nor a break; `expected` is 0.
 //! - `clearing-zero` ("Clearing and suspense accounts return to zero after settlement"):
-//!   `measured` is the money left in `rail-clearing` and `suspense` that no open break
+//!   `measured` is the money left in `clearing` and `suspense` that no open break
 //!   explains; `expected` is 0. A reference counts after the day-1 close or after its first
 //!   principal line, whichever is first. With no break, the two accounts are zero.
 //!
@@ -165,6 +165,7 @@
 //! | `cleared` | a scene `marker` after the first break that is `cleared` |
 //! | `table-full` | a scene `marker` when a fifth break does not fit in the table |
 //! | `cut-off` | a scene `marker` at the day-1 close |
+//! | `day-1-closed` | a scene `marker` after the breaks of the day-1 close |
 //! | `next-statement` | a scene `marker` at the day-2 close |
 //! | `done` | the reconciler's change to `done` |
 
@@ -233,6 +234,7 @@ pub const MARKERS: &[&str] = &[
     "cleared",
     "table-full",
     "cut-off",
+    "day-1-closed",
     "next-statement",
     "done",
 ];
@@ -247,11 +249,11 @@ const PAYMENTS_TO_PROCESSOR: &str = "payments-to-processor";
 const PAYMENTS_TO_LEDGER: &str = "payments-to-ledger";
 const PROCESSOR_TO_RECONCILER: &str = "processor-to-reconciler";
 
-const SETTLEMENT_BANK: &str = "settlement-bank";
-const CLEARING: &str = "rail-clearing";
-const WALLET: &str = "merchant-wallet";
+const SETTLEMENT_BANK: &str = "bank";
+const CLEARING: &str = "clearing";
+const WALLET: &str = "merchant";
 const SUSPENSE: &str = "suspense";
-const FEE_EXPENSE: &str = "fee-expense";
+const FEE_EXPENSE: &str = "fees";
 
 /// The model's chart of accounts, all in the currency of `amount`.
 const ACCOUNTS: &[AccountSpec] = &[
@@ -582,7 +584,7 @@ impl State {
         Ok(sum)
     }
 
-    /// The money in `rail-clearing` and `suspense` that no open break explains.
+    /// The money in `clearing` and `suspense` that no open break explains.
     fn unexplained(&self) -> Result<Money, Error> {
         let mut references: BTreeSet<&str> = self.seen.iter().map(String::as_str).collect();
         if self.closed {
@@ -1230,9 +1232,6 @@ impl Reconciliation {
         if state.variant == Variant::None {
             return Ok(());
         }
-        if day == 1 {
-            state.reconciler.set(ctx, "processing", Annotations::NONE)?;
-        }
         for n in 0..state.register.len() {
             let Some(item) = state.register.get(n).filter(|i| i.booked) else {
                 continue;
@@ -1254,7 +1253,10 @@ impl Reconciliation {
                 Self::add_break(state, ctx, &reference, class, fee, true)?;
             }
         }
-        if day == 2 {
+        if day == 1 {
+            state.reconciler.set(ctx, "processing", Annotations::NONE)?;
+            ctx.record_marker(Some(ActorId::new(RECONCILER)?), "day-1-closed")?;
+        } else {
             let done = ctx.marker("done")?;
             state.reconciler.set(ctx, "done", done)?;
         }

@@ -236,9 +236,9 @@ mod reconciliation {
             assert!(broken(&f).is_empty(), "{params:?}");
             assert!(f.state.breaks().is_empty(), "{params:?}");
             assert!(f.state.table().is_empty());
-            assert_eq!(balance(&f, "rail-clearing"), 0);
+            assert_eq!(balance(&f, "clearing"), 0);
             assert_eq!(balance(&f, "suspense"), 0);
-            assert_eq!(balance(&f, "merchant-wallet"), 3 * GROSS);
+            assert_eq!(balance(&f, "merchant"), 3 * GROSS);
             assert_eq!(f.state.reconciler_state(), "done");
         }
     }
@@ -253,8 +253,8 @@ mod reconciliation {
             } else {
                 0
             };
-            assert_eq!(balance(&f, "fee-expense"), 3 * fee);
-            assert_eq!(balance(&f, "settlement-bank"), 3 * (GROSS - fee));
+            assert_eq!(balance(&f, "fees"), 3 * fee);
+            assert_eq!(balance(&f, "bank"), 3 * (GROSS - fee));
         }
     }
 
@@ -311,9 +311,9 @@ mod reconciliation {
             assert_eq!(breaks(&f), want);
             let fee = if params.is_empty() { 0 } else { 150 };
             assert_eq!(balance(&f, "suspense"), GROSS - fee);
-            assert_eq!(balance(&f, "fee-expense"), 3 * fee);
-            assert_eq!(balance(&f, "rail-clearing"), 0);
-            assert_eq!(balance(&f, "settlement-bank"), 4 * (GROSS - fee));
+            assert_eq!(balance(&f, "fees"), 3 * fee);
+            assert_eq!(balance(&f, "clearing"), 0);
+            assert_eq!(balance(&f, "bank"), 4 * (GROSS - fee));
             let posted = f.run.trace.events().iter().any(|e| {
                 matches!(&e.payload, Payload::PostEntry(p)
                     if p.account.as_str() == "suspense" && p.amount.minor == GROSS)
@@ -325,10 +325,10 @@ mod reconciliation {
     #[test]
     fn a_missing_item_stays_in_its_account() {
         let f = run(&[], &[named(BreakClass::MissingInStatement)]);
-        assert_eq!(balance(&f, "rail-clearing"), GROSS);
+        assert_eq!(balance(&f, "clearing"), GROSS);
         let f = run(&[], &[named(BreakClass::MissingInLedger)]);
         assert_eq!(balance(&f, "suspense"), GROSS);
-        assert_eq!(balance(&f, "merchant-wallet"), 2 * GROSS);
+        assert_eq!(balance(&f, "merchant"), 2 * GROSS);
     }
 
     /// The day-1 close calls the item missing. The day-2 statement shows that it crossed the
@@ -352,11 +352,12 @@ mod reconciliation {
             })
             .collect();
         assert_eq!(row, [word("no-line"), word("late")]);
-        assert_eq!(balance(&f, "rail-clearing"), 0);
+        assert_eq!(balance(&f, "clearing"), 0);
         let seen = markers(&f.run.trace);
         let story = [
             "cut-off",
             "missing-in-statement",
+            "day-1-closed",
             "timing-difference",
             "cleared",
             "next-statement",
@@ -395,7 +396,7 @@ mod reconciliation {
             let f = run(&[], &[inject("amend", "in-1", eur(amount), 0)]);
             assert_eq!(breaks(&f), [("in-1", BreakClass::AmountMismatch, 1, true)]);
             assert!(broken(&f).is_empty());
-            assert_eq!(balance(&f, "rail-clearing"), GROSS - amount);
+            assert_eq!(balance(&f, "clearing"), GROSS - amount);
         }
     }
 
@@ -420,7 +421,7 @@ mod reconciliation {
             breaks(&f),
             [("in-1", BreakClass::AmountMismatch, GROSS, true)]
         );
-        assert_eq!(balance(&f, "rail-clearing"), GROSS);
+        assert_eq!(balance(&f, "clearing"), GROSS);
     }
 
     /// Reference first: an unknown reference with the right amount is not a match, and a known
@@ -447,7 +448,7 @@ mod reconciliation {
             [("in-2", BreakClass::MissingInLedger, GROSS, false)]
         );
         assert_eq!(balance(&f, "suspense"), 0);
-        assert_eq!(balance(&f, "rail-clearing"), 0);
+        assert_eq!(balance(&f, "clearing"), 0);
     }
 
     #[test]
@@ -498,14 +499,14 @@ mod reconciliation {
             [("in-1", BreakClass::MissingInStatement, 150, true)]
         );
         assert!(f.state.table().get("in-1-fee").is_some());
-        assert_eq!(balance(&f, "fee-expense"), 300);
+        assert_eq!(balance(&f, "fees"), 300);
 
         let late = run(&gross(150), &[delay_on("processor-to-reconciler", 2, 300)]);
         assert_eq!(
             breaks(&late),
             [("in-1", BreakClass::MissingInStatement, 150, false)]
         );
-        assert_eq!(balance(&late, "fee-expense"), 450);
+        assert_eq!(balance(&late, "fees"), 450);
     }
 
     #[test]
@@ -770,7 +771,7 @@ mod reconciliation {
         );
         assert_eq!(f.state.breaks(), []);
         let big = run(&[(AMOUNT, money(1_000_000_000_000)), (FEE, money(1))], &[]);
-        assert_eq!(balance(&big, "settlement-bank"), 3 * 999_999_999_999);
+        assert_eq!(balance(&big, "bank"), 3 * 999_999_999_999);
         assert!(matches!(
             try_run(&[(AMOUNT, money(1_000_000_000_001))], &[]),
             Err(Error::Param(_))
@@ -797,7 +798,7 @@ mod reconciliation {
         let f = run(&[(AMOUNT, Value::Money(jpy.to_wire()))], &[]);
         assert!(broken(&f).is_empty());
         assert_eq!(unexplained(&f), Money::zero(jpy.currency()).to_wire());
-        assert_eq!(balance(&f, "settlement-bank"), 15_000);
+        assert_eq!(balance(&f, "bank"), 15_000);
     }
 
     #[test]

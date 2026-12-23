@@ -762,7 +762,7 @@ impl CircuitBreaker {
         let (class, reference) = (payment.class, payment.reference.clone());
         let (dependency, back, debit, credit) = match class {
             Class::Core => (CORE, CORE_TO_PAYMENTS, "customer", "merchant"),
-            Class::Wallet => (WALLET, WALLET_TO_PAYMENTS, "wallet-payer", "wallet-payee"),
+            Class::Wallet => (WALLET, WALLET_TO_PAYMENTS, "payer", "payee"),
         };
         // One entry counter for both books, so no two entries of a run share an id.
         state.entries = state.entries.checked_add(1).ok_or(Error::CounterOverflow)?;

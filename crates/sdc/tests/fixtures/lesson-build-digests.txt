@@ -1,5 +1,5 @@
-# The `sdc build` output of the four lessons on main before schema 1.2 (P0-83, at b77f86f):
-# FNV-1a 64 of each file, its size in bytes, and its path under the output folder.
+# The `sdc build` output of every lesson. The first lines came from main before schema 1.2 (P0-83, at
+# b77f86f). FNV-1a 64 of each file, its size in bytes, and its path under the output folder.
 # crates/sdc/tests/identity.rs builds the repository and compares. A lesson change on purpose
 # (lane P1-146 moving A1, A2 and B1 to 1.2) updates this file and says why in its pull request.
 # P1-146 did so: the three `lesson.json` lines of A1, A2 and B1 are their schema 1.2 builds (stage,
@@ -22,13 +22,16 @@
 # `reconcile-later-crash` is removed, because it was a copy of `single-entry-crash`. No trace changed.
 # P1-21 updated the `lesson.json` lines of A1, A2, B1, B2, D1, E1 and E2: decide questions and reviewer
 # text. A1, A2 and B2 each have one more decide step. No trace changed.
+# P1-18 published D1, E1, E2 and G1: their `lesson.json` lines have the status, the scene positions and
+# corrected text. Each E1 and G1 trace has shorter account names, so that no name is cut. G1 traces
+# also have the marker `day-1-closed`. No other trace changed.
 d6218e8717bb7b56  21327 lessons/a1/lesson.json
 50ad4945822a250b  24625 lessons/a2/lesson.json
 5cebba15fa08b813  26182 lessons/b1/lesson.json
 bfe7b34751ab728f  32080 lessons/b2/lesson.json
-11465c4a3c5d0219  28713 lessons/d1/lesson.json
-629a50bd4e770b17  25532 lessons/e2/lesson.json
-754ad630803d5635  31102 lessons/e1/lesson.json
+256286bf77a75603  28734 lessons/d1/lesson.json
+543a8603e02daa9c  25602 lessons/e2/lesson.json
+034df9fe40500d00  31062 lessons/e1/lesson.json
 54cf5b10ad1fc9ef   8344 lessons/toy/lesson.json
 61c39738b48f5a25   4242 traces/a1/happy-path.json
 422b7a58fb58ad71   4623 traces/a1/slow-core-flat-timeouts.json
@@ -61,11 +64,11 @@ db44313dec1ecd81   8173 traces/e2/fixed-quota-burst.json
 ce9759d84e6f5bad   8233 traces/e2/sliding-window-burst.json
 e07bed6bf29dde06   6427 traces/e2/token-bucket-app-burst.json
 f336b8d04e721cec   7772 traces/e2/token-bucket-burst.json
-1c9283b8dd872900   8283 traces/e1/breaker-bulkhead-slow.json
-30e352bbf3ecbfe8   8089 traces/e1/bulkhead-only-slow.json
-e3827f2112154d6b  10271 traces/e1/larger-pool-slow.json
-7d448f72e7cb77af   4404 traces/e1/shared-pool-quiet.json
-6dfcf3f49f857ead  10790 traces/e1/shared-pool-slow.json
+31e0099f03ed3d6a   8269 traces/e1/breaker-bulkhead-slow.json
+31d10055f4cf705e   8075 traces/e1/bulkhead-only-slow.json
+f2eacfde00d9c5e3  10257 traces/e1/larger-pool-slow.json
+3b71eb568b37734f   4390 traces/e1/shared-pool-quiet.json
+0cbb2742f2deef73  10776 traces/e1/shared-pool-slow.json
 fcbb6f8263d935d6   3093 traces/toy/fixed-reply-lost.json
 f7a20218e0b956ba   2314 traces/toy/happy-path.json
 2137b0586941f198   3351 traces/toy/naive-reply-lost.json
@@ -73,9 +76,9 @@ f7a20218e0b956ba   2314 traces/toy/happy-path.json
 # other line changed. The lines are at the end, away from the B2 lines that P1-18.B2 changes.
 # The scene fixes of P1-18 updated the G1 lines: a break row shows a short status word, and five cards
 # use these words. The good-day trace and the trace with no reconciliation did not change.
-f5a0416018ddc8e0  27453 lessons/g1/lesson.json
-eb03215ac392a32a  12183 traces/g1/gross-three-faults.json
-7405d524d69e4ee6   7853 traces/g1/no-reconciliation-three-faults.json
-0d44efebffa150c5   6475 traces/g1/tolerance-good-day.json
-a10d39878a23b316   9211 traces/g1/tolerance-three-faults.json
-20c921ef44e7a938   9120 traces/g1/zero-tolerance-three-faults.json
+dca9dc14c2f9b17f  27947 lessons/g1/lesson.json
+94ae0529ca74eb55  12117 traces/g1/gross-three-faults.json
+c1a83220dc7505a1   7817 traces/g1/no-reconciliation-three-faults.json
+92d34d1b316695c4   6485 traces/g1/tolerance-good-day.json
+6e064ac69393a381   9210 traces/g1/tolerance-three-faults.json
+eb1116ede2910e98   9119 traces/g1/zero-tolerance-three-faults.json

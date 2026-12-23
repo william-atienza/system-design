@@ -47,18 +47,18 @@ The fee of a duplicate is disputed money, not a cost. It goes to `suspense`. In 
 
 ## Variants
 
-| Variant     | Result                                                                                       |
-| ----------- | -------------------------------------------------------------------------------------------- |
-| `none`      | No one reads the statement. Both invariants are violated                                     |
-| `tolerance` | A difference up to `tolerance` counts as matched. It stays in `rail-clearing`, with no break |
-| `exact`     | The fix. Both invariants hold                                                                |
+| Variant     | Result                                                                                  |
+| ----------- | --------------------------------------------------------------------------------------- |
+| `none`      | No one reads the statement. Both invariants are violated                                |
+| `tolerance` | A difference up to `tolerance` counts as matched. It stays in `clearing`, with no break |
+| `exact`     | The fix. Both invariants hold                                                           |
 
 ## Invariants
 
-| Id                 | Meaning                                                                                |
-| ------------------ | -------------------------------------------------------------------------------------- |
-| `lines-classified` | Every statement line is matched or classified                                          |
-| `clearing-zero`    | `rail-clearing` and `suspense` return to zero after settlement, except for open breaks |
+| Id                 | Meaning                                                                           |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `lines-classified` | Every statement line is matched or classified                                     |
+| `clearing-zero`    | `clearing` and `suspense` return to zero after settlement, except for open breaks |
 
 An open break explains the money that stays in these accounts. With no break, the two accounts are zero.
 
@@ -79,5 +79,6 @@ A run records each marker at most once.
 | `cleared`                                                                                                               | the first break that is cleared                 |
 | `table-full`                                                                                                            | a fifth break. The table shows four rows        |
 | `cut-off`                                                                                                               | the day-1 close                                 |
+| `day-1-closed`                                                                                                          | the end of the day-1 close, after its breaks    |
 | `next-statement`                                                                                                        | the day-2 close                                 |
 | `done`                                                                                                                  | the reconciler when the day-2 close ends        |
