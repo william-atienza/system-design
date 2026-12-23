@@ -1,6 +1,6 @@
 # Task tracker
 
-Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 4,192 agent-hours, about 22 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
+Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 4,235 agent-hours, about 22 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
 
 
 ## Phase 0: foundation
@@ -223,6 +223,14 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-113 | Accessibility pass on all M3a lessons | M3a | Accessibility Reviewer | Sonnet 5.5 | high | 7.5 h | 11.4 | Pending |
 | P1-114 | Compliance wording review of all M3a compliance notes | M3a | Security and Compliance Reviewer | Opus 5.5 | high | 8.6 h | 11.7 | Pending |
 | P1-41 | Whole systems H1 to H6, composed from existing models and scenes | M3b | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 11.9 | Pending |
+| P1-270 | Model for D7: one event in three formats | M3c | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 9 | Pending |
+| P1-271 | Script for D7 and catalogue entries MF-132 to MF-134 | M3c | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 9.4 | Pending |
+| P1-272 | Scene and motion specification for D7 | M3c | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 9.6 | Pending |
+| P1-273 | Wire D7 | M3c | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 9.8 | Pending |
+| P1-274 | Property tests for D7 and MF-132 to MF-134 | M3c | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 9.6 | Pending |
+| P1-275 | SME gate for D7 | M3c | Fintech SME Reviewer | Fable 5.2 | medium | 4.7 h | 10 | Pending |
+| P1-276 | Compliance wording review of D7 | M3c | Security and Compliance Reviewer | Opus 5.5 | medium | 4.3 h | 10.2 | Pending |
+| P1-277 | Accessibility pass on D7 | M3c | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 10 | Pending |
 
 ### Sub-phase 1d Security curriculum
 
