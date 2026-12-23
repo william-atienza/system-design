@@ -217,6 +217,7 @@
   "stage.settle": "Settle",
   "stage.reconcile": "Reconcile",
   "decide.show": "Show the answer",
+  "decide.hide": "Hide the answer",
   "decide.answer": "Answer",
   "parts.indicative": "Indicative",
   "parts.when-not": "Do not use it in these cases",

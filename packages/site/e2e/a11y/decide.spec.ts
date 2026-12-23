@@ -53,15 +53,22 @@ for (const url of pages) {
       await expect(step.locator('.decide-question')).toHaveText(/\?$/);
       const body = step.locator('.decide-answer > p').last();
       await expect(body).toBeHidden();
-      const summary = step.getByText('Show the answer', { exact: true });
+      const summary = step.locator('summary');
+      const label = async (words: string) => {
+        await expect(summary).toHaveAccessibleName(words);
+        expect(await summary.innerText()).toBe(words);
+      };
+      await label('Show the answer');
       await expect(summary).toHaveAccessibleDescription(
         (await step.locator('[data-step-title]').innerText()).trim(),
       );
       await summary.click();
       await expect(body).toBeVisible();
       await expect(body).toHaveText(text.slice(cut).trim());
+      await label('Hide the answer');
       await summary.click();
       await expect(body).toBeHidden();
+      await label('Show the answer');
     }
     // Paper: every answer, closed or open, with its label and without the control.
     await page.emulateMedia({ media: 'print' });

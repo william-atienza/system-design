@@ -1,0 +1,253 @@
+/*
+ * The printed lesson page (P1-254; LSN-16): one A4 page, the decision card. It has the
+ * title, the problem, the design, the trade-off table, the cases the design is not for and the decide
+ * questions with their answers. `data-print-card` marks its steps and their parts (lib/print-card.ts).
+ * Linked last from pages/[lang]/lessons/[id].astro. Token variables only, but for the paper margin and
+ * the 2 px between lines of a panel.
+ *
+ * Black on white from both themes, with every fill gone, because a browser prints no background
+ * unless it is asked to. The system colours keep this to two colours and define none.
+ */
+@media print {
+  @page {
+    margin: 9mm;
+  }
+
+  :root:root:root {
+    color-scheme: light;
+    --ls-color-paper: Canvas;
+    --ls-color-canvas: Canvas;
+    --ls-color-card: Canvas;
+    --ls-color-band: Canvas;
+    --ls-color-ink: CanvasText;
+    --ls-color-muted: CanvasText;
+    --ls-color-rule: CanvasText;
+    --ls-color-zone-rule: CanvasText;
+    --ls-color-failed: CanvasText;
+  }
+
+  /* What is not on the card. The titles of the steps already say "When not to use" and "Decide". The
+     player, the hop list and the lesson route hide themselves in their own files. */
+  .site-header,
+  .footer-links,
+  .back-link,
+  .skip-link,
+  .offline-indicator,
+  .update-prompt,
+  .lesson-steps > h2,
+  .part:not([data-print-card]),
+  .step:not([data-print-card]),
+  .part:is([data-part='trade-offs'], [data-part='when-not'], [data-part='decide']) .part-head,
+  .part-head p,
+  .step-number,
+  .step-row,
+  .step .predict-text:is(*, [hidden]),
+  .step .app-text:is(*, [hidden]),
+  .outcomes,
+  .when-not .part-panel-head,
+  .decide-ask .part-tile {
+    display: none;
+  }
+
+  /* The screen gives the page the height of the window. Paper does not. */
+  body {
+    min-height: 0;
+  }
+
+  /* The edge of a panel is on the paper, not on its limit. */
+  .lesson {
+    padding: 0 var(--ls-stroke-line);
+  }
+
+  /* The code is an outline on paper: a tile whose fill prints would hide its own text. */
+  .part-tile,
+  .lesson-code {
+    background: none;
+    border: var(--ls-stroke-line) solid var(--ls-color-ink);
+    color: var(--ls-color-ink);
+  }
+
+  .lesson-head {
+    padding-block: 0 var(--ls-space-8);
+  }
+
+  .lesson-title h1 {
+    font-size: var(--ls-text-20);
+    line-height: var(--ls-leading-20);
+  }
+
+  .lesson-code {
+    padding-block: 0;
+  }
+
+  /* The card is two columns of text, and the sections go down one and then the other. */
+  .lesson-steps {
+    columns: 2;
+    column-gap: var(--ls-space-24);
+    margin: 0;
+    padding-block-start: var(--ls-space-8);
+    border-block-start: var(--ls-stroke-line) solid var(--ls-color-ink);
+  }
+
+  .part {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .part-head {
+    position: static;
+    break-after: avoid;
+  }
+
+  .part-head h3 {
+    font-size: var(--ls-text-14);
+    line-height: var(--ls-leading-14);
+  }
+
+  /* A step is never cut between two columns or two pages. */
+  .step {
+    display: block;
+    padding: 0 0 var(--ls-space-8);
+    break-inside: avoid;
+  }
+
+  .step + .step {
+    border: 0;
+  }
+
+  .step[aria-current='step']::before {
+    display: none;
+  }
+
+  .step-body,
+  .step .prose {
+    gap: 0;
+  }
+
+  .step h4 {
+    margin-block-end: 2px;
+  }
+
+  .step h4,
+  .step :is(p, li, th, td),
+  .part-panel-head {
+    font-size: var(--ls-text-12);
+    line-height: var(--ls-leading-12);
+  }
+
+  .step-seek {
+    margin: 0;
+    padding: 0;
+    text-decoration: none;
+  }
+
+  .part-panel {
+    --part-pad: var(--ls-space-8);
+    border-radius: var(--ls-radius-chip);
+    width: auto;
+    max-width: none;
+    margin: 0;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .part-panel-head,
+  .when-not li,
+  .trade-off :is(tbody, thead) :is(th, td) {
+    padding-block: 2px;
+  }
+
+  .part-chip {
+    padding-block: 0;
+  }
+
+  .part-tile {
+    width: var(--ls-leading-16);
+    height: var(--ls-leading-16);
+  }
+
+  .part-tile .glyph {
+    width: var(--ls-text-12);
+    height: var(--ls-text-12);
+  }
+
+  .trade-off-name {
+    gap: var(--ls-space-4);
+  }
+
+  .when-not li {
+    grid-template-columns: var(--ls-leading-16) minmax(0, 1fr);
+    column-gap: var(--ls-space-8);
+  }
+
+  .when-not li > .glyph {
+    margin: 0;
+  }
+
+  .decide-ask {
+    display: block;
+    padding: 2px var(--part-pad);
+  }
+
+  .decide-text {
+    gap: 0;
+  }
+
+  /* Paper cannot open a disclosure: the answer shows under its own label, and the control goes. */
+  .decide-reveal::details-content {
+    display: block;
+    content-visibility: visible;
+  }
+
+  .decide-reveal summary {
+    position: absolute;
+    visibility: hidden;
+  }
+
+  .decide-answer {
+    display: block;
+    padding: 2px var(--part-pad);
+  }
+
+  /* The label is on the first line of the answer. */
+  .decide-label {
+    float: inline-start;
+    margin-inline-end: var(--ls-space-8);
+  }
+
+  .model-note {
+    column-span: all;
+    max-width: none;
+    margin: 0;
+    padding: var(--ls-space-4) 0 0;
+    font-size: var(--ls-text-12);
+    line-height: var(--ls-leading-12);
+  }
+
+  /* The disclaimer, the trademark line and the licence stay with the card. */
+  .site-footer {
+    border: 0;
+  }
+
+  .site-footer .footer-inner {
+    display: block;
+    padding: var(--ls-space-4) 0 0;
+  }
+
+  .site-footer .disclaimer {
+    max-width: none;
+  }
+
+  .site-footer .footer-meta {
+    display: block;
+    justify-items: normal;
+    text-align: start;
+  }
+
+  .site-footer p {
+    font-size: var(--ls-text-12);
+    line-height: var(--ls-leading-12);
+  }
+}

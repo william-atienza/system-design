@@ -66,6 +66,8 @@ const overflow = (page: Page): Promise<{ page: number; out: string[]; panels: nu
         .filter((e) => {
           if (e.closest('svg, .visually-hidden') || getComputedStyle(e).position === 'absolute')
             return false;
+          // An element that is not drawn has no box, so its size says nothing.
+          if (e.getClientRects().length === 0) return false;
           const r = e.getBoundingClientRect();
           return r.right > Math.min(box.right, wide) + 0.5 || r.left < Math.max(box.left, 0) - 0.5;
         })
@@ -201,8 +203,9 @@ for (const url of pages) {
       expect(seen).toEqual(['rgb(0, 0, 0)']);
       await expect(page.locator('.site-header')).toBeHidden();
       await expect(page.locator('.bench')).toBeHidden();
-      for (const foot of await page.locator('[data-note-disclaimer]').all())
-        await expect(foot).toBeVisible();
+      // The compliance notes are not on the card (LSN-16). The disclaimer of the page is.
+      await expect(page.locator('[data-disclaimer]')).toBeVisible();
+      await expect(page.locator('[data-disclaimer]')).toContainText(DISCLAIMER);
       expect(await overflow(page)).toMatchObject({ page: 0, out: [] });
       const axe = await new AxeBuilder({ page }).withTags(TAGS).analyze();
       expect(axe.violations.map((v) => v.id)).toEqual([]);
@@ -217,9 +220,11 @@ for (const theme of THEMES) {
     await open(page, B1, { theme, print: true });
     for (const panel of await page.locator('.step, [data-part-panel]').all())
       await expect(panel).toHaveCSS('break-inside', 'avoid');
-    // A browser prints no fill by default, so no glyph may depend on one.
-    for (const tile of await page.locator('.part-tile, .lesson-code').all())
+    // A glyph may not depend on a fill that the browser does not print, or be lost in one that it does.
+    for (const tile of await page.locator('.part-tile, .lesson-code').all()) {
       await expect(tile).toHaveCSS('color', 'rgb(0, 0, 0)');
+      await expect(tile).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    }
   });
 }
 
