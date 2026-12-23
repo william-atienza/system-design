@@ -125,7 +125,7 @@ pre {
 
 .shell {
   width: 100%;
-  max-width: calc(1200px + 2 * var(--ls-space-16));
+  max-width: var(--shell-max, calc(1200px + 2 * var(--ls-space-16)));
   margin-inline: auto;
   padding-inline: var(--ls-space-16);
 }
@@ -653,7 +653,7 @@ pre {
 
 @media (min-width: 768px) {
   .footer-inner {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
 

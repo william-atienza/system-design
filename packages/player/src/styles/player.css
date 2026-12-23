@@ -21,6 +21,17 @@
   overflow: visible;
 }
 
+/* ID-5: with more than 1200 px the scene is drawn at scale 1 and enlarged as one picture. */
+sd-player:not([data-compare]) .ls-scene {
+  max-inline-size: none;
+}
+
+@media (min-width: 1000px) {
+  .has-camera sd-player:not([data-compare]) > .ls-stage > .ls-scene-scroll {
+    max-block-size: none;
+  }
+}
+
 sd-player {
   /* The layout (grid) is in card.css. Not a scroll container: the sheet sticks to the viewport. */
 }
