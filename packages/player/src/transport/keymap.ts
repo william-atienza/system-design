@@ -12,10 +12,14 @@ export type KeyAction =
   | { readonly type: 'transcript' }
   | { readonly type: 'keys' }
   /**
-   * Handled by the page, not the player: the fault deck (`onFaults`, P1-23) and compare mode
-   * (`onCompare`, P1-24); search belongs to the shell and has no handler.
+   * Handled by the page, not the player: the fault deck (`onFaults`, P1-23), compare mode
+   * (`onCompare`, P1-24) and the scene camera (`onCamera`, P1-147); search belongs to the shell and
+   * has no handler.
    */
-  | { readonly type: 'reserved'; readonly name: 'faults' | 'compare' | 'search' };
+  | { readonly type: 'reserved'; readonly name: 'faults' | 'compare' | 'search' | CameraKey };
+
+/** What a camera key asks for (CAM-8). */
+export type CameraKey = 'fit' | 'in' | 'out';
 
 export interface KeyRow {
   readonly key: string;
@@ -36,6 +40,9 @@ export const KEY_LIST: readonly KeyRow[] = [
   { key: 'F', action: 'Open or close the fault deck', scope: 'Player focused' },
   { key: 'C', action: 'Turn compare mode on or off', scope: 'Player focused' },
   { key: 'T', action: 'Open or close the transcript', scope: 'Player focused' },
+  { key: '0', action: 'Fit view', scope: 'Player focused' },
+  { key: '+ or =', action: 'Zoom in one level', scope: 'Player focused' },
+  { key: '-', action: 'Zoom out one level', scope: 'Player focused' },
   { key: '/', action: 'Open search', scope: 'Player focused' },
   { key: '?', action: 'List the keys', scope: 'Player focused' },
   {
@@ -96,6 +103,13 @@ export function actionForKey(event: KeyLike): KeyAction | null {
       return { type: 'reserved', name: 'compare' };
     case '/':
       return { type: 'reserved', name: 'search' };
+    case '0':
+      return { type: 'reserved', name: 'fit' };
+    case '+':
+    case '=':
+      return { type: 'reserved', name: 'in' };
+    case '-':
+      return { type: 'reserved', name: 'out' };
     default:
       if (!shift && /^[1-9]$/.test(event.key)) return { type: 'jump', step: Number(event.key) };
       return null;

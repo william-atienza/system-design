@@ -35,6 +35,7 @@ import { STAGE_KEYS } from '../lib/step-label.ts';
 import { moduleRef } from '../player/wasm.ts';
 import { NOTICE_OF } from '@sda/player/core';
 import AccentScript from './AccentScript.astro';
+import CameraScript from './CameraScript.astro';
 import CompareScript from './CompareScript.astro';
 import MountScript from './MountScript.astro';
 import NoRerunScript from './NoRerunScript.astro';
@@ -109,6 +110,14 @@ const wasm = rerun === true ? moduleRef(lesson.id, import.meta.env.BASE_URL) : u
 // The motion accents (P1-148) go where they fit: a page that re-runs its scenario in WASM has no
 // room for them, in bytes (PERF-10) or in its frame rows (docs/budgets.md).
 const accents = !wasm;
+// The scene camera (P1-147) goes where the accents go: it joins their hook.
+const camera = accents;
+/** The entries of "More" (CAM-8): what each does, and its name. */
+const views = [
+  { view: 'fit', name: s('lesson.camera.fit') },
+  { view: 'in', name: s('lesson.camera.in', { zoom: '{zoom}' }) },
+  { view: 'out', name: s('lesson.camera.out', { zoom: '{zoom}' }) },
+];
 // The seed control (P1-23). It starts disabled with its reason; rerun.ts enables it once the
 // player has loaded and the browser can run WebAssembly.
 const seedId = `seed-${lesson.id}`;
@@ -116,8 +125,9 @@ const deckId = `deck-${lesson.id}`;
 ---
 
 <div
-  class:list={['player-mount', accents && 'has-accents', Astro.props.class]}
+  class:list={['player-mount', accents && 'has-accents', camera && 'has-camera', Astro.props.class]}
   data-player-mount
+  data-camera={camera ? '1200 675' : undefined}
   data-compare={data.compare ? '' : undefined}
   data-lang={lang}
   data-scenario={scenario}
@@ -250,6 +260,33 @@ const deckId = `deck-${lesson.id}`;
     )
   }
   {
+    camera && (
+      <button
+        class="ls-button"
+        type="button"
+        data-view="follow"
+        data-icon
+        data-name={s('lesson.camera.follow')}
+        data-still={s('lesson.camera.follow.still')}
+        aria-pressed="true"
+        hidden
+      >
+        <svg class="ls-mark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M12 12h.01" />
+        </svg>
+        <span class="ls-label">{s('lesson.camera.follow')}</span>
+      </button>
+    )
+  }
+  {
+    camera &&
+      views.map(({ view, name }) => (
+        <button class="ls-button" type="button" data-menu data-view={view} data-name={name} hidden>
+          <span>{name.replace('{zoom}', '1')}</span>
+        </button>
+      ))
+  }
+  {
     data.compare && (
       <button class="ls-button" type="button" data-compare-toggle aria-pressed="false" hidden>
         {s('lesson.compare.button')}
@@ -274,3 +311,4 @@ const deckId = `deck-${lesson.id}`;
 {seed === true && !wasm && <NoRerunScript />}
 {data.compare && <CompareScript />}
 {accents && <AccentScript />}
+{camera && <CameraScript />}

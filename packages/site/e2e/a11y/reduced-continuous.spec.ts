@@ -190,7 +190,8 @@ for (const [name, path] of Object.entries(LESSONS)) {
     // The steps were prepared ahead, effects included: the prepared path ran.
     expect(built, 'effects built ahead in continuous play').toBeGreaterThan(0);
     expect(seen.length, 'some step animates in reduced motion').toBeGreaterThan(0);
-    const moving = seen.filter((s) => s.properties.some((p) => p !== 'opacity'));
+    // A change with no duration is a cut: the scene camera's, below 864 px or on Fit view (CAM-10).
+    const moving = seen.filter((s) => s.real > 0 && s.properties.some((p) => p !== 'opacity'));
     expect(moving, 'A11Y-1: only opacity animates').toEqual([]);
     const long = seen.filter((s) => !(s.real <= REDUCED_MAX_MS));
     expect(long, 'A11Y-2: no animation lasts over 120 ms').toEqual([]);

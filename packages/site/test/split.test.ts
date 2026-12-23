@@ -47,12 +47,14 @@ void test('no page script and no component loads code with import()', () => {
     '../src/player/no-rerun.ts',
     '../src/player/hero.ts',
     '../src/player/accents.ts',
+    '../src/player/camera.ts',
     '../src/scripts/shell.ts',
     '../src/components/RerunScript.astro',
     '../src/components/CompareScript.astro',
     '../src/components/NoRerunScript.astro',
     '../src/components/MountScript.astro',
     '../src/components/AccentScript.astro',
+    '../src/components/CameraScript.astro',
     '../src/components/LessonPlayer.astro',
     '../src/layouts/Base.astro',
   ]) {
@@ -72,6 +74,9 @@ void test('each feature script is emitted only where the page uses the feature',
   // The accents (P1-148) go on every mount but one with a re-run, which has no room for them.
   assert.match(page, /^const accents = !wasm;$/m);
   assert.match(page, /^\{accents && <AccentScript \/>\}$/m);
+  // The camera (P1-147) joins the accents' hook, so it goes where they go and comes after them.
+  assert.match(page, /^const camera = accents;$/m);
+  assert.match(page, /^\{accents && <AccentScript \/>\}\n\{camera && <CameraScript \/>\}$/m);
   // The home page mounts the player itself, with the same script and the class of its style sheet.
   const home = read('../src/pages/[lang]/index.astro');
   assert.match(home, /\{hero && <MountScript \/>\}\s+\{hero && <AccentScript \/>\}/);
@@ -81,6 +86,7 @@ void test('each feature script is emitted only where the page uses the feature',
     ['CompareScript', 'compare'],
     ['NoRerunScript', 'no-rerun'],
     ['AccentScript', 'accents'],
+    ['CameraScript', 'camera'],
   ];
   for (const [component, script] of scripts) {
     const source = read(`../src/components/${component}.astro`);

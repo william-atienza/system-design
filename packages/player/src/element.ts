@@ -11,6 +11,7 @@ import { createSvgRenderer, sceneScale, type SvgRenderer } from './render/svg/re
 import type { MotionMode } from './scheduler/motion.ts';
 import { PlayerSettings, SINGLE_KEY_ATTRIBUTE, singleKeyFromAttribute } from './settings.ts';
 import { mountTransport, type Transport } from './transport/transport.ts';
+import type { CameraKey } from './transport/keymap.ts';
 import { mountCardPanel, type CardPanel } from './card/panel.ts';
 import type { CardContent } from './card/types.ts';
 import { swapRunValues } from './run-values.ts';
@@ -60,6 +61,8 @@ export interface SdPlayerElement extends HTMLElement {
   onFaultsKey: (() => boolean) | null;
   /** What the key `C` does, set by compare mode (P1-24): true when it turned it on or off. */
   onCompareKey: (() => boolean) | null;
+  /** What `0`, `+` and `-` do, set by the scene camera (P1-147): true when the view changed. */
+  onCameraKey: ((key: CameraKey) => boolean) | null;
   /** Compare mode, once the page mounted it (`mountCompare`, P1-24). */
   compare: Compare | null;
   /** The timeline, once a page mounted it (`attachTimeline`, TL-15). No lesson page does. */
@@ -115,6 +118,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     readonly settings = new PlayerSettings();
     onFaultsKey: (() => boolean) | null = null;
     onCompareKey: (() => boolean) | null = null;
+    onCameraKey: ((key: CameraKey) => boolean) | null = null;
     compare: Compare | null = null;
     timeline: Timeline | null = null;
     stage: HTMLElement | null = null;
@@ -200,6 +204,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
           title: (index) => this.#titleOf(index),
           onFaults: () => this.onFaultsKey?.() ?? false,
           onCompare: () => this.onCompareKey?.() ?? false,
+          onCamera: (key) => this.onCameraKey?.(key) ?? false,
           ...(this.#hasTranscript() ? { onTranscript: this.#openTranscript } : {}),
           ...(typeof this.requestFullscreen === 'function'
             ? {

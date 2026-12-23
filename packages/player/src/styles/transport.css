@@ -344,7 +344,7 @@
 }
 
 /* An icon-only button: its name is a tooltip on hover and keyboard focus (A11Y-14). */
-.ls-button[data-control='restart'] > .ls-label {
+.ls-button:is([data-control='restart'], [data-view='follow']) > .ls-label {
   position: absolute;
   inset-block-end: 100%;
   inset-inline-start: 0;
@@ -360,9 +360,14 @@
 }
 
 .ls-transport:not([data-tips='off'])
-  .ls-button[data-control='restart']:is(:hover, :focus-visible)
+  .ls-button:is([data-control='restart'], [data-view='follow']):is(:hover, :focus-visible)
   > .ls-label {
   clip-path: none;
+}
+
+/* Follow is near the row's end, and its name is long in reduced motion (CAM-10). */
+.ls-controls > .ls-button[data-view='follow'][data-icon] > .ls-label {
+  inset-inline: auto 0;
 }
 
 /* "More" opens upwards, over the deck and the lower part of the scene. */

@@ -97,6 +97,9 @@ async function open(
   await page.setViewportSize({ width, height: 900 });
   await page.addInitScript((t) => {
     window.localStorage.setItem('sda-theme', t);
+    // The geometry is checked at the scene's own scale: with Follow off the camera stays at zoom 1.
+    // camera.spec.ts checks the scene as the camera shows it.
+    window.localStorage.setItem('sda-follow', 'false');
   }, theme);
   await page.emulateMedia({
     reducedMotion: motion,

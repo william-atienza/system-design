@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as svgConstants from '../../src/render/svg/constants.ts';
 import * as accentConstants from '../../src/accents/constants.ts';
+import * as cameraConstants from '../../src/camera/constants.ts';
 import * as motionConstants from '../../src/scheduler/motion.ts';
 import * as specConstants from '../../src/scene/spec.ts';
 import { renderFrameSvg } from '../../src/render/svg/renderer.ts';
@@ -81,6 +82,7 @@ void test('the player constants equal the Player constants table of tokens.md (I
     motionConstants,
     specConstants,
     accentConstants,
+    cameraConstants,
   ];
   let checked = 0;
   for (const [name, expected] of table) {

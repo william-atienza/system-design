@@ -137,14 +137,16 @@ test('compare mode shows the run of design A, and says so', async ({ page }) => 
   await expect.poll(async () => (await rows(page)).length).toBe(3);
 });
 
+/** The animations that run or wait. The scene camera holds its view with one that has ended. */
+const unfinished = (): number =>
+  document.getAnimations().filter((a) => a.playState !== 'finished').length;
+
 test('no live region, and nothing runs at rest', async ({ page }) => {
   await open(page);
   await seek(page, 4);
   await expect.poll(() => rows(page)).toEqual(LOST);
   await expect(page.locator('[data-hops] :is([aria-live], [role="status"])')).toHaveCount(0);
-  await expect
-    .poll(() => page.evaluate(() => document.getAnimations().length), { timeout: 5_000 })
-    .toBe(0);
+  await expect.poll(() => page.evaluate(unfinished), { timeout: 5_000 }).toBe(0);
 });
 
 /** The stylesheet and script animations of the hop list and meters on a seek to step 4. */
@@ -178,7 +180,9 @@ test('a new message moves one row to the top, and only that row drops in', async
   await expect.poll(() => rows(page)).toEqual(LOST);
   await seek(page, 2);
   await expect.poll(async () => (await rows(page)).length).toBe(3);
-  await page.waitForFunction(() => document.getAnimations().length === 0);
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState === 'finished'),
+  );
   // Step 4 adds three messages to the three of step 2.
   const moved = await played(page);
   expect(moved.filter((f) => f === 'hop-in')).toHaveLength(3);
@@ -257,7 +261,9 @@ if (CAPTURES !== undefined) {
             await open(page, LESSONS[name], width);
             await seek(page, 4);
             await expect.poll(async () => (await rows(page)).length).toBeGreaterThan(1);
-            await page.waitForFunction(() => document.getAnimations().length === 0);
+            await page.waitForFunction(() =>
+              document.getAnimations().every((a) => a.playState === 'finished'),
+            );
             const id = `${name}-${String(width)}-${theme === 'dark' ? 'vault' : 'sheet'}-${motion === 'reduce' ? 'reduced' : 'motion'}`;
             await page.locator('[data-hops]').screenshot({ path: `${CAPTURES}/${id}-hops.png` });
             await page.screenshot({ path: `${CAPTURES}/${id}-page.png`, fullPage: true });

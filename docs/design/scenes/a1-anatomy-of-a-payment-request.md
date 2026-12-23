@@ -235,28 +235,26 @@ Each row and each leg is a group with its own name, inside its node. The names o
 
 ## Phone and narrow screens
 
-### Today
+The renderer never draws a scene below scale 0.72. In a host narrower than 864 px the camera shows a window on the scene (P1-147). Every label fits at 0.72 in both themes (checked at 864 px).
 
-The renderer never draws a scene below scale 0.72, and a host narrower than 864 px scrolls the scene sideways. At 375 px the learner first sees x 0 to 520: Mobile app, API gateway and Payment records. The path to core banking is off screen to the right and below. A1 works this way without change: the card and the state diff name every change, and the scene scrolls. The focal T-account is off screen in `money-moves` at 375 px (#241). The scene data has no phone variant, and moving an actor breaks the shared positions (RP-1) and the straight routes (ST-15), so this waits for the crop (needs:arch, #241). Every label fits at 0.72 in both themes (checked at 864 px).
+### The windows at 375 px
 
-### When the crop lands
+At 375 px the window is 520 by 442 scene px (RSP-5). The windows are those of the [R1 table](../r1-actor-positions.md#phone-windows). The window moves with the packets (CAM-14); in reduced motion it cuts to the window on which the step ends.
 
-At 375 px the window is 520 by 293 scene px (RSP-5). The windows are those of the [R1 table](../r1-actor-positions.md#phone-windows). Between steps the window moves over `--ls-motion-settle`; in reduced motion it cuts (RSP-7).
+| Step          | Focal region                                         | Window at the end | Pan during the step                               |
+| ------------- | ---------------------------------------------------- | ----------------- | ------------------------------------------------- |
+| `stakes`      | Mobile app to API gateway                            | A                 | none: both fit                                    |
+| `front-door`  | API gateway to Payments service                      | B                 | A to B with `PAY`                                 |
+| `recorded`    | Payment records (no focal motion)                    | E                 | B to E, over `--ls-motion-settle`                 |
+| `debit-sent`  | Payments service to Core banking ledger              | C                 | E to Payments service first, then to C with `DEB` |
+| `money-moves` | Core banking ledger, then up                         | F                 | C while the legs post, then C to F with `OK`      |
+| `captured`    | Payment records, then Payments service to Mobile app | A                 | F to A with `PAID`                                |
+| `budget`      | Mobile app                                           | A                 | none                                              |
+| 8 to 16       | none                                                 | A                 | none                                              |
 
-| Step          | Focal region                                         | Window at the end | Pan during the step                            |
-| ------------- | ---------------------------------------------------- | ----------------- | ---------------------------------------------- |
-| `stakes`      | Mobile app to API gateway                            | A                 | none: both fit                                 |
-| `front-door`  | API gateway to Payments service                      | B                 | A to B with `PAY`                              |
-| `recorded`    | Payment records (no focal motion)                    | E                 | B to E, over `--ls-motion-settle`              |
-| `debit-sent`  | Payments service to Core banking ledger              | C                 | E to B before the step, then B to C with `DEB` |
-| `money-moves` | Core banking ledger, then up                         | B                 | C while the legs post, then C to B with `OK`   |
-| `captured`    | Payment records, then Payments service to Mobile app | A                 | B to E for the cell, then B to A with `PAID`   |
-| `budget`      | Mobile app                                           | A                 | none                                           |
-| 8 to 16       | none                                                 | A                 | none                                           |
-
-- `captured` changes a table and then sends a packet 448 scene px away. The window shows the cell first, because the card names the row first.
-- For the two evidence steps, "Whole scene" (RSP-8) shows both tables at once. No 520 px window holds Payment records and the T-account together.
-- In reduced motion a step that would pan shows its end window. A label at the window's edge names the source (RSP-6), for example "from Core banking ledger" in `money-moves`.
+- `captured` changes a table and then sends a packet at once. A move to the table would leave again before the learner can read the cell, so there is none (CAM-14). Window A shows the top of Payment records at the end, with the row.
+- No window holds Payment records and the T-account together. The "Whole scene" overview (RSP-8) is a later task.
+- The label at the window's edge that names the source in reduced motion (RSP-6) is a later task.
 
 ### 768 to 1199 px
 

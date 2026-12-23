@@ -1,0 +1,74 @@
+// The scene camera of a page's players (P1-147; CAM-1 to CAM-15): the Follow button of the deck, the
+// entries of "More", and the stored Follow setting. The player stores nothing, so this script does.
+// The home hero has a camera with no control (HOME-3). It runs after the accents, whose hook the
+// camera joins (accents.ts).
+import type { SdPlayerElement } from '@sda/player/element';
+import { mountCamera } from '../../../player/src/camera/camera.ts';
+import type { CameraKey } from '../../../player/src/transport/keymap.ts';
+
+/** CAM-6: only a stored `false` turns Follow off. */
+export const FOLLOW_KEY = 'sda-follow';
+
+function stored(): boolean {
+  try {
+    return localStorage.getItem(FOLLOW_KEY) !== 'false';
+  } catch {
+    // Storage can be blocked; the setting then lasts for this page only.
+    return true;
+  }
+}
+
+function start(root: HTMLElement): void {
+  const host = root.querySelector<SdPlayerElement>('sd-player');
+  const scene = root.querySelector<HTMLElement>('.ls-scene-scroll');
+  if (!host || !scene) return;
+  const buttons = [...root.querySelectorAll<HTMLElement>('[data-view]')];
+  const hero = root.closest('[data-hero]');
+  const toggle = buttons.find((b) => b.dataset['view'] === 'follow');
+  /** The names say the zoom, and what does nothing now says so (CAM-10, CAM-11). */
+  const name = (): void => {
+    for (const b of buttons) {
+      const { view, name: words = '', still = '' } = b.dataset;
+      const stops = view === 'in' ? camera.zoom >= 1.5 : view === 'out' && camera.zoom <= 1;
+      const reduced = b === toggle && host.player.motion === 'reduce';
+      const label = b.querySelector('span') as HTMLElement;
+      const text = reduced ? still : words.replace('{zoom}', String(camera.zoom));
+      if (label.textContent !== text) label.textContent = text;
+      b.setAttribute('aria-disabled', String(!camera.on || stops || reduced));
+    }
+    toggle?.setAttribute('aria-pressed', String(camera.follow));
+  };
+  const [width = 0, height = 0] = (root.dataset['camera'] ?? '').split(' ').map(Number);
+  const camera = mountCamera(host, {
+    viewport: hero ? root : scene,
+    world: [width, height],
+    follow: !toggle || stored(),
+    hero: !!hero,
+    onChange: name,
+  });
+  if (toggle) host.controls?.querySelector('.ls-speed')?.after(toggle);
+  for (const b of buttons) {
+    b.hidden = false;
+    b.addEventListener('click', () => {
+      if (b !== toggle) camera.run(b.dataset['view'] as CameraKey);
+      if (b !== toggle || b.getAttribute('aria-disabled') === 'true') return;
+      camera.follow = !camera.follow;
+      try {
+        localStorage.setItem(FOLLOW_KEY, String(camera.follow));
+      } catch {
+        // As above.
+      }
+    });
+  }
+  // The hero has no "Fit view": the view comes back when the focus leaves the scene.
+  if (hero)
+    root.addEventListener('focusout', (event) => {
+      if (!root.contains(event.relatedTarget as Node | null)) camera.run('fit');
+    });
+  // The learner's motion setting can change while the page is open.
+  new MutationObserver(name).observe(host, { attributeFilter: ['data-motion'] });
+  name();
+}
+
+for (const root of document.querySelectorAll<HTMLElement>('[data-camera][data-state="ready"]'))
+  start(root);
