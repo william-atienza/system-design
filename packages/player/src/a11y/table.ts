@@ -1,4 +1,5 @@
 // The rows of a text table: the card table, the keyboard shortcuts and the transcript use it.
+import { make } from '../icon.ts';
 
 /**
  * Append `rows` to `table`. The first row names the columns, and the first cell of each other row
@@ -11,14 +12,12 @@ export function appendRows<T>(
   fill: (el: Element, cell: T) => void,
 ): void {
   for (const [r, cells] of rows.entries()) {
-    const tr = doc.createElement('tr');
-    for (const [c, cell] of cells.entries()) {
-      const el = doc.createElement(r && c ? 'td' : 'th');
-      if (!r || !c) el.setAttribute('scope', r ? 'row' : 'col');
+    const row = cells.map((cell, c) => {
+      const el = r && c ? make(doc, 'td') : make(doc, 'th', { scope: r ? 'row' : 'col' });
       fill(el, cell);
-      tr.appendChild(el);
-    }
-    table.appendChild(tr);
+      return el;
+    });
+    table.appendChild(make(doc, 'tr', {}, row));
   }
 }
 

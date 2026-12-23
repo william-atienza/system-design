@@ -6,6 +6,7 @@
 // when the step changes; the list is rebuilt only when the scenario changes and the deck is open,
 // and focus is then restored. Every string reaches the page through `textContent`; ids and kinds
 // come from the compiled lesson, never from the URL.
+import { words } from '../scene/vocabulary.ts';
 import type { CompiledLesson } from '../types/index.ts';
 import type { UrlState } from '../url-state/fragment.ts';
 import { afterToggle, declaredFaults, faultsOn, type DeckFault } from './faults.ts';
@@ -64,8 +65,6 @@ export interface FaultDeck {
   toggleOpen(): boolean;
   readonly isOpen: boolean;
 }
-
-const words = (slug: string): string => slug.replaceAll('-', ' ');
 
 /** Wires the deck. Returns undefined when the page rendered no deck. */
 export function mountFaultDeck(options: DeckOptions): FaultDeck | undefined {

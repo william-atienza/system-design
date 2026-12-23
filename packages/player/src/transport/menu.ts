@@ -5,6 +5,8 @@
 // first, so a dialog it opens gives focus back to the button. One with `data-stay` leaves it open:
 // the learner can press it again. Page scripts and later tasks add
 // their own entries to `panel`.
+import { flag, make } from '../icon.ts';
+
 export interface MoreMenu {
   readonly panel: HTMLElement;
   readonly isOpen: boolean;
@@ -14,24 +16,23 @@ export interface MoreMenu {
 let counter = 0;
 
 export function createMenu(doc: Document, button: HTMLElement): MoreMenu {
-  const panel = doc.createElement('div');
   const id = `ls-more-${String((counter += 1))}`;
-  panel.setAttribute('id', id);
-  panel.setAttribute('class', 'ls-menu');
-  panel.setAttribute('role', 'group');
-  panel.setAttribute('aria-label', 'More controls');
-  panel.setAttribute('tabindex', '-1');
-  panel.setAttribute('hidden', '');
-  button.setAttribute('aria-expanded', 'false');
+  const panel = make(doc, 'div', {
+    id,
+    class: 'ls-menu',
+    role: 'group',
+    'aria-label': 'More controls',
+    tabindex: '-1',
+  });
   button.setAttribute('aria-controls', id);
   let open = false;
 
   const set = (value: boolean): void => {
     open = value;
     button.setAttribute('aria-expanded', String(value));
-    if (value) panel.removeAttribute('hidden');
-    else panel.setAttribute('hidden', '');
+    flag(panel, 'hidden', !value);
   };
+  set(false);
   const close = (refocus: boolean): void => {
     if (!open) return;
     if (refocus) button.focus();
@@ -51,14 +52,14 @@ export function createMenu(doc: Document, button: HTMLElement): MoreMenu {
     event.stopPropagation();
     close(true);
   };
-  panel.addEventListener('keydown', escape);
-  button.addEventListener('keydown', escape);
   const leave = (event: FocusEvent): void => {
     const to = event.relatedTarget as Element | null;
     if (to !== null && to !== button && !panel.contains(to)) close(false);
   };
-  panel.addEventListener('focusout', leave);
-  button.addEventListener('focusout', leave);
+  for (const el of [panel, button]) {
+    el.addEventListener('keydown', escape);
+    el.addEventListener('focusout', leave);
+  }
   // Before the control's own listener: the panel is closed when the control acts.
   panel.addEventListener(
     'click',

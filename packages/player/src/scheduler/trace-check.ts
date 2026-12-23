@@ -121,7 +121,8 @@ function fail(code: ConstructorParameters<typeof PlayerError>[0], message: strin
   return new PlayerError(code, message, path);
 }
 
-function money(value: unknown, path: string): Money {
+/** Parse an amount from the wire into the player's Money, or throw `invalid-money`. */
+export function wireMoney(value: unknown, path: string): Money {
   if (typeof value !== 'object' || value === null) {
     throw fail('invalid-money', ERROR_TEXT ? 'an amount must be { minor, currency }' : '', path);
   }
@@ -160,7 +161,7 @@ function invariantAmounts(payload: object, path: string, minorVersion: number): 
   let kinds = 0;
   for (const key of keys) {
     const value: unknown = Reflect.get(payload, key);
-    const at = `${path}/payload/${key}`;
+    const at = ERROR_TEXT ? `${path}/payload/${key}` : '';
     if (isRecord(value) && !Object.hasOwn(value, 'minor')) {
       const { qty, unit } = value;
       if (typeof qty !== 'string' || qty.length > INT_STRING_MAX || !INT_STRING.test(qty)) {
@@ -170,12 +171,12 @@ function invariantAmounts(payload: object, path: string, minorVersion: number): 
           at,
         );
       }
-      units.add(slug(unit, `${at}/unit`));
+      units.add(slug(unit, ERROR_TEXT ? `${at}/unit` : ''));
       values.push(BigInt(qty));
       kinds |= 2;
     } else {
-      money(value, at);
-      // money() has checked that minor is a canonical integer string.
+      wireMoney(value, at);
+      // wireMoney() has checked that minor is a canonical integer string.
       values.push(BigInt(String(Reflect.get(value as object, 'minor'))));
       kinds |= 1;
     }
@@ -278,11 +279,6 @@ function checkLiveMessages(messages: ReadonlyMap<string, MessageIndex>, events: 
   }
 }
 
-/** Parse an amount from the wire into the player's Money, or throw `invalid-money`. */
-export function wireMoney(value: unknown, path: string): Money {
-  return money(value, path);
-}
-
 /** Parse `major.minor`, refusing a major version this player does not know. */
 export function parseVersion(version: unknown): { major: number; minorVersion: number } {
   const m =
@@ -354,7 +350,7 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
         ERROR_TEXT ? 'an actor must be an object' : '',
         ERROR_TEXT ? `/actors/${String(i)}` : '',
       );
-    slug(a.id, `/actors/${String(i)}/id`);
+    slug(a.id, ERROR_TEXT ? `/actors/${String(i)}/id` : '');
   }
   for (const [i, e] of trace.edges.entries()) {
     if (!isRecord(e))
@@ -363,7 +359,8 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
         ERROR_TEXT ? 'an edge must be an object' : '',
         ERROR_TEXT ? `/edges/${String(i)}` : '',
       );
-    for (const f of ['id', 'from', 'to'] as const) slug(e[f], `/edges/${String(i)}/${f}`);
+    for (const f of ['id', 'from', 'to'] as const)
+      slug(e[f], ERROR_TEXT ? `/edges/${String(i)}/${f}` : '');
   }
   const actors = new Set(trace.actors.map((a) => a.id));
   const edges = new Map(trace.edges.map((e) => [e.id, e]));
@@ -398,9 +395,9 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
   for (const [i, raw] of trace.events.entries()) {
     currentSeq = i;
     if (progress) progress.seq = i;
-    const path = `/events/${String(i)}`;
+    const path = ERROR_TEXT ? `/events/${String(i)}` : '';
     const shape: unknown = raw;
-    if (typeof shape !== 'object' || shape === null || Array.isArray(shape)) {
+    if (!isRecord(shape)) {
       throw fail('invalid-trace', ERROR_TEXT ? 'an event must be an object' : '', path);
     }
     if (typeof Reflect.get(shape, 'kind') !== 'string') {
@@ -439,7 +436,7 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
     }
     unknown.push(false);
     const payload: unknown = Reflect.get(event, 'payload');
-    if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+    if (!isRecord(payload)) {
       throw fail(
         'invalid-trace',
         ERROR_TEXT ? 'an event payload must be an object' : '',
@@ -447,10 +444,10 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
       );
     }
     const actor: string | undefined = 'actor' in event ? event.actor : undefined;
-    if (actor !== undefined) slug(actor, `${path}/actor`);
+    if (actor !== undefined) slug(actor, ERROR_TEXT ? `${path}/actor` : '');
     // Only the kinds whose 1.0 schema has these fields: a later minor may add them elsewhere (K-4).
     if (event.kind === 'send' || event.kind === 'receive' || event.kind === 'drop') {
-      slug(event.edge, `${path}/edge`);
+      slug(event.edge, ERROR_TEXT ? `${path}/edge` : '');
     }
     if (
       event.kind === 'send' ||
@@ -458,7 +455,7 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
       event.kind === 'drop' ||
       event.kind === 'timeout'
     ) {
-      slug(event.payload.msg, `${path}/payload/msg`);
+      slug(event.payload.msg, ERROR_TEXT ? `${path}/payload/msg` : '');
     }
     if (actor !== undefined && !actors.has(actor)) {
       throw fail(
@@ -491,7 +488,7 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
           );
         }
         if (event.payload.amount !== undefined)
-          money(event.payload.amount, `${path}/payload/amount`);
+          wireMoney(event.payload.amount, ERROR_TEXT ? `${path}/payload/amount` : '');
         messages.set(event.payload.msg, {
           msg: event.payload.msg,
           edge: edge.id,
@@ -560,8 +557,8 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
         touch(event.payload.msg, event.seq);
         break;
       case 'row-insert': {
-        slug(event.payload.table, `${path}/payload/table`);
-        text(event.payload.key, `${path}/payload/key`);
+        slug(event.payload.table, ERROR_TEXT ? `${path}/payload/table` : '');
+        text(event.payload.key, ERROR_TEXT ? `${path}/payload/key` : '');
         const row: unknown = event.payload.row;
         if (!isRecord(row))
           throw fail(
@@ -577,18 +574,19 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
             ERROR_TEXT ? `${path}/payload/row` : '',
           );
         }
-        for (const field of fields) slug(field, `${path}/payload/row/${pointerToken(field)}`);
+        for (const field of fields)
+          slug(field, ERROR_TEXT ? `${path}/payload/row/${pointerToken(field)}` : '');
         rowFields.set(rowOf(event.actor, event.payload.table, event.payload.key), new Set(fields));
         for (const [field, value] of Object.entries(row)) {
           if (typeof value === 'object' && value !== null && Object.hasOwn(value, 'minor')) {
-            money(value, `${path}/payload/row/${pointerToken(field)}`);
+            wireMoney(value, ERROR_TEXT ? `${path}/payload/row/${pointerToken(field)}` : '');
           }
         }
         break;
       }
       case 'row-update': {
-        slug(event.payload.table, `${path}/payload/table`);
-        text(event.payload.key, `${path}/payload/key`);
+        slug(event.payload.table, ERROR_TEXT ? `${path}/payload/table` : '');
+        text(event.payload.key, ERROR_TEXT ? `${path}/payload/key` : '');
         const changes: unknown = event.payload.changes;
         if (!Array.isArray(changes) || changes.length === 0) {
           throw fail(
@@ -615,7 +613,7 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
               ERROR_TEXT ? `${path}/payload/changes/${String(n)}` : '',
             );
           }
-          slug(change.field, `${path}/payload/changes/${String(n)}/field`);
+          slug(change.field, ERROR_TEXT ? `${path}/payload/changes/${String(n)}/field` : '');
           fields.add(change.field);
           if (fields.size > ROW_FIELDS_MAX) {
             throw fail(
@@ -627,15 +625,15 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
           for (const side of ['from', 'to'] as const) {
             const value = change[side];
             if (typeof value === 'object' && value !== null && Object.hasOwn(value, 'minor')) {
-              money(value, `${path}/payload/changes/${String(n)}/${side}`);
+              wireMoney(value, ERROR_TEXT ? `${path}/payload/changes/${String(n)}/${side}` : '');
             }
           }
         }
         break;
       }
       case 'post-entry':
-        slug(event.payload.account, `${path}/payload/account`);
-        money(event.payload.amount, `${path}/payload/amount`);
+        slug(event.payload.account, ERROR_TEXT ? `${path}/payload/account` : '');
+        wireMoney(event.payload.amount, ERROR_TEXT ? `${path}/payload/amount` : '');
         break;
       case 'invariant':
         invariants.add(event.payload.id);
@@ -649,7 +647,7 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
         invariantAmounts(event.payload, path, version.minorVersion);
         break;
       case 'state':
-        slug(event.payload.to, `${path}/payload/to`);
+        slug(event.payload.to, ERROR_TEXT ? `${path}/payload/to` : '');
         break;
       case 'marker':
         break;

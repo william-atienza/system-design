@@ -3,9 +3,10 @@
 // journal form (side, account, one amount column), their headers and their leg cells. Header and
 // cell text are fitted to their column and keep their advance (ID-8, WCAG 1.4.12). Lengths are in
 // px at the table's own scale; `gutter` is the left margin the table keeps for glyphs.
+import { words } from '../../scene/vocabulary.ts';
 import { DATA_CHAR_WIDTH, STORE_WIDTH } from './constants.ts';
 import { charsIn, dataText, dataWidth } from './glyphs.ts';
-import { codePoints, cut, t, type VNode } from './vtree.ts';
+import { codePoints, cut, type VNode } from './vtree.ts';
 
 type Attrs = Readonly<Record<string, string | number | undefined>>;
 
@@ -31,16 +32,14 @@ export function cell(attrs: Attrs, text: string, width: number): VNode {
 /** A header fitted to its column, its advance fixed by textLength (ID-8, WCAG 1.4.12). */
 export function headText(x: number, y: number, label: string, width: number): VNode {
   const shown = fit(label, width, HEAD_CHAR_WIDTH);
-  return t(
-    'text',
+  return dataText(
     {
       class: 'ls-table__head',
       x,
       y,
-      textLength: codePoints(shown).length * HEAD_CHAR_WIDTH,
-      lengthAdjust: 'spacingAndGlyphs',
     },
     shown,
+    HEAD_CHAR_WIDTH,
   );
 }
 
@@ -105,17 +104,15 @@ export function monHeads(tl: TLayout, gutter: number, y: number, hidden = 0): VN
   const mark = (x: number): VNode[] =>
     more
       ? [
-          t(
-            'text',
+          dataText(
             {
               class: 'ls-table__head ls-table__more',
               x,
               y,
               'text-anchor': 'end',
-              textLength: codePoints(more).length * HEAD_CHAR_WIDTH,
-              lengthAdjust: 'spacingAndGlyphs',
             },
             more,
+            HEAD_CHAR_WIDTH,
           ),
         ]
       : [];
@@ -125,17 +122,15 @@ export function monHeads(tl: TLayout, gutter: number, y: number, hidden = 0): VN
     return [
       headText(gutter + tl.label + 4, y, 'ACCOUNT', tl.column - slot - moreWidth),
       ...mark(right - slot - 4),
-      t(
-        'text',
+      dataText(
         {
           class: 'ls-table__head',
           x: right - 4,
           y,
           'text-anchor': 'end',
-          textLength: AMOUNT_HEAD_WIDTH - 8,
-          lengthAdjust: 'spacingAndGlyphs',
         },
         'AMOUNT',
+        HEAD_CHAR_WIDTH,
       ),
     ];
   }
@@ -156,7 +151,7 @@ export function monLegCells(
   y: number,
   leg: { readonly side: 'Dr' | 'Cr'; readonly account: string; readonly amount: string },
 ): VNode[] {
-  const account = leg.account.replace(/-/g, ' ');
+  const account = words(leg.account);
   if (tl.journal) {
     const right = gutter + tl.label + tl.column;
     return [
