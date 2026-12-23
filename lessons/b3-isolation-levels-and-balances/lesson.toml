@@ -35,8 +35,8 @@ supported_faults = ["concurrent-pair"]
 [scene]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
-  { id = "tx-1", name = "Withdrawal w-1", icon = "payments-service", zone = "data", x = 600, y = 192 },
-  { id = "tx-2", name = "Withdrawal w-2", icon = "payments-service", zone = "data", x = 992, y = 192 },
+  { id = "tx-1", name = "Withdrawal w-1", icon = "payments-service", zone = "data", x = 600, y = 216 },
+  { id = "tx-2", name = "Withdrawal w-2", icon = "payments-service", zone = "data", x = 992, y = 216 },
   { id = "accounts", name = "Wallet database", icon = "database", zone = "data", x = 200, y = 288 },
   { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 800, y = 504 },
 ]

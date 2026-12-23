@@ -363,8 +363,9 @@ B3 plays the isolation model (P1-04), not the payment path model. That model has
 ```text
 x:   0  32      304        464      736   856     1128  1200
 y 64 [ Mobile app ]
-            ^--------------+----------------+      rule y = 128
-y192                 [ Withdrawal w-1 ] [ Withdrawal w-2 ]
+            |                                      rule y = 152
+            ^--------------+----------------+
+y216                 [ Withdrawal w-1 ] [ Withdrawal w-2 ]
 y288 [ Wallet database ]
 y504                        [ Wallet ledger ]
 ```
@@ -372,20 +373,20 @@ y504                        [ Wallet ledger ]
 | Actor id   | Name on the node | Icon               | Zone     | Kind                | Centre x, y | Box at its tallest      | Used by |
 | ---------- | ---------------- | ------------------ | -------- | ------------------- | ----------- | ----------------------- | ------- |
 | `app`      | Mobile app       | `mobile-app`       | customer | node                | 168, 64     | 32 to 304, 32 to 96     | B3      |
-| `tx-1`     | Withdrawal w-1   | `payments-service` | data     | node                | 600, 192    | 464 to 736, 160 to 224  | B3      |
-| `tx-2`     | Withdrawal w-2   | `payments-service` | data     | node                | 992, 192    | 856 to 1128, 160 to 224 | B3      |
+| `tx-1`     | Withdrawal w-1   | `payments-service` | data     | node                | 600, 216    | 464 to 736, 184 to 248  | B3      |
+| `tx-2`     | Withdrawal w-2   | `payments-service` | data     | node                | 992, 216    | 856 to 1128, 184 to 248 | B3      |
 | `accounts` | Wallet database  | `database`         | data     | store, up to 4 rows | 200, 288    | 24 to 376, 192 to 384   | B3      |
 | `ledger`   | Wallet ledger    | `ledger`           | data     | T-account, 4 lines  | 800, 504    | 624 to 976, 408 to 600  | B3      |
 
 | Order | Edge id       | From, to                     | Route (scene px)                                       | Latency in P1-04 |
 | ----- | ------------- | ---------------------------- | ------------------------------------------------------ | ---------------- |
-| 1     | `tx-1-to-app` | Withdrawal w-1 to Mobile app | x 600 from y 160 to 144; y 144 to x 168; x 168 to y 96 | 20 ms            |
-| 2     | `tx-2-to-app` | Withdrawal w-2 to Mobile app | x 992 from y 160 to 144; y 144 to x 168; x 168 to y 96 | 20 ms            |
+| 1     | `tx-1-to-app` | Withdrawal w-1 to Mobile app | x 600 from y 184 to 168; y 168 to x 168; x 168 to y 96 | 20 ms            |
+| 2     | `tx-2-to-app` | Withdrawal w-2 to Mobile app | x 992 from y 184 to 168; y 168 to x 168; x 168 to y 96 | 20 ms            |
 
 - **RP-42** A scene on the isolation model keeps Mobile app at 168, 64 (RP-1). "Wallet database" is under it, at 200, 288. One phone window then holds the app and the four rows. This is an exception to ST-17: the zone rule and the two rails are between the app and the table.
-- **RP-43** The two transactions are at 600, 192 and 992, 192. They are in the Data zone, because each is one database transaction and the lesson does not teach the Services boundary (ST-10).
-- **RP-44** "Wallet ledger" is at 800, 504. It starts under each phone window that is at the top of the scene. The transactions write both tables in place, so the tables have no edge (ST-17).
-- **RP-45** Row budget: 4 rows in Wallet database and 4 lines in Wallet ledger. The Data rule is at y 128. The Services and External parties zones are not drawn.
+- **RP-43** The two transactions are at 600, 216 and 992, 216. Two messages at rest then fit on the rail under Mobile app. They are in the Data zone, because each is one database transaction and the lesson does not teach the Services boundary (ST-10).
+- **RP-44** "Wallet ledger" is at 800, 504. It starts under the phone window on Mobile app. The transactions write both tables in place, so the tables have no edge (ST-17).
+- **RP-45** Row budget: 4 rows in Wallet database and 4 lines in Wallet ledger. The Data rule is at y 152. The Services and External parties zones are not drawn.
 - **RP-46** A later lesson on the isolation model keeps these five actors in these places. A new actor goes left of x 600 and below y 408, which is free in each run of B3.
 
 At 375 px the window is 474 by 403 scene px (RSP-5). No window holds both transactions.

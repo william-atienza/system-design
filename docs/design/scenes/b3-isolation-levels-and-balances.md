@@ -17,8 +17,9 @@ Sources:
 x:   0  32      304  376   464      736   856     1128  1200
                                                     CUSTOMER
 y 64 [ Mobile app ]
-            ^--------------+----------------+      rule y = 128
-y192                 [ Withdrawal w-1 ] [ Withdrawal w-2 ]  DATA
+            |                                      rule y = 152
+            ^--------------+----------------+      DATA
+y216                 [ Withdrawal w-1 ] [ Withdrawal w-2 ]
 y288 [ Wallet database ]
        KEY     BALANCE     VERSION
        wallet  500.00 EUR  v1
@@ -61,14 +62,15 @@ The draft had each withdrawal above a table, in three zones. Mobile app, one wit
 - Wallet database is under Mobile app. This is an exception to ST-17. The zone rule and the two rails are between them, and the cards say that the withdrawals write the table.
 - Withdrawal w-1 is at x 600. The window on Wallet database then cuts no text of it, the window on it cuts no text of the table, and the window on Withdrawal w-2 cuts no chip.
 - Withdrawal w-2 is at x 992, so its chip keeps off the label `DATA` (NEP-19).
-- Wallet ledger starts at y 408, under each window that is at the top of the scene.
+- The withdrawals are at y 216, so the rails go sideways at y 168. The part of a rail that goes up to Mobile app is then 72 px long. In reduced motion it holds two messages at rest, one above the other, with their tags. At y 192 the second message did not fit there, and the edge of a phone window cut its amount.
+- Wallet ledger starts at y 408, under the window on Mobile app. The windows on the withdrawals show its top edge and no text of it.
 
 ### Zones
 
 | Zone     | Actors                                                         | Zone rule at y | Label (ID-12)                    |
 | -------- | -------------------------------------------------------------- | -------------- | -------------------------------- |
 | Customer | Mobile app                                                     | none           | `CUSTOMER`, right edge at x 1188 |
-| Data     | Withdrawal w-1, Withdrawal w-2, Wallet database, Wallet ledger | 128            | `DATA`                           |
+| Data     | Withdrawal w-1, Withdrawal w-2, Wallet database, Wallet ledger | 152            | `DATA`                           |
 
 - The lowest box is Wallet ledger. It ends at y 600, under 651 (ST-8).
 - The Edge, Services and External parties zones are not drawn.
@@ -79,24 +81,24 @@ The draft had each withdrawal above a table, in three zones. Mobile app, one wit
 | Actor id   | Name            | Icon               | Zone     | Kind (from the trace)       | Centre x, y | Box at its tallest      |
 | ---------- | --------------- | ------------------ | -------- | --------------------------- | ----------- | ----------------------- |
 | `app`      | Mobile app      | `mobile-app`       | customer | `client`: node              | 168, 64     | 32 to 304, 32 to 96     |
-| `tx-1`     | Withdrawal w-1  | `payments-service` | data     | `service`: node             | 600, 192    | 464 to 736, 160 to 224  |
-| `tx-2`     | Withdrawal w-2  | `payments-service` | data     | `service`: node             | 992, 192    | 856 to 1128, 160 to 224 |
+| `tx-1`     | Withdrawal w-1  | `payments-service` | data     | `service`: node             | 600, 216    | 464 to 736, 184 to 248  |
+| `tx-2`     | Withdrawal w-2  | `payments-service` | data     | `service`: node             | 992, 216    | 856 to 1128, 184 to 248 |
 | `accounts` | Wallet database | `database`         | data     | `store`: 3 rows, or 4       | 200, 288    | 24 to 376, 192 to 384   |
 | `ledger`   | Wallet ledger   | `ledger`           | data     | `store`: T-account, 4 lines | 800, 504    | 624 to 976, 408 to 600  |
 
 - Each centre is on the 8 px grid, and each box keeps 24 px from the scene's edges (ST-4).
-- Zone spacing (ID-10): 64 px from the app to the withdrawals.
-- No rail goes below y 160, so no table is in the corridor of a rail (ST-17).
+- Zone spacing (ID-10): 88 px from the app to the withdrawals.
+- No rail goes below y 184, so no table is in the corridor of a rail (ST-17).
 - A run posts three entries, which are six lines. The T-account shows four lines and a count (RP-8 gives the same limit).
 
 ### Edges
 
 | Order | Edge id       | Route (scene px)                                       | Length | Carries                      | Latency |
 | ----- | ------------- | ------------------------------------------------------ | ------ | ---------------------------- | ------- |
-| 1     | `tx-1-to-app` | x 600 from y 160 to 144; y 144 to x 168; x 168 to y 96 | 496    | `done`, `rejected`, `failed` | 20 ms   |
-| 2     | `tx-2-to-app` | x 992 from y 160 to 144; y 144 to x 168; x 168 to y 96 | 888    | `done`, `rejected`, `failed` | 20 ms   |
+| 1     | `tx-1-to-app` | x 600 from y 184 to 168; y 168 to x 168; x 168 to y 96 | 520    | `done`, `rejected`, `failed` | 20 ms   |
+| 2     | `tx-2-to-app` | x 992 from y 184 to 168; y 168 to x 168; x 168 to y 96 | 912    | `done`, `rejected`, `failed` | 20 ms   |
 
-- Each rail is `sync`, with two bends at y 144 (NEP-18 rule 3). The two rails share the part from x 600 to the app (NEP-18 rule 5). Each badge `20 ms` is above the rail, clear of each box.
+- Each rail is `sync`, with two bends at y 168 (NEP-18 rule 3). The two rails share the part from x 600 to the app (NEP-18 rule 5). Each badge `20 ms` is above the rail, clear of each box.
 - No rail is one of a pair, so ST-15 and ST-16 do not apply. The app sends no message in this model: a withdrawal starts by itself.
 
 ### Glyphs, tags and labels used
@@ -185,11 +187,12 @@ In reduced motion each step ends on the frame of full motion, with its packets a
 Narrower than 864 px the camera shows a window (RSP-5). At 375 px it is 474 by 403 scene px. The built page gives these results:
 
 - **Window 0, 0** holds Mobile app and Wallet database with each of its rows. All steps but three end on it, and each still shows it. In `two-wallets` to `limit-broken`, `wallet-1`, `wallet-2`, `w-1` and `w-2` are whole.
-- **Window 726, 0** holds Withdrawal w-2. `one-at-a-time` and `replaced` end on it, because its chip changes last.
-- **Window 363, 0** holds Withdrawal w-1. `alt-deadlock` ends on it: the chip `BLOCKED` of w-1. The card says that w-2 aborts.
+- **Window 726, 15** holds Withdrawal w-2. `one-at-a-time` and `replaced` end on it, because its chip changes last.
+- **Window 362, 15** holds Withdrawal w-1. `alt-deadlock` ends on it: the chip `BLOCKED` of w-1. The card says that w-2 aborts.
 - No window holds both withdrawals. The camera goes from one to the other in a step (CAM-14).
 - Wallet ledger is in no end window. The cards and the invariant strip give its balance in words.
-- With motion, no edge cuts a text, a chip, a slip or a tag at the end of a step. In reduced motion the edge cuts the amount tag of one of two messages at rest, in steps 3, 7, 14 and 19. This is the exception of CAM-14 to RSP-10, until issue #335 closes.
+- No edge cuts a chip, a slip, a tag or an order marker at the end of a step, with motion or in reduced motion (RSP-10). So B3 is not in the list of CAM-14.
+- The window of `one-at-a-time` and `replaced` cuts the top of the zone label `CUSTOMER`. B1 and G1 have the same limit.
 - No text has an ellipsis, and no text is on other text, at 375 px or at 1280 px.
 
 At 1280 px with motion, the camera shows `skew` at zoom 1.3 on Wallet database (CAM-5). The edge of the frame cuts the dimmed Wallet ledger and Withdrawal w-2 in that step. In each other step each text is whole.
