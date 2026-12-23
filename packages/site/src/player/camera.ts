@@ -28,7 +28,11 @@ function start(root: HTMLElement): void {
   /** The names say the zoom, and what does nothing now says so (CAM-10, CAM-11). */
   const name = (): void => {
     for (const b of buttons) {
-      const { view, name: words = '', still = '' } = b.dataset;
+      const {
+        view,
+        name: words,
+        still,
+      } = b.dataset as { view: string; name: string; still: string };
       const stops = view === 'in' ? camera.zoom >= 1.5 : view === 'out' && camera.zoom <= 1;
       const reduced = b === toggle && host.player.motion === 'reduce';
       const label = b.querySelector('span') as HTMLElement;
@@ -38,10 +42,9 @@ function start(root: HTMLElement): void {
     }
     toggle?.setAttribute('aria-pressed', String(camera.follow));
   };
-  const [width = 0, height = 0] = (root.dataset['camera'] ?? '').split(' ').map(Number);
   const camera = mountCamera(host, {
     viewport: hero ? root : scene,
-    world: [width, height],
+    world: (root.dataset['camera'] as string).split(' ').map(Number) as [number, number],
     follow: !toggle || stored(),
     hero: !!hero,
     onChange: name,
@@ -50,8 +53,12 @@ function start(root: HTMLElement): void {
   for (const b of buttons) {
     b.hidden = false;
     b.addEventListener('click', () => {
-      if (b !== toggle) camera.run(b.dataset['view'] as CameraKey);
-      if (b !== toggle || b.getAttribute('aria-disabled') === 'true') return;
+      if (b !== toggle) {
+        camera.run(b.dataset['view'] as CameraKey);
+        return;
+      }
+      // CAM-10: with reduced motion the setting is kept.
+      if (b.getAttribute('aria-disabled') === 'true') return;
       camera.follow = !camera.follow;
       try {
         localStorage.setItem(FOLLOW_KEY, String(camera.follow));
@@ -66,7 +73,7 @@ function start(root: HTMLElement): void {
       if (!root.contains(event.relatedTarget as Node | null)) camera.run('fit');
     });
   // The learner's motion setting can change while the page is open.
-  new MutationObserver(name).observe(host, { attributeFilter: ['data-motion'] });
+  new MutationObserver(camera.replan).observe(host, { attributeFilter: ['data-motion'] });
   name();
 }
 

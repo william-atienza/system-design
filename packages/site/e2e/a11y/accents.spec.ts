@@ -134,7 +134,13 @@ test('paused in the middle of a travel, and at rest after a step, no animation r
   await page.waitForTimeout(700);
   const rest = await page.evaluate(() => ({
     // The scene camera holds its view with an animation that has ended (P1-147).
-    animations: document.getAnimations().filter((a) => a.playState !== 'finished').length,
+    animations: document
+      .getAnimations()
+      .filter(
+        (a) =>
+          a.playState !== 'finished' ||
+          !(a.effect as KeyframeEffect | null)?.target?.matches('.ls-scene'),
+      ).length,
     left: document.querySelectorAll('.ls-flow, .ls-ring, .ls-scene [clip-path], .ls-scene clipPath')
       .length,
     badges: [...document.querySelectorAll('.ls-latency__text')].map((t) => t.textContent),

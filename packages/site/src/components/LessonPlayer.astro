@@ -272,7 +272,7 @@ const deckId = `deck-${lesson.id}`;
         hidden
       >
         <svg class="ls-mark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M12 12h.01" />
+          <path d="M12 2v4M12 18v4M2 12h4M18 12h4M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0M12 12h.01" />
         </svg>
         <span class="ls-label">{s('lesson.camera.follow')}</span>
       </button>
@@ -281,7 +281,15 @@ const deckId = `deck-${lesson.id}`;
   {
     camera &&
       views.map(({ view, name }) => (
-        <button class="ls-button" type="button" data-menu data-view={view} data-name={name} hidden>
+        <button
+          class="ls-button"
+          type="button"
+          data-menu
+          data-stay={view === 'fit' ? undefined : ''}
+          data-view={view}
+          data-name={name}
+          hidden
+        >
           <span>{name.replace('{zoom}', '1')}</span>
         </button>
       ))

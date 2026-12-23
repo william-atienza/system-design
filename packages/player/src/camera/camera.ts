@@ -11,6 +11,7 @@ import { accents } from '../anim/accents.ts';
 import { documentClock } from '../anim/waapi-driver.ts';
 import type { SdPlayerElement } from '../element.ts';
 import type { SvgRenderer } from '../render/svg/renderer.ts';
+import type { NodeSpec } from '../scene/types.ts';
 import { EASING, MOTION, SCENE_WIDTH } from '../scheduler/motion.ts';
 import type { CameraKey } from '../transport/keymap.ts';
 import { CAMERA_MANUAL_LEVELS, CROP_PADDING } from './constants.ts';
@@ -48,6 +49,8 @@ export interface Camera {
   follow: boolean;
   /** Fit view, or one learner level in or out. True when the view changed. */
   run(key: CameraKey): boolean;
+  /** The motion setting has changed: the steps have other times (CAM-10). */
+  readonly replan: () => void;
 }
 
 export function mountCamera(host: SdPlayerElement, options: CameraOptions): Camera {
@@ -76,10 +79,30 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
     const [x, y] = view.map(([from]) => Math.round(-from * z * frame.scale));
     return `matrix(${[z, 0, 0, z, x, y].join()})`;
   };
+  const nodes = (): readonly NodeSpec[] => player.timeline?.spec.nodes ?? [];
+  /** The node with the focus and its chip, in scene px: of the keyboard only, or of a tap too. */
+  const focus = (by = '-visible'): Area | undefined => {
+    const id = svg.querySelector(`.ls-node:focus${by}`)?.getAttribute('data-id');
+    const node = nodes().find((n) => `node:${n.id}` === id);
+    return on && node ? nodesArea([node], CROP_PADDING) : undefined;
+  };
+  /**
+   * A11Y-26: `view`, moved by the least that keeps the node with the focus whole (CAM-9). A view
+   * that the camera chooses becomes the whole scene where that has room, from 864 px on.
+   */
+  const keep = (view: Area, chosen = false): Area => {
+    const area = focus();
+    if (!area || shows(frame, view, area)) return view;
+    return chosen && !cropped(frame) ? home(frame) : lookAt(frame, zoomOf(frame, view), view, area);
+  };
+  const aim = (view: Area): Area => keep(view, true);
+  /** Aim the moves of the step again, while it lasts. */
+  let aimAgain: (() => void) | null = null;
   /** Hold `view`, after `frames` when there are some. */
   const show = (view: Area, frames: Keyframe[] = [], duration = 0): Animation => {
-    now = view;
-    const animation = svg.animate([...frames, { transform: css(view) }], {
+    now = keep(view);
+    aimAgain = null;
+    const animation = svg.animate([...frames, { transform: css(now) }], {
       duration,
       fill: 'forwards',
     });
@@ -95,7 +118,7 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
   };
 
   /** Where a step ends: the one on show, if no other is named. */
-  const target = (index = player.shownStep): Area => plans[index]?.to ?? home(frame);
+  const target = (index = player.shownStep): Area => aim(plans[index]?.to ?? home(frame));
   /** CAM-6, CAM-10: whether the camera may move by itself. A window always shows its step. */
   const free = (): boolean => cropped(frame) || (follow && !reduced());
   const cut = (): void => {
@@ -110,7 +133,7 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
     const step = plans[index];
     if (!step || !on || !free()) return;
     if (reduced()) {
-      show(step.to);
+      cut();
       return;
     }
     // Without Follow a window goes straight to where the step ends.
@@ -120,22 +143,31 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
     // From a view the learner set, first back to where the step before ended.
     const end = Math.min(MOTION.settle, moves[0]?.start ?? MOTION.settle);
     if (end > 0) moves.unshift({ start: 0, end, view: target(index - 1) });
-    if (moves.every((m) => css(m.view) === css(now))) return;
     const last = moves.at(-1) as Move;
-    const frames: Keyframe[] = [];
-    let from = css(now);
-    for (const m of moves) {
-      const to = css(m.view);
-      frames.push(
-        { offset: m.start / last.end, transform: from, easing: EASING.travel },
-        { offset: m.end / last.end, transform: to },
-      );
-      from = to;
-    }
+    const start = now;
+    const at = (ms: number, view: Area): Keyframe => ({
+      offset: ms / last.end,
+      transform: css(view),
+      easing: EASING.travel,
+    });
+    const frames = (): Keyframe[] => {
+      let view = aim(start);
+      return [
+        at(0, view),
+        ...moves.flatMap((m) => [at(m.start, view), at(m.end, (view = aim(m.view)))]),
+      ];
+    };
+    if (frames().every((k) => k['transform'] === css(now))) return;
     // The end of the step, or a seek, ends the move: it does not take the view back.
-    const animation = show(last.view, frames, last.end);
+    const animation = show(aim(last.view), frames(), last.end);
     animation.cancel = () => {
       animation.finish();
+    };
+    aimAgain = () => {
+      if (animation.playState === 'finished') return;
+      (animation.effect as KeyframeEffect).setKeyframes(frames());
+      now = aim(last.view);
+      onChange();
     };
     batch.add?.(animation);
   };
@@ -175,15 +207,15 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
   sizes.observe(viewport);
   sizes.observe(svg);
 
-  // CAM-9: the smallest pan that shows the whole node.
-  viewport.addEventListener('focusin', (event) => {
-    const id = (event.target as Element).getAttribute('data-id');
-    const nodes = player.timeline?.spec.nodes.filter((n) => `node:${n.id}` === id) ?? [];
-    const area = nodesArea(nodes, CROP_PADDING / 2);
-    if (nodes[0] && on && !shows(frame, now, area)) move(lookAt(frame, zoom(), now, area));
+  // CAM-9: the smallest pan that shows the whole node. In a step, all its moves keep the node.
+  viewport.addEventListener('focusin', () => {
+    const area = focus('');
+    aimAgain?.();
+    if (area && !shows(frame, now, area)) move(lookAt(frame, zoom(), now, area));
   });
 
   const camera: Camera = {
+    replan,
     get zoom() {
       return zoom();
     },
@@ -209,8 +241,7 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
       if (!next) return false;
       // CAM-15: a zoom keeps the middle of what shows. That is the middle of the actors when the
       // whole scene shows, so the learner never zooms in on an empty part.
-      const nodes = player.timeline?.spec.nodes ?? [];
-      return move(lookAt(frame, next, z > 1 || cropped(frame) ? now : nodesArea(nodes)));
+      return move(lookAt(frame, next, z > 1 || cropped(frame) ? now : nodesArea(nodes())));
     },
   };
   host.onCameraKey = (key) => camera.run(key);

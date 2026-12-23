@@ -1,5 +1,5 @@
 // The scene camera in a real browser (P1-147; CAM-1 to CAM-15, RSP-3, RSP-5 to RSP-7). At 375 and
-// 320 px each step of A1, A2 and B1 ends with its receiving node in view; from 864 px on the view
+// 320 px each step of A1, A2, B1 and B2 ends with its receiving node in view; from 864 px on the view
 // is one move for each step, at 1, 1.15 or 1.3. Every action has a key and a visible control, the
 // camera never moves by itself in reduced motion on a wide stage, and it never writes a style.
 import AxeBuilder from '@axe-core/playwright';
@@ -11,18 +11,25 @@ import { openMore, pressCompare } from '../support/more.ts';
 const A1 = '/en/lessons/a1-anatomy-of-a-payment-request/';
 const A2 = '/en/lessons/a2-timeouts-retries-unknown-outcome/';
 const B1 = '/en/lessons/b1-idempotency-keys/';
+const B2 = '/en/lessons/b2-money-types-double-entry-ledger/';
 const TOY = '/en/lessons/toy-request-response/';
 
 type Host = SdPlayerElement & HTMLElement;
 
 /**
  * The node on which each playing step ends: the one that receives its last packet, or whose table,
- * account or chip changes last. Written by hand from the scene specifications (docs/design/scenes).
+ * account or chip changes last; null for a step that changes nothing, which shows the scene's
+ * top-left corner (RSP-7). Written by hand from the scene specifications (docs/design/scenes).
  */
-const ENDS: Readonly<Record<string, readonly string[]>> = {
+const ENDS: Readonly<Record<string, readonly (string | null)[]>> = {
   [A1]: ['gateway', 'payments', 'ledger', 'core-banking', 'payments', 'app', 'app'],
   [A2]: ['gateway', 'core-banking', 'app', 'ledger', 'app', 'ledger', 'core-banking', 'app', 'app'],
   [B1]: ['gateway', 'core-banking', 'app', 'app', 'app', 'payments', 'keys', 'app', 'app', 'app'],
+  // prettier-ignore
+  [B2]: [
+    'ledger', 'transfers', 'ledger', 'app', 'ledger', null, null, 'ledger', 'transfers',
+    'ledger', null, 'transfers', 'ledger', null, 'transfers', 'app', 'app',
+  ],
 };
 
 async function open(page: Page, url: string, width: number): Promise<void> {
@@ -90,9 +97,10 @@ for (const width of [375, 320]) {
         for (const [i, id] of nodes.entries()) {
           await step(page);
           await rest(page);
-          const at = `step ${String(i + 1)}: ${id}`;
-          expect(await outside(page, id), at).toBeLessThanOrEqual(0.5);
+          const at = `step ${String(i + 1)}: ${String(id)}`;
           const played = await view(page);
+          if (id === null) expect(played, at).toEqual({ zoom: 1, x: 0, y: 0 });
+          else expect(await outside(page, id), at).toBeLessThanOrEqual(0.5);
           expect(played.zoom, at).toBe(1);
           // CAM-5: a seek to the same step gives the same view.
           await seek(page, i + 1);
@@ -115,6 +123,74 @@ for (const width of [375, 320]) {
     expect(scroll).toBe('clip');
   });
 }
+
+/** The chips, slips, stamps, tags, badges and order markers that an edge of the viewport cuts. */
+const cut = (page: Page) =>
+  page.evaluate(() => {
+    const scene = document.querySelector('sd-player .ls-scene') as Element;
+    const frame = scene.parentElement?.closest('.ls-scene-scroll')?.getBoundingClientRect();
+    if (!frame) throw new Error('no viewport');
+    const parts = '.ls-chip__box, .ls-packet__shape, .ls-packet > .ls-stamp, .ls-tag, .ls-order';
+    const seen = [...scene.querySelectorAll(`${parts}, .ls-latency`)].filter((e) =>
+      e.checkVisibility({ opacityProperty: true }),
+    );
+    const faults = seen.flatMap((e) => {
+      const box = e.getBoundingClientRect();
+      const away =
+        box.right <= frame.left ||
+        box.left >= frame.right ||
+        box.bottom <= frame.top ||
+        box.top >= frame.bottom;
+      const over = Math.max(
+        frame.left - box.left,
+        box.right - frame.right,
+        frame.top - box.top,
+        box.bottom - frame.bottom,
+      );
+      return away || over <= 0.5
+        ? []
+        : [
+            `${String(e.getAttribute('class'))} ${String(e.closest('[data-id]')?.id)} ${String(over)}`,
+          ];
+    });
+    return { seen: seen.length, faults };
+  });
+
+for (const url of Object.keys(ENDS))
+  test(`at 375 px no edge cuts a chip, a slip or a tag of ${url} (RSP-10)`, async ({ page }) => {
+    await open(page, url, 375);
+    await expect(follow(page)).toHaveAttribute('aria-pressed', 'true');
+    const count = await page.evaluate(
+      () => (document.querySelector('sd-player') as unknown as Host).player.stepCount,
+    );
+    let seen = 0;
+    for (let at = 0; at <= count; at += 1) {
+      await seek(page, at);
+      await rest(page);
+      const found = await cut(page);
+      seen += found.seen;
+      expect(found.faults, `step ${String(at)}`).toEqual([]);
+    }
+    expect(seen, 'the lesson draws such parts').toBeGreaterThan(8);
+  });
+
+for (const motion of ['no-preference', 'reduce'] as const)
+  test(`B2 at 375 px: CRASHED is whole, with the table, ${motion} (CAM-14)`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await open(page, B2, 375);
+    for (const at of [5, 10, 13]) {
+      await seek(page, at - 1);
+      await step(page);
+      await rest(page);
+      const chip = page.locator('.ls-scene [data-id="chip:transfers"]');
+      await expect(chip).toContainText('CRASHED');
+      // Window H of the scene specification.
+      expect(Math.round((await view(page)).y / 0.72), `step ${String(at)}`).toBe(-136);
+      expect((await cut(page)).faults, `step ${String(at)}`).toEqual([]);
+      for (const id of ['transfers', 'ledger'])
+        expect(await outside(page, id), `step ${String(at)}: ${id}`).toBeLessThanOrEqual(0.5);
+    }
+  });
 
 test('a long rail: the window goes with the slip, and ends on the receiver (RSP-6)', async ({
   page,
@@ -152,6 +228,7 @@ test('at 1280 px a step has one view, at an automatic level, with its nodes in i
   expect(await view(page)).toEqual({ zoom: 1, x: 0, y: 0 });
   const zooms: number[] = [];
   for (const id of ENDS[A1] ?? []) {
+    if (id === null) throw new Error('each playing step of A1 changes something');
     await step(page);
     await rest(page);
     const { zoom } = await view(page);
@@ -208,21 +285,24 @@ test('keys and "More" fit and zoom, and the names say the level (CAM-8, CAM-11)'
   expect((await view(page)).zoom, 'never above 1.5').toBe(1.5);
 
   await openMore(page);
-  await expect(more(page, 'Zoom in, now 1.5 times')).toHaveAttribute('aria-disabled', 'true');
-  await expect(more(page, 'Zoom out, now 1.5 times')).toHaveAttribute('aria-disabled', 'false');
+  await expect(more(page, 'Zoom in. Zoom is 1.5×.')).toHaveAttribute('aria-disabled', 'true');
+  await expect(more(page, 'Zoom out. Zoom is 1.5×.')).toHaveAttribute('aria-disabled', 'false');
   for (const name of ['Fit view', /^Zoom in/, /^Zoom out/]) {
     const box = await more(page, name).boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(44);
   }
+  // A zoom leaves the menu open, for the next one. "Fit view" closes it.
+  const opened = page.locator('[data-control="more"]');
   await more(page, /^Zoom out/).click();
   await rest(page);
   expect((await view(page)).zoom).toBe(1.25);
-  await openMore(page);
+  await expect(opened).toHaveAttribute('aria-expanded', 'true');
   await more(page, 'Fit view').click();
+  await expect(opened).toHaveAttribute('aria-expanded', 'false');
   await rest(page);
   expect(await view(page)).toEqual({ zoom: 1, x: 0, y: 0 });
   await openMore(page);
-  await expect(more(page, 'Zoom out, now 1 times')).toHaveAttribute('aria-disabled', 'true');
+  await expect(more(page, 'Zoom out. Zoom is 1×.')).toHaveAttribute('aria-disabled', 'true');
   await more(page, /^Zoom in/).click();
   await rest(page);
   expect((await view(page)).zoom).toBe(1.25);
@@ -298,13 +378,160 @@ test('with Follow off a phone still ends each step on its node (CAM-6)', async (
   }
 });
 
-test('a node with the focus is brought into view, by key only (CAM-9)', async ({ page }) => {
+const node = (page: Page, id: string) => page.locator(`.ls-scene [data-id="node:${id}"]`);
+const NODES = ['app', 'gateway', 'payments', 'ledger', 'keys', 'core-banking'];
+
+test('a node that receives the focus is brought into view (CAM-9)', async ({ page }) => {
   await open(page, B1, 375);
   for (const id of ['core-banking', 'keys', 'app', 'payments']) {
-    await page.locator(`.ls-scene [data-id="node:${id}"]`).focus();
+    await node(page, id).focus();
     await rest(page);
     expect(await outside(page, id), id).toBeLessThanOrEqual(0.5);
   }
+});
+
+/** Start the next step, or not, and give the most that a node is outside in a frame, in px. */
+const worst = (page: Page, id: string, play: boolean, ms: number, root = '.ls-scene-scroll') =>
+  page.evaluate(
+    async ([name, plays, time, box]) => {
+      const host = document.querySelector('sd-player') as unknown as Host;
+      const target = host.querySelector(`[data-id="node:${name}"] .ls-node__box`) as Element;
+      const frame = (host.closest(box) ?? host.querySelector(box)) as Element;
+      host.player.hold = null;
+      if (plays) void host.step();
+      const start = performance.now();
+      let out = 0;
+      while (performance.now() - start < time || (plays && host.player.status === 'playing')) {
+        await new Promise(requestAnimationFrame);
+        const [a, b] = [target.getBoundingClientRect(), frame.getBoundingClientRect()];
+        out = Math.max(out, b.left - a.left, a.right - b.right, b.top - a.top, a.bottom - b.bottom);
+      }
+      return out;
+    },
+    [id, play, ms, root] as const,
+  );
+
+for (const motion of ['no-preference', 'reduce'] as const) {
+  test(`the node with the focus stays whole after "0", "+" and "-", ${motion} (A11Y-26)`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await open(page, B1, 375);
+    await seek(page, 1);
+    for (const id of NODES) {
+      // At zoom 1.5 a table is wider than the window. Then it fills the window.
+      const table = ['ledger', 'keys', 'core-banking'].includes(id);
+      await node(page, id).focus();
+      for (const key of ['0', '+', '+', '-', '0']) {
+        await page.keyboard.press(key);
+        await rest(page);
+        const most = table && (await view(page)).zoom === 1.5 ? 24 : 0.5;
+        expect(await outside(page, id), `${id}, ${key}`).toBeLessThanOrEqual(most);
+      }
+    }
+  });
+
+  test(`the node with the focus stays whole in every frame of a step, ${motion} (A11Y-26)`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ reducedMotion: motion });
+    await open(page, B1, 375);
+    for (const id of NODES) {
+      await seek(page, 1);
+      await node(page, id).focus();
+      await rest(page);
+      await page.keyboard.press('ArrowRight');
+      expect(await worst(page, id, false, 2500), `${id}, step 2`).toBeLessThanOrEqual(0.5);
+      expect(await worst(page, id, true, 0), `${id}, step 3`).toBeLessThanOrEqual(0.5);
+    }
+    // The receiver is in view too where both fit, and always once the focus has left.
+    await seek(page, 0);
+    await node(page, 'gateway').focus();
+    await step(page);
+    await step(page);
+    await rest(page);
+    expect(await outside(page, 'core-banking'), 'too far from the gateway').toBeGreaterThan(0.5);
+    await page.locator('[data-control="next"]').focus();
+    await seek(page, 1);
+    await step(page);
+    await rest(page);
+    expect(await outside(page, 'core-banking')).toBeLessThanOrEqual(0.5);
+    await seek(page, 9);
+    await node(page, 'gateway').focus();
+    await step(page);
+    await rest(page);
+    for (const id of ['gateway', 'app'])
+      expect(await outside(page, id), `${id}: both fit`).toBeLessThanOrEqual(0.5);
+  });
+}
+
+test('a node that gets the focus in the middle of a step stays whole to its end', async ({
+  page,
+}) => {
+  await open(page, B1, 375);
+  await seek(page, 1);
+  await page.evaluate(() => {
+    const host = document.querySelector('sd-player') as unknown as Host;
+    void host.step();
+  });
+  await page.waitForTimeout(300);
+  await node(page, 'app').focus();
+  expect(await worst(page, 'app', false, 2000)).toBeLessThanOrEqual(0.5);
+});
+
+test('at 1280 px a view that would cut the node with the focus is the whole scene', async ({
+  page,
+}) => {
+  await open(page, A1, 1280);
+  await seek(page, 2);
+  expect((await view(page)).zoom, 'without the focus').toBe(1.3);
+  expect(await outside(page, 'core-banking')).toBeGreaterThan(0.5);
+  await seek(page, 0);
+  await seek(page, 1);
+  await node(page, 'core-banking').focus();
+  await rest(page);
+  expect(await worst(page, 'core-banking', true, 0)).toBeLessThanOrEqual(0.5);
+  await rest(page);
+  expect(await view(page)).toEqual({ zoom: 1, x: 0, y: 0 });
+});
+
+for (const width of [768, 375, 320])
+  test(`at ${String(width)} px the hero loop keeps the node with the focus whole`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/en/');
+    await expect(page.locator('[data-hero]')).toHaveAttribute('data-motion', 'run');
+    await node(page, 'core-banking').focus();
+    await page.waitForTimeout(600);
+    expect(await worst(page, 'core-banking', false, 12_000, '.hero-view')).toBeLessThanOrEqual(0.5);
+    await expect(page.locator('[data-hero]')).toHaveAttribute('data-motion', 'run');
+  });
+
+test('a change of the motion setting gives the steps their new times', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, B1, 375);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.locator('sd-player')).toHaveAttribute('data-motion', 'full');
+  await expect(follow(page)).toHaveAccessibleName('Follow');
+  await seek(page, 1);
+  const ms = await page.evaluate(async () => {
+    const host = document.querySelector('sd-player') as unknown as Host;
+    void host.step();
+    for (let i = 0; i < 4; i += 1) await new Promise(requestAnimationFrame);
+    const last = host.querySelector('.ls-scene')?.getAnimations().at(-1);
+    return Number(last?.effect?.getTiming().duration);
+  });
+  expect(ms, 'the reduced step ends after 720 ms').toBeGreaterThan(1000);
+});
+
+test('at 320 px the deck has two rows (RSP-10)', async ({ page }) => {
+  await open(page, B1, 320);
+  const tops = await page
+    .locator('.ls-controls > button:visible, .ls-controls > .ls-speed')
+    .evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().top / 10)));
+  expect(new Set(tops).size).toBe(2);
 });
 
 test('reduced motion: no move by itself at 1280 px, a cut for the learner (CAM-10)', async ({
@@ -314,6 +541,13 @@ test('reduced motion: no move by itself at 1280 px, a cut for the learner (CAM-1
   await open(page, A1, 1280);
   await expect(follow(page)).toHaveAttribute('aria-disabled', 'true');
   await expect(follow(page)).toHaveAccessibleName('Follow, off in reduced motion');
+  // It looks disabled, as the other buttons that do nothing now, and not pressed.
+  const fill = (name: string) =>
+    page
+      .locator(`.ls-controls > ${name}`)
+      .evaluate((b) => [getComputedStyle(b).backgroundColor, getComputedStyle(b).color]);
+  await seek(page, 0);
+  expect(await fill('[data-view="follow"]')).toEqual(await fill('[data-control="back"]'));
   await step(page);
   expect(await view(page)).toEqual({ zoom: 1, x: 0, y: 0 });
   // The setting is kept: the button does nothing now.

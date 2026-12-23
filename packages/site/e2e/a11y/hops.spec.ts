@@ -137,9 +137,15 @@ test('compare mode shows the run of design A, and says so', async ({ page }) => 
   await expect.poll(async () => (await rows(page)).length).toBe(3);
 });
 
-/** The animations that run or wait. The scene camera holds its view with one that has ended. */
+/** All animations but one that has ended on the scene: the scene camera holds its view with it. */
 const unfinished = (): number =>
-  document.getAnimations().filter((a) => a.playState !== 'finished').length;
+  document
+    .getAnimations()
+    .filter(
+      (a) =>
+        a.playState !== 'finished' ||
+        !(a.effect as KeyframeEffect | null)?.target?.matches('.ls-scene'),
+    ).length;
 
 test('no live region, and nothing runs at rest', async ({ page }) => {
   await open(page);

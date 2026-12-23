@@ -2,7 +2,8 @@
 // panel is a labelled group of ordinary controls, not an ARIA menu, because it can also hold a
 // field. It opens upwards, inside the stage card. Escape, a click outside it and focus that leaves
 // it close it; Escape gives focus back to the button. A control in the panel closes the panel
-// first, so a dialog it opens gives focus back to the button. Page scripts and later tasks add
+// first, so a dialog it opens gives focus back to the button. One with `data-stay` leaves it open:
+// the learner can press it again. Page scripts and later tasks add
 // their own entries to `panel`.
 export interface MoreMenu {
   readonly panel: HTMLElement;
@@ -68,7 +69,8 @@ export function createMenu(doc: Document, button: HTMLElement): MoreMenu {
         if (tag === 'form') return;
         if (tag === 'button') control = n;
       }
-      if (control && control.getAttribute('aria-disabled') !== 'true') close(true);
+      if (!control || control.hasAttribute('data-stay')) return;
+      if (control.getAttribute('aria-disabled') !== 'true') close(true);
     },
     true,
   );

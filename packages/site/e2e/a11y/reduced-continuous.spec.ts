@@ -23,6 +23,8 @@ const TOY = '/en/lessons/toy-request-response/';
 
 /** One animation the page started on an element. */
 interface Started {
+  /** The scene's `<svg>`, which the scene camera moves. */
+  readonly scene: boolean;
   readonly via: 'animate' | 'prepared';
   readonly properties: string[];
   readonly duration: number;
@@ -61,6 +63,7 @@ function recordAnimations(): void {
     }
     const timing = effect.getTiming();
     recorder.started.push({
+      scene: effect.target.matches('.ls-scene'),
       via,
       properties: [...properties].sort(),
       duration: typeof timing.duration === 'number' ? timing.duration : Number.NaN,
@@ -95,6 +98,7 @@ function recordAnimations(): void {
 
 /** What the page started, each with its real-time duration (its duration over its playback rate). */
 interface Seen {
+  readonly scene: boolean;
   readonly via: Started['via'];
   readonly properties: string[];
   readonly real: number;
@@ -170,6 +174,7 @@ async function playThrough(
       return {
         built: recorder.built,
         seen: recorder.started.map((s) => ({
+          scene: s.scene,
           via: s.via,
           properties: s.properties,
           real: s.duration / (s.animation.playbackRate || 1),
@@ -190,8 +195,11 @@ for (const [name, path] of Object.entries(LESSONS)) {
     // The steps were prepared ahead, effects included: the prepared path ran.
     expect(built, 'effects built ahead in continuous play').toBeGreaterThan(0);
     expect(seen.length, 'some step animates in reduced motion').toBeGreaterThan(0);
-    // A change with no duration is a cut: the scene camera's, below 864 px or on Fit view (CAM-10).
-    const moving = seen.filter((s) => s.real > 0 && s.properties.some((p) => p !== 'opacity'));
+    // The one exception is a cut of the scene camera: a transform of the scene, with no duration,
+    // below 864 px or on Fit view (CAM-10).
+    const cut = (s: Seen): boolean =>
+      s.scene && s.real === 0 && s.properties.join() === 'transform';
+    const moving = seen.filter((s) => !cut(s) && s.properties.some((p) => p !== 'opacity'));
     expect(moving, 'A11Y-1: only opacity animates').toEqual([]);
     const long = seen.filter((s) => !(s.real <= REDUCED_MAX_MS));
     expect(long, 'A11Y-2: no animation lasts over 120 ms').toEqual([]);

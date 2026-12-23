@@ -159,6 +159,7 @@ function track(ctx: DrawContext, f: Frame, step: TimelineStep, from: Area): Move
   let view = from;
   /** The time from which the camera is free: what it showed last has ended. */
   let free = 0;
+  const room = (id: string): Area => around(spot(ctx, id), margin);
   /** Show `seen`, which `want` and `must` place, unless the view shows it already. */
   const go = (start: number, end: number, want: Area, must = want, seen = want): void => {
     if (shows(f, view, seen)) return;
@@ -198,7 +199,7 @@ function track(ctx: DrawContext, f: Frame, step: TimelineStep, from: Area): Move
         // RSP-6: the window starts on the source, then goes to the other end with the slip. A slip
         // that is lost on the way ends at the middle of the rail.
         const lost = i.to === 'mid';
-        const first = around(source, margin);
+        const first = room(edge.from);
         const begin = shows(f, view, first) ? Math.max(free, start) : (early + end) / 2;
         go(early, begin, around([...source, ...slip(ctx, target, 'from')], margin), first, first);
         go(
@@ -210,15 +211,32 @@ function track(ctx: DrawContext, f: Frame, step: TimelineStep, from: Area): Move
       }
     } else if (kind !== 'absorb') {
       // A place that changes just before a packet leaves gets no move: the window would go there
-      // and back with no time to read it. Of two places that change in turn it shows the first.
-      const next = events.slice(n).find((o) => !still(o));
+      // and back with no time to read it. Of places that change in turn it goes to the first.
+      const rest = events.slice(n);
+      const next = rest.find((o) => !still(o));
       const brief =
         still(i) && (still(events[n - 1]) || (next && next.start < start + 2 * MOTION.settle));
-      const place = around(spot(ctx, idOf(target)), margin);
+      const place = room(idOf(target));
+      const middle = lookAt(f, 1, place);
       const [[x0, x1], y] = place;
+      let must = place;
       // A node's chip is at its right.
-      const seen: Area = target.startsWith('node') ? [[(x0 + x1) / 2, x1], y] : place;
-      if (!brief) go(early, early + MOTION.settle, place, place, seen);
+      let seen: Area = target.startsWith('node') ? [[(x0 + x1) / 2, x1], y] : place;
+      // Where they fit, the window also holds the places that change next, and each node that its
+      // edge would cut.
+      for (const { id } of ctx.spec.nodes) {
+        const near = room(id);
+        const both = around([must, near]);
+        const turns = rest
+          .slice(1)
+          .some((o) => o.start < (next?.start ?? 1 / 0) && idOf(o.target) === id);
+        const meets = axes((k) => middle[k][0] < near[k][1] && near[k][0] < middle[k][1]);
+        if (fits(f, both) && (turns || meets.every(Boolean))) {
+          must = both;
+          if (turns) seen = both;
+        }
+      }
+      if (!brief) go(early, early + MOTION.settle, place, must, seen);
     }
     free = Math.max(free, end);
   });

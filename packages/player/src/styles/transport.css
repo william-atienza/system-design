@@ -228,7 +228,8 @@
   display: none;
 }
 
-.ls-button[aria-pressed='true'] {
+/* A toggle that does nothing now looks disabled, not pressed: Follow in reduced motion (CAM-10). */
+.ls-button[aria-pressed='true']:not([aria-disabled='true']) {
   background: var(--ls-color-ink);
   border-color: var(--ls-color-ink);
   color: var(--ls-color-canvas);
@@ -448,6 +449,11 @@
     margin-inline-start: 0;
   }
 
+  /* It ends between the two rows, so it leaves no thin part of a button of the first (A11Y-27). */
+  .ls-menu {
+    inset-block-end: calc(var(--ls-size-target) + var(--ls-space-16));
+  }
+
   .ls-transport [data-wide] {
     display: none;
   }
@@ -478,6 +484,13 @@
   }
 }
 
+/* RSP-10: at 320 px "More" stays in the second row. */
+@media (max-width: 339px) {
+  .ls-controls {
+    gap: 6px;
+  }
+}
+
 [data-motion='reduce'] .ls-stop[data-at='now']::after,
 [data-motion='reduce'] .ls-stop[data-at='now'] > .ls-stop-dot,
 [data-motion='reduce'] .ls-button {
@@ -502,7 +515,7 @@
     background: CanvasText;
   }
 
-  .ls-button[aria-pressed='true'] {
+  .ls-button[aria-pressed='true']:not([aria-disabled='true']) {
     outline: 2px solid Highlight;
     outline-offset: -4px;
   }
