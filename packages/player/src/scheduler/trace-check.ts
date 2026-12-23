@@ -51,6 +51,45 @@ export interface CheckedTrace {
   readonly redeliveries: ReadonlySet<number>;
   /** For each row (`rowKey`), the seq of the first insert or update that names it. */
   readonly rowFirst: ReadonlyMap<string, number>;
+  /** MON-16: the seqs of the legs of each entry that reverses an earlier one. */
+  readonly reversals: ReadonlySet<number>;
+}
+
+/**
+ * MON-16: an entry is a reversal when one earlier entry of the same ledger has the same legs, with
+ * the same transfers, accounts and amounts, each on the opposite side. It is decided for the whole
+ * entry, because one leg alone can also match: a transfer through clearing debits what it credited.
+ */
+function reversalSeqs(events: readonly TraceEvent[]): ReadonlySet<number> {
+  const entries = new Map<string, Extract<TraceEvent, { kind: 'post-entry' }>[]>();
+  for (const e of events) {
+    if (e.kind !== 'post-entry') continue;
+    const id = JSON.stringify([e.actor, e.payload.entry]);
+    const legs = entries.get(id);
+    if (legs) legs.push(e);
+    else entries.set(id, [e]);
+  }
+  const earlier = new Set<string>();
+  const seqs = new Set<number>();
+  for (const legs of entries.values()) {
+    const as = (debit: string) =>
+      legs
+        .map(({ actor, payload: p }) =>
+          JSON.stringify([
+            actor,
+            p.transfer,
+            p.account,
+            p.side === debit,
+            p.amount.minor,
+            p.amount.currency,
+          ]),
+        )
+        .sort()
+        .join();
+    if (earlier.has(as('Cr'))) for (const l of legs) seqs.add(l.seq);
+    earlier.add(as('Dr'));
+  }
+  return seqs;
 }
 
 /** The identity of a store row: actor, table and key, as a JSON array, so no two rows share it. */
@@ -654,5 +693,13 @@ export function checkTrace(trace: Trace, progress?: { seq: number }): CheckedTra
     }
   }
   checkLiveMessages(messages, trace.events.length);
-  return { trace, version, unknown, messages, redeliveries, rowFirst };
+  return {
+    trace,
+    version,
+    unknown,
+    messages,
+    redeliveries,
+    rowFirst,
+    reversals: reversalSeqs(trace.events),
+  };
 }

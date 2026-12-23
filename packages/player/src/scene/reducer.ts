@@ -36,17 +36,21 @@ export interface SceneIndex {
   readonly lastSeq: ReadonlyMap<string, number>;
   /** For each row (`rowKey`), the seq of the first event that names it. */
   readonly rowFirst: ReadonlyMap<string, number>;
+  /** MON-16: the seq of each leg of an entry that reverses an earlier one. */
+  readonly reversals: ReadonlySet<number>;
 }
 
 export function sceneIndex(
   spec: SceneSpec,
   lastSeq?: ReadonlyMap<string, number>,
   rowFirst?: ReadonlyMap<string, number>,
+  reversals?: ReadonlySet<number>,
 ): SceneIndex {
   return {
     edges: new Map(spec.edges.map((e) => [e.id, e])),
     lastSeq: lastSeq ?? new Map(),
     rowFirst: rowFirst ?? new Map(),
+    reversals: reversals ?? new Set(),
   };
 }
 
@@ -399,16 +403,6 @@ export function applyEvent(
       const p = event.payload;
       const amount = wireMoney(p.amount, ERROR_TEXT ? `${path}/payload/amount` : '');
       const legs = listOf(w.journal, event.actor);
-      // MON-16: a leg reverses an earlier leg of another entry with the same transfer, account
-      // and amount on the opposite side (among the legs the scene keeps).
-      const reversal = legs.some(
-        (l) =>
-          l.entry !== p.entry &&
-          l.transfer === p.transfer &&
-          l.account === p.account &&
-          l.side !== p.side &&
-          sameMoney(l.amount, amount),
-      );
       const line: EntryLine = {
         seq: event.seq,
         entry: p.entry,
@@ -416,7 +410,7 @@ export function applyEvent(
         account: p.account,
         side: p.side,
         amount,
-        reversal,
+        reversal: index.reversals.has(event.seq),
         fresh: true,
       };
       pushKept(w, legs, event.actor, line);
