@@ -357,3 +357,49 @@ Phone windows of the reconciliation model, each 520 by 442 scene px (RSP-5):
 | W      | 400, 136            | All of Breaks, and the statement rail without its tag rows              | G1            |
 
 The source is the G1 scene ([`scenes/g1-reconciliation.md`](scenes/g1-reconciliation.md)), which gives the reasons in full.
+
+## Lessons on the isolation model
+
+B3 plays the isolation model (P1-04), not the payment path model. That model has five actors: the app, two transactions and two tables. It has no API gateway and no payments service. Each row and each rule here is new; no row or rule above changes. The scene is a draft: P1-18.B3 measures it.
+
+```text
+x:   0  32      304 352      624 696          1048   1200
+y 64          [ Mobile app ]
+            .------^  ^------.                 rule y = 120
+y184 [ Withdrawal w-1 ] [ Withdrawal w-2 ]
+                                               rule y = 232
+y360      [ Wallet database ]       [ Wallet ledger ]
+```
+
+| Actor id   | Name on the node | Icon               | Zone     | Kind                | Centre x, y | Box at its tallest      | Used by |
+| ---------- | ---------------- | ------------------ | -------- | ------------------- | ----------- | ----------------------- | ------- |
+| `app`      | Mobile app       | `mobile-app`       | customer | node                | 328, 64     | 192 to 464, 32 to 96    | B3      |
+| `tx-1`     | Withdrawal w-1   | `payments-service` | services | node                | 168, 184    | 32 to 304, 152 to 216   | B3      |
+| `tx-2`     | Withdrawal w-2   | `payments-service` | services | node                | 488, 184    | 352 to 624, 152 to 216  | B3      |
+| `accounts` | Wallet database  | `database`         | data     | store, up to 4 rows | 328, 360    | 152 to 504, 264 to 456  | B3      |
+| `ledger`   | Wallet ledger    | `ledger`           | data     | T-account, 4 lines  | 872, 360    | 696 to 1048, 264 to 456 | B3      |
+
+| Order | Edge id       | From, to                     | Route (scene px)                                       | Latency in P1-04 |
+| ----- | ------------- | ---------------------------- | ------------------------------------------------------ | ---------------- |
+| 1     | `tx-1-to-app` | Withdrawal w-1 to Mobile app | x 168 from y 152 to 136; y 136 to x 328; x 328 to y 96 | 20 ms            |
+| 2     | `tx-2-to-app` | Withdrawal w-2 to Mobile app | x 488 from y 152 to 136; y 136 to x 328; x 328 to y 96 | 20 ms            |
+
+The rule numbers start at RP-42, because the scenes of the publish branch use the numbers up to RP-41.
+
+- **RP-42** A scene on the isolation model puts Mobile app at 328, 64, above the middle of the two transactions. This is an exception to RP-1. The two transactions are equal, so each rail has the same length. On a phone, the app and one transaction then fit one window.
+- **RP-43** The two transactions are at 168, 184 and 488, 184, with the names of their withdrawals. The Services rule stays at y 120 (RP-9).
+- **RP-44** The two tables are "Wallet database" at 328, 360 and "Wallet ledger" at 872, 360. The transactions write them in place, so they have no edge (ST-17). Wallet database is under the two transactions and between them: it is the table of both.
+- **RP-45** Row budget: 4 rows in Wallet database and 4 lines in Wallet ledger. The Data rule is at y 232. The External parties zone is not drawn.
+- **RP-46** A later lesson on the isolation model keeps these five actors in these places. A new actor goes right of x 696 in Services, which is free in each run of B3.
+
+Phone windows of the isolation model at 375 px, each 474 by 403 scene px (RSP-5). They are computed from the boxes, not measured:
+
+| Window | Top-left (scene px) | Shows whole                                                 | First used by |
+| ------ | ------------------- | ----------------------------------------------------------- | ------------- |
+| BA     | 16, 0               | Mobile app, Withdrawal w-1 and its rail                     | B3            |
+| BB     | 150, 0              | Mobile app, Withdrawal w-2 and its rail                     | B3            |
+| BC     | 30, 69              | Withdrawal w-1, Wallet database                             | B3            |
+| BD     | 150, 69             | Withdrawal w-2, Wallet database, the chip of Withdrawal w-1 | B3            |
+| BE     | 680, 135            | Wallet ledger                                               | B3            |
+
+The source is the B3 scene ([`scenes/b3-isolation-levels-and-balances.md`](scenes/b3-isolation-levels-and-balances.md)), which gives the reasons in full.
