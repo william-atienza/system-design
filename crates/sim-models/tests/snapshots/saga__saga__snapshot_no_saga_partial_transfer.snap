@@ -1,0 +1,25 @@
+---
+source: crates/sim-models/tests/saga.rs
+expression: "render(&run(&naive(), &[crash_between()]))"
+---
+   0     0ms invariant - Invariant(InvariantPayload { id: Slug("transfer-whole"), status: Holds, measured: Quantity { qty: 0, unit: Slug("transfers") }, expected: Quantity { qty: 0, unit: Slug("transfers") }, discrepancy: Quantity { qty: 0, unit: Slug("transfers") } })
+   1     0ms invariant - Invariant(InvariantPayload { id: Slug("debits-equal-credits"), status: Holds, measured: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } })
+   2     0ms invariant - Invariant(InvariantPayload { id: Slug("clearing-returns-to-zero"), status: Holds, measured: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } })
+   3     0ms state app State(StatePayload { from: Slug("idle"), to: Slug("waiting"), caused_by_fault: false, reference: None, key: None })
+   4     0ms send app via app-to-transfers [start] Send(SendPayload { msg: MsgId(Slug("m1")), op: Slug("transfer"), reference: Some(Text("tr-1")), key: None, amount: Some(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None })
+   5    20ms receive transfers via app-to-transfers Receive(ReceivePayload { msg: MsgId(Slug("m1")), delayed_by: None, duplicate: false, reordered: false })
+   6    20ms send transfers via transfers-to-sender Send(SendPayload { msg: MsgId(Slug("m2")), op: Slug("debit"), reference: Some(Text("tr-1")), key: None, amount: Some(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), attempt: Some(1), injected: false, duplicate_of: None })
+   7    40ms receive sender via transfers-to-sender Receive(ReceivePayload { msg: MsgId(Slug("m2")), delayed_by: None, duplicate: false, reordered: false })
+   8    40ms post-entry ledger [debited] {entry-e1} PostEntry(PostEntryPayload { entry: Slug("e1"), transfer: Text("tr-1"), account: Slug("wallet-a"), side: Dr, amount: WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) } })
+   9    40ms post-entry ledger {entry-e1} PostEntry(PostEntryPayload { entry: Slug("e1"), transfer: Text("tr-1"), account: Slug("clearing"), side: Cr, amount: WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) } })
+  10    40ms row-insert sender {entry-e1} RowInsert(RowInsertPayload { table: Slug("debits"), key: Text("tr-1"), row: Fields({Slug("amount"): Money(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), Slug("status"): Text(Text("posted"))}) })
+  11    40ms send sender via sender-to-transfers Send(SendPayload { msg: MsgId(Slug("m3")), op: Slug("debited"), reference: Some(Text("tr-1")), key: None, amount: Some(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None })
+  12    40ms invariant - Invariant(InvariantPayload { id: Slug("debits-equal-credits"), status: Holds, measured: WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } })
+  13    40ms invariant - Invariant(InvariantPayload { id: Slug("clearing-returns-to-zero"), status: Holds, measured: WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } })
+  14    60ms receive transfers via sender-to-transfers Receive(ReceivePayload { msg: MsgId(Slug("m3")), delayed_by: None, duplicate: false, reordered: false })
+  15    60ms state transfers State(StatePayload { from: Slug("up"), to: Slug("crashed"), caused_by_fault: true, reference: None, key: None })
+  16    60ms marker - [coordinator-crashed] Marker
+  17    60ms marker - [partial-transfer] Marker
+  18    60ms invariant - Invariant(InvariantPayload { id: Slug("transfer-whole"), status: Violated, measured: Quantity { qty: 1, unit: Slug("transfers") }, expected: Quantity { qty: 0, unit: Slug("transfers") }, discrepancy: Quantity { qty: 1, unit: Slug("transfers") } })
+  19    60ms invariant - Invariant(InvariantPayload { id: Slug("clearing-returns-to-zero"), status: Violated, measured: WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) } })
+  20   560ms state transfers State(StatePayload { from: Slug("crashed"), to: Slug("up"), caused_by_fault: true, reference: None, key: None })

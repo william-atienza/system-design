@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"transfer-saga","scenario":"saga-failed-compensation","seed":"42","params":{"variant":"orchestrated","receiver-account":"closed"},"faults":[{"id":"crash","kind":"crash-before-commit","target":"sender","params":{"nth":{"qty":"2","unit":"commits"},"restart-after":{"qty":"1500","unit":"milliseconds"}}}]}
