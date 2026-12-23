@@ -35,8 +35,10 @@
 17cbc759edf96d5f  24590 lessons/a2/lesson.json
 586988c941bfd189  26131 lessons/b1/lesson.json
 d3336b00f81c535a  32020 lessons/b2/lesson.json
+# P1-16.books updated the `lesson.json` lines of A2, B1 and E2: card text only (book findings BK-01 to
+# BK-04, and one E2 sentence that is not true on the printed card). No trace changed.
 11a5ac48e9ebb810  28700 lessons/d1/lesson.json
-6b8ab460655149d7  25680 lessons/e2/lesson.json
+b32ab0105c388ec1  25633 lessons/e2/lesson.json
 5dc9e19d93b67e1f  31091 lessons/e1/lesson.json
 54cf5b10ad1fc9ef   8344 lessons/toy/lesson.json
 61c39738b48f5a25   4242 traces/a1/happy-path.json

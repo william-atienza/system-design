@@ -38,7 +38,7 @@ The app retries with the same key. The service finds the completed row, checks t
 
 ## alt-unique-reference: Alternative: a unique payment reference
 
-The app sends its own payment reference, and Payment records refuses a second row with it. The retry moves no money, and the first payment stands. But the app gets "duplicate", not "paid", so it must ask for the result.
+Payment records refuses a second row with the app's payment reference. The retry moves no money, but the app gets "duplicate" and must ask for the result. The server can create the reference instead, for 1 more round trip.
 
 ## alt-dedupe-window: Alternative: a duplicate window on the server
 
@@ -50,11 +50,11 @@ Indicative, against the design with no key. Verify with SME before you size a sy
 
 | Dimension   | Key table                                 |
 | ----------- | ----------------------------------------- |
-| Consistency | One debit per key                         |
-| Latency     | One insert and one update per payment     |
+| Consistency | A key protects only hops that check it    |
+| Latency     | Each payment: 1 insert and 1 update       |
 | Storage     | One row per key, kept past the last retry |
-| Operations  | Jobs for expired rows and stuck rows      |
-| Failure     | If the key table is down, payments stop   |
+| Operations  | Jobs for expired and stuck rows           |
+| Failure     | Key table down: payments stop             |
 
 ## when-not: When not to use a key
 
