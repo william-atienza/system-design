@@ -29,12 +29,14 @@
 # to BK-15, and the text findings of the reviews of #337). No trace changed.
 # P1-254 updated the `lesson.json` lines of A2, B1, B2, B3, D1, E1, E2 and G1: one fix card of each
 # lesson no longer refers to a step that the printed card leaves out. No trace changed.
+# P1-16.books updated the `lesson.json` lines of A2, B1 and E2: card text only (book findings BK-01 to
+# BK-04, and one E2 sentence that is not true on the printed card). No trace changed.
 d6218e8717bb7b56  21327 lessons/a1/lesson.json
-8f9e2811eacf87f5  24635 lessons/a2/lesson.json
-ef87f9c41d34950f  26176 lessons/b1/lesson.json
+a83019086abc3249  24901 lessons/a2/lesson.json
+95c2eff8f3d8e2ad  26181 lessons/b1/lesson.json
 82893dd5dee8079a  32065 lessons/b2/lesson.json
 11a5ac48e9ebb810  28700 lessons/d1/lesson.json
-6b8ab460655149d7  25680 lessons/e2/lesson.json
+b32ab0105c388ec1  25633 lessons/e2/lesson.json
 5dc9e19d93b67e1f  31091 lessons/e1/lesson.json
 54cf5b10ad1fc9ef   8344 lessons/toy/lesson.json
 61c39738b48f5a25   4242 traces/a1/happy-path.json
