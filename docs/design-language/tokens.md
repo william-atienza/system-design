@@ -364,6 +364,7 @@ These are not CSS custom properties. The player and the content compiler use the
 | `CAMERA_AUTO_LEVELS`                                           | 1.3, 1.15, 1                | **CAM-2**              |
 | `CAMERA_MANUAL_LEVELS`                                         | 1, 1.25, 1.5                | **CAM-2**              |
 | `CAMERA_LIT_PADDING`                                           | 56 px                       | **CAM-5**              |
+| `DRAG_SLOP`                                                    | 5 px                        | **CAM-15**             |
 | `HERO_SPACE`, `HERO_MARKER`, `HERO_BADGE`                      | 240, 21, 66 scene px        | **HOME-3**             |
 | `REDUCED_STEP_HOLD_MIN`                                        | 2000 ms                     | **A11Y-6**             |
 | `HERO_SCENE_WIDTH`, `HERO_SCENE_HEIGHT`                        | 1248, 504 scene px          | **HOME-3**             |

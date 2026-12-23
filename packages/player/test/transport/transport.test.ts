@@ -86,7 +86,12 @@ void test('each key maps to its action', () => {
   assert.deepEqual(actionForKey({ key: '+', shiftKey: true }), { type: 'reserved', name: 'in' });
   assert.equal(actionForKey({ key: 'ArrowRight', ctrlKey: true }), null, 'a chord is not ours');
   assert.equal(actionForKey({ key: 't', metaKey: true }), null);
-  assert.equal(actionForKey({ key: 'ArrowLeft', shiftKey: true }), null);
+  // Shift with an arrow pans the camera, in the four ways; no chord of the browser does (A11Y-21).
+  for (const k of ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown']) {
+    assert.deepEqual(actionForKey({ key: k, shiftKey: true }), { type: 'reserved', name: k });
+    assert.equal(actionForKey({ key: k, shiftKey: true, ctrlKey: true }), null, k);
+  }
+  assert.equal(actionForKey({ key: 'ArrowUp' }), null, 'the page scrolls');
   assert.ok(KEY_LIST.length >= 17);
 });
 

@@ -302,6 +302,20 @@
   box-shadow: none;
 }
 
+/* The pan buttons (CAM-15): a row of the deck, below the controls. */
+.ls-pan {
+  display: flex;
+  gap: var(--ls-space-8);
+}
+
+.ls-pan[hidden] {
+  display: none;
+}
+
+.ls-pan > .ls-button {
+  flex: 1;
+}
+
 /* The speed: one segmented control. */
 .ls-speed {
   display: flex;
