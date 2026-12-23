@@ -35,34 +35,34 @@ What the plan adds to that core:
 | Design Lab challenges | 7 (DL1 to DL7) |
 | Phases | 6 (Phase 0 to Phase 5) |
 | Milestones | 7 (M0 to M6); M3 ships in six parts, M3a to M3f |
-| Tasks | 495 |
+| Tasks | 501 |
 | Owner decisions | 18, of which 7 are decided |
-| Estimated effort | 4,327 agent-hours, including 25% contingency |
+| Estimated effort | 4,355 agent-hours, including 25% contingency |
 | Estimated time to complete | About 22 days with 8 agents in parallel around the clock; about 9 to 10 weeks if agents run 8 hours a day |
 
 | Phase | Tasks |
 |---|---|
-| Phase 0: foundation | 85 |
-| Phase 1: general system design | 259 |
+| Phase 0: foundation | 87 |
+| Phase 1: general system design | 263 |
 | Phase 2: design to technology fit | 46 |
 | Phase 3: technology to design fit | 19 |
 | Phase 4: best-practice sample code | 67 |
 | Phase 5: Design Lab | 19 |
-| **Total** | **495** |
+| **Total** | **501** |
 
-Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (4,327.0625 hours), so rows may not add exactly.
+Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (4,355 hours), so rows may not add exactly.
 
 | Phase | Estimated agent-hours |
 |---|---|
-| Phase 0: foundation | 597 |
-| Phase 1: general system design | 2,461 |
+| Phase 0: foundation | 605 |
+| Phase 1: general system design | 2,481 |
 | Phase 2: design to technology fit | 345 |
 | Phase 3: technology to design fit | 140 |
 | Phase 4: best-practice sample code | 591 |
 | Phase 5: Design Lab | 193 |
-| **Total** | **4,327** |
+| **Total** | **4,355** |
 
-Effort split: 3 max, 47 xhigh, 278 high, 161 medium, 6 low. Every task starts in status Pending.
+Effort split: 3 max, 47 xhigh, 279 high, 166 medium, 6 low. Every task starts in status Pending.
 
 ### Identifier scheme
 
@@ -1380,19 +1380,19 @@ How to read the tables:
 
 | Phase | Sub-phases | Epics | Tasks |
 |---|---|---|---|
-| Phase 0: foundation | 6 | 9 | 85 |
-| Phase 1: general system design | 9 | 14 | 259 |
+| Phase 0: foundation | 6 | 9 | 87 |
+| Phase 1: general system design | 9 | 14 | 263 |
 | Phase 2: design to technology fit | 6 | 8 | 46 |
 | Phase 3: technology to design fit | 5 | 5 | 19 |
 | Phase 4: best-practice sample code | 4 | 7 | 67 |
 | Phase 5: Design Lab | 4 | 4 | 19 |
-| **Total** | **34** | **47** | **495** |
+| **Total** | **34** | **47** | **501** |
 
 | Milestone | Tasks |
 |---|---|
 | M0 | 62 |
 | M1 | 11 |
-| M2 | 59 |
+| M2 | 65 |
 | M3a | 41 |
 | M3b | 31 |
 | M3c | 44 |
@@ -1404,9 +1404,9 @@ How to read the tables:
 | After M5 | 6 |
 | M6 | 17 |
 | M1 to M6 | 1 |
-| **Total** | **495** |
+| **Total** | **501** |
 
-Effort: 3 max, 47 xhigh, 278 high, 161 medium, 6 low. Models: 117 Fable 5.2, 137 Opus 5.5, 235 Sonnet 5.5, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
+Effort: 3 max, 47 xhigh, 279 high, 166 medium, 6 low. Models: 117 Fable 5.2, 139 Opus 5.5, 239 Sonnet 5.5, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
 
 ### Phase 0: foundation
 
@@ -1493,6 +1493,7 @@ Effort: 3 max, 47 xhigh, 278 high, 161 medium, 6 low. Models: 117 Fable 5.2, 137
 | P0-28 | Accessibility layer: focus order, labels, live regions, transcript view, reduced-motion renderer. | Senior Front-End Developer | Sonnet 5.5 | high | P0-25, P0-26 | M0 | 7.5 h | Pending |
 | P0-29 | WASM loader with graceful fallback to default traces when WASM is unavailable. | Senior Front-End Developer | Sonnet 5.5 | medium | P0-16, P0-23 | M0 | 3.8 h | Pending |
 | P0-84 | Split player JavaScript by page and feature so each page loads only what it uses: hero entry, per-page re-run and compare scripts, stubs, production error codes and one shell script. | Senior Front-End Developer | Sonnet 5.5 | high | P0-30, P1-24, P1-140 | M2 | 7.5 h | Pending |
+| P0-95 | Cut the player JavaScript of each lesson page to 58,200 B or less with no change of function, text or drawing. | Principal Software Engineer | Opus 5.5 | medium | P0-84, P1-147 | M2 | 4.3 h | Pending |
 
 **E0.6 App shell.** Accountable: Senior Front-End Developer. Label: `epic:E0.6`.
 
@@ -1529,6 +1530,7 @@ Effort: 3 max, 47 xhigh, 278 high, 161 medium, 6 low. Models: 117 Fable 5.2, 137
 | P0-41 | Budget checks in CI: bundle sizes, scene complexity, idle CPU, heap, and main-thread work per frame from a scripted trace. | QA and QE Lead | Sonnet 5.5 | high | P0-39, P0-29 | M0 | 7.5 h | Pending |
 | P0-42 | Golden-trace snapshot harness, change policy and review workflow for intended changes. | QA and QE Lead | Sonnet 5.5 | medium | P0-17, P0-20 | M0 | 3.8 h | Pending |
 | P0-43 | Visual regression and automated accessibility checks, both themes, reduced motion, colour-vision simulation. | QA and QE Lead | Sonnet 5.5 | high | P0-40, P0-28 | M0 | 7.5 h | Pending |
+| P0-94 | Split the end-to-end CI job into five Playwright shards that use one site build, so the job stays far under its time limit. | Platform Engineer | Sonnet 5.5 | medium | P0-39, P0-43 | M2 | 3.8 h | Pending |
 | P0-44 | Publish prebuilt WASM as a workspace artefact so front-end contributors need no Rust toolchain. | Platform Engineer | Haiku 5.5 | low | P0-39, P0-16 | M0 | 0.9 h | Pending |
 | P0-81 | Local container install: a multi-stage `Containerfile` that serves the built site from a non-root, read-only web server with headers generated from the site's `_headers`; `compose.yaml` with an optional labs profile; Kubernetes manifest; Docker and Podman instructions. | Platform Engineer | Sonnet 5.5 | high | P0-30, P0-33, P0-40, P0-43, P0-51 | M0 | 7.5 h | Pending |
 | P0-78 | Rollback runbook: revert a Pages deploy, ship a service-worker kill switch, and rehearse both once. | Platform Engineer | Sonnet 5.5 | medium | P0-40, P0-33 | M2 | 3.8 h | Pending |
@@ -1611,6 +1613,9 @@ Effort: 3 max, 47 xhigh, 278 high, 161 medium, 6 low. Models: 117 Fable 5.2, 137
 | P1-151 | Draw every scene in the Live Rails skin as a still: zone bands, node plates and icon tiles, hanging chips, rails with beds, 22 px slips and touched rows; no lesson scene data changes. | Senior Front-End Developer | Opus 5.5 | high | P1-150, P0-84 | M2 | 8.6 h | Pending |
 | P1-152 | Rebuild the lesson page as the Live Rails bench: stage card with invariant strip, scene and deck (route and regrouped controls), a 320 px rail with step card, predict question and app pane, the script as a reading list; the timeline leaves the player core. | Senior Front-End Developer | Sonnet 5.5 | high | P1-150, P0-84, P1-142 to P1-144 | M2 | 7.5 h | Pending |
 | P1-153 | Under the lesson bench, the last five hops with message, amount and latency, and three run meters, from trace events already played; own script of at most 900 B. | Product Engineer | Sonnet 5.5 | medium | P1-152 | M2 | 3.8 h | Pending |
+| P1-252 | At the end of each lesson page, show a card for the previous lesson, a card for the next lesson and a rail of the lesson route; HTML and CSS only. | Product Engineer | Sonnet 5.5 | medium | P1-149, P1-152 | M2 | 3.8 h | Pending |
+| P1-254 | A printed lesson is one page, on A4 and on US Letter: the stakes, the fix, the trade-off table, "when not to use" and the decide questions with their answers. | Product Engineer | Sonnet 5.5 | medium | P1-26, P1-27, P1-152 | M2 | 3.8 h | Pending |
+| P1-255 | A scene can name the two columns that each table of a store draws after the key, so that a narrow window shows the columns that the lesson needs. | Principal Software Engineer | Opus 5.5 | high | P0-18, P0-19, P1-151 | M2 | 8.6 h | Pending |
 | P1-278 | Design the payload inspector in the Live Rails design: panel, route strip, field table, change marks, value detail, wide and narrow layouts, and the size allowance. | Motion and Visual Designer | Fable 5.2 | high | P0-26, P0-28, P1-150, P1-152 | M3a | 9.4 h | Pending |
 | P1-279 | Lesson schema 1.3: the optional step field `inspect` and the `## Fields` notes in the steps file, with `sdc check` and `sdc build`. | Product Engineer | Sonnet 5.5 | high | P0-83, P0-19 | M3a | 7.5 h | Pending |
 | P1-280 | Payload inspector, slice 1: `messageView` and the panel with the six fields that the trace carries today, on the steps that A1, A2 and B1 mark. | Senior Front-End Developer | Opus 5.5 | high | P1-278, P1-279, P0-26 | M3a | 8.6 h | Pending |
@@ -1652,6 +1657,7 @@ Effort: 3 max, 47 xhigh, 278 high, 161 medium, 6 low. Models: 117 Fable 5.2, 137
 | P1-53 | Security review of the embeddable player and URL scenario state. | Application Security Engineer | Opus 5.5 | high | P1-23, P1-28 | M2 | 8.6 h | Pending |
 | P1-140 | Home page on the walking skeleton: the hero plays the toy sample flow, one primary call to action, a reduced-motion variant and a lessons grid with planned rows. | Senior Front-End Developer | Sonnet 5.5 | high | P0-30, P0-29, P0-20, P0-42 | M0 | 7.5 h | Pending |
 | P1-139 | Home page in Live Rails: a Vault hero band that loops the B1 trace with a Pause control, the four moves, published lessons as cards with living previews and planned lessons as a line list. | Senior Front-End Developer | Sonnet 5.5 | high | P1-140, P1-149, P1-151 | M2 | 7.5 h | Pending |
+| P1-253 | Show the published lessons on the home page in the order of the plan, on one drawn line, in groups with short names, with a mark on the first lesson. | Product Engineer | Sonnet 5.5 | medium | P1-139 | M2 | 3.8 h | Pending |
 | P1-35 | Release 1 go or no-go review against the M2 exit gate. | Product and Team Lead | Fable 5.2 | medium | P1-29 to P1-34, P1-139, P0-52, P0-53, P0-78, P0-80, P1-43 to P1-45, P1-53, P1-56 to P1-61, P1-69, P1-118, P1-119 | M2 | 4.7 h | Pending |
 
 #### Sub-phase 1c Remaining core modules
@@ -4113,7 +4119,7 @@ Principles:
 | Accessibility treated as late polish | Expensive rework | Accessibility layer is in Phase 0; gate applies from the first lesson |
 | Translations break layouts | Clipped labels and cards | Text limits in the compiler, 30% expansion test with pseudo-localisation (P0-80) |
 | Agent reviewers agree on a wrong claim | Author, reviewer and verifier share blind spots; errors ship as "verified" | Cross-model verification, primary sources required, "AI-verified, not professional advice" note on every page, and a public "report an error" link that opens an issue |
-| The plan is large: 495 tasks and 104 lessons | Later milestones slip or thin out | M3 split into six gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
+| The plan is large: 501 tasks and 104 lessons | Later milestones slip or thin out | M3 split into six gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
 | A bad deploy or service-worker release reaches users | Broken or stale site for offline users | Rollback runbook and kill switch (P0-78), rehearsed before M2 |
 | Agents merge weak work by reviewing each other | Quality drifts unseen | Separate bot accounts, gate holders that never author, two-key approval on sensitive paths, merge queue |
 | Core banking product details differ by bank and country | Module N reads as wrong to some teams | Generic postings against a published chart of accounts; local rules flagged "(verify with SME)"; SME Verifier gate (P1-137) |
@@ -4182,7 +4188,7 @@ Tasks split into sub-issues multiply by the number of sub-issues (for example P1
 
 | Measure | Estimate |
 |---|---|
-| Total effort | 4,327 agent-hours |
+| Total effort | 4,355 agent-hours |
 | Critical path (unlimited agents) | About 14 days: P0-04, the core engine chain (P0-10 to P0-22), the R1 lesson template and wiring (P1-11 to P1-35), the core module wiring (P1-108 to P1-110), then the module Q scripts, scenes, connection and reviews (P1-171 to P1-211) |
 | 4 agents in parallel, around the clock | About 40 days |
 | **8 agents in parallel, around the clock (plan baseline)** | **About 22 days** |
@@ -4202,7 +4208,7 @@ Days are elapsed time from the start of M0 on the plan baseline (8 agents in par
 |---|---|---|---|---|
 | M0 Walking skeleton | 62 | Phase 0 tasks tagged M0, and the home page on the toy lesson (P1-140). One toy lesson live on the custom domain: engine, compiler, player, shell, home page, CI, vault, Graphify spike, product security baseline, bot accounts and merge queue. | All budgets pass on the toy lesson. Every gate exercised once. ADRs accepted. Design language approved by the Fable lead; shown to the owner in the digest, not gated on a reply. Owner bootstrap (P0-00) done. Decisions 1, 2, 5, 8 and 10 closed or defaulted by the Program Supervisor. | 429 h; days 0 to 5.3 |
 | M1 Template lesson | 11 | B1 Idempotency keys complete in all nine parts, with fault deck, invariant bar and compare mode. A1 and A2 playable. | Fable lead and SME Verifier approve B1 as the template. Accessibility gate passes on B1. The look is shown to the owner in the digest; feedback becomes new tasks. | 103 h; days 3.1 to 5.7 |
-| M2 Release 1 (public) | 59 | All ten R1 lessons, offline support, search, progress, failure catalogue with break-it mode, embeddable player, security notes, contributor docs. | QA, accessibility, SME and security gates pass for all ten lessons, the catalogue and the embed. Performance budgets met. Threat model current. Scorecard target of 7 met. Signed release with SBOM. Disclosure policy live. Rollback rehearsed. Decisions 3, 6 and 13 closed or defaulted. | 472 h; days 0.5 to 7.8 |
+| M2 Release 1 (public) | 65 | All ten R1 lessons, offline support, search, progress, failure catalogue with break-it mode, embeddable player, security notes, contributor docs. | QA, accessibility, SME and security gates pass for all ten lessons, the catalogue and the embed. Performance budgets met. Threat model current. Scorecard target of 7 met. Signed release with SBOM. Disclosure policy live. Rollback rehearsed. Decisions 3, 6 and 13 closed or defaulted. | 500 h; days 0.5 to 7.8 |
 | M3a Core curriculum | 41 | The rest of modules A to G: 29 lessons in four batches, starting with B7. Shared foundation for guides. Policy extraction (P5-01, P5-02). The payload inspector (P1-278 to P1-288). | Each batch passes the same gates as R1. Golden traces unchanged by the extraction. Decisions 7, 9 and 12 closed or defaulted at entry. | 481 h; days 2.4 to 11.7 |
 | M3b Security, flows and systems | 31 | F7 to F13 and the Security playbook. Module I, B4 and the race explorer. H1 to H6. Fit rubric and "Explore the map". | Each batch passes the same gates as R1. Every "(verify with SME)" tag in shipped content is cleared or badged. Graph has no broken links or orphans. Graphify audit triaged; advisory only. | 367 h; days 2.1 to 12.2 |
 | M3c Extension modules | 44 | Napkin math with the calculator. Lesson D7 on data formats. Modules J, K and N. Cheat sheets. One additional language if chosen. | Each batch passes the same gates as R1. All 79 lessons of modules A to K and N live. The 70 entries from MF-01 to MF-72 and the 3 entries MF-132 to MF-134 live. Worked examples recomputed by `napkin`. | 388 h; days 1.6 to 12.1 |
@@ -4215,7 +4221,7 @@ Days are elapsed time from the start of M0 on the plan baseline (8 agents in par
 
 If M3f is released before M3e, the M3f gate has 100 lessons and 121 entries. The M3e gate then has "All 104 lessons and 132 catalogue entries live".
 
-Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 495 tasks and 4,327 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; module Q tasks start on day 16, after the other milestones, and the 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
+Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 501 tasks and 4,355 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; module Q tasks start on day 16, after the other milestones, and the 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
 
 Sequencing notes:
 

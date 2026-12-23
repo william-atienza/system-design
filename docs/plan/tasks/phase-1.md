@@ -115,9 +115,10 @@ Goal: nine deterministic models in `sim-models` that prove each R1 failure and e
 
 #### P1-04 · Isolation behaviours model (B3)
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M2  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** max  ·  **Estimate:** 34.5 agent-hours (elapsed about the same); planned finish day 5.3
 - **Depends on:** P1-03
+- **Status note (batches 14 to 20):** In progress. Slices 1 and 2 are merged (#314, #341): lost update and row write skew. Slice 3, the predicate reads, is open. The model has its own bundle, `module-b3` (ADR-001, amendment of 2026-12-23).
 - **Goal:** A model that runs concurrent balance transactions under five isolation behaviours. It shows exactly which behaviours allow lost update and write skew.
 - **Context:** "First release slice and its order", "Failure catalogue" (Concurrency and races), "Concurrency patterns compared", "Phase 2 to 4 impact" (engine-behaviour matrix), "Motion principles" (explicit parallelism), "Effort guide". Lesson B3. MF-09, MF-10, MF-11, MF-16, MF-43, MF-44.
 - **Scope:** In: a small transactional store, five behaviours, lock manager, version store, conflict detection, abort and retry, anomaly scenarios, expected-outcome matrix. Out: the seven race controls of B4, the interleaving enumerator (P0-59), authored extra scenarios (P1-59), vendor engine mapping (Phase 2).
@@ -156,7 +157,7 @@ Goal: nine deterministic models in `sim-models` that prove each R1 failure and e
 
 #### P1-05 · Dual write versus outbox model (D1)
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 4.2
 - **Depends on:** P1-03
 - **Goal:** A model that shows ledger and events diverging under a dual write. The transactional outbox with a log-tailing relay keeps them in agreement.
@@ -187,7 +188,7 @@ Goal: nine deterministic models in `sim-models` that prove each R1 failure and e
 
 #### P1-06 · Transfer saga model (D3)
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 5
 - **Depends on:** P1-05
 - **Goal:** A cross-service transfer saga in orchestrated and choreographed forms. Compensation and stuck-saga detection prevent a partial transfer.
@@ -201,9 +202,9 @@ Goal: nine deterministic models in `sim-models` that prove each R1 failure and e
   - Orchestrated: one coordinator stores saga state and issues commands. Choreographed: services react to events through the P1-05 outbox.
   - Both styles use the same actor IDs where actors match, so compare mode can share node positions.
   - Steps are idempotent and order-tolerant. A tombstone stops a late forward step after compensation.
-  - Compensation retries until done. A deadline per state raises a stuck-saga `state` event.
+  - Compensation retries until done, but for two days at most in one state. Then the saga stops in the state `needs-repair`, and a person must act. A deadline per state raises a stuck-saga `state` event long before that. (Solution Architect ruling on #340.)
   - Money in flight sits in a clearing account. Postings go through the P1-03 ledger.
-  - Invariants: "Every transfer ends completed or fully compensated"; "Debits equal credits"; "Clearing account returns to zero".
+  - Invariants: "Every transfer ends completed or fully compensated"; "Debits equal credits"; "Clearing account returns to zero". A saga in `needs-repair` counts as open, so the invariants hold for it. The lesson and the scenarios of P1-60 show the state `stuck` or `needs-repair` beside the invariants. (Solution Architect ruling on #340.)
 - **Acceptance checks:**
   - `cargo test -p sim-models saga` passes for both styles.
   - `cargo insta test --workspace --check` is clean.
@@ -219,7 +220,7 @@ Goal: nine deterministic models in `sim-models` that prove each R1 failure and e
 
 #### P1-07 · Circuit breaker and bulkhead model (E1)
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.6
 - **Depends on:** P1-01
 - **Goal:** A model in which a slow core-banking dependency stalls all payments in the naive design. A circuit breaker and bulkhead pools contain it.
@@ -250,7 +251,7 @@ Goal: nine deterministic models in `sim-models` that prove each R1 failure and e
 
 #### P1-08 · Rate limiter model (E2)
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.7
 - **Depends on:** P1-01
 - **Goal:** A model of token bucket, sliding window and per-client quotas for an open-banking API. Responses tell each client fairly what it may do next.
@@ -280,7 +281,7 @@ Goal: nine deterministic models in `sim-models` that prove each R1 failure and e
 
 #### P1-09 · Reconciliation model (G1)
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.7
 - **Depends on:** P1-03
 - **Goal:** A model that reconciles the ledger against an external statement and classifies every break. It detects what the earlier defences still missed.
@@ -311,7 +312,7 @@ Goal: nine deterministic models in `sim-models` that prove each R1 failure and e
 
 #### P1-10 · Property tests for the nine R1 models
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5.7
 - **Depends on:** P1-01 to P1-09
 - **Goal:** Property tests that prove each model's stated invariants hold under the fix, for every supported fault and 1,000 seeds.
@@ -347,7 +348,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 
 #### P1-11 · B1 template lesson script
 
-- **Status:** In progress
+- **Status:** Under testing
 - **Milestone:** M1  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 5
 - **Depends on:** P0-22, P0-34
 - **Goal:** The complete script for B1 Idempotency keys, in all nine anatomy parts. Every later lesson copies its structure and tone.
@@ -382,7 +383,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 
 #### P1-12 · B1 template scene and motion specification
 
-- **Status:** In progress
+- **Status:** Under testing
 - **Milestone:** M1  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 5.7
 - **Depends on:** P1-11, P0-08
 - **Goal:** The scene and motion specification for B1, including its compare layout. It is the template that the nine other R1 scenes derive from.
@@ -416,7 +417,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 
 #### P1-13 · Scripts for A1 and A2
 
-- **Status:** In progress
+- **Status:** Under testing
 - **Milestone:** M1  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 5.4
 - **Depends on:** P1-11
 - **Goal:** Scripts for A1 Anatomy of a payment request and A2 Timeouts, retries and the unknown outcome. They open the R1 story and set up B1.
@@ -445,7 +446,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 
 #### P1-14 · Scripts for B2 and B3
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 5.8
 - **Depends on:** P1-11
 - **Goal:** Scripts for B2 Money types and the double-entry ledger and B3 Isolation levels and balances. These carry the hardest correctness claims in R1.
@@ -476,7 +477,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 
 #### P1-15 · Scripts for D1 and D3
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 5.9
 - **Depends on:** P1-11
 - **Goal:** Scripts for D1 Dual writes and the transactional outbox with CDC, and D3 Saga for transfers.
@@ -505,7 +506,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 
 #### P1-16 · Scripts for E1, E2 and G1
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 5.5
 - **Depends on:** P1-11
 - **Goal:** Scripts for E1 Circuit breaker and bulkhead, E2 Rate limiting mechanisms for open-banking APIs, and G1 Reconciliation.
@@ -535,7 +536,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 
 #### P1-17 · Scenes for the nine remaining R1 lessons
 
-- **Status:** In progress
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 6.3
 - **Depends on:** P1-12, P1-13 to P1-16
 - **Goal:** Scene and motion specifications for A1, A2, B2, B3, D1, D3, E1, E2 and G1, derived from the B1 template.
@@ -567,6 +568,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 - **Status:** In progress
 - **Milestone:** M2  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 37.5 agent-hours in total (10 sub-issues of 3.8 h; about 15 h elapsed with three agents in parallel); planned finish day 6.9
 - **Depends on:** P1-17, P1-01 to P1-09, P1-22, P1-23, P1-25, P0-41, P0-42
+- **Status note (batches 14 to 20):** In progress. All ten lessons are published as `unreviewed`. The live compare pair of D3 is open (#350).
 - **Goal:** Ten playable R1 lessons. Each has a complete `lesson.toml`, bound steps, scenarios, faults and committed golden traces.
 - **Context:** "Repo layout", "Trace contract", "Scenarios and fault injection", "Golden trace and schema policy", "Performance budget", "Identifier scheme" (sub-issues). Authoring guide from P0-22.
 - **Scope:** In: one sub-issue per lesson, `P1-18.A1` to `P1-18.G1`. Out: model changes, script rewrites, extra catalogue scenarios (P1-58 to P1-60), player features.
@@ -631,6 +633,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 - **Status:** In progress
 - **Milestone:** M2  ·  **Owner:** Technical Writer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 6.2
 - **Depends on:** P1-13 to P1-16
+- **Status note (batches 14 to 20):** In progress. The text of the ten lessons is in Simplified Technical English. The glossary entries are open.
 - **Goal:** All R1 prose reads as one voice: short sentences, consistent terms, and a glossary entry for every term of art.
 - **Context:** "Coding standards per language" (TOML and Markdown row), "Typography" (limits), "Tooling" (Vale), "Risks" (translations break layouts). Scripts from P1-11 and P1-13 to P1-16.
 - **Scope:** In: edits to step prose and part text in ten lessons; glossary entries; Vale terminology rules. Out: changes of meaning, numbers or claims; decide questions not yet written; scene text coordinates.
@@ -657,9 +660,10 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 
 #### P1-21 · Decide-section questions for R1
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M2  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 6.2
 - **Depends on:** P1-13 to P1-16
+- **Status note (batches 14 to 20):** In progress. Each of the ten lessons has three or four questions. They do not show in the quiz component, because the quiz of P1-27 is not built.
 - **Goal:** Three to five "what would you pick" questions per R1 lesson, each with a justified answer.
 - **Context:** "Lesson anatomy" (part 9), "Step card typology" (DECISION), quiz component from P1-27, trade-off tables in each script.
 - **Scope:** In: decide questions, options, the justified answer and an explanation per option, for the R1 lessons. Out: quiz component code, new claims not supported by the lesson.
@@ -854,7 +858,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-26 · Trade-off table, "when not to use" and compliance note components
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M1  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.7
 - **Depends on:** P0-30
 - **Goal:** Static site components for lesson parts 6, 7 and 8, with print styles.
@@ -884,9 +888,10 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-27 · Quiz component
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M1  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 4.7
 - **Depends on:** P0-31
+- **Status note (batches 14 to 20):** In progress. Slices 1 and 2 are merged (#349, #354): the decide card shows the question first, and the answer opens on request. The selection of an answer, the score and the saved progress are open.
 - **Goal:** A quiz component for the decide part, with local scoring and explanations. No data leaves the browser.
 - **Context:** "Lesson anatomy" (part 9), "Owner decisions" (decision 6, no analytics), "S7. Threat model of the product", "Coding standards per language" (Svelte islands rule). Progress store from P0-31.
 - **Scope:** In: question rendering, answer selection, scoring, explanations, progress save, tests. Out: question content (P1-11, P1-21), analytics of any kind.
@@ -1105,9 +1110,10 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-147 · Scene camera: follow, fit, zoom and in-step tracking
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 7.4
 - **Depends on:** P0-84, P1-150, P1-148
+- **Status note (batches 14 to 20):** In progress. The camera is merged (#332), and so are the drag, the pan keys and the pan buttons (#353). The "Whole scene" overview, the source label at the edge, pinch and wheel are open (#335).
 - **Goal:** The player has a camera: it follows the lit actors of each step, tracks the packet on a phone, fits and zooms by key and by menu entry, so store tables are readable on a laptop and the narrow layout works. It is view state, never lesson state.
 - **Context:** Re-scoped on 2026-12-21: Follow is on by default, the automatic zoom stops at 1.3, and the first build is trimmed. ADR-009 (Accepted; "Camera rules"; amended 2026-12-21); `docs/design-language.md`: CAM-1 to CAM-15, RSP-3, RSP-5 to RSP-8, ID-5, ID-7, TYP-4, PERF-5, PERF-8 to PERF-10, A11Y-1, A11Y-20, A11Y-21, A11Y-23, A11Y-26, LSN-6, HOME-3, the motion table row M10 and the pending rows of the key map; WCAG 2.1.1. The model is Opus 5.5 (ruling 7 of the first batch 14 plan): the task must hold the size, frame and idle budgets at once and has an open compositing question. This task no longer waits for P0-43.
 - **Scope:**
@@ -1119,7 +1125,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
   - The API note in `docs/player-architecture.md`, which also documents `Player.shownStep` (#275).
   - Real-Chromium captures at 1280, 768 and 375 px, Sheet and Vault, motion and reduced, of home, A1, A2 and B1, with followed, fitted and zoomed states.
 - **Implementation notes:**
-  - Size plan (ruling 1 of the first batch 14 plan, as the redesign updated it): the camera is its own script of at most 3,000 B with a hook of at most 200 B in the core, emitted on the home page and on lesson pages that carry no re-run script. Lesson pages stay at or under 59,800 B and the home page at or under 56,000 B. The page limit of 60,000 B is unchanged and no budget file is edited. Drag and pinch, with the pan keys and buttons that are their keyboard equivalent, may be added only if the lesson page stays at or under 59,800 B.
+  - Size plan (ruling 1 of the first batch 14 plan, as the redesign updated it): the camera is its own script of at most 3,900 B (PERF-8; the first line was 3,000 B) with a hook of at most 200 B in the core, emitted on the home page and on lesson pages that carry no re-run script. Lesson pages stay at or under 59,800 B and the home page at or under 56,000 B. The page limit of 60,000 B is unchanged and no budget file is edited. Drag and pinch, with the pan keys and buttons that are their keyboard equivalent, may be added only if the lesson page stays at or under 59,800 B.
   - PERF-5: no `style` attribute and no style set through script. The camera is a WAAPI animation; do not call `commitStyles`. The resting camera is held by the animation or by classes and data attributes, and the idle check stays clean.
   - Follow is on unless the stored setting is exactly `false`.
   - The window of RSP-5 has the ratio of the viewport on the page (RSP-3: 20:17 below 640 px). Read the ratio from the viewport's box; do not assume 16:9.
@@ -1134,17 +1140,17 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
   - `pnpm e2e`: A1 and B1 at 375 px keep the receiving node in view at the end of every step (closes #255); every camera action has a key and a visible control; "Whole scene" is in "More" only while the scene is cropped, opens the overview, and Escape closes it and returns focus to "More"; focus brings a node into the window; reduced-motion behaviour as CAM-10; zoom never below 1 or above 1.5; the automatic level is 1, 1.15 or 1.3; the Follow setting treats only a stored `false` as off; axe clean in both themes.
   - Idle check clean with the camera at rest; no `style` write and no `commitStyles` (lint and a test); the cap of 12 animating holds.
   - `pnpm budget:perf` and the frame rows: A2, A1 and B1 at 1x no worse than baseline.
-  - `pnpm budget:size`: camera script 3,000 B or less, hook 200 B or less, lesson pages at or under 59,800 B, home at or under 56,000 B; `budgets.json` and `tools/budget/` untouched.
+  - `pnpm budget:size`: camera script 3,900 B or less (PERF-8), hook 200 B or less, lesson pages at or under 59,800 B, home at or under 56,000 B; `budgets.json` and `tools/budget/` untouched.
 - **Definition of done:**
   - [ ] Camera merged with tests and captures.
   - [ ] Peer review by the Principal Software Engineer (`sda-engine-bot`).
   - [ ] Design, accessibility, QA and architecture gates passed; the Design key confirms Follow on by default from the captures.
   - [ ] Frame rows no worse than baseline.
-- **Escalate if:** the 1x frame rows are worse than baseline before or after the change (A2 #250 first): stop, `needs:arch`. Chromium does not composite the transform and the wrapper also fails: `needs:arch`. A page would pass its line: `needs:lead`. The "Whole scene" overview does not fit in the 3,000 B of the camera script: `needs:lead`. Any need to store camera state: `needs:lead`.
+- **Escalate if:** the 1x frame rows are worse than baseline before or after the change (A2 #250 first): stop, `needs:arch`. Chromium does not composite the transform and the wrapper also fails: `needs:arch`. A page would pass its line: `needs:lead`. The "Whole scene" overview does not fit in the 3,900 B of the camera script (PERF-8): `needs:lead`. Any need to store camera state: `needs:lead`.
 
 #### P1-148 · Rail motion: fill, flow dashes, arrival ring, drop mark, latency badge
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 7
 - **Depends on:** P0-84, P1-150, P1-151
 - **Goal:** A message is felt on its rail: the rail fills as the slip travels, dashes flow while it is on the way, an arrival rings and bumps the node, a drop stops and is marked, and the time of the hop is stamped beside the rail. In reduced motion the still forms say the same.
@@ -1174,7 +1180,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-149 · Live Rails tokens, page chrome and CSS view transitions
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 6.5
 - **Depends on:** P1-150, P0-06
 - **Goal:** The token stylesheet holds the Live Rails values, and the page chrome every page shares (header, buttons, focus ring, footer) wears them: bond paper, green-black ink, plates and one marker. Page changes get a calm transition, at zero script.
@@ -1233,7 +1239,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-151 · Scene skin: rails, plates, slips and zone bands
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 6.7
 - **Depends on:** P1-150, P0-84
 - **Goal:** Every scene is drawn in the Live Rails skin, as a still: bands, plates, icon tiles, hanging chips, rails with beds, slips and touched rows. No lesson's scene data changes.
@@ -1267,7 +1273,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-152 · Lesson bench: stage card, deck, rail and script
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 6.9
 - **Depends on:** P1-150, P0-84, P1-142 to P1-144
 - **Goal:** The lesson page is the Live Rails bench: one stage card with the invariant strip, the scene and a deck, a 320 px rail with the step card and the customer's app, and the script as a reading list. The page is shorter, and the Gantt timeline no longer costs bytes on first load.
@@ -1303,7 +1309,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-153 · Hop list and run meters
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 7.1
 - **Depends on:** P1-152
 - **Goal:** Under the bench a learner reads the last hops of the run, with what each carried and how long it took, and three meters of the run so far.
@@ -1328,6 +1334,70 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
   - [ ] Hop list and meters merged with tests and captures.
   - [ ] Accessibility, QA and design gates passed.
 - **Escalate if:** a lesson page would pass 59,800 B: stop with a draft pull request, `needs:lead` (PERF-9).
+
+#### P1-252 · Lesson route at the end of each lesson page
+
+- **Status:** Under testing
+- **Milestone:** M2  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 7.1
+- **Depends on:** P1-149, P1-152
+- **Goal:** A reader goes from one lesson to the next, and sees the place of the lesson in the route.
+- **Context:** LSN-14 and PAL-17 of `docs/design-language.md`; `docs/plan/tasks/phase-1.md` P1-253 has the path on the home page. The record was added on 2026-12-24, after the merge of #348.
+- **Scope:**
+  - In: new `LessonRoute.astro`, `styles/route.css`, `lib/route.ts`, tests, one line in `[id].astro` and the interface text.
+  - Out: marks of what the reader has read; any script.
+- **Deliverables:**
+  - The component, its style and its data, read from the published lessons at build time.
+  - `e2e/a11y/route.spec.ts` and a unit test.
+- **Acceptance checks:**
+  - `pnpm e2e`: the route on each lesson page, by keyboard, at 320 to 1280 px, in both themes and in reduced motion; axe is clean.
+  - `pnpm budget:size`: the script rows do not change.
+- **Definition of done:**
+  - [x] Merged (#348).
+  - [ ] Design, accessibility and QA gates and the Technical Writer key recorded.
+- **Escalate if:** the route needs a script: `needs:lead`.
+
+#### P1-254 · Printed lesson as a one-page decision card
+
+- **Status:** Under testing
+- **Milestone:** M2  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 7.1
+- **Depends on:** P1-26, P1-27, P1-152
+- **Goal:** A team can print a lesson and use the page in a design meeting.
+- **Context:** LSN-16, LAY-10, PRD-24 and PANE-14; the print rule for fix cards in `docs/authoring-guide.md`. The record was added on 2026-12-24, after the merge of #355.
+- **Scope:**
+  - In: `styles/print.css`, `lib/print-card.ts`, one line in `[id].astro`, the interface text and tests.
+  - Out: the alternatives, the compliance notes, the predict text and the app text on paper; a PDF export.
+- **Deliverables:**
+  - The print style and the step marks that the build adds.
+  - `e2e/a11y/print.spec.ts`; a PDF capture of each lesson.
+- **Acceptance checks:**
+  - `pnpm e2e`: each published lesson prints on one page; the disclaimer is on the page.
+  - `pnpm budget:size`: the player script does not grow.
+- **Definition of done:**
+  - [x] Merged (#355).
+  - [ ] Design, accessibility and QA gates and the Technical Writer key recorded.
+- **Escalate if:** a lesson does not fit on one page: `needs:lead`.
+
+#### P1-255 · Table columns named by the scene
+
+- **Status:** Under testing
+- **Milestone:** M2  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 7.1
+- **Depends on:** P0-18, P0-19, P1-151
+- **Goal:** B3 shows what each transaction read and wrote, and G1 shows its breaks, also at 375 px.
+- **Context:** `docs/lesson-format.md` ("Table columns"); K-7 and NEP-11; ADR-003 (amendment of 2026-12-24). The Solution Architect ruled that the field needs no new schema version. The record was added on 2026-12-24, after the merge of #356.
+- **Scope:**
+  - In: the optional `columns` of an actor in `crates/lesson-schema/`, the check SDC096, the store table of the player, and the scenes of B3 and G1.
+  - Out: a change of a golden trace; more than two columns after the key.
+- **Deliverables:**
+  - The field, its check, its types and its tests.
+  - `lesson.toml` of B3 and G1 with their digest lines.
+- **Acceptance checks:**
+  - `pnpm lesson:check` and `cargo test --workspace`: pass; a lesson with no `columns` builds to the same bytes.
+  - `pnpm e2e`: at 375 px each named column of B3 and G1 is whole.
+  - `pnpm budget:size`: each lesson page is at or under 59,800 B.
+- **Definition of done:**
+  - [x] Merged (#356).
+  - [ ] Architecture, QA, accessibility and design gates and the Technical Writer key recorded.
+- **Escalate if:** a golden trace changes: `needs:arch`.
 
 #### P1-278 · Design of the payload inspector
 
@@ -2235,7 +2305,7 @@ Goal: Release 1 passes every gate and is judged against the M2 exit gate. Accoun
 
 #### P1-139 · Home page in Live Rails: B1 hero loop, four moves, lesson previews
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer, with design sign-off by the Motion and Visual Designer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 7.4
 - **Depends on:** P1-140, P1-149, P1-151
 - **Goal:** The home page that P1-140 shipped is rebuilt in Live Rails: a Vault hero band that plays the B1 idempotency-keys story on a loop, the four moves of a lesson, published lessons as cards with living previews, and planned lessons as a line list.
@@ -2265,6 +2335,27 @@ Goal: Release 1 passes every gate and is judged against the M2 exit gate. Accoun
   - [ ] Design gate passed by the Motion and Visual Designer; accessibility and QA gates passed; the Technical Writer reviewed the string diff.
   - [ ] Merged through the queue.
 - **Escalate if:** a budget cannot be met with the hero running: `needs:lead`. A change to page claims or audience: `needs:lead`.
+
+#### P1-253 · Lesson path on the home page
+
+- **Status:** Under testing
+- **Milestone:** M2  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 7.6
+- **Depends on:** P1-139
+- **Goal:** A new reader sees where to start and which lesson is next.
+- **Context:** HOME-8, HOME-14 and the motion table row M23 of `docs/design-language.md`. The record was added on 2026-12-24, after the merge of #347.
+- **Scope:**
+  - In: `index.astro`, `styles/home.css`, `lib/home.ts`, the home text and the home tests.
+  - Out: a catalogue page; search; any script.
+- **Deliverables:**
+  - The path with its groups, from data only: a new lesson needs no code.
+  - `home-path` tests for eight, nine and ten lessons.
+- **Acceptance checks:**
+  - `pnpm e2e`: the path tests pass in full and in reduced motion; axe is clean.
+  - `pnpm budget:size`: the home page is at or under 56,000 B (PERF-9), with no new script.
+- **Definition of done:**
+  - [x] Merged (#347).
+  - [ ] Design, accessibility and QA gates and the Technical Writer key recorded.
+- **Escalate if:** the path needs a script, or a group has no short name: `needs:lead`.
 
 #### P1-35 · Release 1 go or no-go review
 
@@ -2327,9 +2418,10 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-36 · Models for C1, C2, G3 and G4: replication, consistency and disaster recovery
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 8.9
 - **Depends on:** P1-35
+- **Status note (batches 14 to 20):** In progress. The models of C1 and C2 are merged (#358, #359). The models of G3 and G4 are open.
 - **Goal:** Deterministic models show how replication mode, consistency level and failover design lose, duplicate or hide money, and how the fix prevents it.
 - **Context:** "Phase 1: general system design" (modules C and G); "Components and call graph"; "Trace contract"; "Scenarios and fault injection"; "Quality strategy". Catalogue: MF-30. Batch 1 of M3a.
 - **Scope:**
@@ -2590,7 +2682,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-73 · Model and scenarios for B7: float drift, rounding and accrual drift
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5
 - **Depends on:** P0-12, P0-61, P1-03
 - **Goal:** A B7 model reproduces decimal and rounding breaks as measurable ledger discrepancies, and shows the `Money` type preventing each one.
@@ -2793,7 +2885,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-74 · Script for B7, all nine anatomy parts
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 5.5
 - **Depends on:** P1-73, P1-11
 - **Goal:** The B7 script teaches floats, rounding, allocation and exponents as silent ledger breaks, and states the five design rules.
@@ -2924,7 +3016,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-115 · Scene and motion specification for B7: rounding compare layout and remainder allocation
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 5.9
 - **Depends on:** P1-74, P1-12
 - **Goal:** A B7 scene that makes sub-unit rounding differences visible and shows a remainder being allocated line by line.
@@ -2955,9 +3047,10 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-110 · Wire all M3a lessons: bindings, scenarios, faults, golden traces
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 108.8 agent-hours in total (29 sub-issues of 3.8 h; about 37.5 h elapsed with three agents in parallel); planned finish day 11
 - **Depends on:** P1-36, P1-38 to P1-40, P1-99 to P1-101, P1-106 to P1-109, P1-73, P1-115
+- **Status note (batches 14 to 20):** In progress. B7 is published (#360): 1 of 29 lessons.
 - **Goal:** All 29 M3a lessons play end to end in the site, with every step bound to a trace marker and golden traces committed.
 - **Context:** "Repo layout" (lesson folder); "Trace contract"; "Golden trace and schema policy"; "Scenarios and fault injection"; "Performance budget"; "First release slice and its order" (batch order); "Content status".
 - **Scope:**

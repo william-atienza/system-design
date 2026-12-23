@@ -1,5 +1,16 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-24: Status of batches 14 to 20
+
+- Source: the merged pull requests #280 to #360; the plans of batches 14 to 20. Merged work is Under testing, because no human expert has reviewed a lesson. A task with open slices stays In progress.
+- New records (6) for tasks that were built with no record: P0-94, P0-95 and P1-252 to P1-255. All IDs were unused. The record of each task names its pull request. No existing ID changes.
+- Under testing: P0-94, P0-95, P1-05 to P1-17, P1-26, P1-73, P1-74, P1-115, P1-139, P1-148, P1-149, P1-151 to P1-153 and P1-252 to P1-255.
+- In progress: P1-04, P1-18, P1-20, P1-21, P1-27, P1-36, P1-110 and P1-147. A status note in each spec names the open part.
+- P1-06: the spec has the two rulings on #340. Retries stop after two days in one state, and `needs-repair` counts as open.
+- P1-147: the ceiling of the camera script is 3,900 B, as in PERF-8. It was 3,000 B.
+- ADR-001 names one exception, the bundle `module-b3`. ADR-003 has two lines, for money run values and for table columns. `AGENTS.md` has the prefix `BK-`.
+- Counts are now 501 tasks (Phase 0: 87, Phase 1: 263; M2: 65) and 4,355 agent-hours (4,327.0625 + 27.9375: Phase 0 8.0625, Phase 1 19.875). M2 is 500 h (472 + 28). Effort split: 279 high, 166 medium. Models: 139 Opus 5.5, 239 Sonnet 5.5.
+
 ## 2026-12-24: Payload inspector (owner request)
 
 - Source: the owner requests of 2026-12-23, quoted under "Owner decisions"; `docs/plan/research/payload-inspector.md` (the design record). The Fable lead decided the details under delegation.
