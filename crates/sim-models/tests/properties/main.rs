@@ -19,6 +19,8 @@ mod common;
 
 #[cfg(feature = "module-e")]
 mod breaker;
+#[cfg(feature = "module-c")]
+mod consistency;
 #[cfg(feature = "module-b")]
 mod decimals;
 #[cfg(feature = "module-b")]
