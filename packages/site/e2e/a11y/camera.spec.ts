@@ -14,6 +14,7 @@ const B1 = '/en/lessons/b1-idempotency-keys/';
 const B2 = '/en/lessons/b2-money-types-double-entry-ledger/';
 const B3 = '/en/lessons/b3-isolation-levels-and-balances/';
 const B7 = '/en/lessons/b7-decimals-and-rounding-in-ledgers/';
+const C1 = '/en/lessons/c1-replication-and-rpo/';
 const D1 = '/en/lessons/d1-dual-writes-outbox-cdc/';
 const D3 = '/en/lessons/d3-saga-for-transfers/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
@@ -54,6 +55,11 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
     'control', 'calculator', 'control', 'calculator', 'ledger', 'control', 'calculator',
     'calculator', 'calculator', 'calculator', 'control', 'calculator', 'control', 'control', null,
     'control',
+  ],
+  // prettier-ignore
+  [C1]: [
+    'primary', 'primary', 'payments', 'primary', 'replica', null, 'replica', 'payments', 'primary',
+    'replica', 'app', null, null, 'primary', 'app', 'app', null, null, 'app',
   ],
   // prettier-ignore
   [D1]: [

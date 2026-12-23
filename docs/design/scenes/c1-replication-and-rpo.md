@@ -1,6 +1,6 @@
 # C1 Replication and RPO: scene and motion specification
 
-Owner: P1-106 (Motion and Visual Designer). Status: draft (batch 20 lanes B and C). The script is bound to the model and its goldens. The lesson cannot be published until [the missing pair](#the-missing-pair) has a decision.
+Owner: P1-106 (Motion and Visual Designer). Status: built, `unreviewed` (batch 20 lanes B and C).
 
 It follows the [scene template](../scene-template.md) and the [design language](../../design-language.md). C1 and [C2](c2-consistency-for-balances.md) have one actor layout.
 
@@ -9,25 +9,11 @@ Sources:
 - The script: [`lessons/c1-replication-and-rpo/`](../../../lessons/c1-replication-and-rpo/), with 23 steps and four runs. The lesson file names the source of each sentence that the model does not show.
 - The model: [`ledger-replication`](../../models/replication.md).
 
-## The missing pair
+## The pair with one bend
 
-After the failover, Payments service sends `POST` to Replica database and gets `OK`. In C2, each read of the replica uses the same two edges. Each trace of the two models lists them, and the player refuses a run with an edge that the scene does not have (`scene-mismatch`).
+After the failover, Payments service sends `POST` to Replica database and gets `OK`. In C2, each read of the replica uses the same two edges. Payments service, Primary database and Replica database thus have an edge pair between each two of them.
 
-The scene cannot have them:
-
-1. Payments service, Primary database and Replica database have an edge pair between each two of them.
-2. A pair needs one x or one y (ST-15, SDC092). So all three boxes have one x, or all three have one y.
-3. Then the outer pair goes through the middle box (NEP-19, SDC094).
-
-D3 has the same problem with its broker (#350). So the scene in `lesson.toml` has six edges and the status is `draft`.
-
-| Option                                                     | What changes                                                                                                                                    | Effect on the lessons                                   |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| 1. Permit a bent pair between top and bottom ports         | NEP-18 rule 3, ST-15, `edge-router.ts` and SDC092: the two routes of a pair bend 16 px apart, so they do not lie on each other. No model change | The text and the runs stay. The layout is the one below |
-| 2. Put a hub in the two models                             | #358 and #359: each message goes through one more actor                                                                                         | New goldens, longer times, and an actor to explain      |
-| 3. End each run at the failover, and have no replica in C2 | #358 and #359                                                                                                                                   | C2 has no lesson, and C1 cannot show the number 1 again |
-
-Option 1 was tried on a local copy, outside this branch. The layout was Mobile app at 504, 64, Payments service at 504, 184, Primary database at 200, 368 and Replica database at 816, 368. At 1280 px and at 768 px no text was cut in a box that the card names, and no text was over other text. Two things need work: in reduced motion some packets rest on a box, and at 375 px some steps end on the app and cut a table.
+Three boxes with three pairs have no straight place. So the pair between Payments service and Replica database has one bend (NEP-18 rule 3a, P1-256). It goes from the right side of Payments service to the top of Replica database. The two rails are 16 px apart, and `POST` is on the outer one. The packets and the camera go by the corner.
 
 ## Names
 
@@ -43,13 +29,21 @@ Option 1 was tried on a local copy, outside this branch. The layout was Mobile a
 | Actor id   | Icon               | Zone     | Kind  | Centre x, y |
 | ---------- | ------------------ | -------- | ----- | ----------- |
 | `app`      | `mobile-app`       | customer | node  | 200, 64     |
-| `payments` | `payments-service` | services | node  | 200, 184    |
-| `primary`  | `database`         | data     | store | 200, 368    |
-| `replica`  | `database`         | data     | store | 816, 368    |
+| `payments` | `payments-service` | services | node  | 200, 232    |
+| `primary`  | `database`         | data     | store | 200, 496    |
+| `replica`  | `database`         | data     | store | 816, 496    |
+
+The y places come from the windows of the camera, measured on the built page:
+
+| Distance                               | Reason                                                                                                                                  |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Mobile app to Payments service, 168 px | A `PAID` at rest does not touch Mobile app. With 160 px or less, one window at 375 px cuts the chip of Mobile app                       |
+| Payments service to a database, 264 px | One window at 375 px (474 by 403 scene px) holds the two boxes. With 272 px it cannot, and it cuts a chip                               |
+| The databases at y 496                 | The top window at 375 px shows no part of a database or of its chip. 8 px higher, it shows the edge of the chip `CRASHED` in the stills |
 
 - Replica database is at x 816, not at x 1000. At x 1000 its chip is on the zone label `DATA`. At x 816 the two tables also fit in the window at 768 px (997 scene px).
 - The space between the two databases is 264 px: more than the 208 px of a packet with tags (ST-18).
-- The two databases are in one row, so `COPY` and `ACK` have straight rails (`replication`). The other rails are `sync`.
+- The two databases are in one row, so `COPY` and `ACK` have straight rails (`replication`). The other six rails are `sync`.
 - Each table shows the columns `status` and `seq`. `seq` is the number of the payment. The amount is on each packet and in the accessible name of the row.
 
 ## State words
@@ -84,8 +78,8 @@ A step that binds a marker that is already used is a still (ST-29). P is "Each p
 | 10       | `kept`                  | `sync-crash`        | `promoted`     | `PRIMARY` on the replica, which has `pay-1`                       | Replica database  | H, H |
 | 11       | `sends-again`           | `sync-crash`        | `pay-retried`  | `PAY`, `POST`, row `pay-2` with number 2, `OK`, `PAID`            | Mobile app        | H, H |
 | 12, 13   | The two alternatives    | `sync-crash`        | `pay-retried`  | Stills                                                            | None              | H, H |
-| 14       | `replica-down`          | `sync-replica-down` | `start`        | `DOWN`; `PAY`, `POST`, the row `pending`, `COPY` lost             | The lost `COPY`   | H, H |
-| 15       | `writes-stop`           | `sync-replica-down` | `answer-late`  | `UNKNOWN`                                                         | Mobile app        | H, V |
+| 14       | `replica-down`          | `sync-replica-down` | `start`        | `DOWN`; `PAY`, `POST`                                             | Primary database  | H, H |
+| 15       | `writes-stop`           | `sync-replica-down` | `posted`       | The row `pending`, `COPY` lost, `UNKNOWN`                         | Mobile app        | H, V |
 | 16, 17   | `replica-back`, `costs` | `sync-replica-down` | `copy-retried` | `COPY`, `ACK`, `OK`, `PAID`                                       | Mobile app        | H, V |
 | 18       | `when-not`              | `sync-crash`        | `pay-retried`  | Still                                                             | None              | H, H |
 | 19, 20   | `reference`, `audit`    | `async-crash`       | `pay-retried`  | `PAY`, `POST`, row `pay-2` with number 1, `OK`, `PAID`            | Mobile app        | V, H |
@@ -93,14 +87,25 @@ A step that binds a marker that is already used is a still (ST-29). P is "Each p
 
 Each predict answer is on its reveal step: `crash` on `lost`, `crash-again` on `kept`, `replica-down` on `writes-stop`.
 
+Step 14 ends before `COPY` leaves. So no window at 375 px ends between the two tables, and the predict question opens before its answer.
+
 `promoted` and `payment-lost` have the same time, so the lesson binds only `promoted`.
 
 ## Reduced motion
 
 Each step shows its end state, with the packets at rest and the order badges (A11Y-3). The cards say the order in words. Reading order (A11Y-11): Mobile app, Payments service, Primary database, Replica database.
 
+## Phone and narrow screens
+
+The built page gives these results at the end of each step:
+
+- **375 px:** no window cuts a table, and no packet is at rest on a box. With motion, no window cuts a packet, a tag or a chip (RSP-10). In reduced motion the window cuts an earlier message of some steps. These steps are in the list of **CAM-14**.
+- **768 px:** the window ends 7 scene px above the lower edge of a table with two rows. This occurs in the stills and in steps 11 and 19. The text of each row is whole. A lower scene would break the limits of the layout table.
+- **1280 px:** steps 5 and 10 zoom in to Replica database, and the window cuts the dimmed boxes.
+
 ## Verification
 
 - `sdc check` and `sdc build` pass, and the goldens are committed.
-- The end boxes come from the local copy of option 1. After the decision, measure them again on the built page, with the camera windows at 375 px.
-- Open for the publish change: the page spec, the camera list, the home counts, the label of group `c`, `r1-actor-positions.md` and CAM-14.
+- `packages/site/e2e/a11y/c1-page.spec.ts` has the expectations of this page, written by hand. `camera.spec.ts` has the end of each step.
+- 23 steps at 1280, 768 and 375 px, with motion and in reduced motion, in real Chromium.
+- Not done: a second reader for the text, and the review of the AICPA sentence by an SME.

@@ -56,11 +56,11 @@ If no confirmation comes in the set time, the primary replies and continues with
 
 ## replica-down: The replica is down
 
-Here the replica is down. The primary writes pay-1 as pending and sends the copy. No confirmation comes.
+Here the replica is down. The app sends pay-1, and the primary gets it.
 
 ## writes-stop: Writes stop while the replica is down
 
-The primary waits and sends no reply. After 1 500 ms, the payment is unknown in the app (lesson A2). This breaks "Each payment has a reply on time". The cost of an RPO of zero: each write needs 2 databases.
+The primary writes pay-1 as pending and sends the copy. No confirmation comes, so the primary sends no reply. After 1 500 ms, the payment is unknown in the app (lesson A2). This breaks "Each payment has a reply on time". The cost of an RPO of zero: each write needs 2 databases.
 
 ## replica-back: The replica is up again
 
@@ -127,7 +127,7 @@ Your service sends the row number of the database to the processor as the paymen
   - payment: The payment of 120.00 EUR.
   - nothing: Nothing.
   - Reason: The primary replied only after the replica confirmed. So the replica has pay-1.
-- replica-down: No confirmation comes from the replica. What does the primary do?
+- replica-down: The replica is down, so no confirmation can come. What does the primary do?
   - replies: It replies: paid.
   - waits: It waits, and sends no reply.
   - deletes: It deletes pay-1 and replies: failed.

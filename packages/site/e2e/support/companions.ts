@@ -16,6 +16,8 @@ export interface Question {
   other: string;
   /** The first words of the reason. */
   reason: string;
+  /** The number of options, 3 where a question leaves it out. */
+  options?: number;
 }
 
 /**
@@ -117,7 +119,7 @@ export function companionTests(c: Companions): void {
       const el = await ask(page, c, n);
       await expect(page.locator('[data-predict-card]:visible')).toHaveCount(1);
       await expect(el.getByRole('group', { name: q.question })).toBeVisible();
-      await expect(el.getByRole('radio')).toHaveCount(3);
+      await expect(el.getByRole('radio')).toHaveCount(q.options ?? 3);
       await expect(el.getByRole('button')).toHaveText(['Check', 'Skip']);
       await expect(el.locator('.predict-head')).toContainText(
         `Predict · answer in step ${String(q.reveal + 1)}`,

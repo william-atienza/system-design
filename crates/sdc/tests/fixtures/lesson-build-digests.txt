@@ -125,7 +125,7 @@ e44a7f84f22e5b20   4205 traces/b7/payment-float-naive.json
 da4b79633188ed98   6858 traces/b7/statement-half-up.json
 # P1-103.C1 added the lesson C1: its `lesson.json` and four traces are the lines below, and no other
 # line changed.
-790a281fa37c4818  25947 lessons/c1/lesson.json
+f051bd179f9fc81c  26258 lessons/c1/lesson.json
 68cf809aa7684bb4   5933 traces/c1/async-crash.json
 b1c4618b156f2ebc   3671 traces/c1/async-good.json
 2bb687f34fa1db7d   6527 traces/c1/sync-crash.json
