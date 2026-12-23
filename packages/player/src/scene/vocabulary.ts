@@ -7,63 +7,22 @@
  */
 export type Role = 'in-flight' | 'committed' | 'failed' | 'compensating' | 'waiting' | 'unknown';
 
-const ROLE_WORDS: Readonly<Record<Role, readonly string[]>> = {
-  'in-flight': [
-    'sending',
-    'sent',
-    'processing',
-    'in-progress',
-    'working',
-    'authorising',
-    'authorizing',
-    'submitting',
-    'half-open',
-  ],
-  committed: [
-    'committed',
-    'done',
-    'completed',
-    'settled',
-    'posted',
-    'captured',
-    'acked',
-    'delivered',
-    'applied',
-    'succeeded',
-  ],
-  failed: ['failed', 'crashed', 'rejected', 'declined', 'down', 'aborted', 'lost', 'violated'],
-  compensating: [
-    'compensating',
-    'compensated',
-    'reversing',
-    'reversed',
-    'refunding',
-    'refunded',
-    'rolling-back',
-    'rolled-back',
-    'released',
-  ],
-  waiting: [
-    'waiting',
-    'queued',
-    'retrying',
-    'backing-off',
-    'timed-out',
-    'held',
-    'pending',
-    'blocked',
-    'lagging',
-    'authorised',
-    'authorized',
-    'open',
-    'slow',
-  ],
-  unknown: ['unknown'],
+/** The words of each role, with a space between: no word holds one. */
+const ROLE_WORDS: Readonly<Record<Role, string>> = {
+  'in-flight':
+    'sending sent processing in-progress working authorising authorizing submitting half-open',
+  committed: 'committed done completed settled posted captured acked delivered applied succeeded',
+  failed: 'failed crashed rejected declined down aborted lost violated',
+  compensating:
+    'compensating compensated reversing reversed refunding refunded rolling-back rolled-back released',
+  waiting:
+    'waiting queued retrying backing-off timed-out held pending blocked lagging authorised authorized open slow',
+  unknown: 'unknown',
 };
 
 const WORD_ROLE: ReadonlyMap<string, Role> = new Map(
   (Object.keys(ROLE_WORDS) as Role[]).flatMap((role) =>
-    ROLE_WORDS[role].map((word) => [word, role] as const),
+    ROLE_WORDS[role].split(' ').map((word) => [word, role] as const),
   ),
 );
 
@@ -72,17 +31,9 @@ export function roleOfWord(word: string): Role | null {
   return WORD_ROLE.get(word) ?? null;
 }
 
-const COMPENSATING_OPS: ReadonlySet<string> = new Set([
-  'reverse',
-  'refund',
-  'rollback',
-  'compensate',
-  'void',
-  'release',
-  'cancel',
-  'chargeback',
-  'return',
-]);
+const COMPENSATING_OPS: ReadonlySet<string> = new Set(
+  'reverse refund rollback compensate void release cancel chargeback return'.split(' '),
+);
 
 /** K-11: a message is compensating when the first hyphen-separated part of its op is listed. */
 export function isCompensatingOp(op: string): boolean {
@@ -113,7 +64,10 @@ export function packetLabel(op: string): string {
   return op.replace(/-/g, '').slice(0, 3).toUpperCase();
 }
 
+/** K-23: a slug is shown with its hyphens as spaces. */
+export const words = (slug: string): string => slug.replaceAll('-', ' ');
+
 /** NEP-8: a chip word is the slug in upper case with hyphens shown as spaces. */
 export function chipWord(slug: string): string {
-  return slug.replace(/-/g, ' ').toUpperCase();
+  return words(slug).toUpperCase();
 }

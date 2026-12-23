@@ -8,6 +8,7 @@
 // carries that stamp or outline.
 import { PACKETS_VISIBLE_MAX } from '../../scheduler/motion.ts';
 import type { TimelineStep } from '../../scheduler/timeline.ts';
+import { packetOf } from '../../scene/reducer.ts';
 import type { PacketState, SceneState } from '../../scene/types.ts';
 
 /** A packet of `state.messages` for a scene target `packet:<msg>` or `packet:<msg>#<n>`. */
@@ -16,36 +17,13 @@ export function packetFromMessage(state: SceneState, target: string): PacketStat
   const [msg = '', copy] = id.split('#');
   const info = state.messages.get(msg);
   if (!info) return null;
+  const packet = packetOf(info, id);
   return {
-    id,
-    msg,
-    edge: info.edge,
-    op: info.op,
-    label:
-      info.op.length <= 4 && !info.op.includes('-')
-        ? info.op.toUpperCase()
-        : (state.packets.get(msg)?.label ?? labelOf(info.op)),
-    shape: info.shape,
-    role: info.role,
+    ...packet,
     ghost: info.ghost || copy !== undefined,
     place: 'from',
     ...(info.slot && { slot: info.slot }),
-    form: 'flight',
-    amount: info.amount,
-    key: info.key,
-    attempt: info.attempt,
-    injected: info.injected,
   };
-}
-
-function labelOf(op: string): string {
-  const initials = op
-    .split('-')
-    .filter((p) => p.length > 0)
-    .map((p) => p.charAt(0))
-    .slice(0, 4)
-    .join('');
-  return (initials.length > 1 ? initials : op.replace(/-/g, '').slice(0, 3)).toUpperCase();
 }
 
 /** A packet that carries a cue no other element shows: a retry stamp or a ghost outline. */

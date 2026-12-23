@@ -4,7 +4,7 @@
 // input. Inside a step the scheduler and `applyStep` use `thaw`, `applyEvent` and `freeze`
 // instead, so a step costs time linear in its events and a scene's size stays bounded by what
 // it can show (ROWS_KEPT rows per store, live messages only), not by the trace's length.
-import { pointerToken } from '../errors.ts';
+import { ERROR_TEXT, pointerToken } from '../errors.ts';
 import { parseMoney, type Money } from '../money.ts';
 import { rowKey, wireMoney } from '../scheduler/trace-check.ts';
 import type { EdgeStyle, TraceEvent, Value } from '../types/index.ts';
@@ -97,8 +97,7 @@ export interface WorkState {
 /** A private, mutable copy of a scene. Its size is the scene's, which is bounded. */
 export function thaw(state: SceneState): WorkState {
   return {
-    applied: state.applied,
-    step: state.step,
+    ...state,
     nodes: new Map(state.nodes),
     edges: new Map(state.edges),
     packets: new Map(state.packets),
@@ -107,7 +106,6 @@ export function thaw(state: SceneState): WorkState {
     trimmed: new Map(state.trimmed),
     invariants: new Map(state.invariants),
     lit: new Set(state.lit),
-    skipped: state.skipped,
     messages: new Map(state.messages),
     open: new Map(state.open),
   };
@@ -200,7 +198,8 @@ function shapeOf(
   return (state.open.get(pair(from, to)) ?? 0) > 0 ? 'response' : 'request';
 }
 
-function packetOf(info: MessageInfo, id: string): PacketState {
+/** The packet of a message, at the midpoint of its rail. */
+export function packetOf(info: MessageInfo, id: string): PacketState {
   return {
     id,
     msg: info.msg,
@@ -248,7 +247,7 @@ export function applyEvent(
   unknown = false,
 ): void {
   w.applied = event.seq + 1;
-  const path = `/events/${String(event.seq)}`;
+  const path = ERROR_TEXT ? `/events/${String(event.seq)}` : '';
   if (unknown) {
     w.skipped += 1;
     return;
@@ -347,7 +346,10 @@ export function applyEvent(
       const p = event.payload;
       const fields = Object.entries(p.row).map(
         ([field, value]) =>
-          [field, cellValue(value, `${path}/payload/row/${pointerToken(field)}`)] as const,
+          [
+            field,
+            cellValue(value, ERROR_TEXT ? `${path}/payload/row/${pointerToken(field)}` : ''),
+          ] as const,
       );
       const row: RowState = { table: p.table, key: p.key, fields, struck: false, glyph: 'tick' };
       pushKept(w, listOf(w.rows, event.actor), event.actor, row);
@@ -373,7 +375,10 @@ export function applyEvent(
       const byName = new Map<string, CellValue>(old.fields);
       let struck = old.struck;
       for (const [n, change] of p.changes.entries()) {
-        byName.set(change.field, cellValue(change.to, `${path}/payload/changes/${String(n)}/to`));
+        byName.set(
+          change.field,
+          cellValue(change.to, ERROR_TEXT ? `${path}/payload/changes/${String(n)}/to` : ''),
+        );
         if (typeof change.to === 'string' && isVoidWord(change.to)) struck = true;
       }
       const fields = [...byName];
@@ -392,7 +397,7 @@ export function applyEvent(
     }
     case 'post-entry': {
       const p = event.payload;
-      const amount = wireMoney(p.amount, `${path}/payload/amount`);
+      const amount = wireMoney(p.amount, ERROR_TEXT ? `${path}/payload/amount` : '');
       const legs = listOf(w.journal, event.actor);
       // MON-16: a leg reverses an earlier leg of another entry with the same transfer, account
       // and amount on the opposite side (among the legs the scene keeps).
@@ -427,9 +432,9 @@ export function applyEvent(
       const violatedAtStep = prev?.violatedAtStep ?? (p.status === 'violated' ? w.step : null);
       w.invariants.set(p.id, {
         status: p.status,
-        measured: wireMoney(p.measured, `${path}/payload/measured`),
-        expected: wireMoney(p.expected, `${path}/payload/expected`),
-        discrepancy: wireMoney(p.discrepancy, `${path}/payload/discrepancy`),
+        measured: wireMoney(p.measured, ERROR_TEXT ? `${path}/payload/measured` : ''),
+        expected: wireMoney(p.expected, ERROR_TEXT ? `${path}/payload/expected` : ''),
+        discrepancy: wireMoney(p.discrepancy, ERROR_TEXT ? `${path}/payload/discrepancy` : ''),
         violatedAtStep,
       });
       return;

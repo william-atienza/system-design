@@ -25,7 +25,6 @@ if (root && el) {
 
   // The current step.
   let on: HTMLElement | undefined;
-  let frame: { cancel(): void } | null = null;
   const mark = (index: number): void => {
     const next = items.find((n) => n.dataset['stepItem'] === String(Math.max(index, 0)));
     if (next === on) return;
@@ -33,20 +32,11 @@ if (root && el) {
     next?.setAttribute('aria-current', 'step');
     on = next;
   };
+  const inFrame = el.cardFrame();
   const go = (index: number): void => {
-    frame?.cancel();
-    frame = null;
-    if (p.status === 'playing' && typeof Animation === 'function') {
-      const a = new Animation(new KeyframeEffect(null, [], { duration: 1 }), document.timeline);
-      a.finished.then(
-        () => {
-          mark(index);
-        },
-        () => undefined,
-      );
-      a.play();
-      frame = a;
-    } else mark(index);
+    inFrame(() => {
+      mark(index);
+    });
   };
   const hear = (type: string, fn: (d: { index: number; position: number }) => void): void => {
     el.addEventListener(`sd-${type}`, (e) => {

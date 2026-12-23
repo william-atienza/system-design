@@ -8,6 +8,7 @@
 //
 // Nothing is bound on the page: listeners sit on the element, its parts and two media-query lists.
 // No timer and no animation frame: the clock waits on frames of a FrameQueue (clock.ts).
+import { make as element, type Attributes } from '../icon.ts';
 import { STEP_FRAMES, FrameQueue, inFrame } from '../player/frames.ts';
 import { Player } from '../player/player.ts';
 import { driverFor, motionOf, type SdPlayerElement } from '../element.ts';
@@ -39,15 +40,9 @@ export function mountCompare(host: SdPlayerElement): Compare {
   const make = <K extends keyof HTMLElementTagNameMap>(
     tag: K,
     cls = '',
-    attrs: Record<string, string> = {},
+    attributes: Attributes = {},
     text = '',
-  ): HTMLElementTagNameMap[K] => {
-    const e = doc.createElement(tag);
-    e.className = cls;
-    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-    e.textContent = text;
-    return e;
-  };
+  ): HTMLElementTagNameMap[K] => element(doc, tag, { class: cls, ...attributes }, text);
   const id = `ls-cmp-${String((ids += 1))}`;
   let pair: [string, string] = ['', ''];
   let side: Player | null = null;

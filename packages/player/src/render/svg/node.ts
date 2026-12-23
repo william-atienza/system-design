@@ -1,6 +1,7 @@
 // A node (NEP-1 to NEP-6) and a store node (NEP-10 to NEP-12): plate, box, icon tile,
 // name, hanging chip, and the table or T-account. The box is a frame (scene px); its content is drawn at device size
 // from the box's top-left corner (ID-6, ID-8).
+import { words } from '../../scene/vocabulary.ts';
 import type { Chip, NodeSpec } from '../../scene/types.ts';
 import {
   DOUBLE_OUTLINE_GAP,
@@ -99,12 +100,12 @@ export function nodeName(ctx: DrawContext, node: NodeSpec, chip: Chip | null): s
   const zoneText = `${zone.charAt(0)}${zone.slice(1).toLowerCase()} zone`;
   // The icon word says what kind of thing the node is; where it only repeats the name ("Ledger,
   // ledger") it is left out, so a screen reader does not say the same word twice.
-  const icon = node.icon.replaceAll('-', ' ');
+  const icon = words(node.icon);
   const parts = [
     cut(node.name, NAME_LABEL_MAX),
     ...(icon.toLowerCase() === node.name.toLowerCase() ? [] : [icon]),
     zoneText,
-    ...(chip ? [`state: ${chip.word.replaceAll('-', ' ')}`] : []),
+    ...(chip ? [`state: ${words(chip.word)}`] : []),
   ];
   return parts.join(', ');
 }
