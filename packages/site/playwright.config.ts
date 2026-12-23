@@ -3,8 +3,8 @@
 // address. Build it first: `tools/preview/build-site.sh preview`, or download the CI `site-preview`
 // artefact. The suite blocks every request that leaves the local origin (e2e/support/fixtures.ts).
 //
-// Slice 1 covers axe on every built page. The visual baselines, colour-vision runs and the
-// CSS-text tests join in slice 2. e2e/security (the CSP and the verified WASM load, #145) runs on
+// Slice 1 covers axe on every built page. Slice 2 adds the screenshot baselines in e2e/visual
+// (docs/visual-testing.md). The colour-vision runs are not part of it yet. e2e/security (the CSP and the verified WASM load, #145) runs on
 // the same server. The spec under e2e/sw needs a two-build server and is not part of this run yet.
 import { defineConfig } from '@playwright/test';
 
@@ -13,10 +13,17 @@ const DIST = process.env['E2E_DIST'] ?? 'packages/site/dist';
 
 export default defineConfig({
   testDir: 'e2e',
-  testMatch: ['a11y/**/*.spec.ts', 'security/**/*.spec.ts'],
+  testMatch: ['a11y/**/*.spec.ts', 'security/**/*.spec.ts', 'visual/**/*.spec.ts'],
   fullyParallel: true,
   forbidOnly: Boolean(process.env['CI']),
   retries: 0,
+  // One image for each name, for all systems: CI is the judge, and CI has one browser.
+  snapshotPathTemplate: 'e2e/__screenshots__/{arg}{ext}',
+  expect: {
+    // No pixel may differ. The threshold is the smallest one that lets the rounding of a blended
+    // colour pass: 1 or 2 levels of 255, on the curve of a border. A change of 3 levels fails.
+    toHaveScreenshot: { maxDiffPixels: 0, threshold: 0.01, animations: 'disabled', scale: 'css' },
+  },
   reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
