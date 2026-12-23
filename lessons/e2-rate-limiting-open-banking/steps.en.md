@@ -20,7 +20,7 @@ The app sends its 2 payment requests. The API rejects both: the limit is full. T
 
 ## payments-stopped: 240.00 EUR of payments do not start
 
-The API rejects that request and allows the next one. It allowed 5 third-party requests and no app request: payments of 240.00 EUR did not start.
+The API allows the next third-party request. It allowed 5 third-party requests and no app request: payments of 240.00 EUR did not start.
 
 ## own-bucket: The fix: a token bucket for each client
 
@@ -55,7 +55,7 @@ Indicative (verify with SME).
 | Consistency | One step checks and counts, or 2 servers allow the last request |
 | Latency     | 1 more call for each request                                    |
 | Storage     | 2 numbers for each client                                       |
-| Operations  | Clients wait 500 ms, then send together: add a random part      |
+| Operations  | Clients wait 500 ms, then send together: make the wait random   |
 | Failure     | Client limits down: allow all, or reject all                    |
 
 ## when-not: When not to use a rate limit
@@ -74,7 +74,7 @@ The API allows the third party's 2 requests. Record each rejected request: clien
 
 ## decide-third-party-limit: Decide: a lower limit for third parties?
 
-On payday the bank's app is slow. Keep the same rule for all, give third parties half of the app's limit, or block them at the peak? Keep the same rule. The other two stop the payments of customers who pay through a third party.
+On payday the bank's app is slow. Keep the same rule for all, give third parties half of the app's limit, or block them at the peak? Keep the same rule. The other 2 stop the payments of customers who pay through a third party.
 
 ## decide-daily-limit: Decide: a daily payment limit
 

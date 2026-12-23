@@ -70,9 +70,9 @@ Indicative (verify with SME).
 | ----------- | ---------------------------------------------------------- |
 | Consistency | A rejected payment is definite; no reply is unknown        |
 | Latency     | The service rejects at once; a slow call takes the timeout |
-| Capacity    | A full pool rejects while another has free slots           |
+| Capacity    | A full pool rejects while another is free                  |
 | Operations  | Pool size, limit and open time for each system             |
-| Failure     | Count no reply and "too busy", not "no funds"              |
+| Failure     | The breaker must count "too busy", but not "no funds"      |
 
 ## when-not: When not to use a breaker or a bulkhead
 
@@ -90,7 +90,7 @@ This design limits the effect of one slow system. That is commonly mapped to ope
 
 ## decide-limit: Decide: the limit of the breaker
 
-Each day, 1 call in 100 to core banking gets no reply. Open the breaker after 1 such call, or after 5 in a row? After 5: a limit of 1 rejects good payments each day.
+Each day, 1 call in 100 to core banking gets no reply. Open the breaker after 1 such call, or after 5 in a row? After 5: a limit of 1 rejects good payments each day. A higher limit opens later: more payments get no reply.
 
 ## decide-open-reply: Decide: the reply when the breaker is open
 
