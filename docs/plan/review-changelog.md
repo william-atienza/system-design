@@ -1,5 +1,27 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-24: Payload inspector (owner request)
+
+- Source: the owner requests of 2026-12-23, quoted under "Owner decisions"; `docs/plan/research/payload-inspector.md` (the design record). The Fable lead decided the details under delegation.
+- New player feature: a reader inspects the request and response of a message, sees what each hop added, changed or removed, and inspects each value. It is off by default. An author turns it on for a step only when the payload teaches something.
+- New tasks (11, all Pending, all M3a, E1.3): P1-278 to P1-288. The IDs P1-252 to P1-269 stay free here, because the running batches use IDs from P1-252 up. No existing ID changes.
+- Two additive format changes are planned, not made: trace contract 1.3 (P1-282, with a new decision record) and lesson schema 1.3 (P1-279). No file of the contract or the schema changes in this pull request.
+- First lessons: A1, A2 and B1. D1, E2 and D7 are candidates, with no task here. The D7 tasks P1-272 and P1-273 already say how D7 uses the inspector.
+- No planned day of an existing task moves. The new tasks finish between day 4.8 and day 8.4, inside the M3a days.
+- Release 1 and the running batches 17 to 20 do not change. No new task starts until the owner says continue.
+- Counts are now 495 tasks (Phase 1: 259; M3a: 41) and 4,327 agent-hours (4,235 + 92.0625, all in Phase 1). M3a is 481 h (389 + 92). Effort split: 47 xhigh, 278 high, 161 medium. Models: 117 Fable 5.2, 137 Opus 5.5, 235 Sonnet 5.5.
+
+## 2026-12-23: Lesson D7, data formats (owner request)
+
+- Source: the owner request of 2026-12-23, quoted under "Owner decisions"; `docs/plan/research/data-formats-lesson.md` (the design record). The Product and Team Lead decided the details under delegation.
+- New lesson D7 "Data formats: JSON, Protobuf and Avro" in module D, milestone M3c, before module J. Three new catalogue entries, MF-132 to MF-134.
+- New tasks (8, all Pending, all M3c, E1.5): P1-270 to P1-277. The IDs P1-252 to P1-269 stay free here, because the running batches use IDs from P1-252 up. No existing ID changes.
+- J3 now shows a change of meaning with no schema change. Before, it showed a field change, which is now the story of D7. P1-87 has the new text; its estimate and its dependencies stay the same.
+- P1-42 gains the dependency P1-273. No planned day of an existing task moves.
+- D7 does not depend on the payload inspector, which is not in the plan. P1-272 and P1-273 say how D7 uses it if it is built first.
+- Release 1, M3a, M3b and the running batches 17 to 20 do not change. No new task starts until the owner says continue.
+- Counts are now 104 lessons, 132 live entries, 484 tasks (Phase 1: 248; M3c: 44) and 4,235 agent-hours (4,192.0625 + 42.9375, all in Phase 1). Effort split: 270 high, 159 medium. Models: 115 Fable 5.2, 132 Opus 5.5, 231 Sonnet 5.5.
+
 ## 2026-12-23: Book insights for the lessons (owner request)
 
 - Source: the owner request of 2026-12-23 to use a set of architecture books as reference.
