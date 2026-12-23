@@ -18,6 +18,10 @@ use sim_core::AnyModel;
 #[cfg(feature = "module-e")]
 pub mod breaker;
 #[cfg(feature = "module-b")]
+pub mod decimals;
+#[cfg(feature = "module-b")]
+pub mod decimals_naive_f64;
+#[cfg(feature = "module-b")]
 pub mod idempotency;
 // The outbox (module D) and reconciliation (module G) models post to the ledger component; only
 // module B registers the ledger as a model of its own.
@@ -57,6 +61,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &idempotency::Idempotency,
     #[cfg(feature = "module-b")]
     &ledger::LedgerModel,
+    #[cfg(feature = "module-b")]
+    &decimals::Decimals,
     #[cfg(feature = "module-b3")]
     &isolation::BalanceIsolation,
     #[cfg(feature = "module-d")]

@@ -1,0 +1,1 @@
+{"schema_version":"1.0","model":"decimals","scenario":"payment-yen-naive","seed":"73","params":{"variant":"naive","calculation":"payment","amount":{"minor":"1200","currency":"JPY"},"lines":{"qty":"1","unit":"lines"}},"faults":[]}

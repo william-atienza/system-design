@@ -1,0 +1,1 @@
+{"schema_version":"1.0","model":"decimals","scenario":"refund-sign-naive","seed":"73","params":{"variant":"naive","calculation":"refund","amount":{"minor":"125","currency":"EUR"},"rate":{"rate":"0.02"}},"faults":[]}
