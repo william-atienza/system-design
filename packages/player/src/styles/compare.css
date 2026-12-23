@@ -1,8 +1,8 @@
 /*
  * Compare mode (P1-24, CMP-2, CMP-11). compare/mode.ts puts the parts in the document order of
- * each layout and names it in `data-compare`: `wide` from 1200 px (two columns, the strip under
- * both), `stacked` from 768 to 1199 px (the strip between the designs), `tabs` below 768 px (a
- * summary with the strip and both bars, over tabs). Token variables only; no fixed heights.
+ * each layout and names it in `data-compare`: `wide` from 768 px (two columns, the strip under
+ * both), `tabs` below 768 px (a summary with the strip and both bars, over tabs). The scene camera
+ * gives the two scenes one view (CAM-12), so no scene scrolls sideways. Token variables only.
  */
 
 sd-player[data-compare] > .ls-stage {
@@ -14,7 +14,6 @@ sd-player[data-compare='wide'] > .ls-stage {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
-sd-player[data-compare='stacked'] > .ls-stage,
 sd-player[data-compare='tabs'] > .ls-stage {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -159,5 +158,46 @@ sd-player[data-compare] > .ls-stage > :is(.ls-cmp-strip, .ls-transport) {
   .ls-cmp-strip td {
     overflow-wrap: anywhere;
     hyphens: auto;
+  }
+}
+
+/*
+ * CMP-2: in a window narrower than 1800 px a side is narrower than the scene (864 px), so its
+ * viewport is a window on the scene. Its height goes with the height of the browser window, so that
+ * the two scenes and the strip show together. 486 px is the height of the whole scene at scale
+ * 0.72; 320 px is the height of the selectors, one row of each bar and the strip.
+ */
+@media (max-width: 1799px) {
+  .has-camera sd-player[data-compare='wide'] .ls-scene-scroll {
+    aspect-ratio: auto;
+    block-size: clamp(320px, 100vh - 320px, 486px);
+  }
+}
+
+/* Side by side, the selectors and the head row of the strip name the designs: the caption of the
+   strip stays for a screen reader only, and the selectors stand closer. */
+[data-compare='wide'] .ls-cmp-strip caption {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[data-compare='wide'] .ls-cmp-select {
+  margin-block: var(--ls-space-8);
+}
+
+@media (max-width: 1199px) {
+  /* A bar there is as narrow as on a phone: the gauge goes under its value line. */
+  [data-compare='wide'] .ls-inv {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+
+  [data-compare='wide'] .ls-gauge {
+    grid-column: 1 / -1;
+    inline-size: 100%;
+    margin-block-start: var(--ls-space-4);
   }
 }

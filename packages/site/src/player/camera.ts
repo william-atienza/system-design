@@ -44,7 +44,7 @@ function start(root: HTMLElement): void {
       const label = b.querySelector('span') as HTMLElement;
       const text = reduced ? still : words.replace('{zoom}', String(camera.zoom()));
       if (label.textContent !== text) label.textContent = text;
-      b.setAttribute('aria-disabled', String(!camera.on() || stops || reduced));
+      b.setAttribute('aria-disabled', String(stops || reduced));
     }
     toggle?.setAttribute('aria-pressed', String(camera.follow()));
   };

@@ -362,6 +362,7 @@ These are not CSS custom properties. The player and the content compiler use the
 | `PHONE_WIDTH`, `PHONE_HEIGHT_MIN`, `PHONE_AMOUNT_CHARS`        | 112, 172 px, 13 characters  | **PANE-1**, **PANE-6** |
 | `CONTENT_RISE`                                                 | 8 px                        | **CARD-5**             |
 | `CROP_PADDING`                                                 | 16 scene px                 | **RSP-5**              |
+| `CHIP_SPACE`                                                   | 24 scene px                 | **CAM-12**             |
 | `CAMERA_AUTO_LEVELS`                                           | 1.3, 1.15, 1                | **CAM-2**              |
 | `CAMERA_MANUAL_LEVELS`                                         | 1, 1.25, 1.5                | **CAM-2**              |
 | `CAMERA_LIT_PADDING`                                           | 56 px                       | **CAM-5**              |

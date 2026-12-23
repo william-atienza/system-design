@@ -2,11 +2,11 @@
 // Side A is the element's own player; side B is a second player core with its own scene and
 // invariant bar. Both play the lesson's steps, each on its design's run, so the steps line up by
 // marker (designs.ts) and the shared transport, card and timeline keep working. The layout follows
-// CMP-2 at three widths, and the document order is the visual order in each (CMP-11): side by side
-// with the strip under both from 1200 px, stacked with the strip between from 768 px, and below
-// that a summary (the strip and both bars) over tabs that show one scene at a time.
+// CMP-2 at two widths, and the document order is the visual order in each (CMP-11): side by side
+// with the strip under both from 768 px, and below that a summary (the strip and both bars) over
+// tabs that show one scene at a time. The scene camera gives both scenes one view (CAM-12).
 //
-// Nothing is bound on the page: listeners sit on the element, its parts and two media-query lists.
+// Nothing is bound on the page: listeners sit on the element, its parts and one media-query list.
 // No timer and no animation frame: the clock waits on frames of a FrameQueue (clock.ts).
 import { make as element, type Attributes } from '../icon.ts';
 import { STEP_FRAMES, FrameQueue, inFrame } from '../player/frames.ts';
@@ -82,9 +82,8 @@ export function mountCompare(host: SdPlayerElement): Compare {
   const head = strip.createTHead().insertRow();
   const rows = strip.createTBody();
 
-  const wide = matchMedia('(min-width: 1200px)');
   const mid = matchMedia('(min-width: 768px)');
-  const kind = (): string => (!mid.matches ? 'tabs' : wide.matches ? 'wide' : 'stacked');
+  const kind = (): string => (mid.matches ? 'wide' : 'tabs');
 
   const show = (k: number): void => {
     shown = k;
@@ -111,7 +110,7 @@ export function mountCompare(host: SdPlayerElement): Compare {
     } else {
       summary.remove();
       tabs.remove();
-      stage.prepend(x.section, ...(kind() === 'wide' ? [y.section, strip] : [strip, y.section]));
+      stage.prepend(x.section, y.section, strip);
     }
     show(shown);
     if (focus instanceof HTMLElement && focus !== doc.activeElement) focus.focus();
@@ -179,7 +178,8 @@ export function mountCompare(host: SdPlayerElement): Compare {
       );
     x.bar = stage.querySelector(':scope > .ls-inv-bar');
     x.scene = stage.querySelector(':scope > .ls-scene-scroll');
-    const scene = (y.scene = make('div', 'ls-scene-scroll', { role: 'group' }));
+    // The scene camera moves the two scenes as one (CAM-12); `data-camera` makes this its viewport.
+    const scene = (y.scene = make('div', 'ls-scene-scroll', { role: 'group', 'data-camera': '' }));
     const motion = motionOf(host);
     const b = (side = new Player({ driver: driverFor(motion), motion }));
     const renderer = createSvgRenderer({
@@ -215,11 +215,9 @@ export function mountCompare(host: SdPlayerElement): Compare {
         if (!own) leave(false);
       }),
     ];
-    wide.addEventListener('change', arrange);
     mid.addEventListener('change', arrange);
     stop = () => {
       for (const f of offs) f();
-      wide.removeEventListener('change', arrange);
       mid.removeEventListener('change', arrange);
       live?.destroy();
       bar?.destroy();

@@ -14,7 +14,7 @@ Each figure exists twice: `-sheet` for the light theme and `-vault` for the dark
 | `invariant-bar-*.svg` | The invariant strip: the three states of a row, each with its value line and its gauge                            | INV-2 to INV-5, INV-11, INV-12          |
 | `scene-*.svg`         | A whole scene: zone bands, a lit rail with a slip at rest, lit and dimmed elements, a regulated-scope region      | ID-9 to ID-16, ID-24, PAL-11, PAL-12    |
 | `compare-1200-*.svg`  | Compare mode in two columns                                                                                       | CMP-2, LSN-2, LSN-3                     |
-| `compare-900-*.svg`   | Compare mode stacked                                                                                              | CMP-2, LSN-2, LSN-3                     |
+| `compare-900-*.svg`   | Compare mode stacked: the layout before P1-257. From 768 px the two designs are side by side (CMP-2)              | CMP-2, LSN-2, LSN-3                     |
 | `compare-375-*.svg`   | Compare mode as tabs under a summary                                                                              | CMP-2, RSP-9                            |
 
 Notes:

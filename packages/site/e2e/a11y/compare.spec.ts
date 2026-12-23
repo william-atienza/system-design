@@ -1,7 +1,7 @@
 // Browser test of compare mode (P1-24) on the built B1 page: key C turns it on only while the
 // player has focus; naive and fixed play in lock-step from one transport bar, side B committing
 // two frames after side A on every step; the strip matches both traces; the layout follows CMP-2 at
-// 1280, 900 and 375 px with the document order of each; each bar has its own name and a side's
+// 1280, 900 and 375 px with the document order of each (side by side from 768 px, P1-257); each bar has its own name and a side's
 // violation is announced with its design's name; both themes and reduced motion, no axe violation.
 // Captures for the PR are written when CMP_CAPTURES names a folder.
 import AxeBuilder from '@axe-core/playwright';
@@ -12,7 +12,13 @@ import { pressCompare } from '../support/more.ts';
 const B1 = '/en/lessons/b1-idempotency-keys/';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const THEMES = ['sheet', 'vault'] as const;
-const WIDTHS = { wide: 1280, stacked: 900, tabs: 375 } as const;
+const WIDTHS = { wide: 1280, tabs: 375 } as const;
+/** CMP-2: side by side from 768 px, tabs below. */
+const LAYOUTS = [
+  ['wide', 1280],
+  ['wide', 900],
+  ['tabs', 375],
+] as const;
 const CAPTURES = process.env['CMP_CAPTURES'];
 
 async function open(page: Page, theme: (typeof THEMES)[number], width: number): Promise<void> {
@@ -186,7 +192,7 @@ for (const width of [WIDTHS.tabs, 360, 320])
 
 for (const theme of THEMES) {
   for (const motion of ['no-preference', 'reduce'] as const) {
-    for (const [layout, width] of Object.entries(WIDTHS)) {
+    for (const [layout, width] of LAYOUTS) {
       test(`layout ${layout} at ${String(width)} px: order, names, axe: ${theme} ${motion}`, async ({
         page,
       }) => {
@@ -216,9 +222,7 @@ for (const theme of THEMES) {
         expect(order).toEqual(
           layout === 'wide'
             ? ['side-a', 'side-b', 'strip']
-            : layout === 'stacked'
-              ? ['side-a', 'strip', 'side-b']
-              : ['summary', 'tabs', 'side-a', 'side-b'],
+            : ['summary', 'tabs', 'side-a', 'side-b'],
         );
         await expect(page.getByRole('region', { name: 'Naive design', exact: true })).toBeVisible();
         if (layout === 'tabs') {

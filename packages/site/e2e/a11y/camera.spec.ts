@@ -682,23 +682,71 @@ test('nothing runs at rest, and the camera writes no style (MOT-7, PERF-5)', asy
   expect(state).toEqual({ running: 0, held: 1, styled: 0 });
 });
 
-test('compare mode has no camera, and it comes back after (CAM-12)', async ({ page }) => {
-  await open(page, B1, 1280);
-  await seek(page, 1);
-  expect((await view(page)).zoom).toBe(1.3);
-  await pressCompare(page);
-  await expect(page.locator('sd-player')).toHaveAttribute('data-compare', /./);
-  expect((await view(page)).zoom).toBe(1);
-  await expect(follow(page)).toHaveAttribute('aria-disabled', 'true');
-  await openMore(page);
-  for (const name of ['Fit view', /^Zoom in/, /^Zoom out/])
-    await expect(more(page, name)).toHaveAttribute('aria-disabled', 'true');
-  await page.keyboard.press('Escape');
-  await pressCompare(page);
-  await expect(page.locator('sd-player')).not.toHaveAttribute('data-compare', /./);
-  await expect(follow(page)).toHaveAttribute('aria-disabled', 'false');
-  expect((await view(page)).zoom).toBeGreaterThan(1);
-});
+/** The camera's transform of each scene of compare mode. */
+const views = (page: Page) =>
+  page
+    .locator('sd-player .ls-scene')
+    .evaluateAll((all) => all.map((scene) => getComputedStyle(scene).transform));
+
+for (const motion of ['no-preference', 'reduce'] as const)
+  test(`compare mode: the two scenes have one camera, ${motion} (CAM-12)`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await open(page, B1, 1280);
+    await seek(page, 1);
+    await pressCompare(page);
+    await expect(page.locator('sd-player')).toHaveAttribute('data-compare', 'wide');
+    await expect(page.locator('sd-player .ls-scene-scroll[data-camera]')).toHaveCount(2);
+    // A side is narrower than the scene: each is a window on it, at zoom 1, and neither scrolls.
+    const boxes = await page
+      .locator('sd-player .ls-scene-scroll')
+      .evaluateAll((all) => all.map((b) => [b.clientWidth < 864, getComputedStyle(b).overflowX]));
+    expect(boxes).toEqual([
+      [true, 'clip'],
+      [true, 'clip'],
+    ]);
+    await rest(page);
+    const [a, b] = await views(page);
+    expect(a).toBe(b);
+    expect((await view(page)).zoom).toBe(1);
+    // A step moves the two as one. In reduced motion it is a cut (CAM-10).
+    await step(page);
+    if (motion === 'reduce')
+      expect(
+        await page.evaluate(
+          () =>
+            [...document.querySelectorAll('sd-player .ls-scene')]
+              .flatMap((scene) => scene.getAnimations())
+              .filter((x) => x.playState === 'running').length,
+        ),
+      ).toBe(0);
+    await rest(page);
+    const [a2, b2] = await views(page);
+    expect(a2).toBe(b2);
+    // Zoom in, by the menu: the two scenes zoom as one. "Fit view" brings the window of the step back.
+    await openMore(page);
+    await expect(more(page, 'Fit view')).toHaveAttribute('aria-disabled', 'false');
+    await more(page, /^Zoom in/).click();
+    await rest(page);
+    const [a3, b3] = await views(page);
+    expect(a3).toBe(b3);
+    expect((await view(page)).zoom).toBe(1.25);
+    await more(page, 'Fit view').click();
+    await rest(page);
+    expect(await views(page)).toEqual([a2, b2]);
+    await page.keyboard.press('Escape');
+    // Follow is a setting of the two scenes.
+    await expect(follow(page)).toHaveAttribute(
+      'aria-disabled',
+      motion === 'reduce' ? 'true' : 'false',
+    );
+    await pressCompare(page);
+    await expect(page.locator('sd-player')).not.toHaveAttribute('data-compare', /./);
+    await expect(page.locator('sd-player .ls-scene')).toHaveCount(1);
+    // The camera of the page is back: step 1 lights two nodes, and the view goes to them.
+    await seek(page, 1);
+    await rest(page);
+    if (motion !== 'reduce') expect((await view(page)).zoom).toBe(1.3);
+  });
 
 test('the toy page has no camera, and its scene scrolls (PERF-10)', async ({ page }) => {
   await open(page, TOY, 375);

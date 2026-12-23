@@ -32,9 +32,10 @@ sd-player {
 /*
  * The scene camera (P1-147): `has-camera` is on the mount of a page that has the script, and
  * `data-camera` on the viewport while the camera is on. CAM-1, RSP-3: the viewport clips the scene
- * and keeps one ratio, 20:17 on a phone. Until the script runs, the scene scrolls inside it.
+ * and keeps one ratio, 20:17 on a phone. Until the script runs, the scene scrolls inside it. The two
+ * scenes of compare mode are two viewports of the one camera (CAM-12).
  */
-.has-camera sd-player:not([data-compare]) .ls-scene-scroll {
+.has-camera sd-player .ls-scene-scroll {
   min-block-size: 0;
   max-block-size: 675px;
   aspect-ratio: 16 / 9;
@@ -66,7 +67,7 @@ sd-player {
 }
 
 @media (max-width: 639px) {
-  .has-camera sd-player:not([data-compare]) .ls-scene-scroll {
+  .has-camera sd-player .ls-scene-scroll {
     aspect-ratio: 20 / 17;
   }
 }

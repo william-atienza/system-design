@@ -334,6 +334,15 @@
   }
 }
 
+/* CMP-2: in a window wider than the shell, the stage card of compare mode takes the window's width,
+   less the padding of the shell. It stays in the middle. Each scene is 1200 px wide at most. */
+@media (min-width: 1265px) {
+  .bench[data-comparing] .ls-stage {
+    justify-self: center;
+    width: min(100vw - 2 * var(--ls-space-24), 2416px);
+  }
+}
+
 /* The seed control (P1-23, FLT-9), in the "More" menu: native controls at least 44 px high. */
 .seed-control {
   display: grid;
