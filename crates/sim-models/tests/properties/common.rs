@@ -202,6 +202,17 @@ fn random_fault(
                 ("for", ms(pick(rng, 1, 2_000))),
             ],
         ),
+        K::Partition => (
+            if rng.below(2).unwrap() == 0 {
+                edge
+            } else {
+                actor
+            },
+            vec![
+                ("at", ms(pick(rng, 0, 600))),
+                ("for", ms(pick(rng, 1, 2_000))),
+            ],
+        ),
         K::PolicyBypass => (actor, vec![("at", ms(pick(rng, 0, 800)))]),
         K::ConcurrentPair => (actor, vec![("at", ms(pick(rng, 0, 100)))]),
         K::InjectMessage => {

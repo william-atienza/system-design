@@ -14,16 +14,18 @@ sim-models = { path = "../sim-models", version = "=0.0.0", default-features = fa
 # One feature per curriculum module, forwarded to `sim-models`, so a bundle carries only its
 # own module (`--no-default-features --features <module>`). `toy` is the M0 walking skeleton,
 # `module-a` is curriculum module A (the payment path), `module-b` is curriculum module B (the
-# idempotency and ledger models), `module-b3` is lesson B3 (the isolation model), `module-d` is curriculum module D (the outbox model),
+# idempotency and ledger models), `module-b3` is lesson B3 (the isolation model),
+# `module-c` is curriculum module C (the replication model), `module-d` is curriculum module D (the outbox model),
 # `module-e` is curriculum module E (the rate limiter) and `module-g` is curriculum module G (the
 # reconciliation model). All are on by default so the workspace's standard `cargo test` covers
 # them.
 [features]
-default = ["toy", "module-a", "module-b", "module-b3", "module-d", "module-e", "module-g"]
+default = ["toy", "module-a", "module-b", "module-b3", "module-c", "module-d", "module-e", "module-g"]
 toy = ["sim-models/toy"]
 module-a = ["sim-models/module-a"]
 module-b = ["sim-models/module-b"]
 module-b3 = ["sim-models/module-b3"]
+module-c = ["sim-models/module-c"]
 module-d = ["sim-models/module-d"]
 module-e = ["sim-models/module-e"]
 module-g = ["sim-models/module-g"]
