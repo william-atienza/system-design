@@ -31,14 +31,17 @@ impl Versions {
         self.commits
     }
 
-    /// Commits a new version of `row` and returns its number.
+    /// Commits a new version of each row in `rows` and returns the number that they share.
     ///
     /// # Errors
     /// [`Error::CounterOverflow`] after 2^32 - 1 commits.
-    pub fn commit(&mut self, row: Row, balance: Money) -> Result<u32, Error> {
+    pub fn commit(&mut self, rows: &[(Row, Money)]) -> Result<u32, Error> {
         let number = self.commits.checked_add(1).ok_or(Error::CounterOverflow)?;
         self.commits = number;
-        self.versions.push((row, Version { number, balance }));
+        for (row, balance) in rows {
+            let balance = *balance;
+            self.versions.push((row, Version { number, balance }));
+        }
         Ok(number)
     }
 

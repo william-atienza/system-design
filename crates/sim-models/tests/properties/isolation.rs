@@ -1,4 +1,5 @@
-//! Isolation (P1-04): four behaviours never lose a debit; read committed does.
+//! Isolation (P1-04). One wallet: four behaviours never lose a debit; read committed does. Two
+//! wallets: three behaviours never go below the combined limit; read committed and snapshot do.
 
 use sim_core::Rng;
 use sim_models::isolation::BalanceIsolation;
@@ -10,9 +11,17 @@ use crate::common::{
 
 const BALANCE_MATCHES_LEDGER: &str = "balance-matches-ledger";
 const DEBITS_EQUAL_CREDITS: &str = "debits-equal-credits";
+const COMBINED_NOT_NEGATIVE: &str = "combined-balance-not-negative";
 const SAFE: [&str; 4] = [
     "repeatable-read-locking",
     "snapshot",
+    "serializable-locking",
+    "serializable-snapshot",
+];
+
+/// The behaviours that prevent write skew on row reads.
+const NO_SKEW: [&str; 3] = [
+    "repeatable-read-locking",
     "serializable-locking",
     "serializable-snapshot",
 ];
@@ -68,6 +77,61 @@ fn read_committed_loses_a_debit_when_both_read_first() {
         },
         &[pair],
         BALANCE_MATCHES_LEDGER,
+    );
+}
+
+/// Two wallets with a behaviour that prevents write skew, and either kind of update.
+fn safe_two_wallets(rng: &mut Rng) -> Params {
+    let mut p = inputs(rng);
+    p.push(("workload", word("two-wallets")));
+    p.push(("opening-2", eur(pick(rng, 1, 100_000))));
+    p.push(("isolation", word(one_of(rng, &NO_SKEW))));
+    p.push((
+        "update",
+        word(one_of(rng, &["read-then-write", "conditional"])),
+    ));
+    p
+}
+
+#[test]
+fn three_behaviours_keep_the_combined_limit_under_every_declared_fault() {
+    sweep(&BalanceIsolation, safe_two_wallets, |seed, run, faults| {
+        let what = format!("seed {seed} {faults:?}");
+        let all = [
+            COMBINED_NOT_NEGATIVE,
+            BALANCE_MATCHES_LEDGER,
+            DEBITS_EQUAL_CREDITS,
+        ];
+        assert_holds(run, &all, &what);
+    });
+}
+
+/// Each amount is more than half of the combined balance, so the balance pays for one only.
+#[test]
+fn read_committed_and_snapshot_break_the_combined_limit() {
+    let pair = fault(
+        "pair",
+        "concurrent-pair",
+        "accounts",
+        &[("schedule", word("abbaab"))],
+    );
+    assert_breaks(
+        &BalanceIsolation,
+        |rng| {
+            vec![
+                ("workload", word("two-wallets")),
+                (
+                    "isolation",
+                    word(one_of(rng, &["read-committed", "snapshot"])),
+                ),
+                ("opening", eur(30_000)),
+                ("opening-2", eur(20_000)),
+                ("amount-1", eur(pick(rng, 25_001, 50_000))),
+                ("amount-2", eur(pick(rng, 25_001, 50_000))),
+            ]
+        },
+        &[pair],
+        COMBINED_NOT_NEGATIVE,
     );
 }
 

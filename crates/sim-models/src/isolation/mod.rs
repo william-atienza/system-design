@@ -1,24 +1,34 @@
-//! Isolation behaviours (P1-04, lesson B3): two transactions use one wallet balance at the same
-//! time. Read committed loses one of the two debits. Four other behaviours prevent the loss.
+//! Isolation behaviours (P1-04, lesson B3): two transactions use the balance of one customer at
+//! the same time. The model shows which of five behaviours allow a lost update (MF-09) and which
+//! allow a write skew on row reads (MF-11).
 //!
-//! This is slice 1: the store, the version store ([`versions`]), the lock manager ([`locks`])
-//! and the lost-update scenario (MF-09). Write skew comes with slice 2. The expected result of
-//! each behaviour, with sources, is in `docs/models/isolation-matrix.md`.
+//! The parts are the version store ([`versions`]), the lock manager ([`locks`]) and the
+//! read-write dependencies ([`dependencies`]). The expected result of each behaviour, with
+//! sources, is in `docs/models/isolation-matrix.md`. Write skew through a predicate read comes
+//! with slice 3.
 //!
 //! # The model
 //!
-//! A wallet holds `opening`. Two withdrawals, `w-1` and `w-2`, each run as one database
-//! transaction (`tx-1` and `tx-2`). With `update` = `read-then-write` a transaction has three
-//! atomic steps:
+//! Two withdrawals, `w-1` and `w-2`, each run as one database transaction (`tx-1` and `tx-2`).
+//! With `update` = `read-then-write` a transaction has three atomic steps:
 //!
 //! 1. **Read** the balance.
-//! 2. **Write** the balance that it read minus its amount. If the balance is too low, it rejects
-//!    the withdrawal.
+//! 2. **Write** the new balance of its wallet, which is the balance that it read minus its
+//!    amount. If the balance that it checks is too low, it rejects the withdrawal.
 //! 3. **Commit.** The new balance becomes the last committed version, and the ledger gets one
-//!    entry, Dr `wallet` and Cr `settlement-bank`.
+//!    entry, Dr the wallet and Cr `settlement-bank`.
 //!
-//! If both transactions read 500.00 before one commits, the second commit replaces the first
-//! result. The ledger has two debits and the balance shows one. No error occurs.
+//! `workload` selects the rows:
+//!
+//! - **`one-wallet`.** The wallet holds `opening`. Both transactions read and write its row. If
+//!   both read 500.00 before one commits, the second commit replaces the first result: a lost
+//!   update. The ledger has two debits and the balance shows one. No error occurs.
+//! - **`two-wallets`.** One customer has `wallet-1` with `opening` and `wallet-2` with
+//!   `opening-2`. The rule of the bank is a combined limit: one wallet can go below zero, but the
+//!   sum of the two cannot. Each transaction reads both rows in one statement and checks the sum.
+//!   Then `tx-1` writes `wallet-1` and `tx-2` writes `wallet-2`. If both read before one commits,
+//!   each check is correct and the sum can still go below zero: a write skew. No row is written
+//!   two times, and the balances agree with the ledger.
 //!
 //! # Schedule
 //!
@@ -36,26 +46,30 @@
 //! # Behaviours
 //!
 //! Every write takes an exclusive lock on the row and keeps it until the transaction ends. The
-//! behaviours differ in the read and in a check before the write.
+//! behaviours differ in the read and in the checks before the write and before the commit.
 //!
-//! | `isolation` | Read | Check before the write |
-//! | --- | --- | --- |
-//! | `read-committed` | last committed version, no lock | none |
-//! | `repeatable-read-locking` | last committed version, shared lock until the end | none |
-//! | `snapshot` | version at the first step, no lock | abort if the row has a newer version |
-//! | `serializable-locking` | as `repeatable-read-locking` | none |
-//! | `serializable-snapshot` | as `snapshot` | as `snapshot` |
+//! | `isolation` | Read | Before the write | Before the commit |
+//! | --- | --- | --- | --- |
+//! | `read-committed` | last committed version, no lock | none | none |
+//! | `repeatable-read-locking` | last committed version, shared lock until the end | none | none |
+//! | `snapshot` | version at the first step, no lock | abort if the row has a newer version | none |
+//! | `serializable-locking` | as `repeatable-read-locking` | none | none |
+//! | `serializable-snapshot` | as `snapshot` | as `snapshot` | abort if the dependencies are dangerous |
 //!
-//! In this scenario both transactions read and write one row by its key. Thus the two locking
-//! behaviours give the same events, and so do the two snapshot behaviours. The difference is in
-//! write skew. Slice 2 adds it with the scenarios that show it: locks on predicates for
-//! `serializable-locking`, and read-write dependencies for `serializable-snapshot`.
+//! With one wallet, the two snapshot behaviours give the same events: the check before the write
+//! finds each conflict. With two wallets it finds none, because no row is written two times. Only
+//! the dependencies show the conflict: each transaction read a row that the other changed.
+//!
+//! All reads here are by key. Thus the two locking behaviours give the same events in both
+//! workloads. They differ when a read has a predicate, and slice 3 adds that read.
 //!
 //! # Deadlock
 //!
 //! After each wait, the lock manager looks for a cycle in its wait-for graph. **The victim is the
 //! transaction in the cycle that started last.** A retry counts as a new start, so an older
-//! transaction always completes. The victim aborts, its locks are released, and it retries.
+//! transaction always completes. The victim aborts, its locks are released, and it retries. The
+//! victim can be the transaction that waits first or the one that closes the cycle: only the
+//! order of the starts counts.
 //!
 //! # Actors and edges
 //!
@@ -63,7 +77,7 @@
 //! | --- | --- | --- |
 //! | `app` | `client` | Receives the result of each withdrawal |
 //! | `tx-1`, `tx-2` | `service` | The two transactions |
-//! | `accounts` | `store` | The tables `accounts` and `transactions` |
+//! | `accounts` | `store` | The tables `accounts` (the wallets) and `transactions` |
 //! | `ledger` | `store` | The journal (P1-03) |
 //!
 //! | Edge | From | To | Carries |
@@ -76,17 +90,21 @@
 //! - A transaction: `idle`, `processing`, `blocked` (waits for a lock), `aborted`, `retrying`,
 //!   and at the end `committed`, `rejected` (the balance is too low) or `failed` (it aborted
 //!   `max-attempts` times). Only `committed` moves money.
-//! - `accounts`, row `wallet`: `balance` and `version` (`v1`, `v2`, ...).
-//! - `transactions`, rows `w-1` and `w-2`: `read` and `version` (what it read), `write` (its new
-//!   balance, not committed), `attempt`, and `error` (`deadlock` or `write-conflict`) from an
-//!   abort to the retry.
+//! - `accounts`, row `wallet`, or rows `wallet-1` and `wallet-2`: `balance` and `version` (`v1`,
+//!   `v2`, ...). The number is the number of the commit, so a wallet can go from `v1` to `v3`.
+//! - `transactions`, rows `w-1` and `w-2`: `read` (the balance that it checks; with two wallets,
+//!   the sum), `version` (the newest version that it read), `write` (the new balance of its
+//!   wallet, not committed), `attempt`, and `error` (`deadlock`, `write-conflict` or
+//!   `serialization-failure`) from an abort to the retry.
 //!
 //! # Parameters
 //!
 //! | Name | Kind | Default | Bounds |
 //! | --- | --- | --- | --- |
 //! | `isolation` | choice | `serializable-snapshot` | the five behaviours |
+//! | `workload` | choice | `one-wallet` | `one-wallet`, `two-wallets` |
 //! | `opening` | money | 500.00 EUR | 1 to 10^13 minor units; EUR, PHP, JPY or KWD |
+//! | `opening-2` | money | 200.00 EUR | as `opening`; the currency of `opening` with two wallets |
 //! | `amount-1` | money | 120.00 EUR | 1 to 10^12 minor units; the currency of `opening` |
 //! | `amount-2` | money | 80.00 EUR | as `amount-1` |
 //! | `update` | choice | `read-then-write` | `read-then-write`, `conditional` |
@@ -98,39 +116,48 @@
 //! | `latency` | quantity, `milliseconds` | 20 | 1 to 60,000 |
 //!
 //! With `conditional`, one statement does the read, the check and the write under the exclusive
-//! lock, so a transaction has two steps. It is safe with `read-committed` too.
+//! lock on the row that it writes, so a transaction has two steps. With one wallet it is safe with
+//! `read-committed` too. With two wallets it is not: with `read-committed` and `snapshot` the
+//! statement does not lock the other wallet, so they still allow the write skew.
 //!
-//! `lock-order` and `limit-counter` are for the scenarios of P1-59. This scenario locks one row
-//! and has no limit, so they change nothing here.
+//! `lock-order` and `limit-counter` are for the scenarios of P1-59. They change nothing here.
 //!
-//! Another currency in `amount-1` or `amount-2` ends the run with [`Error::CurrencyMismatch`].
+//! Another currency in `amount-1` or `amount-2` ends the run with [`Error::CurrencyMismatch`]. So
+//! does another currency in `opening-2` with two wallets. With one wallet, `opening-2` is not used.
 //!
 //! # Invariants
 //!
 //! - `balance-matches-ledger` ("The wallet balance equals its ledger balance"): `measured` is
-//!   the last committed balance, `expected` is the balance from the postings. A lost debit of
-//!   120.00 EUR shows a discrepancy of +120.00 EUR.
+//!   the last committed balance, `expected` is the balance from the postings. With two wallets,
+//!   both are sums. A lost debit of 120.00 EUR shows a discrepancy of +120.00 EUR. A write skew
+//!   does not break it.
 //! - `debits-equal-credits` ([`DebitsEqualCredits`]): it holds in every run. The books balance
 //!   while the stored balance is wrong.
+//! - `combined-balance-not-negative` ("The combined balance is not below zero"), only with
+//!   `two-wallets`: `measured` is the sum of the two balances. `expected` is the same sum, or zero
+//!   if the sum is below zero. An overdraft of 100.00 EUR shows a discrepancy of -100.00 EUR.
 //!
 //! # Markers
 //!
 //! | Marker | On |
 //! | --- | --- |
-//! | `opening` | the `row-insert` of the wallet |
+//! | `opening` | the `row-insert` of the first wallet |
 //! | `first-read`, `second-read` | the row of the first and the second transaction that reads |
 //! | `first-write` | the first new balance, not committed |
 //! | `lock-wait` | the first change to `blocked` |
 //! | `lock-granted` | the first change from `blocked` to `processing` |
 //! | `deadlock` | the first change to `aborted` because of a deadlock |
 //! | `write-conflict` | the first change to `aborted` because of a newer version |
+//! | `serialization-failure` | the first change to `aborted` because of dangerous dependencies |
 //! | `retry` | the first change to `retrying` |
 //! | `first-commit`, `second-commit` | the `row-update` of the wallet |
 //! | `lost-update` | a `marker` event on `accounts`: the balance first differs from the ledger |
+//! | `write-skew` | a `marker` event on `accounts`: the combined balance is first below zero |
 //! | `rejected` | the first change to `rejected` |
 //! | `failed` | the first change to `failed` |
 //! | `done` | a `marker` event on `app`: it has the result of both withdrawals |
 
+pub mod dependencies;
 pub mod locks;
 pub mod versions;
 
@@ -147,20 +174,26 @@ use sim_core::model::{
 };
 use sim_core::trace::{Actor, Annotations, Edge, Fields, Quantity, Value};
 use sim_core::{
-    ActorId, Duration, EdgeId, Error, FaultKind, Invariant, Lane, Money, Next, Outcome, Slug, Text,
+    ActorId, Currency, Duration, EdgeId, Error, FaultKind, Invariant, Lane, Money, Next, Outcome,
+    Slug, Text,
 };
 
 use crate::ledger::{AccountSpec, AccountType, Chart, Ledger, Leg};
-use locks::{Grant, Locks, Mode, TxId};
-use versions::{Version, Versions};
+use dependencies::Dependencies;
+use locks::{Grant, Locks, Mode, Row, TxId};
+use versions::Versions;
 
 /// The model's id.
 pub const ID: &str = "balance-isolation";
 
 /// The isolation behaviour of both transactions.
 pub const ISOLATION: &str = "isolation";
-/// The wallet's opening balance.
+/// `one-wallet` or `two-wallets`: which rows the transactions read and write.
+pub const WORKLOAD: &str = "workload";
+/// The opening balance of `wallet`, or of `wallet-1` with `two-wallets`.
 pub const OPENING: &str = "opening";
+/// The opening balance of `wallet-2`. Only `two-wallets` uses it.
+pub const OPENING_2: &str = "opening-2";
 /// The amount of withdrawal `w-1`.
 pub const AMOUNT_1: &str = "amount-1";
 /// The amount of withdrawal `w-2`.
@@ -182,6 +215,8 @@ pub const LATENCY: &str = "latency";
 
 /// The id of the "The wallet balance equals its ledger balance" invariant.
 pub const BALANCE_MATCHES_LEDGER: &str = "balance-matches-ledger";
+/// The id of the "The combined balance is not below zero" invariant, for `two-wallets`.
+pub const COMBINED_NOT_NEGATIVE: &str = "combined-balance-not-negative";
 
 /// Every marker the model records, each at most once per run.
 pub const MARKERS: &[&str] = &[
@@ -193,10 +228,12 @@ pub const MARKERS: &[&str] = &[
     "lock-granted",
     "deadlock",
     "write-conflict",
+    "serialization-failure",
     "retry",
     "first-commit",
     "second-commit",
     "lost-update",
+    "write-skew",
     "rejected",
     "failed",
     "done",
@@ -211,18 +248,22 @@ const TXS: [(&str, &str, &str); 2] = [
     ("tx-2", "tx-2-to-app", "w-2"),
 ];
 
-const WALLET: &str = "wallet";
+/// The rows of `one-wallet`: both transactions read and write this one.
+const ONE_WALLET: &[Row] = &["wallet"];
+/// The rows of `two-wallets`: both transactions read both. `tx-1` writes the first and `tx-2`
+/// writes the second.
+const TWO_WALLETS: &[Row] = &["wallet-1", "wallet-2"];
 const SETTLEMENT_BANK: &str = "settlement-bank";
 
+const fn account(id: &'static str, kind: AccountType) -> AccountSpec {
+    AccountSpec { id, kind }
+}
+
 const CHART: &[AccountSpec] = &[
-    AccountSpec {
-        id: SETTLEMENT_BANK,
-        kind: AccountType::Asset,
-    },
-    AccountSpec {
-        id: WALLET,
-        kind: AccountType::Liability,
-    },
+    account(SETTLEMENT_BANK, AccountType::Asset),
+    account("wallet", AccountType::Liability),
+    account("wallet-1", AccountType::Liability),
+    account("wallet-2", AccountType::Liability),
 ];
 
 const fn choice(
@@ -272,7 +313,9 @@ const PARAMS: &[ParamSpec] = &[
         ],
         "serializable-snapshot",
     ),
+    choice(WORKLOAD, &["one-wallet", "two-wallets"], "one-wallet"),
     money(OPENING, 10_000_000_000_000, 50_000),
+    money(OPENING_2, 10_000_000_000_000, 20_000),
     money(AMOUNT_1, 1_000_000_000_000, 12_000),
     money(AMOUNT_2, 1_000_000_000_000, 8_000),
     choice(
@@ -331,6 +374,8 @@ pub enum AbortReason {
     Deadlock,
     /// The row it writes has a version newer than its snapshot.
     WriteConflict,
+    /// Its commit would complete a dangerous set of read-write dependencies.
+    SerializationFailure,
 }
 
 impl AbortReason {
@@ -340,6 +385,7 @@ impl AbortReason {
         match self {
             Self::Deadlock => "deadlock",
             Self::WriteConflict => "write-conflict",
+            Self::SerializationFailure => "serialization-failure",
         }
     }
 }
@@ -376,6 +422,13 @@ enum Op {
 const READ_THEN_WRITE: &[Op] = &[Op::Read, Op::Write, Op::Commit];
 const CONDITIONAL: &[Op] = &[Op::Update, Op::Commit];
 
+fn rows(params: &Params) -> Result<&'static [Row], Error> {
+    Ok(match params.choice(WORKLOAD)? {
+        "two-wallets" => TWO_WALLETS,
+        _ => ONE_WALLET,
+    })
+}
+
 fn ops(params: &Params) -> Result<&'static [Op], Error> {
     Ok(match params.choice(UPDATE)? {
         "conditional" => CONDITIONAL,
@@ -398,6 +451,8 @@ pub enum Msg {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Tx {
     amount: Money,
+    /// The wallet it writes.
+    row: Row,
     chip: Status,
     phase: Phase,
     attempt: u32,
@@ -410,7 +465,10 @@ pub struct Tx {
     started: u32,
     /// The last commit it can see, for the snapshot behaviours.
     snapshot: u32,
+    /// The balance it checks: the sum of the rows that it read.
     read: Option<Money>,
+    /// The balance of its own wallet, from the same read.
+    own: Option<Money>,
     write: Option<Money>,
     reported: bool,
 }
@@ -428,24 +486,29 @@ impl Tx {
         self.attempt
     }
 
-    /// The balance it read in its current attempt.
+    /// The balance it read in its current attempt. With two wallets it is the combined balance.
     #[must_use]
     pub const fn read(&self) -> Option<Money> {
         self.read
     }
 
-    /// The balance it read minus its amount, or `None` if that is below zero.
+    /// The new balance of its wallet, or `None` if the balance that it read is too low.
     fn result(&self) -> Result<Option<Money>, Error> {
         let read = self.read.ok_or(Error::UnknownRow)?;
-        let new = read.checked_sub(self.amount)?;
-        Ok((!new.is_negative()).then_some(new))
+        if read.checked_sub(self.amount)?.is_negative() {
+            return Ok(None);
+        }
+        let own = self.own.ok_or(Error::UnknownRow)?;
+        own.checked_sub(self.amount).map(Some)
     }
 }
 
 /// Everything the actors know.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct State {
+    currency: Currency,
     isolation: Isolation,
+    rows: &'static [Row],
     ops: &'static [Op],
     max_attempts: u32,
     step_gap: Duration,
@@ -454,6 +517,7 @@ pub struct State {
     txs: Vec<Tx>,
     locks: Locks,
     versions: Versions,
+    dependencies: Dependencies,
     accounts: Table,
     transactions: Table,
     ledger: Ledger,
@@ -476,20 +540,29 @@ impl State {
         &self.txs
     }
 
-    /// The wallet's last committed balance.
+    /// The last committed balance: of the wallet, or of the two wallets together.
     ///
     /// # Errors
-    /// None in practice: setup commits the opening balance.
+    /// [`Error::AmountOverflow`] if the sum does not fit. The bounds of the parameters prevent it.
     pub fn balance(&self) -> Result<Money, Error> {
-        Ok(self.versions.latest(WALLET)?.balance)
+        self.total(|row| Ok(self.versions.latest(row)?.balance))
     }
 
-    /// The wallet's balance from the ledger's postings.
+    /// The same balance from the ledger's postings.
     ///
     /// # Errors
     /// [`Error::AmountOverflow`] if the sum does not fit.
     pub fn ledger_balance(&self) -> Result<Money, Error> {
-        self.ledger.balance(WALLET)?.ok_or(Error::UnknownRow)
+        self.total(|row| self.ledger.balance(row)?.ok_or(Error::UnknownRow))
+    }
+
+    /// The sum of `balance` over the wallets.
+    fn total(&self, balance: impl Fn(Row) -> Result<Money, Error>) -> Result<Money, Error> {
+        let mut total = Money::zero(self.currency);
+        for row in self.rows {
+            total = total.checked_add(balance(row)?)?;
+        }
+        Ok(total)
     }
 
     fn tx(&self, i: TxId) -> Result<&Tx, Error> {
@@ -517,6 +590,26 @@ impl Invariant<State> for BalanceMatchesLedger {
 
     fn check(&self, state: &State) -> Result<Outcome, Error> {
         Outcome::new(state.balance()?, state.ledger_balance()?)
+    }
+}
+
+/// "The combined balance is not below zero". `expected` is the measured balance, or zero if the
+/// measured balance is below zero. Thus the discrepancy is the overdraft.
+struct CombinedNotNegative(Slug);
+
+impl Invariant<State> for CombinedNotNegative {
+    fn id(&self) -> &Slug {
+        &self.0
+    }
+
+    fn check(&self, state: &State) -> Result<Outcome, Error> {
+        let measured = state.balance()?;
+        let expected = if measured.is_negative() {
+            Money::zero(state.currency)
+        } else {
+            measured
+        };
+        Outcome::new(measured, expected)
     }
 }
 
@@ -559,14 +652,18 @@ impl BalanceIsolation {
     /// The state before anything happens, from the parameters.
     fn state(params: &Params) -> Result<State, Error> {
         let currency = params.money(OPENING)?.currency();
+        let rows = rows(params)?;
         let mut txs = Vec::new();
-        for ((name, _, _), amount) in TXS.into_iter().zip([AMOUNT_1, AMOUNT_2]) {
+        // `cycle`: with one wallet, both transactions write it.
+        let own = rows.iter().cycle();
+        for (((name, _, _), amount), row) in TXS.into_iter().zip([AMOUNT_1, AMOUNT_2]).zip(own) {
             let amount = params.money(amount)?;
             if amount.currency() != currency {
                 return Err(Error::CurrencyMismatch);
             }
             txs.push(Tx {
                 amount,
+                row,
                 chip: Status::new(id(name)?, "idle")?,
                 phase: Phase::Idle,
                 attempt: 1,
@@ -576,12 +673,15 @@ impl BalanceIsolation {
                 started: 0,
                 snapshot: 0,
                 read: None,
+                own: None,
                 write: None,
                 reported: false,
             });
         }
         Ok(State {
+            currency,
             isolation: isolation_of(params)?,
+            rows,
             ops: ops(params)?,
             max_attempts: number(params, MAX_ATTEMPTS)?,
             step_gap: params.duration(STEP_GAP)?,
@@ -590,6 +690,7 @@ impl BalanceIsolation {
             txs,
             locks: Locks::default(),
             versions: Versions::default(),
+            dependencies: Dependencies::default(),
             accounts: Table::new(id(ACCOUNTS)?, "accounts")?,
             transactions: Table::new(id(ACCOUNTS)?, "transactions")?,
             ledger: Ledger::new(id(LEDGER)?, Chart::new(CHART, currency)?),
@@ -599,18 +700,27 @@ impl BalanceIsolation {
         })
     }
 
-    /// Setup: the wallet row and the opening entry.
-    fn open(state: &mut State, ctx: &mut Ctx<Msg>, opening: Money) -> Result<(), Error> {
-        let version = state.versions.commit(WALLET, opening)?;
-        let mut row = Fields::new();
-        row.insert(Slug::new("balance")?, Value::Money(opening.to_wire()))?;
-        row.insert(Slug::new("version")?, stamp(version)?)?;
-        let marker = ctx.marker("opening")?;
-        state.accounts.insert(ctx, WALLET, row, marker)?;
-        let legs = [
-            Leg::debit(SETTLEMENT_BANK, opening)?,
-            Leg::credit(WALLET, opening)?,
-        ];
+    /// Setup: one transaction commits the row of each wallet and the opening entry.
+    fn open(state: &mut State, ctx: &mut Ctx<Msg>, params: &Params) -> Result<(), Error> {
+        let mut wallets = Vec::new();
+        for (row, opening) in state.rows.iter().zip([OPENING, OPENING_2]) {
+            wallets.push((*row, params.money(opening)?));
+        }
+        let version = state.versions.commit(&wallets)?;
+        let mut total = Money::zero(state.currency);
+        let mut credits = Vec::new();
+        for (wallet, opening) in wallets {
+            // An opening balance in another currency stops the run here.
+            total = total.checked_add(opening)?;
+            credits.push(Leg::credit(wallet, opening)?);
+            let mut row = Fields::new();
+            row.insert(Slug::new("balance")?, Value::Money(opening.to_wire()))?;
+            row.insert(Slug::new("version")?, stamp(version)?)?;
+            let marker = ctx.marker("opening")?;
+            state.accounts.insert(ctx, wallet, row, marker)?;
+        }
+        let mut legs = vec![Leg::debit(SETTLEMENT_BANK, total)?];
+        legs.append(&mut credits);
         Self::post(state, ctx, "opening", &legs)
     }
 
@@ -717,17 +827,31 @@ impl BalanceIsolation {
         let Some(op) = state.ops.get(tx.next).copied() else {
             return Ok(());
         };
-        let mode = match op {
-            Op::Commit => return Self::commit(state, ctx, i),
-            Op::Read if state.isolation.locks_reads() => Mode::Shared,
-            Op::Read => return Self::apply(state, ctx, i, op),
-            Op::Write if tx.result()?.is_none() => return Self::reject(state, ctx, i),
-            Op::Write | Op::Update => Mode::Exclusive,
-        };
-        match state.locks.request(i, WALLET, mode) {
-            Grant::Granted => Self::apply(state, ctx, i, op),
-            Grant::Waiting => Self::wait(state, ctx, i),
+        match op {
+            Op::Commit => Self::commit(state, ctx, i),
+            Op::Write if tx.result()?.is_none() => Self::reject(state, ctx, i),
+            Op::Read | Op::Write | Op::Update => Self::access(state, ctx, i, op),
         }
+    }
+
+    /// Transaction `i` asks for the locks of `op`, one row at a time in the order of the rows.
+    /// It waits for the first lock that it cannot have. When it has them all, it does `op`.
+    fn access(state: &mut State, ctx: &mut Ctx<Msg>, i: TxId, op: Op) -> Result<(), Error> {
+        let own = state.tx(i)?.row;
+        let shares = op != Op::Write && state.isolation.locks_reads();
+        for row in state.rows {
+            let mode = if op != Op::Read && *row == own {
+                Mode::Exclusive
+            } else if shares {
+                Mode::Shared
+            } else {
+                continue;
+            };
+            if state.locks.request(i, row, mode) == Grant::Waiting {
+                return Self::wait(state, ctx, i);
+            }
+        }
+        Self::apply(state, ctx, i, op)
     }
 
     /// The transaction starts: it gets its place in the order of starts, and its snapshot.
@@ -741,6 +865,7 @@ impl BalanceIsolation {
         if tx.chip.is("idle") {
             tx.chip.set(ctx, "processing", Annotations::NONE)?;
         }
+        state.dependencies.begin(i, snapshot);
         Ok(())
     }
 
@@ -761,25 +886,28 @@ impl BalanceIsolation {
         }
     }
 
-    /// Ends the locks of transaction `i`. Each transaction that waited for them completes the
+    /// Ends the locks of transaction `i`. Each transaction that waited for them continues the
     /// step it was in.
     fn release(state: &mut State, ctx: &mut Ctx<Msg>, i: TxId) -> Result<(), Error> {
         for next in state.locks.release(i) {
             if let Some(op) = state.ops.get(state.tx(next)?.next).copied() {
-                Self::apply(state, ctx, next, op)?;
+                Self::access(state, ctx, next, op)?;
                 Self::follow(state, ctx, next)?;
             }
         }
         Ok(())
     }
 
-    /// Transaction `i` has the lock it needs, if any: it reads or writes the wallet.
+    /// Transaction `i` has the locks it needs, if any: it reads the wallets or writes its own.
     fn apply(state: &mut State, ctx: &mut Ctx<Msg>, i: TxId, op: Op) -> Result<(), Error> {
-        let latest = state.versions.latest(WALLET)?;
-        let snapshot = state.tx(i)?.snapshot;
+        let (row, snapshot) = {
+            let tx = state.tx(i)?;
+            (tx.row, tx.snapshot)
+        };
         let writes = op != Op::Read;
         // First writer wins: a row that changed after the snapshot cannot be written.
-        if writes && state.isolation.uses_snapshot() && latest.number > snapshot {
+        let changed = state.versions.latest(row)?.number > snapshot;
+        if writes && state.isolation.uses_snapshot() && changed {
             return Self::abort(state, ctx, i, AbortReason::WriteConflict);
         }
         if state.tx(i)?.phase == Phase::Blocked {
@@ -789,12 +917,7 @@ impl BalanceIsolation {
             tx.chip.set(ctx, "processing", marker)?;
         }
         if op != Op::Write {
-            let seen = if state.isolation.uses_snapshot() {
-                state.versions.as_of(WALLET, snapshot)?
-            } else {
-                latest
-            };
-            Self::read(state, ctx, i, seen)?;
+            Self::read(state, ctx, i)?;
         }
         if writes {
             let Some(new) = state.tx(i)?.result()? else {
@@ -809,21 +932,39 @@ impl BalanceIsolation {
                 marker,
             )?;
             state.tx_mut(i)?.write = Some(new);
+            state.dependencies.write(i, row);
         }
         let tx = state.tx_mut(i)?;
         tx.next = tx.next.checked_add(1).ok_or(Error::CounterOverflow)?;
         Ok(())
     }
 
-    /// Transaction `i` reads the version `seen` of the wallet.
-    fn read(state: &mut State, ctx: &mut Ctx<Msg>, i: TxId, seen: Version) -> Result<(), Error> {
+    /// Transaction `i` reads every wallet in one statement, all at one moment: at its snapshot,
+    /// or now.
+    fn read(state: &mut State, ctx: &mut Ctx<Msg>, i: TxId) -> Result<(), Error> {
+        let at = if state.isolation.uses_snapshot() {
+            state.tx(i)?.snapshot
+        } else {
+            state.versions.snapshot()
+        };
+        let mut total = Money::zero(state.currency);
+        let mut newest = 0;
+        for row in state.rows {
+            let seen = state.versions.as_of(row, at)?;
+            total = total.checked_add(seen.balance)?;
+            newest = newest.max(seen.number);
+            state.dependencies.read(i, row);
+            let tx = state.tx_mut(i)?;
+            if tx.row == *row {
+                tx.own = Some(seen.balance);
+            }
+        }
+        state.tx_mut(i)?.read = Some(total);
         let first = *state.first_reader.get_or_insert(i) == i;
         let marker = ctx.marker(if first { "first-read" } else { "second-read" })?;
-        let tx = state.tx_mut(i)?;
-        tx.read = Some(seen.balance);
         let fields = [
-            ("read", Value::Money(seen.balance.to_wire())),
-            ("version", stamp(seen.number)?),
+            ("read", Value::Money(total.to_wire())),
+            ("version", stamp(newest)?),
             ("write", Value::Null),
         ];
         Self::note(state, ctx, i, &fields, marker)
@@ -853,13 +994,18 @@ impl BalanceIsolation {
         }
     }
 
-    /// Transaction `i` commits: the new version, the ledger entry, then the locks.
+    /// Transaction `i` commits: the new version, the ledger entry, then the locks. With
+    /// `serializable-snapshot` it aborts instead if its dependencies are dangerous.
     fn commit(state: &mut State, ctx: &mut Ctx<Msg>, i: TxId) -> Result<(), Error> {
+        if state.isolation == Isolation::SerializableSnapshot && state.dependencies.dangerous(i) {
+            return Self::abort(state, ctx, i, AbortReason::SerializationFailure);
+        }
         let (_, _, reference) = names(i)?;
         let tx = state.tx(i)?;
-        let (amount, new) = (tx.amount, tx.write.ok_or(Error::UnknownRow)?);
+        let (row, amount, new) = (tx.row, tx.amount, tx.write.ok_or(Error::UnknownRow)?);
         let second = state.txs.iter().any(|t| t.phase == Phase::Committed);
-        let version = state.versions.commit(WALLET, new)?;
+        let version = state.versions.commit(&[(row, new)])?;
+        state.dependencies.commit(i, version);
         let marker = ctx.marker(if second {
             "second-commit"
         } else {
@@ -867,7 +1013,7 @@ impl BalanceIsolation {
         })?;
         state.accounts.update(
             ctx,
-            WALLET,
+            row,
             &[
                 ("balance", Value::Money(new.to_wire())),
                 ("version", stamp(version)?),
@@ -875,12 +1021,15 @@ impl BalanceIsolation {
             marker,
         )?;
         let legs = [
-            Leg::debit(WALLET, amount)?,
+            Leg::debit(row, amount)?,
             Leg::credit(SETTLEMENT_BANK, amount)?,
         ];
         Self::post(state, ctx, reference, &legs)?;
         if state.balance()? != state.ledger_balance()? {
             ctx.record_marker(Some(id(ACCOUNTS)?), "lost-update")?;
+        }
+        if state.balance()?.is_negative() {
+            ctx.record_marker(Some(id(ACCOUNTS)?), "write-skew")?;
         }
         Self::end(state, ctx, i, Phase::Committed, Annotations::NONE)
     }
@@ -898,6 +1047,7 @@ impl BalanceIsolation {
         i: TxId,
         reason: AbortReason,
     ) -> Result<(), Error> {
+        state.dependencies.forget(i);
         let marker = ctx.marker(reason.as_str())?;
         state.tx_mut(i)?.chip.set(ctx, "aborted", marker)?;
         Self::note(
@@ -912,6 +1062,7 @@ impl BalanceIsolation {
         tx.next = 0;
         tx.owed = 0;
         tx.read = None;
+        tx.own = None;
         tx.write = None;
         if tx.attempt >= max {
             let marker = ctx.marker("failed")?;
@@ -1015,15 +1166,21 @@ impl Model for BalanceIsolation {
     }
 
     fn invariants(&self, params: &Params) -> Result<Vec<Box<dyn Invariant<State>>>, Error> {
-        Ok(vec![
+        let mut all: Vec<Box<dyn Invariant<State>>> = vec![
             Box::new(BalanceMatchesLedger(Slug::new(BALANCE_MATCHES_LEDGER)?)),
             Box::new(DebitsEqualCredits::new(params.money(OPENING)?.currency())?),
-        ])
+        ];
+        if rows(params)? == TWO_WALLETS {
+            all.push(Box::new(CombinedNotNegative(Slug::new(
+                COMBINED_NOT_NEGATIVE,
+            )?)));
+        }
+        Ok(all)
     }
 
     fn init(&self, params: &Params, ctx: &mut Ctx<Msg>) -> Result<State, Error> {
         let mut state = Self::state(params)?;
-        Self::open(&mut state, ctx, params.money(OPENING)?)?;
+        Self::open(&mut state, ctx, params)?;
         let gap = state.step_gap;
         Self::start_alone(&mut state, ctx, 0, gap)?;
         Ok(state)

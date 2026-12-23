@@ -1,6 +1,6 @@
 # Isolation behaviours and their anomalies (B3)
 
-Model id: `balance-isolation`. Source: `crates/sim-models/src/isolation/` (P1-04). Bundle: `module-b`. The module documentation has the actors, the parameters and the full rules.
+Model id: `balance-isolation`. Source: `crates/sim-models/src/isolation/` (P1-04). Bundle: `module-b3`, which lesson B3 has for itself. The module documentation has the actors, the parameters and the full rules.
 
 **Review state:** the SME has not reviewed this page. Treat each cell as unreviewed. The sources were read on 2026-12-22.
 
@@ -16,7 +16,7 @@ Model id: `balance-isolation`. Source: `crates/sim-models/src/isolation/` (P1-04
 | `serializable-locking`    | Prevented [S1]      | Prevented [S1]        | Prevented [S1] [S2]                 |
 | `serializable-snapshot`   | Prevented [S3] [S4] | Prevented [S3] [S4]   | Prevented [S3] [S4]                 |
 
-Tests assert the lost-update column in slice 1 of P1-04. Slice 2 adds the two write-skew columns.
+Tests assert the first two columns, in both directions. For each cell they run every schedule and 1,000 seeds. Slice 3 of P1-04 adds the predicate column.
 
 Two cells have a tag, because no source gives them in these words. S1 names the phantom, not the predicate form of write skew. These two behaviours allow the phantom, and we conclude that they allow this write skew.
 
@@ -62,12 +62,14 @@ These are choices of the model. A database can do them in another way.
 
 - **Read committed** reads the last committed version and does not wait for a writer. SQL Server with its default setting waits instead [S2]. The two still lose the update when both reads come before the first write.
 - **First writer wins.** The check for a newer version is at the write, after the wait for the lock. S1 describes the check at the commit ("First-Committer-Wins").
-- **The deadlock victim** is the transaction in the cycle that started last. A retry is a new start. Databases use other rules. SQL Server selects by priority, then by the cost of the rollback [S8]. InnoDB tries to select a small transaction [S9]. PostgreSQL says not to rely on the selection [S10].
-- **Slice 1** has no predicate locks and no read-write dependencies. Lost update does not need them. Thus the two locking behaviours give the same events now, and so do the two snapshot behaviours.
+- **The deadlock victim** is the transaction in the cycle that started last. A retry is a new start. It is not important which transaction closed the cycle. Databases use other rules. SQL Server selects by priority, then by the cost of the rollback [S8]. InnoDB tries to select a small transaction [S9]. PostgreSQL says not to rely on the selection [S10].
+- **Read-write dependencies.** The check is at the commit. A transaction aborts if it read a row that a concurrent committed transaction changed, and a concurrent transaction read a row that it changes. The model does not look for the full cycle.
+- **The two locking behaviours** give the same events now, because the model has no predicate read. Slice 3 adds it.
+- **The conditional update** is one statement that reads, checks and writes. It prevents the lost update with every behaviour. With `read-committed` and `snapshot` it does not lock the other wallet, so it does not prevent the write skew (verify with SME).
 
-## Scenario
+## Scenario: lost update
 
-Two withdrawals, 120.00 EUR (`w-1`) and 80.00 EUR (`w-2`), from a wallet with 500.00 EUR. The fault is `concurrent-pair` on `accounts` with `at` 0 ms and `schedule` `ababab`: both read, both write, both commit. The correct balance is 300.00 EUR.
+`workload` is `one-wallet`. Two withdrawals, 120.00 EUR (`w-1`) and 80.00 EUR (`w-2`), from a wallet with 500.00 EUR. The fault is `concurrent-pair` on `accounts` with `at` 0 ms and `schedule` `ababab`: both read, both write, both commit. The correct balance is 300.00 EUR.
 
 | `isolation`               | Final balance | Events | What `tx-2` does                         |
 | ------------------------- | ------------: | -----: | ---------------------------------------- |
@@ -77,7 +79,23 @@ Two withdrawals, 120.00 EUR (`w-1`) and 80.00 EUR (`w-2`), from a wallet with 50
 | `serializable-locking`    |    300.00 EUR |     38 | deadlock, abort, retry                   |
 | `serializable-snapshot`   |    300.00 EUR |     36 | waits, write conflict, abort, retry      |
 
-There are 20 schedules. With `read-committed`, 18 of them lose an update. The other two run one transaction after the other. With no `schedule`, the seed selects one. With no fault, `tx-2` starts after `tx-1` ends, and every behaviour is correct.
+## Scenario: write skew on row reads
+
+`workload` is `two-wallets`. One customer has `wallet-1` with 300.00 EUR and `wallet-2` with 200.00 EUR. The bank has a combined limit: one wallet can go below zero, but the sum cannot. `w-1` takes 300.00 EUR from `wallet-1`, and `w-2` takes 300.00 EUR from `wallet-2`. Each transaction reads both rows and checks the sum of 500.00 EUR. The sum pays for one withdrawal. The fault is the same.
+
+| `isolation`               | `wallet-1` | `wallet-2` |    Combined | Events | What `tx-2` does                            |
+| ------------------------- | ---------: | ---------: | ----------: | -----: | ------------------------------------------- |
+| `read-committed`          |       0.00 |    -100.00 | -100.00 EUR |     36 | commits                                     |
+| `repeatable-read-locking` |       0.00 |     200.00 |  200.00 EUR |     36 | deadlock, abort, retry, reject              |
+| `snapshot`                |       0.00 |    -100.00 | -100.00 EUR |     36 | commits                                     |
+| `serializable-locking`    |       0.00 |     200.00 |  200.00 EUR |     36 | deadlock, abort, retry, reject              |
+| `serializable-snapshot`   |       0.00 |     200.00 |  200.00 EUR |     34 | the commit is refused, abort, retry, reject |
+
+No row is written two times, so `snapshot` finds no write conflict. The balances agree with the ledger, and the debits equal the credits. Only the invariant `combined-balance-not-negative` shows the overdraft.
+
+## Schedules
+
+Each scenario has 20 schedules. With `read-committed`, 18 of them lose an update. With `read-committed` or `snapshot`, 18 of them give a write skew. The other two run one transaction after the other. With no `schedule`, the seed selects one. With no fault, `tx-2` starts after `tx-1` ends, and every behaviour is correct.
 
 The steps of the schedule all occur at one simulated time. The player shows them in order.
 
@@ -85,23 +103,25 @@ The steps of the schedule all occur at one simulated time. The player shows them
 
 A run records each marker at most once. `isolation::MARKERS` lists them.
 
-| Marker           | Meaning                                            | Where it occurs                         |
-| ---------------- | -------------------------------------------------- | --------------------------------------- |
-| `opening`        | The wallet gets its opening balance                | all runs                                |
-| `first-read`     | The first transaction reads the balance            | all runs                                |
-| `second-read`    | The other transaction reads the balance            | all runs in which both read             |
-| `first-write`    | The first new balance, not committed               | all runs that write                     |
-| `lock-wait`      | A transaction first waits for a lock               | runs in which locks conflict            |
-| `lock-granted`   | A transaction first continues after a wait         | runs in which a wait ends with the lock |
-| `deadlock`       | The victim of a deadlock first aborts              | the two locking behaviours              |
-| `write-conflict` | A transaction first aborts because the row changed | the two snapshot behaviours             |
-| `retry`          | A transaction first starts again                   | runs with an abort                      |
-| `first-commit`   | The first commit changes the balance               | all runs that commit                    |
-| `second-commit`  | The second commit changes the balance              | runs with two commits                   |
-| `lost-update`    | The balance first differs from the ledger          | `read-committed`                        |
-| `rejected`       | The balance is too low for a withdrawal            | an amount above the balance             |
-| `failed`         | A transaction aborted on its last attempt          | `max-attempts` 1                        |
-| `done`           | The app has both results                           | all runs                                |
+| Marker                  | Meaning                                                           | Where it occurs                              |
+| ----------------------- | ----------------------------------------------------------------- | -------------------------------------------- |
+| `opening`               | The first wallet gets its opening balance                         | all runs                                     |
+| `first-read`            | The first transaction reads the balance                           | all runs                                     |
+| `second-read`           | The other transaction reads the balance                           | all runs in which both read                  |
+| `first-write`           | The first new balance, not committed                              | all runs that write                          |
+| `lock-wait`             | A transaction first waits for a lock                              | runs in which locks conflict                 |
+| `lock-granted`          | A transaction first continues after a wait                        | runs in which a wait ends with the lock      |
+| `deadlock`              | The victim of a deadlock first aborts                             | the two locking behaviours                   |
+| `write-conflict`        | A transaction first aborts because the row changed                | the two snapshot behaviours, one wallet      |
+| `serialization-failure` | A transaction first aborts because its dependencies are dangerous | `serializable-snapshot`, two wallets         |
+| `retry`                 | A transaction first starts again                                  | runs with an abort                           |
+| `first-commit`          | The first commit changes the balance                              | all runs that commit                         |
+| `second-commit`         | The second commit changes the balance                             | runs with two commits                        |
+| `lost-update`           | The balance first differs from the ledger                         | `read-committed`, one wallet                 |
+| `write-skew`            | The combined balance is first below zero                          | `read-committed` and `snapshot`, two wallets |
+| `rejected`              | The balance is too low for a withdrawal                           | an amount above the balance                  |
+| `failed`                | A transaction aborted on its last attempt                         | `max-attempts` 1                             |
+| `done`                  | The app has both results                                          | all runs                                     |
 
 ## Sources
 
