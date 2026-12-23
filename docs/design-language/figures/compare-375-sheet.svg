@@ -1,15 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 375 812" width="375" height="812" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 375 880" width="375" height="880" role="img" aria-labelledby="t d">
 <title id="t">Compare mode at 375 px (Sheet, light theme)</title>
-<desc id="d">Layout of compare mode below 768 px: an always-visible summary with the compare strip and both invariant bars, tabs for one design at a time, a cropped scene, the current-step strip, one transport bar and the step card as a bottom sheet.</desc>
-<rect x="0" y="0" width="375" height="812" rx="0" fill="#F4F6F8"/>
-<rect x="8" y="8" width="359" height="44" rx="8" fill="#FFFFFF" stroke="#14202E" stroke-width="1"/><text x="20" y="30" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="#14202E" text-anchor="start">Lesson title, Compare: on</text>
-<rect x="8" y="60" width="359" height="176" rx="8" fill="#FFFFFF" stroke="#14202E" stroke-width="1"/><text x="20" y="82" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="#14202E" text-anchor="start">Summary, always visible</text><text x="20" y="100" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#5B6877" text-anchor="start">Compare strip and both invariant bars</text>
-<rect x="8" y="244" width="180" height="44" rx="8" fill="#14202E" stroke="#14202E" stroke-width="1"/><text x="20" y="271" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="14" font-weight="600" fill="#F4F6F8" text-anchor="start">Design A</text>
-<rect x="187" y="244" width="180" height="44" rx="8" fill="#FFFFFF" stroke="#14202E" stroke-width="1"/><text x="199" y="271" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="14" font-weight="400" fill="#14202E" text-anchor="start">Design B</text>
-<rect x="8" y="296" width="359" height="202" rx="8" fill="#F4F6F8" stroke="#7D8793" stroke-width="1"/><text x="20" y="318" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="#14202E" text-anchor="start">Scene A (tab)</text><text x="20" y="336" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#5B6877" text-anchor="start">Cropped: 499 by 281 scene px</text>
-<rect x="8" y="506" width="359" height="44" rx="8" fill="#FFFFFF" stroke="#14202E" stroke-width="1"/><text x="20" y="528" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="#14202E" text-anchor="start">Current-step strip</text>
-<rect x="8" y="558" width="359" height="52" rx="8" fill="#FFFFFF" stroke="#14202E" stroke-width="1"/><text x="20" y="580" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="#14202E" text-anchor="start">One transport bar, 44 px targets</text>
-<rect x="8" y="618" width="359" height="96" rx="8" fill="#FFFFFF" stroke="#14202E" stroke-width="1"/><text x="20" y="640" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="#14202E" text-anchor="start">Step card: bottom sheet</text><text x="20" y="658" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#5B6877" text-anchor="start">Collapsed: type label and title. Covers 96 px at most</text>
-<text x="8" y="740" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#5B6877" text-anchor="start">Tabs show one design at a time.</text>
-<text x="8" y="758" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#5B6877" text-anchor="start">Both run on one clock.</text>
+<desc id="d">Layout figure of compare mode below 768 px. A summary is always visible at the top of the stage card. It holds the compare strip and the two invariant strips. Two tabs, Design A and Design B, show one design at a time. The selected tab has a thicker outline and bold text. The scene of the selected design, the deck and the step card follow.</desc>
+<rect x="0" y="0" width="375" height="880" fill="#F8FAF6"/>
+<rect x="0" y="0" width="375" height="880" fill="#EEF1EC"/>
+<rect x="12" y="21" width="351" height="628" rx="18" fill="#CFD7D0"/>
+<rect x="12" y="16" width="351" height="628" rx="18" fill="#FFFFFF"/>
+<text x="28" y="40" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="#0B1F1B">Summary: always visible</text>
+<text x="28" y="58" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#4E5F59">The compare strip and the two</text>
+<text x="28" y="74" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#4E5F59">invariant strips</text>
+<rect x="25" y="205" width="157.5" height="42" rx="11" fill="#FFFFFF" stroke="#0B1F1B" stroke-width="3"/>
+<text x="103.75" y="231" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0B1F1B" text-anchor="middle">Design A</text>
+<rect x="191.5" y="204" width="159.5" height="44" rx="12" fill="#FFFFFF" stroke="#0B1F1B" stroke-width="1"/>
+<text x="271.25" y="231" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="14" font-weight="400" fill="#0B1F1B" text-anchor="middle">Design B</text>
+<line x1="12" y1="192" x2="363" y2="192" stroke="#CFD7D0" stroke-width="1"/>
+<rect x="12" y="260" width="351" height="264" fill="#F8FAF6"/>
+<line x1="12" y1="260" x2="363" y2="260" stroke="#CFD7D0" stroke-width="1"/>
+<text x="28" y="284" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="#0B1F1B">Scene A (selected tab)</text>
+<text x="28" y="302" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#4E5F59">Cropped to the focal region</text>
+<rect x="12" y="524" width="351" height="120" rx="18" fill="#F8FAF6"/>
+<rect x="12" y="524" width="351" height="60" fill="#F8FAF6"/>
+<line x1="12" y1="524" x2="363" y2="524" stroke="#CFD7D0" stroke-width="1"/>
+<text x="28" y="548" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="#0B1F1B">Deck: the route and the controls</text>
+<text x="28" y="566" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#4E5F59">One transport, 44 px targets</text>
+<rect x="12" y="16" width="351" height="628" rx="18" fill="none" stroke="#0B1F1B" stroke-width="1.5"/>
+<rect x="12" y="677" width="351" height="96" rx="18" fill="#CFD7D0"/>
+<rect x="12" y="672" width="351" height="96" rx="18" fill="#FFFFFF" stroke="#0B1F1B" stroke-width="1.5"/>
+<text x="28" y="698" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="#0B1F1B">Step card</text>
+<text x="28" y="716" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#4E5F59">Below the stage card, in the page.</text>
+<text x="28" y="734" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#4E5F59">It is not a bottom sheet</text>
+<text x="12" y="804" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#4E5F59">The tabs show one design at a time.</text>
+<text x="12" y="820" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#4E5F59">The two designs run on one clock.</text>
 </svg>
