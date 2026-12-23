@@ -10,6 +10,7 @@ import Base from '../../../layouts/Base.astro';
 import AppPane from '../../../components/AppPane.astro';
 import AppScript from '../../../components/AppScript.astro';
 import ComplianceNote from '../../../components/ComplianceNote.astro';
+import Decide from '../../../components/Decide.astro';
 import Glyph from '../../../components/Glyph.astro';
 import Hops from '../../../components/Hops.astro';
 import LessonRoute from '../../../components/LessonRoute.astro';
@@ -27,6 +28,7 @@ import { cataloguePath } from '../../../lib/paths.ts';
 import { stepLabel } from '../../../lib/step-label.ts';
 import { mayRerun } from '../../../player/wasm.ts';
 // Linked, not imported as a module: only a lesson page needs these rules.
+import decideStyles from '../../../styles/decide.css?url';
 import lessonStyles from '../../../styles/lesson.css?url';
 import partStyles from '../../../styles/parts.css?url';
 
@@ -105,6 +107,7 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
 <Base lang={lang} title={lesson.title} description={lesson.prose.summary === '' ? lesson.title : lesson.prose.summary}>
   <link rel="stylesheet" href={lessonStyles} />
   <link rel="stylesheet" href={partStyles} />
+  <link rel="stylesheet" href={decideStyles} />
   <article class="lesson" data-lesson={lesson.id}>
     <header class="lesson-head">
       <a class="back-link" href={`${cataloguePath(base, lang)}#lessons`}>
@@ -206,6 +209,8 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
                         <WhenNotToUse lang={lang} step={step.id} blocks={prose.body} />
                       ) : step.part === 'compliance' ? (
                         <ComplianceNote blocks={prose.body} last={lesson.steps[index + 1]?.part !== 'compliance'} />
+                      ) : step.part === 'decide' ? (
+                        <Decide lang={lang} labelledby={`title-${step.id}`} blocks={prose.body} />
                       ) : (
                         <div class="prose">
                           <Prose blocks={prose.body} />

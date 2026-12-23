@@ -1,0 +1,410 @@
+# B3 Isolation levels and balances (P1-14 slice B3, batch 17 lane B). It follows the B1 template
+# (docs/authoring-guide.md, "Template notes from B1").
+#
+# Status `unreviewed`: P1-18.B3 published it. The SME review is open.
+# The model, parameter, fault and marker names are those of the isolation model (P1-04,
+# crates/sim-models/src/isolation/, `isolation::MARKERS`). Each behaviour sentence of the script
+# has its cell in docs/models/isolation-matrix.md.
+#
+# The two write-skew scenarios play slice 2 of P1-04 (`workload` `two-wallets`). Each number on
+# their cards is from their golden traces.
+#
+# Word list: "retry" is "to send a request again after no reply". A transaction that aborted
+# "starts again". The model keeps its own names: the marker `retry` and the state `retrying`.
+#
+# Source of "Long ones abort more often" (step `serializable-rejects`): M. Kleppmann, "Designing
+# Data-Intensive Applications", chapter 7, on the abort rate of serializable snapshot isolation
+# (book finding BK-08).
+#
+# Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Every
+# playing step has a stage. No app view and no lens notes: the app gets
+# one reply for each of two withdrawals at one time.
+schema_version = "1.2"
+id = "b3"
+slug = "isolation-levels-and-balances"
+title = "Isolation levels and balances"
+kind = "design"
+status = "unreviewed"
+duration_minutes = 12
+difficulty = "intermediate"
+prerequisites = ["b2"]
+mitigates = ["mf-09", "mf-11"]
+supported_faults = ["concurrent-pair"]
+
+# Scene: docs/design/scenes/b3-isolation-levels-and-balances.md (P1-17 slice B3). Positions are
+# those of docs/design/r1-actor-positions.md, "Lessons on the isolation model". They are measured
+# on the built page: one phone window holds the app and the whole table. The
+# transactions write both tables in place, so no table has an edge (ST-17). The cards name a
+# transaction by its withdrawal, `w-1` or `w-2`, because the rows have those keys.
+[scene]
+actors = [
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
+  { id = "tx-1", name = "Withdrawal w-1", icon = "payments-service", zone = "data", x = 600, y = 216 },
+  { id = "tx-2", name = "Withdrawal w-2", icon = "payments-service", zone = "data", x = 992, y = 216 },
+  { id = "accounts", name = "Wallet database", icon = "database", zone = "data", x = 200, y = 288 },
+  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 800, y = 504 },
+]
+edges = [
+  { id = "tx-1-to-app", from = "tx-1", to = "app", style = "sync" },
+  { id = "tx-2-to-app", from = "tx-2", to = "app", style = "sync" },
+]
+
+# One story, one seed: a wallet opens with 500.00 EUR, withdrawal w-1 takes 120.00 EUR and w-2
+# takes 80.00 EUR. The fault `concurrent-pair` with `schedule` `ababab` makes both read before one
+# writes. Only `isolation` changes between the break, the fix and the alternatives, so compare
+# mode lines them up.
+[[scenarios]]
+id = "read-committed-serial"
+model = "balance-isolation"
+seed = "42"
+params = { isolation = "read-committed" }
+
+[[scenarios]]
+id = "read-committed-pair"
+model = "balance-isolation"
+seed = "42"
+params = { isolation = "read-committed" }
+faults = [{ id = "pair", kind = "concurrent-pair", target = "accounts", params = { at = { qty = "0", unit = "milliseconds" }, schedule = "ababab" } }]
+
+[[scenarios]]
+id = "snapshot-pair"
+model = "balance-isolation"
+seed = "42"
+params = { isolation = "snapshot" }
+faults = [{ id = "pair", kind = "concurrent-pair", target = "accounts", params = { at = { qty = "0", unit = "milliseconds" }, schedule = "ababab" } }]
+
+[[scenarios]]
+id = "row-lock-pair"
+model = "balance-isolation"
+seed = "42"
+params = { isolation = "repeatable-read-locking" }
+faults = [{ id = "pair", kind = "concurrent-pair", target = "accounts", params = { at = { qty = "0", unit = "milliseconds" }, schedule = "ababab" } }]
+
+# In the lost-update story this behaviour gives the events of `snapshot` (isolation matrix,
+# "What the model does"). The difference is in the write-skew story below.
+[[scenarios]]
+id = "serializable-snapshot-pair"
+model = "balance-isolation"
+seed = "42"
+params = { isolation = "serializable-snapshot" }
+faults = [{ id = "pair", kind = "concurrent-pair", target = "accounts", params = { at = { qty = "0", unit = "milliseconds" }, schedule = "ababab" } }]
+
+# The second story. Two wallets of one customer: `wallet-1` holds 300.00 EUR and `wallet-2` holds
+# 200.00 EUR. The combined limit: one wallet can go below zero, but the sum cannot. w-1 takes
+# 300.00 EUR from `wallet-1` and w-2 takes 300.00 EUR from `wallet-2`. The defaults of the model
+# give no overdraft, so the four amounts are set here.
+[[scenarios]]
+id = "snapshot-skew"
+model = "balance-isolation"
+seed = "42"
+params = { isolation = "snapshot", workload = "two-wallets", opening = { minor = "30000", currency = "EUR" }, opening-2 = { minor = "20000", currency = "EUR" }, amount-1 = { minor = "30000", currency = "EUR" }, amount-2 = { minor = "30000", currency = "EUR" } }
+faults = [{ id = "pair", kind = "concurrent-pair", target = "accounts", params = { at = { qty = "0", unit = "milliseconds" }, schedule = "ababab" } }]
+
+[[scenarios]]
+id = "serializable-snapshot-skew"
+model = "balance-isolation"
+seed = "42"
+params = { isolation = "serializable-snapshot", workload = "two-wallets", opening = { minor = "30000", currency = "EUR" }, opening-2 = { minor = "20000", currency = "EUR" }, amount-1 = { minor = "30000", currency = "EUR" }, amount-2 = { minor = "30000", currency = "EUR" } }
+faults = [{ id = "pair", kind = "concurrent-pair", target = "accounts", params = { at = { qty = "0", unit = "milliseconds" }, schedule = "ababab" } }]
+
+# Both ids are the model's. `combined-balance-not-negative` is in the `two-wallets` runs only.
+[[invariants]]
+id = "balance-matches-ledger"
+label = "The wallet balance equals its ledger balance"
+
+[[invariants]]
+id = "combined-balance-not-negative"
+label = "The sum of the 2 wallets is not below zero"
+
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+scenario = "read-committed-serial"
+
+[parts.naive]
+scenario = "read-committed-serial"
+
+[parts.break]
+scenario = "read-committed-pair"
+
+[parts.fix]
+scenario = "snapshot-pair"
+
+# Two alternatives, each a behaviour compared with the fix on the same fault.
+# - `row-lock`: lock-based repeatable read. The part's steps play this run.
+# - `serializable-snapshot`: the same events as the fix here; `alt-serializable` says so.
+[parts.alternatives]
+scenario = "row-lock-pair"
+designs = [
+  { id = "row-lock", scenario = "row-lock-pair" },
+  { id = "serializable-snapshot", scenario = "serializable-snapshot-pair" },
+]
+
+# The limit of the fix is shown, not only stated: the fix allows write skew.
+[parts.trade-offs]
+scenario = "snapshot-skew"
+
+# The behaviour to use where the fix is not sufficient.
+[parts.when-not]
+scenario = "serializable-snapshot-skew"
+
+[parts.compliance]
+controls = ["ledger-reconciliation"]
+
+# The final questions (P1-21). Each decide step has one question. The answer of `fee-account` is
+# "do not use this design".
+[parts.decide]
+questions = [
+  { id = "combined-limit", options = ["read-committed", "snapshot", "serializable-snapshot"], answer = "serializable-snapshot" },
+  { id = "no-retry", options = ["release-now", "retry-first"], answer = "retry-first" },
+  { id = "fee-account", options = ["snapshot", "row-lock", "neither"], answer = "neither" },
+  { id = "level-name", options = ["keep-code", "test-first"], answer = "test-first" },
+]
+
+# Steps, in part order. Each binds to the marker where its change first appears in the scenario
+# its part plays.
+
+# 1. Stakes (read-committed-serial)
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "opening"
+stage = "ledger-write"
+
+# 2. Naive design, on a good day (read-committed-serial)
+[[steps]]
+id = "one-at-a-time"
+part = "naive"
+card = "situation"
+marker = "first-read"
+stage = "ledger-write"
+
+[[steps]]
+id = "good-day"
+part = "naive"
+card = "situation"
+marker = "second-read"
+stage = "ledger-write"
+
+# 3. Break it (read-committed-pair). `both-read` opens the run and plays both reads.
+# `second-waits` plays the first write and the wait, so its question comes before the commit.
+# `replaced` plays both commits. `lost-update` holds the marker and the violated invariant.
+[[steps]]
+id = "both-read"
+part = "break"
+card = "failure"
+marker = "first-read"
+stage = "record"
+
+[[steps]]
+id = "second-waits"
+part = "break"
+card = "failure"
+marker = "first-write"
+stage = "ledger-write"
+predict = { options = ["reads-again", "old-read", "aborted"], answer = "old-read", reveal = "replaced" }
+
+[[steps]]
+id = "replaced"
+part = "break"
+card = "failure"
+marker = "first-commit"
+stage = "ledger-write"
+
+[[steps]]
+id = "lost-update"
+part = "break"
+card = "failure"
+marker = "lost-update"
+stage = "reply"
+
+# 4. The fix (snapshot-pair)
+[[steps]]
+id = "snapshot"
+part = "fix"
+card = "mechanism"
+marker = "first-read"
+stage = "record"
+
+[[steps]]
+id = "first-writer"
+part = "fix"
+card = "mechanism"
+marker = "first-write"
+stage = "ledger-write"
+predict = { options = ["writes-old", "reads-again", "aborts"], answer = "aborts", reveal = "version-check" }
+
+[[steps]]
+id = "version-check"
+part = "fix"
+card = "mechanism"
+marker = "first-commit"
+stage = "ledger-write"
+
+[[steps]]
+id = "retry"
+part = "fix"
+card = "mechanism"
+marker = "retry"
+stage = "ledger-write"
+
+# 5. Alternatives (row-lock-pair). The first three steps are about `row-lock`. `alt-serializable`
+# plays the end of the run and is about the second alternative; compare mode pairs each with the
+# fix. It binds `done`, which the fix and both alternatives record.
+[[steps]]
+id = "alt-row-lock"
+part = "alternatives"
+card = "decision"
+marker = "first-read"
+stage = "record"
+predict = { options = ["second-waits", "deadlock", "both-write"], answer = "deadlock", reveal = "alt-deadlock" }
+
+[[steps]]
+id = "alt-deadlock"
+part = "alternatives"
+card = "decision"
+marker = "lock-wait"
+stage = "ledger-write"
+
+[[steps]]
+id = "alt-lock-cost"
+part = "alternatives"
+card = "decision"
+marker = "lock-granted"
+stage = "ledger-write"
+
+[[steps]]
+id = "alt-serializable"
+part = "alternatives"
+card = "decision"
+marker = "done"
+stage = "reply"
+
+# 6. Trade-offs (snapshot-skew). `skew` plays both writes. `limit-broken` plays both
+# commits and the violated invariant, so no message is on its way at the end of `skew`.
+[[steps]]
+id = "two-wallets"
+part = "trade-offs"
+card = "mechanism"
+marker = "opening"
+stage = "ledger-write"
+
+[[steps]]
+id = "both-check"
+part = "trade-offs"
+card = "mechanism"
+marker = "first-read"
+stage = "record"
+
+[[steps]]
+id = "skew"
+part = "trade-offs"
+card = "mechanism"
+marker = "first-write"
+stage = "ledger-write"
+
+[[steps]]
+id = "limit-broken"
+part = "trade-offs"
+card = "trade-off"
+marker = "first-commit"
+stage = "reply"
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "first-commit"
+
+# 7. When not to use (serializable-snapshot-skew). `serializable-aborts` opens the run and plays it
+# up to the abort. `serializable-rejects` plays the second attempt and the end.
+[[steps]]
+id = "serializable-aborts"
+part = "when-not"
+card = "decision"
+marker = "first-read"
+stage = "ledger-write"
+
+[[steps]]
+id = "serializable-rejects"
+part = "when-not"
+card = "decision"
+marker = "retry"
+stage = "reply"
+
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "retry"
+
+[[steps]]
+id = "level-names"
+part = "when-not"
+card = "decision"
+marker = "retry"
+
+# 8. Compliance notes. Parts 8 and 9 show the fix: the balance equals the ledger after the retry.
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "retry"
+
+# 9. Decide
+[[steps]]
+id = "decide-combined-limit"
+part = "decide"
+card = "decision"
+marker = "retry"
+
+[[steps]]
+id = "decide-no-retry"
+part = "decide"
+card = "decision"
+marker = "retry"
+
+[[steps]]
+id = "decide-fee-account"
+part = "decide"
+card = "decision"
+marker = "retry"
+
+[[steps]]
+id = "decide-level-name"
+part = "decide"
+card = "decision"
+marker = "retry"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "explain-lost-update"
+step = "lost-update"
+
+[[outcomes]]
+id = "describe-version-check"
+step = "version-check"
+
+[[outcomes]]
+id = "handle-abort"
+step = "retry"
+
+[[outcomes]]
+id = "explain-deadlock"
+step = "alt-deadlock"
+
+[[outcomes]]
+id = "explain-write-skew"
+step = "limit-broken"
+
+[[outcomes]]
+id = "weigh-costs"
+step = "costs"
+
+[[outcomes]]
+id = "name-the-limits"
+step = "level-names"
+
+[[outcomes]]
+id = "name-the-evidence"
+step = "audit"

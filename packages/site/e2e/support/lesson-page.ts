@@ -1,5 +1,5 @@
-// Shared assertions for a published lesson page (P1-18), in real Chromium. The page specs of D1, E1,
-// E2 and G1 call `lessonPageTests` with their lesson's own expectations, written out by hand, so a
+// Shared assertions for a published lesson page (P1-18), in real Chromium. The page specs of B3,
+// D1, E1, E2 and G1 call `lessonPageTests` with their lesson's own expectations, written out by hand, so a
 // change to the lesson file that moves a step, a run, a stage or an invariant fails here.
 //
 // The page shows the `unreviewed` badge and makes no request. Each part plays its own run, and the
@@ -17,9 +17,10 @@ const THEMES = ['sheet', 'vault'] as const;
 const MOTION = ['no-preference', 'reduce'] as const;
 const MISSING = 'This did not happen in this run.';
 
-/** The two rows of the invariant bar: `h` holds, `v` violated. */
-type Rows = 'hh' | 'hv' | 'vh' | 'vv';
-const STATUS = { h: 'holds', v: 'violated' } as const;
+/** The two rows of the invariant bar: `h` holds, `v` violated, `u` not checked by the run. */
+type Row = 'h' | 'v' | 'u';
+type Rows = `${Row}${Row}`;
+const STATUS = { h: 'holds', v: 'violated', u: 'unknown' } as const;
 
 export interface LessonPage extends Omit<Companions, 'steps'> {
   title: string;
@@ -27,7 +28,9 @@ export interface LessonPage extends Omit<Companions, 'steps'> {
   steps: readonly (readonly [id: string, scenario: string, stage: string | null])[];
   /** Each step that starts another run, and the design that the announcement names. */
   runs: readonly (readonly [step: string, design: string])[];
-  /** The steps with a violated row. Both rows hold at each other step. */
+  /** The rows of each step that `violated` does not name. Without it, both rows hold. */
+  rows?: Rows;
+  /** The steps whose rows are different from `rows`. */
   violated: Readonly<Record<string, Rows>>;
   /** What a violated row says, at a step: the measured and the expected value. */
   discrepancy: readonly [step: string, row: 0 | 1, line: string];
@@ -81,6 +84,7 @@ const cutText = (page: Page): Promise<string[]> =>
 
 export function lessonPageTests(c: LessonPage): void {
   const total = c.steps.length;
+  const base = c.rows ?? 'hh';
   /** The position that shows the end of a step: the player counts the steps that are done. */
   const at = (id: string): number => {
     const index = c.steps.findIndex(([step]) => step === id);
@@ -175,10 +179,10 @@ export function lessonPageTests(c: LessonPage): void {
         await expect(rows).toHaveCount(2);
         for (const [i, [id]] of c.steps.entries()) {
           await seek(page, i + 1);
-          for (const [n, s] of Array.from(c.violated[id] ?? 'hh').entries())
+          for (const [n, s] of Array.from(c.violated[id] ?? base).entries())
             await expect(rows.nth(n), `step ${id}`).toHaveAttribute(
               'data-status',
-              STATUS[s as 'h' | 'v'],
+              STATUS[s as Row],
             );
         }
         const [step, row, line] = c.discrepancy;
@@ -194,7 +198,7 @@ export function lessonPageTests(c: LessonPage): void {
       await page.emulateMedia({ reducedMotion: motion });
       await open(page);
       const sides = page.locator('.ls-cmp-side');
-      let naive: Rows = 'hh';
+      let naive: Rows = base;
       for (const [i, [id]] of c.steps.entries()) {
         naive = c.compare.naive.find(([step]) => step === id)?.[1] ?? naive;
         await compare(page, false);
@@ -202,10 +206,10 @@ export function lessonPageTests(c: LessonPage): void {
         await compare(page, true);
         const alternative = c.compare.alternatives[id];
         const pair: readonly (readonly [string, Rows])[] = alternative
-          ? [['Fixed design', 'hh'], alternative]
+          ? [['Fixed design', base], alternative]
           : [
               ['Naive design', naive],
-              ['Fixed design', 'hh'],
+              ['Fixed design', base],
             ];
         for (const [n, [name, rows]] of pair.entries()) {
           const side = sides.nth(n);
@@ -214,7 +218,7 @@ export function lessonPageTests(c: LessonPage): void {
             await expect(
               side.locator('.ls-inv[data-status]').nth(r),
               `step ${id}, ${name}`,
-            ).toHaveAttribute('data-status', STATUS[s as 'h' | 'v']);
+            ).toHaveAttribute('data-status', STATUS[s as Row]);
         }
         const card = page.locator('sd-player .ls-card');
         if (c.compare.missing.includes(id)) await expect(card, `step ${id}`).toContainText(MISSING);

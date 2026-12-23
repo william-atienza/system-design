@@ -1,0 +1,56 @@
+---
+// Lesson part 9 (P1-27 slice 1, LSN-15): a decide step as a question the learner answers first. The
+// answer and its reason are behind a native disclosure, so it needs no JavaScript, the browser gives
+// it its keys and its state, and nothing is scored or stored. A step that does not divide is plain
+// prose (lib/decide.ts). In print the answer is open. The lesson page links styles/decide.css.
+import { strings, type Locale } from '../i18n/index.ts';
+import { decide } from '../lib/decide.ts';
+import type { Block } from '../lib/lessons.ts';
+import Glyph from './Glyph.astro';
+import Inline from './Inline.astro';
+import Prose from './Prose.astro';
+
+interface Props {
+  lang: Locale;
+  /** The id of the step's title, which tells one "Show the answer" from the next. */
+  labelledby: string;
+  blocks: readonly Block[];
+}
+const { lang, labelledby, blocks } = Astro.props;
+const s = strings(lang);
+const parts = decide(blocks);
+---
+
+{
+  parts ? (
+    <div class="part-panel decide" data-part-panel="decide">
+      <div class="decide-ask">
+        <span class="part-tile">
+          <Glyph name="fork" />
+        </span>
+        <div class="decide-text">
+          <Prose blocks={parts.situation} />
+          <p class="decide-question">
+            <Inline nodes={parts.question} />
+          </p>
+        </div>
+      </div>
+      <details class="decide-reveal">
+        <summary aria-describedby={labelledby}>
+          <span class="decide-turn" aria-hidden="true">
+            <Glyph name="chevron" />
+          </span>
+          {s('decide.show')}
+        </summary>
+        <div class="decide-answer">
+          <p class="decide-label">{s('decide.answer')}</p>
+          <Prose blocks={parts.answer} />
+        </div>
+      </details>
+    </div>
+  ) : (
+    <div class="prose">
+      <Prose blocks={blocks} />
+    </div>
+  )
+}

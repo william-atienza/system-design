@@ -6,11 +6,11 @@ A crash can leave a payment of 120.00 EUR in the ledger, and no other service le
 
 A customer pays 120.00 EUR. The payments service must write a posting and tell other services.
 
-## dual-write: The naive design: two writes
+## dual-write: The naive design: 2 writes
 
-The service commits the posting in its ledger. Then it publishes an event to the broker, which delivers it to other services. It replies to the app. The notifications service sends the customer one message. No transaction covers the two writes: the ledger and the broker are two systems.
+The service commits the posting in its ledger. Then it publishes an event to the broker, which delivers it to other services. It replies to the app. The notifications service sends the customer 1 message. No transaction covers the 2 writes: the ledger and the broker are 2 systems.
 
-## commit-crash: The service crashes between the two writes
+## commit-crash: The service crashes between the 2 writes
 
 The service commits the posting of 120.00 EUR. Then it crashes, before it publishes the event.
 
@@ -36,7 +36,7 @@ The relay publishes the event, and the broker acknowledges it. Then the relay wr
 
 ## notified: The crash removed no event
 
-The customer gets one message for the payment of 120.00 EUR. Both invariants hold. The app still has no reply: lesson A2 shows that problem.
+The customer gets 1 message for the payment of 120.00 EUR. Both invariants hold. The app still has no reply: lesson A2 shows that problem.
 
 ## alt-polling: Alternative: a polling relay
 
@@ -48,7 +48,7 @@ Here the service does not crash. The relay publishes the event, and the broker a
 
 ## published-again: At least once: the customer gets 2 messages
 
-The customer gets one message. Then the relay restarts and reads the pending row again, as attempt 2. It publishes the event again, then writes its checkpoint. The customer gets a second message. Delivery is at least once, so each consumer, a service that gets events, must accept a duplicate. Lesson D4 shows how.
+The customer gets 1 message. Then the relay restarts and reads the pending row again, as attempt 2. It publishes the event again, then writes its checkpoint. The customer gets a second message. Delivery is at least once, so each consumer, a service that gets events, must accept a duplicate. Lesson D4 shows how.
 
 ## costs: What an outbox with a relay costs
 
@@ -74,7 +74,7 @@ Here no process crashes. The relay publishes the event, and the broker does not 
 
 ## late-not-lost: The event is late, not lost
 
-The relay publishes again, as attempt 2. The broker acknowledges it, and the row changes to published. The customer gets one message, 200 ms late.
+The relay publishes again, as attempt 2. The broker acknowledges it, and the row changes to published. The customer gets 1 message, 200 ms late.
 
 ## audit: What an auditor can check
 
@@ -98,7 +98,7 @@ Some customers get 2 messages for one payment. Write the checkpoint before the r
 
 ## Outcomes
 
-- explain-dual-write: Explain how a crash between two writes leaves a posting with no event, or an event with no posting.
+- explain-dual-write: Explain how a crash between 2 writes leaves a posting with no event, or an event with no posting.
 - describe-outbox: Describe how one transaction and a relay give each committed posting an event.
 - compare-relays: Compare a relay that reads the database log with a polling relay.
 - explain-at-least-once: Explain why a relay can publish one event 2 times.

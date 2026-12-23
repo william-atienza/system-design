@@ -201,6 +201,7 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 5. **Use common words.** Use "use", "start", "stop", "help" and "before", not longer words. Explain a technical term where it first appears.
 6. **Use one word for one meaning.** Use the word list below. Do not change a word for variety.
 7. **Do not use idioms, metaphors or filler.** Write what happens: "The timer runs out", not "The timer fires".
+8. **Write a quantity as a digit.** A quantity is a count or a measure that the run shows or that a parameter sets. Examples: "2 messages", "1 more request", "for 1 day". Put a narrow no-break space (U+202F) in thousands: "1 000 ms". Write "one" as a word only where it means "a single" or "the same". Examples: "one line for each payment", "one limit for all clients". Order words ("first", "second"), "both" and "twice" stay words. Write "zero" as a word only for a balance or a tolerance: "below zero", "zero tolerance". Write "0 breaks", not "zero breaks".
 
 #### Project word list
 
@@ -240,6 +241,15 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | clearing account   | the account for money that the processor owes                 | transit account, rail clearing     |
 | suspense account   | the account for money that no posting explains                | holding account                    |
 | burst              | many requests from one client at one time                     | spike, flood                       |
+| isolation level    | the rule for what one transaction sees of another             | isolation mode                     |
+| behaviour          | what a database does at an isolation level                    | semantics                          |
+| abort              | the database stops a transaction and keeps none of its writes | roll back, kill, cancel            |
+| start again        | to do an aborted transaction again from its first read        | retry, rerun, replay               |
+| wait (for a lock)  | a transaction stops until another releases a lock             | stall, hang                        |
+| deadlock           | two transactions that each wait for the other                 | deadly embrace, lock cycle         |
+| lost update        | a committed write that a later write replaces with no error   | overwrite, clobber                 |
+| write skew         | two transactions read the same rows and write different rows  | none                               |
+| combined limit     | one limit on the sum of two rows                              | shared cap, joint limit            |
 
 Add a word in the same pull request as the first text that uses it.
 

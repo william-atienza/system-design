@@ -6,6 +6,7 @@
 // they keep their size at every width.
 import {
   iconPath,
+  labelOf,
   partClass,
   PREVIEW_HEIGHT,
   previewWidth,
@@ -92,6 +93,6 @@ const slip = { x: -SLIP.width / 2, y: -SLIP.height / 2, rx: SLIP.height / 2, ...
     }
   </svg>
   <span class="pv-names">
-    {stops.map((stop) => <span>{stop.name}</span>)}
+    {stops.map((stop) => <span>{labelOf(stop.name)}</span>)}
   </span>
 </div>

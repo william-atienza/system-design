@@ -12,15 +12,15 @@ The API has one limit for all clients: 4 requests each second. The bank expects 
 
 ## burst: The third party sends 4 requests at once
 
-A defect at the third party sends 4 requests at once. The API allows all 4: the limit has room. This breaks "No client exceeds its quota": each client's quota is 2.
+A third-party defect sends 4 requests at once. The API allows all 4: the limit has room. Requests 3 and 4 break "No client exceeds its quota": the quota is 2.
 
 ## app-rejected: The API rejects the app's payments
 
-The app sends its 2 payment requests. The API rejects both: the limit is full. This breaks "One client's burst never reduces another client's quota". Then the third party sends one more request.
+The app sends its 2 payment requests. The API rejects both: the limit is full. This breaks "One client's burst never reduces another client's quota". Then the API rejects 1 more third-party request.
 
 ## payments-stopped: 240.00 EUR of payments do not start
 
-The API rejects that request and allows the next one. It allowed 5 third-party requests and no app request: payments of 240.00 EUR did not start.
+The API allows the next third-party request. It allowed 5 third-party requests and no app request: payments of 240.00 EUR did not start.
 
 ## own-bucket: The fix: a token bucket for each client
 
@@ -32,11 +32,11 @@ The reply carries 4 values. The table shows only the limit. The values are limit
 
 ## app-allowed: The API allows the app's payments
 
-The app sends its 2 payment requests. The API allows both from the app's own bucket: payments of 240.00 EUR start. Then the third party sends one more request, 500 ms after the burst.
+The app sends its 2 payment requests. The API allows both from the app's own bucket: payments of 240.00 EUR start. Then the third party sends 1 more request, 500 ms after the burst.
 
 ## refill: The bucket gets 1 token back each 500 ms
 
-So the API allows that request, and one more 500 ms later. Of the third party's 6 requests, the API allowed 4.
+So the API allows that request, and 1 more 500 ms later. Of the third party's 6 requests, the API allowed 4.
 
 ## alt-sliding-window: Alternative: a sliding window
 
@@ -50,13 +50,13 @@ A fixed quota counts 2 requests for each client in each clock second, then start
 
 Indicative (verify with SME).
 
-| Dimension   | Token bucket for each client                                |
-| ----------- | ----------------------------------------------------------- |
-| Consistency | One step checks and counts; all API servers share one count |
-| Latency     | One read and one write for each request                     |
-| Storage     | 2 numbers for each client                                   |
-| Operations  | A limit for each client; an alert on rejected requests      |
-| Failure     | Client limits down: allow all, or reject all                |
+| Dimension   | Token bucket for each client                                    |
+| ----------- | --------------------------------------------------------------- |
+| Consistency | One step checks and counts, or 2 servers allow the last request |
+| Latency     | 1 more call for each request                                    |
+| Storage     | 2 numbers for each client                                       |
+| Operations  | Clients wait 500 ms, then send together: make the wait random   |
+| Failure     | Client limits down: allow all, or reject all                    |
 
 ## when-not: When not to use a rate limit
 
@@ -74,7 +74,7 @@ The API allows the third party's 2 requests. Record each rejected request: clien
 
 ## decide-third-party-limit: Decide: a lower limit for third parties?
 
-On payday the bank's app is slow. Keep the same rule for all, give third parties half of the app's limit, or block them at the peak? Keep the same rule. The other two stop the payments of customers who pay through a third party.
+On payday the bank's app is slow. Keep the same rule for all, give third parties half of the app's limit, or block them at the peak? Keep the same rule. The other 2 stop the payments of customers who pay through a third party.
 
 ## decide-daily-limit: Decide: a daily payment limit
 
