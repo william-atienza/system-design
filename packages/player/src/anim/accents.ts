@@ -19,8 +19,11 @@ export interface BadgeLabel {
 export interface Accents {
   /** The latency and "lost" badges of a frame (NEP-34), by edge, in place of its glyph badge. */
   labels?(ctx: DrawContext): ReadonlyMap<string, BadgeLabel>;
-  /** A step has started: `batch` plays it on the scene of `renderer`, the player's own. */
-  play?(transition: StepTransition, batch: AnimationBatch, renderer: unknown): void;
+  /**
+   * A step has started: `batch` plays it on the scene of `renderer`, the player's own. The scene
+   * camera (P1-147) puts its own play around the accents'.
+   */
+  play?: (transition: StepTransition, batch: AnimationBatch, renderer: unknown) => void;
 }
 
 export const accents: Accents = {};

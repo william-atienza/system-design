@@ -10,6 +10,7 @@ import type { CompiledLesson } from '@sda/player/core';
 import Base from '../../layouts/Base.astro';
 import Glyph, { type GlyphName } from '../../components/Glyph.astro';
 import AccentScript from '../../components/AccentScript.astro';
+import CameraScript from '../../components/CameraScript.astro';
 import MountScript from '../../components/MountScript.astro';
 import Preview from '../../components/Preview.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
@@ -18,6 +19,7 @@ import { buildLessons, isCurriculum, lessonSegment, type SiteLesson } from '../.
 import {
   HERO_LESSON,
   HERO_SCENARIO,
+  HERO_VIEW,
   heroLesson,
   plannedLessons,
   traceFacts,
@@ -126,6 +128,7 @@ const MOVES: { title: StringKey; body: StringKey; chips: (Chip | undefined)[] }[
             <div
               class="hero-view has-accents"
               data-player-mount
+              data-camera={`${String(HERO_VIEW.width)} ${String(HERO_VIEW.height)}`}
               data-lang={lang}
               data-lesson={hero.lesson}
               data-trace={hero.trace}
@@ -294,6 +297,7 @@ const MOVES: { title: StringKey; body: StringKey; chips: (Chip | undefined)[] }[
   </section>
   {hero && <MountScript />}
   {hero && <AccentScript />}
+  {hero && <CameraScript />}
 </Base>
 
 <script>

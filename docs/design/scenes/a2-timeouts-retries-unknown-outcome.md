@@ -273,31 +273,29 @@ The row's name says "unknown", the word of the trace (K-26 of #162). The transcr
 
 ## Phone and narrow screens
 
-### Today
+The renderer never draws a scene below scale 0.72. In a host narrower than 864 px the camera shows a window on the scene (P1-147). Every label fits at 0.72 in both themes (checked at 864 px), and no status is cut.
 
-The renderer never draws a scene below scale 0.72, and a host narrower than 864 px scrolls the scene sideways. At 375 px the learner first sees x 0 to 520: Mobile app, API gateway and Payment records. That is a fair first view for A2, because Payment records is where `unknown` appears. The lost answer, at x 656, is off screen to the right until the learner scrolls. The card and the state diff name it. Every label fits at 0.72 in both themes (checked at 864 px), and no status is cut.
+### The windows at 375 px
 
-### When the crop lands
+At 375 px the window is 520 by 442 scene px (RSP-5). The windows are those of the [R1 table](../r1-actor-positions.md#phone-windows). A2 adds window F, which holds Payments service and the midpoint where the answer is lost. The window moves with the packets (CAM-14); in reduced motion it cuts to the window on which the step ends.
 
-At 375 px the window is 520 by 293 scene px (RSP-5). The windows are those of the [R1 table](../r1-actor-positions.md#phone-windows). A2 adds window F, which holds Payments service and the midpoint where the answer is lost. Between steps the window moves over `--ls-motion-settle`; in reduced motion it cuts (RSP-7).
+| Step            | Focal region                                       | Window at the end | Pan during the step                                                |
+| --------------- | -------------------------------------------------- | ----------------- | ------------------------------------------------------------------ |
+| `stakes`        | Mobile app to API gateway                          | A                 | none: both fit                                                     |
+| `timer-rule`    | API gateway to Core banking ledger                 | C                 | A to B with `PAY`, B to C with `DEB`                               |
+| `good-day`      | Core banking ledger to Mobile app                  | A                 | C to F with `OK`, F to A with `PAID`                               |
+| `answer-lost`   | The midpoint, the time limit, then Payment records | E                 | As the two steps before, C up with `OK`, F for `TIMEOUT`, F to E   |
+| `charged-twice` | Payments service to the ledger, and back           | A                 | E to C with the second `DEB`, C to F with `OK`, F to A with `PAID` |
+| `held-unknown`  | The midpoint, the time limit, then Payment records | E                 | As `answer-lost`                                                   |
+| `inquire`       | Payments service to Core banking ledger            | C                 | E to F before the step, then F to C with `INQ`                     |
+| `found`         | Core banking ledger to Mobile app                  | A                 | C to F with `FOU`, then F to A with `PAID`                         |
+| `paid-once`     | Mobile app                                         | A                 | none                                                               |
+| 10 to 18        | none                                               | A                 | none                                                               |
 
-| Step            | Focal region                             | Window at the end | Pan during the step                                                 |
-| --------------- | ---------------------------------------- | ----------------- | ------------------------------------------------------------------- |
-| `stakes`        | Mobile app to API gateway                | A                 | none: both fit                                                      |
-| `timer-rule`    | API gateway to Core banking ledger       | C                 | A to B with `PAY`, B to C with `DEB`                                |
-| `good-day`      | Core banking ledger to Mobile app        | A                 | C to B with `OK`, B to A with `PAID`                                |
-| `answer-lost`   | Core banking ledger to the midpoint      | F                 | As the two steps before, then C to F with `OK`, which stops in view |
-| `charged-twice` | Payments service to the ledger, and back | A                 | F to C with the second `DEB`, C to B with `OK`, B to A with `PAID`  |
-| `held-unknown`  | The midpoint, then Payment records       | E                 | As `answer-lost` to F, then F to E for the cell                     |
-| `inquire`       | Payments service to Core banking ledger  | C                 | E to B before the step, then B to C with `INQ`                      |
-| `found`         | Core banking ledger to Mobile app        | A                 | C to B with `FOU`, then B to A with `PAID`                          |
-| `paid-once`     | Mobile app                               | A                 | none                                                                |
-| 10 to 18        | none                                     | A                 | none                                                                |
-
-- Window F shows the `TIMEOUT` chip, the hourglass badge and the lost `OK` together. Window B is too high for the midpoint and window C too low.
-- `held-unknown` ends on Payment records, the table its card names. The lost answer is then out of view, and the state diff lists it.
-- `found` changes the row while the window follows the packets. The state diff lists the change, and "Whole scene" (RSP-8) shows both tables.
-- In reduced motion a step that would pan shows its end window. A label at the window's edge names the source (RSP-6), for example "from Core banking ledger" in `answer-lost`.
+- Window F shows the `TIMEOUT` chip, the hourglass badge and the lost `OK` together.
+- `answer-lost` and `held-unknown` end on Payment records, where the state changes. The lost answer is then out of view, and the state diff lists it.
+- `found` changes the row while the window follows the packets. The state diff lists the change. The "Whole scene" overview (RSP-8) is a later task.
+- The label at the window's edge that names the source in reduced motion (RSP-6) is a later task.
 
 ### 768 to 1199 px
 
