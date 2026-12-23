@@ -1,0 +1,1 @@
+{"schema_version":"1.0","model":"balance-isolation","scenario":"lost-update","seed":"42","params":{"isolation":"read-committed"},"faults":[{"id":"pair","kind":"concurrent-pair","target":"accounts","params":{"at":{"qty":"0","unit":"milliseconds"},"schedule":"ababab"}}]}

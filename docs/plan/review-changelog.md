@@ -1,5 +1,12 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-23: Book insights for the lessons (owner request)
+
+- Source: the owner request of 2026-12-23 to use a set of architecture books as reference.
+- New design record `docs/plan/research/book-insights.md` with 50 findings, BK-01 to BK-50, and a new section "Book insights" in Phase 1.
+- One implementation note added to each of 13 task specs: P1-37, P1-41, P1-58, P1-59, P1-60, P1-65, P1-74, P1-88, P1-96, P1-102, P1-103, P1-104, P1-105.
+- No lesson, task, catalogue entry, dependency, estimate or status changes. Counts stay the same. No new task starts.
+
 ## 2026-12-22: Cloud code for infrastructure parts (owner request)
 
 - Source: the owner request of 2026-12-22, quoted under "Owner decisions"; `docs/plan/research/cloud-code-sources.md` (the design record). The Product and Team Lead decided the details under delegation.

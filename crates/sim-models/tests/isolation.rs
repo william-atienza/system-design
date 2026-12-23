@@ -1,12 +1,12 @@
-//! The isolation model, slice 1 (P1-04): the lost-update scenario under five behaviours, in both
-//! directions, over every schedule and over 1,000 seeds. Read committed loses one debit in every
-//! schedule that interleaves. The other four never do, and their cost (a wait, an abort, a
-//! retry) is in the trace. The lock manager and the version store have their own tests.
+//! The isolation model, slices 1 and 2 (P1-04): lost update and write skew on row reads under five
+//! behaviours, in both directions, over every schedule and over 1,000 seeds. The cost of each
+//! behaviour that prevents an anomaly (a wait, an abort, a retry) is in the trace. The deadlock
+//! victim, the lock manager, the version store and the dependencies have their own tests.
 //! Snapshots (`insta`) pin each behaviour under one schedule.
 //!
 //! Every test sits in module `isolation`, so `cargo test -p sim-models isolation` selects them
 //! all.
-#![cfg(feature = "module-b")]
+#![cfg(feature = "module-b3")]
 #![forbid(unsafe_code)]
 #![allow(
     clippy::unwrap_used,
@@ -22,12 +22,13 @@ mod isolation {
     use sim_core::model::{self, Finished, Model as _, Params, Request};
     use sim_core::trace::{FaultEcho, Fields, InvariantStatus, Payload, Quantity, Value};
     use sim_core::{Currency, Error, Money, Schedule, Slug, Text, Trace};
+    use sim_models::isolation::dependencies::Dependencies;
     use sim_models::isolation::locks::{Grant, Locks, Mode};
     use sim_models::isolation::versions::Versions;
     use sim_models::isolation::{
-        AMOUNT_1, AMOUNT_2, BALANCE_MATCHES_LEDGER, BalanceIsolation, ID, ISOLATION, LATENCY,
-        LIMIT_COUNTER, LOCK_ORDER, MARKERS, MAX_ATTEMPTS, OPENING, Phase, RETRY_AFTER, STEP_GAP,
-        State, Tx, UPDATE,
+        AMOUNT_1, AMOUNT_2, BALANCE_MATCHES_LEDGER, BalanceIsolation, COMBINED_NOT_NEGATIVE, ID,
+        ISOLATION, LATENCY, LIMIT_COUNTER, LOCK_ORDER, MARKERS, MAX_ATTEMPTS, OPENING, OPENING_2,
+        Phase, RETRY_AFTER, STEP_GAP, State, Tx, UPDATE, WORKLOAD,
     };
 
     const RC: &str = "read-committed";
@@ -44,6 +45,15 @@ mod isolation {
         (RC, true),
         (RR, false),
         (SI, false),
+        (SER, false),
+        (SSI, false),
+    ];
+
+    /// The column of the matrix for write skew on row reads: `true` if the behaviour allows it.
+    const WRITE_SKEW_ALLOWED: [(&str, bool); 5] = [
+        (RC, true),
+        (RR, false),
+        (SI, true),
         (SER, false),
         (SSI, false),
     ];
@@ -317,6 +327,333 @@ mod isolation {
         }
     }
 
+    // ---- The matrix: write skew on row reads ------------------------------------------------
+
+    /// Two wallets, 300.00 and 200.00, and two withdrawals of 300.00. The combined balance pays
+    /// for one.
+    fn two_wallets() -> Vec<(&'static str, Value)> {
+        vec![
+            (WORKLOAD, word("two-wallets")),
+            (OPENING, cash(30_000)),
+            (OPENING_2, cash(20_000)),
+            (AMOUNT_1, cash(30_000)),
+            (AMOUNT_2, cash(30_000)),
+        ]
+    }
+
+    fn skew(isolation: &str, schedule: &str) -> Finished<State> {
+        run_with(isolation, &two_wallets(), &[pair(0, Some(schedule))])
+    }
+
+    /// The last balance of the `accounts` row `key`.
+    fn wallet(t: &Trace, key: &str) -> Value {
+        t.events()
+            .iter()
+            .filter_map(|e| match &e.payload {
+                Payload::RowInsert(r) if r.key.as_str() == key => {
+                    r.row.get(&slug("balance")).cloned()
+                }
+                Payload::RowUpdate(r) if r.key.as_str() == key => r
+                    .changes
+                    .iter()
+                    .find(|c| c.field.as_str() == "balance")
+                    .map(|c| c.to.clone()),
+                _ => None,
+            })
+            .next_back()
+            .unwrap()
+    }
+
+    /// Both withdrawals committed, and the combined balance is 100.00 below zero. The balances
+    /// agree with the ledger and the books balance, so no other invariant shows the problem.
+    fn assert_skewed(f: &Finished<State>, what: &str) {
+        let t = &f.run.trace;
+        assert_eq!(broken(t), BTreeSet::from([COMBINED_NOT_NEGATIVE]), "{what}");
+        assert_eq!(phases(f), [Phase::Committed; 2], "{what}");
+        assert_eq!(wallet(t, "wallet-1"), cash(0), "{what}");
+        assert_eq!(wallet(t, "wallet-2"), cash(-10_000), "{what}");
+        assert_eq!(f.state.balance().unwrap(), eur(-10_000), "{what}");
+        assert_eq!(f.state.ledger_balance().unwrap(), eur(-10_000), "{what}");
+        assert_eq!(results(t), ["done", "done"], "{what}: no error occurs");
+        assert!(markers(t).contains(&"write-skew"), "{what}");
+        assert!(!markers(t).contains(&"lost-update"), "{what}");
+    }
+
+    /// One withdrawal committed and the other was rejected, and every step was correct.
+    fn assert_no_skew(f: &Finished<State>, what: &str) {
+        let t = &f.run.trace;
+        assert_eq!(broken(t), BTreeSet::new(), "{what}");
+        let (one, two) = match phases(f)[..] {
+            [Phase::Committed, Phase::Rejected] => (0, 20_000),
+            [Phase::Rejected, Phase::Committed] => (30_000, -10_000),
+            ref other => unreachable!("{what}: {other:?}"),
+        };
+        assert_eq!(wallet(t, "wallet-1"), cash(one), "{what}");
+        assert_eq!(wallet(t, "wallet-2"), cash(two), "{what}");
+        assert_eq!(f.state.balance().unwrap(), eur(20_000), "{what}");
+        assert_eq!(f.state.ledger_balance().unwrap(), eur(20_000), "{what}");
+        assert!(!markers(t).contains(&"write-skew"), "{what}");
+    }
+
+    /// Both transactions read 500.00 in this schedule, and each updates a different row.
+    #[test]
+    fn two_transactions_check_500_and_two_behaviours_go_below_zero() {
+        for (isolation, allowed) in WRITE_SKEW_ALLOWED {
+            let f = skew(isolation, INTERLEAVED);
+            let reads: Vec<_> = f
+                .run
+                .trace
+                .events()
+                .iter()
+                .filter_map(|e| match &e.payload {
+                    Payload::RowInsert(r) if r.table.as_str() == "transactions" => {
+                        r.row.get(&slug("read")).cloned()
+                    }
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(reads, [cash(50_000), cash(50_000)], "{isolation}");
+            if allowed {
+                assert_skewed(&f, isolation);
+            } else {
+                assert_no_skew(&f, isolation);
+            }
+        }
+    }
+
+    #[test]
+    fn every_schedule_gives_the_write_skew_result_of_the_matrix() {
+        let all = schedules(&two_wallets());
+        assert_eq!(all.len(), 20);
+        for (isolation, allowed) in WRITE_SKEW_ALLOWED {
+            for s in &all {
+                let f = skew(isolation, s);
+                if allowed && !is_serial(s) {
+                    assert_skewed(&f, &format!("{isolation} {s}"));
+                } else {
+                    assert_no_skew(&f, &format!("{isolation} {s}"));
+                }
+            }
+        }
+    }
+
+    /// 1,000 seeds for `isolation`: the seed picks the schedule and nothing else.
+    fn skew_seed_loop(isolation: &str, allowed: bool) {
+        let mut seen = BTreeSet::new();
+        let mut skewed = 0;
+        for seed in 0..1_000 {
+            let r = request(isolation, &two_wallets(), &[pair(0, None)], seed);
+            let f = model::run(&BalanceIsolation, &r).unwrap();
+            let schedule = f.run.faults.schedule.as_ref().unwrap().to_text();
+            let what = format!("{isolation} seed {seed} {schedule}");
+            if allowed && !is_serial(&schedule) {
+                skewed += 1;
+                assert_skewed(&f, &what);
+            } else {
+                assert_no_skew(&f, &what);
+            }
+            seen.insert(schedule);
+        }
+        assert_eq!(seen.len(), 20, "{isolation}: every schedule comes up");
+        assert_eq!(skewed > 0, allowed, "{isolation}");
+    }
+
+    #[test]
+    fn a_thousand_seeds_read_committed_allows_write_skew() {
+        skew_seed_loop(RC, true);
+    }
+
+    #[test]
+    fn a_thousand_seeds_repeatable_read_locking_prevents_write_skew() {
+        skew_seed_loop(RR, false);
+    }
+
+    #[test]
+    fn a_thousand_seeds_snapshot_allows_write_skew() {
+        skew_seed_loop(SI, true);
+    }
+
+    #[test]
+    fn a_thousand_seeds_serializable_locking_prevents_write_skew() {
+        skew_seed_loop(SER, false);
+    }
+
+    #[test]
+    fn a_thousand_seeds_serializable_snapshot_prevents_write_skew() {
+        skew_seed_loop(SSI, false);
+    }
+
+    /// With no fault, `tx-2` reads after `tx-1` commits and rejects its withdrawal.
+    #[test]
+    fn one_after_the_other_no_behaviour_goes_below_zero() {
+        for isolation in ALL {
+            let f = run_with(isolation, &two_wallets(), &[]);
+            assert_no_skew(&f, isolation);
+            assert_eq!(words(&f.run.trace, "tx-1"), ["processing", "committed"]);
+            assert_eq!(words(&f.run.trace, "tx-2"), ["processing", "rejected"]);
+        }
+    }
+
+    /// What each behaviour does with the same schedule: nothing, a deadlock, or a refused commit.
+    #[test]
+    fn the_cost_of_each_behaviour_is_in_the_trace() {
+        let free: &[&str] = &["processing", "committed"];
+        let retried: &[&str] = &["processing", "aborted", "retrying", "rejected"];
+        let victim: &[&str] = &["processing", "blocked", "aborted", "retrying", "rejected"];
+        let waited: &[&str] = &["processing", "blocked", "processing", "committed"];
+        for (isolation, one, two, marker) in [
+            (RC, free, free, None),
+            (SI, free, free, None),
+            (RR, waited, victim, Some("deadlock")),
+            (SER, waited, victim, Some("deadlock")),
+            (SSI, free, retried, Some("serialization-failure")),
+        ] {
+            let f = skew(isolation, INTERLEAVED);
+            let t = &f.run.trace;
+            assert_eq!(words(t, "tx-1"), one, "{isolation}");
+            assert_eq!(words(t, "tx-2"), two, "{isolation}");
+            let causes = ["deadlock", "write-conflict", "serialization-failure"];
+            let seen = markers(t).into_iter().find(|m| causes.contains(m));
+            assert_eq!(seen, marker, "{isolation}");
+            // The retry reads what is left after the other withdrawal.
+            let left = if marker.is_some() { 20_000 } else { 50_000 };
+            assert_eq!(f.state.txs()[1].read(), Some(eur(left)), "{isolation}");
+        }
+    }
+
+    /// If the combined balance pays for both withdrawals, both complete with every behaviour.
+    /// `serializable-snapshot` and the locking behaviours still abort one: the cost comes with
+    /// the conflict, not with the damage.
+    #[test]
+    fn enough_money_for_both_commits_both() {
+        let mut params = two_wallets();
+        params[1] = (OPENING, cash(50_000));
+        for isolation in ALL {
+            for s in schedules(&params) {
+                let f = run_with(isolation, &params, &[pair(0, Some(&s))]);
+                let what = format!("{isolation} {s}");
+                assert_eq!(broken(&f.run.trace), BTreeSet::new(), "{what}");
+                assert_eq!(phases(&f), [Phase::Committed; 2], "{what}");
+                assert_eq!(f.state.balance().unwrap(), eur(10_000), "{what}");
+            }
+        }
+        let f = run_with(SSI, &params, &[pair(0, Some(INTERLEAVED))]);
+        assert_eq!(f.state.txs()[1].attempt(), 2);
+    }
+
+    /// A combined balance of exactly zero is allowed.
+    #[test]
+    fn the_combined_balance_can_be_zero() {
+        let mut params = two_wallets();
+        params[4] = (AMOUNT_2, cash(20_000));
+        let f = run_with(SER, &params, &[pair(0, Some(INTERLEAVED))]);
+        assert_eq!(broken(&f.run.trace), BTreeSet::new());
+        assert_eq!(phases(&f), [Phase::Committed; 2]);
+        assert_eq!(f.state.balance().unwrap(), eur(0));
+        assert!(!markers(&f.run.trace).contains(&"write-skew"));
+    }
+
+    /// The statement checks both wallets but locks only the one that it writes. Thus it stops a
+    /// lost update and does not stop a write skew.
+    #[test]
+    fn a_conditional_update_does_not_prevent_write_skew() {
+        let mut params = two_wallets();
+        params.push((UPDATE, word("conditional")));
+        let all = schedules(&params);
+        assert_eq!(all.len(), 6);
+        for (isolation, allowed) in WRITE_SKEW_ALLOWED {
+            for s in &all {
+                let f = run_with(isolation, &params, &[pair(0, Some(s))]);
+                let what = format!("{isolation} {s}");
+                if allowed && !is_serial(s) {
+                    assert_skewed(&f, &what);
+                } else {
+                    assert_no_skew(&f, &what);
+                }
+            }
+        }
+    }
+
+    /// The pair can start while tx-1 runs, or after both ended.
+    #[test]
+    fn a_late_pair_does_not_give_a_write_skew() {
+        for isolation in [RR, SER, SSI] {
+            for at in 0..80 {
+                for s in schedules(&two_wallets()) {
+                    let f = run_with(isolation, &two_wallets(), &[pair(at, Some(&s))]);
+                    assert_no_skew(&f, &format!("{isolation} {s} at {at}"));
+                }
+            }
+        }
+    }
+
+    // ---- The deadlock victim ----------------------------------------------------------------
+
+    /// In every schedule of both workloads, the victim is the transaction that started last. It
+    /// is not always the one that closes the cycle. The other transaction commits.
+    #[test]
+    fn the_deadlock_victim_is_the_transaction_that_started_last() {
+        let mut closed_by = BTreeSet::new();
+        for isolation in LOCKING {
+            for params in [vec![], two_wallets()] {
+                for s in schedules(&params) {
+                    let f = run_with(isolation, &params, &[pair(0, Some(&s))]);
+                    let t = &f.run.trace;
+                    if !markers(t).contains(&"deadlock") {
+                        continue;
+                    }
+                    let what = format!("{isolation} {s}");
+                    let (victim, other) = if s.starts_with('a') {
+                        ("tx-2", "tx-1")
+                    } else {
+                        ("tx-1", "tx-2")
+                    };
+                    assert!(words(t, victim).contains(&"aborted"), "{what}");
+                    assert!(!words(t, other).contains(&"aborted"), "{what}");
+                    assert_eq!(words(t, other).last(), Some(&"committed"), "{what}");
+                    // The last to wait before the abort closed the cycle.
+                    let closer = t
+                        .events()
+                        .iter()
+                        .take_while(|e| !is_change(&e.payload, "aborted"))
+                        .filter(|e| is_change(&e.payload, "blocked"))
+                        .last()
+                        .and_then(|e| e.actor.as_ref())
+                        .unwrap();
+                    closed_by.insert(closer.as_str() == victim);
+                }
+            }
+        }
+        assert_eq!(closed_by, BTreeSet::from([false, true]));
+    }
+
+    fn is_change(p: &Payload, to: &str) -> bool {
+        matches!(p, Payload::State(s) if s.to.as_str() == to)
+    }
+
+    /// The same seed gives the same victim, and each transaction is the victim for some seeds.
+    #[test]
+    fn the_seed_gives_the_deadlock_victim() {
+        for isolation in LOCKING {
+            for params in [vec![], two_wallets()] {
+                let mut victims = BTreeSet::new();
+                for seed in 0..100 {
+                    let r = request(isolation, &params, &[pair(0, None)], seed);
+                    let victim = |f: &Finished<State>| {
+                        ["tx-1", "tx-2"]
+                            .into_iter()
+                            .find(|tx| words(&f.run.trace, tx).contains(&"aborted"))
+                    };
+                    let first = victim(&model::run(&BalanceIsolation, &r).unwrap());
+                    let again = victim(&model::run(&BalanceIsolation, &r).unwrap());
+                    assert_eq!(first, again, "{isolation} seed {seed}");
+                    victims.extend(first);
+                }
+                assert_eq!(victims, BTreeSet::from(["tx-1", "tx-2"]), "{isolation}");
+            }
+        }
+    }
+
     // ---- The cost: wait, abort, retry -------------------------------------------------------
 
     /// tx-2 waits for the write lock, then writes the result of its old read.
@@ -575,20 +912,19 @@ mod isolation {
         }
     }
 
-    /// P1-59 uses these two. With one row and no limit they change nothing.
+    /// P1-59 uses these two. They change nothing in the workloads of today.
     #[test]
     fn lock_order_and_limit_counter_change_nothing_here() {
         for isolation in ALL {
-            let base = run(isolation, INTERLEAVED);
-            let set = run_with(
-                isolation,
-                &[
-                    (LOCK_ORDER, word("by-account")),
-                    (LIMIT_COUNTER, word("atomic")),
-                ],
-                &[pair(0, Some(INTERLEAVED))],
-            );
-            assert_eq!(base.run.trace.events(), set.run.trace.events());
+            for params in [vec![], two_wallets()] {
+                let mut more = params.clone();
+                more.push((LOCK_ORDER, word("by-account")));
+                more.push((LIMIT_COUNTER, word("atomic")));
+                let faults = [pair(0, Some(INTERLEAVED))];
+                let base = run_with(isolation, &params, &faults);
+                let set = run_with(isolation, &more, &faults);
+                assert_eq!(base.run.trace.events(), set.run.trace.events());
+            }
         }
     }
 
@@ -603,6 +939,16 @@ mod isolation {
                 Error::CurrencyMismatch
             );
         }
+        // One wallet does not use the second balance.
+        let r = request(RC, &[(OPENING_2, php.clone())], &[], 7);
+        model::run(&BalanceIsolation, &r).unwrap();
+        let mut params = two_wallets();
+        params[2] = (OPENING_2, php);
+        let r = request(RC, &params, &[], 7);
+        assert_eq!(
+            model::run(&BalanceIsolation, &r).unwrap_err(),
+            Error::CurrencyMismatch
+        );
     }
 
     #[test]
@@ -612,6 +958,22 @@ mod isolation {
                 isolation,
                 &[
                     (OPENING, cash(10_000_000_000_000)),
+                    (AMOUNT_1, cash(1_000_000_000_000)),
+                    (AMOUNT_2, cash(1_000_000_000_000)),
+                    (MAX_ATTEMPTS, q(5, "attempts")),
+                    (STEP_GAP, ms(60_000)),
+                    (RETRY_AFTER, ms(1)),
+                    (LATENCY, ms(60_000)),
+                ],
+                &[pair(0, Some("ababba"))],
+            );
+            assert_eq!(phases(&f), [Phase::Committed; 2], "{isolation}");
+            let f = run_with(
+                isolation,
+                &[
+                    (WORKLOAD, word("two-wallets")),
+                    (OPENING, cash(10_000_000_000_000)),
+                    (OPENING_2, cash(10_000_000_000_000)),
                     (AMOUNT_1, cash(1_000_000_000_000)),
                     (AMOUNT_2, cash(1_000_000_000_000)),
                     (MAX_ATTEMPTS, q(5, "attempts")),
@@ -680,18 +1042,19 @@ mod isolation {
         }
     }
 
-    /// Slice 1: with one row and reads by key, each pair of behaviours gives the same events.
-    /// Slice 2 makes them differ with write skew.
+    /// With reads by key, the two locking behaviours give the same events in both workloads. The
+    /// two snapshot behaviours agree with one wallet. With two wallets they differ in each
+    /// schedule that interleaves.
     #[test]
-    fn the_two_locking_and_the_two_snapshot_behaviours_agree_here() {
+    fn two_behaviours_agree_until_a_read_shows_the_difference() {
         for s in schedules(&[]) {
-            for [a, b] in [LOCKING, SNAPSHOT] {
-                assert_eq!(
-                    run(a, &s).run.trace.events(),
-                    run(b, &s).run.trace.events(),
-                    "{s}"
-                );
-            }
+            let same = |run: fn(&str, &str) -> Finished<State>, [a, b]: [&str; 2]| {
+                run(a, &s).run.trace.events() == run(b, &s).run.trace.events()
+            };
+            assert!(same(run, LOCKING), "{s}");
+            assert!(same(run, SNAPSHOT), "{s}");
+            assert!(same(skew, LOCKING), "{s}");
+            assert_eq!(same(skew, SNAPSHOT), is_serial(&s), "{s}");
         }
     }
 
@@ -766,15 +1129,115 @@ mod isolation {
     fn a_snapshot_does_not_see_a_later_commit() {
         let mut v = Versions::default();
         assert_eq!(v.latest("x").unwrap_err(), Error::UnknownRow);
-        assert_eq!(v.commit("x", eur(500)).unwrap(), 1);
+        assert_eq!(v.commit(&[("x", eur(500))]).unwrap(), 1);
         let snapshot = v.snapshot();
-        assert_eq!(v.commit("y", eur(1)).unwrap(), 2);
-        assert_eq!(v.commit("x", eur(380)).unwrap(), 3);
+        assert_eq!(v.commit(&[("y", eur(1))]).unwrap(), 2);
+        assert_eq!(v.commit(&[("x", eur(380))]).unwrap(), 3);
         assert_eq!(v.as_of("x", snapshot).unwrap().balance, eur(500));
         assert_eq!(v.as_of("x", 2).unwrap().number, 1);
         assert_eq!(v.as_of("y", snapshot).unwrap_err(), Error::UnknownRow);
         assert_eq!(v.latest("x").unwrap().balance, eur(380));
         assert_eq!(v.as_of("x", v.snapshot()).unwrap().number, 3);
+    }
+
+    #[test]
+    fn the_rows_of_one_commit_share_its_number() {
+        let mut v = Versions::default();
+        assert_eq!(v.commit(&[("x", eur(300)), ("y", eur(200))]).unwrap(), 1);
+        assert_eq!(v.commit(&[("y", eur(100))]).unwrap(), 2);
+        assert_eq!(v.latest("x").unwrap().number, 1);
+        assert_eq!(v.as_of("y", 1).unwrap().balance, eur(200));
+    }
+
+    // ---- The read-write dependencies --------------------------------------------------------
+
+    /// Each transaction in `txs` starts with snapshot 1, reads `reads` and writes `writes`.
+    fn dependencies(txs: &[(usize, &'static str, &'static str)]) -> Dependencies {
+        let mut d = Dependencies::default();
+        for (tx, reads, writes) in txs {
+            d.begin(*tx, 1);
+            d.read(*tx, reads);
+            d.write(*tx, writes);
+        }
+        d
+    }
+
+    #[test]
+    fn the_second_commit_of_a_write_skew_is_dangerous() {
+        let mut d = dependencies(&[(0, "y", "x"), (1, "x", "y")]);
+        // Each depends on the other, and no one committed: the first commit is safe.
+        assert!(!d.dangerous(0));
+        assert!(!d.dangerous(1));
+        d.commit(0, 2);
+        assert!(d.dangerous(1));
+        // The abort removes the attempt. The retry sees the commit, so it is safe.
+        d.forget(1);
+        assert!(!d.dangerous(1));
+        d.begin(1, 2);
+        d.read(1, "x");
+        d.write(1, "y");
+        assert!(!d.dangerous(1));
+    }
+
+    #[test]
+    fn one_dependency_is_not_dangerous() {
+        // tx 1 read what tx 0 changed. No one read what tx 1 changed.
+        let mut out = dependencies(&[(0, "z", "x"), (1, "x", "y")]);
+        out.commit(0, 2);
+        assert!(!out.dangerous(1));
+        // tx 0 read what tx 1 changed. tx 1 read a row that no one changed.
+        let mut to = dependencies(&[(0, "y", "x"), (1, "z", "y")]);
+        to.commit(0, 2);
+        assert!(!to.dangerous(1));
+        // A transaction does not depend on itself.
+        let mut own = dependencies(&[(0, "x", "x")]);
+        assert!(!own.dangerous(0));
+        own.commit(0, 2);
+        assert!(!own.dangerous(0));
+    }
+
+    /// Transaction 0 depends on 1, and 1 depends on 2. There is no cycle, but 1 is refused: the
+    /// rule is an approximation.
+    #[test]
+    fn a_dangerous_set_can_have_three_transactions() {
+        let mut d = dependencies(&[(0, "y", "w"), (1, "x", "y"), (2, "z", "x")]);
+        assert!(!d.dangerous(1));
+        d.commit(2, 2);
+        assert!(d.dangerous(1));
+        assert!(!d.dangerous(0));
+    }
+
+    /// tx 1 reads a row that tx 0 changed, and its snapshot shows the change. tx 2 depends on
+    /// tx 1. That is one dependency.
+    #[test]
+    fn a_change_that_the_snapshot_shows_is_not_a_dependency() {
+        let mut d = dependencies(&[(0, "z", "x"), (1, "x", "y"), (2, "y", "w")]);
+        d.commit(0, 2);
+        assert!(d.dangerous(1));
+        // A new attempt replaces the attempt before.
+        d.begin(1, 2);
+        d.read(1, "x");
+        d.write(1, "y");
+        assert!(!d.dangerous(1));
+    }
+
+    /// A transaction that ended before the other started is not concurrent with it.
+    #[test]
+    fn a_dependency_needs_two_concurrent_transactions() {
+        let mut d = dependencies(&[(0, "y", "z")]);
+        d.commit(0, 2);
+        // tx 1 starts after tx 0. tx 2 is concurrent with tx 1 and commits first.
+        d.begin(1, 2);
+        d.read(1, "x");
+        d.write(1, "y");
+        d.begin(2, 2);
+        d.write(2, "x");
+        d.commit(2, 3);
+        assert!(!d.dangerous(1));
+        // tx 3 is concurrent and read what tx 1 changes.
+        d.begin(3, 3);
+        d.read(3, "y");
+        assert!(d.dangerous(1));
     }
 
     // ---- The rest --------------------------------------------------------------------------
@@ -790,6 +1253,8 @@ mod isolation {
                 &[pair(0, Some(INTERLEAVED))],
             ),
             run_with(RC, &[(AMOUNT_1, cash(60_000))], &[]),
+            skew(SI, INTERLEAVED),
+            skew(SSI, INTERLEAVED),
         ];
         let seen: BTreeSet<&str> = runs.iter().flat_map(|f| markers(&f.run.trace)).collect();
         let declared: BTreeSet<&str> = MARKERS.iter().copied().collect();
@@ -859,5 +1324,30 @@ mod isolation {
     #[test]
     fn snapshot_serializable_snapshot() {
         insta::assert_snapshot!(render(&run(SSI, INTERLEAVED).run.trace));
+    }
+
+    #[test]
+    fn snapshot_write_skew_read_committed() {
+        insta::assert_snapshot!(render(&skew(RC, INTERLEAVED).run.trace));
+    }
+
+    #[test]
+    fn snapshot_write_skew_repeatable_read_locking() {
+        insta::assert_snapshot!(render(&skew(RR, INTERLEAVED).run.trace));
+    }
+
+    #[test]
+    fn snapshot_write_skew_snapshot_isolation() {
+        insta::assert_snapshot!(render(&skew(SI, INTERLEAVED).run.trace));
+    }
+
+    #[test]
+    fn snapshot_write_skew_serializable_locking() {
+        insta::assert_snapshot!(render(&skew(SER, INTERLEAVED).run.trace));
+    }
+
+    #[test]
+    fn snapshot_write_skew_serializable_snapshot() {
+        insta::assert_snapshot!(render(&skew(SSI, INTERLEAVED).run.trace));
     }
 }

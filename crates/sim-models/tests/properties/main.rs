@@ -21,7 +21,7 @@ mod common;
 mod breaker;
 #[cfg(feature = "module-b")]
 mod idempotency;
-#[cfg(feature = "module-b")]
+#[cfg(feature = "module-b3")]
 mod isolation;
 #[cfg(feature = "module-b")]
 mod ledger;
@@ -33,3 +33,5 @@ mod outbox;
 mod payment_path;
 #[cfg(feature = "module-g")]
 mod reconciliation;
+#[cfg(feature = "module-d")]
+mod saga;

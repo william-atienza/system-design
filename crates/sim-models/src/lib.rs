@@ -21,10 +21,16 @@ pub mod breaker;
 pub mod idempotency;
 // The outbox (module D) and reconciliation (module G) models post to the ledger component; only
 // module B registers the ledger as a model of its own.
-#[cfg(any(feature = "module-b", feature = "module-d", feature = "module-g"))]
+#[cfg(any(
+    feature = "module-b",
+    feature = "module-b3",
+    feature = "module-d",
+    feature = "module-g"
+))]
 pub mod ledger;
-// The isolation model posts to the ledger component, so it comes after the ledger.
-#[cfg(feature = "module-b")]
+// The isolation model has a bundle of its own (lesson B3). It posts to the ledger component, so
+// that bundle builds the ledger too.
+#[cfg(feature = "module-b3")]
 pub mod isolation;
 #[cfg(feature = "module-e")]
 pub mod limiter;
@@ -36,6 +42,8 @@ pub mod outbox;
 pub mod payment_path;
 #[cfg(feature = "module-g")]
 pub mod reconciliation;
+#[cfg(feature = "module-d")]
+pub mod saga;
 #[cfg(feature = "toy")]
 pub mod toy;
 
@@ -49,10 +57,12 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &idempotency::Idempotency,
     #[cfg(feature = "module-b")]
     &ledger::LedgerModel,
-    #[cfg(feature = "module-b")]
+    #[cfg(feature = "module-b3")]
     &isolation::BalanceIsolation,
     #[cfg(feature = "module-d")]
     &outbox::TransactionalOutbox,
+    #[cfg(feature = "module-d")]
+    &saga::TransferSaga,
     #[cfg(feature = "module-e")]
     &limiter::RateLimiter,
     #[cfg(feature = "module-e")]

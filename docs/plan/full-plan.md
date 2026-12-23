@@ -82,6 +82,7 @@ Every identifier has one meaning. Agents must never guess from a bare letter and
 | `S1` to `S13` | Subsections of "Design and application security" | `S8` |
 | `R1` | The first release slice of ten lessons | |
 | `CS-1` to `CS-14` | Safety rules of the cloud labs | `CS-9` |
+| `BK-01` to `BK-50` | Book insights: findings for lessons | `BK-05` |
 | `ADR-001` onward | Architecture decision records | `ADR-002` |
 
 Rules:
@@ -352,6 +353,16 @@ Phase 1 sub-phases:
 | 1g Financial crime detection: fraud | Module Q part 1 (Q1 to Q12) and the Detection bench. | M3d |
 | 1h Financial crime detection: sanctions and monitoring | Module Q part 2 (Q13 to Q16). | M3e |
 | 1i Financial crime detection: identity checks and deepfake defence | Module Q parts 3 and 4 (Q17 to Q25). | M3f |
+
+### Book insights
+
+On 2026-12-23 the owner asked to use a set of architecture books as reference, because they can have useful information for the lessons. The [design record](https://github.com/william-atienza/system-design/blob/main/docs/plan/research/book-insights.md) is `docs/plan/research/book-insights.md`. It has 50 findings, BK-01 to BK-50. Each finding names a lesson, a source and the task that uses it.
+
+- 17 findings are for Release 1 lessons. The tasks for extra scenarios (P1-58 to P1-60) use them. E1 and E2 use theirs at the next text change.
+- 33 findings are for planned lessons. The specs of the script tasks and of P1-41 name them.
+- One table shows where common advice from a book fails for money. Use it for "decide" questions.
+- A finding is an offer. It does not add a lesson, a task or hours. Lessons stay short.
+- The text is our own. No book text, figure or file enters the repository.
 
 ### First release slice and its order
 
