@@ -32,8 +32,8 @@
 # P1-254 updated the `lesson.json` lines of A2, B1, B2, B3, D1, E1, E2 and G1: one fix card of each
 # lesson no longer refers to a step that the printed card leaves out. No trace changed.
 49aaaf43625b456a  21282 lessons/a1/lesson.json
-17cbc759edf96d5f  24590 lessons/a2/lesson.json
-586988c941bfd189  26131 lessons/b1/lesson.json
+05af7ccf8da430cf  24856 lessons/a2/lesson.json
+28d2f08cdd10644d  26136 lessons/b1/lesson.json
 d3336b00f81c535a  32020 lessons/b2/lesson.json
 # P1-16.books updated the `lesson.json` lines of A2, B1 and E2: card text only (book findings BK-01 to
 # BK-04, and one E2 sentence that is not true on the printed card). No trace changed.
@@ -95,7 +95,7 @@ eb1116ede2910e98   9119 traces/g1/zero-tolerance-three-faults.json
 # no other line changed.
 # P1-255 updated the B3 `lesson.json` line: the scene names the columns of Wallet database, and the
 # node is 16 px lower. No trace changed.
-0f4dadfeb6510f6e  34381 lessons/b3/lesson.json
+49ebc77db3168d60  34336 lessons/b3/lesson.json
 ec5e8f4bd2f27a78   6214 traces/b3/read-committed-pair.json
 027eb30a4e3e36bd   5490 traces/b3/read-committed-serial.json
 0439c203847e1dd5   7054 traces/b3/row-lock-pair.json
