@@ -5,7 +5,7 @@
 //! | ------ | ----------------- | ----------------------------------------------------------------------- |
 //! | SDC090 | ID-2, ST-4, ST-9  | every box keeps 24 px from the sides and the bottom and 32 px from the top |
 //! | SDC091 | ID-10             | boxes of a later zone are 48 px or more below those of an earlier one    |
-//! | SDC092 | ST-15, NEP-18     | a pair of edges, one each way, joins nodes whose centres line up         |
+//! | SDC092 | ST-15, NEP-18     | a pair of edges, one each way, joins nodes whose centres line up; it may have one bend only where no straight place exists |
 //! | SDC093 | NEP-4             | an actor name has 20 characters or fewer                                |
 //! | SDC094 | NEP-19            | no edge route passes through a node box                                 |
 //! | SDC095 | NEP-24, NEP-25    | two different `op` values never give the same packet label              |
@@ -48,6 +48,9 @@ const NAME_MAX: usize = 20;
 const PAIR_SHIFT: i32 = 8;
 /// Where the bends of a top-to-bottom route sit above the lower port (NEP-18 rule 3).
 const BEND_ABOVE: i32 = 16;
+/// NEP-18 rule 3a: how far a pair with one bend goes, along its middle, from the side of the upper
+/// node (a slip comes to rest there) and down to the top of the lower one.
+const BEND_ROOM: (i32, i32) = (96, 48);
 
 /// What one scenario's run says about the scene.
 struct Run {
@@ -378,7 +381,39 @@ fn names(
     }
 }
 
-/// ST-15: a pair of edges, one each way, joins nodes whose centres line up.
+/// The centre of an actor.
+fn centre(a: &Actor) -> (i32, i32) {
+    (int(a.x.get()), int(a.y.get()))
+}
+
+/// Whether a route between two centres uses the top and bottom ports (NEP-18 rule 1).
+const fn by_top(a: (i32, i32), b: (i32, i32)) -> bool {
+    b.1.saturating_sub(a.1).saturating_abs() >= ZONE_GAP
+}
+
+/// Whether the centres of a pair line up on the axis of its ports (ST-15).
+const fn in_line(a: (i32, i32), b: (i32, i32)) -> bool {
+    if by_top(a, b) { a.0 == b.0 } else { a.1 == b.1 }
+}
+
+/// Whether the pair of two nodes that are not in line may have one bend (NEP-18 rule 3a): both nodes
+/// also have a straight pair with one more node, so no straight place exists.
+fn may_bend(actors: &[Actor], edges: &[lesson_schema::Edge], a: &Actor, b: &Actor) -> bool {
+    let joined = |p: &Actor, q: &Actor| edges.iter().any(|e| e.from == p.id && e.to == q.id);
+    let straight =
+        |p: &Actor, q: &Actor| in_line(centre(p), centre(q)) && joined(p, q) && joined(q, p);
+    joined(a, b)
+        && joined(b, a)
+        && by_top(centre(a), centre(b))
+        && !in_line(centre(a), centre(b))
+        && actors
+            .iter()
+            .any(|c| c.id != a.id && c.id != b.id && straight(a, c) && straight(b, c))
+}
+
+/// ST-15: a pair of edges, one each way, joins nodes whose centres line up. Three nodes with a pair
+/// between each two have no such place: in one line, the outer pair goes through the middle node.
+/// So one of the three pairs may have one bend, when the two others are straight (NEP-18 rule 3a).
 fn pairs(
     toml_rel: &str,
     at: &dyn Fn(&str) -> (usize, usize),
@@ -387,46 +422,40 @@ fn pairs(
     out: &mut Vec<Diag>,
 ) {
     for (j, e) in edges.iter().enumerate() {
-        let earlier = edges
+        let Some(earlier) = edges
             .iter()
             .take(j)
-            .any(|o| o.from == e.to && o.to == e.from);
-        if !earlier {
+            .find(|o| o.from == e.to && o.to == e.from)
+        else {
             continue;
-        }
+        };
         let find = |id: &lesson_schema::Slug| actors.iter().find(|a| a.id == *id);
         let (Some(a), Some(b)) = (find(&e.from), find(&e.to)) else {
             continue;
         };
-        let (dx, dy) = (
-            int(b.x.get()).saturating_sub(int(a.x.get())),
-            int(b.y.get()).saturating_sub(int(a.y.get())),
-        );
-        let (vertical, off) = if dy.saturating_abs() >= ZONE_GAP {
-            (true, dx)
-        } else {
-            (false, dy)
-        };
-        if off != 0 {
-            let (axis, kind) = if vertical {
-                ("x", "top and bottom")
-            } else {
-                ("y", "side")
-            };
-            out.push(Diag::at(
-                toml_rel,
-                at(&format!("scene.edges[{j}].id")),
-                Code::SceneEdgePair,
-                format!(
-                    "scene.edges[{j}]: `{}` and `{}` join `{}` and `{}` both ways with {kind} ports, but the centres are {} px apart in {axis}: give both nodes the same {axis}, or both routes bend at one height and lie on each other [ST-15]",
-                    e.id,
-                    edges.iter().take(j).find(|o| o.from == e.to && o.to == e.from).map_or("", |o| o.id.as_str()),
-                    a.id,
-                    b.id,
-                    off.saturating_abs()
-                ),
-            ));
+        let (ac, bc) = (centre(a), centre(b));
+        let vertical = by_top(ac, bc);
+        if in_line(ac, bc) || may_bend(actors, edges, a, b) {
+            continue;
         }
+        let (axis, kind, off) = if vertical {
+            ("x", "top and bottom", bc.0.saturating_sub(ac.0))
+        } else {
+            ("y", "side", bc.1.saturating_sub(ac.1))
+        };
+        out.push(Diag::at(
+            toml_rel,
+            at(&format!("scene.edges[{j}].id")),
+            Code::SceneEdgePair,
+            format!(
+                "scene.edges[{j}]: `{}` and `{}` join `{}` and `{}` both ways with {kind} ports, but the centres are {} px apart in {axis}: give both nodes the same {axis}. A pair may have one bend only when both nodes also have a straight pair with one more node, and are {ZONE_GAP} px or more apart in y [ST-15, NEP-18]",
+                e.id,
+                earlier.id,
+                a.id,
+                b.id,
+                off.saturating_abs()
+            ),
+        ));
     }
 }
 
@@ -512,7 +541,8 @@ fn zone_gaps(actors: &[Actor], boxes: &[Rect], name: &str, f: &mut Findings) {
 /// One straight piece of a route.
 type Segment = ((i32, i32), (i32, i32));
 
-/// The route of `edge` (NEP-18), as its segments. `shift` is the pair offset of this edge.
+/// The route of `edge` (NEP-18), as its segments. `shift` is the pair offset of this edge. The
+/// player computes the same (`route` in `edge-router.ts`): `tests/routes.json` is the table of both.
 fn route(from: &Rect, to: &Rect, fc: (i32, i32), tc: (i32, i32), shift: i32) -> Vec<Segment> {
     let vertical = tc.1.saturating_sub(fc.1).saturating_abs() >= ZONE_GAP;
     if vertical {
@@ -524,6 +554,30 @@ fn route(from: &Rect, to: &Rect, fc: (i32, i32), tc: (i32, i32), shift: i32) -> 
         let q = (tc.0.saturating_add(shift), if down { to.t } else { to.b });
         if p.0 == q.0 {
             return vec![(p, q)];
+        }
+        // A pair that is not in line (rule 3a): from the side of the upper node to the top of the
+        // lower one. The first edge goes around the second.
+        let (upper, uc, lc, top) = if down {
+            (from, fc, tc, to.t)
+        } else {
+            (to, tc, fc, from.t)
+        };
+        let right = lc.0 > uc.0;
+        let side = if right { upper.r } else { upper.l };
+        let beside = if right {
+            lc.0.saturating_sub(side)
+        } else {
+            side.saturating_sub(lc.0)
+        };
+        if shift != 0 && beside >= BEND_ROOM.0 {
+            let away = if right { shift.saturating_neg() } else { shift };
+            let corner = (lc.0.saturating_add(away), uc.1.saturating_add(shift));
+            let (start, end) = ((side, corner.1), (corner.0, top));
+            return if down {
+                vec![(start, corner), (corner, end)]
+            } else {
+                vec![(end, corner), (corner, start)]
+            };
         }
         let bend = p.1.max(q.1).saturating_sub(BEND_ABOVE);
         vec![
@@ -559,6 +613,70 @@ fn crosses(seg: &Segment, b: &Rect) -> bool {
     xh > b.l && xl < b.r && yh > b.t && yl < b.b
 }
 
+/// Whether two pieces of routes lie on one line and share more than a point.
+fn on_each_other(a: &Segment, b: &Segment) -> bool {
+    let share = |a: (i32, i32), b: (i32, i32)| {
+        a.0.max(a.1).min(b.0.max(b.1)) > a.0.min(a.1).max(b.0.min(b.1))
+    };
+    let ((ax, ay), (ax2, ay2)) = *a;
+    let ((bx, by), (bx2, by2)) = *b;
+    (ax == ax2 && bx == bx2 && ax == bx && share((ay, ay2), (by, by2)))
+        || (ay == ay2 && by == by2 && ay == by && share((ax, ax2), (bx, bx2)))
+}
+
+/// The pair offset of the edge at `j` (NEP-18 rule 2).
+fn shift_of(edges: &[lesson_schema::Edge], j: usize, e: &lesson_schema::Edge) -> i32 {
+    let mut pair = edges
+        .iter()
+        .enumerate()
+        .filter(|(_, o)| (o.from == e.from && o.to == e.to) || (o.from == e.to && o.to == e.from))
+        .map(|(k, _)| k);
+    let first = pair.next();
+    if pair.next().is_none() {
+        0
+    } else if first == Some(j) {
+        -PAIR_SHIFT
+    } else {
+        PAIR_SHIFT
+    }
+}
+
+/// NEP-18 rule 3a: each part of a pair with one bend has room, and lies on no other rail.
+fn bend(
+    j: usize,
+    e: &lesson_schema::Edge,
+    segs: &[Segment],
+    others: &[(usize, Vec<Segment>)],
+    edges: &[lesson_schema::Edge],
+) -> Option<String> {
+    let down = |((x1, y1), (x2, y2)): &Segment| {
+        if x1 == x2 {
+            y2.saturating_sub(*y1).saturating_abs()
+        } else {
+            i32::MAX
+        }
+    };
+    // The inner rail of the pair is one shift shorter than the middle.
+    let least = BEND_ROOM.1.saturating_sub(PAIR_SHIFT);
+    if segs.len() != 2 || segs.iter().any(|s| down(s) < least) {
+        return Some(format!(
+            "the bend of edge `{}` from `{}` to `{}` has no room: the centre of the lower node must be {} px or more past the side of the upper one, and its top {} px or more below the centre of the upper one [NEP-18]",
+            e.id, e.from, e.to, BEND_ROOM.0, BEND_ROOM.1
+        ));
+    }
+    others
+        .iter()
+        .filter(|(k, _)| *k != j)
+        .find(|(_, o)| o.iter().any(|a| segs.iter().any(|b| on_each_other(a, b))))
+        .and_then(|(k, _)| edges.get(*k))
+        .map(|o| {
+            format!(
+                "the route of edge `{}` has one bend and lies on the route of `{}`: move the nodes, so that no other rail uses the same side of the box [NEP-18]",
+                e.id, o.id
+            )
+        })
+}
+
 /// NEP-19: no route passes through a node or store box.
 fn routes(
     actors: &[Actor],
@@ -568,38 +686,33 @@ fn routes(
     f: &mut Findings,
 ) {
     let index = |id: &lesson_schema::Slug| actors.iter().position(|a| a.id == *id);
-    for (j, e) in edges.iter().enumerate() {
-        let (Some(fi), Some(ti)) = (index(&e.from), index(&e.to)) else {
-            continue;
-        };
-        if fi == ti {
-            continue;
-        }
-        let (Some(fb), Some(tb), Some(fa), Some(ta)) =
-            (boxes.get(fi), boxes.get(ti), actors.get(fi), actors.get(ti))
-        else {
-            continue;
-        };
-        let pair: Vec<usize> = edges
-            .iter()
-            .enumerate()
-            .filter(|(_, o)| {
-                (o.from == e.from && o.to == e.to) || (o.from == e.to && o.to == e.from)
-            })
-            .map(|(k, _)| k)
-            .collect();
-        let shift = if pair.len() > 1 {
-            if pair.first() == Some(&j) {
-                -PAIR_SHIFT
-            } else {
-                PAIR_SHIFT
+    let drawn: Vec<(usize, Vec<Segment>)> = edges
+        .iter()
+        .enumerate()
+        .filter_map(|(j, e)| {
+            let (fi, ti) = (index(&e.from)?, index(&e.to)?);
+            if fi == ti {
+                return None;
             }
-        } else {
-            0
-        };
-        let fc = (int(fa.x.get()), int(fa.y.get()));
-        let tc = (int(ta.x.get()), int(ta.y.get()));
-        let segs = route(fb, tb, fc, tc, shift);
+            let (fc, tc) = (centre(actors.get(fi)?), centre(actors.get(ti)?));
+            let shift = shift_of(edges, j, e);
+            Some((j, route(boxes.get(fi)?, boxes.get(ti)?, fc, tc, shift)))
+        })
+        .collect();
+    for (j, segs) in &drawn {
+        let Some(e) = edges.get(*j) else { continue };
+        let ends = index(&e.from).and_then(|k| actors.get(k));
+        let ends = ends.zip(index(&e.to).and_then(|k| actors.get(k)));
+        if ends.is_some_and(|(a, b)| may_bend(actors, edges, a, b))
+            && let Some(message) = bend(*j, e, segs, &drawn, edges)
+        {
+            f.add(
+                Code::SceneEdgePair,
+                &format!("scene.edges[{j}].id"),
+                message,
+                name,
+            );
+        }
         for (k, (o, ob)) in actors.iter().zip(boxes).enumerate() {
             if segs.iter().any(|s| crosses(s, ob)) {
                 f.add(
@@ -689,5 +802,73 @@ mod tests {
         assert!(crosses(&((5, -5), (5, 15)), &b));
         assert!(!crosses(&((0, -5), (0, 15)), &b));
         assert!(!crosses(&((5, 10), (5, 20)), &b));
+    }
+
+    #[test]
+    fn routes_are_those_of_the_player() {
+        // packages/player/test/render/bent-pairs.test.ts reads the same table.
+        let table: Json = serde_json::from_str(include_str!("../../tests/routes.json")).unwrap();
+        let int = |v: &Json| i32::try_from(v.as_i64().unwrap()).unwrap();
+        for case in table.as_array().unwrap() {
+            let end = |name: &str| {
+                let place = &case[name];
+                let c = (int(&place[0]), int(&place[1]));
+                let size = place[2]
+                    .as_i64()
+                    .map_or(NODE, |n| (STORE_WIDTH, 96 + 24 * i32::try_from(n).unwrap()));
+                let rect = Rect {
+                    l: c.0 - half(size.0),
+                    t: c.1 - half(size.1),
+                    r: c.0 + half(size.0),
+                    b: c.1 + half(size.1),
+                };
+                (c, rect)
+            };
+            let ((fc, from), (tc, to)) = (end("from"), end("to"));
+            let segs = route(&from, &to, fc, tc, int(&case["shift"]) * PAIR_SHIFT);
+            let mut points = vec![segs[0].0];
+            points.extend(segs.iter().map(|s| s.1));
+            let want: Vec<(i32, i32)> = case["points"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|p| (int(&p[0]), int(&p[1])))
+                .collect();
+            assert_eq!(points, want, "{}", case["name"]);
+        }
+    }
+
+    #[test]
+    fn rails_that_only_cross_or_touch_do_not_lie_on_each_other() {
+        let a = ((0, 0), (100, 0));
+        assert!(on_each_other(&a, &((150, 0), (50, 0))));
+        assert!(!on_each_other(&a, &((50, -50), (50, 50))));
+        assert!(!on_each_other(&a, &((100, 0), (200, 0))));
+        assert!(!on_each_other(&a, &((0, 16), (100, 16))));
+    }
+
+    #[test]
+    fn a_bend_needs_room_and_its_own_place() {
+        let edge = |id: &str, from: &str, to: &str| -> lesson_schema::Edge {
+            serde_json::from_value(
+                serde_json::json!({ "id": id, "from": from, "to": to, "style": "sync" }),
+            )
+            .unwrap()
+        };
+        let edges = [edge("a-to-b", "a", "b"), edge("c-to-b", "c", "b")];
+        let bent = |y: i32| vec![((336, 176), (824, 176)), ((824, 176), (824, y))];
+        let two_bends = vec![((0, 0), (0, 9)), ((0, 9), (9, 9)), ((9, 9), (9, 99))];
+        let away = (1, vec![((40, 40), (40, 80))]);
+        let problem = |segs: &[Segment], other: (usize, Vec<Segment>)| {
+            bend(0, &edges[0], segs, &[(0, segs.to_vec()), other], &edges)
+        };
+        assert_eq!(problem(&bent(296), away.clone()), None);
+        for close in [two_bends, bent(200)] {
+            assert!(problem(&close, away.clone()).unwrap().contains("no room"));
+        }
+        // A rail from above that ends at the same port.
+        let same = (1, vec![((824, 40), (824, 296))]);
+        let text = problem(&bent(296), same).unwrap();
+        assert!(text.contains("lies on the route of `c-to-b`"), "{text}");
     }
 }

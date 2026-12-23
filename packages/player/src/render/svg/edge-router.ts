@@ -4,6 +4,7 @@ import type { EdgeSpec, NodeSpec } from '../../scene/types.ts';
 import { EASING, type EasingToken } from '../../scheduler/motion.ts';
 import {
   EDGE_BEND_OFFSET,
+  EDGE_BEND_ROOM,
   EDGE_PORT_SHIFT,
   EDGE_RADIUS,
   EDGE_VERTICAL_MIN,
@@ -35,19 +36,23 @@ export function nodeBox(node: NodeSpec): Box {
   return { x: node.x - width / 2, y: node.y - height / 2, width, height };
 }
 
-/** Which sides a route uses. */
+/** Which sides a route uses. A route with one bend is `vertical`: it ends at the top of a node. */
 export type RouteAxis = 'vertical' | 'horizontal';
 
 export interface Route {
-  /** Polyline: the from port, the bends, the to port. */
+  /** Polyline: the from port, the bends (none, two, or one in a bent pair), the to port. */
   readonly points: readonly Point[];
   readonly axis: RouteAxis;
   /** The corner radius (NEP-18 rule 4). */
   readonly radius: number;
   readonly length: number;
+  /** How far along the route its one bend is; 0 for a straight route and for one with two. */
+  readonly bend: number;
   readonly mid: Point;
   /** Unit direction of the route's middle: where chevrons point (NEP-22). */
   readonly midDir: Point;
+  /** The side of the middle where its label goes, off the other rail: -1 left or up (NEP-34). */
+  readonly side: number;
 }
 
 function dist(a: Point, b: Point): number {
@@ -137,6 +142,10 @@ export function routePath(r: Pick<Route, 'points' | 'radius'>, length: number): 
 /**
  * Route an edge between two nodes (NEP-18). `shift` is the edge spec's pair shift: -1 moves the
  * ports 8 scene px towards the top or left, 1 towards the bottom or right.
+ *
+ * A pair whose centres do not line up has one bend (rule 3a): from the side of the upper node to the
+ * top of the lower one. The first edge goes around the second, so the two are 16 px apart all along.
+ * Without EDGE_BEND_ROOM beside the upper node it keeps two bends, and `sdc check` refuses the scene.
  */
 export function route(from: NodeSpec, to: NodeSpec, shift: EdgeSpec['shift']): Route {
   const a = nodeBox(from);
@@ -147,12 +156,26 @@ export function route(from: NodeSpec, to: NodeSpec, shift: EdgeSpec['shift']): R
   let points: Point[];
   let axis: RouteAxis;
   let r: number;
+  let side: number = shift || -1;
   if (Math.abs(dy) >= EDGE_VERTICAL_MIN) {
     axis = 'vertical';
     const p0 = { x: from.x + off, y: dy > 0 ? a.y + a.height : a.y };
     const p3 = { x: to.x + off, y: dy > 0 ? b.y : b.y + b.height };
     if (p0.x === p3.x) points = [p0, p3];
-    else {
+    else if (shift && Math.abs(dx) >= (dy > 0 ? a : b).width / 2 + EDGE_BEND_ROOM) {
+      const [upper, lower, top] = dy > 0 ? [from, p3, a] : [to, p0, b];
+      // Where the lower node is: 1 to the right of the upper one, -1 to the left.
+      const way = Math.sign(dy * dx);
+      const corner = { x: lower.x - off - off * way, y: upper.y + off };
+      points = [
+        { x: upper.x + (way * top.width) / 2, y: corner.y },
+        corner,
+        { x: corner.x, y: lower.y },
+      ];
+      if (dy < 0) points.reverse();
+      if (Math.abs(lower.y - corner.y) > dist(corner, points[dy > 0 ? 0 : 2] as Point))
+        side = -shift * way;
+    } else {
       const bend = Math.max(p0.y, p3.y) - EDGE_BEND_OFFSET;
       points = [p0, { x: p0.x, y: bend }, { x: p3.x, y: bend }, p3];
     }
@@ -170,7 +193,8 @@ export function route(from: NodeSpec, to: NodeSpec, shift: EdgeSpec['shift']): R
   }
   const length = polylineLength(points);
   const mid = along(points, length / 2);
-  return { points, axis, radius: r, length, mid: mid.p, midDir: mid.dir };
+  const bend = points.length === 3 ? polylineLength(points.slice(0, 2)) : 0;
+  return { points, axis, radius: r, length, bend, mid: mid.p, midDir: mid.dir, side };
 }
 
 /** Distance along a route of a packet place. */
@@ -209,4 +233,24 @@ function solve(token: EasingToken, x: number): number {
     else hi = mid;
   }
   return at(y1, y2, (lo + hi) / 2);
+}
+
+/**
+ * The bend of a route, for the camera: the part of a travel's time after which a message is there,
+ * to 1/32 (0 with no bend), and its place, as the span across and the span down.
+ */
+export function bendOf(
+  { points, length, bend }: Route,
+  easing: EasingToken,
+): [time: number, place: [x: [number, number], y: [number, number]]] {
+  const { x, y } = points[1] as Point;
+  let u = 0;
+  while (length * ease(easing, u) < bend) u += 1 / 32;
+  return [
+    u,
+    [
+      [x, x],
+      [y, y],
+    ],
+  ];
 }

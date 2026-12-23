@@ -69,19 +69,20 @@ export function placeOf(
 ): number {
   const at = placeDistance(r, place);
   if (place !== 'mid' || !packet.slot) return at;
-  const { ahead, behind } = reach(ctx, packet, r.midDir);
+  const { ahead, behind } = reach(ctx, packet, r.midDir, r);
   return Math.max(0, at - packet.slot * (ahead + behind + TAG_GAP) * ctx.sprite);
 }
 
 /**
  * How far a packet and its tags reach along its route's last segment, in device px from the
  * packet's centre: `ahead` toward the `to` end, `behind` toward the `from` end. On a route
- * through top and bottom ports the tags sit in a row to the side, so only the shape counts.
+ * that ends at a top or bottom port the tags sit in a row to the side, so only the shape counts.
  */
 function reach(
   ctx: DrawContext,
   packet: PacketState,
   dir: Point,
+  { axis }: Route,
 ): { ahead: number; behind: number } {
   const width = packetWidth(packet.label);
   if (Math.abs(dir.x) < Math.abs(dir.y))
@@ -90,7 +91,7 @@ function reach(
   let max = width / 2;
   if (packet.attempt !== null && packet.attempt > 1)
     min = -width / 2 - stampWidth(packet.attempt) - TAG_GAP;
-  for (const slot of tagSlots(ctx, packet, width, false)) {
+  for (const slot of tagSlots(ctx, packet, width, axis === 'vertical')) {
     min = Math.min(min, slot.x);
     max = Math.max(max, slot.x + slot.width);
   }
@@ -110,7 +111,7 @@ function restDistance(ctx: DrawContext, packet: RestingPacket): number {
   const r = ctx.routes.get(packet.edge);
   if (!r) return 0;
   const k = Math.round(ctx.sprite * 1000) / 1000;
-  const { ahead, behind } = reach(ctx, packet, along(r.points, r.length).dir);
+  const { ahead, behind } = reach(ctx, packet, along(r.points, r.length).dir, r);
   const clear = (ARROWHEAD_LENGTH + TAG_GAP) * k;
   const rest = Math.max(-clear - (ahead + REST_PAST) * k, packet.rest ?? 0);
   return Math.max(Math.min(behind * k, r.length), r.length - ahead * k - clear - rest);
@@ -180,7 +181,7 @@ export function stackResting(
     for (const packet of order) {
       const r = ctx.routes.get(packet.edge);
       if (packet.place !== 'to' || !r) continue;
-      const { ahead } = reach(ctx, packet, along(r.points, r.length).dir);
+      const { ahead } = reach(ctx, packet, along(r.points, r.length).dir, r);
       const tries: number[] = [r.length < short ? -near : 0];
       for (let d = step; d <= clear; d += step) tries.push(-d);
       for (let d = step; d <= r.length; d += step) tries.push(d);

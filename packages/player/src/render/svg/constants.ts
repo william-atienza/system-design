@@ -14,6 +14,8 @@ export const ZONE_LABEL_INSET = 12;
 export const ZONE_LABEL_DROP = 18;
 export const EDGE_PORT_SHIFT = 8;
 export const EDGE_BEND_OFFSET = 16;
+/** NEP-18 rule 3a: the least length of a bent pair beside its upper node: a slip rests on it. */
+export const EDGE_BEND_ROOM = 96;
 /** NEP-18 rule 1: |dy| of at least this uses the top and bottom sides. */
 export const EDGE_VERTICAL_MIN = 48;
 export const EDGE_RADIUS = 8;

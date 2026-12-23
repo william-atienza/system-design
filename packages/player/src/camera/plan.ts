@@ -7,7 +7,7 @@
 // moves inside the step, with the packets, and only when what it must show is not in it already.
 import type { Player } from '../player/player.ts';
 import { makeContext, type DrawContext } from '../render/svg/context.ts';
-import { nodeBox, type Box } from '../render/svg/edge-router.ts';
+import { bendOf, nodeBox, type Box, type Route } from '../render/svg/edge-router.ts';
 import { packetBoxes } from '../render/svg/packet.ts';
 import type { NodeSpec, PacketPlace } from '../scene/types.ts';
 import { MOTION } from '../scheduler/motion.ts';
@@ -218,7 +218,11 @@ function track(ctx: DrawContext, f: Frame, step: TimelineStep, from: Area): Move
         // keeps its own rule.
         const left = [...ctx.state.packets.values()].find((p) => !f.hero && p.form === 'failed');
         const lean = left ? hold(packetBoxes(ctx, left).map(areaOf)) : hold(goal, message);
-        go(begin, end, lost ? want : [lean[0], last[1]], last, last);
+        // NEP-18 rule 3a: with one bend, it goes by the corner, where the packet turns.
+        const [u, corner] = bendOf(ctx.routes.get(edge.id) as Route, i.easing);
+        const turn = lost ? begin : begin + (end - begin) * u;
+        if (turn > begin) go(begin, turn, hold([corner]));
+        go(turn, end, lost ? want : [lean[0], last[1]], last, last);
       }
     } else if (kind !== 'absorb') {
       // A place that changes just before a packet leaves gets no move: the window would go there

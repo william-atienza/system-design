@@ -52,12 +52,12 @@ These numbers come from the design language and `packages/player/src/render/svg/
 
 ## Edges
 
-- **ST-15** A pair of edges between two nodes, one each way, must join nodes whose centres line up. That is the same x for a top and bottom pair, and the same y for a side pair. Otherwise both routes bend at the same height (NEP-18 rule 3), and their middle segments lie on top of each other.
-- **ST-16** Declare the edges of a pair one after the other. The first one is shifted 8 scene px up or left (NEP-18 rule 2), so the order is part of the layout.
+- **ST-15** A pair of edges between two nodes, one each way, must join nodes whose centres line up. That is the same x for a top and bottom pair, and the same y for a side pair. One pair may have one bend (NEP-18 rule 3a), but only when both nodes also have a straight pair with one more node. Put that node in the corner: above or below one of them, and beside the other. Put the lower node of the bent pair 96 scene px or more past the side of the upper one. Any other pair out of line is an error (SDC092).
+- **ST-16** Declare the edges of a pair one after the other. The first one is shifted 8 scene px up or left (NEP-18 rule 2), so the order is part of the layout. In a bent pair the first one is the outer one.
 - **ST-17** A store that the model writes in place has no edge. Place it beside its writer and clear of every route. Never put it in the corridor of a vertical edge. Never put it directly under another actor's box, where it would read as that actor's table.
 - **ST-18** Leave room for the packet tags, measured at scale 0.72. There a tag is 1 / 0.72 times its scale-1 size in scene px.
   - On a side-port route the tags stack below the packet, left-aligned with it. Let r be how far the stack reaches right of the route's midpoint. The gap between the two boxes must be at least 2 × (r + 8) scene px. For a 3-letter packet with an amount tag `120.00 EUR` and a key tag, that is a gap of 208 scene px.
-  - On a top and bottom route the tags form a row to the right of the packet. Keep the row clear of boxes. With an amount tag and a key tag, it reaches about 280 scene px right of the line at 0.72.
+  - On a top and bottom route, and on a bent pair, the tags form a row to the right of the packet. Keep the row clear of boxes. With an amount tag and a key tag, it reaches about 280 scene px right of the line at 0.72.
   - Longer amounts need more. Measure with the largest amount the lesson plays.
 - **ST-19** At scale 0.72 a stack of two tags reaches about 66 scene px below a side-port route. Keep it clear of the next zone rule in every run.
 - **ST-20** No edge passes through a node, a chip or a zone label (NEP-19). Check every route with the renderer, not by eye.
