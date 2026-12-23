@@ -43,7 +43,6 @@ if (el && status && qs.length > 0) {
   let at = p.position - 1;
   let held: Q | null = null;
   let resume = false;
-  let frame: { cancel(): void } | null = null;
   const part = (q: Q, name: string): HTMLElement | null => q.c.querySelector(`[data-${name}]`);
   const compare = (): boolean => el.hasAttribute('data-compare');
   const said = (q: Q): string =>
@@ -67,7 +66,6 @@ if (el && status && qs.length > 0) {
   };
 
   const render = (): void => {
-    frame = null;
     const view = compare()
       ? undefined
       : qs.find((q) => q.st && p.scenario === q.scn && at >= q.from && at <= q.to);
@@ -91,18 +89,11 @@ if (el && status && qs.length > 0) {
     }
   };
 
-  // A request made during play waits for the next frame of the document timeline, the card's
-  // frame, as the pane's script does; any other change shows at once. The latest request wins.
-  const go = (step: number, now = false): void => {
+  // A change in play waits for the card's frame (#188); any other shows at once.
+  const inFrame = el.cardFrame();
+  const go = (step: number, now?: boolean): void => {
     at = step;
-    frame?.cancel();
-    frame = null;
-    if (!now && p.status === 'playing' && typeof Animation === 'function') {
-      const a = new Animation(new KeyframeEffect(null, [], { duration: 1 }), doc.timeline);
-      a.finished.then(render, () => undefined);
-      a.play();
-      frame = a;
-    } else render();
+    inFrame(render, now);
   };
 
   // A question asked again starts clean: no radio checked, no hint showing.
