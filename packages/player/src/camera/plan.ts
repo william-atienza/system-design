@@ -1,0 +1,268 @@
+// Where the scene camera looks (P1-147; CAM-4, CAM-5, CAM-14, RSP-5 to RSP-7). Pure functions of the
+// lesson's steps and of the viewport's size: no DOM, no clock, no state. So a seek, a play and a
+// replay of one step at one size end on the same view.
+//
+// A viewport that shows the whole scene gets one view for each step: the lit elements, at the
+// highest automatic level at which they fit. A smaller one is a window on the scene at zoom 1. It
+// moves inside the step, with the packets, and only when what it must show is not in it already.
+import type { Player } from '../player/player.ts';
+import { makeContext, type DrawContext } from '../render/svg/context.ts';
+import { nodeBox, type Box } from '../render/svg/edge-router.ts';
+import { packetBoxes } from '../render/svg/packet.ts';
+import type { NodeSpec, PacketPlace } from '../scene/types.ts';
+import { MOTION } from '../scheduler/motion.ts';
+import type { Intent, TimelineStep } from '../scheduler/timeline.ts';
+import { packetLabel } from '../scene/vocabulary.ts';
+import {
+  CAMERA_AUTO_LEVELS,
+  CAMERA_LIT_PADDING,
+  CROP_PADDING,
+  HERO_BADGE,
+  HERO_MARKER,
+  HERO_SPACE,
+} from './constants.ts';
+
+/** From and to, in scene px. */
+export type Span = readonly [from: number, to: number];
+/** A part of the scene: its span across, then its span down. The part that shows is a view. */
+export type Area = readonly [x: Span, y: Span];
+
+/** The sizes the camera works with. */
+export interface Frame {
+  /** The viewport at camera zoom 1, in scene px. */
+  readonly size: readonly [width: number, height: number];
+  /** The scene it may show, in scene px (CAM-4). */
+  readonly world: readonly [width: number, height: number];
+  /** The scene scale (ID-5). */
+  readonly scale: number;
+  /**
+   * The home hero (HOME-3): its scene has empty space at both sides, which the camera may show, so
+   * no edge cuts a slip or a marker at rest. Its whole scene never zooms.
+   */
+  readonly hero?: boolean;
+}
+
+/** One camera move of a step: ms from its start, at speed 1. */
+export interface Move {
+  readonly start: number;
+  readonly end: number;
+  readonly view: Area;
+}
+
+/** A step's moves and the view it ends on. The next step starts from that view. */
+export interface StepPlan {
+  readonly moves: readonly Move[];
+  readonly to: Area;
+}
+
+/** The same for the two axes. */
+const axes = <T>(of: (k: 0 | 1) => T): readonly [T, T] => [of(0), of(1)];
+
+/** The view before the first step, and of a step that changes nothing (RSP-7). */
+export const home = (f: Frame): Area => axes((k) => [0, f.size[k]]);
+
+/** RSP-5: a window that does not show the whole scene. 2 px of tolerance, for rounding. */
+export const cropped = (f: Frame): boolean =>
+  f.size[0] < f.world[0] - 2 || f.size[1] < f.world[1] - 2;
+
+/** The camera zoom of a view (CAM-2). */
+export const zoomOf = (f: Frame, [x]: Area): number => f.size[0] / (x[1] - x[0]);
+
+/** The area around `areas`, `margin` larger on each side. */
+const around = (areas: readonly Area[], margin = 0): Area =>
+  axes((k) => [
+    Math.min(...areas.map((a) => a[k][0])) - margin,
+    Math.max(...areas.map((a) => a[k][1])) + margin,
+  ]);
+
+const areaOf = (b: Box): Area => [
+  [b.x, b.x + b.width],
+  [b.y, b.y + b.height],
+];
+
+/** The box of the nodes. */
+export const nodesArea = (nodes: readonly NodeSpec[], margin?: number): Area =>
+  around(
+    nodes.map((n) => areaOf(nodeBox(n))),
+    margin,
+  );
+
+/**
+ * The view at zoom `z` with `want` in the middle, moved by the least that keeps `must` whole and the
+ * window on the scene (CAM-4). A `must` larger than the window fills it.
+ */
+export const lookAt = (f: Frame, z: number, want: Area, must = want): Area =>
+  axes((k) => {
+    const size = f.size[k] / z;
+    const space = f.hero && k === 0 ? HERO_SPACE : 0;
+    const ends = [must[k][0], must[k][1] - size];
+    const middle = (want[k][0] + want[k][1] - size) / 2;
+    const near = Math.max(Math.min(...ends), Math.min(middle, Math.max(...ends)));
+    const from = Math.max(-space, Math.min(near, f.world[k] - size + space));
+    return [from, from + size];
+  });
+
+/** Whether `view` shows all of `area` that is on the scene. */
+export const shows = (f: Frame, view: Area, area: Area): boolean =>
+  axes(
+    (k) =>
+      view[k][0] <= Math.max(area[k][0], 0) + 0.5 &&
+      view[k][1] >= Math.min(area[k][1], f.world[k]) - 0.5,
+  ).every(Boolean);
+
+/** Whether a view can hold `area` at zoom `z`. */
+const fits = (f: Frame, area: Area, z = 1): boolean =>
+  axes((k) => area[k][1] - area[k][0] <= f.size[k] / z).every(Boolean);
+
+const idOf = (target: string): string => target.split(/[:/#]/)[1] as string;
+
+/** A message's slip and its tags at a place of its rail: nothing for another scene id. */
+const slip = (ctx: DrawContext, target: string, place: PacketPlace): Area[] => {
+  const m = ctx.state.messages.get(idOf(target));
+  return m && target.startsWith('packet')
+    ? packetBoxes(ctx, { ...m, id: m.msg, label: packetLabel(m.op), place, form: 'flight' }).map(
+        areaOf,
+      )
+    : [];
+};
+
+/** A node's box, for its id or for the scene id of a part of it. */
+const spot = (ctx: DrawContext, id: string): Area[] => {
+  const node = ctx.nodes.get(id);
+  return node ? [areaOf(nodeBox(node))] : [];
+};
+
+/**
+ * CAM-5, where the viewport shows the whole scene: the lit elements at 1.3 or 1.15, or all of it.
+ * The hero, and a step that lights nothing, show all of it.
+ */
+function litView(ctx: DrawContext, f: Frame): Area {
+  const lit = [...ctx.state.lit].flatMap((id) => [
+    ...slip(ctx, id, 'to'),
+    ...(id.startsWith('node') ? spot(ctx, idOf(id)) : []),
+  ]);
+  for (const z of lit[0] && !f.hero ? CAMERA_AUTO_LEVELS : []) {
+    // The padding is in device px, so the zoom does not make it larger.
+    const area = around(lit, CAMERA_LIT_PADDING / f.scale / z);
+    if (fits(f, area, z)) return lookAt(f, z, area);
+  }
+  return home(f);
+}
+
+/** A change in place: a table's row, a line of an account or a node's chip. */
+const still = (i?: Intent): boolean => !!i && /chip|row|post/.test(i.kind);
+
+/** CAM-14: the moves of a window in one step, from the view `from`. */
+function track(ctx: DrawContext, f: Frame, step: TimelineStep, from: Area): Move[] {
+  const moves: Move[] = [];
+  const margin = f.hero ? CROP_PADDING / 2 : CROP_PADDING;
+  let view = from;
+  /** The time from which the camera is free: what it showed last has ended. */
+  let free = 0;
+  const room = (id: string): Area => around(spot(ctx, id), margin);
+  /** Show `seen`, which `want` and `must` place, unless the view shows it already. */
+  const go = (start: number, end: number, want: Area, must = want, seen = want): void => {
+    if (shows(f, view, seen)) return;
+    view = lookAt(f, 1, want, must);
+    moves.push({ start, end: Math.max(start, Math.min(end, step.duration)), view });
+    free = end;
+  };
+  /** What a window can have to follow. */
+  const events = step.intents.filter((i) => still(i) || /travel|absorb|timeout/.test(i.kind));
+  events.forEach((i, n) => {
+    const { start, target, kind } = i;
+    const end = start + i.duration;
+    const early = Math.max(free, start - MOTION.settle);
+    const edge = ctx.spec.edges.find((e) => e.id === ctx.state.messages.get(idOf(target))?.edge);
+    if (kind === 'travel' && edge) {
+      const source = spot(ctx, edge.from);
+      const goal = spot(ctx, edge.to);
+      const message = slip(ctx, target, i.to as PacketPlace);
+      const want = around([...source, ...goal, ...message], margin);
+      const rail = around([...source, ...goal], margin);
+      if (fits(f, rail)) {
+        let row = want;
+        if (f.hero) {
+          // The end of the row comes before the side of a node. A still has an order marker there.
+          // Where its row does not fit, the badge at the start is all out: no edge cuts it.
+          const [left, right] = want[0];
+          let end = i.duration ? right : right + HERO_MARKER;
+          let start = Math.max(left, end - f.size[0]);
+          if (end > right && start > left + 1) {
+            start = left + HERO_BADGE;
+            end = start + f.size[0];
+          }
+          row = [[start, end], want[1]];
+        }
+        go(early, early + MOTION.settle, row, f.hero ? row : rail);
+      } else {
+        // RSP-6: the window starts on the source, then goes to the other end with the slip. A slip
+        // that is lost on the way ends at the middle of the rail.
+        const lost = i.to === 'mid';
+        const first = room(edge.from);
+        const begin = shows(f, view, first) ? Math.max(free, start) : (early + end) / 2;
+        go(early, begin, around([...source, ...slip(ctx, target, 'from')], margin), first, first);
+        go(
+          begin,
+          end,
+          lost ? want : around([...goal, ...message], margin),
+          around(lost ? message : goal, margin),
+        );
+      }
+    } else if (kind !== 'absorb') {
+      // A place that changes just before a packet leaves gets no move: the window would go there
+      // and back with no time to read it. Of places that change in turn it goes to the first.
+      const rest = events.slice(n);
+      const next = rest.find((o) => !still(o));
+      const brief =
+        still(i) && (still(events[n - 1]) || (next && next.start < start + 2 * MOTION.settle));
+      const place = room(idOf(target));
+      const middle = lookAt(f, 1, place);
+      const [[x0, x1], y] = place;
+      let must = place;
+      // A node's chip is at its right.
+      let seen: Area = target.startsWith('node') ? [[(x0 + x1) / 2, x1], y] : place;
+      // Where they fit, the window also holds the places that change next, and each node that its
+      // edge would cut.
+      for (const { id } of ctx.spec.nodes) {
+        const near = room(id);
+        const both = around([must, near]);
+        const turns = rest
+          .slice(1)
+          .some((o) => o.start < (next?.start ?? 1 / 0) && idOf(o.target) === id);
+        const meets = axes((k) => middle[k][0] < near[k][1] && near[k][0] < middle[k][1]);
+        if (fits(f, both) && (turns || meets.every(Boolean))) {
+          must = both;
+          if (turns) seen = both;
+        }
+      }
+      if (!brief) go(early, early + MOTION.settle, place, must, seen);
+    }
+    free = Math.max(free, end);
+  });
+  return moves;
+}
+
+/** The camera's plan of every step, in step order. Each step starts where the one before ends. */
+export function plan(player: Player, f: Frame): StepPlan[] {
+  let to = home(f);
+  return Array.from({ length: player.stepCount }, (_, index) => {
+    const line = player.timelineAt(index);
+    const step = line?.steps[index];
+    const state = line?.frames[index + 1];
+    if (!line || !step || !state) return { moves: [], to };
+    const ctx = makeContext(line.spec, state, 'full', step, '', f.scale);
+    const moves =
+      cropped(f) && state.lit.size > 0
+        ? track(ctx, f, step, to)
+        : [
+            {
+              start: 0,
+              end: MOTION.settle,
+              view: litView(ctx, f),
+            },
+          ];
+    to = moves.at(-1)?.view ?? to;
+    return { moves, to };
+  });
+}

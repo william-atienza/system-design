@@ -71,7 +71,11 @@
 //!
 //! # State words
 //!
-//! - The breaker: `closed`, `open`, `half-open`.
+//! - The breaker: `closed`, `open`, `half-open`. The first event of a run with a breaker is its
+//!   change from `idle` to `closed`, so a viewer sees the word before the breaker opens.
+//! - The payments service: `up`, after a call timed out. The `timeout` event itself is the state
+//!   before it. The service is `up` again after its next `paid` or `rejected` answer, or when a
+//!   late reply arrives.
 //! - A pool: `in-use-0` to `in-use-8`, the number of slots taken. Every change is one
 //!   `state` event.
 //!
@@ -471,6 +475,8 @@ pub struct State {
     /// The shared pool alone, or the core pool and the wallet pool.
     pools: Vec<Pool>,
     chip: Status,
+    /// The last thing the payments service showed is a timeout.
+    timed_out: bool,
     breaker: Breaker,
     /// Counts the breaker's state changes.
     generation: u32,
@@ -611,7 +617,8 @@ impl CircuitBreaker {
             probes: number(params, PROBES)?,
             payments,
             pools,
-            chip: Status::new(ActorId::new(BREAKER)?, Breaker::Closed.word())?,
+            chip: Status::new(ActorId::new(BREAKER)?, "idle")?,
+            timed_out: false,
             breaker: Breaker::Closed,
             generation: 0,
             failed: 0,
@@ -779,10 +786,10 @@ impl CircuitBreaker {
         Ok(())
     }
 
-    /// The dependency answered. After a timeout the answer changes nothing.
+    /// The dependency answered. After a timeout the answer changes no payment.
     fn answered(state: &mut State, ctx: &mut Ctx<Msg>, i: usize) -> Result<(), Error> {
         let Some((_, timer)) = state.payment_mut(i)?.call.take() else {
-            return Ok(());
+            return Self::up(state, ctx);
         };
         ctx.cancel_timer(timer)?;
         Self::succeeded(state, ctx, i)?;
@@ -801,6 +808,7 @@ impl CircuitBreaker {
         };
         let marker = ctx.marker("timeout")?;
         ctx.timeout(&ActorId::new(PAYMENTS)?, &msg, state.call_timeout, marker)?;
+        state.timed_out = true;
         Self::failed(state, ctx, i)?;
         Self::answer(state, ctx, i, Answer::Pending, Annotations::NONE)?;
         Self::release(state, ctx, i)
@@ -904,6 +912,17 @@ impl CircuitBreaker {
             .latency(state.app_latency)
             .on_send(annotations),
         )?;
+        match answer {
+            Answer::Paid | Answer::Rejected => Self::up(state, ctx),
+            Answer::Pending => Ok(()),
+        }
+    }
+
+    /// The payments service leaves the `timeout` state, if it is in it.
+    fn up(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
+        if core::mem::take(&mut state.timed_out) {
+            ctx.state(&ActorId::new(PAYMENTS)?, "timeout", "up", Annotations::NONE)?;
+        }
         Ok(())
     }
 
@@ -993,7 +1012,11 @@ impl Model for CircuitBreaker {
     }
 
     fn init(&self, params: &Params, ctx: &mut Ctx<Msg>) -> Result<State, Error> {
-        let state = Self::state(params)?;
+        let mut state = Self::state(params)?;
+        if state.variant == Variant::BreakerBulkhead {
+            let closed = state.breaker.word();
+            state.chip.set(ctx, closed, Annotations::NONE)?;
+        }
         Self::schedule(&state, params, ctx)?;
         Ok(state)
     }

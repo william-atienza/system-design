@@ -127,20 +127,20 @@ The source is the B2 scene ([`scenes/b2-money-types-double-entry-ledger.md`](sce
 
 ## Phone windows
 
-When the crop lands (RSP-5 to RSP-8), a 375 px screen shows a window of 520 by 293 scene px. The shared actors give these windows. A scene names the window each step ends on.
+Narrower than 864 px, the camera shows a window on the scene (RSP-5 to RSP-7, CAM-14). At 375 px the window is 520 by 442 scene px. The camera computes each window from the nodes and moves by the smallest distance, so a scene places nothing for it. These are the windows that the shared actors give at 375 px. A scene names the window each step ends on.
 
 | Window | Top-left (scene px) | Shows                                                                   | First used by |
 | ------ | ------------------- | ----------------------------------------------------------------------- | ------------- |
 | A      | 0, 0                | Mobile app, API gateway, the top of Payment records                     | B1            |
-| B      | 384, 40             | Payments service, the top of both paths to it                           | B1            |
-| C      | 384, 382            | Core banking ledger and the end of the path to it                       | B1            |
-| D      | 680, 190            | Idempotency keys                                                        | B1            |
-| E      | 0, 190              | Payment records, whole                                                  | A1            |
-| F      | 384, 136            | Payments service and the midpoint of the path to the bank               | A2            |
+| B      | 321, 0              | Payments service, and the end of the rail from the API gateway          | B1            |
+| C      | 388, 232            | Core banking ledger, whole, and the end of the path to it               | B1            |
+| D      | 679, 115            | Idempotency keys                                                        | B1            |
+| E      | 0, 115              | Payment records, whole                                                  | A1            |
+| F      | 388, 0              | Payments service, and the path to the bank as far as y 442              | A2            |
 | G      | 0, 0                | Ledger model: Mobile app, Transfers service, the top of Wallet accounts | B2            |
 | H      | 0, 136              | Ledger model: Transfers service and all of Wallet accounts              | B2            |
 
-Windows G and H are 520 by 442 scene px, the size that RSP-5 now gives for 375 px.
+Windows B and F show the same node. The camera stops at B when it comes from the left, and at F when it comes from the bank. At 320 px the window is 444 by 442 scene px, and its left edge moves right by at most 80 px.
 
 ## Does B1 satisfy this table?
 

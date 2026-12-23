@@ -43,6 +43,10 @@ At the day-1 close, a late item is `missing-in-statement`. The day-2 statement c
 
 `duplicate`, `unmatched-reference` and `missing-in-ledger` park the money in `suspense`.
 
+The fee of a duplicate is disputed money, not a cost. It goes to `suspense`. In `gross` settlement, the second fee line gets its own `duplicate` row, for the amount of the fee (verify with SME). In `net` settlement, the row of the line covers the fee.
+
+The fee of an `unmatched-reference` line posts as a cost, in `fee-expense`. This is a simplification: that money also has no known owner (verify with SME). The lesson runs do not have this fault with a fee.
+
 ## Variants
 
 | Variant     | Result                                                                                       |

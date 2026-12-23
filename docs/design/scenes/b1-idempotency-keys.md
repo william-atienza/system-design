@@ -238,7 +238,7 @@ The still frame must show every state, amount and order that full motion shows (
 3. **Badges on the short pair** (#157 item 4, fixed by #180). On the 56 scene px `app-to-gateway` and `gateway-to-app` pair, each order badge sits at its own route's `from` end, on its own side, and never beside the other line. The layout keeps the pair at 56 px.
 4. **Midpoint badges under a resting packet** (#157 item 6, fixed by #180). In `reply-lost` and `reply-stored` the cross badge and the hourglass badge move to the nearest free slot beside the dropped `PAID`, so both stay visible. The cross sits nearest the packet.
 
-The key tag also survives at scene scale 0.72 to 0.83 (#157 item 1, fixed by #180). The finding under [Today](#today) about the plain `k-1578` text therefore no longer applies; the `in-progress` cut at 0.72 (item 2) stays open.
+The key tag also survives at scene scale 0.72 to 0.83 (#157 item 1, fixed by #180). The first finding under [Phone and narrow screens](#phone-and-narrow-screens) about the plain `k-1578` text therefore no longer applies; the `in-progress` cut at 0.72 (item 2) stays open.
 
 Still open:
 
@@ -261,43 +261,43 @@ The scene group holds the nodes in this order (A11Y-11): Mobile app; API gateway
 
 ## Phone and narrow screens
 
-### Today
-
-The renderer on `main` never draws a scene below scale 0.72: a host narrower than 864 px scrolls the scene sideways (`.ls-scene`, `min-inline-size`). The crop of ID-7 and RSP-5 to RSP-8 is not built yet. At 375 px the learner first sees x 0 to 520 of the scene: Mobile app, API gateway and the left half of Payment records. B1 needs no change to work this way: the card and the state diff name every change, and the scene scrolls.
+The renderer never draws a scene below scale 0.72. In a host narrower than 864 px the camera shows a window on the scene (P1-147).
 
 Two findings about the key table at small scales (#157):
 
 - Fixed by #180: the key table keeps the key tag below scene scale 0.84, so the swatch that matches the packet shows at 0.72 to 0.83. The fit check now has a tolerance of 1e-6 px for the 91.2 px tag.
 - At scene scale 0.72, the key table's status `in-progress` is cut to `in-progr…` in its 73 px column. The full value stays in the row's accessible name and the transcript (NEP-13).
 
-### When the crop lands
+### The windows at 375 px
 
-At 375 px the window is 520 by 293 scene px (RSP-5). The table gives the window each step ends on, as its top-left corner in scene px. Between steps the window moves over `--ls-motion-settle`; in reduced motion it cuts (RSP-7).
+At 375 px the window is 520 by 442 scene px (RSP-5). The table gives the window each step ends on, as its top-left corner in scene px. The window moves with the packets (CAM-14); in reduced motion it cuts to the window on which the step ends.
 
-| Window | Top-left (scene px) | Shows                                               |
-| ------ | ------------------- | --------------------------------------------------- |
-| A      | 0, 0                | Mobile app, API gateway, the top of Payment records |
-| B      | 384, 40             | Payments service, the top of both paths to it       |
-| C      | 384, 382            | Core banking ledger and the end of the path to it   |
-| D      | 680, 190            | Idempotency keys                                    |
+| Window | Top-left (scene px) | Shows                                                          |
+| ------ | ------------------- | -------------------------------------------------------------- |
+| A      | 0, 0                | Mobile app, API gateway, the top of Payment records            |
+| B      | 321, 0              | Payments service, and the end of the rail from the API gateway |
+| C      | 388, 232            | Core banking ledger, whole, and the end of the path to it      |
+| D      | 679, 115            | Idempotency keys                                               |
+| F      | 388, 0              | Payments service, and the path to the bank as far as y 442     |
 
-| Step            | Focal region                               | Window at the end | Pan during the step                                  |
-| --------------- | ------------------------------------------ | ----------------- | ---------------------------------------------------- |
-| `stakes`        | Mobile app to API gateway                  | A                 | none: both fit                                       |
-| `one-tap`       | API gateway to Core banking ledger         | C                 | A to B with `PAY`, B to C with `DEB`                 |
-| `good-day`      | Core banking ledger to Mobile app          | A                 | C to B with the reply, B to A with `PAID`            |
-| `reply-lost`    | API gateway to Mobile app                  | A                 | as steps 1 to 3, then A                              |
-| `charged-twice` | Mobile app to Core banking ledger and back | A                 | A to C with the resend and `DEB`, C to A with `PAID` |
-| `key-sent`      | Mobile app to Payments service             | B                 | A to B with the second `PAY`                         |
-| `key-inserted`  | Idempotency keys (no focal motion)         | D                 | B to D, over `--ls-motion-settle`                    |
-| `reply-stored`  | Payments service to Mobile app             | A                 | B to C to B to A, with each packet                   |
-| `replayed`      | Mobile app to Payments service and back    | A                 | A to B with the resend, B to A with `PAID`           |
-| 10              | Mobile app to Payments service and back    | A                 | as steps 1 to 5, then B to A with `DUP`              |
-| 11 to 19        | none                                       | A                 | none                                                 |
+| Step            | Focal region                               | Window at the end | Pan during the step                                               |
+| --------------- | ------------------------------------------ | ----------------- | ----------------------------------------------------------------- |
+| `stakes`        | Mobile app to API gateway                  | A                 | none: both fit                                                    |
+| `one-tap`       | API gateway to Core banking ledger         | C                 | A to B with `PAY`, B to C with `DEB`                              |
+| `good-day`      | Core banking ledger to Mobile app          | A                 | C to F with the reply, F to A with `PAID`                         |
+| `reply-lost`    | API gateway to Mobile app                  | A                 | as steps 1 to 3, then A                                           |
+| `charged-twice` | Mobile app to Core banking ledger and back | A                 | A to B to C with the resend and `DEB`, C to F to A with `PAID`    |
+| `key-sent`      | Mobile app to Payments service             | B                 | A to B with the second `PAY`                                      |
+| `key-inserted`  | Idempotency keys (no focal motion)         | D                 | B to D, over `--ls-motion-settle`                                 |
+| `reply-stored`  | Payments service to Mobile app             | A                 | D to Payments service, then to C, to F and to A, with each packet |
+| `replayed`      | Mobile app to Payments service and back    | A                 | A to B with the resend, B to A with `PAID`                        |
+| 10              | Mobile app to Payments service and back    | A                 | as steps 1 to 5, then B to A with `DUP`                           |
+| 11 to 19        | none                                       | A                 | none                                                              |
 
 - `key-inserted` changes two tables 448 scene px apart, which no window holds. The window shows Idempotency keys, the table the card names, and Payment records stays out of view. The state diff lists both rows.
-- Steps 11 to 19 change nothing, so the window shows the scene's top-left region (RSP-7). "Whole scene" (RSP-8) shows the overview for the evidence steps.
-- In reduced motion a step that would pan shows its end window. A label at the window's edge names the source (RSP-6), for example "from Payments service" in `good-day`.
+- Steps 11 to 19 change nothing, so the window shows the scene's top-left region (RSP-7). The "Whole scene" overview (RSP-8) is a later task.
+- The label at the window's edge that names the source in reduced motion (RSP-6) is a later task.
+- In `key-sent` and `replayed`, the slip with a key tag is wide, so window B starts at x 319.
 
 ### 768 to 1199 px
 

@@ -365,6 +365,71 @@ mod outbox {
         }
     }
 
+    /// The dual write has no outbox and no relay, so its run does not declare them. A fault on
+    /// one of them is refused.
+    #[test]
+    fn a_dual_write_run_has_no_outbox_and_no_relay() {
+        for params in [ledger_first(), event_first()] {
+            let f = run(&params, &[]);
+            let actors: Vec<&str> = f.run.trace.actors().iter().map(|a| a.id.as_str()).collect();
+            assert_eq!(
+                actors,
+                ["app", "payments", "ledger", "broker", "notifications"]
+            );
+            let edges: Vec<&str> = f.run.trace.edges().iter().map(|e| e.id.as_str()).collect();
+            assert_eq!(
+                edges,
+                [
+                    "app-to-payments",
+                    "payments-to-app",
+                    "payments-to-broker",
+                    "broker-to-notifications",
+                    "notifications-to-broker"
+                ]
+            );
+            assert!(try_run(&params, &[relay_crash()]).is_err());
+        }
+    }
+
+    /// After a long outage the relay gets the waiting row soon, and not after a wait as long as
+    /// the outage.
+    #[test]
+    fn publishing_resumes_soon_after_a_long_relay_outage() {
+        for outage in [10_000, 600_000, 7_200_000, 86_400_000] {
+            let f = run(
+                &[],
+                &[fault(
+                    "crash-before-commit",
+                    "relay",
+                    &[("restart-after", ms(outage))],
+                )],
+            );
+            // The crash is at 100 ms.
+            let back = u64::try_from(outage).unwrap() + 100;
+            let resumed = sends(&f, "publish")[1].0;
+            assert!(
+                (back..=back + 60_000).contains(&resumed),
+                "{outage} {resumed}"
+            );
+            assert_eq!(f.state.pending(), &[] as &[u32]);
+        }
+    }
+
+    /// The broker delivers each copy it accepted as attempt 1, also a republished one.
+    #[test]
+    fn a_republished_event_is_attempt_1_of_a_new_copy() {
+        let f = run(&[], &[relay_crash()]);
+        let attempts: Vec<_> = sends(&f, "event").into_iter().map(|s| (s.1, s.2)).collect();
+        assert_eq!(
+            attempts,
+            [
+                ("evt-1".into(), Some(1)),
+                ("evt-1".into(), Some(1)),
+                ("evt-2".into(), Some(1))
+            ]
+        );
+    }
+
     #[test]
     fn a_relay_that_stays_down_leaves_events_late_and_not_lost() {
         for (kind, pending) in [
@@ -639,8 +704,11 @@ mod outbox {
 
     #[test]
     fn runs_are_deterministic() {
-        for params in [ledger_first(), event_first(), vec![]] {
-            let faults = [relay_crash()];
+        for (params, faults) in [
+            (ledger_first(), [crash("crash-after-commit", "payments")]),
+            (event_first(), [crash("crash-before-commit", "payments")]),
+            (vec![], [relay_crash()]),
+        ] {
             assert_eq!(run(&params, &faults).run, run(&params, &faults).run);
         }
     }

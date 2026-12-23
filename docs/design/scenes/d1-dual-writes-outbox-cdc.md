@@ -104,7 +104,7 @@ Boxes that differ between runs:
 | --------------------- | ---------------------------------------------------------------------- |
 | `dual-write-crash`    | Notifications gets no row, so it is a node: x 656 to 928, y 184 to 248 |
 | `publish-first-crash` | Wallet ledger has no line: its box is 120 px high, y 380 to 500        |
-| Each dual-write run   | The Outbox has no row: it shows its header only, in the same box       |
+| Each dual-write run   | The Outbox and the Relay are not in the run, so they are not drawn     |
 
 Checks:
 
@@ -171,7 +171,7 @@ Only existing tokens, icons and glyphs are used (ST-26).
 | `outbox-relay-crash`  | trade-offs                 | outbox; the relay crashes before its checkpoint and restarts                          | `start`, `posted`, `row-read`, `done`, `published`, `relay-crashed`, `notified`, `republished`, `checkpointed`, `duplicate-notified` |
 | `outbox-publish-lost` | compliance                 | outbox; the broker does not get the first publish                                     | `start`, `posted`, `row-read`, `done`, `published`, `publish-lost`, `republished`, `checkpointed`, `notified`                        |
 
-- Each run has one payment of 120.00 EUR and the seed 42. Each actor is in each run, at the same centre (CMP-4).
+- Each run has one payment of 120.00 EUR and the seed 42. A dual-write run has no Outbox and no Relay. Each other actor is in each run, at the same centre (CMP-4).
 - The two breaks need two faults. A crash after the commit loses the event of the ledger-first order. A crash before the commit makes the phantom of the event-first order. So `publish-first-crash` does not have the fault of the story. The card `publish-first` says its result over a still of the break.
 - **The polling run has the events of the fix.** Only the times differ: the relay gets the row at 1,020 ms, not at 60 ms, and Notifications gets its row at 1,060 ms, not at 100 ms. So the `ROW` travels for 900 ms, the most that MOT-2 gives, and not for 400 ms. No end frame differs from the fix. The card gives the two times. A latency badge (P1-148) can show 1,000 ms on the rail ([Requests](#requests-to-other-tasks), item 8).
 - A relay that stays down has no run here. The model shows it with two payments (`docs/models/outbox.md`): the second row stays `pending` to the end, and the event is late, not lost. The card `costs` says so in words. No card says that an event of a pending row was delivered.
@@ -275,7 +275,7 @@ In reduced motion nothing changes position, and no animation is longer than 120 
 
 ### Known gaps
 
-1. **The Outbox and the Relay in a dual write.** The broker is a node now (#306). But the model lists the Outbox and the Relay as actors of each dual-write run, so the player draws them: the Outbox shows the header `KEY` and no row. When the model leaves them out of those runs, the player does not draw them (CMP-4). Notifications is a node in `dual-write-crash` and a table in the other runs.
+1. **The Outbox and the Relay in a dual write: closed.** The model does not declare them, or their three rails, in a dual-write run. So the player does not draw them (CMP-4). Notifications is a node in `dual-write-crash` and a table in the other runs.
 2. **The relay's second `PUB`: closed** (#301). It is a pill.
 3. **The sequence stamp and `1 message`: closed** (#305, #310).
 4. **Two packets at rest on the pair under Notifications, at scale 0.72.** In `dual-write`, `alt-polling` and `published-again` the `EVE` and the `ACK` rest between Notifications and the broker. The pair is 100 px long since the broker is a node (#306), so both packets and their tags fit between the two boxes.
@@ -348,18 +348,18 @@ The camera crops the scene below a viewport of 864 px (RSP-2). The window is lar
 
 ## Compare mode
 
-| Pair                        | Where                                               | What the two sides show at the end of the run                                                                                                                                                                             |
-| --------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Naive design, fixed design  | The default pair, outside part 5                    | Both: two ledger lines, `CRASHED` on Payments service, `WAITING` on the app. Left: no Outbox row, Notifications is a node with no row, a cross in row P. Right: the row `published`, Notifications `1 message`, two ticks |
-| Fixed design, polling relay | `alt-polling`                                       | Both sides: the same end frame as the right side above. The right side gets its `ROW` 960 ms later, so its row of Notifications comes at 1,060 ms, not at 100 ms                                                          |
-| Fixed design, publish first | The learner chooses the design; no step opens on it | Left: as the right side of the default pair. Right: the ledger with no line, Notifications `1 message`, a cross in row E                                                                                                  |
+| Pair                        | Where                                               | What the two sides show at the end of the run                                                                                                                                                                                      |
+| --------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Naive design, fixed design  | The default pair, outside part 5                    | Both: two ledger lines, `CRASHED` on Payments service, `WAITING` on the app. Left: no Outbox and no Relay, Notifications is a node with no row, a cross in row P. Right: the row `published`, Notifications `1 message`, two ticks |
+| Fixed design, polling relay | `alt-polling`                                       | Both sides: the same end frame as the right side above. The right side gets its `ROW` 960 ms later, so its row of Notifications comes at 1,060 ms, not at 100 ms                                                                   |
+| Fixed design, publish first | The learner chooses the design; no step opens on it | Left: as the right side of the default pair. Right: the ledger with no line, Notifications `1 message`, a cross in row E                                                                                                           |
 
 - The default pair is the outbox against the dual write, under one fault: the crash after the commit. Only `variant` differs.
 - The second pair has one fault and one seed. Only `relay-lag` and `retry-after` differ, so the two sides differ in time only. The wiring task must check that the shared clock of compare mode shows the wait of 960 ms.
 - The third pair does not have one fault: see [Designs and runs](#designs-and-runs). The compare strip of CMP-6 must not say that the inputs are the same for it.
 - The part has one step, so no step pairs the fix with the design `publish-first`. The card of that design is step 5, a still in the break part.
 - The list `designs` has no entry for the runs of parts 6 and 8, so the player names them "the naive design" (`designName`): see [Requests](#requests-to-other-tasks), item 4.
-- Each actor is at the same centre on both sides, and each zone rule is at the same y (CMP-4). The boxes that differ are in [Actors](#actors).
+- Each actor that is on both sides has the same centre, and each zone rule is at the same y (CMP-4). The boxes that differ are in [Actors](#actors).
 - In compare mode each side plays its one run on all 21 steps, so a run is played by the first steps that bind its markers. On the left the crash plays at `event-lost`, the first step that binds `service-crashed`. On the right the read plays at `relay-reads`. The wiring task must check this reading ([Requests](#requests-to-other-tasks), item 4).
 
 ## Requests to other tasks

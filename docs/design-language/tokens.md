@@ -361,6 +361,10 @@ These are not CSS custom properties. The player and the content compiler use the
 | `PHONE_WIDTH`, `PHONE_HEIGHT_MIN`, `PHONE_AMOUNT_CHARS`        | 112, 172 px, 13 characters  | **PANE-1**, **PANE-6** |
 | `CONTENT_RISE`                                                 | 8 px                        | **CARD-5**             |
 | `CROP_PADDING`                                                 | 16 scene px                 | **RSP-5**              |
+| `CAMERA_AUTO_LEVELS`                                           | 1.3, 1.15, 1                | **CAM-2**              |
+| `CAMERA_MANUAL_LEVELS`                                         | 1, 1.25, 1.5                | **CAM-2**              |
+| `CAMERA_LIT_PADDING`                                           | 56 px                       | **CAM-5**              |
+| `HERO_SPACE`, `HERO_MARKER`, `HERO_BADGE`                      | 240, 21, 66 scene px        | **HOME-3**             |
 | `REDUCED_STEP_HOLD_MIN`                                        | 2000 ms                     | **A11Y-6**             |
 | `HERO_SCENE_WIDTH`, `HERO_SCENE_HEIGHT`                        | 1248, 504 scene px          | **HOME-3**             |
 | `HERO_RATE`                                                    | 2 / 3                       | **HOME-4**             |
@@ -374,21 +378,15 @@ These are not CSS custom properties. The player and the content compiler use the
 
 Added by P1-150 on 2026-12-21. Source: the redesign specification of batch 14, rules LR-1, LR-2, LR-11, LR-20 and LR-21, as settled in the [design language](../design-language.md#amendments-of-2026-12-21-live-rails).
 
-Every table above this heading is in force: the token tests compare those tables with the CSS (`packages/tokens/test/`, `packages/player/test/`), and they keep doing so. The tables below are the values each build task must reach. A task moves its rows into the tables above in the same pull request that changes the code, so the documented value and the CSS never disagree on `main`. The first cell of each row below is a plain name on purpose: a row that began with a token in backticks would be read by those tests as a value in force.
-
-| Rows                           | Moved up by |
-| ------------------------------ | ----------- |
-| Player constants of the camera | P1-147      |
+Every table above this heading is in force: the token tests compare those tables with the CSS (`packages/tokens/test/`, `packages/player/test/`), and they keep doing so. The table below has the values each build task must reach. A task moves its rows into the tables above in the same pull request that changes the code, so the documented value and the CSS never disagree on `main`. The first cell of each row below is a plain name on purpose: a row that began with a token in backticks would be read by those tests as a value in force.
 
 ### Live Rails constants
 
 Named constants, as in [Player constants](#player-constants). A row with "was" changes a constant of that table; the others are new. `NODE_BUMP_SCALE` is not built and stays reserved (**MOT-19**).
 
-| Name                                     | Value                      | Rule       | Moved up by |
-| ---------------------------------------- | -------------------------- | ---------- | ----------- |
-| NODE_BUMP_SCALE                          | 1.035                      | **MOT-19** | P1-148      |
-| HOPS_MAX                                 | 5                          | **LSN-8**  | P1-153      |
-| CAMERA_AUTO_LEVELS, CAMERA_MANUAL_LEVELS | 1, 1.15, 1.3; 1, 1.25, 1.5 | **CAM-2**  | P1-147      |
-| CAMERA_LIT_PADDING                       | 56 px                      | **CAM-5**  | P1-147      |
+| Name            | Value | Rule       | Moved up by |
+| --------------- | ----- | ---------- | ----------- |
+| NODE_BUMP_SCALE | 1.035 | **MOT-19** | P1-148      |
+| HOPS_MAX        | 5     | **LSN-8**  | P1-153      |
 
 The node and store sizes, the grid, the routing constants and every limit (`NODES_MAX`, `SVG_ELEMENTS_MAX`, `ANIMATING_MAX` and the rest) do not change, so no lesson's `[scene]` block changes.
