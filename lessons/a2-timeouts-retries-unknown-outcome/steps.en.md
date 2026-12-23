@@ -24,7 +24,7 @@ After 50 ms the service sends a new debit with a new reference, p-1-r2, not p-1.
 
 ## held-unknown: A timeout means unknown, not failed
 
-The reply is lost again. The service marks payment p-1 unknown. The money may already have moved, so the service sends nothing that can move it again.
+The reply of core banking is lost. The service marks payment p-1 unknown. The money may already have moved, so the service sends nothing that can move it again.
 
 ## inquire: Ask before you retry
 

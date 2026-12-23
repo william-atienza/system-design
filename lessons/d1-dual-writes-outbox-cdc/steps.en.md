@@ -24,7 +24,7 @@ The scene still shows the first order. The other order has its own failure. If t
 
 ## one-transaction: The fix: the event is a row in the same transaction
 
-One transaction writes the posting and an outbox row, which holds the event. Both commit, or neither commits. The row has sequence stamp 1 and status pending. Then the service crashes again.
+One transaction writes the posting and an outbox row, which holds the event. Both commit, or neither commits. The row has sequence stamp 1 and status pending. Then the service crashes.
 
 ## relay-reads: A relay reads the outbox
 

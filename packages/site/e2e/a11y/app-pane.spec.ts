@@ -319,13 +319,13 @@ test('without script the views read in the step list in step order, and the pane
   await context.close();
 });
 
-test('with script the text forms are hidden, so no view is read twice; print shows them again', async ({
+test('with script the text forms are hidden, so no view is read twice; paper has neither form', async ({
   page,
 }) => {
   await open(page);
   await expect(page.locator('[data-app-text]').first()).toBeHidden();
   await page.emulateMedia({ media: 'print' });
-  await expect(page.locator('[data-app-text]').first()).toBeVisible();
+  for (const text of await page.locator('[data-app-text]').all()) await expect(text).toBeHidden();
   await expect(page.locator('.bench')).toBeHidden();
 });
 

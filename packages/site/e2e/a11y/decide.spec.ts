@@ -14,6 +14,8 @@ const pages = builtPages(resolve(REPO, process.env['E2E_DIST'] ?? 'packages/site
 );
 const B1 = '/en/lessons/b1-idempotency-keys/';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+/** What the player says after a decide question: the answer is not in the player. */
+const WHERE = 'The answer is in the lesson text.';
 const squash = (s: string): string => s.replace(/\s+/g, ' ').trim();
 
 /** The authored text of the steps of a lesson page, by step id. */
@@ -53,15 +55,22 @@ for (const url of pages) {
       await expect(step.locator('.decide-question')).toHaveText(/\?$/);
       const body = step.locator('.decide-answer > p').last();
       await expect(body).toBeHidden();
-      const summary = step.getByText('Show the answer', { exact: true });
+      const summary = step.locator('summary');
+      const label = async (words: string) => {
+        await expect(summary).toHaveAccessibleName(words);
+        expect(await summary.innerText()).toBe(words);
+      };
+      await label('Show the answer');
       await expect(summary).toHaveAccessibleDescription(
         (await step.locator('[data-step-title]').innerText()).trim(),
       );
       await summary.click();
       await expect(body).toBeVisible();
       await expect(body).toHaveText(text.slice(cut).trim());
+      await label('Hide the answer');
       await summary.click();
       await expect(body).toBeHidden();
+      await label('Show the answer');
     }
     // Paper: every answer, closed or open, with its label and without the control.
     await page.emulateMedia({ media: 'print' });
@@ -105,7 +114,7 @@ for (const url of pages) {
       await expect(card.locator('.ls-card-title')).toHaveText(
         await page.locator('.step [data-step-title]').nth(at).innerText(),
       );
-      expect(squash(await card.locator('.ls-card-body').innerText())).toBe(ask);
+      expect(squash(await card.locator('.ls-card-body').innerText())).toBe(`${ask} ${WHERE}`);
       // The card, the live regions and the transcript read this data, so none can say the answer.
       const said = await page.locator('sd-player').evaluate((e) => e.textContent);
       expect(squash(said)).not.toContain(reply);
@@ -115,7 +124,9 @@ for (const url of pages) {
     await page.getByRole('button', { name: 'Transcript' }).click();
     const list = page.locator('.ls-transcript-steps > li');
     for (const { at, ask } of parts)
-      expect(squash(await list.nth(at).locator('.ls-transcript-card').innerText())).toBe(ask);
+      expect(squash(await list.nth(at).locator('.ls-transcript-card').innerText())).toBe(
+        `${ask} ${WHERE}`,
+      );
   });
 }
 

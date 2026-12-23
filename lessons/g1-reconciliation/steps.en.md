@@ -20,7 +20,7 @@ The reconciler matches line 1 and records nothing: 0.50 EUR is below the toleran
 
 ## zero-tolerance: The fix: zero tolerance
 
-The same day runs again, with zero tolerance. The reconciler posts line 1: 119.50 EUR.
+The day has 3 faults. The processor pays 119.50 EUR for payment 1, not 120.00 EUR. Payment 2 reaches it a day late, and payment 3 reaches it twice. The tolerance is zero. The reconciler posts line 1: 119.50 EUR.
 
 ## mismatch: A difference becomes a break
 
