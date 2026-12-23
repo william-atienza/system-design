@@ -250,6 +250,15 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | lost update        | a committed write that a later write replaces with no error   | overwrite, clobber                 |
 | write skew         | two transactions read the same rows and write different rows  | none                               |
 | combined limit     | one limit on the sum of two rows                              | shared cap, joint limit            |
+| fee                | what a provider takes from a payment                          | commission, cut                    |
+| minor unit         | the smallest unit of a currency that a ledger holds           | subunit, penny                     |
+| minor digits       | the digits of a currency after the decimal point              | exponent, scale, decimal places    |
+| exact fee          | a fee before its rounding, with more digits                   | raw fee, unrounded fee             |
+| rounding point     | the place in a calculation where the rounding occurs          | rounding step                      |
+| rounding mode      | the rule for an amount that ends in a half                    | rounding rule, rounding method     |
+| rounding policy    | the document of the rounding point, the mode and the tie rule | rounding rules                     |
+| allocate           | to divide an amount so that the parts sum to the whole        | split, distribute, apportion       |
+| remainder          | what is left when each part has no fraction                   | residual, leftover, rest           |
 | saga               | a sequence of steps, each one commit in one service           | distributed transaction, workflow  |
 | compensation       | a new entry that gives back the money of a step               | rollback, undo, reversal           |
 | coordinator        | the service that sends the commands of a saga                 | orchestrator, saga manager         |
@@ -468,7 +477,7 @@ field = "key"                # ... and the text field of its payload that holds 
 - **Bind where the change appears.** Choose the marker in the scenario the step's part plays. Bind both alternative steps to a marker the fix and every alternative share, such as the arrival of the retry.
 - **Two steps to break it.** The first shows the fault and what the client cannot know. The second states the money outcome and names the invariant in quotes.
 - **One mechanism per fix step.** Order the fix steps the way the scene shows them: the key is sent, written first, completed, then replayed.
-- **Alternatives one pair at a time.** One step for each alternative, each compared with the fix only: what it shares with the fix, then where it differs. If one alternative needs more steps, it must be the first one, and the part plays its run (B2).
+- **Alternatives one pair at a time.** One step for each alternative, each compared with the fix only: what it shares with the fix, then where it differs. If one alternative needs more steps, it must be the first one, and the part plays its run (B2). If the part plays its second alternative, compare mode pairs the first with the second, and not with the fix (B7).
 - **A second run of the fix.** A later part can play the fix with another fault or a bad input. The player calls it "the fixed design", so do not list it as an alternative. An alternative that keeps the naive design names the break run as its `scenario`.
 - **Trade-offs as a table.** One card with five rows (consistency, latency, storage or cost, operations, failure behaviour), labelled indicative.
 - **When not as checks.** Each item is a condition a reader can test on their own system.

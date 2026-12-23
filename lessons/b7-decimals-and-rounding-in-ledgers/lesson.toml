@@ -1,0 +1,382 @@
+# B7 Decimals and rounding in ledgers (P1-74 script, P1-115 scene; batch 19 lane B). It follows the
+# B1 template (docs/authoring-guide.md, "Template notes from B1") and the shape of B3.
+#
+# Each number of the cards is in a golden (`golden/`), except those that "Sources" below names.
+# A change of the decimals model (P1-73) that moves a number needs a change of the card.
+#
+# One story: a provider takes a fee of 2% of each payment. The contract sets the fee of a day as
+# 2% of the total of the day, rounded half-up to the cent. The numbers, each from a run:
+#   good day:   3 payments of 100.00 EUR. Each fee is 2.00 EUR. Sum 6.00 EUR. Whole 6.00 EUR.
+#   second day: 3 payments of 12.70 EUR. Each exact fee is 0.254 EUR (25.4 minor units).
+#     Rounded each: 0.25 x 3 = 0.75 EUR. Whole: 38.10 EUR x 0.02 = 0.762 EUR; half-up 0.76 EUR.
+#     Largest remainder of 76 in 3 equal parts: 25, 25, 25 and 1 left; the lowest index gets it.
+#   stakes: 2 000 000 payments of 12.70 EUR. Rounded each: 500 000.00 EUR. Whole: 508 000.00 EUR.
+#     The break is 8 000.00 EUR: 0.004 EUR for each posting (the figure of the plan).
+#   third day:  fees of 0.005, 0.015, 0.025 and 0.035 EUR. Half-up 0.10 EUR; half-even 0.08 EUR.
+#     The reconciler of these two runs rounds half-even, so the half-up run has a break of 0.02 EUR.
+#   float:      19.99 x 100 as a binary float is 1998.9999999999998; cut to 1998 minor units. The
+#     table shows it in EUR, 19.989999, cut after four decimals of a minor unit, so that the cell
+#     holds it whole.
+#   refund:     0.025 EUR gives 0.03 EUR; -0.025 EUR gives -0.02 EUR in the naive variant.
+#
+# Sources of the claims that no run of this lesson shows:
+# - `decide-split`: M. Fowler, "Patterns of Enterprise Application Architecture", chapter 18,
+#   the Money pattern: 0.05 divided 70 to 30 (book finding BK-23). The model has this run
+#   (`calculation` `split`): 0.04 and 0.02 EUR in `naive`, 0.04 and 0.01 EUR in `fixed`.
+# - `decide-interest`: 1 000.00 EUR x 0.02 / 365 = 0.054795 EUR for 1 day; 30 days = 1.64 EUR;
+#   0.05 EUR x 30 = 1.50 EUR (MF-50). The model has this run (`calculation` `interest`).
+# - `currency-digits`: ISO 4217, minor unit of JPY (0), EUR (2) and KWD (3); the pinned table is
+#   crates/sim-core/src/money/iso4217.rs (MF-34).
+# - `refund`, "Some functions": ECMAScript `Math.round` rounds a half toward positive infinity,
+#   so -2.5 gives -2 (MF-54).
+# - `alt-half-even`: IEEE 754-2019, clause 4.3.1, roundTiesToEven.
+# - `when-not`: MF-50 and MF-53 of the failure catalogue (docs/plan/full-plan.md,
+#   "Decimal and rounding problems in ledgers"). MF-53 is also a run of the model.
+#
+# The five design rules of that plan section: rules 1 and 2 are in `money-type`, rule 3 in
+# `round-once`, rule 4 in `last-cent`, rule 5 in `float-boundary` and `currency-digits`.
+#
+# Word list (added to docs/authoring-guide.md): fee, minor unit, minor digits, exact fee, rounding
+# point, rounding mode, rounding policy, allocate, remainder. "Reconciler" and "break" are those of G1.
+#
+# Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Every
+# playing step has a stage. No app view and no lens notes.
+schema_version = "1.2"
+id = "b7"
+slug = "decimals-and-rounding-in-ledgers"
+title = "Decimals and rounding in ledgers"
+kind = "design"
+status = "unreviewed"
+duration_minutes = 11
+difficulty = "intermediate"
+prerequisites = ["b2"]
+mitigates = ["mf-32", "mf-33", "mf-34", "mf-46", "mf-48", "mf-50", "mf-53", "mf-54"]
+supported_faults = []
+
+# Scene: docs/design/scenes/b7-decimals-and-rounding-in-ledgers.md (P1-115). The four actors and
+# the three edges are those of the decimals model. The fee service has the table of the fees, so it
+# is drawn as a table (ST-6). The places are measured on the built page at 1280, 768 and 375 px. All four actors are in one zone: the lesson does not teach a zone boundary (ST-10).
+[scene]
+actors = [
+  { id = "control", name = "Reconciler", icon = "worker", zone = "data", x = 744, y = 472 },
+  { id = "ledger", name = "Fee ledger", icon = "ledger", zone = "data", x = 744, y = 272 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "data", x = 216, y = 80 },
+  { id = "calculator", name = "Fee service", icon = "database", zone = "data", x = 216, y = 272 },
+]
+edges = [
+  { id = "payments-to-calculator", from = "payments", to = "calculator", style = "sync" },
+  { id = "calculator-to-ledger", from = "calculator", to = "ledger", style = "sync" },
+  { id = "ledger-to-control", from = "ledger", to = "control", style = "sync" },
+]
+
+# One fee story: 2% of each payment. Only `variant` changes between the break and the fix, so
+# compare mode lines them up. The model draws no random number: the seed changes no event. Seed 73
+# is the seed of the model's fixtures.
+# The stakes: 2 000 000 payments of 12.70 EUR. Lines 4 to 2 000 000 are one message, `rest`.
+[[scenarios]]
+id = "fee-batch-naive"
+model = "decimals"
+seed = "73"
+params = { variant = "naive", calculation = "fee", amount = { minor = "1270", currency = "EUR" }, rate = { rate = "0.02" }, lines = { qty = "2000000", unit = "lines" } }
+
+# The good day: each fee is a whole number of cents.
+[[scenarios]]
+id = "fee-whole-cents-naive"
+model = "decimals"
+seed = "73"
+params = { variant = "naive", calculation = "fee", amount = { minor = "10000", currency = "EUR" }, rate = { rate = "0.02" }, lines = { qty = "3", unit = "lines" } }
+
+[[scenarios]]
+id = "fee-lines-naive"
+model = "decimals"
+seed = "73"
+params = { variant = "naive", calculation = "fee", amount = { minor = "1270", currency = "EUR" }, rate = { rate = "0.02" }, lines = { qty = "3", unit = "lines" } }
+
+[[scenarios]]
+id = "fee-lines-fixed"
+model = "decimals"
+seed = "73"
+params = { variant = "fixed", calculation = "fee", amount = { minor = "1270", currency = "EUR" }, rate = { rate = "0.02" }, lines = { qty = "3", unit = "lines" } }
+
+# Four fees that each end in half a cent: 0.25 EUR x 1, 3, 5 and 7 x 2%. These are the compare pair
+# of the model (fixtures `statement-half-up` and `statement-half-even`). In `naive` the reconciler
+# rounds half-even: the half-up run posts 0.10 EUR and ends with a break of 0.02 EUR, and the
+# half-even run posts 0.08 EUR and holds. No mode is "the correct one" (model notes, "Limits").
+[[scenarios]]
+id = "statement-half-up"
+model = "decimals"
+seed = "73"
+params = { variant = "naive", calculation = "statement", rounding = "half-up", amount = { minor = "25", currency = "EUR" }, rate = { rate = "0.02" } }
+
+[[scenarios]]
+id = "statement-half-even"
+model = "decimals"
+seed = "73"
+params = { variant = "naive", calculation = "statement", rounding = "half-even", amount = { minor = "25", currency = "EUR" }, rate = { rate = "0.02" } }
+
+# The only run with a binary float. 2 payments of 19.99 EUR show the loss, so the step is short.
+[[scenarios]]
+id = "payment-float-naive"
+model = "decimals"
+seed = "73"
+params = { variant = "naive", calculation = "payment", amount = { minor = "1999", currency = "EUR" }, lines = { qty = "2", unit = "lines" } }
+
+# A fee of 2% of 1.25 EUR, then its full refund.
+[[scenarios]]
+id = "refund-sign-naive"
+model = "decimals"
+seed = "73"
+params = { variant = "naive", calculation = "refund", amount = { minor = "125", currency = "EUR" }, rate = { rate = "0.02" } }
+
+# The two invariants that the plan names for B7. The ids are the model's.
+[[invariants]]
+id = "parts-equal-whole"
+label = "The sum of the parts equals the whole"
+
+[[invariants]]
+id = "charge-refund-zero"
+label = "A charge plus its refund equals zero"
+
+[parts.stakes]
+amount = { minor = "800000", currency = "EUR" }
+scenario = "fee-batch-naive"
+
+[parts.naive]
+scenario = "fee-whole-cents-naive"
+
+[parts.break]
+scenario = "fee-lines-naive"
+
+[parts.fix]
+scenario = "fee-lines-fixed"
+
+# The part plays its second design, so compare mode puts half-up beside half-even on the same four
+# fees, and not the fix beside each one (`defaultPair`): the fix runs a different day. The last two
+# designs are the runs of parts 6 and 7. They are in this list for their names only: without a name
+# the player says "the fixed design" for each run that starts after the fix (`designName`).
+[parts.alternatives]
+scenario = "statement-half-even"
+designs = [
+  { id = "half-up", scenario = "statement-half-up" },
+  { id = "half-even", scenario = "statement-half-even" },
+  { id = "binary-float", scenario = "payment-float-naive" },
+  { id = "signed-rounding", scenario = "refund-sign-naive" },
+]
+
+# The reason for one cost of the fix is shown: no number with a fraction at a boundary.
+[parts.trade-offs]
+scenario = "payment-float-naive"
+
+# The second invariant has its run here.
+[parts.when-not]
+scenario = "refund-sign-naive"
+
+[parts.compliance]
+controls = ["ledger-reconciliation"]
+
+# One question for each decide step. The model has a run for `split` and for `interest`
+# (`split` 0.05 EUR, and `interest` 1 000.00 EUR for 30 days); the lesson does not play them.
+[parts.decide]
+questions = [
+  { id = "split", options = ["round-each-part", "allocate"], answer = "allocate" },
+  { id = "interest", options = ["round-each-day", "keep-exact"], answer = "keep-exact" },
+  { id = "new-currency", options = ["keep-number", "string-and-code"], answer = "string-and-code" },
+]
+
+# Steps, in part order. Each binds to the marker where its change first appears in the scenario
+# its part plays.
+
+# 1. Stakes (fee-batch-naive). The run has 4 rows: lines 4 to 2 000 000 are the row `rest`.
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "start"
+stage = "reconcile"
+
+# 2. Naive design, on a good day (fee-whole-cents-naive)
+[[steps]]
+id = "round-each"
+part = "naive"
+card = "situation"
+marker = "rounded-alone"
+stage = "record"
+
+[[steps]]
+id = "good-day"
+part = "naive"
+card = "situation"
+marker = "first-post-sent"
+stage = "reconcile"
+
+# 3. Break it (fee-lines-naive). `two-more` plays two postings, 0.50 EUR. `cent-missing` starts at
+# the third payment: it plays the last posting, the answer of the question, the total and the break.
+[[steps]]
+id = "fee-rounds"
+part = "break"
+card = "failure"
+marker = "rounded-alone"
+stage = "record"
+predict = { options = ["less", "equal", "more"], answer = "less", reveal = "cent-missing" }
+
+[[steps]]
+id = "two-more"
+part = "break"
+card = "failure"
+marker = "first-post-sent"
+stage = "ledger-write"
+
+[[steps]]
+id = "cent-missing"
+part = "break"
+card = "failure"
+marker = "last-line-sent"
+stage = "reconcile"
+
+# 4. The fix (fee-lines-fixed). `round-once` has the question: it plays 0.25 EUR into each row, and
+# `last-cent` plays the answer, 0.26 EUR for fee-1.
+[[steps]]
+id = "money-type"
+part = "fix"
+card = "mechanism"
+marker = "start"
+stage = "request"
+
+[[steps]]
+id = "exact-fees"
+part = "fix"
+card = "mechanism"
+marker = "accrued"
+stage = "record"
+
+[[steps]]
+id = "round-once"
+part = "fix"
+card = "mechanism"
+marker = "rounded-once"
+stage = "record"
+predict = { options = ["none", "any", "first"], answer = "first", reveal = "last-cent" }
+
+[[steps]]
+id = "last-cent"
+part = "fix"
+card = "mechanism"
+marker = "remainder-allocated"
+stage = "record"
+
+[[steps]]
+id = "parts-sum"
+part = "fix"
+card = "mechanism"
+marker = "last-post-sent"
+stage = "ledger-write"
+
+# 5. Alternatives (statement-half-even). `alt-half-even` plays the first line only, so its
+# question comes before the first rounded fee.
+[[steps]]
+id = "alt-half-even"
+part = "alternatives"
+card = "decision"
+marker = "start"
+stage = "record"
+predict = { options = ["same", "even", "down"], answer = "even", reveal = "alt-two-cents" }
+
+[[steps]]
+id = "alt-two-cents"
+part = "alternatives"
+card = "decision"
+marker = "rounded-alone"
+stage = "ledger-write"
+
+# 6. Trade-offs (payment-float-naive). `float-boundary` plays the whole run.
+[[steps]]
+id = "float-boundary"
+part = "trade-offs"
+card = "mechanism"
+marker = "float-read"
+stage = "request"
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "float-read"
+
+# 7. When not to use (refund-sign-naive). `refund` plays the whole run.
+[[steps]]
+id = "refund"
+part = "when-not"
+card = "decision"
+marker = "rounded-alone"
+stage = "reverse"
+
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "rounded-alone"
+
+[[steps]]
+id = "currency-digits"
+part = "when-not"
+card = "decision"
+marker = "rounded-alone"
+
+# 8. Compliance notes. Parts 8 and 9 show the fix: 3 postings that sum to the whole.
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "last-post-sent"
+
+# 9. Decide
+[[steps]]
+id = "decide-split"
+part = "decide"
+card = "decision"
+marker = "last-post-sent"
+
+[[steps]]
+id = "decide-interest"
+part = "decide"
+card = "decision"
+marker = "last-post-sent"
+
+[[steps]]
+id = "decide-new-currency"
+part = "decide"
+card = "decision"
+marker = "last-post-sent"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "explain-rounded-parts"
+step = "cent-missing"
+
+[[outcomes]]
+id = "name-the-policy"
+step = "round-once"
+
+[[outcomes]]
+id = "allocate-remainder"
+step = "last-cent"
+
+[[outcomes]]
+id = "compare-modes"
+step = "alt-two-cents"
+
+[[outcomes]]
+id = "explain-float"
+step = "float-boundary"
+
+[[outcomes]]
+id = "weigh-costs"
+step = "costs"
+
+[[outcomes]]
+id = "read-minor-digits"
+step = "currency-digits"
+
+[[outcomes]]
+id = "name-the-evidence"
+step = "audit"
