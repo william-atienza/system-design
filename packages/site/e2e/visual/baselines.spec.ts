@@ -14,13 +14,21 @@ import {
 } from '../support/visual.ts';
 import { addRule, openHome, openLesson, showStep } from '../support/visual-page.ts';
 
-// The browser draws text the same way on each machine, whatever its font settings say: no hinting,
-// grey edges, one colour space. Only this file uses the switches, so no other test changes.
+// The browser draws the same pixels in each run. Text has no hinting, grey edges and one colour
+// space, whatever the font settings of the machine say. With partial raster, the browser draws only
+// the part of a tile that changed, and that part depends on the time of the frame. The curve of a
+// border then differs by some pixels from run to run. So the browser draws each tile in full.
+// Only this file uses the switches, so no other test changes.
 const executablePath = process.env['E2E_CHROMIUM'];
 test.use({
   launchOptions: {
     ...(executablePath ? { executablePath } : {}),
-    args: ['--font-render-hinting=none', '--disable-lcd-text', '--force-color-profile=srgb'],
+    args: [
+      '--font-render-hinting=none',
+      '--disable-lcd-text',
+      '--force-color-profile=srgb',
+      '--disable-partial-raster',
+    ],
   },
 });
 

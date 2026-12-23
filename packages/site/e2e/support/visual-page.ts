@@ -13,6 +13,13 @@ async function open(page: Page, url: string, width: number, theme: Theme): Promi
   await page.addInitScript((t) => {
     window.localStorage.setItem('sda-theme', t);
   }, theme);
+  // A machine with no network must show the same page: without this, the offline banner opens.
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'onLine', { get: () => true });
+    window.addEventListener('offline', (event) => {
+      event.stopImmediatePropagation();
+    });
+  });
   await page.emulateMedia({
     reducedMotion: 'reduce',
     colorScheme: theme === 'vault' ? 'dark' : 'light',

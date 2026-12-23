@@ -20,8 +20,9 @@ export default defineConfig({
   // One image for each name, for all systems: CI is the judge, and CI has one browser.
   snapshotPathTemplate: 'e2e/__screenshots__/{arg}{ext}',
   expect: {
-    // No pixel may differ. The threshold is the smallest one that lets the rounding of a blended
-    // colour pass: 1 or 2 levels of 255, on the curve of a border. A change of 3 levels fails.
+    // No pixel may differ. Runs on one machine are equal without the threshold. It is a small margin
+    // for a different processor: a grey that changes by 3 levels of 255 fails. A change of only one
+    // channel fails from 4 levels (green), 5 (red) or 8 (blue).
     toHaveScreenshot: { maxDiffPixels: 0, threshold: 0.01, animations: 'disabled', scale: 'css' },
   },
   reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list',

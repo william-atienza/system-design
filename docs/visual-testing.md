@@ -20,21 +20,34 @@ The list comes from the lesson files. A lesson is in the list when its status is
 ## How the comparison works
 
 - Each page has a fixed clock, a fixed window, loaded fonts and no animation that runs.
+- Each page sees a network connection, also on a machine with no network. So the offline banner does not open.
 - The browser draws text with no hinting, whatever the font settings of the machine are. Three browser switches in the test file do this.
+- The browser draws each tile of the page in full (`--disable-partial-raster`). Without this switch, the curve of a border changes from run to run.
 - No pixel may differ (`maxDiffPixels: 0`).
-- The colour threshold is 0.01. It lets the browser round a blended colour by 1 or 2 levels of 255. A grey that changes by 3 levels fails.
+- The colour threshold is 0.01. It is a small margin for a different processor. The table shows its limits.
 - Playwright does not count a pixel that it finds to be only edge smoothing.
 - A failed test does not run again.
 - One test fails if an image is missing or is not in the list.
 - Two tests prove the comparison. One moves the step list by one pixel. One changes a colour by 3 levels.
+
+Each colour channel has 256 levels. The eye sees blue the least, so the threshold lets blue change the most.
+
+| Change                    | Passes up to | Fails from |
+| ------------------------- | ------------ | ---------- |
+| All three channels (grey) | 2 levels     | 3 levels   |
+| Green only                | 3 levels     | 4 levels   |
+| Red only                  | 4 levels     | 5 levels   |
+| Blue only                 | 7 levels     | 8 levels   |
+
+The comparison does not find a smaller change. If you change a colour token by fewer levels, renew the images by hand: delete the images that show the colour, then run the command below.
 
 ## Renew the baselines
 
 Renew a baseline only when the change on the page is correct.
 
 1. Merge `main` into your branch.
-2. Use Ubuntu 24.04, the system of the CI job. Use the browser of the pinned Playwright version.
-3. If you use a different installed browser, set `E2E_CHROMIUM` to its path. Its major version must be the same.
+2. Use Ubuntu 24.04, the system of the CI job.
+3. Use the browser of the pinned Playwright version. If you use a different installed browser, set `E2E_CHROMIUM` to its path. Its major version must be the same.
 4. Run this command:
 
    ```sh
@@ -45,9 +58,18 @@ Renew a baseline only when the change on the page is correct.
 6. Commit the images. Write the reason for the change in the pull request.
 7. Push. The `e2e` job in CI is the final check.
 
-The command builds the site and writes only the images that changed. It makes the files smaller without loss. It deletes the images that are not in the list. Then it compares all the images again.
+The command first prints the versions of the system and the browser, and the versions in CI. It stops if the system or the major version of the browser is different. Then it builds the site and writes only the images that changed. It makes the files smaller without loss. It deletes the images that are not in the list. Then it compares all the images again.
 
 If the site is already in `packages/site/dist`, add `--no-build`.
+
+### The order of two pull requests
+
+Each pull request can pass, and the images on `main` can still be old after both merge. CI compares a pull request with the `main` of that time. Obey these rules:
+
+- Merge `main` into your branch first. Then renew the images. Then push. Do not renew before the merge.
+- If a different pull request that changes a page merges before yours, do the three steps again.
+- If Git shows a conflict in an image, take the image from `main`. Then renew.
+- If your pull request fails on a page that it does not change, the images on `main` are old. Renew them in your pull request, and write this in its text.
 
 ## Find the cause of a failure
 
