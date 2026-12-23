@@ -114,16 +114,16 @@ Checks:
 
 Only existing tokens, icons and glyphs are used (ST-26).
 
-| Element         | Where in G1                                                                                                                                   | Rule                  |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| Packet labels   | `COL` (`collect`), `BOOK` (`book`), `LINE` (`line`), `AME` (`amend`), `FL` (`fee-line`). Five ops, five labels: no clash (SDC095)             | NEP-24, NEP-25        |
-| T-account       | ACCOUNT, Dr, Cr. Ledger: 2 lines for each posting, 4 lines shown, then `+2` to `+10` (`+18` in the gross run)                                 | NEP-10, NEP-13        |
-| Touched lines   | The lines of a new posting take the mark fill and the tick, for that step                                                                     | NEP-15, NEP-15a       |
-| Breaks table    | KEY, STATUS, DISCREPANCY. The key is the reference of the payment: `in-1`. An hourglass marks an open break, and a tick marks a cleared break | NEP-10, K-7, K-29     |
-| Reconciler chip | `PROCESSING` after the day-1 close, `DONE` after the day-2 close                                                                              | NEP-7a, K-10          |
-| Invariant strip | Two rows. The first counts lines and has no gauge. The second is money                                                                        | INV-3, INV-11, INV-12 |
-| Amount tag      | `120.00 EUR` or `119.50 EUR` on each packet                                                                                                   | MON-1                 |
-| Key tag         | `k:d1-1` to `k:d2-1` on `LINE`, with one pattern for each key. No table shows these keys                                                      | MON-5                 |
+| Element         | Where in G1                                                                                                                                                                   | Rule                  |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| Packet labels   | `COL` (`collect`), `BOOK` (`book`), `LINE` (`line`), `AME` (`amend`), `FL` (`fee-line`). Five ops, five labels: no clash (SDC095)                                             | NEP-24, NEP-25        |
+| T-account       | ACCOUNT, Dr, Cr. Ledger: 2 lines for each posting, 4 lines shown, then `+2` to `+10` (`+18` in the gross run)                                                                 | NEP-10, NEP-13        |
+| Touched lines   | The lines of a new posting take the mark fill and the tick, for that step                                                                                                     | NEP-15, NEP-15a       |
+| Breaks table    | KEY, STATUS, DISCREPANCY, named in the scene (`columns`). The key is the reference of the payment: `in-1`. An hourglass marks an open break, and a tick marks a cleared break | NEP-10, K-7, K-29     |
+| Reconciler chip | `PROCESSING` after the day-1 close, `DONE` after the day-2 close                                                                                                              | NEP-7a, K-10          |
+| Invariant strip | Two rows. The first counts lines and has no gauge. The second is money                                                                                                        | INV-3, INV-11, INV-12 |
+| Amount tag      | `120.00 EUR` or `119.50 EUR` on each packet                                                                                                                                   | MON-1                 |
+| Key tag         | `k:d1-1` to `k:d2-1` on `LINE`, with one pattern for each key. No table shows these keys                                                                                      | MON-5                 |
 
 ### State words and colour roles
 
@@ -260,7 +260,7 @@ In reduced motion nothing changes position, and no animation is longer than 120 
 5. **Reconciler has no chip on day 1.** The model sends no state before the day-1 close. `PROCESSING` then comes after the reconciler records the row `in-2`.
 6. **The clearing balance is not a number in the scene.** Ledger shows the four latest lines. "Returns to zero" is in the second row of the strip and in the card.
 7. **Eight keys in the gross run.** Each `LINE` and `FL` has its own key, and the rule gives four patterns for keys. The run is in compare mode only. No table shows these keys, so no viewer must match a pattern.
-8. **An empty Breaks is a header.** In the good-day run and in the run with no reconciliation, Breaks shows `KEY` and no row.
+8. **An empty Breaks is a header.** In the good-day run and in the run with no reconciliation, Breaks shows KEY, STATUS and DISCREPANCY, and no row. The scene names the columns (P1-255), so the header does not change when the first row comes in.
 9. **Closed: the fee of the duplicate line** (#326). The second `fee-line` of `in-3` now posts Dr `suspense` 1.00 EUR, and Breaks gets the row `in-3-fee`: `twice`, 1.00 EUR. The run has three fees for three payments. The rule is a check for the Fintech SME.
 10. **The clear overwrites the class.** The row `in-2` changes from `no-line` to `late`, and the table does not keep the first class or the time of the change. An auditor wants both. That record is for F10.
 11. **Closed: on a phone, three end frames did not show the row that the card names.** `hidden`, `day-1-close` and `cleared` now end on Breaks.

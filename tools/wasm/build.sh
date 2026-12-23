@@ -4,13 +4,13 @@
 # Each module is a Cargo feature of `sim-wasm-abi` (forwarded to `sim-models`), so a bundle
 # carries only its own module's models: `toy` (the M0 walking skeleton), `module-a` (the
 # payment path, P1-01), `module-b` (the idempotency model, P1-02), `module-b3` (the isolation
-# model, P1-04, lesson B3 only), `module-d` (the outbox model, P1-05), `module-e` (the rate limiter, P1-08) and `module-g` (the reconciliation model,
+# model, P1-04, lesson B3 only), `module-c` (the replication model, P1-36), `module-d` (the outbox model, P1-05), `module-e` (the rate limiter, P1-08) and `module-g` (the reconciliation model,
 # P1-09). Output: target/wasm/<module>.wasm.
 # `wasm-opt -Oz` runs when it is installed; the build is valid without it. Then the parity check
 # runs the bundle on the committed fixtures and compares the bytes with the native output.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-modules=(toy module-a module-b module-b3 module-d module-e module-g)
+modules=(toy module-a module-b module-b3 module-c module-d module-e module-g)
 out=target/wasm
 mkdir -p "$out"
 # Remove a leftover temp file if a step fails; after a successful `mv` there is nothing to remove.

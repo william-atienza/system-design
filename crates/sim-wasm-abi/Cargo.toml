@@ -15,14 +15,15 @@ crate-type = ["cdylib", "rlib"]
 sim-wasm = { path = "../sim-wasm", version = "=0.0.0", default-features = false }
 
 # One feature per curriculum module, forwarded to `sim-wasm` (P0-16). `toy`, `module-a`,
-# `module-b`, `module-b3`, `module-d`, `module-e` and `module-g` are on by default so the workspace's standard
+# `module-b`, `module-b3`, `module-c`, `module-d`, `module-e` and `module-g` are on by default so the workspace's standard
 # `cargo build` covers them; a bundle is built with `--no-default-features --features <module>`.
 [features]
-default = ["toy", "module-a", "module-b", "module-b3", "module-d", "module-e", "module-g"]
+default = ["toy", "module-a", "module-b", "module-b3", "module-c", "module-d", "module-e", "module-g"]
 toy = ["sim-wasm/toy"]
 module-a = ["sim-wasm/module-a"]
 module-b = ["sim-wasm/module-b"]
 module-b3 = ["sim-wasm/module-b3"]
+module-c = ["sim-wasm/module-c"]
 module-d = ["sim-wasm/module-d"]
 module-e = ["sim-wasm/module-e"]
 module-g = ["sim-wasm/module-g"]

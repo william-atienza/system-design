@@ -163,7 +163,7 @@ Actor names render at 14 px, or 12 px when the scene is scaled below 0.86. `sdc`
 
 Keep a 24 px margin between every box and the edge of the scene, and the whole box inside 675 high. That puts node centres at x from 160 to 1040 and store centres at x from 200 to 1000. For y, a node centre runs from 64 to 616 on the grid. A store with n rows (at most 4) has its centre between 32 + (96 + 24n) / 2 and 651 - (96 + 24n) / 2. The first zone label reaches y 22 at scale 0.72, so the first box needs 10 px below it. The toy lesson sits inside these ranges (client and service at x 168, store at x 1000), so it is safe to copy.
 
-A store table shows at most 3 columns and 4 rows. Older rows fold into a "+n" count, so design the steps to need four rows or fewer.
+A store table shows at most 3 columns and 4 rows. Older rows fold into a "+n" count, so design the steps to need four rows or fewer. The columns are the key, `status` and the first amount. An actor can name the two columns of each table ([`columns`](lesson-format.md#table-columns)).
 
 The other fields and their limits are in [`docs/lesson-format.md`](lesson-format.md).
 

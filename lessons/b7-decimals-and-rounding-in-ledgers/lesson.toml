@@ -58,7 +58,7 @@ supported_faults = []
 # is drawn as a table (ST-6). The places are measured on the built page at 1280, 768 and 375 px. All four actors are in one zone: the lesson does not teach a zone boundary (ST-10).
 [scene]
 actors = [
-  { id = "control", name = "Reconciler", icon = "payments-service", zone = "data", x = 744, y = 472 },
+  { id = "control", name = "Reconciler", icon = "worker", zone = "data", x = 744, y = 472 },
   { id = "ledger", name = "Fee ledger", icon = "ledger", zone = "data", x = 744, y = 272 },
   { id = "payments", name = "Payments service", icon = "payments-service", zone = "data", x = 216, y = 80 },
   { id = "calculator", name = "Fee service", icon = "database", zone = "data", x = 216, y = 272 },

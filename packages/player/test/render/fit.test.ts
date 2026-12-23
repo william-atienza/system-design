@@ -138,15 +138,22 @@ function ledgerOf(frame: Frame, scale: number) {
     labels: legs.map((g) => attr(g, 'aria-label')),
     sides: all(node, (n) => classOf(n).includes('ls-table__side')).map((n) => n.text),
     amounts: all(node, (n) => classOf(n).includes('ls-amount')).map((n) => n.text),
+    accounts: all(
+      node,
+      (n) =>
+        classOf(n).includes('ls-table__cell') &&
+        !classOf(n).includes('ls-amount') &&
+        !classOf(n).includes('ls-table__side'),
+    ).map((n) => n.text),
     divided: all(node, (n) => classOf(n).includes('ls-taccount__rule')).some(
       (r) => attr(r, 'x1') === attr(r, 'x2'),
     ),
   };
 }
 
-void test('a T-account whose amounts need more than half the table switches to journal form', () => {
-  // 1 000 000.00 EUR is 16 code points: more than a side holds at 0.72, so journal form there,
-  // and the classic T at scale 1.
+void test('a T-account whose amounts leave no room for the account names switches to journal form', () => {
+  // 1 000 000.00 EUR is 16 code points: more than a side holds at 0.72, so journal form there.
+  // At scale 1 a side holds it, but the account column does not hold the name `customer deposit`.
   const t16 = b1With('100000000', 'EUR');
   const last = frameAt(t16, t16.frames.length - 1);
   const whole = formatAmount(parseMoney('100000000', 'EUR'));
@@ -159,23 +166,43 @@ void test('a T-account whose amounts need more than half the table switches to j
   );
   assert.deepEqual(small.sides.toSorted(), ['Cr', 'Dr'], 'each leg has its side label');
   assert.equal(small.divided, false, 'no Dr|Cr rule in journal form');
-  const big = ledgerOf(last, 1);
-  assert.equal(big.divided, true, 'the classic T at scale 1');
-  assert.deepEqual(big.sides, []);
-  // The legs' accessible names do not depend on the form.
-  assert.deepEqual(small.labels, big.labels);
+  assert.equal(ledgerOf(last, 1).divided, false, 'journal form at scale 1');
   for (const scale of SCALES) checkTables(last, scale, `b1 16 code points at ${String(scale)}`);
-  // 100 000 000 JPY is 15 code points: the classic T holds it whole at 0.72.
+  // 100 000 000 JPY is 15 code points: at 0.72 the two sides hold it whole, but the account column
+  // is then 5 px wide. Journal form shows at least 8 characters of each name.
   const t15 = b1With('100000000', 'JPY');
   const last15 = frameAt(t15, t15.frames.length - 1);
   const whole15 = formatAmount(parseMoney('100000000', 'JPY'));
   assert.equal(codePoints(whole15).length, 15);
-  const classic = ledgerOf(last15, SCENE_SCALE_MIN);
-  assert.equal(classic.divided, true, 'the classic T at 0.72');
+  const narrow = ledgerOf(last15, SCENE_SCALE_MIN);
+  assert.equal(narrow.divided, false, 'journal form at 0.72');
   assert.ok(
-    classic.amounts.every((a) => a === whole15),
-    JSON.stringify(classic.amounts),
+    narrow.amounts.every((a) => a === whole15),
+    JSON.stringify(narrow.amounts),
   );
+  const journal = [...last15.state.journal.values()].flat();
+  assert.equal(narrow.accounts.length, journal.length);
+  for (const [i, name] of narrow.accounts.entries()) {
+    const shown = (name ?? '').replace('…', '');
+    assert.ok(shown.length >= 8, `the account name shows: "${shown}"`);
+    assert.ok(journal[i]?.account.replaceAll('-', ' ').startsWith(shown));
+  }
+  // 9 999.99 EUR is 12 code points: the names fit at scale 1 only.
+  const t12 = b1With('999999', 'EUR');
+  const last12 = frameAt(t12, t12.frames.length - 1);
+  const cut = ledgerOf(last12, SCENE_SCALE_MIN);
+  assert.equal(cut.divided, false, 'journal form at 0.72');
+  const big = ledgerOf(last12, 1);
+  assert.equal(big.divided, true, 'the classic T at scale 1');
+  assert.deepEqual(big.sides, []);
+  assert.ok(big.accounts.every((a) => !(a ?? '').includes('…')));
+  // The legs' accessible names do not depend on the form.
+  assert.deepEqual(cut.labels, big.labels);
+  for (const scale of SCALES) checkTables(last12, scale, `b1 12 code points at ${String(scale)}`);
+  // 120.00 EUR takes no width from the names, so the T stays classic at each scale.
+  const t10 = b1With('12000', 'EUR');
+  const last10 = frameAt(t10, t10.frames.length - 1);
+  for (const scale of SCALES) assert.equal(ledgerOf(last10, scale).divided, true);
   checkTables(last15, SCENE_SCALE_MIN, 'b1 15 code points');
   // large-values (29 code points) is whole in journal form at scale 1.
   const lv = cases().find((c) => c.name === 'large-values');

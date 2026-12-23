@@ -17,13 +17,14 @@ use crate::guide::{GUIDE_SCHEMA_VERSION, GuidePart, GuideSet, MAX_FIGURES};
 use crate::lesson::{Difficulty, LessonKind};
 use crate::limits::{
     GRID_HEIGHT, GRID_STEP, GRID_WIDTH, MAX_ACTOR_NAME_LEN, MAX_ALTERNATIVES, MAX_APP_AMOUNTS,
-    MAX_DURATION_MINUTES, MAX_EDGES, MAX_FAULT_PARAMS, MAX_FAULTS, MAX_INVARIANT_LABEL_LEN,
-    MAX_INVARIANTS, MAX_LENS_NOTE_LEN, MAX_LENS_NOTES, MAX_LESSON_ID_LEN, MAX_LINKS,
-    MAX_MINOR_DIGITS, MAX_NODES, MAX_OPTIONS, MAX_OUTCOME_LEN, MAX_OUTCOMES, MAX_PARAMS,
+    MAX_COLUMN_LEN, MAX_DURATION_MINUTES, MAX_EDGES, MAX_FAULT_PARAMS, MAX_FAULTS,
+    MAX_INVARIANT_LABEL_LEN, MAX_INVARIANTS, MAX_LENS_NOTE_LEN, MAX_LENS_NOTES, MAX_LESSON_ID_LEN,
+    MAX_LINKS, MAX_MINOR_DIGITS, MAX_NODES, MAX_OPTIONS, MAX_OUTCOME_LEN, MAX_OUTCOMES, MAX_PARAMS,
     MAX_PREDICT_OPTION_LEN, MAX_PREDICT_QUESTION_LEN, MAX_PREDICT_REASON_LEN, MAX_PREDICTS,
     MAX_QUESTIONS, MAX_RATE_FRACTION_DIGITS, MAX_RUN_LITERAL_LEN, MAX_RUN_VALUES, MAX_SCENARIOS,
     MAX_SLUG_LEN, MAX_STEP_TITLE_LEN, MAX_STEPS, MAX_TEXT_LEN, MAX_TITLE_LEN, MIN_ALTERNATIVES,
     MIN_DURATION_MINUTES, MIN_INVARIANTS, MIN_OPTIONS, MIN_QUESTIONS, MIN_RUN_LITERAL_LEN,
+    STORE_COLUMNS, STORE_TABLES,
 };
 use crate::note::{
     Category, MAX_NOTE_TITLE_LEN, MAX_POINT_LEN, MAX_POINTS, MAX_SUMMARY_LEN, MAX_WHY_LEN, Need,
@@ -504,6 +505,20 @@ pub fn json_schema() -> Value {
                 "description": "sync is solid, async dashed, replication a double line.",
                 "enum": names(&[EdgeStyle::Sync, EdgeStyle::Async, EdgeStyle::Replication]),
             },
+            "column": {
+                "description": "A row field, or two with a plus sign between them, which one cell shows side by side (read+version).",
+                "type": "string",
+                "maxLength": MAX_COLUMN_LEN,
+                "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*(\\+[a-z][a-z0-9]*(-[a-z0-9]+)*)?$",
+            },
+            "tableColumns": object(
+                "The two columns that one table of a store draws after the key.",
+                json!({
+                    "table": r("slug"),
+                    "fields": list(r("column"), STORE_COLUMNS, STORE_COLUMNS, true),
+                }),
+                &["table", "fields"],
+            ),
             "actor": object(
                 "A node, positioned by its centre on the 8 px grid.",
                 json!({
@@ -513,6 +528,13 @@ pub fn json_schema() -> Value {
                     "zone": r("zone"),
                     "x": coord(GRID_WIDTH),
                     "y": coord(GRID_HEIGHT),
+                    "columns": {
+                        "description": "The columns of each table of the store, in the order of the tables (P1-255). Without it the store is one table that takes status and the first amount (K-7).",
+                        "type": "array",
+                        "items": r("tableColumns"),
+                        "minItems": 1,
+                        "maxItems": STORE_TABLES,
+                    },
                 }),
                 &["id", "name", "icon", "zone", "x", "y"],
             ),

@@ -42,7 +42,7 @@ The service allocates the last 0.01 EUR to the fee with the largest remainder. H
 
 ## parts-sum: The parts sum to the whole
 
-The ledger posts each amount of the table as one entry. The 3 entries sum to 0.76 EUR, which is the whole. The reconciler finds no break.
+The ledger posts each amount of the Fee service table as one entry: 0.26, 0.25 and 0.25 EUR. The 3 entries sum to 0.76 EUR, which is the whole. The reconciler finds no break.
 
 ## alt-half-even: Alternative: the rounding mode half-even
 

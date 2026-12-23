@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"ledger-replication","scenario":"sync-replica-down","seed":"42","params":{"variant":"sync"},"faults":[{"id":"down","kind":"dependency-down","target":"replica"}]}

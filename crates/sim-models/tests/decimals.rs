@@ -198,9 +198,14 @@ mod decimals {
             .collect()
     }
 
-    /// The column `exact`, in row order.
+    /// The column `exact-eur`, in row order.
     fn exact(f: &Finished<State>) -> Vec<String> {
-        let exact = slug("exact-eur");
+        exact_in(f, "eur")
+    }
+
+    /// The column `exact-<currency>`, in row order.
+    fn exact_in(f: &Finished<State>, currency: &str) -> Vec<String> {
+        let exact = slug(&format!("exact-{currency}"));
         f.state
             .table()
             .rows()
@@ -336,6 +341,25 @@ mod decimals {
                 .filter(|m| common.contains(m))
                 .collect();
             assert_eq!(found, common);
+        }
+    }
+
+    /// MF-34: 1 270 minor units are 1 270 JPY, 12.70 EUR or 1.270 KWD. The table shows the exact fee
+    /// in the main unit of its currency.
+    #[test]
+    fn an_exact_fee_uses_the_minor_digits_of_its_currency() {
+        for (code, column, text) in [
+            ("JPY", "jpy", "25.4"),
+            ("EUR", "eur", "0.254"),
+            ("KWD", "kwd", "0.0254"),
+        ] {
+            let c = Case {
+                amount: (1_270, code),
+                ..FEE_LINES
+            };
+            for f in [naive(c), fixed(c)] {
+                assert_eq!(exact_in(&f, column), [text; 3]);
+            }
         }
     }
 

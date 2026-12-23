@@ -4,8 +4,11 @@
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize};
 
-use crate::ident::{List, Slug, Text};
-use crate::limits::{GRID_HEIGHT, GRID_STEP, GRID_WIDTH, MAX_ACTOR_NAME_LEN, MAX_EDGES, MAX_NODES};
+use crate::ident::{List, Slug, Text, check_slug, checked_str};
+use crate::limits::{
+    GRID_HEIGHT, GRID_STEP, GRID_WIDTH, MAX_ACTOR_NAME_LEN, MAX_EDGES, MAX_NODES, STORE_COLUMNS,
+    STORE_TABLES,
+};
 
 /// What the scene shows: at most 9 nodes and 12 edges.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -34,6 +37,57 @@ pub struct Actor {
     pub x: GridX,
     /// Vertical position of the node's centre, in px from the top.
     pub y: GridY,
+    /// The columns of each table of the store, in the order of the tables (P1-255). Without it the
+    /// store is one table that takes `status` and the first amount (K-7).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub columns: Option<List<TableColumns, 1, STORE_TABLES>>,
+}
+
+/// The two columns that one table of a store draws after the key.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TableColumns {
+    /// The table, as the rows of the trace name it.
+    pub table: Slug,
+    /// The columns, in order.
+    pub fields: List<Column, STORE_COLUMNS, STORE_COLUMNS>,
+}
+
+/// One column: a row field, or two with a `+` between them, which one cell shows side by side
+/// (`read+version`). The heading is the first field.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(transparent)]
+pub struct Column(String);
+
+impl Column {
+    /// The column as the file states it.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// The row fields of the column: one or two.
+    pub fn fields(&self) -> impl Iterator<Item = &str> {
+        self.0.split('+')
+    }
+}
+
+fn check_column(s: &str) -> Result<(), String> {
+    match s.split_once('+') {
+        Some((a, b)) => check_slug(a).and_then(|()| check_slug(b)),
+        None => check_slug(s),
+    }
+}
+
+impl<'de> Deserialize<'de> for Column {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        checked_str(
+            d,
+            "a row field, or two with a plus sign between them, such as \"read+version\"",
+            check_column,
+        )
+        .map(Self)
+    }
 }
 
 /// A directed edge between two actors.

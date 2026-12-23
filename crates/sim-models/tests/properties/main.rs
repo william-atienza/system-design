@@ -35,5 +35,7 @@ mod outbox;
 mod payment_path;
 #[cfg(feature = "module-g")]
 mod reconciliation;
+#[cfg(feature = "module-c")]
+mod replication;
 #[cfg(feature = "module-d")]
 mod saga;

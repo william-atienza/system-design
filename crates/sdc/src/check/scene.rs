@@ -9,6 +9,7 @@
 //! | SDC093 | NEP-4             | an actor name has 20 characters or fewer                                |
 //! | SDC094 | NEP-19            | no edge route passes through a node box                                 |
 //! | SDC095 | NEP-24, NEP-25    | two different `op` values never give the same packet label              |
+//! | SDC096 | K-7               | a run gives a row of the table each field that `columns` names          |
 //!
 //! A store's height follows the run being played (NEP-11): 96 plus 24 for each row the store
 //! holds at most, from 1 to 4. An actor of the trace kind `store` or `ledger` is a store with no
@@ -53,6 +54,8 @@ struct Run {
     scenario: String,
     /// Rows each store holds at most, by actor id (NEP-11).
     rows: BTreeMap<String, usize>,
+    /// The fields of each store's rows, by actor id and table (K-7).
+    fields: BTreeMap<String, BTreeMap<String, BTreeSet<String>>>,
     /// Every `op` the run sends.
     ops: BTreeSet<String>,
 }
@@ -69,6 +72,7 @@ struct Rect {
 fn rows_run(scenario: &str, trace: &Json) -> Run {
     let mut keys: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut legs: BTreeMap<String, usize> = BTreeMap::new();
+    let mut fields: BTreeMap<String, BTreeMap<String, BTreeSet<String>>> = BTreeMap::new();
     let mut ops = BTreeSet::new();
     let events = trace.get("events").and_then(Json::as_array);
     for e in events.into_iter().flatten() {
@@ -88,6 +92,22 @@ fn rows_run(scenario: &str, trace: &Json) -> Run {
                     text("table"),
                     text("key")
                 ));
+                // An insert names its fields as the keys of `row`, an update in `changes`.
+                let row = payload.and_then(|p| p.get("row")).and_then(Json::as_object);
+                let list = payload
+                    .and_then(|p| p.get("changes"))
+                    .and_then(Json::as_array);
+                let changed = list
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|c| c.get("field").and_then(Json::as_str));
+                let tables = fields.entry(actor.to_owned()).or_default();
+                tables.entry(text("table").to_owned()).or_default().extend(
+                    row.into_iter()
+                        .flat_map(|r| r.keys().map(String::as_str))
+                        .chain(changed)
+                        .map(str::to_owned),
+                );
             }
             "post-entry" => {
                 let n = legs.entry(actor.to_owned()).or_default();
@@ -116,6 +136,7 @@ fn rows_run(scenario: &str, trace: &Json) -> Run {
     Run {
         scenario: scenario.to_owned(),
         rows,
+        fields,
         ops,
     }
 }
@@ -156,12 +177,18 @@ fn half(v: i32) -> i32 {
     v.saturating_div(2)
 }
 
-/// The box of `actor` in `run`: a node, or a store of 96 + 24 n px (NEP-10, NEP-11).
+/// The box of `actor` in `run`: a node, or a store of 96 + 24 n px (NEP-10, NEP-11). A store whose
+/// columns the scene names has one more line for each table after the first.
 fn size(actor: &Actor, run: Option<&Run>) -> (i32, i32) {
     let rows = run.and_then(|r| r.rows.get(actor.id.as_str())).copied();
     match rows {
         Some(n) => {
-            let n = i32::try_from(n.clamp(1, 4)).unwrap_or(4);
+            let tables = actor
+                .columns
+                .as_ref()
+                .and_then(|_| run?.fields.get(actor.id.as_str()))
+                .map_or(0, |t| t.len().saturating_sub(1));
+            let n = i32::try_from(n.clamp(1, 4).saturating_add(tables)).unwrap_or(4);
             (STORE_WIDTH, 96_i32.saturating_add(24_i32.saturating_mul(n)))
         }
         None => NODE,
@@ -214,6 +241,10 @@ pub(super) fn check(
     }
 
     names(toml_rel, &at, actors, out);
+    // The rows of a scenario that cannot run are not known, and `sdc build` reports the scenario.
+    if runs.len() == lesson.scenarios.as_slice().len() {
+        columns(toml_rel, &at, actors, &runs, out);
+    }
     pairs(toml_rel, &at, actors, edges, out);
 
     // Boxes, zones and routes, once for each run (or once with node boxes when none ran).
@@ -286,6 +317,42 @@ fn label_clashes(runs: &[Run]) -> Vec<(String, Vec<String>, String)> {
             (label, ops.keys().map(|o| (*o).to_owned()).collect(), first)
         })
         .collect()
+}
+
+/// K-7: each field of a named column is a field that some run gives to a row of that table.
+fn columns(
+    toml_rel: &str,
+    at: &dyn Fn(&str) -> (usize, usize),
+    actors: &[Actor],
+    runs: &[Run],
+    out: &mut Vec<Diag>,
+) {
+    for (n, a) in actors.iter().enumerate() {
+        for (t, own) in a.columns.iter().flatten().enumerate() {
+            let known = |field: &str| {
+                runs.iter().any(|r| {
+                    r.fields
+                        .get(a.id.as_str())
+                        .and_then(|f| f.get(own.table.as_str()))
+                        .is_some_and(|f| f.contains(field))
+                })
+            };
+            for (c, column) in own.fields.iter().enumerate() {
+                for field in column.fields().filter(|f| !known(f)) {
+                    let path = format!("scene.actors[{n}].columns[{t}].fields[{c}]");
+                    out.push(Diag::at(
+                        toml_rel,
+                        at(&path),
+                        Code::SceneColumn,
+                        format!(
+                            "{path}: no run gives a row of the table `{}` of `{}` the field `{field}` [K-7]",
+                            own.table, a.id
+                        ),
+                    ));
+                }
+            }
+        }
+    }
 }
 
 /// NEP-4: a name fits one line in the node.
@@ -574,6 +641,7 @@ mod tests {
         let run = |scenario: &str, ops: &[&str]| Run {
             scenario: scenario.to_owned(),
             rows: BTreeMap::new(),
+            fields: BTreeMap::new(),
             ops: ops.iter().map(|o| (*o).to_owned()).collect(),
         };
         // B1's finding: `debit` and `debited` both give DEB; the second run adds `ok`.
