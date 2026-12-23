@@ -1039,7 +1039,7 @@ mod saga {
             (TRANSFERS, "transfers", 4),
             (GAP, "milliseconds", 60_000),
             (LATENCY, "milliseconds", 60_000),
-            (RETRY_AFTER, "milliseconds", 60_000),
+            (RETRY_AFTER, "milliseconds", 86_400_000),
             (STEP_DEADLINE, "milliseconds", 60_000),
         ] {
             for bad in [0, max + 1] {

@@ -28,11 +28,11 @@ The coordinator restarts and reads the saga log: transfer tr-1 is in crediting. 
 
 ## alt-events: Alternative: choreography, with no coordinator
 
-No service sends commands. The sender wallet commits the debit and an outbox row in one transaction (lesson D1). The receiver wallet gets the event of that row and commits the credit. A duplicate event posts nothing.
+No service sends commands: each service reacts to events. The sender wallet commits the debit and an outbox row in one transaction (lesson D1). A broker brings the event to the receiver wallet, which commits the credit. A duplicate event posts nothing. The scene still shows the coordinator.
 
 ## alt-one-place: No one place shows a transfer that stopped
 
-The last service knows that a transfer is complete, and the first service gives the refund. If an event does not arrive, no one place shows it. Use choreography only for 2 or 3 services with a stable order.
+The receiver wallet can stop before or after the credit. In both cases, the other services have the same rows. An alarm says that the transfer is late, but not which step stopped. With a coordinator, the saga log names the step. Use choreography only for 2 or 3 services with a stable order.
 
 ## refused: The receiver wallet refuses the credit
 
@@ -46,13 +46,13 @@ The coordinator requests a refund. The sender wallet commits a second entry: 120
 
 Indicative (verify with SME).
 
-| Dimension  | Orchestration             | Choreography             |
-| ---------- | ------------------------- | ------------------------ |
-| Visibility | One saga log              | No one place             |
-| Coupling   | The coordinator knows all | Each knows one event     |
-| Failure    | One timer, one alarm      | A timer in each service  |
-| Latency    | A log write for each step | A relay for each step    |
-| Operations | A coordinator to run      | A relay for each service |
+| Dimension   | Orchestration, compared with choreography       |
+| ----------- | ----------------------------------------------- |
+| Consistency | Both end completed or compensated               |
+| Latency     | 120 ms in this model; choreography: 160 ms      |
+| Storage     | One saga log; choreography: 3 outboxes          |
+| Operations  | A coordinator; choreography: a broker           |
+| Failure     | The alarm names the step; choreography: no step |
 
 ## no-reply: No reply to the credit
 
@@ -79,19 +79,19 @@ The account is closed again, so the coordinator requests the refund. The sender 
 
 ## alarm: The stuck-saga alarm
 
-At 1 100 ms the saga is in refunding for 1 000 ms. A timer of the saga log raises the stuck-saga alarm. It needs no reply and no coordinator. Give the alarm an owner: a team that must act. The saga is not failed: the sender is still without 120.00 EUR (MF-22).
+The saga stays in refunding for 1 000 ms. At 1 100 ms, a timer of the saga log raises the stuck-saga alarm. It needs no reply and no coordinator. Give the alarm an owner: a team that must act. The saga is not failed: the sender is still without 120.00 EUR (MF-22).
 
-## retries: The coordinator retries the refund
+## retries: The coordinator requests the refund again
 
-The first retry is after 1 minute, and the wait doubles each time. The sender wallet is still down: 11 retries fail in 2 days.
+The sender wallet is still down after 1 day, so the retry fails. Clearing still holds the 120.00 EUR. This run has 1 retry, to keep the scene clear. In a real system, the first retry is much earlier, and there are more retries.
 
 ## needs-repair: After 2 days, a person must decide
 
-The saga log changes the state to needs-repair, and the retries stop. The 3 invariants still hold: the saga is pending, and clearing holds its 120.00 EUR. So read the state, not only the invariants. The 2 days are a constant of this model, not a banking rule.
+The saga log changes the state to needs-repair, and the retries stop. The 2 invariants still hold: the saga is pending, and clearing holds its 120.00 EUR. So read the state, not only the invariants. The 2 days are a constant of this model, not a banking rule.
 
 ## audit: What an auditor can check
 
-The saga log has each state of tr-1, and the ledger has each entry. Each saga in needs-repair has an owner and a record of the repair. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME).
+The saga log has the state of tr-1, and the ledger has each entry. Keep each change of state with its time. Each saga in needs-repair has an owner and a record of the repair. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME).
 
 ## decide-refund-fails: Decide: the refund fails for 1 hour
 

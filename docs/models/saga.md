@@ -10,16 +10,16 @@ The model has three designs:
 
 ## Parameters
 
-| Name               | Default        | Values                                                        |
-| ------------------ | -------------- | ------------------------------------------------------------- |
-| `variant`          | `orchestrated` | `no-saga`, `orchestrated`, `choreographed`                    |
-| `receiver-account` | `open`         | `open`, `closed`. A closed account refuses each credit        |
-| `transfers`        | 1              | 1 to 4                                                        |
-| `gap`              | 400 ms         | 1 to 60,000. The time between two transfers                   |
-| `amount`           | 120.00 EUR     | 1 to 10^12 minor units, in EUR, PHP, JPY or KWD               |
-| `latency`          | 20 ms          | 1 to 60,000. One way, on every edge                           |
-| `retry-after`      | 200 ms         | 1 to 60,000. The first wait before a resend. Not in `no-saga` |
-| `step-deadline`    | 1,000 ms       | 1 to 60,000. The longest time in one step                     |
+| Name               | Default        | Values                                                                      |
+| ------------------ | -------------- | --------------------------------------------------------------------------- |
+| `variant`          | `orchestrated` | `no-saga`, `orchestrated`, `choreographed`                                  |
+| `receiver-account` | `open`         | `open`, `closed`. A closed account refuses each credit                      |
+| `transfers`        | 1              | 1 to 4                                                                      |
+| `gap`              | 400 ms         | 1 to 60,000. The time between two transfers                                 |
+| `amount`           | 120.00 EUR     | 1 to 10^12 minor units, in EUR, PHP, JPY or KWD                             |
+| `latency`          | 20 ms          | 1 to 60,000. One way, on every edge                                         |
+| `retry-after`      | 200 ms         | 1 to 86,400,000 (one day). The first wait before a resend. Not in `no-saga` |
+| `step-deadline`    | 1,000 ms       | 1 to 60,000. The longest time in one step                                   |
 
 ## Scenarios that teach
 

@@ -161,7 +161,7 @@
 //! | `gap` | quantity, `milliseconds` | 400 | 1 to 60,000 |
 //! | `amount` | money | 120.00 EUR | 1 to 10^12 minor units; EUR, PHP, JPY or KWD |
 //! | `latency` | quantity, `milliseconds` | 20 | 1 to 60,000; every edge |
-//! | `retry-after` | quantity, `milliseconds` | 200 | 1 to 60,000; not in `no-saga` |
+//! | `retry-after` | quantity, `milliseconds` | 200 | 1 to 86,400,000 (one day); not in `no-saga` |
 //! | `step-deadline` | quantity, `milliseconds` | 1,000 | 1 to 60,000 |
 //!
 //! A `step-deadline` below two times `latency` ends each forward step too early. That is
@@ -390,13 +390,13 @@ const ACCOUNTS: &[AccountSpec] = &[
 /// Highest `attempt` the trace contract allows. Later attempts repeat it.
 const MAX_ATTEMPT: u16 = 1000;
 
-const fn milliseconds(name: &'static str, default: i128) -> ParamSpec {
+const fn milliseconds(name: &'static str, default: i128, max: i128) -> ParamSpec {
     ParamSpec {
         name,
         kind: ParamKind::Quantity {
             unit: "milliseconds",
             min: 1,
-            max: 60_000,
+            max,
             default,
         },
     }
@@ -427,7 +427,7 @@ const PARAMS: &[ParamSpec] = &[
             default: 1,
         },
     },
-    milliseconds(GAP, 400),
+    milliseconds(GAP, 400, 60_000),
     ParamSpec {
         name: AMOUNT,
         kind: ParamKind::Money {
@@ -437,9 +437,10 @@ const PARAMS: &[ParamSpec] = &[
             default: 12_000,
         },
     },
-    milliseconds(LATENCY, 20),
-    milliseconds(RETRY_AFTER, 200),
-    milliseconds(STEP_DEADLINE, 1_000),
+    milliseconds(LATENCY, 20, 60_000),
+    // Up to one day, the longest wait between two sends.
+    milliseconds(RETRY_AFTER, 200, MAX_FAULT_MILLIS as i128),
+    milliseconds(STEP_DEADLINE, 1_000, 60_000),
 ];
 
 const FAULTS: &[FaultKind] = &[

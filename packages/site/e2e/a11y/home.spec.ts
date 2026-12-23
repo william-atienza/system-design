@@ -151,7 +151,6 @@ test.describe('motion allowed', () => {
 
   test('the loop stops off screen, and goes on in view', async ({ page }) => {
     await open(page);
-    await page.locator('.line').scrollIntoViewIfNeeded();
     await page.evaluate(() => {
       window.scrollTo(0, document.documentElement.scrollHeight);
     });
@@ -418,13 +417,11 @@ test('one primary action, which opens the lesson that the hero plays', async ({ 
   );
 });
 
-test('the planned lessons are a list with no link', async ({ page }) => {
+test('no lesson is planned: the ten R1 lessons are built', async ({ page }) => {
   await open(page);
   const planned = page.locator('.line-list [data-planned]');
-  // Nine of the ten R1 lessons are built (P1-18). D3 is still planned.
-  await expect(planned).toHaveCount(1);
-  await expect(planned.locator('a')).toHaveCount(0);
-  for (const id of ['a1', 'a2', 'b1', 'b2', 'b3', 'd1', 'e1', 'e2', 'g1']) {
+  await expect(planned).toHaveCount(0);
+  for (const id of ['a1', 'a2', 'b1', 'b2', 'b3', 'd1', 'd3', 'e1', 'e2', 'g1']) {
     await expect(page.locator(`[data-lesson="${id}"][data-planned]`)).toHaveCount(0);
   }
 });
@@ -437,6 +434,7 @@ const CARDS: readonly (readonly [id: string, name: string, slug: string, amount?
   ['b2', 'Money types and the double-entry ledger', 'b2-money-types-double-entry-ledger'],
   ['b3', 'Isolation levels and balances', 'b3-isolation-levels-and-balances'],
   ['d1', 'Dual writes, the transactional outbox and CDC', 'd1-dual-writes-outbox-cdc'],
+  ['d3', 'Saga for transfers', 'd3-saga-for-transfers'],
   ['e1', 'Circuit breaker and bulkhead', 'e1-circuit-breaker-bulkhead'],
   ['e2', 'Rate limiting for open banking APIs', 'e2-rate-limiting-open-banking', ''],
   ['g1', 'Reconciliation', 'g1-reconciliation'],

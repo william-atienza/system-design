@@ -14,6 +14,7 @@ const B1 = '/en/lessons/b1-idempotency-keys/';
 const B2 = '/en/lessons/b2-money-types-double-entry-ledger/';
 const B3 = '/en/lessons/b3-isolation-levels-and-balances/';
 const D1 = '/en/lessons/d1-dual-writes-outbox-cdc/';
+const D3 = '/en/lessons/d3-saga-for-transfers/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
 const E2 = '/en/lessons/e2-rate-limiting-open-banking/';
 const G1 = '/en/lessons/g1-reconciliation/';
@@ -21,7 +22,10 @@ const TOY = '/en/lessons/toy-request-response/';
 
 type Host = SdPlayerElement & HTMLElement;
 
-/** A node, or one for each width where the smaller window ends on another change; null for home. */
+/**
+ * A node, or one for each width where the smaller window ends on another change; null for home.
+ * `packet:<id>` is a lost message: the step ends on its slip, on the rail.
+ */
 type End = string | null | Readonly<Record<375 | 320, string>>;
 
 /**
@@ -48,6 +52,11 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   [D1]: [
     'payments', 'broker', 'ledger', null, null, 'ledger', 'relay', 'notifications', 'broker',
     'broker', 'notifications', 'broker', null, null, 'relay', 'broker',
+  ],
+  // prettier-ignore
+  [D3]: [
+    'sender', 'app', 'transfers', 'transfers', 'saga-log', 'app', null, null, 'transfers', 'app',
+    null, 'receiver', 'receiver', 'transfers', null, 'sender', 'saga-log', 'packet:m7', 'saga-log',
   ],
   // prettier-ignore
   [E1]: [
@@ -88,7 +97,11 @@ const view = (page: Page) =>
 const outside = (page: Page, id: string) =>
   page.evaluate((node) => {
     const box = document
-      .querySelector(`sd-player .ls-scene [data-id="node:${node}"] .ls-node__box`)
+      .querySelector(
+        node.startsWith('packet:')
+          ? `sd-player .ls-scene [data-id="${node}"] .ls-packet__shape`
+          : `sd-player .ls-scene [data-id="node:${node}"] .ls-node__box`,
+      )
       ?.getBoundingClientRect();
     const frame = document.querySelector('sd-player .ls-scene-scroll')?.getBoundingClientRect();
     if (!box || !frame) throw new Error(`no node ${node}`);
