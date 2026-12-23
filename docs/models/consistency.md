@@ -8,6 +8,11 @@ A customer pays the rent, then looks at the balance. If the balance does not sho
 - `own-writes`: the replica answers only if it has the customer's last payment. If not, the primary answers.
 - `strong`: the primary answers each look.
 
+The model has no failover: the replica never takes the place of the primary. So these runs show no balance while the primary is down:
+
+- `strong`, for each look.
+- `own-writes`, when the replica does not have the customer's last payment.
+
 ## Parameters
 
 | Name              | Default      | Values                                                                  |
@@ -38,11 +43,11 @@ With no fault, each design shows the balance at 260 ms. With the late replica, `
 
 ## Invariants
 
-| Id                 | Measured                                                          | Expected                                                                        |
-| ------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `rent-paid-once`   | The money that left the wallet on the primary                     | One `amount`, or 0 before the first payment                                     |
-| `own-payment-seen` | The last balance on the screen                                    | The balance after the customer's last payment, if the screen shows an older one |
-| `answer-on-time`   | The number of payments and looks with no answer in `answer-limit` | 0                                                                               |
+| Id                 | Measured                                                          | Expected                                      |
+| ------------------ | ----------------------------------------------------------------- | --------------------------------------------- |
+| `rent-paid-once`   | The money that left the wallet on the primary                     | One `amount`, or 0 before the first payment   |
+| `own-payment-seen` | The last balance on the screen                                    | The balance after the customer's last payment |
+| `answer-on-time`   | The number of payments and looks with no answer in `answer-limit` | 0                                             |
 
 ## Markers
 

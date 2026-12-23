@@ -23,6 +23,9 @@
 //! In `eventual` and `own-writes`, the payments service also asks the primary if the replica gives
 //! no answer in `replica-limit`.
 //!
+//! The model has no failover. While the primary is down, `strong` gives no balance. `own-writes`
+//! gives no balance if the replica is late too.
+//!
 //! # The copies
 //!
 //! The primary sends a `copy` after each commit. A copy has the full balance and its version. The

@@ -21,7 +21,7 @@ mod consistency {
 
     use sim_core::model::{self, Finished, Model, Request};
     use sim_core::trace::{Amount, FaultEcho, Fields, InvariantStatus, Payload, Quantity, Value};
-    use sim_core::{Currency, Error, FaultKind, Money, Slug, Text};
+    use sim_core::{ActorId, Currency, Error, FaultKind, Money, Slug, Text};
     use sim_models::consistency::{
         AMOUNT, ANSWER_ON_TIME, BalanceConsistency, MARKERS, OPENING, OWN_PAYMENT_SEEN,
         RENT_PAID_ONCE, State, VARIANT,
@@ -71,6 +71,13 @@ mod consistency {
     /// The teaching fault: a change shows on the replica `by` milliseconds after its commit.
     fn lag(by: i128) -> FaultEcho {
         fault("replica-lag", "replica", &[("by", ms(by))])
+    }
+
+    /// The teaching fault with a second id, for a run with two faults.
+    fn second_lag() -> FaultEcho {
+        let mut late = lag(500);
+        late.id = slug("late");
+        late
     }
 
     /// The primary stops after the payment and before the look.
@@ -149,6 +156,20 @@ mod consistency {
         f.state.screen().unwrap().map(|(seen, _)| seen.minor())
     }
 
+    /// How many messages with the operation `op` the run sends.
+    fn sends(f: &Finished<State>, op: &str) -> usize {
+        let all = f.run.trace.events().iter();
+        all.filter(|e| matches!(&e.payload, Payload::Send(p) if p.op.as_str() == op))
+            .count()
+    }
+
+    /// How many messages the run delivers a second time.
+    fn repeats(f: &Finished<State>) -> usize {
+        let all = f.run.trace.events().iter();
+        all.filter(|e| matches!(&e.payload, Payload::Receive(p) if p.duplicate))
+            .count()
+    }
+
     // ---- No fault ----
 
     #[test]
@@ -213,6 +234,43 @@ mod consistency {
         assert_eq!(f.state.payments(), 2);
     }
 
+    /// The first copy arrives after the second one. The replica keeps the later version.
+    #[test]
+    fn the_replica_does_not_go_back_to_an_earlier_version() {
+        let first = [
+            ("op", word("copy")),
+            ("nth", qty(1, "messages")),
+            ("by", ms(1_000)),
+        ];
+        let params = [design("eventual"), ("retry-after", ms(5_000))];
+        let f = try_run(&params, &[fault("delay", "primary-to-replica", &first)]).unwrap();
+        // The first copy is not there at the first look, so the customer pays again.
+        assert_eq!(f.state.version(), 3);
+        // The replica has one change: version 3 at 520 ms. Version 2 arrives at 1,060 ms.
+        let changes: Vec<(u64, Option<&Value>)> = f
+            .run
+            .trace
+            .events()
+            .iter()
+            .filter_map(|e| match &e.payload {
+                Payload::RowUpdate(p) if e.actor == Some(ActorId::new("replica").unwrap()) => {
+                    Some((
+                        e.t.as_millis(),
+                        p.changes
+                            .iter()
+                            .find(|c| c.field.as_str() == "seq")
+                            .map(|c| &c.to),
+                    ))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(changes, [(520, Some(&word("3")))]);
+        assert_eq!(f.state.shown(), 3);
+        // The replica answers each copy, also the late one.
+        assert_eq!(sends(&f, "ack"), 2);
+    }
+
     #[test]
     fn own_writes_and_strong_ask_the_primary() {
         for variant in ["own-writes", "strong"] {
@@ -270,6 +328,16 @@ mod consistency {
         assert!(markers(&f).contains(&(1_680, "answer-late")));
     }
 
+    /// The model has no failover: a late replica cannot answer, and the primary is down.
+    #[test]
+    fn own_writes_gives_no_balance_when_the_replica_is_late_and_the_primary_is_down() {
+        let f = run("own-writes", &[second_lag(), primary_down()]);
+        assert_eq!(broken(&f), BTreeSet::from([ANSWER_ON_TIME]));
+        assert_eq!(screen(&f), None);
+        assert_eq!(f.state.app_state(), "unknown");
+        assert_eq!(f.state.payments(), 1);
+    }
+
     #[test]
     fn the_primary_answers_when_the_replica_is_down() {
         for variant in DESIGNS {
@@ -295,6 +363,36 @@ mod consistency {
         assert_eq!(f.state.payments(), 1);
     }
 
+    /// A message that arrives two times has one effect.
+    #[test]
+    fn a_repeated_paid_read_or_bal_has_one_effect() {
+        for (edge, op) in [
+            ("payments-to-app", "paid"),
+            ("app-to-payments", "read"),
+            ("payments-to-app", "bal"),
+        ] {
+            let twice = fault(
+                "duplicate",
+                edge,
+                &[
+                    ("op", word(op)),
+                    ("nth", qty(1, "messages")),
+                    ("after", ms(10)),
+                ],
+            );
+            // With a late replica, the customer pays two times and looks two times.
+            for (faults, asks) in [(vec![twice.clone()], 1), (vec![twice, second_lag()], 2)] {
+                let f = run("eventual", &faults);
+                assert_eq!(repeats(&f), 1, "{op}");
+                for each in ["pay", "paid", "read", "get", "row", "bal"] {
+                    assert_eq!(sends(&f, each), asks, "{op}: {each}");
+                }
+                assert_eq!(f.state.payments(), asks, "{op}");
+                assert_eq!(f.state.app_state(), "done", "{op}");
+            }
+        }
+    }
+
     #[test]
     fn a_balance_that_is_too_low_refuses_the_payment() {
         let f = try_run(&[(OPENING, euro(11_999))], &[]).unwrap();
@@ -314,7 +412,18 @@ mod consistency {
         let yen =
             Value::Money(Money::from_minor(100, Currency::from_code("JPY").unwrap()).to_wire());
         assert_eq!(
-            try_run(&[(AMOUNT, yen)], &[]).unwrap_err(),
+            try_run(&[(AMOUNT, yen.clone())], &[]).unwrap_err(),
+            Error::CurrencyMismatch
+        );
+        // The check comes before the first event. With no room for an event, a run with one
+        // currency has a different error.
+        let mut r = Request::new(slug("test"), 7);
+        r.max_events = 0;
+        let one = model::run(&BalanceConsistency, &r).unwrap_err();
+        assert_ne!(one, Error::CurrencyMismatch);
+        r.params.insert(slug(AMOUNT), yen).unwrap();
+        assert_eq!(
+            model::run(&BalanceConsistency, &r).unwrap_err(),
             Error::CurrencyMismatch
         );
     }
