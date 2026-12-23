@@ -71,6 +71,8 @@ anatomy</a></li>
 <li><a href="#phase-1-general-system-design"
 id="toc-phase-1-general-system-design">Phase 1: general system
 design</a></li>
+<li><a href="#book-insights" id="toc-book-insights">Book
+insights</a></li>
 <li><a href="#first-release-slice-and-its-order"
 id="toc-first-release-slice-and-its-order">First release slice and its
 order</a></li>
@@ -646,6 +648,11 @@ P.</td>
 <td><code>CS-9</code></td>
 </tr>
 <tr class="odd">
+<td><code>BK-01</code> to <code>BK-50</code></td>
+<td>Book insights: findings for lessons</td>
+<td><code>BK-05</code></td>
+</tr>
+<tr class="even">
 <td><code>ADR-001</code> onward</td>
 <td>Architecture decision records</td>
 <td><code>ADR-002</code></td>
@@ -1691,6 +1698,27 @@ defence</td>
 </tr>
 </tbody>
 </table>
+<h3 id="book-insights">Book insights</h3>
+<p>On 2026-12-23 the owner asked to use a set of architecture books as
+reference, because they can have useful information for the lessons. The
+<a
+href="https://github.com/william-atienza/system-design/blob/main/docs/plan/research/book-insights.md">design
+record</a> is <code>docs/plan/research/book-insights.md</code>. It has
+50 findings, BK-01 to BK-50. Each finding names a lesson, a source and
+the task that uses it.</p>
+<ul>
+<li>17 findings are for Release 1 lessons. The tasks for extra scenarios
+(P1-58 to P1-60) use them. E1 and E2 use theirs at the next text
+change.</li>
+<li>33 findings are for planned lessons. The specs of the script tasks
+and of P1-41 name them.</li>
+<li>One table shows where common advice from a book fails for money. Use
+it for "decide" questions.</li>
+<li>A finding is an offer. It does not add a lesson, a task or hours.
+Lessons stay short.</li>
+<li>The text is our own. No book text, figure or file enters the
+repository.</li>
+</ul>
 <h3 id="first-release-slice-and-its-order">First release slice and its
 order</h3>
 <p>The slice is one story. A customer taps "Pay 120.00". Each lesson
