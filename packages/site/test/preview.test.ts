@@ -23,10 +23,12 @@ const TOY = readFileSync(
   'utf8',
 );
 const toy = (): Trace => JSON.parse(TOY) as Trace;
-const actorsOf = (trace: Trace): SceneActor[] =>
+/** The name of an actor id. Without a lesson, a test has the ids as names. */
+type NameOf = (id: string) => string;
+const actorsOf = (trace: Trace, nameOf: NameOf = (id) => id): SceneActor[] =>
   [...new Set(trace.edges.flatMap((e) => [e.from, e.to]))].map((id) => ({
     id,
-    name: id,
+    name: nameOf(id),
     icon: 'bank',
   }));
 
@@ -67,8 +69,8 @@ const golden = (lesson: string, scenario: string): Trace => {
 };
 
 /** What is true of every preview: real movements in the order of the trace, and safe CSS. */
-function checkPreview(trace: Trace, wide: boolean): void {
-  const preview = previewOf(trace, actorsOf(trace), wide);
+function checkPreview(trace: Trace, wide: boolean, nameOf: NameOf = (id) => id): void {
+  const preview = previewOf(trace, actorsOf(trace, nameOf), wide);
   const { moves } = preview;
   assert.ok(moves.length >= PREVIEW_MOVES_MIN && moves.length <= PREVIEW_MOVES_MAX);
   const sends = trace.events.filter((e) => e.kind === 'send').length;
@@ -80,7 +82,7 @@ function checkPreview(trace: Trace, wide: boolean): void {
   // Each movement joins two actors that an edge of the trace joins, in the same direction.
   for (const move of moves) {
     const [from, to] = [preview.stops[move.from]?.name, preview.stops[move.to]?.name];
-    assert.ok(trace.edges.some((e) => e.from === from && e.to === to));
+    assert.ok(trace.edges.some((e) => nameOf(e.from) === from && nameOf(e.to) === to));
   }
   assert.equal(
     moves.some((m) => m.lost),
@@ -91,6 +93,24 @@ function checkPreview(trace: Trace, wide: boolean): void {
   assert.deepEqual(checkStylesheet(css), []);
 }
 
+/**
+ * The names that the page of a lesson shows: they decide what fits in a narrow card. B3 has
+ * the ids: its words "Withdrawal" and "Mobile app" leave room for one of the two movements.
+ */
+function namesOf(lesson: string): NameOf {
+  if (lesson.startsWith('b3-')) return (id) => id;
+  const file = new URL(`../../../lessons/${lesson}/lesson.toml`, import.meta.url);
+  const toml = readFileSync(fileURLToPath(file), 'utf8');
+  const names = new Map(
+    [...toml.matchAll(/\{ id = "([^"]+)", name = "([^"]+)", icon = /g)].map((m) => [m[1], m[2]]),
+  );
+  return (id) => {
+    const name = names.get(id);
+    assert.ok(name, `${lesson} names ${id}`);
+    return name;
+  };
+}
+
 // The scenario each lesson opens with: the one its card shows.
 for (const [lesson, scenario, moves, amount] of [
   ['a1-anatomy-of-a-payment-request', 'happy-path', 5, '120.00 EUR'],
@@ -99,6 +119,7 @@ for (const [lesson, scenario, moves, amount] of [
   ['b2-money-types-double-entry-ledger', 'double-entry-crash', 1, '120.00 EUR'],
   ['b2-money-types-double-entry-ledger', 'single-entry-happy', 2, '120.00 EUR'],
   ['b3-isolation-levels-and-balances', 'snapshot-pair', 2, '120.00 EUR'],
+  ['b7-decimals-and-rounding-in-ledgers', 'fee-lines-fixed', 4, '12.70 EUR'],
   ['d1-dual-writes-outbox-cdc', 'outbox-crash', 3, '120.00 EUR'],
   ['d3-saga-for-transfers', 'saga-crash', 2, '120.00 EUR'],
   ['e1-circuit-breaker-bulkhead', 'breaker-bulkhead-slow', 5, '120.00 EUR'],
@@ -110,7 +131,7 @@ for (const [lesson, scenario, moves, amount] of [
     // The first lesson has the wide card.
     const wide = lesson.startsWith('a1-');
     const trace = golden(lesson, scenario);
-    const preview = previewOf(trace, actorsOf(trace), wide);
+    const preview = previewOf(trace, actorsOf(trace, namesOf(lesson)), wide);
     assert.equal(preview.moves.length, moves);
     assert.equal(preview.amount, amount);
   });
@@ -142,14 +163,14 @@ void test('a label keeps an id on one line', () => {
 void test('every recorded run of every lesson has a preview', () => {
   const root = fileURLToPath(new URL('../../../lessons/', import.meta.url));
   const files = globSync('*/golden/*.snap.json', { cwd: root });
-  for (const id of ['a1', 'a2', 'b1', 'b2', 'b3', 'd1', 'd3', 'e1', 'e2', 'g1'])
+  for (const id of ['a1', 'a2', 'b1', 'b2', 'b3', 'b7', 'd1', 'd3', 'e1', 'e2', 'g1'])
     assert.ok(
       files.some((f) => f.startsWith(`${id}-`)),
       id,
     );
   for (const file of files) {
     const trace = JSON.parse(readFileSync(root + file, 'utf8')) as Trace;
-    for (const wide of [true, false]) checkPreview(trace, wide);
+    for (const wide of [true, false]) checkPreview(trace, wide, namesOf(file.split('/')[0] ?? ''));
   }
 });
 

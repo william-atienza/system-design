@@ -198,13 +198,13 @@ mod decimals {
             .collect()
     }
 
-    /// The column `unrounded`, in row order.
-    fn unrounded(f: &Finished<State>) -> Vec<String> {
-        let unrounded = slug("unrounded");
+    /// The column `exact`, in row order.
+    fn exact(f: &Finished<State>) -> Vec<String> {
+        let exact = slug("exact-eur");
         f.state
             .table()
             .rows()
-            .filter_map(|(_, row)| match row.get(&unrounded) {
+            .filter_map(|(_, row)| match row.get(&exact) {
                 Some(Value::Text(t)) => Some(t.as_str().to_owned()),
                 _ => None,
             })
@@ -215,7 +215,10 @@ mod decimals {
     #[test]
     fn payment_float_loses_one_cent_on_each_line() {
         let f = naive(PAYMENT_FLOAT);
-        assert_eq!(unrounded(&f), ["1998.9999999999998"; 3]);
+        let float = Binary64::parse(1_999, 2).unwrap().times(100).unwrap();
+        assert_eq!(float.to_decimal().unwrap(), "1998.9999999999998");
+        // The table shows the first four decimals, and does not round them.
+        assert_eq!(exact(&f), ["19.989999"; 3]);
         assert_eq!(posted(&f), [1_998; 3]);
         assert_eq!(parts(&f), (5_994, 5_997));
         // The break grows with the volume: 20,000.00 EUR on 2,000,000 lines.
@@ -246,7 +249,7 @@ mod decimals {
     #[test]
     fn fee_batch_breaks_by_eight_thousand_euro() {
         let f = naive(FEE_BATCH);
-        assert_eq!(unrounded(&f), ["25.4", "25.4", "25.4", "50799923.8"]);
+        assert_eq!(exact(&f), ["0.254", "0.254", "0.254", "507999.238"]);
         assert_eq!(posted(&f), [25, 25, 25, 49_999_925]);
         assert_eq!(parts(&f), (50_000_000, 50_800_000));
         let steps: Vec<i128> = checks(&f.run.trace, PARTS_EQUAL_WHOLE)
@@ -313,7 +316,7 @@ mod decimals {
             ..STATEMENT_MODES
         };
         let up = naive(STATEMENT_MODES);
-        assert_eq!(unrounded(&up), ["0.5", "1.5", "2.5", "3.5"]);
+        assert_eq!(exact(&up), ["0.005", "0.015", "0.025", "0.035"]);
         assert_eq!(posted(&up), [1, 2, 3, 4]);
         assert_eq!(parts(&up), (10, 8));
         assert!(markers(&up.run.trace).contains(&"mode-mismatch"));
@@ -340,7 +343,7 @@ mod decimals {
     #[test]
     fn daily_rounding_drifts_from_the_contract() {
         let f = naive(INTEREST_DAILY);
-        assert_eq!(unrounded(&f), ["5.4795", "5.4795", "5.4795", "147.9452"]);
+        assert_eq!(exact(&f), ["0.054795", "0.054795", "0.054795", "1.479452"]);
         assert_eq!(parts(&f), (150, 164));
         let f = fixed(INTEREST_DAILY);
         assert_eq!(parts(&f), (164, 164));
@@ -357,7 +360,7 @@ mod decimals {
                 ..SPLIT_70_30
             };
             let f = naive(c);
-            assert_eq!(unrounded(&f), ["3.5", "1.5"]);
+            assert_eq!(exact(&f), ["0.035", "0.015"]);
             assert_eq!(posted(&f), [4, 2]);
             assert_eq!(parts(&f), (6, 5));
             let f = fixed(c);
@@ -376,7 +379,7 @@ mod decimals {
     #[test]
     fn a_refund_gives_back_the_same_amount() {
         let f = naive(REFUND_SIGN);
-        assert_eq!(unrounded(&f), ["2.5", "-2.5"]);
+        assert_eq!(exact(&f), ["0.025", "\u{2212}0.025"]);
         assert_eq!(posted(&f), [3, -2]);
         assert_eq!(net(&f), 1);
         assert_eq!(parts(&f), (0, 0));

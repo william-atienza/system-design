@@ -42,7 +42,7 @@
 //! | `payments` | `service` | Sends the lines |
 //! | `calculator` | `service` | Calculates each amount. Its table `lines` has the amounts before and after the rounding |
 //! | `ledger` | `ledger` | Posts the entries and adds the total |
-//! | `control` | `service` | Compares the total: `waiting`, then `done` or `failed` |
+//! | `control` | `service` | Compares the total: `waiting`, then `done` or `break` |
 //!
 //! | Edge | From | To | Carries |
 //! | --- | --- | --- | --- |
@@ -50,8 +50,10 @@
 //! | `calculator-to-ledger` | `calculator` | `ledger` | `post` |
 //! | `ledger-to-control` | `ledger` | `control` | `total` |
 //!
-//! The field `unrounded` of the table is text, in minor units. It is for display only: the model
-//! never reads it. It has at most four decimals, or 17 significant digits for a binary float.
+//! The field `exact-eur` of the table (or `exact-jpy`, by the currency) is the amount before the
+//! rounding, as text in the main unit of the currency, like the posted amount beside it. It is for
+//! display only: the model never reads it. It has at most four decimals more than a minor unit.
+//! For a binary float these are the first four: `19.989999` for 1998.9999999999998 minor units.
 //!
 //! An amount that rounds to zero has no journal entry. A negative amount (a refund) is an entry
 //! with the two accounts exchanged.
@@ -91,6 +93,7 @@
 //! | Marker | On |
 //! | --- | --- |
 //! | `start` | the first line sent |
+//! | `last-line-sent` | the last line sent, when there is more than one and it is not the refund |
 //! | `refund-sent` | the refund sent |
 //! | `exact-amount` | the first row of `payment` in `fixed`: integer minor units |
 //! | `float-read` | the first row of `payment` in `naive`: the binary float times 100 |
@@ -101,14 +104,16 @@
 //! | `wrong-exponent` | the first `post` of a currency that does not have two decimals, times 100 |
 //! | `rounded-to-zero` | the first `post` of zero for a fee or interest that is not zero |
 //! | `mode-mismatch` | the first `post` that `control` rounds to a different amount |
-//! | `remainder-allocated` | the `post` with an allocation that gave out minor units that were left |
+//! | `remainder-allocated` | the row of the first fee that gets a minor unit that was left; in `split`, the `post` |
+//! | `first-post-sent` | the first `post` that is not the last and has no other marker |
+//! | `last-post-sent` | the last `post`, when it has no other marker |
 //! | `first-posted` | the first journal line |
 //! | `rest-posted` | the first journal line of the bulk |
 //! | `refund-posted` | the first journal line of the refund |
 //! | `total-wrapped` | a `marker` event on the ledger: the 32-bit total wraps |
 //! | `total-sent` | the total sent to `control` |
 //! | `totals-match` | `control` changes to `done` |
-//! | `break-found` | `control` changes to `failed` |
+//! | `break-found` | `control` changes to `break` |
 
 use alloc::boxed::Box;
 use alloc::format;
@@ -158,6 +163,7 @@ pub const CHARGE_REFUND_ZERO: &str = "charge-refund-zero";
 /// Every marker the model records, each at most once per run.
 pub const MARKERS: &[&str] = &[
     "start",
+    "last-line-sent",
     "refund-sent",
     "exact-amount",
     "float-read",
@@ -169,6 +175,8 @@ pub const MARKERS: &[&str] = &[
     "rounded-to-zero",
     "mode-mismatch",
     "remainder-allocated",
+    "first-post-sent",
+    "last-post-sent",
     "first-posted",
     "rest-posted",
     "refund-posted",
@@ -193,8 +201,6 @@ const REFUND: &str = "refund";
 /// Lines with a message of their own when the batch has more than four.
 const SEPARATE: i128 = 3;
 const DAYS_IN_YEAR: i128 = 365;
-/// Most decimals that the field `unrounded` shows for an exact amount.
-const SHOWN_DECIMALS: u32 = 4;
 
 const fn quantity(name: &'static str, unit: &'static str, max: i128, default: i128) -> ParamSpec {
     ParamSpec {
@@ -285,7 +291,7 @@ impl Calculation {
     const fn accounts(self) -> (&'static str, &'static str) {
         match self {
             Self::Payment | Self::Split => ("customer", "merchant"),
-            Self::Fee | Self::Statement | Self::Refund => ("merchant", "fee-income"),
+            Self::Fee | Self::Statement | Self::Refund => ("merchant", "fees"),
             Self::Interest => ("interest-expense", "customer"),
         }
     }
@@ -452,6 +458,15 @@ impl State {
         Ok((numerator, self.divisor()?))
     }
 
+    /// Exact minor units as the table shows them.
+    fn text(&self, exact: (i128, i128)) -> Result<String, Error> {
+        shown(
+            exact,
+            self.posted.currency().exponent(),
+            RoundingMode::HalfEven,
+        )
+    }
+
     /// `true` if the calculator waits for all lines, then posts one time.
     const fn in_batch(&self) -> bool {
         !self.naive && matches!(self.calculation, Calculation::Fee | Calculation::Interest)
@@ -483,13 +498,14 @@ impl Invariant<State> for Promise {
     }
 }
 
-/// `digits / 10^places` as text, with no zeros at the end of the fraction.
+/// `digits / 10^places` as text, with no zeros at the end of the fraction. The minus sign is that
+/// of the player's amounts.
 pub(crate) fn decimal(digits: i128, places: u32) -> Result<String, Error> {
     let scale = 10_u128.checked_pow(places).ok_or(Error::AmountOverflow)?;
     let magnitude = digits.unsigned_abs();
     let whole = magnitude.checked_div(scale).ok_or(Error::DivideByZero)?;
     let rest = magnitude.checked_rem(scale).ok_or(Error::DivideByZero)?;
-    let sign = if digits < 0 { "-" } else { "" };
+    let sign = if digits < 0 { "\u{2212}" } else { "" };
     if rest == 0 {
         return Ok(format!("{sign}{whole}"));
     }
@@ -498,24 +514,27 @@ pub(crate) fn decimal(digits: i128, places: u32) -> Result<String, Error> {
     Ok(format!("{sign}{whole}.{}", fraction.trim_end_matches('0')))
 }
 
-/// An exact amount as text, for the field `unrounded`.
-fn shown((numerator, denominator): (i128, i128)) -> Result<String, Error> {
-    let scale = 10_i128
-        .checked_pow(SHOWN_DECIMALS)
-        .ok_or(Error::AmountOverflow)?;
+/// `numerator / denominator` minor units as text in the main unit of a currency with `exponent`
+/// decimals, for the field `exact-eur`. It has at most four decimals more than a minor unit.
+pub(crate) fn shown(
+    (numerator, denominator): (i128, i128),
+    exponent: u8,
+    mode: RoundingMode,
+) -> Result<String, Error> {
     // The whole part is separate, so the product stays small.
     let whole = numerator
         .checked_div(denominator)
         .ok_or(Error::DivideByZero)?;
     let rest = numerator
         .checked_rem(denominator)
-        .and_then(|r| r.checked_mul(scale))
+        .and_then(|r| r.checked_mul(10_000))
         .ok_or(Error::AmountOverflow)?;
+    let fraction = div_round(rest, denominator, mode)?;
     let digits = whole
-        .checked_mul(scale)
-        .and_then(|w| w.checked_add(div_round(rest, denominator, RoundingMode::HalfEven).ok()?))
+        .checked_mul(10_000)
+        .and_then(|w| w.checked_add(fraction))
         .ok_or(Error::AmountOverflow)?;
-    decimal(digits, SHOWN_DECIMALS)
+    decimal(digits, u32::from(exponent) + 4)
 }
 
 /// Sends one message, with the marker `marker` if there is one.
@@ -546,13 +565,17 @@ fn add_row(
     state: &mut State,
     ctx: &mut Ctx<Msg>,
     key: &Text,
-    unrounded: Option<&str>,
+    exact: Option<&str>,
     posted: Option<Money>,
     marker: &str,
 ) -> Result<(), Error> {
     let mut fields = Fields::new();
-    if let Some(text) = unrounded {
-        fields.insert(Slug::new("unrounded")?, Value::Text(Text::new(text)?))?;
+    if let Some(text) = exact {
+        let name = format!(
+            "exact-{}",
+            state.posted.currency().code().as_str().to_ascii_lowercase()
+        );
+        fields.insert(Slug::new(&name)?, Value::Text(Text::new(text)?))?;
     }
     if let Some(amount) = posted {
         fields.insert(Slug::new("posted")?, Value::Money(amount.to_wire()))?;
@@ -617,6 +640,8 @@ impl Decimals {
         let refund = line.base.is_negative();
         let (op, marker) = if refund {
             (REFUND, "refund-sent")
+        } else if i > 0 && state.lines.get(i.saturating_add(1)).is_none() {
+            ("line", "last-line-sent")
         } else {
             ("line", "start")
         };
@@ -639,7 +664,7 @@ impl Decimals {
         }
         if state.in_batch() {
             let line = state.line(i)?;
-            let text = shown(state.exact(line.volume()?)?)?;
+            let text = state.text(state.exact(line.volume()?)?)?;
             let key = line.reference.clone();
             add_row(state, ctx, &key, Some(&text), None, "accrued")?;
             return if state.lines.iter().all(|l| l.received) {
@@ -667,11 +692,14 @@ impl Decimals {
                     on_post = Some("float-truncated");
                 }
                 // The float is the value of one line, so the bulk row does not show it.
-                let text = (count == 1).then_some(text);
-                (text, Money::from_minor(minor, currency), "float-read")
+                (
+                    (count == 1).then_some(text),
+                    Money::from_minor(minor, currency),
+                    "float-read",
+                )
             }
             Calculation::Payment => {
-                let text = decimal(volume.minor(), 0)?;
+                let text = decimal(volume.minor(), u32::from(currency.exponent()))?;
                 (Some(text), base, "exact-amount")
             }
             _ => {
@@ -689,7 +717,11 @@ impl Decimals {
                 {
                     on_post = Some("mode-mismatch");
                 }
-                (Some(shown(state.exact(volume)?)?), one, "rounded-alone")
+                (
+                    Some(state.text(state.exact(volume)?)?),
+                    one,
+                    "rounded-alone",
+                )
             }
         };
         let amount = one.checked_mul_int(count)?;
@@ -712,17 +744,16 @@ impl Decimals {
     /// Rounds the total of the batch one time, and posts it.
     fn close(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
         let currency = state.posted.currency();
-        let mut volumes = Vec::new();
+        let mut volume = Money::zero(currency);
+        let mut floors = Vec::new();
         let mut weights = Vec::new();
         for line in &state.lines {
-            let volume = line.volume()?;
-            weights.push(u64::try_from(volume.minor()).map_err(|_| Error::AmountOverflow)?);
-            volumes.push(volume);
+            let one = line.volume()?;
+            weights.push(u64::try_from(one.minor()).map_err(|_| Error::AmountOverflow)?);
+            volume = volume.checked_add(one)?;
+            floors.push(state.round(one, RoundingMode::TowardZero)?);
         }
-        let whole = state.round(
-            Money::checked_sum(currency, volumes.iter().copied())?,
-            state.rounding,
-        )?;
+        let whole = state.round(volume, state.rounding)?;
         ctx.record_marker(Some(ActorId::new(CALCULATOR)?), "rounded-once")?;
         if state.calculation == Calculation::Interest {
             let posting = Posting {
@@ -734,23 +765,31 @@ impl Decimals {
         }
         let parts = whole.allocate(&weights)?;
         let mut postings = Vec::new();
-        let mut floor = Money::zero(currency);
-        for ((line, volume), amount) in state.lines.iter().zip(volumes).zip(parts) {
-            floor = floor.checked_add(state.round(volume, RoundingMode::TowardZero)?)?;
-            state.table.update(
-                ctx,
-                line.reference.as_str(),
-                &[("posted", Value::Money(amount.to_wire()))],
-                Annotations::NONE,
-            )?;
+        for (line, amount) in state.lines.iter().zip(parts) {
             postings.push(Posting {
                 reference: line.reference.clone(),
                 credit: None,
                 amount,
             });
         }
-        let marker = (floor != whole).then_some("remainder-allocated");
-        Self::order(state, ctx, None, postings, marker)
+        // First each fee without its fraction, then the minor units that are left.
+        for last in [false, true] {
+            for (posting, floor) in postings.iter().zip(&floors) {
+                let (amount, marker) = if last && posting.amount != *floor {
+                    (posting.amount, Some("remainder-allocated"))
+                } else {
+                    (*floor, None)
+                };
+                let marker = marker_of(ctx, marker)?;
+                let posted = Value::Money(amount.to_wire());
+                let key = posting.reference.as_str();
+                // The second pass writes no event for a fee that keeps its amount.
+                state
+                    .table
+                    .update(ctx, key, &[("posted", posted)], marker)?;
+            }
+        }
+        Self::order(state, ctx, None, postings, None)
     }
 
     /// Divides the payment `i` between the accounts.
@@ -782,7 +821,7 @@ impl Decimals {
             } else {
                 "accrued"
             };
-            let text = shown((exact, sum))?;
+            let text = state.text((exact, sum))?;
             add_row(state, ctx, &reference, Some(&text), Some(part), marker)?;
             postings.push(Posting {
                 reference,
@@ -809,6 +848,12 @@ impl Decimals {
             _ => Text::new("batch")?,
         };
         let data = Msg::Post(state.orders.len());
+        let last = state.lines.iter().all(|l| l.received);
+        let sent = if last {
+            "last-post-sent"
+        } else {
+            "first-post-sent"
+        };
         tell(
             state,
             ctx,
@@ -816,7 +861,7 @@ impl Decimals {
             data,
             reference,
             amount,
-            marker,
+            marker.or(Some(sent)),
         )?;
         state.orders.push(Order { line, postings });
         Ok(())
@@ -873,7 +918,7 @@ impl Decimals {
         let (word, marker) = if state.correct()? {
             ("done", "totals-match")
         } else {
-            ("failed", "break-found")
+            ("break", "break-found")
         };
         let marker = ctx.marker(marker)?;
         state.control.set(ctx, word, marker).map(|_| ())
