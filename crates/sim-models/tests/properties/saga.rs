@@ -212,7 +212,7 @@ fn check_choreographed(
         // Money in `clearing` always has a sender that waits for the result.
         if place == "clearing" {
             let row = sender[&transfer].as_str();
-            assert!(["posted", "expired"].contains(&row), "{transfer} {what}");
+            assert!(["posted", "timed-out"].contains(&row), "{transfer} {what}");
         }
         match status.as_str() {
             "completed" => assert_eq!(place, "receiver", "{transfer} {what}"),

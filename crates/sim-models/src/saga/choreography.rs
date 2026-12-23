@@ -73,9 +73,9 @@ pub enum Event {
     /// The credit is posted.
     Credited,
     /// The receiver's account is closed: no credit.
-    Refused,
+    Rejected,
     /// The sender got no result before `step-deadline`.
-    Expired,
+    TimedOut,
     /// The credit can never be posted.
     Cancelled,
     /// The sender has the money again.
@@ -88,8 +88,8 @@ impl Event {
             Self::Requested => "requested",
             Self::Debited => "debited",
             Self::Credited => "credited",
-            Self::Refused => "refused",
-            Self::Expired => "expired",
+            Self::Rejected => "rejected",
+            Self::TimedOut => "timed-out",
             Self::Cancelled => "cancelled",
             Self::Refunded => "refunded",
         }
@@ -99,16 +99,16 @@ impl Event {
     const fn source(self) -> Service {
         match self {
             Self::Requested => Service::Transfers,
-            Self::Debited | Self::Expired | Self::Refunded => Service::Sender,
-            Self::Credited | Self::Refused | Self::Cancelled => Service::Receiver,
+            Self::Debited | Self::TimedOut | Self::Refunded => Service::Sender,
+            Self::Credited | Self::Rejected | Self::Cancelled => Service::Receiver,
         }
     }
 
     /// The services that react to it.
     const fn readers(self) -> &'static [Service] {
         match self {
-            Self::Requested | Self::Refused | Self::Cancelled => &[Service::Sender],
-            Self::Debited | Self::Expired => &[Service::Receiver],
+            Self::Requested | Self::Rejected | Self::Cancelled => &[Service::Sender],
+            Self::Debited | Self::TimedOut => &[Service::Receiver],
             Self::Credited => &[Service::Sender, Service::Transfers],
             Self::Refunded => &[Service::Transfers],
         }
@@ -118,7 +118,7 @@ impl Event {
     const fn retry_marker(self) -> Option<&'static str> {
         match self {
             Self::Requested | Self::Debited => Some("step-retried"),
-            Self::Refused | Self::Expired | Self::Cancelled => Some("compensation-retried"),
+            Self::Rejected | Self::TimedOut | Self::Cancelled => Some("compensation-retried"),
             Self::Credited | Self::Refunded => None,
         }
     }
@@ -430,7 +430,7 @@ fn publish(
     let marker = match event.retry_marker() {
         Some(name) if attempt > 1 => ctx.marker(name)?,
         _ if attempt > 1 => Annotations::NONE,
-        _ if event == Event::Refused => ctx.marker("compensation-started")?,
+        _ if event == Event::Rejected => ctx.marker("compensation-started")?,
         _ => ctx.marker("event-published")?,
     };
     send(
@@ -753,11 +753,11 @@ fn on_sender(
             }
             Ok(())
         }
-        (Event::Refused | Event::Cancelled, Some(Step::Posted | Step::Expired)) => {
+        (Event::Rejected | Event::Cancelled, Some(Step::Posted | Step::TimedOut)) => {
             let refund = (Command::Refund, Step::Refunded);
             step(state, ctx, transfer, refund, Event::Refunded)
         }
-        (Event::Credited, Some(Step::Posted | Step::Expired)) => {
+        (Event::Credited, Some(Step::Posted | Step::TimedOut)) => {
             if TransferSaga::crashed(ctx, SENDER, CrashPoint::BeforeCommit)? {
                 return Ok(());
             }
@@ -814,24 +814,24 @@ fn expire(state: &mut State, ctx: &mut Ctx<Msg>, transfer: u32) -> Result<(), Er
     {
         return Ok(());
     }
-    let group = Slug::new(&format!("commit-{}", Event::Expired.key(transfer)))?;
+    let group = Slug::new(&format!("commit-{}", Event::TimedOut.key(transfer)))?;
     let note = Annotations {
         concurrent: Some(group.clone()),
         ..ctx.marker("compensation-started")?
     };
-    state.sender.steps.insert(transfer, Step::Expired);
-    let status = [("status", word(Step::Expired.as_str())?)];
+    state.sender.steps.insert(transfer, Step::TimedOut);
+    let status = [("status", word(Step::TimedOut.as_str())?)];
     let table = &mut state.sender.table;
     table.update(ctx, &reference(transfer), &status, note)?;
     let group = Annotations::concurrent(group);
-    write_event(state, ctx, transfer, Event::Expired, group)?;
+    write_event(state, ctx, transfer, Event::TimedOut, group)?;
     if TransferSaga::crashed(ctx, SENDER, CrashPoint::AfterCommit)? {
         return Ok(());
     }
-    publish(state, ctx, transfer, Event::Expired)
+    publish(state, ctx, transfer, Event::TimedOut)
 }
 
-/// The receiver posts the credit, refuses it, or writes a tombstone. It decides one time.
+/// The receiver posts the credit, rejects it, or writes a tombstone. It decides one time.
 fn on_receiver(
     state: &mut State,
     ctx: &mut Ctx<Msg>,
@@ -841,15 +841,15 @@ fn on_receiver(
     let known = state.receiver.steps.get(&transfer).copied();
     let (act, answer) = match (event, known) {
         (Event::Debited, None) if !state.account_open => {
-            ((Command::Credit, Step::Rejected), Event::Refused)
+            ((Command::Credit, Step::Rejected), Event::Rejected)
         }
         (Event::Debited, None) => ((Command::Credit, Step::Posted), Event::Credited),
-        (Event::Expired, None) => ((Command::Cancel, Step::Cancelled), Event::Cancelled),
+        (Event::TimedOut, None) => ((Command::Cancel, Step::Cancelled), Event::Cancelled),
         (Event::Debited, Some(Step::Cancelled)) => {
             return ctx.record_marker(None, "late-step-rejected").map(|_| ());
         }
-        // The outbox already holds the answer to `expired`.
-        (Event::Expired, Some(Step::Posted | Step::Rejected)) => return Ok(()),
+        // The outbox already holds the answer to `timed-out`.
+        (Event::TimedOut, Some(Step::Posted | Step::Rejected)) => return Ok(()),
         _ => return ctx.record_marker(None, "duplicate-ignored").map(|_| ()),
     };
     step(state, ctx, transfer, act, answer)

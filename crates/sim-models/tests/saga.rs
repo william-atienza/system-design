@@ -737,6 +737,48 @@ mod saga {
         assert_eq!(refused.state.app_state(), "failed");
     }
 
+    /// The transfers service stops after it commits the end, before it tells the app. The broker
+    /// sends the end event again, and the service then tells the app.
+    #[test]
+    fn a_repeated_end_event_tells_the_app_again() {
+        for (params, end, app) in [
+            (events(&[]), RequestStatus::Completed, "done"),
+            (events(&closed()), RequestStatus::Compensated, "failed"),
+        ] {
+            let f = run(&params, &[crash_between()]);
+            assert!(broken(&f).is_empty());
+            assert_eq!(f.state.request(1), Some(end));
+            assert_eq!(f.state.app_state(), app);
+            assert!(markers(&f.run.trace).contains(&"duplicate-ignored"));
+        }
+    }
+
+    /// The broker gets `debited` 400 ms after the deadline. The sender must not replace it in the
+    /// outbox: the receiver then posts the credit, and there is no compensation.
+    #[test]
+    fn the_deadline_waits_until_the_broker_has_debited() {
+        let lost = fault(
+            "drop",
+            "sender-to-broker",
+            &[("op", word("debited")), ("count", qty(3, "messages"))],
+        );
+        let f = run(&events(&[]), &[lost]);
+        assert!(broken(&f).is_empty());
+        let to_broker: Vec<_> = sends(&f, "debited").into_iter().take(4).collect();
+        assert_eq!(
+            to_broker,
+            [
+                (60, Some(1)),
+                (260, Some(2)),
+                (660, Some(3)),
+                (1_460, Some(4))
+            ]
+        );
+        assert_eq!(sends(&f, "timed-out"), []);
+        assert_eq!(moved(&f, 1), DELIVERED);
+        assert_eq!(f.state.request(1), Some(RequestStatus::Completed));
+    }
+
     /// The business row and the outbox row have one commit: a crash after it does not lose the
     /// event, and a crash before it leaves neither.
     #[test]
@@ -759,7 +801,7 @@ mod saga {
         assert!(broken(&f).is_empty());
         // One send to the broker, then the broker sends it until the sender is back.
         assert_eq!(
-            sends(&f, "refused"),
+            sends(&f, "rejected"),
             [
                 (100, Some(1)),
                 (120, Some(1)),
@@ -805,10 +847,10 @@ mod saga {
             assert_eq!(sends(&with(deadline), "refunded"), []);
             assert_eq!(moved(&with(deadline), 1), DELIVERED);
         }
-        assert_eq!(sends(&with(81), "expired"), []);
+        assert_eq!(sends(&with(81), "timed-out"), []);
         // Before the result: the sender asks, and does not refund. The credit is posted.
         let early = with(79);
-        assert_eq!(sends(&early, "expired")[0], (139, Some(1)));
+        assert_eq!(sends(&early, "timed-out")[0], (139, Some(1)));
         assert_eq!(sends(&early, "refunded"), []);
         assert_eq!(sends(&early, "cancelled"), []);
         assert_eq!(moved(&early, 1), DELIVERED);
@@ -820,7 +862,7 @@ mod saga {
             &[("op", word("debited")), ("count", qty(1_000, "messages"))],
         );
         let silent = run(&events(&[]), &[lost]);
-        assert_eq!(sends(&silent, "expired")[0], (1_060, Some(1)));
+        assert_eq!(sends(&silent, "timed-out")[0], (1_060, Some(1)));
         assert_eq!(moved(&silent, 1), NOTHING);
         assert_eq!(silent.state.request(1), Some(RequestStatus::Compensated));
     }
@@ -927,7 +969,7 @@ mod saga {
             &events(&closed()),
             &[
                 late("one", "broker-to-sender", "requested"),
-                late("two", "broker-to-sender", "refused"),
+                late("two", "broker-to-sender", "rejected"),
                 late("three", "broker-to-transfers", "refunded"),
             ],
         );

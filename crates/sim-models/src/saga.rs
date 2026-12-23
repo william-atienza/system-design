@@ -59,11 +59,11 @@
 //! | --- | --- | --- | --- |
 //! | `transfers` | (`transfer` from the app) | a `requests` row | `requested` |
 //! | `sender` | `requested` | the debit | `debited` |
-//! | `receiver` | `debited` | the credit, or a refusal | `credited`, `refused` |
+//! | `receiver` | `debited` | the credit, or a refusal | `credited`, `rejected` |
 //! | `sender` | `credited` | the status `settled` | |
-//! | `sender` | (no result at `step-deadline`) | the status `expired` | `expired` |
-//! | `receiver` | `expired` | a tombstone, if it has no row | `cancelled` |
-//! | `sender` | `refused`, `cancelled` | the refund | `refunded` |
+//! | `sender` | (no result at `step-deadline`) | the status `timed-out` | `timed-out` |
+//! | `receiver` | `timed-out` | a tombstone, if it has no row | `cancelled` |
+//! | `sender` | `rejected`, `cancelled` | the refund | `refunded` |
 //! | `transfers` | `credited`, `refunded` | the status `completed` or `compensated` | |
 //!
 //! - **Outbox.** The event goes into the `outbox` table of the service, in the same transaction
@@ -76,7 +76,7 @@
 //!   a timer, so it also works when no reply arrives. The timer reads the row again before it
 //!   acts: a result can arrive at the same moment.
 //! - **Ask before refund.** At the deadline, the sender does not know if the credit is posted.
-//!   It writes `expired` and waits. The receiver decides one time: a credit, a refusal or a
+//!   It writes `timed-out` and waits. The receiver decides one time: a credit, a refusal or a
 //!   tombstone. The tombstone rejects a late `debited`.
 //! - **Alarm.** The transfers service waits for the end of the transfer. After two times
 //!   `step-deadline`, it records a `state` event from `requested` to `stuck`. After
@@ -113,10 +113,10 @@
 //! | | | | **`choreographed`** |
 //! | `transfers-to-broker` | `transfers` | `broker` | `requested`, `acked` |
 //! | `broker-to-transfers` | `broker` | `transfers` | `credited`, `refunded`, `accepted` |
-//! | `sender-to-broker` | `sender` | `broker` | `debited`, `expired`, `refunded`, `acked` |
-//! | `broker-to-sender` | `broker` | `sender` | `requested`, `credited`, `refused`, `cancelled`, `accepted` |
-//! | `receiver-to-broker` | `receiver` | `broker` | `credited`, `refused`, `cancelled`, `acked` |
-//! | `broker-to-receiver` | `broker` | `receiver` | `debited`, `expired`, `accepted` |
+//! | `sender-to-broker` | `sender` | `broker` | `debited`, `timed-out`, `refunded`, `acked` |
+//! | `broker-to-sender` | `broker` | `sender` | `requested`, `credited`, `rejected`, `cancelled`, `accepted` |
+//! | `receiver-to-broker` | `receiver` | `broker` | `credited`, `rejected`, `cancelled`, `acked` |
+//! | `broker-to-receiver` | `broker` | `receiver` | `debited`, `timed-out`, `accepted` |
 //!
 //! The services write to the ledger, to the saga log and to the outboxes in place, so there is
 //! no edge to them. One journal shows the entries of both wallet services. Each entry is a
@@ -145,7 +145,7 @@
 //! - `sagas` rows: `status` is the saga state.
 //! - `requests` rows: `status` is `requested`, `completed`, `compensated` or `needs-repair`.
 //! - `debits` rows: `status` is `posted`, `refunded` or `cancelled`. In `choreographed` it can
-//!   also be `expired` or `settled`.
+//!   also be `timed-out` or `settled`.
 //! - `credits` rows: `status` is `posted`, `rejected` or `cancelled`.
 //! - `outbox` rows, one table in each service: `event` is the last event of the service for the
 //!   transfer. `status` is `pending`, then `published`. A later event replaces an earlier one
@@ -205,7 +205,7 @@
 //!
 //! - `no-saga`: the transfer is in the memory of the transfers service.
 //! - `orchestrated`: the saga is not `completed` and not `compensated`.
-//! - `choreographed`: the `debits` row is `posted` or `expired`. The sender waits for a result.
+//! - `choreographed`: the `debits` row is `posted` or `timed-out`. The sender waits for a result.
 //!
 //! - `transfer-whole` ("Every transfer ends completed or fully compensated"): `measured` is the
 //!   number of transfers that are not open and have money in `clearing`; `expected` is 0.
@@ -230,10 +230,10 @@
 //! | `wallet-crashed` | a scene `marker` after a crash of `sender` or `receiver` |
 //! | `partial-transfer` | a scene `marker` when the naive design leaves money in `clearing` |
 //! | `step-retried` | the first repeated `debit`, `credit`, `requested` or `debited` |
-//! | `compensation-started` | the first saga that changes to `cancelling` or `refunding`; the first `refused` that the receiver sends, or the first `debits` row that changes to `expired` |
+//! | `compensation-started` | the first saga that changes to `cancelling` or `refunding`; the first `rejected` that the receiver sends, or the first `debits` row that changes to `timed-out` |
 //! | `credit-cancelled` | the first `credits` tombstone |
 //! | `debit-cancelled` | the first `debits` tombstone |
-//! | `compensation-retried` | the first repeated `cancel`, `refund`, `refused`, `expired` or `cancelled` |
+//! | `compensation-retried` | the first repeated `cancel`, `refund`, `rejected`, `timed-out` or `cancelled` |
 //! | `refunded` | the first line of the first refund entry |
 //! | `late-step-rejected` | a scene `marker` when a tombstone or a refund rejects a late step |
 //! | `saga-stuck` | the first change to `stuck` |
@@ -700,7 +700,7 @@ enum Step {
     /// The tombstone.
     Cancelled,
     /// Choreographed only: the debit is posted, and the wait for the result is over.
-    Expired,
+    TimedOut,
     /// Choreographed only: the sender knows that the credit is posted.
     Settled,
 }
@@ -712,7 +712,7 @@ impl Step {
             Self::Refunded => "refunded",
             Self::Rejected => "rejected",
             Self::Cancelled => "cancelled",
-            Self::Expired => "expired",
+            Self::TimedOut => "timed-out",
             Self::Settled => "settled",
         }
     }
@@ -797,7 +797,7 @@ impl State {
             Variant::Orchestrated => self.saga(transfer).is_some_and(|s| !s.is_ended()),
             Variant::Choreographed => matches!(
                 self.sender.steps.get(&transfer),
-                Some(Step::Posted | Step::Expired)
+                Some(Step::Posted | Step::TimedOut)
             ),
         }
     }
@@ -1372,7 +1372,7 @@ impl TransferSaga {
     ) -> Result<Annotations, Error> {
         let key = reference(transfer);
         let entry = match (command, step) {
-            (_, Step::Rejected | Step::Cancelled | Step::Expired | Step::Settled) => None,
+            (_, Step::Rejected | Step::Cancelled | Step::TimedOut | Step::Settled) => None,
             (Command::Debit, _) => Some((WALLET_A, CLEARING, "debited")),
             (Command::Refund, _) => Some((CLEARING, WALLET_A, "refunded")),
             (Command::Credit | Command::Cancel, _) => Some((CLEARING, WALLET_B, "credited")),
