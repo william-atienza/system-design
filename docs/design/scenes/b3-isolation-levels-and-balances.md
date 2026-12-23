@@ -206,7 +206,7 @@ At 1280 px with motion, the camera shows `skew` at zoom 1.3 on Wallet database (
 | Fix, row lock              | `alt-row-lock` to `alt-lock-cost` | The right side shows two `BLOCKED` chips; the left shows one. The errors `deadlock` and `write-conflict` are in "What changed"            |
 | Fix, serializable snapshot | `alt-serializable`                | Nothing: the same 36 events. The card says so                                                                                             |
 
-Each side is a window 843 scene px wide at 1280 px. The shared camera of CAM-12 (P1-257) moves the two windows as one, to what the two runs light. Wallet database and Withdrawal w-2 are 1190 scene px apart, so a window that holds one of them cuts the other. The learner drags a scene, or uses Shift with an arrow key, to see the rest. D1, E1 and G1 have the same limit.
+From 1240 px each side shows the whole scene (CMP-2, P1-257). From 768 to 1239 px each side is a window: 678 scene px wide at 1024 px. The shared camera of CAM-12 moves the two windows as one, to what the two runs light. Wallet database and Withdrawal w-2 are 1190 scene px apart, so a window that holds one of them cuts the other. The learner drags a scene, or uses Shift with an arrow key, to see the rest. D1, E1 and G1 have the same limit.
 
 The four runs of the first story record `first-read`, `first-commit` and `done`, so no side has an empty binding for the steps above. The fix and the naive run do not share `write-conflict`, `retry` and `lost-update`.
 

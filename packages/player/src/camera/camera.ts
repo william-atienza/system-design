@@ -38,7 +38,8 @@ export interface CameraOptions {
   readonly viewport: HTMLElement;
   /** The scene it may show, in scene px (CAM-4). */
   readonly world: readonly [width: number, height: number];
-  readonly follow: boolean;
+  /** The Follow setting that the page stored. */
+  readonly follow: () => boolean;
   /** The home hero's own rules (plan.ts, Frame). */
   readonly hero: boolean;
   /** The zoom, the Follow setting or whether the camera acts has changed. */
@@ -63,7 +64,7 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
   const { player } = host;
   const { viewport, onChange } = options;
   const svg = viewport.querySelector('.ls-scene') as SVGSVGElement;
-  let { follow } = options;
+  let follow = options.follow();
   let frame: Frame = {
     size: [SCENE_WIDTH, 1],
     world: options.world,
@@ -236,6 +237,10 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
   player.on('seek', cut);
   host.addEventListener('sd-compare', () => {
     drag = null;
+    // CAM-12: a pair of designs starts on the whole scene, where a side has room for it. Follow
+    // comes back with the lesson.
+    follow = !side() && options.follow();
+    now = home(frame);
     for (const scene of scenes()) sizes.observe(scene.parentElement as Element);
     replan();
   });

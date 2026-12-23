@@ -460,7 +460,8 @@ test('a finger that rests on the scene costs no frame (MOT-7, PERF-5)', async ({
 });
 
 test('compare mode: a pan moves the two scenes as one (CAM-12)', async ({ page }) => {
-  await open(page, B1, 1280, 2);
+  // At 1024 px a side is a window on its scene. From 1240 px it shows the whole scene (CMP-2).
+  await open(page, B1, 1024, 2);
   await pressCompare(page);
   await expect(page.locator('sd-player [data-pan]')).toHaveCount(2);
   await rest(page);

@@ -222,11 +222,11 @@ for (const theme of THEMES) {
         expect(order).toEqual(
           layout === 'wide'
             ? ['side-a', 'side-b', 'strip']
-            : ['summary', 'tabs', 'side-a', 'side-b'],
+            : ['tabs', 'side-a', 'side-b', 'summary'],
         );
         await expect(page.getByRole('region', { name: 'Naive design', exact: true })).toBeVisible();
         if (layout === 'tabs') {
-          // One scene at a time under the summary, which holds the strip and both bars.
+          // One scene at a time, then the deck, then the summary, which holds the strip and both bars.
           await expect(
             page.getByRole('region', { name: 'Fixed design', exact: true }),
           ).toBeHidden();

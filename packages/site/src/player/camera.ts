@@ -51,7 +51,7 @@ function start(root: HTMLElement): void {
   const camera = mountCamera(host, {
     viewport: hero ? root : scene,
     world: (root.dataset['camera'] as string).split(' ').map(Number) as [number, number],
-    follow: !toggle || stored(),
+    follow: () => !toggle || stored(),
     hero: !!hero,
     onChange: name,
   });

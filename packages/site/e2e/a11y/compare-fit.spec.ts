@@ -1,10 +1,14 @@
-// Browser test of "Compare mode fits the screen" (P1-257; CMP-2, CMP-5, CAM-12, RSP-10), on every
-// built lesson page that has Compare and the scene camera, at 375, 768, 1280, 1536 and 1920 px:
+// Browser test of "Compare mode fits the screen" (P1-257; CMP-2, CMP-5, CMP-12, CAM-12, RSP-10), on
+// every built lesson page that has Compare and the scene camera, at 375, 768, 1280, 1536 and 1920 px:
 // nothing scrolls or overflows sideways, in the page or in a box; the two scenes have one view;
 // at each step the node that receives last in each run is whole in its window, with its name, its
 // chip and the slip that it got; and no HTML label of compare mode is cut. Below 768 px the two tabs
 // are tested in turn: the camera goes with the run that shows, so the window holds a node of the step.
-// An edge of a window can cut a part that is not of the step, as on a phone (CAM-12).
+// From 768 to 1239 px an edge of a window can cut a part that is not of the step, as on a phone
+// (CAM-12). From 1240 px each side shows the whole scene: at each step every node, name, chip, slip
+// and tag is whole in its viewport, the view does not move, and no name is under 10 px. At every
+// width the scenes and the deck show together in the window, the bars of the two sides have one
+// height, and the document order is the visual order (CMP-11).
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +23,14 @@ const pages = builtPages(DIST).filter((url) => {
   const html = readFileSync(resolve(DIST, `.${url}index.html`), 'utf8');
   return html.includes('data-compare-toggle') && html.includes('has-camera');
 });
-const WIDTHS = [375, 768, 1280, 1536, 1920] as const;
+/** Each width with the height that a browser leaves of a common screen. */
+const SIZES = [
+  [375, 667],
+  [768, 1024],
+  [1280, 680],
+  [1536, 730],
+  [1920, 950],
+] as const;
 
 interface Fit {
   /** Elements that scroll sideways, or that go past an edge of the page. */
@@ -35,6 +46,22 @@ interface Fit {
   readonly windows: number;
   /** Steps at which an edge of a window cuts the chip of that node, or the slip or a tag it got. */
   readonly cuts: string[];
+  /** From 1240 px: parts that are not whole in their viewport at rest, and names past their node. */
+  readonly parts: string[];
+  /** From 1240 px: steps at which the view is not the whole scene. */
+  readonly moved: string[];
+  /** From 1240 px: the smallest height of a node's name, in px. */
+  readonly name: number;
+  /** Steps at which the scenes and the deck do not show together in the window. */
+  readonly apart: string[];
+  /** Steps at which the bars or the scenes of the two sides do not start and end on one line. */
+  readonly uneven: string[];
+  /** The parts of the stage card, from the top of the page down. */
+  readonly order: string[];
+  /** The same parts in document order. */
+  readonly source: string[];
+  /** Whether Follow is on. */
+  readonly follow: string | null;
 }
 
 /** Turn compare mode on, go through every step at rest, and measure. */
@@ -76,6 +103,13 @@ const measure = (page: Page): Promise<Fit> =>
     const LABELS =
       '.ls-cmp-strip :is(th, td, caption), .ls-cmp-tab, .ls-cmp-select, .ls-inv-label, .ls-inv-value';
     const cuts: string[] = [];
+    const parts: string[] = [];
+    const moved: string[] = [];
+    const apart: string[] = [];
+    const uneven: string[] = [];
+    let small = 1 / 0;
+    const fitted = innerWidth >= 1240;
+    const edges = (e: Element): DOMRect => e.getBoundingClientRect();
     /** Sideways scroll and overflow, of everything but the scenes, which their viewports clip. */
     const sideways = (at: string): void => {
       if (page.scrollWidth > page.clientWidth) wide.push(`${at}: the page`);
@@ -117,6 +151,46 @@ const measure = (page: Page): Promise<Fit> =>
         const [a, b] = scenes.map((s) => getComputedStyle(s).transform);
         if (scenes.length !== 2 || (!tab && a !== b)) views.push(where);
         if (at === 0 || at === el.player.stepCount) sideways(where);
+        // CMP-2: the scenes and the deck show together. The mode brought the stage card up.
+        const shown = scenes
+          .map((s) => s.parentElement as Element)
+          .filter((b) => b.checkVisibility());
+        const deck = edges(el.querySelector('.ls-transport') as Element);
+        if (shown.some((b) => edges(b).top < 0) || deck.bottom > innerHeight + 0.5)
+          apart.push(`${where}: the deck ends at ${String(deck.bottom)}`);
+        const bars = [...el.querySelectorAll('.ls-cmp-side > .ls-inv-bar')].map(edges);
+        const lines = [...bars, ...shown.map(edges)].map(
+          (r) => `${String(r.top)} ${String(r.bottom)}`,
+        );
+        if (!tab && new Set(lines).size > (bars.length ? 2 : 1))
+          uneven.push(`${where}: ${lines.join(', ')}`);
+        if (fitted)
+          scenes.forEach((scene, k) => {
+            const view = edges(scene.parentElement as Element);
+            if (a !== 'matrix(1, 0, 0, 1, 0, 0)') moved.push(`${where}: ${String(a)}`);
+            for (const e of scene.querySelectorAll(
+              '.ls-node__box, .ls-node__name, .ls-chip__box, .ls-packet__shape, .ls-tag, .ls-zone__label',
+            )) {
+              if (!e.checkVisibility({ opacityProperty: true })) continue;
+              const r = edges(e);
+              const far = Math.max(
+                view.left - r.left,
+                r.right - view.right,
+                view.top - r.top,
+                r.bottom - view.bottom,
+              );
+              const what = `${where}, side ${String(k)}: ${String(e.getAttribute('class'))} "${e.textContent.slice(0, 20)}"`;
+              if (far > 0.5) parts.push(`${what} is cut by ${String(Math.round(far))}`);
+              if (!e.matches('.ls-node__name')) continue;
+              const text = e as SVGTextElement;
+              small = Math.min(
+                small,
+                (parseFloat(getComputedStyle(e).fontSize) * r.height) / text.getBBox().height,
+              );
+              const node = edges(e.closest('.ls-node')?.querySelector('.ls-node__box') as Element);
+              if (r.right > node.right - 2) parts.push(`${what} is longer than its node`);
+            }
+          });
         scenes.forEach((scene, k) => {
           const box = scene.parentElement as Element;
           if (!box.checkVisibility()) return;
@@ -179,14 +253,39 @@ const measure = (page: Page): Promise<Fit> =>
         });
       }
     }
-    return { wide, labels, views, nodes, seen, windows, cuts };
+    const stage = el.querySelector('.ls-stage') as Element;
+    const source = [...stage.children].filter((e) => e.checkVisibility()).map(name);
+    const order = [...stage.children]
+      .filter((e) => e.checkVisibility())
+      .sort((x, y) => edges(x).top - edges(y).top || edges(x).left - edges(y).left)
+      .map(name);
+    const follow =
+      document.querySelector('.ls-controls [data-view="follow"]')?.getAttribute('aria-pressed') ??
+      null;
+    return {
+      wide,
+      labels,
+      views,
+      nodes,
+      seen,
+      windows,
+      cuts,
+      parts,
+      moved,
+      name: small,
+      apart,
+      uneven,
+      order,
+      source,
+      follow,
+    };
   });
 
 for (const url of pages)
-  for (const width of WIDTHS)
+  for (const [width, height] of SIZES)
     test(`compare mode fits ${String(width)} px: ${url}`, async ({ page }) => {
       test.setTimeout(120_000);
-      await page.setViewportSize({ width, height: 800 });
+      await page.setViewportSize({ width, height });
       await page.goto(url);
       await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
       const fit = await measure(page);
@@ -201,6 +300,25 @@ for (const url of pages)
       expect(fit.nodes, 'the receiving node is in both windows').toEqual([]);
       expect(fit.cuts, 'no edge cuts the chip of that node, or the slip it got').toEqual([]);
       expect(fit.seen, 'the lesson has steps with a receiving node').toBeGreaterThan(0);
+      expect(fit.apart, 'the scenes and the deck show together (CMP-2)').toEqual([]);
+      expect(fit.uneven, 'the two bars have one height, the two scenes one line').toEqual([]);
+      expect(fit.order, 'the document order is the visual order (CMP-11)').toEqual(fit.source);
+      const kinds = fit.source.map((part) => part.split(' ')[0]);
+      expect(kinds, 'the scenes, then the deck, then what sums up').toEqual(
+        width < 768
+          ? ['div.ls-cmp-tabs', 'section.ls-cmp-side', 'div.ls-transport', 'div.ls-cmp-summary']
+          : [
+              'section.ls-cmp-side',
+              'section.ls-cmp-side',
+              'div.ls-transport',
+              'table.ls-cmp-strip',
+            ],
+      );
+      expect(fit.follow, 'a pair of designs starts with Follow off (CAM-12)').toBe('false');
+      if (width < 1240) return;
+      expect(fit.parts, 'every node, name, chip, slip and tag is whole (CMP-2)').toEqual([]);
+      expect(fit.moved, 'the view is the whole scene').toEqual([]);
+      expect(fit.name, 'no name is under 10 px (CMP-12)').toBeGreaterThanOrEqual(10);
     });
 
 test('the test has lessons to look at', () => {

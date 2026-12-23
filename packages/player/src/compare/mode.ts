@@ -3,8 +3,8 @@
 // invariant bar. Both play the lesson's steps, each on its design's run, so the steps line up by
 // marker (designs.ts) and the shared transport, card and timeline keep working. The layout follows
 // CMP-2 at two widths, and the document order is the visual order in each (CMP-11): side by side
-// with the strip under both from 768 px, and below that a summary (the strip and both bars) over
-// tabs that show one scene at a time. The scene camera gives both scenes one view (CAM-12).
+// from 768 px, then the deck, then the strip; below that, tabs that show one scene at a time, the
+// deck, then a summary (the strip and both bars). The scene camera gives both scenes one view (CAM-12).
 //
 // Nothing is bound on the page: listeners sit on the element, its parts and one media-query list.
 // No timer and no animation frame: the clock waits on frames of a FrameQueue (clock.ts).
@@ -104,13 +104,16 @@ export function mountCompare(host: SdPlayerElement): Compare {
         ...[s.select, tabbed ? null : s.bar, s.scene].filter((n): n is Element => n !== null),
       );
     }
+    // The scenes and the deck come first, in one view. What sums up the two runs comes after.
+    stage.prepend(x.section, y.section);
     if (tabbed) {
       summary.append(strip, ...[x.bar, y.bar].filter((n): n is HTMLElement => n !== null));
-      stage.prepend(summary, tabs, x.section, y.section);
+      stage.prepend(tabs);
+      stage.append(summary);
     } else {
       summary.remove();
       tabs.remove();
-      stage.prepend(x.section, y.section, strip);
+      stage.append(strip);
     }
     show(shown);
     if (focus instanceof HTMLElement && focus !== doc.activeElement) focus.focus();
@@ -228,6 +231,8 @@ export function mountCompare(host: SdPlayerElement): Compare {
     shown = 0;
     load(b);
     arrange();
+    // CMP-2: the two scenes and the deck show together.
+    stage.scrollIntoView();
     return true;
   };
 

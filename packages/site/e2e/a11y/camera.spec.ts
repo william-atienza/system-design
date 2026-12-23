@@ -696,7 +696,7 @@ for (const motion of ['no-preference', 'reduce'] as const)
     await pressCompare(page);
     await expect(page.locator('sd-player')).toHaveAttribute('data-compare', 'wide');
     await expect(page.locator('sd-player .ls-scene-scroll[data-camera]')).toHaveCount(2);
-    // A side is narrower than the scene: each is a window on it, at zoom 1, and neither scrolls.
+    // CMP-2: at 1280 px each side shows the whole scene, at zoom 1, and neither scrolls.
     const boxes = await page
       .locator('sd-player .ls-scene-scroll')
       .evaluateAll((all) => all.map((b) => [b.clientWidth < 864, getComputedStyle(b).overflowX]));
@@ -707,8 +707,11 @@ for (const motion of ['no-preference', 'reduce'] as const)
     await rest(page);
     const [a, b] = await views(page);
     expect(a).toBe(b);
-    expect((await view(page)).zoom).toBe(1);
-    // A step moves the two as one. In reduced motion it is a cut (CAM-10).
+    expect(a, 'the whole scene').toBe('matrix(1, 0, 0, 1, 0, 0)');
+    // CAM-12: a pair of designs starts with Follow off, and the stored setting stays.
+    await expect(follow(page)).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => localStorage.getItem('sda-follow'))).toBeNull();
+    // With Follow off a step does not move the view. In reduced motion nothing runs (CAM-10).
     await step(page);
     if (motion === 'reduce')
       expect(
@@ -722,6 +725,7 @@ for (const motion of ['no-preference', 'reduce'] as const)
     await rest(page);
     const [a2, b2] = await views(page);
     expect(a2).toBe(b2);
+    expect(a2).toBe(a);
     // Zoom in, by the menu: the two scenes zoom as one. "Fit view" brings the window of the step back.
     await openMore(page);
     await expect(more(page, 'Fit view')).toHaveAttribute('aria-disabled', 'false');
@@ -734,11 +738,22 @@ for (const motion of ['no-preference', 'reduce'] as const)
     await rest(page);
     expect(await views(page)).toEqual([a2, b2]);
     await page.keyboard.press('Escape');
-    // Follow is a setting of the two scenes.
+    // Follow is a setting of the two scenes: it zooms the two to what the step lights.
     await expect(follow(page)).toHaveAttribute(
       'aria-disabled',
       motion === 'reduce' ? 'true' : 'false',
     );
+    if (motion !== 'reduce') {
+      await follow(page).click();
+      await seek(page, 1);
+      await rest(page);
+      const [a4, b4] = await views(page);
+      expect(a4).toBe(b4);
+      expect((await view(page)).zoom).toBeGreaterThan(1);
+      await page.evaluate(() => {
+        localStorage.removeItem('sda-follow');
+      });
+    }
     await pressCompare(page);
     await expect(page.locator('sd-player')).not.toHaveAttribute('data-compare', /./);
     await expect(page.locator('sd-player .ls-scene')).toHaveCount(1);
