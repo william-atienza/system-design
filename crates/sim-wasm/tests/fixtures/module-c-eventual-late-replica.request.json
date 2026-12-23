@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"balance-consistency","scenario":"eventual-late-replica","seed":"42","params":{"variant":"eventual"},"faults":[{"id":"lag","kind":"replica-lag","target":"replica","params":{"by":{"qty":"500","unit":"milliseconds"}}}]}

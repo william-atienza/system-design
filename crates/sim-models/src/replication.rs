@@ -199,22 +199,22 @@ pub const MARKERS: &[&str] = &[
     "done",
 ];
 
-const APP: &str = "app";
-const SERVICE: &str = "payments";
-const PRIMARY: &str = "primary";
-const REPLICA: &str = "replica";
+pub(crate) const APP: &str = "app";
+pub(crate) const SERVICE: &str = "payments";
+pub(crate) const PRIMARY: &str = "primary";
+pub(crate) const REPLICA: &str = "replica";
 
-const APP_TO_PAYMENTS: &str = "app-to-payments";
-const PAYMENTS_TO_APP: &str = "payments-to-app";
-const PAYMENTS_TO_PRIMARY: &str = "payments-to-primary";
-const PRIMARY_TO_PAYMENTS: &str = "primary-to-payments";
-const PRIMARY_TO_REPLICA: &str = "primary-to-replica";
-const REPLICA_TO_PRIMARY: &str = "replica-to-primary";
-const PAYMENTS_TO_REPLICA: &str = "payments-to-replica";
-const REPLICA_TO_PAYMENTS: &str = "replica-to-payments";
+pub(crate) const APP_TO_PAYMENTS: &str = "app-to-payments";
+pub(crate) const PAYMENTS_TO_APP: &str = "payments-to-app";
+pub(crate) const PAYMENTS_TO_PRIMARY: &str = "payments-to-primary";
+pub(crate) const PRIMARY_TO_PAYMENTS: &str = "primary-to-payments";
+pub(crate) const PRIMARY_TO_REPLICA: &str = "primary-to-replica";
+pub(crate) const REPLICA_TO_PRIMARY: &str = "replica-to-primary";
+pub(crate) const PAYMENTS_TO_REPLICA: &str = "payments-to-replica";
+pub(crate) const REPLICA_TO_PAYMENTS: &str = "replica-to-payments";
 
-/// Every edge: its id, `from` and `to`.
-const EDGES: [(&str, &str, &str); 8] = [
+/// Every edge: its id, `from` and `to`. The consistency model has the same layout.
+pub(crate) const EDGES: [(&str, &str, &str); 8] = [
     (APP_TO_PAYMENTS, APP, SERVICE),
     (PAYMENTS_TO_APP, SERVICE, APP),
     (PAYMENTS_TO_PRIMARY, SERVICE, PRIMARY),
@@ -225,7 +225,7 @@ const EDGES: [(&str, &str, &str); 8] = [
     (REPLICA_TO_PAYMENTS, REPLICA, SERVICE),
 ];
 
-const fn milliseconds(name: &'static str, default: i128) -> ParamSpec {
+pub(crate) const fn milliseconds(name: &'static str, default: i128) -> ParamSpec {
     ParamSpec {
         name,
         kind: ParamKind::Quantity {
@@ -538,12 +538,12 @@ fn reference(payment: u32) -> String {
     format!("pay-{payment}")
 }
 
-fn word(text: &str) -> Result<Value, Error> {
+pub(crate) fn word(text: &str) -> Result<Value, Error> {
     Ok(Value::Text(Text::new(text)?))
 }
 
 /// The wait after `wait`: two times as long.
-fn longer(wait: Duration) -> Result<Duration, Error> {
+pub(crate) fn longer(wait: Duration) -> Result<Duration, Error> {
     Duration::from_millis(wait.as_millis().saturating_mul(2))
 }
 

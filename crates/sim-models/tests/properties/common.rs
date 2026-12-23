@@ -187,7 +187,7 @@ fn random_fault(
             }
             (actor, p)
         }
-        K::DependencySlow => (
+        K::DependencySlow | K::ReplicaLag => (
             actor,
             vec![
                 ("at", ms(pick(rng, 0, 600))),
