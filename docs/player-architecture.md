@@ -159,8 +159,9 @@ If no script fills the object, the scene is the core's own.
 - **The hook.** The camera wraps `accents.play`. A clock of one frame joins the step's batch, so the camera starts in the card's frame, after the commit frame. Then all moves of the step are one animation of `transform` on the scene's `<svg>`. The animation joins the batch, so it pauses with the step and has its rate. When the step ends early, the animation goes to its end.
 - **Focus.** Each view goes through one function that keeps the node with the keyboard focus whole (A11Y-26, CAM-9). When a node gets the focus in the middle of a step, the camera gives the running animation new keyframes. So the step keeps its clock, and it still tracks.
 - **At rest** the ended animation holds the view (`fill: 'forwards'`). No timer and no frame runs, and the script writes no `style` attribute.
+- **The pan by hand** (CAM-15). `pan` in `plan.ts` moves a view and keeps it on the scene. A drag keeps the view on which it started, so each `pointermove` gives one cut and no frame callback runs. `data-pan` on the viewport says that the scene has more to show. While a drag is on its way, a step does not move the camera.
 - **Sizes** come from one `ResizeObserver`. Nothing reads the layout in a step. `data-camera` on the viewport turns the clip on, so without the script the scene scrolls sideways as before.
-- **Interface.** `mountCamera(host, options)` gives `zoom`, `on`, `follow` `run('fit' | 'in' | 'out')` and `replan()`, and it sets `host.onCameraKey`. The site script calls `replan` when `data-motion` changes, because the steps then have other times. A button of "More" with `data-stay` does not close the menu; the two zoom buttons have it. The site script draws the names and states of the buttons. It keeps the Follow setting in `localStorage` (`sda-follow`), and only a stored `false` turns Follow off.
+- **Interface.** `mountCamera(host, options)` gives `zoom`, `on`, `follow` `run('fit' | 'in' | 'out' | 'ArrowLeft' | …)`, `pans(key)` and `replan()`, and it sets `host.onCameraKey`. The site script calls `replan` when `data-motion` changes, because the steps then have other times. A button of "More" with `data-stay` does not close the menu; the two zoom buttons have it. The site script draws the names and states of the buttons. It keeps the Follow setting in `localStorage` (`sda-follow`), and only a stored `false` turns Follow off.
 - **The step on show** is `Player.shownStep`. The camera reads it after a seek and for "Fit view".
 - **Compare mode** turns the camera off (CAM-12): both scenes are at zoom 1 and scroll as before.
 
@@ -219,7 +220,7 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 - Keys are heard on the element itself (`keydown` on the host), never on `document` or `window`, and never take focus on load. A text field, a button's own Space and Enter, and the scrubber's own arrows, Home and End win over the map (A11Y-21, A11Y-23). While the key list is open the other keys are quiet.
 - The setting "single-key shortcuts" (`PlayerSettings.singleKeyShortcuts`, element property `singleKeyShortcuts`, attribute `single-key-shortcuts="off"`) turns the whole map off. It lives in memory; the shell persists it. Controls keep working.
 - `1` to `9` show the scene after that many steps, clamped to the step count. Space on a finished run replays from the first step.
-- `F` calls the element's `onFaultsKey` (the page's fault deck, P1-23) and `C` its `onCompareKey` (compare mode, P1-24). `0`, `+` and `-` call its `onCameraKey` (the scene camera, P1-147). `/` has no handler, since search belongs to the shell. `T` calls the handler the accessibility layer supplies (P0-28).
+- `F` calls the element's `onFaultsKey` (the page's fault deck, P1-23) and `C` its `onCompareKey` (compare mode, P1-24). `0`, `+`, `-` and Shift with an arrow call its `onCameraKey` (the scene camera, P1-147). `/` has no handler, since search belongs to the shell. `T` calls the handler the accessibility layer supplies (P0-28).
 
 ### Key map
 
@@ -239,6 +240,7 @@ Amounts stay a minor-unit string plus a currency code from the trace to the scre
 | 0                  | Fit view                                             | Player focused              |
 | + or =             | Zoom in one level                                    | Player focused              |
 | -                  | Zoom out one level                                   | Player focused              |
+| Shift + arrow keys | Move the view                                        | Player focused              |
 | /                  | Open search                                          | Player focused              |
 | ?                  | Show the keyboard shortcuts                          | Player focused              |
 | Escape             | Close the open panel or dialog, or leave full screen | Anywhere in the player      |

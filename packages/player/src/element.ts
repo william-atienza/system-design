@@ -62,7 +62,7 @@ export interface SdPlayerElement extends HTMLElement {
   onFaultsKey: (() => boolean) | null;
   /** What the key `C` does, set by compare mode (P1-24): true when it turned it on or off. */
   onCompareKey: (() => boolean) | null;
-  /** What `0`, `+` and `-` do, set by the scene camera (P1-147): true when the view changed. */
+  /** What `0`, `+`, `-` and Shift with an arrow do, set by the scene camera (P1-147): true when the view changed. */
   onCameraKey: ((key: CameraKey) => boolean) | null;
   /** Compare mode, once the page mounted it (`mountCompare`, P1-24). */
   compare: Compare | null;
