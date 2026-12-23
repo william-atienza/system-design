@@ -1,8 +1,8 @@
 # G1 Reconciliation (P1-16 slice G1, with the decide questions of P1-21 and the scene of P1-17;
 # batch 16 lane D). It follows the B1 template (docs/authoring-guide.md, "Template notes from B1").
 #
-# Status `draft`: `sdc check` and `sdc build` check it, and the site does not publish it. The
-# wiring task (P1-18.G1) publishes it. The model, parameter and marker names are those of the
+# Status `unreviewed`: published by P1-18.G1 on the scene of P1-17; the Fintech SME review is
+# open. The model, parameter and marker names are those of the
 # reconciliation model (P1-09, crates/sim-models/src/reconciliation.rs, `reconciliation::MARKERS`).
 # Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Every
 # playing step has a stage. No step has an `app` view: the model has no customer app. No lens
@@ -12,7 +12,7 @@ id = "g1"
 slug = "reconciliation"
 title = "Reconciliation"
 kind = "design"
-status = "draft"
+status = "unreviewed"
 duration_minutes = 9
 difficulty = "intermediate"
 prerequisites = ["b2"]
@@ -25,15 +25,16 @@ supported_faults = ["delay", "duplicate", "inject-message"]
 # Scene: docs/design/scenes/g1-reconciliation.md (P1-17 slice G1). Positions are those of
 # docs/design/r1-actor-positions.md, "Lessons on the reconciliation model". The model has no app
 # and no API gateway. The processor and the reconciler are in one column, so the statement rail is
-# straight. The two tables have no edge: the reconciler writes them in place. The scene has no
+# straight. The two tables have no edge: the reconciler writes them in place. Breaks is below
+# Ledger, so the window of a phone shows a posting and its break together. The scene has no
 # auditor: the model has none, and no step can light one. The evidence card names the auditor.
 [scene]
 actors = [
-  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 400, y = 184 },
-  { id = "reconciler", name = "Reconciler", icon = "worker", zone = "services", x = 840, y = 184 },
-  { id = "ledger", name = "Ledger", icon = "ledger", zone = "data", x = 200, y = 360 },
-  { id = "breaks", name = "Breaks", icon = "database", zone = "data", x = 624, y = 360 },
-  { id = "processor", name = "Payment processor", icon = "acquirer", zone = "external", x = 840, y = 552 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 520, y = 64 },
+  { id = "reconciler", name = "Reconciler", icon = "worker", zone = "services", x = 832, y = 64 },
+  { id = "ledger", name = "Ledger", icon = "ledger", zone = "data", x = 200, y = 240 },
+  { id = "breaks", name = "Breaks", icon = "database", zone = "data", x = 200, y = 440 },
+  { id = "processor", name = "Payment processor", icon = "acquirer", zone = "external", x = 832, y = 616 },
 ]
 edges = [
   { id = "payments-to-processor", from = "payments", to = "processor", style = "sync" },
@@ -190,7 +191,7 @@ stage = "reconcile"
 
 # 4. The fix (zero-tolerance-three-faults). `zero-tolerance` is the first step of the run, so it
 # opens at the first event and ends as `three-faults` does, and `mismatch` plays the answer: the
-# record of 0.50 EUR. `day-1-close` ends when the reconciler has posted the late line, and `cleared`
+# record of 0.50 EUR. `late-line` ends when the reconciler has posted the late line, and `cleared`
 # plays the answer. The break run showed the duplicate and the late line already, so the two
 # questions of the fix ask only for what that run cannot show: the break of 0.50 EUR, and the two
 # breaks that stay open.
@@ -222,6 +223,15 @@ part = "fix"
 card = "mechanism"
 marker = "cut-off"
 stage = "reconcile"
+
+# The late line has a step of its own, so each step ends on what its card names, also in the
+# window of a phone.
+[[steps]]
+id = "late-line"
+part = "fix"
+card = "mechanism"
+marker = "day-1-closed"
+stage = "settle"
 predict = { options = ["none", "one", "two"], answer = "two", reveal = "cleared" }
 
 [[steps]]

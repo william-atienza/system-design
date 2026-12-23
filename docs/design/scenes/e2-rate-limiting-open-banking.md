@@ -1,12 +1,12 @@
 # E2 Rate limiting for open banking APIs: scene and motion specification
 
-Owner: P1-17 (Motion and Visual Designer). Status: slice E2, single view and compare view.
+Owner: P1-17 (Motion and Visual Designer). Status: slice E2, single view and compare view. P1-18.E2 wired and published the lesson, and moved Client limits to the right.
 
 This page fixes where each actor of the E2 lesson sits, and what each step lights and moves. It also says how the scene reads in reduced motion and on a phone. It follows the [scene template](../scene-template.md) and the Live Rails rules of the [design language](../../design-language.md).
 
 Sources:
 
-- The script: [`lessons/e2-rate-limiting-open-banking/`](../../../lessons/e2-rate-limiting-open-banking/), in the same pull request: 19 steps and six golden traces.
+- The script: [`lessons/e2-rate-limiting-open-banking/`](../../../lessons/e2-rate-limiting-open-banking/), with 19 steps and six golden traces.
 - The rate limiter model (P1-08, `crates/sim-models/src/limiter.rs` on `main`, `limiter::MARKERS`).
 - The design language: [`design-language.md`](../../design-language.md), [`kind-to-visual.md`](../../design-language/kind-to-visual.md) and [`tokens.md`](../../design-language/tokens.md).
 
@@ -15,7 +15,7 @@ The positions, the zone rules, the texts, the accessible names and the measured 
 ## The scene at a glance
 
 ```text
-x:   0     168          312        488        664               1200
+x:   0     168                    480        656       832    1200
                                                              CUSTOMER
 y 64   [ Mobile app ]
          |  ^                                          rule y = 120
@@ -23,10 +23,10 @@ y 64   [ Mobile app ]
 y184   [ Open banking API ]
          ^  |                                          rule y = 232
          |  |                                                    DATA
-y336     |  |           [ Client limits ]
-         |  |             KEY          STATUS    LIMIT
-         |  |             third-party  rejected  2 requests
-         |  |             bank-app     allowed   2 requests
+y336     |  |                     [ Client limits ]
+         |  |                       KEY          STATUS    LIMIT
+         |  |                       third-party  rejected  2 requests
+         |  |                       bank-app     allowed   2 requests
          |  v                                          rule y = 424
                                                      EXTERNAL PARTIES
 y488   [ Third-party provider ]
@@ -36,11 +36,11 @@ Four nodes, four rails, four trust zones. The two clients are in one column with
 
 The lesson needs three pictures that a viewer understands without the card:
 
-| Picture                | Where                             | What the viewer sees                                                                                                                                                  |
-| ---------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| One client takes all   | `burst`, `app-rejected`           | Four `REQ` come up from the third party and four `ALL` go back. Then two `REQ` come down from the app and two `REJ` go back. Mobile app takes the chip `REJECTED`     |
-| Each client has a row  | `own-bucket`, `app-allowed`       | The same four `REQ`: two `ALL` and two `REJ` go back, and the row `third-party` shows `rejected`. Then the app's two `REQ` get two `ALL`, and Mobile app takes `DONE` |
-| One rule for each side | `same-rule`, against `own-bucket` | The picture of `own-bucket`, turned over: the burst comes down from the app, and the row `bank-app` shows `rejected`. The third party's two `REQ` then get two `ALL`  |
+| Picture                | Where                             | What the viewer sees                                                                                                                                                |
+| ---------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One client takes all   | `burst`, `app-rejected`           | Four `REQ` come up from the third party and four `OK` go back. Then two `REQ` come down from the app and two `REJ` go back. Mobile app takes the chip `REJECTED`    |
+| Each client has a row  | `own-bucket`, `app-allowed`       | The same four `REQ`: two `OK` and two `REJ` go back, and the row `third-party` shows `rejected`. Then the app's two `REQ` get two `OK`, and Mobile app takes `DONE` |
+| One rule for each side | `same-rule`, against `own-bucket` | The picture of `own-bucket`, turned over: the burst comes down from the app, and the row `bank-app` shows `rejected`. The third party's two `REQ` then get two `OK` |
 
 ## Names
 
@@ -63,7 +63,7 @@ The limiter model has two clients and one API, and each client has a pair of edg
 - Mobile app stays at 168, 64 (RP-1). So the column has x 168.
 - The API is at 168, 184. That is the API gateway's place in the R1 table, and the API has the gateway's role: the first hop from the app. It keeps the gateway's icon. The Services rule stays at y 120 (RP-9). The R1 page records this as RP-18.
 - The third party is below the API, so its zone is after Services (ID-9). It is in External parties: a different company controls it. The design language gives Customer as the default zone of its icon; a default is not a rule, and Customer has no place below the API. Its box starts at y 456, where the External parties boxes of R1 start.
-- Client limits is in Data, at the y of the R1 tables (336). Its x is 488: right of the column and clear of both rails, their packets and their latency badges (ST-17). The R1 page records this as RP-19.
+- Client limits is in Data, at the y of the R1 tables (336). Its x is 656: right of the column and clear of both rails, their packets and their latency badges (ST-17). A phone window then holds the whole table, or none of it. At x 488 the window of the column cut the table after STATUS. The R1 page records this as RP-19.
 
 ### Zones
 
@@ -77,7 +77,7 @@ The limiter model has two clients and one API, and each client has a pair of edg
 - Vertical budget (ST-8): 32 + 64 + 64 + 144 + 64 + 48 × 3 = 512, under 651.
 - No rule moves between runs. The table has two rows in each of the six runs, so its height is 144 in each (NEP-11, ST-5).
 - The Edge zone is not drawn (RP-4).
-- The labels are right-aligned at the scene's right edge (ID-12). No box is right of x 664, so no node, chip or rail can touch a label (NEP-19). The renderer of `main` still draws the labels at the left edge; there the label `EXTERNAL PARTIES` ends at about x 131, and the rails are at x 160 and x 176.
+- The labels are right-aligned at the scene's right edge (ID-12). No box is right of x 832, so no node, chip or rail can touch a label (NEP-19). The renderer of `main` still draws the labels at the left edge; there the label `EXTERNAL PARTIES` ends at about x 131, and the rails are at x 160 and x 176.
 
 ### Actors
 
@@ -85,24 +85,24 @@ The limiter model has two clients and one API, and each client has a pair of edg
 | ------------- | -------------------- | ---------------------- | -------- | --------------------- | ----------- | ---------------------- |
 | `bank-app`    | Mobile app           | `mobile-app`           | customer | `client`: node        | 168, 64     | 32 to 304, 32 to 96    |
 | `api`         | Open banking API     | `api-gateway`          | services | `service`: node       | 168, 184    | 32 to 304, 152 to 216  |
-| `limits`      | Client limits        | `database`             | data     | `store`: 2 rows       | 488, 336    | 312 to 664, 264 to 408 |
+| `limits`      | Client limits        | `database`             | data     | `store`: 2 rows       | 656, 336    | 480 to 832, 264 to 408 |
 | `third-party` | Third-party provider | `third-party-provider` | external | `client`: node        | 168, 488    | 32 to 304, 456 to 520  |
 
 Checks:
 
 - Every centre is on the 8 px grid, and every box keeps 24 px from the scene's edges (ST-4). The first box starts at y 32 (ST-9).
 - Zone spacing (ID-10): 56 px between the app and the API, and exactly 48 px between the API and the table, and between the table and the third party.
-- The table is not under another actor's box, and it is not in the corridor of a rail (ST-17). Its left edge is 136 px right of the reply rail.
+- The table is not under another actor's box, and it is not in the corridor of a rail (ST-17). Its left edge is 304 px right of the reply rail.
 - `sdc check` accepts the block: SDC090 to SDC095 report nothing in any of the six runs.
 
 ### Edges
 
-| Order | Edge id              | Route (scene px)    | Length | Carries               | Latency | Travel time (MOT-2) |
-| ----- | -------------------- | ------------------- | ------ | --------------------- | ------- | ------------------- |
-| 1     | `bank-app-to-api`    | x 160, y 96 to 152  | 56     | `request`             | 20 ms   | 360 ms              |
-| 2     | `api-to-bank-app`    | x 176, y 152 to 96  | 56     | `allowed`, `rejected` | 20 ms   | 360 ms              |
-| 3     | `third-party-to-api` | x 160, y 456 to 216 | 240    | `request`             | 20 ms   | 360 ms              |
-| 4     | `api-to-third-party` | x 176, y 216 to 456 | 240    | `allowed`, `rejected` | 20 ms   | 360 ms              |
+| Order | Edge id              | Route (scene px)    | Length | Carries          | Latency | Travel time (MOT-2) |
+| ----- | -------------------- | ------------------- | ------ | ---------------- | ------- | ------------------- |
+| 1     | `bank-app-to-api`    | x 160, y 96 to 152  | 56     | `request`        | 20 ms   | 360 ms              |
+| 2     | `api-to-bank-app`    | x 176, y 152 to 96  | 56     | `ok`, `rejected` | 20 ms   | 360 ms              |
+| 3     | `third-party-to-api` | x 160, y 456 to 216 | 240    | `request`        | 20 ms   | 360 ms              |
+| 4     | `api-to-third-party` | x 176, y 216 to 456 | 240    | `ok`, `rejected` | 20 ms   | 360 ms              |
 
 - All four rails are `sync`: a bed and a solid line (NEP-16). The first of each pair is shifted left (ST-16). So each request line is at x 160 and each reply line is at x 176, above and below the API.
 - The upper pair has the geometry of the app and gateway pair of A1.
@@ -116,8 +116,8 @@ Only existing tokens, icons and glyphs are used (ST-26).
 
 | Element         | Where in E2                                                                                                 | Rule                  |
 | --------------- | ----------------------------------------------------------------------------------------------------------- | --------------------- |
-| Packet labels   | `REQ` (`request`), `ALL` (`allowed`), `REJ` (`rejected`). Three ops, three labels: no clash                 | NEP-24, NEP-25        |
-| Packet shapes   | `ALL` and `REJ` are notched pills. Each `REQ` is a pill                                                     | NEP-26, K-15          |
+| Packet labels   | `REQ` (`request`), `OK` (`ok`), `REJ` (`rejected`). Three ops, three labels: no clash                       | NEP-24, NEP-25        |
+| Packet shapes   | `OK` and `REJ` are notched pills. Each `REQ` is a pill                                                      | NEP-26, K-15          |
 | Table           | KEY, STATUS, LIMIT. Two rows: `third-party` and `bank-app`                                                  | K-7                   |
 | Touched rows    | A row that the step changed takes the mark fill and a glyph in its gutter, for that step                    | NEP-15, NEP-15a       |
 | Chips           | Both clients: `WAITING`, then `DONE` or `REJECTED`. All three words are in the state vocabulary             | NEP-6, NEP-7a, K-10   |
@@ -155,9 +155,9 @@ Each actor and each row is in each run, at the same place (CMP-4). The table has
 | Distinct keys               | 4     | 0                                                       | Count                                                                                                                                                                        |
 
 - Compare mode draws two scenes. Twice the count is 260 today and 450 with the Live Rails allowances; the limit of 400 applies to each scene (CMP-10), and each scene is under it.
-- The limit of MOT-13 applies to the page in compare mode: two arrivals in one frame are 18. The clock of compare mode starts side B two frames after side A, and the wiring task must measure this.
+- The limit of MOT-13 applies to the page in compare mode: two arrivals in one frame are 18 by the estimate. Compare mode has no accent script (P1-148). P1-18 counted 12 at most in steps 1 to 9 at 1280 px.
 - On a phone the counts are those of the single view: the camera crops the scene and adds one animated element, which is in the 9.
-- The wiring task must measure the Live Rails counts on the renderer after P1-151 and P1-148 (ST-39).
+- `every-step.spec.ts` checks the limits of the single view on the built page (ST-39).
 
 ## Per-step table
 
@@ -168,27 +168,27 @@ How to read it:
 - **State colours.** The state colours on lit elements at the most crowded moment, in full motion.
 - **Invariant strip.** The value lines of INV-11 at the end of the step, for "No client exceeds its quota" (W) and "One client's burst never reduces another client's quota" (Q). "Both hold" means "Holds · 0 requests, expected 0 requests" in each row.
 
-| #   | Step                       | Part, scenario                       | Marker, events                 | Shows                                                                                                                                                                                                                                                   | Focal element                                     | Motion token                                                        | State colours                 | Invariant strip                                                              |
-| --- | -------------------------- | ------------------------------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------- |
-| 1   | `stakes`                   | stakes, `shared-limit-quiet`         | `burst`, 0 to 16               | Two rows come into Client limits: `ready`, `4 requests`. The third party takes `WAITING` and sends two `REQ` up. The row `third-party` changes to `allowed`. Two `ALL` go back. The third party takes `DONE`. Mobile app takes `WAITING`                | The two `REQ` and the two `ALL`                   | Rows: `--ls-motion-quick`. 360 ms travel, `--ls-ease-travel`        | In-flight, Waiting, Committed | Both hold                                                                    |
-| 2   | `good-day`                 | naive, `shared-limit-quiet`          | `normal-start`, 17 to 27       | The app sends a `REQ` down, the row `bank-app` changes to `allowed`, and an `ALL` goes back. The same again 200 ms later. Mobile app takes `DONE`                                                                                                       | The row `bank-app`, then the `DONE` chip          | 360 ms travel; cell `--ls-motion-quick`; chip `--ls-motion-instant` | In-flight, Waiting, Committed | (Both hold)                                                                  |
-| 3   | `burst`                    | break, `shared-limit-burst`          | `burst`, 0 to 27               | The run starts again. The two rows, then four `REQ` from the third party. The API takes them one at a time: each time the row stays `allowed` and an `ALL` goes back. All four `ALL` arrive. Mobile app takes `WAITING`                                 | The four `ALL`                                    | 360 ms travel for each packet                                       | In-flight, Waiting            | W: "Violated · 2 requests, expected 0 requests (+2 requests)". Q: holds      |
-| 4   | `app-rejected`             | break, `shared-limit-burst`          | `normal-start`, 28 to 43       | The app sends a `REQ`. The row `bank-app` changes to `rejected`, with a cross. A `REJ` goes back. The same again 200 ms later, and Mobile app takes `REJECTED`. Then the third party sends a `REQ`, and the row `third-party` changes to `rejected`     | The two `REJ` and the app's `REJECTED` chip       | 360 ms travel; chip `--ls-motion-instant`                           | In-flight, Waiting, Failed    | (W as step 3.) Q: "Violated · 2 requests, expected 0 requests (+2 requests)" |
-| 5   | `payments-stopped`         | break, `shared-limit-burst`          | `follow-up-rejected`, 44 to 51 | A `REJ` goes down to the third party. Later it sends a `REQ`; the row `third-party` changes to `allowed`, and an `ALL` goes back. The third party takes `REJECTED`. The row `bank-app` still shows `rejected`                                           | The row `bank-app`, and row Q of the strip        | 360 ms travel; chip `--ls-motion-instant`                           | In-flight, Failed             | (W and Q as step 4)                                                          |
-| 6   | `own-bucket`               | fix, `token-bucket-burst`            | `burst`, 0 to 24               | The run starts again. The two rows: `ready`, `2 requests`. Four `REQ` from the third party. Two times the row stays `allowed` and an `ALL` goes back. Then the row changes to `rejected`, and two `REJ` go back. All four replies arrive. App `WAITING` | The row `third-party`: `allowed`, then `rejected` | 360 ms travel; cell `--ls-motion-quick`, `--ls-ease-fade`           | In-flight, Waiting, Failed    | Both hold                                                                    |
-| 7   | `four-values`              | fix, `token-bucket-burst`            | `burst`, none                  | Still: the last frame of step 6. The row `third-party` shows `rejected`                                                                                                                                                                                 | The row `third-party`                             | none                                                                | Waiting, Failed               | (Both hold)                                                                  |
-| 8   | `app-allowed`              | fix, `token-bucket-burst`            | `normal-start`, 25 to 38       | The app sends a `REQ`, the row `bank-app` changes to `allowed`, and an `ALL` goes back. The same again 200 ms later. Mobile app takes `DONE`. Then the third party sends a `REQ`, and the row `third-party` changes to `allowed`                        | The two `ALL` to the app and its `DONE` chip      | 360 ms travel; chip `--ls-motion-instant`                           | In-flight, Waiting, Committed | (Both hold)                                                                  |
-| 9   | `refill`                   | fix, `token-bucket-burst`            | `follow-up-allowed`, 39 to 45  | An `ALL` goes down to the third party. Later it sends a `REQ`, and an `ALL` goes back. The row does not change. The third party takes `REJECTED`                                                                                                        | The two `ALL` to the third party                  | 360 ms travel; chip `--ls-motion-instant`                           | In-flight, Waiting, Failed    | (Both hold)                                                                  |
-| 10  | `alt-sliding-window`       | alternatives, `token-bucket-burst`   | `follow-up-allowed`, none      | Still: the last frame of step 9. Both rows `allowed`; Mobile app `DONE`; the third party `REJECTED`                                                                                                                                                     | The card                                          | none                                                                | Failed                        | Both hold                                                                    |
-| 11  | `alt-fixed-quota`          | alternatives, `token-bucket-burst`   | `follow-up-allowed`, none      | Still, as step 10                                                                                                                                                                                                                                       | The card                                          | none                                                                | Failed                        | As step 10                                                                   |
-| 12  | `costs`                    | trade-offs, `token-bucket-burst`     | `follow-up-allowed`, none      | Still, as step 10                                                                                                                                                                                                                                       | The card                                          | none                                                                | Failed                        | As step 10                                                                   |
-| 13  | `when-not`                 | when-not, `token-bucket-burst`       | `follow-up-allowed`, none      | Still, as step 10                                                                                                                                                                                                                                       | The card                                          | none                                                                | Failed                        | As step 10                                                                   |
-| 14  | `same-rule`                | compliance, `token-bucket-app-burst` | `burst`, 0 to 25               | A new run. The two rows, then four `REQ` down from the app. Two `ALL` go back; the row `bank-app` changes to `rejected`; two `REJ` go back. Mobile app takes `REJECTED`. The third party takes `WAITING`                                                | The row `bank-app`, and the app's chip            | 360 ms travel; chip `--ls-motion-instant`                           | In-flight, Waiting, Failed    | Both hold                                                                    |
-| 15  | `audit`                    | compliance, `token-bucket-app-burst` | `normal-start`, 26 to 36       | The third party sends a `REQ`, the row `third-party` changes to `allowed`, and an `ALL` goes back. The same again 200 ms later. The third party takes `DONE`                                                                                            | The row `third-party` and the `DONE` chip         | 360 ms travel; chip `--ls-motion-instant`                           | In-flight, Waiting, Committed | (Both hold)                                                                  |
-| 16  | `decide-third-party-limit` | decide, `token-bucket-burst`         | `follow-up-allowed`, none      | Still: the last frame of the fix run, as step 10                                                                                                                                                                                                        | The card                                          | none                                                                | Failed                        | As step 10                                                                   |
-| 17  | `decide-daily-limit`       | decide, `token-bucket-burst`         | `follow-up-allowed`, none      | Still, as step 10                                                                                                                                                                                                                                       | The card                                          | none                                                                | Failed                        | As step 10                                                                   |
-| 18  | `decide-reply-values`      | decide, `token-bucket-burst`         | `follow-up-allowed`, none      | Still, as step 10                                                                                                                                                                                                                                       | The card                                          | none                                                                | Failed                        | As step 10                                                                   |
-| 19  | `decide-strict-cap`        | decide, `token-bucket-burst`         | `follow-up-allowed`, none      | Still, as step 10                                                                                                                                                                                                                                       | The card                                          | none                                                                | Failed                        | As step 10                                                                   |
+| #   | Step                       | Part, scenario                       | Marker, events                 | Shows                                                                                                                                                                                                                                                  | Focal element                                     | Motion token                                                        | State colours                 | Invariant strip                                                              |
+| --- | -------------------------- | ------------------------------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------- |
+| 1   | `stakes`                   | stakes, `shared-limit-quiet`         | `burst`, 0 to 16               | Two rows come into Client limits: `ready`, `4 requests`. The third party takes `WAITING` and sends two `REQ` up. The row `third-party` changes to `allowed`. Two `OK` go back. The third party takes `DONE`. Mobile app takes `WAITING`                | The two `REQ` and the two `OK`                    | Rows: `--ls-motion-quick`. 360 ms travel, `--ls-ease-travel`        | In-flight, Waiting, Committed | Both hold                                                                    |
+| 2   | `good-day`                 | naive, `shared-limit-quiet`          | `normal-start`, 17 to 27       | The app sends a `REQ` down, the row `bank-app` changes to `allowed`, and an `OK` goes back. The same again 200 ms later. Mobile app takes `DONE`                                                                                                       | The row `bank-app`, then the `DONE` chip          | 360 ms travel; cell `--ls-motion-quick`; chip `--ls-motion-instant` | In-flight, Waiting, Committed | (Both hold)                                                                  |
+| 3   | `burst`                    | break, `shared-limit-burst`          | `burst`, 0 to 27               | The run starts again. The two rows, then four `REQ` from the third party. The API takes them one at a time: each time the row stays `allowed` and an `OK` goes back. All four `OK` arrive. Mobile app takes `WAITING`                                  | The four `OK`                                     | 360 ms travel for each packet                                       | In-flight, Waiting            | W: "Violated · 2 requests, expected 0 requests (+2 requests)". Q: holds      |
+| 4   | `app-rejected`             | break, `shared-limit-burst`          | `normal-start`, 28 to 43       | The app sends a `REQ`. The row `bank-app` changes to `rejected`, with a cross. A `REJ` goes back. The same again 200 ms later, and Mobile app takes `REJECTED`. Then the third party sends a `REQ`, and the row `third-party` changes to `rejected`    | The two `REJ` and the app's `REJECTED` chip       | 360 ms travel; chip `--ls-motion-instant`                           | In-flight, Waiting, Failed    | (W as step 3.) Q: "Violated · 2 requests, expected 0 requests (+2 requests)" |
+| 5   | `payments-stopped`         | break, `shared-limit-burst`          | `follow-up-rejected`, 44 to 51 | A `REJ` goes down to the third party. Later it sends a `REQ`; the row `third-party` changes to `allowed`, and an `OK` goes back. The third party takes `DONE`. The row `bank-app` still shows `rejected`                                               | The row `bank-app`, and row Q of the strip        | 360 ms travel; chip `--ls-motion-instant`                           | In-flight, Failed, Committed  | (W and Q as step 4)                                                          |
+| 6   | `own-bucket`               | fix, `token-bucket-burst`            | `burst`, 0 to 24               | The run starts again. The two rows: `ready`, `2 requests`. Four `REQ` from the third party. Two times the row stays `allowed` and an `OK` goes back. Then the row changes to `rejected`, and two `REJ` go back. All four replies arrive. App `WAITING` | The row `third-party`: `allowed`, then `rejected` | 360 ms travel; cell `--ls-motion-quick`, `--ls-ease-fade`           | In-flight, Waiting, Failed    | Both hold                                                                    |
+| 7   | `four-values`              | fix, `token-bucket-burst`            | `burst`, none                  | Still: the last frame of step 6. The row `third-party` shows `rejected`                                                                                                                                                                                | The row `third-party`                             | none                                                                | Waiting, Failed               | (Both hold)                                                                  |
+| 8   | `app-allowed`              | fix, `token-bucket-burst`            | `normal-start`, 25 to 38       | The app sends a `REQ`, the row `bank-app` changes to `allowed`, and an `OK` goes back. The same again 200 ms later. Mobile app takes `DONE`. Then the third party sends a `REQ`, and the row `third-party` changes to `allowed`                        | The two `OK` to the app and its `DONE` chip       | 360 ms travel; chip `--ls-motion-instant`                           | In-flight, Waiting, Committed | (Both hold)                                                                  |
+| 9   | `refill`                   | fix, `token-bucket-burst`            | `follow-up-allowed`, 39 to 45  | An `OK` goes down to the third party. Later it sends a `REQ`, and an `OK` goes back. The row does not change. The third party takes `DONE`                                                                                                             | The two `OK` to the third party                   | 360 ms travel; chip `--ls-motion-instant`                           | In-flight, Waiting, Committed | (Both hold)                                                                  |
+| 10  | `alt-sliding-window`       | alternatives, `token-bucket-burst`   | `follow-up-allowed`, none      | Still: the last frame of step 9. Both rows `allowed`; Mobile app `DONE`; the third party `DONE`                                                                                                                                                        | The card                                          | none                                                                | Committed                     | Both hold                                                                    |
+| 11  | `alt-fixed-quota`          | alternatives, `token-bucket-burst`   | `follow-up-allowed`, none      | Still, as step 10                                                                                                                                                                                                                                      | The card                                          | none                                                                | Failed                        | As step 10                                                                   |
+| 12  | `costs`                    | trade-offs, `token-bucket-burst`     | `follow-up-allowed`, none      | Still, as step 10                                                                                                                                                                                                                                      | The card                                          | none                                                                | Failed                        | As step 10                                                                   |
+| 13  | `when-not`                 | when-not, `token-bucket-burst`       | `follow-up-allowed`, none      | Still, as step 10                                                                                                                                                                                                                                      | The card                                          | none                                                                | Failed                        | As step 10                                                                   |
+| 14  | `same-rule`                | compliance, `token-bucket-app-burst` | `burst`, 0 to 25               | A new run. The two rows, then four `REQ` down from the app. Two `OK` go back; the row `bank-app` changes to `rejected`; two `REJ` go back. Mobile app takes `REJECTED`. The third party takes `WAITING`                                                | The row `bank-app`, and the app's chip            | 360 ms travel; chip `--ls-motion-instant`                           | In-flight, Waiting, Failed    | Both hold                                                                    |
+| 15  | `audit`                    | compliance, `token-bucket-app-burst` | `normal-start`, 26 to 36       | The third party sends a `REQ`, the row `third-party` changes to `allowed`, and an `OK` goes back. The same again 200 ms later. The third party takes `DONE`                                                                                            | The row `third-party` and the `DONE` chip         | 360 ms travel; chip `--ls-motion-instant`                           | In-flight, Waiting, Committed | (Both hold)                                                                  |
+| 16  | `decide-third-party-limit` | decide, `token-bucket-burst`         | `follow-up-allowed`, none      | Still: the last frame of the fix run, as step 10                                                                                                                                                                                                       | The card                                          | none                                                                | Failed                        | As step 10                                                                   |
+| 17  | `decide-daily-limit`       | decide, `token-bucket-burst`         | `follow-up-allowed`, none      | Still, as step 10                                                                                                                                                                                                                                      | The card                                          | none                                                                | Failed                        | As step 10                                                                   |
+| 18  | `decide-reply-values`      | decide, `token-bucket-burst`         | `follow-up-allowed`, none      | Still, as step 10                                                                                                                                                                                                                                      | The card                                          | none                                                                | Failed                        | As step 10                                                                   |
+| 19  | `decide-strict-cap`        | decide, `token-bucket-burst`         | `follow-up-allowed`, none      | Still, as step 10                                                                                                                                                                                                                                      | The card                                          | none                                                                | Failed                        | As step 10                                                                   |
 
 Notes on the table:
 
@@ -197,9 +197,9 @@ Notes on the table:
 - **The predict questions.** Step 3 and step 7 carry the same question: what does the API do with the app's two requests? At the end of each, Mobile app shows `WAITING` and the row `bank-app` shows `ready`. The answers are in steps 4 and 8.
 - **The strip in step 3.** Row W changes to a cross before the question. It shows that the third party has more than its quota. It does not show what the API does with the app.
 - **The later request of the third party.** The model puts `follow-up-rejected` and `follow-up-allowed` on the reply, and it has no marker on the `send` of that request. So the request and its row change are in steps 4 and 8, and the cards of those steps name them.
-- **The `REJECTED` chip of the third party at the end of each burst run.** The model gives a client `rejected` when the API rejected one or more of its requests. So the last frame of the fix shows `REJECTED` on the third party, and both rows `allowed`. The card of step 9 says that the API allowed 4 of the 6 requests. See [Requests](#requests-to-other-tasks), item 3.
-- **Steps 3, 6 and 14 play a run from its first event.** Each has more than six state-diff lines (ST-31). The wiring task must check that the focal lines are among the lines shown: the last `allowed` in step 3, and the change to `rejected` in steps 6 and 14.
-- **Colour.** `ALL` and `REJ` are both In-flight while they travel (K-12). They differ by their label, by the STATUS cell and by the chip, never by colour alone.
+- **The chip of a client is its last reply.** When every reply is in, a client is `done` if the API allowed the last request, or `rejected` if it did not. So the third party ends each burst run on `DONE`, as its row says `allowed`. The card of step 9 says that the API allowed 4 of the 6 requests.
+- **Steps 3, 6 and 14 play a run from its first event.** Each has more than six state-diff lines (ST-31). The card shows the first six. The transcript has the others, and the change to `rejected` is one of them.
+- **Colour.** `OK` and `REJ` are both In-flight while they travel (K-12). They differ by their label, by the STATUS cell and by the chip, never by colour alone.
 
 ### Rebinding requests
 
@@ -217,16 +217,16 @@ In reduced motion nothing changes position, and no animation is longer than 120 
 
 | Step               | Order badges (A11Y-3)                                                  | Still frame                                                                                                                            |
 | ------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `stakes`           | 1, 2 `third-party-to-api`; 3, 4 `api-to-third-party`                   | Both lower rails lit. Two `REQ` at rest at the API end and two `ALL` at the third-party end. `DONE`                                    |
-| `good-day`         | 1, 3 `bank-app-to-api`; 2, 4 `api-to-bank-app`                         | Both upper rails lit, with two `REQ` and two `ALL` at rest. The row `bank-app` `allowed`. `DONE` on the app                            |
-| `burst`            | 1 to 4 `third-party-to-api`; 5 to 8 `api-to-third-party`               | Both lower rails lit. Four `ALL` at rest at the third-party end. The four `REQ` are not kept (NEP-32)                                  |
+| `stakes`           | 1, 2 `third-party-to-api`; 3, 4 `api-to-third-party`                   | Both lower rails lit. Two `REQ` at rest at the API end and two `OK` at the third-party end. `DONE`                                     |
+| `good-day`         | 1, 3 `bank-app-to-api`; 2, 4 `api-to-bank-app`                         | Both upper rails lit, with two `REQ` and two `OK` at rest. The row `bank-app` `allowed`. `DONE` on the app                             |
+| `burst`            | 1 to 4 `third-party-to-api`; 5 to 8 `api-to-third-party`               | Both lower rails lit. Four `OK` at rest at the third-party end. The four `REQ` are not kept (NEP-32)                                   |
 | `app-rejected`     | 1, 3 `bank-app-to-api`; 2, 4 `api-to-bank-app`; 5 `third-party-to-api` | Upper rails lit, with a `REQ` and two `REJ` at rest; `REJECTED` on the app. One `REQ` at rest at the API end of the lower request rail |
-| `payments-stopped` | 1, 3 `api-to-third-party`; 2 `third-party-to-api`                      | `REJ` and `ALL` at rest at the third-party end, `REQ` at the API end. `REJECTED` on the third party                                    |
-| `own-bucket`       | 1 to 4 `third-party-to-api`; 5 to 8 `api-to-third-party`               | Two `ALL` and two `REJ` at rest at the third-party end. The row `third-party` `rejected`, with its cross                               |
-| `app-allowed`      | 1, 3 `bank-app-to-api`; 2, 4 `api-to-bank-app`; 5 `third-party-to-api` | Upper rails lit, with a `REQ` and two `ALL` at rest; `DONE` on the app. One `REQ` at rest on the lower request rail                    |
-| `refill`           | 1, 3 `api-to-third-party`; 2 `third-party-to-api`                      | Two `ALL` at rest at the third-party end, `REQ` at the API end. `REJECTED` on the third party                                          |
-| `same-rule`        | 1 to 4 `bank-app-to-api`; 5 to 8 `api-to-bank-app`                     | Upper rails lit. Two `ALL` and two `REJ` in a row between the two nodes. The row `bank-app` `rejected`; `REJECTED` on the app          |
-| `audit`            | 1, 3 `third-party-to-api`; 2, 4 `api-to-third-party`                   | Lower rails lit, with two `REQ` and two `ALL` at rest. The row `third-party` `allowed`; `DONE` on the third party                      |
+| `payments-stopped` | 1, 3 `api-to-third-party`; 2 `third-party-to-api`                      | `REJ` and `OK` at rest at the third-party end, `REQ` at the API end. `DONE` on the third party                                         |
+| `own-bucket`       | 1 to 4 `third-party-to-api`; 5 to 8 `api-to-third-party`               | Two `OK` and two `REJ` at rest at the third-party end. The row `third-party` `rejected`, with its cross                                |
+| `app-allowed`      | 1, 3 `bank-app-to-api`; 2, 4 `api-to-bank-app`; 5 `third-party-to-api` | Upper rails lit, with a `REQ` and two `OK` at rest; `DONE` on the app. One `REQ` at rest on the lower request rail                     |
+| `refill`           | 1, 3 `api-to-third-party`; 2 `third-party-to-api`                      | Two `OK` at rest at the third-party end, `REQ` at the API end. `DONE` on the third party                                               |
+| `same-rule`        | 1 to 4 `bank-app-to-api`; 5 to 8 `api-to-bank-app`                     | Upper rails lit. Two `OK` and two `REJ` in a row between the two nodes. The row `bank-app` `rejected`; `REJECTED` on the app           |
+| `audit`            | 1, 3 `third-party-to-api`; 2, 4 `api-to-third-party`                   | Lower rails lit, with two `REQ` and two `OK` at rest. The row `third-party` `allowed`; `DONE` on the third party                       |
 | The stills         | none                                                                   | The run's last frame                                                                                                                   |
 
 - The order badges keep the order of each exchange: a request has the number before its reply.
@@ -238,7 +238,7 @@ In reduced motion nothing changes position, and no animation is longer than 120 
 
 None is open. Two were closed with the player:
 
-1. **Three or four packets on the upper rails, reduced motion** (#300). The 56 px rails cannot hold them one after the other. They rest in a row, between the two nodes. In `same-rule` the row is `ALL` 5, `ALL` 6, `REJ` 7, `REJ` 8 (A11Y-33).
+1. **Three or four packets on the upper rails, reduced motion** (#300). The 56 px rails cannot hold them one after the other. They rest in a row, between the two nodes. In `same-rule` the row is `OK` 5, `OK` 6, `REJ` 7, `REJ` 8 (A11Y-33).
 2. **A client's later `REQ`** (#301) is a pill. A delivered reply no longer counts as an open request (K-15).
 
 ### Reading order and accessible names
@@ -262,51 +262,33 @@ The row name is where a reader of the page finds the four values that the card o
 
 ### Camera focus for each step
 
-Narrower than 864 px the camera shows a window of 520 by 442 scene px at 375 px (RSP-5). E2 needs three windows:
+Narrower than 864 px the camera shows a window (RSP-5). At 375 px it is 474 by 403 scene px. P1-18 measured the end of each step on the built page, in full and in reduced motion. The two agree. E2 has three end windows, and each one shows its nodes whole:
 
-| Window | Top-left | Shows                                                                                       |
-| ------ | -------- | ------------------------------------------------------------------------------------------- |
-| I      | 0, 0     | Mobile app, the API, and the columns KEY and STATUS of Client limits                        |
-| J      | 0, 136   | The API, the third party, both lower rails, and the columns KEY and STATUS of Client limits |
-| K      | 160, 136 | All of Client limits, and the two lower rails at the window's left edge                     |
+| Window | Top-left | Shows whole                                   | Steps that end on it                                           |
+| ------ | -------- | --------------------------------------------- | -------------------------------------------------------------- |
+| I      | 0, 0     | Mobile app and the API                        | `good-day`, `burst`, `own-bucket`, `same-rule`, and the stills |
+| J      | 0, 135   | The API, the third party and both lower rails | `stakes`, `payments-stopped`, `refill`, `audit`                |
+| K      | 419, 135 | Client limits, with its three columns         | `app-rejected`, `app-allowed`                                  |
 
-| Step                          | Focal region (RSP-5)                        | Window at the end | Move in the step (CAM-14)                                 | At 864 px and wider (CAM-5)                      |
-| ----------------------------- | ------------------------------------------- | ----------------- | --------------------------------------------------------- | ------------------------------------------------ |
-| `stakes`                      | The third party to the API                  | J                 | K for the two rows, then K to J with the first `REQ`      | The API, the table and the third party: zoom 1.3 |
-| `good-day`                    | Mobile app to the API                       | I                 | J to I before the first `REQ`                             | The app, the API and the table: zoom 1.3         |
-| `burst`, `own-bucket`         | The third party to the API                  | J                 | K for the two rows, then K to J with the first `REQ`      | All four nodes: the whole scene                  |
-| `four-values`                 | Client limits                               | K                 | J to K                                                    | Nothing new is lit: the whole scene              |
-| `app-rejected`, `app-allowed` | Mobile app to the API, then the third party | J                 | I for the app's requests, then I to J with the last `REQ` | All four nodes: the whole scene                  |
-| `payments-stopped`, `refill`  | The API to the third party                  | J                 | none                                                      | The API, the table and the third party: zoom 1.3 |
-| `same-rule`                   | Mobile app to the API                       | I                 | K for the two rows, then K to I with the first `REQ`      | All four nodes: the whole scene                  |
-| `audit`                       | The third party to the API                  | J                 | I to J before the first `REQ`                             | The API, the table and the third party: zoom 1.3 |
-| The other stills              | none (RSP-7)                                | J                 | none                                                      | The whole scene                                  |
+- No step needs the pan of RSP-6: each rail pair fits one window with its two nodes.
+- `burst` and `own-bucket` end on the app, because its chip changes to `WAITING` last. The question of the step is about the app.
+- A step has 6 camera moves at most: `burst` and `own-bucket`.
+- At 864 px and wider (CAM-5), full motion shows `good-day`, `payments-stopped`, `refill` and `audit` at zoom 1.3. Each other step, and reduced motion, shows the whole scene.
+- The invariant strip, the predict question and the app pane are outside the viewport (LSN-3, CAM-13).
 
-- No step needs the pan of RSP-6: each rail pair fits one window with its two nodes and 16 px around them.
-- Windows I and J cut the table after STATUS, at x 520. The LIMIT column is out of the window; KEY and STATUS, which carry the lesson, are in it. CAM-14 moves the camera to the table on a row event. In a burst that is one move for each request. The wiring task must check that windows I and J count as "the store table" for the rows that they show, so that the camera stays still in a burst.
-- The camera computes its own level (CAM-5). The levels in the last column are what the rule gives for these boxes.
-- The invariant strip is above the viewport, in the stage card (LSN-3). The camera does not move it.
-- The predict question and the app pane are outside the viewport (CAM-13).
-
-### Today
-
-Until P1-147 merges, the renderer does not go below scale 0.72, and a narrow host scrolls the scene sideways. At 375 px the learner sees x 0 to 520: the column of three nodes, and the table as far as STATUS.
-
-### 768 to 1199 px
-
-The camera crops the scene below a viewport of 864 px (RSP-2). The window is larger than at 375 px and starts at the same top-left corner. From a window width of 680 scene px, windows I and J hold all of the table.
+At 768 px the window is 997 by 561 scene px, and it holds the column and the table.
 
 ## Compare mode
 
 | Pair                         | Where                            | What the two sides show at the end of the run                                                                                                                                          |
 | ---------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Naive design, fixed design   | The default pair, outside part 5 | Left: LIMIT `4 requests`, the row `bank-app` `rejected`, Mobile app `REJECTED`, two crosses in the strip. Right: LIMIT `2 requests`, both rows `allowed`, Mobile app `DONE`, two ticks |
-| Fixed design, sliding window | `alt-sliding-window`             | The same last frame on both sides. The difference is in the run: the right side sends `REJ` for the request at 500 ms, and the left side sends `ALL`                                   |
+| Fixed design, sliding window | `alt-sliding-window`             | The same last frame on both sides. The difference is in the run: the right side sends `REJ` for the request at 500 ms, and the left side sends `OK`                                    |
 | Fixed design, fixed quota    | `alt-fixed-quota`                | The same last frame and the same packets. The difference is in the row values: `retry-after` is 80 ms on the right and 500 ms on the left                                              |
 
 - Both alternative steps bind `follow-up-allowed`. The fix run, the sliding window run and the fixed quota run each record that marker, so no side has an empty binding.
 - Each actor is at the same position on both sides, and each zone rule is at the same y (CMP-4). The two scenes share one crop (CMP-5): window J holds the focal region of each side.
-- In compare mode each side plays its one run on all 19 steps, so a run is played by the first steps that bind its markers. The right side of the second pair plays its `REJ` at `payments-stopped`, the first step that binds `follow-up-rejected`. At the alternative steps both sides are at the end of their runs. So the learner sees the difference when they play compare mode from the first step, and the compare strip gives the counts at each step. The wiring task must check this reading; see [Requests](#requests-to-other-tasks), item 5.
+- In compare mode each side plays its one run on all 19 steps, so a run is played by the first steps that bind its markers. The right side of the second pair plays its `REJ` at `payments-stopped`, the first step that binds `follow-up-rejected`. At the alternative steps both sides are at the end of their runs. So the learner sees the difference when they play compare mode from the first step. The cards of the two steps say so in text.
 - The strip of CMP-6 at the end, fix against sliding window: the same messages (16) and the same invariant status. Fix against naive: the invariant status differs.
 
 ## Requests to other tasks
@@ -315,22 +297,22 @@ None of these blocks the wiring. Each is a new issue for its owner, and the scen
 
 1. **Show `remaining` in the table** (design owner and player, K-7). The third column shows `limit`, which changes in no step. `remaining` is the value that a token bucket teaches: 2, 1, 0, and back to 1. A rule that lets a lesson name the third column, or that prefers a field that changes, would show it. Until then the STATUS cell carries the scene.
 2. **Mark the burst as concurrent** (model, P1-08). The four `send` events of a burst have one time and no `concurrent` group. With the group, the four packets start together under a bracket (MOT-5, TL-7), which is the picture of "at once".
-3. **A client state for "some requests rejected"** (model, P1-08, and K-13 for the word). The third party ends each burst run as `rejected`, also in the fix. There the API allows 4 of its 6 requests.
+3. **Done: the state of a client at the end of a run.** It is the last reply, so the third party ends each burst run as `done`.
 4. **A marker on the `send` of the first later request** (model, P1-08): see [Rebinding requests](#rebinding-requests).
-5. **Compare mode and part scenarios** (wiring, P1-18.E2, with the player owner). Check what each side shows at each step, as the Compare mode section describes. Check also the name of the two runs that are neither the break, the fix nor an alternative: `shared-limit-quiet` is a naive run, but `token-bucket-app-burst` is a run of the fix, and the player names it "the naive design" (`designName`). B2 has the same request for a second run of the fix.
+5. **Done: compare mode.** `e2-page.spec.ts` checks each pair and the names of the runs in both motions.
 6. **`allowed` in the state vocabulary** (design owner, K-13). The row status `allowed` selects no role today. Committed would give it the tick of that role. The scene is correct without it.
-7. **The packet label `ALL`** (model, P1-08). NEP-24 gives `ALL` for `allowed`, which a reader can take for the word "all". An `op` such as `allow` gives `ALLO`; an `op` of two parts gives two letters. The scene keeps `ALL`.
+7. **Closed: the packet label `ALL`.** The model now sends the op `ok`, so the label is `OK`. A reader could take `ALL` for the word "all".
 
 ## Ready-to-paste scene block
 
-The `[scene]` block of `lessons/e2-rate-limiting-open-banking/lesson.toml`. The script in this pull request already has it, so the wiring task pastes nothing. The edge order is part of the layout.
+The `[scene]` block of `lessons/e2-rate-limiting-open-banking/lesson.toml`. The lesson has this block. The edge order is part of the layout.
 
 ```toml
 [scene]
 actors = [
   { id = "bank-app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
   { id = "api", name = "Open banking API", icon = "api-gateway", zone = "services", x = 168, y = 184 },
-  { id = "limits", name = "Client limits", icon = "database", zone = "data", x = 488, y = 336 },
+  { id = "limits", name = "Client limits", icon = "database", zone = "data", x = 656, y = 336 },
   { id = "third-party", name = "Third-party provider", icon = "third-party-provider", zone = "external", x = 168, y = 488 },
 ]
 edges = [
@@ -349,10 +331,9 @@ Done in this lane:
 - The renderer of `main` (`buildTimeline` and `renderFrameSvg`) drew the end frame of all 19 steps from the six golden traces, with the steps and scenarios that `sdc build` resolves. Runs: full and reduced motion, scale 1 and 0.72. The zone rules, the boxes, the chips, the packet labels, the table texts, the order badges, the accessible names and the element counts on this page come from those frames. They are not synthetic traces (ST-42).
 - Chromium drew the end frames of the ten playing steps in reduced motion at 1200 px in Sheet, `app-rejected` at 864 px, and `refill` in Vault, with the token and player stylesheets and the icon sprite. No node name, chip, table text or zone label is cut or covered in them, and no rail passes through a box or a label. The one overlap is the known gap of `same-rule`.
 
-Not done in this lane, and left to the wiring task (P1-18.E2) with its captures (ST-40):
+P1-18.E2 checked these on the built page:
 
-- The Live Rails forms. The renderer of `main` at this commit draws the earlier forms of the node, the rail and the packet. The bands, the plates, the lit rails, the rings, the latency badges and the strip on this page follow the rules, and no frame of them exists yet.
-- Frames inside a step: the four packets at rest at the API end in a burst.
-- The still frames with packets on the 56 px rails, at 0.72 in both themes (ST-37).
-- The camera windows I, J and K, and the Live Rails element and animation counts.
-- Compare mode on the built page.
+- Each step at 1280, 768, 375 and 320 px with Follow on, in full and in reduced motion. No text has an ellipsis: LIMIT shows `2 requests`.
+- The end window of each step at 375 px and 320 px (`camera.spec.ts`).
+- The compare pairs, the predict questions and the invariant rows (`e2-page.spec.ts`), and at most 12 animations at one time (`every-step.spec.ts`).
+- The largest end frame has 143 SVG elements at 1280 px, in reduced motion.

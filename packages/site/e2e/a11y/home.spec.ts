@@ -423,20 +423,26 @@ test('one primary action, which opens the lesson that the hero plays', async ({ 
 test('the planned lessons are a list with no link', async ({ page }) => {
   await open(page);
   const planned = page.locator('.line-list [data-planned]');
-  // A1, A2, B1 and B2 are built (P1-18), so six of the ten R1 rows are still planned.
-  await expect(planned).toHaveCount(6);
+  // Eight of the ten R1 lessons are built (P1-18). B3 and D3 are still planned.
+  await expect(planned).toHaveCount(2);
   await expect(planned.locator('a')).toHaveCount(0);
-  for (const id of ['a1', 'a2', 'b1', 'b2']) {
+  for (const id of ['a1', 'a2', 'b1', 'b2', 'd1', 'e1', 'e2', 'g1']) {
     await expect(page.locator(`[data-lesson="${id}"][data-planned]`)).toHaveCount(0);
   }
 });
 
-for (const [id, name, slug] of [
+// No message of the rate limiter model has an amount, so the preview of E2 shows none.
+const CARDS: readonly (readonly [id: string, name: string, slug: string, amount?: string])[] = [
   ['a1', 'Anatomy of a payment request', 'a1-anatomy-of-a-payment-request'],
   ['a2', 'Timeouts, retries and the unknown outcome', 'a2-timeouts-retries-unknown-outcome'],
   ['b1', 'Idempotency keys', 'b1-idempotency-keys'],
   ['b2', 'Money types and the double-entry ledger', 'b2-money-types-double-entry-ledger'],
-] as const) {
+  ['d1', 'Dual writes, the transactional outbox and CDC', 'd1-dual-writes-outbox-cdc'],
+  ['e1', 'Circuit breaker and bulkhead', 'e1-circuit-breaker-bulkhead'],
+  ['e2', 'Rate limiting for open banking APIs', 'e2-rate-limiting-open-banking', ''],
+  ['g1', 'Reconciliation', 'g1-reconciliation'],
+];
+for (const [id, name, slug, amount = '120.00 EUR'] of CARDS) {
   test(`the card of ${id} links to its lesson, with a preview and its badge`, async ({ page }) => {
     await open(page);
     const card = page.locator(`.lesson-grid [data-lesson="${id}"]`);
@@ -444,7 +450,9 @@ for (const [id, name, slug] of [
     await expect(card.getByRole('link', { name })).toHaveAttribute('href', `/en/lessons/${slug}/`);
     await expect(card.locator('.badge[data-status="unreviewed"]')).toContainText('Unreviewed');
     await expect(card.locator('[data-preview]')).toHaveAttribute('aria-hidden', 'true');
-    await expect(card.locator('[data-preview]')).toContainText('120.00 EUR');
+    const preview = card.locator('[data-preview]');
+    if (amount) await expect(preview).toContainText(amount);
+    else await expect(preview).not.toContainText('EUR');
     await expect(card).not.toContainText('Planned');
   });
 }
