@@ -76,11 +76,11 @@ w-1 takes 300.00 EUR from wallet-1, and w-2 takes 300.00 EUR from wallet-2. Each
 
 ## skew: Different rows: no wait and no abort
 
-w-1 writes 0.00 EUR to wallet-1. w-2 writes −100.00 EUR to wallet-2. The rows are different, so no withdrawal waits. No row has a newer version, so each version check finds no conflict. Both commit.
+w-1 writes 0.00 EUR to wallet-1. w-2 writes −100.00 EUR to wallet-2. The rows are different, so no withdrawal waits. No row has a newer version, so each version check finds no conflict.
 
 ## limit-broken: The wallets are 100.00 EUR below zero
 
-The sum of the two wallets is −100.00 EUR. This breaks "The sum of the two wallets is not below zero". The app gets "done" for each withdrawal, and no error occurs. This is write skew (MF-11). Read committed also allows it. Row locks prevent it, but only for rows that exist.
+Both withdrawals commit, and the sum of the two wallets is −100.00 EUR. This breaks "The sum of the two wallets is not below zero". The app gets "done" for each withdrawal, and no error occurs. This is write skew (MF-11). Read committed also allows it. Row locks prevent it, but only for rows that exist.
 
 ## costs: What snapshot isolation costs
 

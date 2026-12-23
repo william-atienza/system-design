@@ -19,13 +19,11 @@ export const hopsAt = (messages: CheckedTrace['messages'], upto: number) =>
           : ('air' as const),
     }));
 
-/** Money moved per currency (TL-13): the debits after the first `send`, so no opening entry. */
+/** Money moved per currency (LSN-9): the debits of each entry but the opening one. */
 export const movedAt = (events: readonly TraceEvent[], upto?: number): Record<string, bigint> => {
   const sums: Record<string, bigint> = {};
-  let sent = false;
   for (const e of events.slice(0, upto))
-    if (e.kind === 'send') sent = true;
-    else if (sent && e.kind === 'post-entry' && e.payload.side === 'Dr') {
+    if (e.kind === 'post-entry' && e.payload.side === 'Dr' && e.payload.transfer !== 'opening') {
       const { currency, minor } = e.payload.amount;
       sums[currency] = (sums[currency] ?? 0n) + BigInt(minor);
     }

@@ -97,6 +97,7 @@ for (const [lesson, scenario, moves, amount] of [
   ['b1-idempotency-keys', 'keyed-reply-lost', 4, '120.00 EUR'],
   ['b2-money-types-double-entry-ledger', 'double-entry-crash', 1, '120.00 EUR'],
   ['b2-money-types-double-entry-ledger', 'single-entry-happy', 2, '120.00 EUR'],
+  ['b3-isolation-levels-and-balances', 'snapshot-pair', 2, '120.00 EUR'],
   ['d1-dual-writes-outbox-cdc', 'outbox-crash', 3, '120.00 EUR'],
   ['e1-circuit-breaker-bulkhead', 'breaker-bulkhead-slow', 5, '120.00 EUR'],
   ['g1-reconciliation', 'zero-tolerance-three-faults', 4, '119.50 EUR'],
@@ -134,7 +135,7 @@ void test('the names under the stops of a narrow card fit their columns', () => 
 void test('every recorded run of every lesson has a preview', () => {
   const root = fileURLToPath(new URL('../../../lessons/', import.meta.url));
   const files = globSync('*/golden/*.snap.json', { cwd: root });
-  for (const id of ['a1', 'a2', 'b1', 'b2', 'd1', 'e1', 'e2', 'g1'])
+  for (const id of ['a1', 'a2', 'b1', 'b2', 'b3', 'd1', 'e1', 'e2', 'g1'])
     assert.ok(
       files.some((f) => f.startsWith(`${id}-`)),
       id,

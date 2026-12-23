@@ -1,7 +1,7 @@
 # B3 Isolation levels and balances (P1-14 slice B3, batch 17 lane B). It follows the B1 template
 # (docs/authoring-guide.md, "Template notes from B1").
 #
-# Status `draft`: the script, the questions and the scene block. P1-18.B3 wires and publishes it.
+# Status `unreviewed`: P1-18.B3 published it. The SME review is open.
 # The model, parameter, fault and marker names are those of the isolation model (P1-04,
 # crates/sim-models/src/isolation/, `isolation::MARKERS`). Each behaviour sentence of the script
 # has its cell in docs/models/isolation-matrix.md.
@@ -13,13 +13,14 @@
 # "starts again". The model keeps its own names: the marker `retry` and the state `retrying`.
 #
 # Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Every
-# playing step has a stage. No app view and no lens notes: the wiring task adds the app view.
+# playing step has a stage. No app view and no lens notes: the app gets
+# one reply for each of two withdrawals at one time.
 schema_version = "1.2"
 id = "b3"
 slug = "isolation-levels-and-balances"
 title = "Isolation levels and balances"
 kind = "design"
-status = "draft"
+status = "unreviewed"
 duration_minutes = 12
 difficulty = "intermediate"
 prerequisites = ["b2"]
@@ -28,16 +29,16 @@ supported_faults = ["concurrent-pair"]
 
 # Scene: docs/design/scenes/b3-isolation-levels-and-balances.md (P1-17 slice B3). Positions are
 # those of docs/design/r1-actor-positions.md, "Lessons on the isolation model". They are measured
-# on the built page: with the app between the two withdrawals, a packet covered a chip. The
+# on the built page: one phone window holds the app and the whole table. The
 # transactions write both tables in place, so no table has an edge (ST-17). The cards name a
 # transaction by its withdrawal, `w-1` or `w-2`, because the rows have those keys.
 [scene]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
-  { id = "tx-1", name = "Withdrawal w-1", icon = "payments-service", zone = "services", x = 168, y = 192 },
-  { id = "tx-2", name = "Withdrawal w-2", icon = "payments-service", zone = "services", x = 600, y = 192 },
-  { id = "accounts", name = "Wallet database", icon = "database", zone = "data", x = 200, y = 368 },
-  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 600, y = 368 },
+  { id = "tx-1", name = "Withdrawal w-1", icon = "payments-service", zone = "data", x = 600, y = 192 },
+  { id = "tx-2", name = "Withdrawal w-2", icon = "payments-service", zone = "data", x = 992, y = 192 },
+  { id = "accounts", name = "Wallet database", icon = "database", zone = "data", x = 200, y = 288 },
+  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 800, y = 504 },
 ]
 edges = [
   { id = "tx-1-to-app", from = "tx-1", to = "app", style = "sync" },
@@ -275,8 +276,8 @@ card = "decision"
 marker = "done"
 stage = "reply"
 
-# 6. Trade-offs (snapshot-skew). `skew` plays both writes and both commits. The marker
-# `write-skew` is the twin of `lost-update`.
+# 6. Trade-offs (snapshot-skew). `skew` plays both writes. `limit-broken` plays both
+# commits and the violated invariant, so no message is on its way at the end of `skew`.
 [[steps]]
 id = "two-wallets"
 part = "trade-offs"
@@ -302,14 +303,14 @@ stage = "ledger-write"
 id = "limit-broken"
 part = "trade-offs"
 card = "trade-off"
-marker = "write-skew"
+marker = "first-commit"
 stage = "reply"
 
 [[steps]]
 id = "costs"
 part = "trade-offs"
 card = "trade-off"
-marker = "write-skew"
+marker = "first-commit"
 
 # 7. When not to use (serializable-snapshot-skew). `serializable-aborts` opens the run and plays it
 # up to the abort. `serializable-rejects` plays the second attempt and the end.

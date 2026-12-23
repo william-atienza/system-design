@@ -16,7 +16,7 @@
 //! 2. **Write** the new balance of its wallet, which is the balance that it read minus its
 //!    amount. If the balance that it checks is too low, it rejects the withdrawal.
 //! 3. **Commit.** The new balance becomes the last committed version, and the ledger gets one
-//!    entry, Dr the wallet and Cr `settlement-bank`.
+//!    entry, Dr the wallet and Cr `bank`.
 //!
 //! `workload` selects the rows:
 //!
@@ -253,7 +253,7 @@ const ONE_WALLET: &[Row] = &["wallet"];
 /// The rows of `two-wallets`: both transactions read both. `tx-1` writes the first and `tx-2`
 /// writes the second.
 const TWO_WALLETS: &[Row] = &["wallet-1", "wallet-2"];
-const SETTLEMENT_BANK: &str = "settlement-bank";
+const SETTLEMENT_BANK: &str = "bank";
 
 const fn account(id: &'static str, kind: AccountType) -> AccountSpec {
     AccountSpec { id, kind }
