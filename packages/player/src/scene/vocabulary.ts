@@ -12,7 +12,7 @@ const ROLE_WORDS: Readonly<Record<Role, string>> = {
   'in-flight':
     'sending sent processing in-progress working authorising authorizing submitting half-open debiting crediting',
   committed: 'committed done completed settled posted captured acked delivered applied succeeded',
-  failed: 'failed crashed rejected declined down aborted lost violated',
+  failed: 'failed crashed rejected declined down aborted lost violated break',
   compensating:
     'compensating compensated reversing reversed refunding refunded rolling-back rolled-back released cancelling',
   waiting:

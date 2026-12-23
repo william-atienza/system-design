@@ -107,6 +107,38 @@ void test('part 5 with more steps than alternatives: the extra steps pair the fi
   );
 });
 
+void test('part 5 that plays its second alternative pairs the first two (B7)', () => {
+  const lesson = (plays: string): Lesson =>
+    ({
+      steps: ['fix', 'alternatives', 'alternatives', 'trade-offs'].map((part) => ({ part })),
+      parts: {
+        break: { scenario: 'naive' },
+        fix: { scenario: 'fixed' },
+        alternatives: {
+          scenario: plays,
+          designs: [
+            { id: 'half-up', scenario: 'up' },
+            { id: 'half-even', scenario: 'even' },
+          ],
+        },
+      },
+    }) as unknown as Lesson;
+  const pairs = (plays: string): [string, string][] => {
+    const l = lesson(plays);
+    return l.steps.map((_, i) => defaultPair(l, compareDesigns(l), i));
+  };
+  assert.deepEqual(pairs('even'), [
+    ['naive', 'fixed'],
+    ['up', 'even'],
+    ['up', 'even'],
+    ['naive', 'fixed'],
+  ]);
+  assert.deepEqual(pairs('up').slice(1, 3), [
+    ['fixed', 'up'],
+    ['fixed', 'even'],
+  ]);
+});
+
 /** The strip's counts, read straight off a trace's events before the event `end`. */
 function counted(trace: Trace, end = trace.events.length) {
   const events = trace.events.slice(0, end);

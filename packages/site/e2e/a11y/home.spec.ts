@@ -418,11 +418,11 @@ test('one primary action, which opens the lesson that the hero plays', async ({ 
   );
 });
 
-test('no lesson is planned: the ten R1 lessons are built', async ({ page }) => {
+test('no lesson is planned: the ten R1 lessons and B7 are built', async ({ page }) => {
   await open(page);
   const planned = page.locator('.line-list [data-planned]');
   await expect(planned).toHaveCount(0);
-  for (const id of ['a1', 'a2', 'b1', 'b2', 'b3', 'd1', 'd3', 'e1', 'e2', 'g1']) {
+  for (const id of ['a1', 'a2', 'b1', 'b2', 'b3', 'b7', 'd1', 'd3', 'e1', 'e2', 'g1']) {
     await expect(page.locator(`[data-lesson="${id}"][data-planned]`)).toHaveCount(0);
   }
 });
@@ -434,6 +434,12 @@ const CARDS: readonly (readonly [id: string, name: string, slug: string, amount?
   ['b1', 'Idempotency keys', 'b1-idempotency-keys'],
   ['b2', 'Money types and the double-entry ledger', 'b2-money-types-double-entry-ledger'],
   ['b3', 'Isolation levels and balances', 'b3-isolation-levels-and-balances'],
+  [
+    'b7',
+    'Decimals and rounding in ledgers',
+    'b7-decimals-and-rounding-in-ledgers',
+    '8\u202f000.00 EUR',
+  ],
   ['d1', 'Dual writes, the transactional outbox and CDC', 'd1-dual-writes-outbox-cdc'],
   ['d3', 'Saga for transfers', 'd3-saga-for-transfers'],
   ['e1', 'Circuit breaker and bulkhead', 'e1-circuit-breaker-bulkhead'],

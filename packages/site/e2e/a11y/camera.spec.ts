@@ -13,6 +13,7 @@ const A2 = '/en/lessons/a2-timeouts-retries-unknown-outcome/';
 const B1 = '/en/lessons/b1-idempotency-keys/';
 const B2 = '/en/lessons/b2-money-types-double-entry-ledger/';
 const B3 = '/en/lessons/b3-isolation-levels-and-balances/';
+const B7 = '/en/lessons/b7-decimals-and-rounding-in-ledgers/';
 const D1 = '/en/lessons/d1-dual-writes-outbox-cdc/';
 const D3 = '/en/lessons/d3-saga-for-transfers/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
@@ -47,6 +48,12 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
     'accounts', 'tx-2', 'app', 'accounts', 'accounts', 'tx-2', 'app', 'accounts', 'accounts',
     'app', 'app', 'accounts', 'tx-1', 'app', 'app', 'accounts', 'accounts', 'accounts', 'app',
     'app', 'app',
+  ],
+  // prettier-ignore
+  [B7]: [
+    'control', 'calculator', 'control', 'calculator', 'ledger', 'control', 'calculator',
+    'calculator', 'calculator', 'calculator', 'control', 'calculator', 'control', 'control', null,
+    'control',
   ],
   // prettier-ignore
   [D1]: [
