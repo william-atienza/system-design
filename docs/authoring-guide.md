@@ -201,6 +201,7 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 5. **Use common words.** Use "use", "start", "stop", "help" and "before", not longer words. Explain a technical term where it first appears.
 6. **Use one word for one meaning.** Use the word list below. Do not change a word for variety.
 7. **Do not use idioms, metaphors or filler.** Write what happens: "The timer runs out", not "The timer fires".
+8. **Write a quantity as a digit.** A quantity is a count or a measure that the run shows or that a parameter sets. Examples: "2 messages", "1 more request", "for 1 day". Put a narrow no-break space (U+202F) in thousands: "1 000 ms". Write "one" as a word only where it means "a single" or "the same". Examples: "one line for each payment", "one limit for all clients". Order words ("first", "second"), "both" and "twice" stay words. Write "zero" as a word only for a balance or a tolerance: "below zero", "zero tolerance". Write "0 breaks", not "zero breaks".
 
 #### Project word list
 
