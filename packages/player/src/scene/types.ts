@@ -26,10 +26,14 @@ export interface NodeSpec {
   readonly x: number;
   readonly y: number;
   readonly kind: NodeKind;
-  /** NEP-11: the greatest number of table rows (1 to 4) the node holds at any point of the run. */
+  /**
+   * NEP-11: the greatest number of table rows (1 to 4) the node holds at any point of the run, and
+   * one line for the header of each table after the first when the lesson names the columns.
+   */
   readonly rows: number;
-  /** K-7: the two fields that the lesson names for the table's columns after the key. */
-  readonly columns?: readonly string[] | undefined;
+  /** K-7: the tables that the lesson names, each with its two columns after the key. */
+  readonly columns?:
+    readonly { readonly table: string; readonly fields: readonly string[] }[] | undefined;
 }
 
 export interface EdgeSpec {

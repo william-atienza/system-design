@@ -110,13 +110,12 @@ fn a_table_names_each_column_once() {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/valid/table-columns.toml"),
     )
     .unwrap()
-    .replace("[\"status\", \"reply\"]", "[\"status\", \"status\"]");
+    .replace("status+reply", "charge");
     let Err(Error::Rules(v)) = parse_lesson(&src) else {
         panic!("expected a rule error");
     };
     assert_eq!(v.len(), 1);
-    assert!(
-        v.iter()
-            .all(|x| x.rule.code() == "duplicate-id" && x.path == "scene.actors[2].columns[1]")
-    );
+    assert!(v.iter().all(
+        |x| x.rule.code() == "duplicate-id" && x.path == "scene.actors[2].columns[0].fields[1]"
+    ));
 }

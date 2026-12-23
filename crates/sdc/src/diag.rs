@@ -187,7 +187,7 @@ pub enum Code {
     EdgeThroughNode,
     /// Two different `op` values that give one packet label (NEP-25).
     PacketLabelClash,
-    /// A table column that no row of the actor has (K-7).
+    /// A table column that no row of the table has (K-7).
     SceneColumn,
 }
 
@@ -505,7 +505,7 @@ impl Code {
             Self::SceneName => "shorten the name to 20 characters or fewer",
             Self::EdgeThroughNode => "move the nodes so that the route clears every box",
             Self::PacketLabelClash => "rename one op so that the two packet labels differ",
-            Self::SceneColumn => "name a field of the rows that the model gives the actor",
+            Self::SceneColumn => "name a field of the rows that the model gives the table",
             _ => "see docs/sdc-errors.md",
         }
     }

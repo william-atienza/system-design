@@ -8,7 +8,7 @@ const CASES = [
     node: 'accounts',
     // both-read, lost-update, version-check, retry, skew, limit-broken
     steps: [4, 7, 10, 11, 18, 19],
-    head: ['KEY', 'READ', 'WRITE'],
+    head: ['KEY', 'BALANCE', 'VERSION', 'KEY', 'READ', 'WRITE'],
   },
   {
     lesson: 'g1-reconciliation',

@@ -246,14 +246,23 @@ impl Lesson {
                 ),
         );
         for (n, a) in s.actors.iter().enumerate() {
+            let tables = || a.columns.iter().flatten().enumerate();
             out.unique(
-                "column",
-                a.columns
-                    .iter()
-                    .flatten()
-                    .enumerate()
-                    .map(|(c, x)| (format!("scene.actors[{n}].columns[{c}]"), x.as_str())),
+                "table",
+                tables().map(|(t, x)| {
+                    let path = format!("scene.actors[{n}].columns[{t}].table");
+                    (path, x.table.as_str())
+                }),
             );
+            for (t, x) in tables() {
+                out.unique(
+                    "column",
+                    x.fields.iter().enumerate().map(|(c, f)| {
+                        let path = format!("scene.actors[{n}].columns[{t}].fields[{c}]");
+                        (path, f.as_str())
+                    }),
+                );
+            }
         }
         out.unique(
             "scenario id",

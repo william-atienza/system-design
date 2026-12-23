@@ -33,7 +33,7 @@ actors = [
   { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 520, y = 64 },
   { id = "reconciler", name = "Reconciler", icon = "worker", zone = "services", x = 832, y = 64 },
   { id = "ledger", name = "Ledger", icon = "ledger", zone = "data", x = 200, y = 240 },
-  { id = "breaks", name = "Breaks", icon = "database", zone = "data", x = 200, y = 440, columns = ["status", "discrepancy"] },
+  { id = "breaks", name = "Breaks", icon = "database", zone = "data", x = 200, y = 440, columns = [{ table = "breaks", fields = ["status", "discrepancy"] }] },
   { id = "processor", name = "Payment processor", icon = "acquirer", zone = "external", x = 832, y = 616 },
 ]
 edges = [

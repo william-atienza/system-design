@@ -18,7 +18,7 @@ supported_faults = ["drop", "delay", "duplicate"]
 actors = [
   { id = "client", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 600, y = 96 },
   { id = "service", name = "Payments API", icon = "payments-service", zone = "services", x = 600, y = 336 },
-  { id = "store", name = "Key store", icon = "database", zone = "data", x = 1000, y = 552, columns = ["status", "reply"] },
+  { id = "store", name = "Key store", icon = "database", zone = "data", x = 1000, y = 552, columns = [{ table = "idempotency-keys", fields = ["status+attempt", "reply"] }] },
 ]
 edges = [
   { id = "client-to-service", from = "client", to = "service", style = "sync" },

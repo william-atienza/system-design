@@ -86,13 +86,17 @@ lessonPageTests({
   },
   scene: [
     { step: 'stakes', node: 'ledger', shows: ['bank', 'wallet', '500.00 EUR'] },
-    { step: 'good-day', node: 'accounts', shows: ['walletBALANCE300.00 EUR'] },
-    // READ, then WRITE, of each withdrawal (P1-255).
-    { step: 'both-read', node: 'accounts', shows: ['KEYREADWRITE', 'w-2500.00 EUR—'] },
+    { step: 'good-day', node: 'accounts', shows: ['wallet300.00 EURv3'] },
+    // READ with its version, then WRITE, of each withdrawal (P1-255).
+    {
+      step: 'both-read',
+      node: 'accounts',
+      shows: ['KEYBALANCEVERSION', 'KEYREADWRITE', 'w-2500.00 EUR v1—'],
+    },
     {
       step: 'lost-update',
       node: 'accounts',
-      shows: ['w-1500.00 EUR380.00 EUR', 'w-2500.00 EUR420.00 EUR'],
+      shows: ['w-1500.00 EUR v1380.00 EUR', 'w-2500.00 EUR v1420.00 EUR'],
     },
     { step: 'second-waits', node: 'tx-2', shows: ['BLOCKED'] },
     { step: 'replaced', node: 'accounts', shows: ['420.00 EUR'] },
@@ -100,12 +104,12 @@ lessonPageTests({
     {
       step: 'version-check',
       node: 'accounts',
-      shows: ['walletBALANCE380.00 EUR', 'w-2500.00 EUR—'],
+      shows: ['wallet380.00 EURv2', 'w-2500.00 EUR v1—'],
     },
     {
       step: 'retry',
       node: 'accounts',
-      shows: ['walletBALANCE300.00 EUR', 'w-2380.00 EUR300.00 EUR'],
+      shows: ['wallet300.00 EURv3', 'w-2380.00 EUR v2300.00 EUR'],
       not: ['420.00 EUR'],
     },
     { step: 'alt-deadlock', node: 'tx-1', shows: ['BLOCKED'] },

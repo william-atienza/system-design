@@ -1,4 +1,4 @@
-// P1-255: a scene names the two columns that a table draws after the key (K-7). The runs are the
+// P1-255: a scene names the two columns that each table of a store draws after the key (K-7). The runs are the
 // B3 and G1 goldens at the least scene scale, which is the scale of a phone.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,17 +17,23 @@ import { faulted, frameAt, transitionAt } from './cases.ts';
 const LESSONS = new URL('../../../../lessons/', import.meta.url);
 const B3 = 'b3-isolation-levels-and-balances';
 const G1 = 'g1-reconciliation';
+type Columns = { table: string; fields: string[] }[];
+const B3_COLUMNS: Columns = [
+  { table: 'accounts', fields: ['balance', 'version'] },
+  { table: 'transactions', fields: ['read+version', 'write'] },
+];
+const G1_COLUMNS: Columns = [{ table: 'breaks', fields: ['status', 'discrepancy'] }];
 const BIG = '9007199254740993000';
 const SCALES = [SCENE_SCALE_MIN, 0.86, 1];
 
 /** A golden run in a scene that holds its actors and edges, with named columns for one actor. */
-function run(folder: string, scenario: string, actor: string, columns?: string[]): Timeline {
+function run(folder: string, scenario: string, actor: string, columns?: Columns): Timeline {
   const file = new URL(`${folder}/golden/${scenario}.snap.json`, LESSONS);
   const trace = JSON.parse(readFileSync(file, 'utf8')) as Trace;
   return named(trace, actor, columns);
 }
 
-function named(trace: Trace, actor: string, columns?: string[]): Timeline {
+function named(trace: Trace, actor: string, columns?: Columns): Timeline {
   const base = clone(lesson('b1-lesson.json')) as unknown as Record<string, unknown>;
   const actors = trace.actors.map((a, i) => ({
     id: a.id,
@@ -69,25 +75,35 @@ function table(frame: Frame, node: string, scale: number) {
   const rows = nodes(box, (n) => (attr(n, 'data-id') ?? '').startsWith(`row:${node}/`));
   const inRows = new Set(rows.flatMap((r) => nodes(r, () => true)));
   const head = nodes(box, (n) => (attr(n, 'class') ?? '') === 'ls-table__head' && !inRows.has(n));
+  const inner = nodes(
+    box,
+    (n) => n.tag === 'text' && /ls-(table|amount)/.test(attr(n, 'class') ?? ''),
+  );
   return {
     head: head.map((n) => n.text),
     rows: rows.map(texts),
+    inner,
+    height: Number(
+      attr(nodes(box, (n) => attr(n, 'class') === 'ls-node__box')[0] as VNode, 'height'),
+    ),
     labels: rows.map((r) => attr(r, 'aria-label')),
   };
 }
 
 const last = (t: Timeline): Frame => frameAt(t, t.frames.length - 1);
 
-void test('B3: the table shows the values that w-1 and w-2 read and wrote, beside the balance', () => {
-  const t = run(B3, 'read-committed-pair', 'accounts', ['read', 'write']);
+void test('B3: each table has its own header, and READ shows the version that was read', () => {
+  const t = run(B3, 'read-committed-pair', 'accounts', B3_COLUMNS);
   for (const scale of SCALES) {
-    const { head, rows, labels } = table(last(t), 'accounts', scale);
-    assert.deepEqual(head, ['KEY', 'READ', 'WRITE']);
+    const { head, rows, labels, height } = table(last(t), 'accounts', scale);
+    assert.deepEqual(head, ['KEY', 'BALANCE', 'VERSION', 'KEY', 'READ', 'WRITE']);
     assert.deepEqual(rows, [
-      ['wallet', 'BALANCE', '420.00 EUR'],
-      ['w-1', '500.00 EUR', '380.00 EUR'],
-      ['w-2', '500.00 EUR', '420.00 EUR'],
+      ['wallet', '420.00 EUR', 'v3'],
+      ['w-1', '500.00 EUR v1', '380.00 EUR'],
+      ['w-2', '500.00 EUR v1', '420.00 EUR'],
     ]);
+    // NEP-11: 3 rows, and one line for the second header.
+    assert.equal(height, 96 + 24 * 4);
     // The accessible name keeps each field, with its own name.
     assert.equal(labels[0], 'wallet, balance 420.00 EUR, version v3');
     assert.ok(labels[1]?.includes('version v1'), labels[1]);
@@ -96,25 +112,44 @@ void test('B3: the table shows the values that w-1 and w-2 read and wrote, besid
 
 void test('B3 and G1: no run cuts a text or drops a column, at any step and scale', () => {
   for (const [folder, actor, columns] of [
-    [B3, 'accounts', ['read', 'write']],
-    [G1, 'breaks', ['status', 'discrepancy']],
+    [B3, 'accounts', B3_COLUMNS],
+    [G1, 'breaks', G1_COLUMNS],
   ] as const) {
     const files = readdirSync(new URL(`${folder}/golden/`, LESSONS)).filter((f) =>
       f.endsWith('.snap.json'),
     );
     assert.ok(files.length >= 5);
     for (const f of files) {
-      const t = run(folder, f.replace('.snap.json', ''), actor, [...columns]);
+      const t = run(folder, f.replace('.snap.json', ''), actor, columns);
       for (const scale of SCALES)
         for (let p = 0; p < t.frames.length; p++) {
-          const { head, rows } = table(frameAt(t, p), actor, scale);
+          const { head, rows, inner } = table(frameAt(t, p), actor, scale);
           const where = `${f} ${String(p)} at ${String(scale)}`;
-          assert.deepEqual(head, ['KEY', ...columns.map((c) => c.toUpperCase())], where);
+          const heads = columns.map((c) => [
+            'KEY',
+            ...c.fields.map((f) => f.replace(/\+.*/, '').toUpperCase()),
+          ]);
+          // The second table has no header before its first row.
+          assert.ok(
+            [heads.flat(), heads[0]].some((x) => String(x) === String(head)),
+            where,
+          );
+          // The last column, header and cells, ends 8 px from the edge.
+          const ends = inner.filter((n) => attr(n, 'text-anchor') === 'end');
+          assert.equal(ends.length, head.length / 3 + rows.length, where);
+          for (const n of ends)
+            assert.ok(Math.abs(Number(attr(n, 'x')) - (352 * scale - 8)) < 1e-6, where);
           assert.ok(!rows.flat().some((x) => x.includes('…')), `${where}: ${rows.join(' | ')}`);
           for (const r of rows) assert.equal(r.filter((x) => x !== '').length, 3, where);
         }
     }
   }
+});
+
+void test('a table that the scene does not name keeps the default columns', () => {
+  const t = run(B3, 'read-committed-pair', 'accounts', B3_COLUMNS.slice(0, 1));
+  const { head } = table(last(t), 'accounts', 1);
+  assert.deepEqual(head, ['KEY', 'BALANCE', 'VERSION', 'KEY', 'READ', 'ATTEMPT']);
 });
 
 void test('without named columns the table is as before', () => {
@@ -125,7 +160,7 @@ void test('without named columns the table is as before', () => {
 });
 
 void test('the old row of a crossfade has the columns of the live row', () => {
-  const t = run(B3, 'read-committed-pair', 'accounts', ['read', 'write']);
+  const t = run(B3, 'read-committed-pair', 'accounts', B3_COLUMNS);
   let twins = 0;
   for (let p = 1; p < t.frames.length - 1; p++) {
     const { tree } = stageTree(transitionAt(t, p), { scale: SCENE_SCALE_MIN });
@@ -151,10 +186,12 @@ void test('a held amount in a named column keeps its brackets, and a dropped amo
           ? { ...e, kind: 'state', payload: { to: 'idle' } }
           : e,
     );
-    const t = named({ ...trace, events } as unknown as Trace, 'wallets', ['read', 'write']);
+    const t = named({ ...trace, events } as unknown as Trace, 'wallets', [
+      { table: 'wallets', fields: ['held', 'note'] },
+    ]);
     return table(last(t), 'wallets', SCENE_SCALE_MIN);
   };
-  assert.deepEqual(at('5000').rows, [['k:w-1', 'HELD', '[50.00 EUR]']]);
+  assert.deepEqual(at('5000').rows, [['k:w-1', '[50.00 EUR]']]);
   const big = at(BIG);
   assert.ok(big.rows.flat().every((x) => !x.includes('…')));
   assert.ok(big.labels[0]?.includes(`held ${formatAmount(parseMoney(BIG, 'EUR'))}`), big.labels[0]);

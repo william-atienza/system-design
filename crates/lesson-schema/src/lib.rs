@@ -105,7 +105,9 @@ pub use run_value::{
     RunContent, RunLiteral, RunValue, is_word_char, normalized as normalized_run_value,
 };
 pub use scenario::{Fault, FaultKind, Params, Quantity, Rate, Scenario, Seed, Value};
-pub use scene::{Actor, Coord, Edge, EdgeStyle, GridX, GridY, Icon, Scene, Zone};
+pub use scene::{
+    Actor, Column, Coord, Edge, EdgeStyle, GridX, GridY, Icon, Scene, TableColumns, Zone,
+};
 pub use status::{ReviewState, SchemaVersion};
 pub use step::{
     AppAmount, AppScreen, AppView, CardType, LensKind, LensNote, Outcome, PartName, Predict, Stage,
@@ -142,6 +144,10 @@ pub mod limits {
     pub const MAX_EDGES: usize = 12;
     /// The columns of a table after the key (NEP-13): an actor that names its columns names both.
     pub const STORE_COLUMNS: usize = 2;
+    /// Most tables of one store whose columns an actor names.
+    pub const STORE_TABLES: usize = 2;
+    /// Longest column: two field names with a `+` between them.
+    pub const MAX_COLUMN_LEN: usize = 2 * MAX_SLUG_LEN + 1;
     /// Fewest invariants a lesson declares ("The invariant bar").
     pub const MIN_INVARIANTS: usize = 1;
     /// Most invariants a lesson declares.
