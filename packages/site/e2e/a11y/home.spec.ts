@@ -151,7 +151,7 @@ test.describe('motion allowed', () => {
 
   test('the loop stops off screen, and goes on in view', async ({ page }) => {
     await open(page);
-    await page.locator('.line').scrollIntoViewIfNeeded();
+    await page.locator('.sample-link').scrollIntoViewIfNeeded();
     await page.evaluate(() => {
       window.scrollTo(0, document.documentElement.scrollHeight);
     });

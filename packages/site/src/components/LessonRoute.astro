@@ -1,0 +1,92 @@
+---
+// The lesson route (P1-252, LSN-14): the end of each lesson page. Two cards give the previous and
+// the next published lesson, and a rail gives the Release 1 lessons in the order of the plan. Static
+// HTML and CSS only: no script. The state of a stop is a word, a size and a colour.
+import { strings, type Locale } from '../i18n/index.ts';
+import { lessonSegment, type SiteLesson } from '../lib/lessons.ts';
+import { lessonPath } from '../lib/paths.ts';
+import { lessonRoute } from '../lib/route.ts';
+import Glyph from './Glyph.astro';
+import routeStyles from '../styles/route.css?url';
+
+interface Props {
+  lang: Locale;
+  /** The id of the lesson on the page. */
+  id: string;
+  lessons: readonly SiteLesson[];
+}
+const { lang, id, lessons } = Astro.props;
+const s = strings(lang);
+const { stops, at, previous, next, nextAt } = lessonRoute(lessons, id);
+const href = (lesson: SiteLesson) =>
+  lessonPath(import.meta.env.BASE_URL, lang, lessonSegment(lesson));
+const minutes = (lesson: SiteLesson) =>
+  s('catalogue.minutes', { minutes: String(lesson.duration_minutes) });
+const cards = [
+  { side: 'previous', lesson: previous, label: s('route.previous') },
+  { side: 'next', lesson: next, label: s('route.next') },
+] as const;
+const near = (stop: { lesson?: SiteLesson }) =>
+  stop.lesson && (stop.lesson === next ? 'next' : stop.lesson === previous ? 'previous' : undefined);
+---
+
+<link rel="stylesheet" href={routeStyles} />
+<nav class="lesson-route" aria-labelledby="route-heading">
+  <div class="route-head">
+    <h2 id="route-heading">{s('route.heading')}</h2>
+    {
+      at >= 0 && (
+        <p>{s('route.position', { number: String(at + 1), count: String(stops.length) })}</p>
+      )
+    }
+  </div>
+  {
+      cards.map(
+        ({ side, lesson, label }) =>
+          lesson && (
+            <a class="route-card" data-side={side} href={href(lesson)}>
+              <span class="route-arrow" aria-hidden="true">
+                <Glyph name="arrow" />
+              </span>
+              <span class="route-card-text">
+                <span class="route-label">{label}</span>{' '}
+                <span class="route-card-title">{lesson.title}</span>{' '}
+                <span class="route-facts">
+                  <span class="route-code">{lesson.id.toUpperCase()}</span>{' '}
+                  <span>{minutes(lesson)}</span>
+                </span>
+              </span>
+            </a>
+          ),
+      )
+  }
+  <ol class="route-rail" role="list">
+    {
+      stops.map((stop, i) => (
+        <li class="route-stop" data-stop={stop.state} data-lit={i < at ? '' : undefined}
+          data-ahead={at >= 0 && i >= at && i < nextAt ? '' : undefined}
+          data-near={near(stop)}
+        >
+          <span class="route-mark" aria-hidden="true" />
+          <span class="route-code">{stop.id.toUpperCase()}</span>{' '}
+          {stop.state === 'open' && stop.lesson ? (
+            <a class="route-title" href={href(stop.lesson)}>
+              {stop.title}
+            </a>
+          ) : (
+            <span class="route-title" aria-current={stop.state === 'here' ? 'page' : undefined}>
+              {stop.title}
+            </span>
+          )}{' '}
+          <span class="route-state">
+            {stop.state === 'here'
+              ? s('route.here')
+              : stop.lesson
+                ? minutes(stop.lesson)
+                : s('catalogue.planned')}
+          </span>
+        </li>
+      ))
+    }
+  </ol>
+</nav>

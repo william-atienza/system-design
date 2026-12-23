@@ -1,10 +1,11 @@
 // The <sd-player> custom element: a thin shell around the Player core. It registers nothing on
 // the host page: no listener on document or window, no storage, no global state. The class is
 // created inside `defineSdPlayer`, so importing this module in Node (no HTMLElement) is safe.
+import { make } from './icon.ts';
 import { createWaapiDriver } from './anim/waapi-driver.ts';
 import { nullDriver } from './anim/null-driver.ts';
 import { Player } from './player/player.ts';
-import { FrameQueue, STEP_FRAMES, inFrame } from './player/frames.ts';
+import { FrameQueue, STEP_FRAMES, documentFrames, inFrame } from './player/frames.ts';
 import type { PlayerEventMap, PlayerEventType } from './player/events.ts';
 import type { Renderer } from './render/renderer.ts';
 import { createSvgRenderer, sceneScale, type SvgRenderer } from './render/svg/renderer.ts';
@@ -76,6 +77,11 @@ export interface SdPlayerElement extends HTMLElement {
   /** The compiled prose of the lesson: card titles and bodies, and the checklist items. */
   loadContent(content: CardContent | undefined): void;
   setRenderer(renderer: Renderer): void;
+  /**
+   * How a page's own region draws a step (P0-95): each call of the result runs `draw` in the card's
+   * frame while the player plays, and at once otherwise or with `now`. The latest call wins.
+   */
+  cardFrame(): (draw: () => void, now?: boolean) => void;
 }
 
 const REDUCE_QUERY = '(prefers-reduced-motion: reduce)';
@@ -188,8 +194,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       // (A11Y-11): in the stage card the bar, the scene and the deck, then the step card, then the
       // dialogs. Keys are heard on this element only.
       if (!this.stage) {
-        this.stage = this.ownerDocument.createElement('div');
-        this.stage.setAttribute('class', 'ls-stage');
+        this.stage = make(this.ownerDocument, 'div', 'ls-stage');
         this.prepend(this.stage);
       }
       const stage = this.stage;
@@ -226,10 +231,11 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         return;
       }
       // The scene scrolls sideways in its own wrapper, between the bar and the deck.
-      const scroll = this.ownerDocument.createElement('div');
-      scroll.setAttribute('class', 'ls-scene-scroll');
-      scroll.setAttribute('role', 'group');
-      scroll.setAttribute('aria-label', 'Scene area');
+      const scroll = make(this.ownerDocument, 'div', {
+        class: 'ls-scene-scroll',
+        role: 'group',
+        'aria-label': 'Scene area',
+      });
       stage.insertBefore(scroll, this.#transport?.element ?? null);
       this.#scroll = scroll;
       this.#ownRenderer = createSvgRenderer({
@@ -305,7 +311,6 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         host: this,
         player: this.player,
         content: () => this.#content,
-        prefix: 'ls-',
         fallback: () =>
           this.querySelector<HTMLElement>('[data-control="transcript"]') ?? this.#firstNode(),
         onSelect: (seq, index) => {
@@ -472,6 +477,15 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       this.#resize?.disconnect();
       this.#resize = null;
       this.player.setRenderer(renderer);
+    }
+    cardFrame(): (draw: () => void, now?: boolean) => void {
+      const frames = documentFrames();
+      let waiting = 0;
+      return (draw, now) => {
+        frames?.cancel(waiting);
+        if (frames && !now && this.player.status === 'playing') waiting = frames.request(draw);
+        else draw();
+      };
     }
   }
 

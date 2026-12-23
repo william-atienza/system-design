@@ -4,6 +4,7 @@
 // on hover and on keyboard focus (A11Y-14). Keys are heard on the player element only, never on
 // `document` or `window` (A11Y-22). Scrubbing calls the player's seek; nothing here starts a
 // timer, so a paused player stays perfectly still.
+import { flag, make, makeButton } from '../icon.ts';
 import type { Player } from '../player/player.ts';
 import { SPEEDS } from '../scheduler/motion.ts';
 import type { PlayerSettings } from '../settings.ts';
@@ -69,28 +70,22 @@ const PATH = {
 } as const;
 
 function button(doc: Document, label: string, name: string, icon?: keyof typeof PATH): HTMLElement {
-  const b = doc.createElement('button');
-  b.setAttribute('type', 'button');
-  b.setAttribute('class', 'ls-button');
-  b.setAttribute('data-control', name);
-  const text = doc.createElement('span');
-  text.setAttribute('class', 'ls-label');
-  text.textContent = label;
-  if (icon !== undefined) {
-    b.setAttribute('data-icon', '');
-    b.appendChild(iconNode(doc, icon, PATH[icon]));
-  }
-  b.appendChild(text);
-  return b;
+  return makeButton(
+    doc,
+    { 'data-control': name, ...(icon === undefined ? {} : { 'data-icon': '' }) },
+    [
+      icon === undefined ? null : iconNode(doc, icon, PATH[icon]),
+      make(doc, 'span', 'ls-label', label),
+    ],
+  );
 }
 
 export function mountTransport(options: TransportOptions): Transport {
   const { document: doc, host, player, settings } = options;
   const heard = options.keys ?? host;
-  const bar = doc.createElement('div');
-  bar.setAttribute('class', 'ls-transport');
-  bar.setAttribute('role', 'group');
-  bar.setAttribute('aria-label', 'Playback controls');
+  const group = (cls: string, label: string): HTMLElement =>
+    make(doc, 'div', { class: cls, role: 'group', 'aria-label': label });
+  const bar = group('ls-transport', 'Playback controls');
 
   const restart = button(doc, 'Restart', 'restart', 'restart');
   const back = button(doc, 'Back', 'back', 'back');
@@ -100,10 +95,7 @@ export function mountTransport(options: TransportOptions): Transport {
   // The visible control of the R key. It shows only in a lesson with stages (P1-142).
   const replay = button(doc, 'Replay step', 'replay');
 
-  const speedGroup = doc.createElement('div');
-  speedGroup.setAttribute('class', 'ls-speed');
-  speedGroup.setAttribute('role', 'group');
-  speedGroup.setAttribute('aria-label', 'Speed');
+  const speedGroup = group('ls-speed', 'Speed');
   const speedButtons = SPEEDS.map((s) => {
     const b = button(doc, `${String(s)}\u00d7`, `speed-${String(s)}`);
     speedGroup.appendChild(b);
@@ -122,9 +114,10 @@ export function mountTransport(options: TransportOptions): Transport {
   const fullscreen = options.onFullscreen ? button(doc, 'Full screen', 'fullscreen') : null;
 
   const menu = createMenu(doc, more);
-  const present = (list: readonly (HTMLElement | null)[]): HTMLElement[] =>
-    list.filter((el): el is HTMLElement => el !== null);
-  for (const el of present([replay, transcriptEntry, fullscreen, keys])) menu.panel.appendChild(el);
+  const add = (to: HTMLElement, list: readonly (HTMLElement | null)[]): void => {
+    for (const el of list) if (el) to.appendChild(el);
+  };
+  add(menu.panel, [replay, transcriptEntry, fullscreen, keys]);
 
   const loaded = (): boolean => player.stepCount > 0;
   const guard = (fn: () => Promise<void> | void): void => {
@@ -143,22 +136,18 @@ export function mountTransport(options: TransportOptions): Transport {
   const route = createRoute(doc, player, (i) => options.title?.(i), seek);
   const scrub = route.slider;
 
-  const controls = doc.createElement('div');
-  controls.setAttribute('class', 'ls-controls');
-  for (const el of present([restart, back, play, next, speedGroup, transcript, more, menu.panel]))
-    controls.appendChild(el);
-  bar.appendChild(route.element);
-  bar.appendChild(controls);
+  const controls = make(doc, 'div', 'ls-controls');
+  add(controls, [restart, back, play, next, speedGroup, transcript, more, menu.panel]);
 
   const keyDialog = createKeyDialog(doc, {
     singleKeysOn: () => settings.singleKeyShortcuts,
     ...(options.prefix === undefined ? {} : { prefix: options.prefix }),
   });
-  bar.appendChild(keyDialog.element);
+  add(bar, [route.element, controls, keyDialog.element]);
   host.appendChild(bar);
 
   const aria = (el: HTMLElement, disabled: boolean): void => {
-    el.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+    el.setAttribute('aria-disabled', String(disabled));
   };
 
   let playing: boolean | null = null;
@@ -180,13 +169,12 @@ export function mountTransport(options: TransportOptions): Transport {
     aria(next, !loaded() || position >= count);
     // R does nothing before the first step, so neither does the button (nor does it look to).
     aria(replay, !loaded() || (player.shownStep < 0 && status !== 'playing'));
-    if (player.lesson?.steps.some((s) => s.stage !== undefined)) replay.removeAttribute('hidden');
-    else replay.setAttribute('hidden', '');
+    flag(replay, 'hidden', !player.lesson?.steps.some((s) => s.stage !== undefined));
     aria(play, !loaded());
     aria(scrub, !loaded());
     route.sync();
     for (const b of speedButtons) {
-      b.element.setAttribute('aria-pressed', b.speed === player.speed ? 'true' : 'false');
+      b.element.setAttribute('aria-pressed', String(b.speed === player.speed));
     }
   };
 
@@ -287,7 +275,8 @@ export function mountTransport(options: TransportOptions): Transport {
     if (run(action, from)) e.preventDefault();
   };
 
-  const clicks: [HTMLElement, () => void][] = [
+  const transcriptAction = (): boolean => run({ type: 'transcript' });
+  const clicks: [HTMLElement | null, () => void][] = [
     [restart, () => run({ type: 'restart' })],
     [back, () => run({ type: 'previous' })],
     [next, () => run({ type: 'next' })],
@@ -302,23 +291,13 @@ export function mountTransport(options: TransportOptions): Transport {
         });
       },
     ]),
+    [transcript, transcriptAction],
+    [transcriptEntry, transcriptAction],
+    [fullscreen, () => options.onFullscreen?.()],
   ];
-  for (const el of present([transcript, transcriptEntry])) {
-    clicks.push([el, () => run({ type: 'transcript' })]);
-  }
-  if (fullscreen) {
-    clicks.push([
-      fullscreen,
-      () => {
-        options.onFullscreen?.();
-      },
-    ]);
-  }
-  const disabled = (el: HTMLElement): boolean => el.getAttribute('aria-disabled') === 'true';
   for (const [el, fn] of clicks) {
-    el.addEventListener('click', () => {
-      if (disabled(el)) return;
-      fn();
+    el?.addEventListener('click', () => {
+      if (el.getAttribute('aria-disabled') !== 'true') fn();
     });
   }
   const onScrub = (): void => {

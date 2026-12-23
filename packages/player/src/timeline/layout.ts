@@ -21,7 +21,7 @@ import {
 } from '../money.ts';
 import { quantityReading, boundOf } from '../invariant-bar/quantity.ts';
 import { afterComma } from '../card/state-diff.ts';
-import { isCompensatingOp } from '../scene/vocabulary.ts';
+import { isCompensatingOp, words } from '../scene/vocabulary.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
 import type { TraceEvent } from '../types/index.ts';
 
@@ -134,8 +134,6 @@ export interface TimelineModel {
   /** Marks that did not fit under MARKS_MAX: told in the track, listed in the transcript. */
   readonly truncated: number;
 }
-
-const words = (slug: string): string => slug.replaceAll('-', ' ');
 
 const OUTCOME_WORDS: Readonly<Record<Outcome, string>> = {
   'in-flight': 'in flight',

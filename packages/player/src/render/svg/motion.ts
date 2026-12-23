@@ -16,7 +16,7 @@ import { placeOf } from './packet.ts';
 import { packetFromMessage, restingPackets } from './rest.ts';
 import { rowId, storeRow, tableColumns, visibleRows } from './store-table.ts';
 import { sceneTree, type Extras, type SceneOptions } from './scene.ts';
-import type { VNode } from './vtree.ts';
+import { num, type VNode } from './vtree.ts';
 
 /** Samples per travel segment. */
 const TRAVEL_SAMPLES = 12;
@@ -295,7 +295,7 @@ export function motionKeyframes(
             const scalePart = k === 1 ? '' : ` scale(${String(k)})`;
             push({
               offset: at(s.start + s.duration * u),
-              transform: `translate(${String(Math.round(p.x * 100) / 100)}px, ${String(Math.round(p.y * 100) / 100)}px)${scalePart}`,
+              transform: `translate(${num(p.x)}px, ${num(p.y)}px)${scalePart}`,
             });
           }
         }

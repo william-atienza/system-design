@@ -24,8 +24,8 @@ import { along, nodeBox, placeDistance, type Box, type Point, type Route } from 
 import { ARROWHEAD_LENGTH } from './constants.ts';
 import { keyTag } from '../../glyphs/key-tag.ts';
 import { stamp, stampWidth } from '../../glyphs/stamps.ts';
-import { ROLE_GLYPH, amountTag, useGlyph } from './glyphs.ts';
-import { codePoints, h, num, t, type VNode } from './vtree.ts';
+import { ROLE_GLYPH, amountTag, dataText, useGlyph } from './glyphs.ts';
+import { codePoints, h, num, type VNode } from './vtree.ts';
 
 export function packetWidth(label: string): number {
   return PACKET_WIDTH_BASE + PACKET_WIDTH_PER_CHAR * codePoints(label).length;
@@ -423,16 +423,14 @@ export function drawPacket(
             width: slot.width,
             height: STAMP_SIZE,
           }),
-          t(
-            'text',
+          dataText(
             {
               class: 'ls-tag__text',
               x: 6,
               y: 4,
-              textLength: FAULT_LABEL_WIDTH,
-              lengthAdjust: 'spacingAndGlyphs',
             },
             FAULT_LABEL,
+            MONO_CHAR_WIDTH,
           ),
         );
     }
@@ -465,16 +463,14 @@ export function drawPacket(
       'ls-glyph ls-packet__glyph',
       mirrored ? 'scale(-1 1)' : undefined,
     ),
-    t(
-      'text',
+    dataText(
       {
         class: 'ls-packet__label',
         x: LABEL_X,
         y: 4,
-        textLength: codePoints(packet.label).length * MONO_CHAR_WIDTH,
-        lengthAdjust: 'spacingAndGlyphs',
       },
       packet.label,
+      MONO_CHAR_WIDTH,
     ),
     packet.attempt !== null && packet.attempt > 1
       ? stamp(packet.attempt, -width / 2 - stampWidth(packet.attempt) / 2 - TAG_GAP, 0)
