@@ -4,47 +4,67 @@
 
 A crash can lose a payment of 120.00 EUR that the app showed as paid.
 
-The primary database had the posting. The replica did not, and the replica became the primary.
+The primary database had the payment. The replica did not, and the replica became the primary.
 
 ## two-databases: The naive design: asynchronous replication
 
-The primary is the database that takes each write. It commits posting p-1 and replies, and the app shows "Paid". Then the primary sends a copy of p-1 to the replica, a second database. This is asynchronous replication: the reply does not wait for the replica.
+The primary is the database that takes each write. It commits payment pay-1 and replies, and the app shows "Paid". The primary sends a copy to the replica, a second database, 150 ms after the commit. This is asynchronous replication: the reply does not wait for the replica.
 
-## crash: The primary crashes after the reply
+## reply-first: The primary replies before the copy
 
-The primary commits p-1 and replies. The app shows "Paid" for 120.00 EUR. Then the primary crashes, before it sends the copy of p-1.
+The primary commits pay-1 and replies at once. The replica does not have pay-1.
+
+## crash: The primary crashes before the copy
+
+The app shows "Paid" for pay-1. Then it sends pay-2. The primary commits pay-2 and crashes. The copy of pay-1 was due 30 ms later.
 
 ## lost: The failover loses the payment
 
-The replica becomes the primary: this is a failover. It has no posting p-1. The customer has a "Paid" screen for 120.00 EUR, and the wallet has no debit. This breaks "Each paid posting stays after a failover". No request failed, so no error shows the loss.
+The replica becomes the primary: this is a failover. It does not have pay-1. The customer has a "Paid" screen for 120.00 EUR, and the new primary has no payment. This breaks "Each paid payment is in the database". No request failed, so no error shows the loss.
 
 ## rpo: RPO: the loss that you accept
 
-The replica was 1 posting late: that is the lag. The RPO (recovery point objective) is the time to which the data must come back (NIST SP 800-34). With asynchronous replication, a crash loses the postings of the lag. So an RPO of zero permits no lag.
+The replica was late by 1 paid payment: that is the lag. The RPO (recovery point objective) is the point in time to which the data must come back (NIST SP 800-34). With asynchronous replication, a failover loses the payments of the lag. So an RPO of zero permits no lag.
 
 ## waits: The fix: synchronous replication
 
-The primary sends the copy of p-1 before it replies. The replica writes p-1 and confirms. Only then the primary replies, and the app shows "Paid" for 120.00 EUR. Then the primary crashes.
+The primary writes pay-1 as pending, and sends the copy before it replies. The app waits.
 
-## kept: The replica has the posting
+## confirmed: The replica confirms, then the primary replies
 
-The replica becomes the primary, and it has posting p-1. Each posting is in 2 databases before the app shows "Paid". So a failover loses 0 paid postings: the RPO is zero.
+The replica writes pay-1 and confirms. Only then the primary posts pay-1 and replies.
+
+## crash-again: The same crash
+
+The app shows "Paid" for pay-1: 2 databases have it. Then the primary writes pay-2 and crashes. The primary sent no reply for pay-2.
+
+## kept: The replica has the paid payment
+
+The replica becomes the primary, and it has pay-1. So the failover loses 0 paid payments: the RPO is zero.
+
+## sends-again: The payment with no reply
+
+The app has no reply for pay-2, so it sends pay-2 again. The new primary did not have pay-2. It posts pay-2 as number 2 (SEQ).
 
 ## alt-one-of-two: Alternative: wait for 1 of 2 replicas
 
-Add a second replica. The primary replies when 1 of the 2 replicas confirms. So 1 replica can be down, and writes continue. At a failover, use the replica that has the most postings. PostgreSQL has this mode (PostgreSQL documentation, "Synchronous Replication"). The scene still shows 1 replica.
+Add a second replica. The primary replies when 1 of the 2 replicas confirms. So 1 replica can be down, and writes continue. At a failover, use the replica that has the most payments. PostgreSQL has this mode (PostgreSQL documentation, "synchronous_standby_names"). The scene still shows 1 replica.
 
 ## alt-timeout: Alternative: wait only for a set time
 
-The primary waits for the replica for a set time. If no confirmation comes, the primary replies and continues with asynchronous replication. Writes never stop. But a slow replica brings the loss back, and no request fails. MySQL does this (MySQL Reference Manual, "Semisynchronous Replication"). Put an alarm on each change of mode.
+If no confirmation comes in the set time, the primary replies and continues with asynchronous replication. MySQL does this (MySQL Reference Manual, "Semisynchronous Replication"). Writes continue. But a slow replica brings the loss back, and no request fails. Put an alarm on each change of mode.
 
 ## replica-down: The replica is down
 
-Here the replica is down. The primary commits p-1 and sends the copy. No confirmation comes.
+Here the replica is down. The primary writes pay-1 as pending and sends the copy. No confirmation comes.
 
 ## writes-stop: Writes stop while the replica is down
 
-The primary waits and sends no reply. The timer of the service runs out, and the payment is unknown (lesson A2). The primary has p-1, but no reply said so. No payment completes until the replica is back. The cost of an RPO of zero: each write needs 2 databases.
+The primary waits and sends no reply. After 1 500 ms, the payment is unknown in the app (lesson A2). This breaks "Each payment has a reply on time". The cost of an RPO of zero: each write needs 2 databases.
+
+## replica-back: The replica is up again
+
+After 2 000 ms, the primary sends the copy again. The replica is up again, so it confirms. Then the primary replies, and the app shows "Paid". No payment is lost, but the write waited.
 
 ## costs: Synchronous compared with asynchronous
 
@@ -52,9 +72,9 @@ Indicative, from the runs of this model (verify with SME).
 
 | Dimension   | Synchronous, compared with asynchronous          |
 | ----------- | ------------------------------------------------ |
-| Consistency | 0 paid postings lost; asynchronous: the lag      |
-| Latency     | 150 ms in this model; asynchronous: 70 ms        |
-| Storage     | Both: 2 copies of each posting                   |
+| Consistency | 0 paid payments lost; asynchronous: the lag      |
+| Latency     | 120 ms in this model; asynchronous: 80 ms        |
+| Storage     | Both: 2 copies of each payment                   |
 | Operations  | An alarm on the replica; asynchronous: on lag    |
 | Failure     | Replica down: writes stop; asynchronous: no stop |
 
@@ -66,17 +86,17 @@ Indicative, from the runs of this model (verify with SME).
 
 Then state the RPO that you accept, and put an alarm on the lag.
 
+## reference: One number for 2 payments
+
+This is the naive run after the failover. The app sends pay-2 again, and the new primary gives it number 1 (SEQ). The lost pay-1 had number 1. In another system, 2 payments then have one reference. So make the payment reference in the service, not from a database counter (Kleppmann, "Designing Data-Intensive Applications", chapter 5).
+
 ## audit: What an auditor can check
 
-Give each database of money data an RPO. Keep the replication mode of each database, and the lag with its time. Do a failover test, and keep the result: the last posting of each database. This evidence is commonly mapped to SOC 2 availability (AICPA Trust Services Criteria, A1.2 and A1.3) (verify with SME).
-
-## reference: One reference for 2 payments
-
-A late replica also has an old counter. After the failover, the new primary can give the number of p-1 to a new payment. Then 2 payments have one reference in each other system. So make the payment reference in the service, not from a database counter (Kleppmann, "Designing Data-Intensive Applications", chapter 5).
+Give each database of money data an RPO. Keep the replication mode of each database, and the lag with its time. Do a failover test, and keep the result: the last payment of each database. This evidence is commonly mapped to SOC 2 availability (AICPA Trust Services Criteria, A1.2 and A1.3) (verify with SME).
 
 ## decide-ledger: Decide: the replication of a wallet ledger
 
-Your wallet ledger has an RPO of zero and 1 replica. Asynchronous or synchronous replication? Synchronous. With asynchronous replication, a crash loses the postings of the lag. Add a second replica: with 1 replica, each fault of the replica stops payments.
+Your wallet ledger has an RPO of zero and 1 replica. Asynchronous or synchronous replication? Synchronous. With asynchronous replication, a failover loses the payments of the lag. Add a second replica: with 1 replica, each fault of the replica stops payments.
 
 ## decide-timeout: Decide: a timeout on the confirmation
 
@@ -88,9 +108,9 @@ Your service sends the row number of the database to the processor as the paymen
 
 ## Outcomes
 
-- explain-lost-posting: Explain how a failover loses a posting that the app showed as paid.
+- explain-lost-payment: Explain how a failover loses a payment that the app showed as paid.
 - define-rpo: State what an RPO is, and how lag sets the loss.
-- describe-synchronous: Describe how synchronous replication keeps each paid posting.
+- describe-synchronous: Describe how synchronous replication keeps each paid payment.
 - name-the-cost: State what synchronous replication does when the replica is down.
 - compare-modes: Compare synchronous with asynchronous replication.
 - name-the-limits: Name 3 cases where synchronous replication is the wrong choice.
@@ -98,17 +118,17 @@ Your service sends the row number of the database to the processor as the paymen
 
 ## Predict
 
-- crash: The replica becomes the primary. What does it have for p-1?
-  - posting: The posting of 120.00 EUR.
+- crash: The replica becomes the primary. What does it have for pay-1?
+  - payment: The payment of 120.00 EUR.
   - nothing: Nothing.
-  - pending: A pending posting.
-  - Reason: The copy did not leave the primary. The replica has only the postings that arrived.
-- waits: The replica becomes the primary. What does it have for p-1 now?
-  - posting: The posting of 120.00 EUR.
+  - pending: A pending payment.
+  - Reason: The copy did not leave the primary. The replica has only the payments that arrived.
+- crash-again: The replica becomes the primary. What does it have for pay-1 now?
+  - payment: The payment of 120.00 EUR.
   - nothing: Nothing.
-  - Reason: The primary replied only after the replica confirmed. So the replica has p-1.
+  - Reason: The primary replied only after the replica confirmed. So the replica has pay-1.
 - replica-down: No confirmation comes from the replica. What does the primary do?
   - replies: It replies: paid.
   - waits: It waits, and sends no reply.
-  - deletes: It deletes p-1 and replies: failed.
+  - deletes: It deletes pay-1 and replies: failed.
   - Reason: A reply before the confirmation is asynchronous replication. So the primary waits.

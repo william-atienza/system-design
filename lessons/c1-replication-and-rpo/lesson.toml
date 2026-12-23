@@ -1,16 +1,17 @@
-# C1 Replication and RPO: draft (P1-103.C1, with the scene of P1-106; batch 20 lane B). It follows
+# C1 Replication and RPO (P1-103.C1, with the scene of P1-106; batch 20 lanes B and C). It follows
 # the B1 template (docs/authoring-guide.md, "Template notes from B1") and the form of D3.
 #
-# Status `draft`. The replication model (P1-36 slice 1, `crates/sim-models/src/replication.rs`) is
-# not on main. Each line with "GOLDEN" has a name or a number that this draft took from the P1-36
-# spec and not from a run: the model name, the parameters, the faults, the markers, the invariant
-# and the numbers of the cards. docs/design/scenes/c1-replication-and-rpo.md lists them. The wiring
-# (P1-110.C1) sets each one from the model and its goldens.
+# The runs, markers, amounts and invariants are those of the model `ledger-replication` (P1-36,
+# docs/models/replication.md) and its goldens.
+#
+# Status `draft`: the scene cannot hold the two edges between Payments service and Replica database
+# (SDC092), and the player refuses a run with an edge that the scene does not have. See "The missing
+# pair" in docs/design/scenes/c1-replication-and-rpo.md. The lesson needs that decision to publish.
 #
 # Sources of the sentences that the model does not show:
 # - `rpo`: NIST SP 800-34 Rev. 1, "Contingency Planning Guide for Federal Information Systems",
 #   the definition of the recovery point objective.
-# - `alt-one-of-two`: PostgreSQL documentation, "Synchronous Replication" (`ANY 1 (...)` in
+# - `alt-one-of-two`: PostgreSQL documentation, "Replication" settings (`ANY 1 (...)` in
 #   `synchronous_standby_names`).
 # - `alt-timeout`, `decide-timeout`: MySQL Reference Manual, "Semisynchronous Replication" (after
 #   the timeout the source continues with asynchronous replication; the default is 10 s).
@@ -20,7 +21,7 @@
 #   and A1.3.
 #
 # Word list (added to docs/authoring-guide.md): the "primary" takes each write. The "replica" gets
-# a copy of each posting. "Replication" is synchronous or asynchronous. The "lag" is how late the
+# a copy of each payment. "Replication" is synchronous or asynchronous. The "lag" is how late the
 # replica is. A "failover" makes the replica the primary. The replica "confirms" a copy.
 #
 # C1 teaches the RPO through the replication mode. It does not teach how a failover is done: that
@@ -37,19 +38,18 @@ status = "draft"
 duration_minutes = 11
 difficulty = "intermediate"
 prerequisites = ["a2", "b2"]
-supported_faults = ["crash-after-commit", "dependency-down"]  # GOLDEN: the fault kinds of the runs
+supported_faults = ["crash-after-commit", "dependency-down"]
 
 # Scene: docs/design/scenes/c1-replication-and-rpo.md (P1-106 slice C1). C1 and C2 have one actor
 # layout. The column is at x 200: a pair of rails to a table needs the x of the table (ST-15), and
-# a table centre starts at x 200. Mobile app and Payments service are thus not at the centres of
-# RP-1 (RP-12). The two databases are in one row, so the replication rail is straight and 448 px
-# long. GOLDEN: the actor ids and the kind `store` of the two databases.
+# a table centre starts at x 200. The two databases are in one row, so the replication rail is
+# straight. SEQ is the number that a database gives to a payment: the card `reference` needs it.
 [scene]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
   { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 184 },
-  { id = "primary", name = "Primary database", icon = "database", zone = "data", x = 200, y = 368 },
-  { id = "replica", name = "Replica database", icon = "database", zone = "data", x = 1000, y = 368 },
+  { id = "primary", name = "Primary database", icon = "database", zone = "data", x = 200, y = 368, columns = [{ table = "payments", fields = ["status", "seq"] }] },
+  { id = "replica", name = "Replica database", icon = "database", zone = "data", x = 816, y = 368, columns = [{ table = "payments", fields = ["status", "seq"] }] },
 ]
 edges = [
   { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
@@ -60,47 +60,51 @@ edges = [
   { id = "replica-to-primary", from = "replica", to = "primary", style = "replication" },
 ]
 
-# One story, one seed: one payment of 120.00 EUR, posting p-1. Only `variant` changes between the
-# break and the fix: the primary crashes after its reply in both.
+# One story, one seed: payments of 120.00 EUR. The app has "Paid" for pay-1, and the primary crashes
+# when it commits pay-2. Only `variant` changes between the break and the fix.
+# With 120 ms between the payments, no message is on its way when a step ends.
 #
-# GOLDEN: the model id, the parameter `variant` and its 2 values, and each fault below.
-#
-# The good day: asynchronous replication and no fault.
+# The good day: asynchronous replication, 1 payment and no fault.
 [[scenarios]]
 id = "async-good"
-model = "replication"
+model = "ledger-replication"
 seed = "42"
-params = { variant = "asynchronous" }
+params = { variant = "async", payments = { qty = "1", unit = "payments" } }
 
-# The break: the primary commits p-1, replies and crashes before it sends the copy. Then the
-# replica becomes the primary.
+# The break: the primary crashes 30 ms before it sends the copy of pay-1. The replica becomes the
+# primary. The part `compliance` plays the end of this run: the number 1 is used again.
 [[scenarios]]
 id = "async-crash"
-model = "replication"
+model = "ledger-replication"
 seed = "42"
-params = { variant = "asynchronous" }
-faults = [{ id = "crash", kind = "crash-after-commit", target = "primary", params = { nth = { qty = "1", unit = "commits" } } }]
+params = { variant = "async", gap = { qty = "120", unit = "milliseconds" } }
+faults = [{ id = "crash", kind = "crash-after-commit", target = "primary", params = { nth = { qty = "2", unit = "commits" } } }]
 
-# The fix: the same crash. The primary replied after the replica confirmed.
+# The fix: the same crash. The replica confirmed pay-1 before the primary replied.
 [[scenarios]]
 id = "sync-crash"
-model = "replication"
+model = "ledger-replication"
 seed = "42"
-params = { variant = "synchronous" }
-faults = [{ id = "crash", kind = "crash-after-commit", target = "primary", params = { nth = { qty = "1", unit = "commits" } } }]
+params = { variant = "sync", gap = { qty = "120", unit = "milliseconds" } }
+faults = [{ id = "crash", kind = "crash-after-commit", target = "primary", params = { nth = { qty = "2", unit = "commits" } } }]
 
-# The cost: the replica is down, so no confirmation comes and the write waits.
+# The cost: the replica is down until just after the primary sends the copy again, so the write waits. 1 payment, and 2 seconds before the retry, keep
+# the scene clear.
 [[scenarios]]
 id = "sync-replica-down"
-model = "replication"
+model = "ledger-replication"
 seed = "42"
-params = { variant = "synchronous" }
-faults = [{ id = "down", kind = "dependency-down", target = "replica" }]
+params = { variant = "sync", payments = { qty = "1", unit = "payments" }, retry-after = { qty = "2000", unit = "milliseconds" } }
+faults = [{ id = "down", kind = "dependency-down", target = "replica", params = { for = { qty = "2050", unit = "milliseconds" } } }]
 
-# GOLDEN: the id and the label are those of the model. The card `lost` has the label in quotes.
+# The cards `lost` and `writes-stop` have these labels in quotes.
 [[invariants]]
-id = "paid-posting-kept"
-label = "Each paid posting stays after a failover"
+id = "paid-payment-kept"
+label = "Each paid payment is in the database"
+
+[[invariants]]
+id = "answer-on-time"
+label = "Each payment has a reply on time"
 
 [parts.stakes]
 amount = { minor = "12000", currency = "EUR" }
@@ -133,7 +137,9 @@ scenario = "sync-replica-down"
 # Stills of the fix.
 [parts.when-not]
 
+# The end of the break run: `reference` shows the number that is used again.
 [parts.compliance]
+scenario = "async-crash"
 
 # Each decide step has one question and one question mark.
 [parts.decide]
@@ -143,10 +149,9 @@ questions = [
   { id = "reference", options = ["row-number", "service-reference"], answer = "service-reference" },
 ]
 
-# Steps, in part order. GOLDEN: each marker is a request to the model (see the scene page). A step
-# that binds a marker that an earlier step of the same run has is a still (ST-29).
+# Steps, in part order. A step that binds a marker that an earlier step of the same run has is a
+# still (ST-29).
 
-# 1. Stakes and 2. the naive design (async-good).
 [[steps]]
 id = "stakes"
 part = "stakes"
@@ -157,57 +162,76 @@ marker = "start"
 id = "two-databases"
 part = "naive"
 card = "situation"
-marker = "committed"
+marker = "posted"
 
-# 3. The break (async-crash). `crash` holds the posting, the reply and the crash: its question
-# comes before the failover. `rpo` is a still.
+[[steps]]
+id = "reply-first"
+part = "break"
+card = "failure"
+marker = "start"
+
 [[steps]]
 id = "crash"
 part = "break"
 card = "failure"
-marker = "start"
-predict = { options = ["posting", "nothing", "pending"], answer = "nothing", reveal = "lost" }
+marker = "paid"
+predict = { options = ["payment", "nothing", "pending"], answer = "nothing", reveal = "lost" }
 
 [[steps]]
 id = "lost"
 part = "break"
 card = "failure"
-marker = "failover"
+marker = "promoted"
 
 [[steps]]
 id = "rpo"
 part = "break"
 card = "failure"
-marker = "failover"
+marker = "promoted"
 
-# 4. The fix (sync-crash). `waits` holds the copy, the confirmation, the reply and the crash.
 [[steps]]
 id = "waits"
 part = "fix"
 card = "mechanism"
 marker = "start"
-predict = { options = ["posting", "nothing"], answer = "posting", reveal = "kept" }
+
+[[steps]]
+id = "confirmed"
+part = "fix"
+card = "mechanism"
+marker = "copied"
+
+[[steps]]
+id = "crash-again"
+part = "fix"
+card = "mechanism"
+marker = "paid"
+predict = { options = ["payment", "nothing"], answer = "payment", reveal = "kept" }
 
 [[steps]]
 id = "kept"
 part = "fix"
 card = "mechanism"
-marker = "failover"
+marker = "promoted"
 
-# 5. Alternatives: stills of the last frame of the fix.
+[[steps]]
+id = "sends-again"
+part = "fix"
+card = "mechanism"
+marker = "pay-retried"
+
 [[steps]]
 id = "alt-one-of-two"
 part = "alternatives"
 card = "decision"
-marker = "failover"
+marker = "pay-retried"
 
 [[steps]]
 id = "alt-timeout"
 part = "alternatives"
 card = "decision"
-marker = "failover"
+marker = "pay-retried"
 
-# 6. Trade-offs (sync-replica-down). `costs` is a still.
 [[steps]]
 id = "replica-down"
 part = "trade-offs"
@@ -219,54 +243,59 @@ predict = { options = ["replies", "waits", "deletes"], answer = "waits", reveal 
 id = "writes-stop"
 part = "trade-offs"
 card = "trade-off"
-marker = "write-waits"
+marker = "answer-late"
+
+[[steps]]
+id = "replica-back"
+part = "trade-offs"
+card = "trade-off"
+marker = "copy-retried"
 
 [[steps]]
 id = "costs"
 part = "trade-offs"
 card = "trade-off"
-marker = "write-waits"
+marker = "copy-retried"
 
-# 7 to 9. Stills of the last frame of the fix.
 [[steps]]
 id = "when-not"
 part = "when-not"
 card = "decision"
-marker = "failover"
-
-[[steps]]
-id = "audit"
-part = "compliance"
-card = "evidence"
-marker = "failover"
+marker = "pay-retried"
 
 [[steps]]
 id = "reference"
 part = "compliance"
 card = "evidence"
-marker = "failover"
+marker = "pay-retried"
+
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "pay-retried"
 
 [[steps]]
 id = "decide-ledger"
 part = "decide"
 card = "decision"
-marker = "failover"
+marker = "pay-retried"
 
 [[steps]]
 id = "decide-timeout"
 part = "decide"
 card = "decision"
-marker = "failover"
+marker = "pay-retried"
 
 [[steps]]
 id = "decide-reference"
 part = "decide"
 card = "decision"
-marker = "failover"
+marker = "pay-retried"
 
 # The "you will be able to" checklist. Ids are stable once published.
 [[outcomes]]
-id = "explain-lost-posting"
+id = "explain-lost-payment"
 step = "lost"
 
 [[outcomes]]
