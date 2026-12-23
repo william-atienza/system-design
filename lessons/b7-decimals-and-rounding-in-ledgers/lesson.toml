@@ -1,11 +1,8 @@
 # B7 Decimals and rounding in ledgers (P1-74 script, P1-115 scene; batch 19 lane B). It follows the
 # B1 template (docs/authoring-guide.md, "Template notes from B1") and the shape of B3.
 #
-# Status `draft`: the decimals model (P1-73) is not on `main`, so `sdc build` stops with SDC072
-# for this lesson until it is. The model name, the parameters, the markers, the actors and each
-# number below are those of the model at commit 2bb18a0 of lane A (branch of P1-73, not merged).
-# P1-110.B7 checks them again on the merged model and adds the goldens. The points to check are
-# in docs/design/scenes/b7-decimals-and-rounding-in-ledgers.md, "Requests to other tasks".
+# Each number of the cards is in a golden (`golden/`), except those that "Sources" below names.
+# A change of the decimals model (P1-73) that moves a number needs a change of the card.
 #
 # One story: a provider takes a fee of 2% of each payment. The contract sets the fee of a day as
 # 2% of the total of the day, rounded half-up to the cent. The numbers, each from a run:
@@ -17,7 +14,8 @@
 #     The break is 8 000.00 EUR: 0.004 EUR for each posting (the figure of the plan).
 #   third day:  fees of 0.005, 0.015, 0.025 and 0.035 EUR. Half-up 0.10 EUR; half-even 0.08 EUR.
 #     The reconciler of these two runs rounds half-even, so the half-up run has a break of 0.02 EUR.
-#   float:      19.99 x 100 as a binary float is 1998.9999999999998; cut to 1998 minor units.
+#   float:      19.99 x 100 as a binary float is 1998.9999999999998; cut to 1998 minor units. The
+#     table shows the first four decimals, 1998.9999, so that the cell holds it whole.
 #   refund:     0.025 EUR gives 0.03 EUR; -0.025 EUR gives -0.02 EUR in the naive variant.
 #
 # Sources of the claims that no run of this lesson shows:
@@ -31,7 +29,7 @@
 # - `refund`, "Some functions": ECMAScript `Math.round` rounds a half toward positive infinity,
 #   so -2.5 gives -2 (MF-54).
 # - `alt-half-even`: IEEE 754-2019, clause 4.3.1, roundTiesToEven.
-# - `when-not`: MF-47, MF-50 and MF-53 of the failure catalogue (docs/plan/full-plan.md,
+# - `when-not`: MF-50 and MF-53 of the failure catalogue (docs/plan/full-plan.md,
 #   "Decimal and rounding problems in ledgers"). MF-53 is also a run of the model.
 #
 # The five design rules of that plan section: rules 1 and 2 are in `money-type`, rule 3 in
@@ -47,7 +45,7 @@ id = "b7"
 slug = "decimals-and-rounding-in-ledgers"
 title = "Decimals and rounding in ledgers"
 kind = "design"
-status = "draft"
+status = "unreviewed"
 duration_minutes = 11
 difficulty = "intermediate"
 prerequisites = ["b2"]
@@ -56,14 +54,13 @@ supported_faults = []
 
 # Scene: docs/design/scenes/b7-decimals-and-rounding-in-ledgers.md (P1-115). The four actors and
 # the three edges are those of the decimals model. The fee service has the table of the fees, so it
-# is drawn as a table (ST-6). The places are measured on the built page: at 375 px no window cuts
-# a text. All four actors are in one zone: the lesson does not teach a zone boundary (ST-10).
+# is drawn as a table (ST-6). The places are measured on the built page at 1280, 768 and 375 px. All four actors are in one zone: the lesson does not teach a zone boundary (ST-10).
 [scene]
 actors = [
-  { id = "control", name = "Reconciler", icon = "payments-service", zone = "data", x = 168, y = 128 },
-  { id = "ledger", name = "Fee ledger", icon = "ledger", zone = "data", x = 952, y = 128 },
-  { id = "payments", name = "Payments service", icon = "payments-service", zone = "data", x = 200, y = 232 },
-  { id = "calculator", name = "Fee service", icon = "database", zone = "data", x = 200, y = 552 },
+  { id = "control", name = "Reconciler", icon = "payments-service", zone = "data", x = 168, y = 120 },
+  { id = "ledger", name = "Fee ledger", icon = "ledger", zone = "data", x = 800, y = 160 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "data", x = 200, y = 208 },
+  { id = "calculator", name = "Fee service", icon = "database", zone = "data", x = 200, y = 432 },
 ]
 edges = [
   { id = "payments-to-calculator", from = "payments", to = "calculator", style = "sync" },
@@ -73,7 +70,7 @@ edges = [
 
 # One fee story: 2% of each payment. Only `variant` changes between the break and the fix, so
 # compare mode lines them up. The model draws no random number: the seed changes no event. Seed 73
-# is the seed of the model's fixtures (/mnt/project-files/batch19/b7-model-notes.md).
+# is the seed of the model's fixtures.
 # The stakes: 2 000 000 payments of 12.70 EUR. Lines 4 to 2 000 000 are one message, `rest`.
 [[scenarios]]
 id = "fee-batch-naive"
@@ -116,12 +113,12 @@ model = "decimals"
 seed = "73"
 params = { variant = "naive", calculation = "statement", rounding = "half-even", amount = { minor = "25", currency = "EUR" }, rate = { rate = "0.02" } }
 
-# The only run with a binary float: 3 payments of 19.99 EUR.
+# The only run with a binary float. 2 payments of 19.99 EUR show the loss, so the step is short.
 [[scenarios]]
 id = "payment-float-naive"
 model = "decimals"
 seed = "73"
-params = { variant = "naive", calculation = "payment", amount = { minor = "1999", currency = "EUR" }, lines = { qty = "3", unit = "lines" } }
+params = { variant = "naive", calculation = "payment", amount = { minor = "1999", currency = "EUR" }, lines = { qty = "2", unit = "lines" } }
 
 # A fee of 2% of 1.25 EUR, then its full refund.
 [[scenarios]]
@@ -152,13 +149,17 @@ scenario = "fee-lines-naive"
 [parts.fix]
 scenario = "fee-lines-fixed"
 
-# The compare pair of this part is half-up beside half-even on the same four fees. The part's
-# steps play the half-even run.
+# The part plays its second design, so compare mode puts half-up beside half-even on the same four
+# fees, and not the fix beside each one (`defaultPair`): the fix runs a different day. The last two
+# designs are the runs of parts 6 and 7. They are in this list for their names only: without a name
+# the player says "the fixed design" for each run that starts after the fix (`designName`).
 [parts.alternatives]
 scenario = "statement-half-even"
 designs = [
   { id = "half-up", scenario = "statement-half-up" },
   { id = "half-even", scenario = "statement-half-even" },
+  { id = "binary-float", scenario = "payment-float-naive" },
+  { id = "signed-rounding", scenario = "refund-sign-naive" },
 ]
 
 # The reason for one cost of the fix is shown: no number with a fraction at a boundary.
@@ -179,7 +180,6 @@ questions = [
   { id = "split", options = ["round-each-part", "allocate"], answer = "allocate" },
   { id = "interest", options = ["round-each-day", "keep-exact"], answer = "keep-exact" },
   { id = "new-currency", options = ["keep-number", "string-and-code"], answer = "string-and-code" },
-  { id = "two-modes", options = ["tolerance", "one-mode"], answer = "one-mode" },
 ]
 
 # Steps, in part order. Each binds to the marker where its change first appears in the scenario
@@ -278,7 +278,7 @@ part = "alternatives"
 card = "decision"
 marker = "start"
 stage = "record"
-predict = { options = ["same", "even"], answer = "even", reveal = "alt-one-cent" }
+predict = { options = ["same", "even", "down"], answer = "even", reveal = "alt-one-cent" }
 
 [[steps]]
 id = "alt-one-cent"
@@ -343,12 +343,6 @@ marker = "first-posted"
 
 [[steps]]
 id = "decide-new-currency"
-part = "decide"
-card = "decision"
-marker = "first-posted"
-
-[[steps]]
-id = "decide-two-modes"
 part = "decide"
 card = "decision"
 marker = "first-posted"

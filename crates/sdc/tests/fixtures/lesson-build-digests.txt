@@ -103,3 +103,14 @@ b6ed90aaab357531   6400 traces/d3/saga-crash.json
 1ce1d19d395fe28a   7958 traces/d3/saga-late-credit.json
 94f916d349444fd7   6906 traces/d3/saga-refused.json
 4f13d730ed53a3e3   6058 traces/d3/saga-repair.json
+# P1-110.B7 added the lesson B7: its `lesson.json` and eight traces are the lines below, and no other
+# line changed.
+c28dbeace8c7c33c  27108 lessons/b7/lesson.json
+6e030c42fb135b17   6839 traces/b7/fee-batch-naive.json
+ae59a97876dda49f   4940 traces/b7/fee-lines-fixed.json
+d703a92272e0d677   5409 traces/b7/fee-lines-naive.json
+870b691f902e46db   5425 traces/b7/fee-whole-cents-naive.json
+cf3b43eae5eb36ec   4172 traces/b7/payment-float-naive.json
+146d8798af1622a2   3879 traces/b7/refund-sign-naive.json
+cdac786f79acd1d9   6137 traces/b7/statement-half-even.json
+97cc833fc512b858   6756 traces/b7/statement-half-up.json

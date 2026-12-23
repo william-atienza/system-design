@@ -446,3 +446,20 @@ Phone windows of the saga model at 375 px, each 474 by 403 scene px (RSP-5), as 
 | SD     | 0, 0                | Sender wallet. Each still step ends here             | D3            |
 
 The source is the D3 scene ([`scenes/d3-saga-for-transfers.md`](scenes/d3-saga-for-transfers.md)), which gives the reasons in full.
+
+## Lessons on the decimals model
+
+B7 plays the decimals model (P1-73). That model has four actors: the calculator, the payments service, the ledger and the control. Each row here is new; no row or rule above changes. The places are measured on a local build of the B7 page.
+
+| Actor id     | Name on the node | Icon               | Zone | Kind               | Centre x, y | Box at its tallest        | Used by |
+| ------------ | ---------------- | ------------------ | ---- | ------------------ | ----------- | ------------------------- | ------- |
+| `control`    | Reconciler       | `payments-service` | data | node               | 168, 120    | x 32 to 304, y 88 to 152  | B7      |
+| `payments`   | Payments service | `payments-service` | data | node               | 200, 208    | x 64 to 336, y 176 to 240 | B7      |
+| `calculator` | Fee service      | `database`         | data | table, 4 rows      | 200, 432    | x 24 to 376, y 336 to 528 | B7      |
+| `ledger`     | Fee ledger       | `ledger`           | data | T-account, 4 lines | 800, 160    | x 624 to 976, y 64 to 256 | B7      |
+
+- **RP-56** The four boxes and their messages at rest are 984 by 496 scene px. So they fit in the window at 768 px (997 by 561), and that window does not move.
+- **RP-57** The control is less than 48 px above the ledger. Then its rail goes sideways. With 48 px or more, the rail leaves from the top of the ledger (NEP-18).
+- **RP-58** All four actors are in the zone Data, because the lesson does not teach a zone boundary (ST-10). With the services in their own zone, a box of Services is below a box of Data, and ID-10 refuses that.
+
+The [B7 scene](scenes/b7-decimals-and-rounding-in-ledgers.md) has the edges and the reason for each place.
