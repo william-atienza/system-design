@@ -362,7 +362,7 @@
   margin-block-start: var(--ls-space-8);
 }
 
-/* ---- Lessons (HOME-8) ---- */
+/* ---- Lessons (HOME-8): the cards on one drawn line, in groups (P1-253) ---- */
 .catalogue {
   display: grid;
   gap: var(--ls-space-32);
@@ -375,15 +375,164 @@
   line-height: var(--ls-leading-14);
 }
 
-.lesson-grid {
+/*
+ * The line is made of segments: one under each group name, and one at each card, which goes on to
+ * the next card. A segment has a bed and an ink line on it, as the rail of the four moves has.
+ * `--path-at` is the place of the line in a card's list item. Below 1000 px it is at the left.
+ */
+.path {
+  --path-group-gap: var(--ls-space-48);
+  position: relative;
   display: grid;
-  gap: var(--ls-space-24);
-  padding: 0;
+  gap: var(--path-group-gap);
+  padding: 0 0 var(--path-group-gap);
   list-style: none;
 }
 
+/* The last stop. The line ends on it. */
+.path::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  width: var(--ls-space-24);
+  height: var(--ls-stroke-spine);
+  border-radius: var(--ls-radius-bar);
+  background: var(--ls-color-ink);
+}
+
+.path-group {
+  --path-at: var(--ls-space-12);
+  position: relative;
+}
+
+.path-name {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-8);
+  width: fit-content;
+  min-height: var(--ls-size-target);
+  margin-block-end: var(--ls-space-24);
+  padding-inline: 6px var(--ls-space-16);
+  background: var(--ls-color-card);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-control);
+  box-shadow: 0 var(--ls-plate-control) 0 0 var(--ls-color-rule);
+  font-size: var(--ls-text-16);
+  line-height: var(--ls-leading-16);
+}
+
+.path-letter {
+  display: grid;
+  place-items: center;
+  width: var(--ls-size-tile);
+  height: var(--ls-size-tile);
+  border-radius: var(--ls-radius-tile);
+  background: var(--ls-color-ink);
+  color: var(--ls-color-paper);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-14);
+}
+
+.lesson-grid {
+  display: grid;
+  gap: var(--ls-space-24);
+  padding: 0 0 0 var(--ls-space-32);
+  list-style: none;
+}
+
+.path-item {
+  --path-at: calc(var(--ls-space-12) - var(--ls-space-32));
+  --path-spur: calc(var(--ls-space-32) - var(--ls-space-12));
+  position: relative;
+}
+
+.path-line {
+  position: absolute;
+  inset-block: 0 calc(-1 * var(--ls-space-24));
+  inset-inline-start: var(--path-at);
+}
+
+.path-group > .path-line {
+  inset-block-end: auto;
+  height: calc(var(--ls-size-target) + var(--ls-space-24));
+}
+
+.path-item:last-child .path-line {
+  inset-block-end: calc(-1 * var(--path-group-gap));
+}
+
+.path-line::before,
+.path-line::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--ls-stroke-bed) / -2);
+  width: var(--ls-stroke-bed);
+  background: var(--ls-color-rule);
+}
+
+.path-line::after {
+  inset-inline-start: calc(var(--ls-stroke-lit) / -2);
+  width: var(--ls-stroke-lit);
+  background: var(--ls-color-ink);
+  transform-origin: top;
+}
+
+.path-stop,
+.path-stop::before {
+  position: absolute;
+  background: var(--ls-color-ink);
+}
+
+/* A stop is on the line, and a spur joins it to its card. */
+.path-stop {
+  inset-block-start: var(--ls-space-32);
+  inset-inline-start: calc(var(--path-at) - var(--ls-space-8));
+  z-index: 2;
+  width: var(--ls-space-16);
+  height: var(--ls-space-16);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: 50%;
+  background: var(--ls-color-card);
+}
+
+.path-stop::before {
+  content: '';
+  inset-block-start: calc(50% - var(--ls-stroke-lit) / 2);
+  inset-inline-start: 100%;
+  width: calc(var(--path-spur) - var(--ls-space-8));
+  height: var(--ls-stroke-lit);
+}
+
+/* PAL-17: the accent is on the stop to go to: the first one, and the one under the pointer. */
+.path-group:first-child .path-item:first-child .path-stop,
+.path-item:hover .path-stop,
+.path-item:focus-within .path-stop {
+  background: var(--ls-color-accent);
+}
+
+.path-start {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--ls-space-16));
+  inset-inline-end: var(--ls-space-16);
+  z-index: 1;
+  padding: var(--ls-space-4) var(--ls-space-12);
+  border: var(--ls-stroke-line) solid var(--ls-color-accent-ink);
+  border-radius: var(--ls-radius-control);
+  background: var(--ls-color-accent);
+  color: var(--ls-color-accent-ink);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+  font-weight: var(--ls-weight-strong);
+}
+
+/* The card is over the line that goes behind it. */
 .lesson-card {
   position: relative;
+  z-index: 1;
   display: grid;
   grid-template-rows: auto 1fr;
   background: var(--ls-color-card);
@@ -426,7 +575,12 @@
   margin-block-start: var(--ls-space-4);
 }
 
-.lesson-card-wide h3 {
+.lesson-text h4 {
+  font-size: var(--ls-text-20);
+  line-height: var(--ls-leading-20);
+}
+
+.lesson-card-wide h4 {
   font-size: var(--ls-text-24);
   line-height: var(--ls-leading-24);
 }
@@ -720,6 +874,16 @@
     display: none;
   }
 
+  /* The first card is across the line, so the names of its five actors keep their room. */
+  .path-item[data-side='wide'] {
+    --path-at: var(--ls-space-12);
+    margin-inline-start: calc(-1 * var(--ls-space-32));
+  }
+
+  .path-item[data-side='wide'] .path-stop {
+    display: none;
+  }
+
   /* The amount stays clear of a slip above the stops. */
   .pv {
     padding-block-start: var(--ls-space-32);
@@ -787,31 +951,94 @@
     margin-block-start: var(--ls-space-12);
   }
 
-  .lesson-card-wide {
-    grid-template-rows: 1fr auto;
+  /*
+   * The line is in the middle of the page. The first card is across it, two cards are at its two
+   * sides, the second one lower, and a card without a partner is on the line (lib/home.ts).
+   */
+  .path::after {
+    inset-inline-start: calc(50% - var(--ls-space-12));
   }
 
-  /* The wide card takes 6 of 11 parts, beside the next two; the cards after them are in halves. */
+  .path-group {
+    --path-at: 50%;
+  }
+
+  .path-name {
+    margin-inline: auto;
+  }
+
   .lesson-grid {
-    grid-template-columns: repeat(22, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ls-space-32) var(--ls-space-64);
+    padding: 0;
   }
 
-  .lesson-card {
-    grid-column: span 11;
+  .path-item {
+    --path-at: 50%;
+    --path-spur: var(--ls-space-32);
   }
 
-  .lesson-card:nth-child(2),
-  .lesson-card:nth-child(3) {
-    grid-column: 13 / -1;
+  .path-item[data-side='wide'],
+  .path-item[data-side='mid'] {
+    grid-column: 1 / -1;
+  }
+
+  .path-item[data-side='mid'] {
+    justify-self: center;
+    width: calc(50% - var(--ls-space-32));
+  }
+
+  .path-item[data-side='left'] {
+    --path-at: calc(100% + var(--ls-space-32));
+  }
+
+  .path-item[data-side='right'] {
+    --path-at: calc(-1 * var(--ls-space-32));
+    margin-block-start: var(--ls-space-48);
+  }
+
+  .path-line {
+    inset-block-end: calc(-1 * var(--ls-space-32));
+  }
+
+  /* The segment at the left card is as high as the row of the two. */
+  .path-item[data-side='right'] .path-line {
+    display: none;
+  }
+
+  .path-item[data-side='left']:nth-last-child(2) .path-line {
+    inset-block-end: calc(-1 * var(--path-group-gap));
+  }
+
+  .path-item[data-side='left'] .path-stop::before {
+    inset-inline: auto 100%;
+  }
+
+  /* The line goes into the top edge of a card that is on it. */
+  .path-item[data-side='mid'] .path-stop {
+    inset-block-start: calc(-1 * var(--ls-space-8));
+  }
+
+  .path-item[data-side='mid'] .path-stop::before,
+  .path-item[data-side='wide'] .path-stop {
+    display: none;
+  }
+
+  .path-start {
+    inset-inline: 0;
+    width: fit-content;
+    margin-inline: auto;
   }
 
   .lesson-card-wide {
-    grid-column: 1 / span 12;
-    grid-row: 1 / span 2;
+    grid-template: 1fr / minmax(0, 3fr) minmax(0, 2fr);
   }
 
-  .lesson-card-wide:only-child {
-    grid-column: 1 / -1;
+  .lesson-card-wide .pv {
+    border-block-end: 0;
+    border-inline-end: var(--ls-stroke-hair) solid var(--ls-color-rule);
+    border-start-end-radius: 0;
+    border-end-start-radius: calc(var(--ls-radius-card) - var(--ls-stroke-line));
   }
 }
 
@@ -877,18 +1104,52 @@
     animation: reveal var(--ls-motion-settle) var(--ls-ease-arrive) backwards;
   }
 
-  .lesson-card[data-reveal='in']:nth-child(2) {
+  .path-item:nth-child(even) > [data-reveal='in'] {
     animation-delay: var(--ls-motion-gap);
   }
 
-  .lesson-card[data-reveal='in']:nth-child(3) {
-    animation-delay: calc(2 * var(--ls-motion-gap));
+  /*
+   * M23: the line draws one time. When a card comes into view its stop appears, and then the line
+   * goes on from it to the next card. A group name starts its own segment at once.
+   */
+  [data-reveal='wait'] ~ .path-line::after {
+    transform: scaleY(0);
+  }
+
+  [data-reveal='wait'] ~ .path-stop {
+    transform: scale(0);
+  }
+
+  [data-reveal='in'] ~ .path-line::after {
+    animation: path-draw var(--ls-motion-scene) var(--ls-ease-travel) backwards;
+  }
+
+  .path-item > [data-reveal='in'] ~ .path-line::after {
+    animation-delay: var(--ls-motion-quick);
+  }
+
+  [data-reveal='in'] ~ .path-stop {
+    animation: path-stop var(--ls-motion-quick) var(--ls-ease-arrive) backwards;
+  }
+
+  .path-stop {
+    transition: transform var(--ls-motion-quick) var(--ls-ease-arrive);
+  }
+
+  .path-item:hover .path-stop,
+  .path-item:focus-within .path-stop {
+    transform: scale(1.5);
   }
 }
 
 @media print {
   [data-reveal='wait'] {
     opacity: 1;
+  }
+
+  [data-reveal='wait'] ~ :is(.path-line, .path-stop),
+  [data-reveal='wait'] ~ .path-line::after {
+    transform: none;
   }
 }
 
@@ -912,6 +1173,18 @@
   }
 }
 
+@keyframes path-draw {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes path-stop {
+  from {
+    transform: scale(0);
+  }
+}
+
 @media (forced-colors: active) {
   .hero-mark {
     color: inherit;
@@ -925,8 +1198,25 @@
   .lesson-card,
   .lesson-card:hover,
   .lesson-card:focus-within,
+  .path-name,
   .move-stop {
     box-shadow: none;
+  }
+
+  /* A fill of the reader's own colour, so that the line, its spurs and its end stay. */
+  .path::after,
+  .path-line::after,
+  .path-stop::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .path-group:first-child .path-item:first-child .path-stop,
+  .path-item:hover .path-stop,
+  .path-item:focus-within .path-stop {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: Highlight;
   }
 
   .hero-dot {

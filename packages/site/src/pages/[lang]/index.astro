@@ -1,7 +1,7 @@
 ---
 // Home and catalogue in Live Rails (P1-139; HOME-1 to HOME-13): the hero band that plays the B1
 // run on a loop, the four moves of a lesson with the state chips, the published lessons as cards
-// with a living preview, and the planned ones as a list. Static HTML. The scripts are the shell,
+// with a living preview on one drawn line (P1-253), and the planned ones as a list. Static HTML. The scripts are the shell,
 // the player's core and the page's motion (player/hero.ts). With script off the page keeps all
 // its text: the captions of the hero show as a list, and a preview runs on pointer and focus.
 import { readFileSync } from 'node:fs';
@@ -21,6 +21,7 @@ import {
   HERO_SCENARIO,
   HERO_VIEW,
   heroLesson,
+  pathGroups,
   plannedLessons,
   traceFacts,
 } from '../../lib/home.ts';
@@ -237,32 +238,50 @@ const MOVES: { title: StringKey; body: StringKey; chips: (Chip | undefined)[] }[
           <p>{s('catalogue.empty.body')}</p>
         </div>
       ) : (
-        <ul class="lesson-grid">
-          {cards.map(({ lesson, preview }, i) => (
-            <li
-              class:list={['lesson-card', i === 0 && 'lesson-card-wide']}
-              data-lesson={lesson.id}
-              data-reveal
-            >
-              <Preview preview={preview} card={i} />
-              <div class="lesson-text">
-                <p class="lesson-code">
-                  <span class="lesson-tag">{lesson.id.toUpperCase()}</span>
-                  {s(KIND[lesson.kind])}
-                </p>
-                <h3>
-                  <a href={href(lesson)}>{lesson.title}</a>
-                </h3>
-                {i === 0 && lesson.prose.summary !== '' && <p>{lesson.prose.summary}</p>}
-                <p class="lesson-facts">
-                  <span>{s(DIFFICULTY[lesson.difficulty])}</span>
-                  <span>{s('catalogue.minutes', { minutes: String(lesson.duration_minutes) })}</span>
-                  <StatusBadge lang={lang} status={lesson.status} />
-                </p>
-              </div>
+        <ol class="path">
+          {pathGroups(cards).map(({ letter, label, items }) => (
+            <li class="path-group">
+              <h3 class="path-name" data-reveal>
+                <span class="path-letter" aria-hidden={label && 'true'}>{letter}</span>
+                {label && s(label)}
+              </h3>
+              <span class="path-line" aria-hidden="true" />
+              <ol class="lesson-grid">
+                {items.map(({ item: { lesson, preview }, card, side }) => (
+                  <li class="path-item" data-side={side}>
+                    <div
+                      class:list={['lesson-card', card === 0 && 'lesson-card-wide']}
+                      data-lesson={lesson.id}
+                      data-reveal
+                    >
+                      {card === 0 && <p class="path-start">{s('path.start')}</p>}
+                      <Preview preview={preview} card={card} />
+                      <div class="lesson-text">
+                        <p class="lesson-code">
+                          <span class="lesson-tag">{lesson.id.toUpperCase()}</span>
+                          {s(KIND[lesson.kind])}
+                        </p>
+                        <h4>
+                          <a href={href(lesson)}>{lesson.title}</a>
+                        </h4>
+                        {card === 0 && lesson.prose.summary !== '' && <p>{lesson.prose.summary}</p>}
+                        <p class="lesson-facts">
+                          <span>{s(DIFFICULTY[lesson.difficulty])}</span>
+                          <span>
+                            {s('catalogue.minutes', { minutes: String(lesson.duration_minutes) })}
+                          </span>
+                          <StatusBadge lang={lang} status={lesson.status} />
+                        </p>
+                      </div>
+                    </div>
+                    <span class="path-line" aria-hidden="true" />
+                    <span class="path-stop" aria-hidden="true" />
+                  </li>
+                ))}
+              </ol>
             </li>
           ))}
-        </ul>
+        </ol>
       )
     }
     {

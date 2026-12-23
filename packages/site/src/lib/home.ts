@@ -50,6 +50,56 @@ export function plannedLessons(built: readonly SiteLesson[]): PlannedLesson[] {
   return gridRows(built).flatMap((r) => (r.kind === 'planned' ? [r.planned] : []));
 }
 
+// ---- The lesson path (HOME-8, P1-253) ----
+
+/** The label of a curriculum module, by the letter of its lesson ids. */
+export const PATH_LABELS = {
+  a: 'path.group.a',
+  b: 'path.group.b',
+  d: 'path.group.d',
+  e: 'path.group.e',
+  g: 'path.group.g',
+} as const;
+
+/**
+ * Where a card is on the path when the page has two columns: the first card of the page is `wide`,
+ * the cards after it are in pairs, and a card without a partner is in the middle, on the line.
+ */
+export type PathSide = 'wide' | 'left' | 'right' | 'mid';
+
+export interface PathGroup<T> {
+  readonly letter: string;
+  /** Absent for a module that is not in the first release: its group shows the letter alone. */
+  readonly label: (typeof PATH_LABELS)[keyof typeof PATH_LABELS] | undefined;
+  /** `card` is the position in the whole list: the generated preview rules use it. */
+  readonly items: readonly { readonly item: T; readonly card: number; readonly side: PathSide }[];
+}
+
+/** The cards in their order, in one group for each module. */
+export function pathGroups<T extends { readonly lesson: Pick<SiteLesson, 'id'> }>(
+  cards: readonly T[],
+): PathGroup<T>[] {
+  const labels = new Map(Object.entries(PATH_LABELS));
+  const groups = new Map<string, { item: T; card: number }[]>();
+  cards.forEach((item, card) => {
+    const letter = item.lesson.id.charAt(0);
+    groups.set(letter, [...(groups.get(letter) ?? []), { item, card }]);
+  });
+  return [...groups].map(([letter, items]) => {
+    const wide = items[0]?.card === 0 ? 1 : 0;
+    const side = (i: number): PathSide => {
+      if (i < wide) return 'wide';
+      if ((i - wide) % 2 === 1) return 'right';
+      return i === items.length - 1 ? 'mid' : 'left';
+    };
+    return {
+      letter: letter.toUpperCase(),
+      label: labels.get(letter),
+      items: items.map((entry, i) => ({ ...entry, side: side(i) })),
+    };
+  });
+}
+
 // ---- The hero (HOME-3, HOME-4) ----
 
 /** The lesson and the scenario that the hero plays. */

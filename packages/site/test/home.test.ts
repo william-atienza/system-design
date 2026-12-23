@@ -13,6 +13,8 @@ import {
   HERO_PLACES,
   HERO_VIEW,
   heroLesson,
+  PATH_LABELS,
+  pathGroups,
   PLANNED_LESSONS,
   plannedLessons,
   publishedLessons,
@@ -72,6 +74,41 @@ void test('the cards are the published lessons and the list is the rest, in curr
     plannedLessons(built).map((p) => p.code),
     PLANNED_LESSONS.map((p) => p.code).filter((c) => c !== 'A1' && c !== 'B1'),
   );
+});
+
+/** The path as text: "A a1:wide a2:mid". */
+const pathOf = (ids: readonly string[]): string[] =>
+  pathGroups(ids.map((id) => ({ lesson: { id } }))).map(
+    ({ letter, items }) =>
+      `${letter} ${items.map((i) => `${i.item.lesson.id}:${i.side}`).join(' ')}`,
+  );
+const R1 = PLANNED_LESSONS.map((p) => p.id);
+
+void test('the lesson path takes 8, 9 and 10 lessons from the data, in curriculum order', () => {
+  const without = (...ids: string[]) => R1.filter((id) => !ids.includes(id));
+  const ends = ['E e1:left e2:right', 'G g1:mid'];
+  assert.deepEqual(pathOf(without('b3', 'd3')), [
+    'A a1:wide a2:mid',
+    'B b1:left b2:right',
+    'D d1:mid',
+    ...ends,
+  ]);
+  const b = 'B b1:left b2:right b3:mid';
+  assert.deepEqual(pathOf(without('d3')), ['A a1:wide a2:mid', b, 'D d1:mid', ...ends]);
+  assert.deepEqual(pathOf(R1), ['A a1:wide a2:mid', b, 'D d1:left d3:right', ...ends]);
+  const cards = pathGroups(R1.map((id) => ({ lesson: { id } }))).flatMap((g) => g.items);
+  assert.deepEqual(
+    cards.map((i) => i.card),
+    R1.map((_, i) => i),
+    'each card keeps its position: the generated rules of its preview use it',
+  );
+});
+
+void test('each planned lesson has a group label, and another module shows its letter alone', () => {
+  for (const id of R1) assert.ok(Object.hasOwn(PATH_LABELS, id.charAt(0)), id);
+  for (const key of Object.values(PATH_LABELS)) assert.notEqual(en[key].trim(), '');
+  assert.equal(pathGroups([{ lesson: { id: 'z9' } }])[0]?.label, undefined);
+  assert.deepEqual(pathOf([]), []);
 });
 
 const actors = Object.keys(HERO_PLACES).map((id) => ({ id, name: id, icon: 'bank', x: 0, y: 0 }));
