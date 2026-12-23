@@ -36,11 +36,11 @@ The replica is late again. The service posts pay-1, and the primary has version 
 
 ## asks-version: The read names a version
 
-The app reads the balance and sends version 2. The service asks the replica for it. The replica has only version 1, so it replies LATE.
+The app reads the balance and sends version 2. The service asks the replica for it. The replica has only version 1.
 
 ## own-write: The primary gives the balance
 
-The service then reads the primary: 380.00 EUR. The customer sees their own payment and does not pay again. When the replica has version 2, the replica replies.
+The replica replies LATE, so the service reads the primary: 380.00 EUR. The customer sees their own payment and does not pay again. When the replica has version 2, the replica replies.
 
 ## alt-primary: Alternative: each read from the primary
 

@@ -4,7 +4,7 @@
 //
 // Which lessons: every `lessons/<id>/` that has a `golden/` folder and whose `lesson.toml` status
 // is not `draft`, because the site builds only those. Today that is the toy lesson, A1, A2, B1,
-// B2, B3, B7, C1, D1, D3, E1, E2 and G1. A lesson with goldens that is still a draft has no
+// B2, B3, B7, C1, C2, D1, D3, E1, E2 and G1. A lesson with goldens that is still a draft has no
 // page, so this spec does not render it; the spec asserts that, so a lesson that is published is drawn the day it
 // is built, with no list to update.
 //

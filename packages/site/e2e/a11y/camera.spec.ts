@@ -15,6 +15,7 @@ const B2 = '/en/lessons/b2-money-types-double-entry-ledger/';
 const B3 = '/en/lessons/b3-isolation-levels-and-balances/';
 const B7 = '/en/lessons/b7-decimals-and-rounding-in-ledgers/';
 const C1 = '/en/lessons/c1-replication-and-rpo/';
+const C2 = '/en/lessons/c2-consistency-for-balances/';
 const D1 = '/en/lessons/d1-dual-writes-outbox-cdc/';
 const D3 = '/en/lessons/d3-saga-for-transfers/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
@@ -60,6 +61,11 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   [C1]: [
     'primary', 'primary', 'payments', 'primary', 'replica', null, 'replica', 'payments', 'primary',
     'replica', 'app', null, null, 'primary', 'app', 'app', null, null, 'app',
+  ],
+  // prettier-ignore
+  [C2]: [
+    'primary', 'app', 'app', 'app', 'primary', 'app', 'app', 'app', 'replica', 'app', 'app',
+    null, 'app',
   ],
   // prettier-ignore
   [D1]: [

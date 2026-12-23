@@ -132,7 +132,7 @@ b1c4618b156f2ebc   3671 traces/c1/async-good.json
 a81989644b565d38   4821 traces/c1/sync-replica-down.json
 # P1-103.C2 added the lesson C2: its `lesson.json` and five traces are the lines below, and no other
 # line changed.
-5ca4febe68ba4379  23405 lessons/c2/lesson.json
+7af414b26f4384fb  23670 lessons/c2/lesson.json
 9ef361c100351f9c   6391 traces/c2/own-write-late.json
 281647793d473a88   5238 traces/c2/primary-down.json
 7f4622f145292770   5863 traces/c2/primary-late.json

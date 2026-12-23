@@ -4,8 +4,7 @@
 # The runs, markers, amounts and invariants are those of the model `balance-consistency` (P1-36,
 # docs/models/consistency.md) and its goldens.
 #
-# Status `draft`, for the reason of C1: the scene cannot hold the two edges between Payments service
-# and Replica database (SDC092). In C2 each read of the replica needs them.
+# Each read of the replica uses the pair of rails with one bend (P1-256, NEP-18 rule 3a), as in C1.
 #
 # Sources of the sentences that the model does not show
 # (docs/plan/research/book-insights.md, the words are ours):
@@ -24,7 +23,7 @@ id = "c2"
 slug = "consistency-for-balances"
 title = "Consistency for balances"
 kind = "design"
-status = "draft"
+status = "unreviewed"
 duration_minutes = 11
 difficulty = "intermediate"
 prerequisites = ["b1", "c1"]
@@ -35,9 +34,9 @@ supported_faults = ["replica-lag", "dependency-down"]
 [scene]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
-  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 184 },
-  { id = "primary", name = "Primary database", icon = "database", zone = "data", x = 200, y = 368, columns = [{ table = "wallets", fields = ["balance", "seq"] }] },
-  { id = "replica", name = "Replica database", icon = "database", zone = "data", x = 816, y = 368, columns = [{ table = "wallets", fields = ["balance", "seq"] }] },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 232 },
+  { id = "primary", name = "Primary database", icon = "database", zone = "data", x = 200, y = 496, columns = [{ table = "wallets", fields = ["balance", "seq"] }] },
+  { id = "replica", name = "Replica database", icon = "database", zone = "data", x = 816, y = 496, columns = [{ table = "wallets", fields = ["balance", "seq"] }] },
 ]
 edges = [
   { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
@@ -46,6 +45,8 @@ edges = [
   { id = "primary-to-payments", from = "primary", to = "payments", style = "sync" },
   { id = "primary-to-replica", from = "primary", to = "replica", style = "replication" },
   { id = "replica-to-primary", from = "replica", to = "primary", style = "replication" },
+  { id = "payments-to-replica", from = "payments", to = "replica", style = "sync" },
+  { id = "replica-to-payments", from = "replica", to = "payments", style = "sync" },
 ]
 
 # One story, one seed: the wallet has 500.00 EUR, and the customer pays a rent of 120.00 EUR. Only
@@ -206,7 +207,7 @@ predict = { options = ["old", "primary", "waits"], answer = "primary", reveal = 
 id = "own-write"
 part = "fix"
 card = "mechanism"
-marker = "primary-asked"
+marker = "replica-late"
 
 [[steps]]
 id = "alt-primary"
@@ -236,31 +237,31 @@ marker = "looked"
 id = "when-not"
 part = "when-not"
 card = "decision"
-marker = "primary-asked"
+marker = "replica-late"
 
 [[steps]]
 id = "audit"
 part = "compliance"
 card = "evidence"
-marker = "primary-asked"
+marker = "replica-late"
 
 [[steps]]
 id = "decide-debit-check"
 part = "decide"
 card = "decision"
-marker = "primary-asked"
+marker = "replica-late"
 
 [[steps]]
 id = "decide-statement"
 part = "decide"
 card = "decision"
-marker = "primary-asked"
+marker = "replica-late"
 
 [[steps]]
 id = "decide-two-devices"
 part = "decide"
 card = "decision"
-marker = "primary-asked"
+marker = "replica-late"
 
 # The "you will be able to" checklist. Ids are stable once published.
 [[outcomes]]

@@ -1,8 +1,8 @@
 # C2 Consistency for balances: scene and motion specification
 
-Owner: P1-106 (Motion and Visual Designer). Status: draft (batch 20 lanes B and C). The script is bound to the model and its goldens. The lesson cannot be published until [the missing pair](c1-replication-and-rpo.md#the-missing-pair) of C1 has a decision: in C2, each read of the replica uses that pair.
+Owner: P1-106 (Motion and Visual Designer). Status: built, `unreviewed` (batch 20 lanes B and C).
 
-The four actors have the names, places and rails of [C1](c1-replication-and-rpo.md). This page gives only the differences.
+The four actors have the names, places and rails of [C1](c1-replication-and-rpo.md). Each read of the replica uses [the pair with one bend](c1-replication-and-rpo.md#the-pair-with-one-bend). This page gives only the differences.
 
 Sources:
 
@@ -17,7 +17,7 @@ Sources:
 
 ## State words
 
-`waiting`, `done`, `unknown`, `lagging` and `down` have a role. `idle`, `up` and `in-sync` have none: the chip is ink (K-10).
+`waiting`, `done`, `unknown`, `lagging` and `down` have a role. `idle`, `up` and `in-sync` have none: the chip is ink (K-10). In the model, `lagging` is the fault: the replica applies each copy late. So the chip stays in `late-or-wrong`, also when the two balances are equal.
 
 ## Runs
 
@@ -35,21 +35,23 @@ With a lag of 600 ms, `PAID` arrives before the replica changes. So no message i
 
 R is "The customer pays the rent one time" and O is "The balance shows the customer's own payment": H is holds, V is violated.
 
-| #        | Step                              | Scenario         | Marker          | Shows                                                                   | R, O |
-| -------- | --------------------------------- | ---------------- | --------------- | ----------------------------------------------------------------------- | ---- |
-| 1        | `stakes`                          | `replica-good`   | `start`         | `PAY`, `POST`. The two tables have version 1                            | H, H |
-| 2        | `read-replica`                    | `replica-good`   | `posted`        | Version 2 on the two databases; `READ`, `GET`, `ROW`, `BAL`: 380.00 EUR | H, H |
-| 3        | `paid`                            | `replica-late`   | `start`         | `PAY` to `PAID`. Version 2 on the primary, version 1 on the replica     | H, H |
-| 4        | `old-balance`                     | `replica-late`   | `looked`        | `READ`, `GET`, `ROW`, `BAL`: 500.00 EUR                                 | H, V |
-| 5        | `pays-again`                      | `replica-late`   | `paid-again`    | A second `PAY`, `POST`                                                  | H, V |
-| 6        | `double`                          | `replica-late`   | `paid-twice`    | 260.00 EUR on the primary; `OK`, `PAID`                                 | V, V |
-| 7        | `late-or-wrong`                   | `replica-late`   | `copied`        | The app shows 380.00 EUR. Then the replica has 260.00 EUR               | V, V |
-| 8        | `same-payment`                    | `own-write-late` | `start`         | As step 3                                                               | H, H |
-| 9        | `asks-version`                    | `own-write-late` | `looked`        | `READ`, `GET`, `LATE`                                                   | H, H |
-| 10       | `own-write`                       | `own-write-late` | `primary-asked` | `GET` to the primary, `ROW`, `BAL`: 380.00 EUR                          | H, H |
-| 11, 12   | The two alternatives              | `primary-late`   | `looked`        | `READ`, `GET` to the primary, `ROW`, `BAL`. Step 12 is a still          | H, H |
-| 13, 14   | `primary-down`, `costs`           | `primary-down`   | `looked`        | `READ`, then `GET` lost; `UNKNOWN`. Step 14 is a still                  | H, H |
-| 15 to 19 | `when-not`, `audit`, decide steps | `own-write-late` | `primary-asked` | Stills                                                                  | H, H |
+| #        | Step                              | Scenario         | Marker         | Shows                                                                   | R, O |
+| -------- | --------------------------------- | ---------------- | -------------- | ----------------------------------------------------------------------- | ---- |
+| 1        | `stakes`                          | `replica-good`   | `start`        | `PAY`, `POST`. The two tables have version 1                            | H, H |
+| 2        | `read-replica`                    | `replica-good`   | `posted`       | Version 2 on the two databases; `READ`, `GET`, `ROW`, `BAL`: 380.00 EUR | H, H |
+| 3        | `paid`                            | `replica-late`   | `start`        | `PAY` to `PAID`. Version 2 on the primary, version 1 on the replica     | H, H |
+| 4        | `old-balance`                     | `replica-late`   | `looked`       | `READ`, `GET`, `ROW`, `BAL`: 500.00 EUR                                 | H, V |
+| 5        | `pays-again`                      | `replica-late`   | `paid-again`   | A second `PAY`, `POST`                                                  | H, V |
+| 6        | `double`                          | `replica-late`   | `paid-twice`   | 260.00 EUR on the primary; `OK`, `PAID`                                 | V, V |
+| 7        | `late-or-wrong`                   | `replica-late`   | `copied`       | The app shows 380.00 EUR. Then the replica has 260.00 EUR               | V, V |
+| 8        | `same-payment`                    | `own-write-late` | `start`        | As step 3                                                               | H, H |
+| 9        | `asks-version`                    | `own-write-late` | `looked`       | `READ`, `GET` to the replica, which has version 1                       | H, H |
+| 10       | `own-write`                       | `own-write-late` | `replica-late` | `LATE`; `GET` to the primary, `ROW`, `BAL`: 380.00 EUR                  | H, H |
+| 11, 12   | The two alternatives              | `primary-late`   | `looked`       | `READ`, `GET` to the primary, `ROW`, `BAL`. Step 12 is a still          | H, H |
+| 13, 14   | `primary-down`, `costs`           | `primary-down`   | `looked`       | `READ`, then `GET` lost; `UNKNOWN`. Step 14 is a still                  | H, H |
+| 15 to 19 | `when-not`, `audit`, decide steps | `own-write-late` | `replica-late` | Stills                                                                  | H, H |
+
+Step 9 ends before `LATE` leaves the replica. So the window at 375 px ends on Replica database, with the old version.
 
 The first step of each run also holds the events before its marker. So steps 11 and 13 hold the payment too.
 
@@ -61,6 +63,10 @@ The version that `READ` carries is a rule of the model and is not in the trace. 
 
 As C1. The two tables show the two versions at rest, so the late replica needs no motion.
 
+## Phone and narrow screens
+
+As C1. A table has one row, so the window at 768 px cuts no table in the stills. It cuts Primary database in step 9, which ends on Replica database.
+
 ## Verification
 
-As C1: `sdc check` and `sdc build` pass, and the goldens are committed. The publish change is open.
+As C1, with `packages/site/e2e/a11y/c2-page.spec.ts`.
