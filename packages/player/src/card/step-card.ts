@@ -71,6 +71,6 @@ export function renderStepCard(
 
   const body = doc.createElement('div');
   body.setAttribute('class', 'ls-card-body');
-  renderBlocks(doc, body, view.prose.body);
+  renderBlocks(doc, body, view.prose.body, 0, view.prose.title);
   root.appendChild(body);
 }

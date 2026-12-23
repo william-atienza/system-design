@@ -237,12 +237,10 @@ test.describe('motion allowed', () => {
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('the hero shows the last still, and "Next still" goes through the four', async ({
-    page,
-  }) => {
+  test('the hero shows the last still, and "Next step" goes through the four', async ({ page }) => {
     await open(page);
     await expect(hero(page)).toHaveAttribute('data-motion', 'still');
-    await expect(toggle(page)).toHaveText('Next still');
+    await expect(toggle(page)).toHaveText('Next step');
     const captions = page.locator('[data-chunk]');
     await expect(captions).toHaveCount(4);
     await expect(captions.nth(3)).toBeVisible();

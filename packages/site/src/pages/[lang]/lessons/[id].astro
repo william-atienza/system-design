@@ -197,7 +197,7 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
                       {step.part === 'trade-offs' ? (
                         <TradeOffTable lang={lang} labelledby={`title-${step.id}`} blocks={prose.body} />
                       ) : step.part === 'when-not' ? (
-                        <WhenNotToUse lang={lang} blocks={prose.body} />
+                        <WhenNotToUse lang={lang} step={step.id} blocks={prose.body} />
                       ) : step.part === 'compliance' ? (
                         <ComplianceNote blocks={prose.body} />
                       ) : (

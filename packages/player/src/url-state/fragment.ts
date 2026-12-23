@@ -59,20 +59,19 @@ const U64_MAX = 18446744073709551615n;
 export const NOTICE_OF: Readonly<
   Record<FragmentProblem | 'unknown-scenario' | 'no-rerun', string>
 > = {
-  'too-long': 'This link’s run could not be used. The default run is shown.',
-  characters: 'This link’s run could not be used. The default run is shown.',
-  version: 'This link was made for another version of the player. The default run is shown.',
-  syntax: 'This link’s run could not be used. The default run is shown.',
-  'unknown-key': 'This link’s run could not be used. The default run is shown.',
-  'duplicate-key': 'This link’s run could not be used. The default run is shown.',
-  seed: 'This link’s seed could not be used. The default run is shown.',
-  scenario: 'This link’s run could not be used. The default run is shown.',
-  fault: 'This link names a fault this lesson does not have. The default run is shown.',
-  'too-many-faults': 'This link’s run could not be used. The default run is shown.',
-  'faults-need-scenario': 'This link’s run could not be used. The default run is shown.',
-  'unknown-scenario': 'This link names a run this lesson does not have. The default run is shown.',
-  'no-rerun':
-    'This lesson cannot be re-run, so the link’s run is not shown. The default run is shown.',
+  'too-long': 'This link does not work. You see the default run.',
+  characters: 'This link does not work. You see the default run.',
+  version: 'This link is for another version of the player. You see the default run.',
+  syntax: 'This link does not work. You see the default run.',
+  'unknown-key': 'This link does not work. You see the default run.',
+  'duplicate-key': 'This link does not work. You see the default run.',
+  seed: 'The seed in this link is not valid. You see the default run.',
+  scenario: 'This link does not work. You see the default run.',
+  fault: 'This lesson does not have the fault in this link. You see the default run.',
+  'too-many-faults': 'This link does not work. You see the default run.',
+  'faults-need-scenario': 'This link does not work. You see the default run.',
+  'unknown-scenario': 'This lesson does not have the run in this link. You see the default run.',
+  'no-rerun': 'You cannot change the runs of this lesson yet. You see the default run.',
 };
 
 /** An unsigned 64-bit decimal string without leading zeros. */

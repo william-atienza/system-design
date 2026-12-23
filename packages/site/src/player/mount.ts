@@ -11,13 +11,13 @@
 // - This is the core only (P0-84): the mount, the sprite and the card text. Everything a page
 //   uses beside it is its own plain script, which the page emits only where it is used, so a page
 //   pays for nothing it does not use: re-run, seed, fragment and fault deck (rerun.ts, pages whose
-//   lesson names a module), the "cannot be re-run" notice (no-rerun.ts, the other lesson pages)
+//   lesson names a module), the "cannot change the runs" notice (no-rerun.ts, the other lesson pages)
 //   and compare mode (compare.ts, lessons with two designs or more). They run after this script,
 //   once the mount says `ready`, so the first frame never waits on them, and none is loaded with
 //   `import()`.
 // - Ready only when everything loaded (#143): the card text is built and the player loaded before
 //   the mount says `ready`. On any failure the mount says `failed`, the player and its controls
-//   are hidden (site.css) and the "could not load" line shows; the static steps below the player
+//   are hidden (site.css) and the "did not load" line shows; the static steps below the player
 //   still tell the story.
 import { defineSdPlayer, type SdPlayerElement } from '@sda/player/element';
 import { cardContent } from '@sda/player/card';

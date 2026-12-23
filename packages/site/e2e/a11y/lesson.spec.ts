@@ -160,7 +160,7 @@ test('a mount that cannot load hides the player and its controls and says so (#1
   const mount = page.locator('[data-player-mount]');
   await expect(mount).toHaveAttribute('data-state', 'failed');
   await expect(page.locator('[data-player-error]')).toBeVisible();
-  await expect(page.locator('[data-player-error]')).toContainText('could not load');
+  await expect(page.locator('[data-player-error]')).toContainText('did not load');
   await expect(page.locator('sd-player')).toBeHidden();
   await expect(page.locator('sd-player button:visible')).toHaveCount(0);
   // The static steps still tell the story.

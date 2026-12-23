@@ -750,12 +750,12 @@ void test('the header says what is listed: markers have no row', () => {
   assert.match(
     note.textContent,
     new RegExp(
-      `^${String(timeline.steps.length)} steps\\. ${String(events.length - markers)} events are listed`,
+      `^${String(timeline.steps.length)} steps\\. The list shows ${String(events.length - markers)} events, with full values\\.`,
     ),
   );
   assert.match(
     note.textContent,
-    new RegExp(`${String(markers)} step markers? (is|are) not listed`),
+    new RegExp(`It does not show the ${String(markers)} markers? that starts? a step\\.$`),
   );
   assert.doesNotMatch(s.el.textContent, /Every event of the run is listed/);
 });

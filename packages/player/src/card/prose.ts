@@ -103,12 +103,16 @@ function inlines(doc: Document, parent: Element, nodes: readonly Inline[], depth
   }
 }
 
-/** Append the blocks to `parent`. Heading levels start at 4, below the card title (h3). */
+/**
+ * Append the blocks to `parent`. Heading levels start at 4, below the card title (h3). `name` is
+ * the accessible name of a table: the title of its step.
+ */
 export function renderBlocks(
   doc: Document,
   parent: Element,
   blocks: readonly Block[],
   depth = 0,
+  name?: string,
 ): void {
   if (depth > 6) return;
   for (const block of blocks) {
@@ -132,7 +136,7 @@ export function renderBlocks(
         }
         for (const item of block.items) {
           const li = doc.createElement('li');
-          renderBlocks(doc, li, item, depth + 1);
+          renderBlocks(doc, li, item, depth + 1, name);
           list.appendChild(li);
         }
         parent.appendChild(list);
@@ -148,6 +152,7 @@ export function renderBlocks(
       }
       case 'table': {
         const table = doc.createElement('table');
+        if (name !== undefined) table.setAttribute('aria-label', name);
         const head = doc.createElement('tr');
         for (const cell of block.head) {
           const th = doc.createElement('th');
@@ -158,10 +163,11 @@ export function renderBlocks(
         table.appendChild(head);
         for (const row of block.rows) {
           const tr = doc.createElement('tr');
-          for (const cell of row) {
-            const td = doc.createElement('td');
-            inlines(doc, td, cell, 0);
-            tr.appendChild(td);
+          for (const [i, cell] of row.entries()) {
+            const el = doc.createElement(i === 0 ? 'th' : 'td');
+            if (i === 0) el.setAttribute('scope', 'row');
+            inlines(doc, el, cell, 0);
+            tr.appendChild(el);
           }
           table.appendChild(tr);
         }

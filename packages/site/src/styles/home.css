@@ -575,7 +575,7 @@
   animation-play-state: paused;
 }
 
-/* ---- Next on the line ---- */
+/* ---- Next lessons ---- */
 .line {
   display: grid;
   gap: var(--ls-space-12);

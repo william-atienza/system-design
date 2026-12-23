@@ -139,10 +139,10 @@ const words = (slug: string): string => slug.replaceAll('-', ' ');
 
 const OUTCOME_WORDS: Readonly<Record<Outcome, string>> = {
   'in-flight': 'in flight',
-  committed: 'committed',
-  failed: 'failed, dropped',
-  waiting: 'waiting, timed out',
-  ghost: 'ghost, duplicate delivery',
+  committed: 'received',
+  failed: 'lost',
+  waiting: 'no reply before the timeout',
+  ghost: 'duplicate',
   compensating: 'compensating',
 };
 
@@ -265,7 +265,7 @@ export function computeTimeline(timeline: Timeline, width: number = TRACK_WIDTH)
     const send = events[seq];
     const op = send?.kind === 'send' ? send.payload.op : '';
     const to = send?.kind === 'send' ? edgeOf.get(send.edge)?.to : undefined;
-    const span = t1 === null ? 'in flight' : formatMs(t1 - t0);
+    const span = t1 === null ? '' : `, ${formatMs(t1 - t0)}`;
     return {
       id,
       kind: 'bar',
@@ -277,7 +277,7 @@ export function computeTimeline(timeline: Timeline, width: number = TRACK_WIDTH)
       t1,
       outcome,
       endStep: endSeq === null ? null : stepOf(endSeq),
-      name: `${words(op).toUpperCase()}, ${nameOf(actor)}${to === undefined ? '' : ` to ${nameOf(to)}`}, ${span}, ${OUTCOME_WORDS[outcome]}`,
+      name: `${words(op).toUpperCase()}, ${nameOf(actor)}${to === undefined ? '' : ` to ${nameOf(to)}`}${span}, ${OUTCOME_WORDS[outcome]}`,
     };
   }
 
@@ -318,12 +318,12 @@ export function computeTimeline(timeline: Timeline, width: number = TRACK_WIDTH)
       const amount = formatAmount(parseMoney(e.payload.amount.minor, e.payload.amount.currency));
       what = `${nameOf(e.actor)} posts ${e.payload.side} ${amount}`;
     } else if (e.kind === 'row-insert' && hasMoney(Object.values(e.payload.row))) {
-      what = `${nameOf(e.actor)} inserts ${e.payload.key} in ${words(e.payload.table)}`;
+      what = `${nameOf(e.actor)} adds ${e.payload.key} to ${words(e.payload.table)}`;
     } else if (
       e.kind === 'row-update' &&
       hasMoney(e.payload.changes.flatMap((c) => [c.from, c.to]))
     ) {
-      what = `${nameOf(e.actor)} updates ${e.payload.key} in ${words(e.payload.table)}`;
+      what = `${nameOf(e.actor)} changes ${e.payload.key} in ${words(e.payload.table)}`;
     }
     if (what === null) continue;
     diamonds.push({

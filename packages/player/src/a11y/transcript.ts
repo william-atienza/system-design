@@ -127,7 +127,7 @@ export function createTranscript(options: TranscriptOptions): Transcript {
       if (prose && prose.body.length > 0) {
         const body = doc.createElement('div');
         body.setAttribute('class', 'ls-transcript-card');
-        renderBlocks(doc, body, prose.body);
+        renderBlocks(doc, body, prose.body, 0, prose.title);
         li.appendChild(body);
       }
       const rows: Element[] = [];
@@ -201,10 +201,11 @@ export function createTranscript(options: TranscriptOptions): Transcript {
       list.appendChild(li);
     }
     dialog.appendChild(list);
-    note.textContent = `${String(timeline.steps.length)} ${timeline.steps.length === 1 ? 'step' : 'steps'}. ${String(listed)} events are listed, with their full values${
+    const count = (n: number, word: string): string => `${String(n)} ${word}${n === 1 ? '' : 's'}`;
+    note.textContent = `${count(timeline.steps.length, 'step')}. The list shows ${count(listed, 'event')}, with full values.${
       markers === 0
-        ? '.'
-        : `; ${String(markers)} step ${markers === 1 ? 'marker is' : 'markers are'} not listed, as ${markers === 1 ? 'it only opens' : 'they only open'} a step.`
+        ? ''
+        : ` It does not show the ${count(markers, 'marker')} that ${markers === 1 ? 'starts' : 'start'} a step.`
     }`;
   };
 

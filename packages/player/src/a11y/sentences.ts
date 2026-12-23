@@ -73,7 +73,7 @@ export function sentenceFor(timeline: Timeline, e: TraceEvent): Sentence | null 
       const dup = timeline.checked.redeliveries.has(e.seq) || p.duplicate === true;
       return done('receive', name(e.actor), [
         `${name(e.actor)} receives ${labelOf(p.msg)}${from === undefined ? '' : ` from ${name(from)}`}`,
-        ...(dup ? [', a duplicate delivery'] : []),
+        ...(dup ? [', a duplicate'] : []),
         ...(p.delayed_by === undefined || p.delayed_by === 0
           ? []
           : [`, delayed by ${String(p.delayed_by)} ms`]),
@@ -103,7 +103,7 @@ export function sentenceFor(timeline: Timeline, e: TraceEvent): Sentence | null 
         ([k, v]) => `${words(k)} ${cellText(cellValue(v, `${at}/${k}`))}`,
       );
       return done('row-insert', name(e.actor), [
-        `${name(e.actor)} inserts a row in ${words(e.payload.table)}: ${e.payload.key}${fields.length > 0 ? `, ${fields.join(', ')}` : ''}.`,
+        `${name(e.actor)} adds a row to ${words(e.payload.table)}: ${e.payload.key}${fields.length > 0 ? `, ${fields.join(', ')}` : ''}.`,
       ]);
     }
     case 'row-update': {
@@ -113,7 +113,7 @@ export function sentenceFor(timeline: Timeline, e: TraceEvent): Sentence | null 
           `${words(c.field)} from ${cellText(cellValue(c.from, `${at}/${String(i)}/from`))} to ${cellText(cellValue(c.to, `${at}/${String(i)}/to`))}`,
       );
       return done('row-update', name(e.actor), [
-        `${name(e.actor)} updates ${e.payload.key} in ${words(e.payload.table)}: ${changes.join('; ')}.`,
+        `${name(e.actor)} changes ${e.payload.key} in ${words(e.payload.table)}: ${changes.join('; ')}.`,
       ]);
     }
     case 'post-entry': {
