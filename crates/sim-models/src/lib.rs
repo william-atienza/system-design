@@ -46,6 +46,8 @@ pub mod outbox;
 pub mod payment_path;
 #[cfg(feature = "module-g")]
 pub mod reconciliation;
+#[cfg(feature = "module-c")]
+pub mod replication;
 #[cfg(feature = "module-d")]
 pub mod saga;
 #[cfg(feature = "toy")]
@@ -65,6 +67,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &decimals::Decimals,
     #[cfg(feature = "module-b3")]
     &isolation::BalanceIsolation,
+    #[cfg(feature = "module-c")]
+    &replication::LedgerReplication,
     #[cfg(feature = "module-d")]
     &outbox::TransactionalOutbox,
     #[cfg(feature = "module-d")]
