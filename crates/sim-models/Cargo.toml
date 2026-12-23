@@ -19,11 +19,12 @@ insta = { version = "=1.49.0", default-features = false }
 # path: the payment path model); `module-b` is curriculum module B (core payment correctness:
 # the idempotency model, which builds the payment path in as well); `module-b3` is lesson B3 of that
 # module (the isolation model, which builds the ledger in as well); `module-c` is curriculum
-# module C (data and consistency: the replication model); `module-d` is curriculum
-# module D (messaging and workflow: the outbox model, which builds the ledger in as well);
-# `module-e` is curriculum module E (resilience: the rate limiter model); `module-g` is curriculum
-# module G (operations: the reconciliation model, which builds the ledger in as well). All are on
-# by default so the workspace's standard `cargo clippy` and `cargo test` commands build and check them.
+# module C (data and consistency: the replication and consistency models); `module-d` is curriculum
+# module D (messaging and workflow: the outbox and saga models, which build the ledger in as well);
+# `module-e` is curriculum module E (resilience: the rate limiter and circuit breaker models);
+# `module-g` is curriculum module G (operations: the reconciliation model, which builds the ledger
+# in as well). All are on by default so the workspace's standard `cargo clippy` and `cargo test`
+# commands build and check them.
 [features]
 default = ["toy", "module-a", "module-b", "module-b3", "module-c", "module-d", "module-e", "module-g"]
 toy = []
