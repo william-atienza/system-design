@@ -25,14 +25,8 @@ export interface A11yLayer {
 export function mountA11y(options: A11yOptions): A11yLayer {
   const live = mountLive(options);
   const transcript = createTranscript({
-    document: options.document,
-    host: options.host,
-    player: options.player,
-    content: options.content,
+    ...options,
     shown: () => Math.max(0, options.player.position - 1),
-    ...(options.onSelect ? { onSelect: options.onSelect } : {}),
-    ...(options.prefix === undefined ? {} : { prefix: options.prefix }),
-    ...(options.fallback ? { fallback: options.fallback } : {}),
   });
   return {
     live,

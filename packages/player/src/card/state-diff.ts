@@ -2,15 +2,54 @@
 // read from the events of the step in the timeline the scene was built from, and values go
 // through the scene's own `cellValue` and the shared amount formatter, so the card and the
 // scene cannot disagree and no amount passes through a JavaScript number.
-import { formatAmount, formatWireAmount, parseMoney } from '../money.ts';
+import { formatWireAmount } from '../money.ts';
 import { quantityReading } from '../invariant-bar/quantity.ts';
-import { cellValue } from '../scene/reducer.ts';
-import { roleOfWord } from '../scene/vocabulary.ts';
+import { roleOfWord, words } from '../scene/vocabulary.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
-import type { TraceEvent } from '../types/index.ts';
+import type { TraceEvent, Value } from '../types/index.ts';
+import { ERROR_TEXT } from '../errors.ts';
 import { cellText } from '../render/svg/store-table.ts';
+import { cellValue } from '../scene/reducer.ts';
+import type { EdgeSpec, SceneSpec } from '../scene/types.ts';
 import { ROLE_GLYPH } from '../render/svg/glyphs.ts';
 import type { GlyphName } from './types.ts';
+
+// The words that the state diff and the transcript share (K-22 to K-24): the names a lesson gives,
+// a value of the trace as text, and the sentence of a new row.
+export interface SpecNames {
+  /** An actor's name in the lesson, else its id in words. */
+  readonly name: (actor: string) => string;
+  /** An invariant's label in the lesson, else its id in words. */
+  readonly label: (invariant: string) => string;
+  readonly edges: ReadonlyMap<string, EdgeSpec>;
+}
+
+export function specNames(spec: SceneSpec): SpecNames {
+  const names = new Map(spec.nodes.map((n) => [n.id, n.name]));
+  const labels = new Map(spec.invariants.map((i) => [i.id, i.label]));
+  return {
+    name: (id) => names.get(id) ?? words(id),
+    label: (id) => labels.get(id) ?? words(id),
+    edges: new Map(spec.edges.map((e) => [e.id, e])),
+  };
+}
+
+/** A value of event `seq` as text. `field` is its place in the payload, for an error's path. */
+export function valueText(value: Value, seq: number, field: string): string {
+  const path = ERROR_TEXT ? `/events/${String(seq)}/payload/${field}` : '';
+  return cellText(cellValue(value, path));
+}
+
+/** `Payments DB adds a row to payments: k-1, amount 120.00 EUR.` */
+export function rowAdded(
+  { name }: SpecNames,
+  { actor, seq, payload }: Extract<TraceEvent, { kind: 'row-insert' }>,
+): string {
+  const fields = Object.entries(payload.row).map(
+    ([k, v]) => `, ${words(k)} ${valueText(v, seq, ERROR_TEXT ? `row/${k}` : '')}`,
+  );
+  return `${name(actor)} adds a row to ${words(payload.table)}: ${payload.key}${fields.join('')}.`;
+}
 
 export type DiffKind =
   | 'message'
@@ -43,118 +82,83 @@ export function afterComma(text: string): string {
     : text;
 }
 
-/** K-23: a slug is shown with its hyphens as spaces. */
-const words = (slug: string): string => slug.replaceAll('-', ' ');
-
-function line(kind: DiffKind, glyph: GlyphName, text: string, seq: number): DiffLine {
-  return { kind, glyph, text, seq };
-}
-
 /** Every line of step `index`, in trace order. The caller cuts the list at DIFF_LINES_MAX. */
 export function stateDiff(timeline: Timeline, index: number): DiffLine[] {
   const step = timeline.steps[index];
   if (!step) return [];
-  const names = new Map(timeline.spec.nodes.map((n) => [n.id, n.name] as const));
-  const edges = new Map(timeline.spec.edges.map((e) => [e.id, e] as const));
-  const invariants = new Map(timeline.spec.invariants.map((i) => [i.id, i.label] as const));
-  const name = (id: string): string => names.get(id) ?? words(id);
+  const names = specNames(timeline.spec);
+  const { name, edges } = names;
   const events: readonly TraceEvent[] = timeline.checked.trace.events;
   const out: DiffLine[] = [];
   for (let seq = step.first; seq < step.end; seq++) {
     const e = events[seq];
     if (!e || timeline.checked.unknown[seq] === true) continue;
-    const at = `/events/${String(seq)}/payload`;
+    const add = (kind: DiffKind, glyph: GlyphName, text: string): void => {
+      out.push({ kind, glyph, text, seq });
+    };
     switch (e.kind) {
       case 'send': {
         const to = edges.get(e.edge)?.to;
         const amount =
-          e.payload.amount === undefined
-            ? ''
-            : `, amount ${formatAmount(parseMoney(e.payload.amount.minor, e.payload.amount.currency))}`;
-        out.push(
-          line(
-            'message',
-            'chevron',
-            `${name(e.actor)} sends ${words(e.payload.op)}${to === undefined ? '' : ` to ${name(to)}`}${amount}.`,
-            seq,
-          ),
+          e.payload.amount === undefined ? '' : `, amount ${formatWireAmount(e.payload.amount)}`;
+        add(
+          'message',
+          'chevron',
+          `${name(e.actor)} sends ${words(e.payload.op)}${to === undefined ? '' : ` to ${name(to)}`}${amount}.`,
         );
         break;
       }
       case 'drop':
-        out.push(line('dropped', 'cross', `A message is lost on ${words(e.edge)}.`, seq));
+        add('dropped', 'cross', `A message is lost on ${words(e.edge)}.`);
         break;
       case 'timeout':
-        out.push(line('timeout', 'hourglass', `${name(e.actor)} stops waiting for a reply.`, seq));
+        add('timeout', 'hourglass', `${name(e.actor)} stops waiting for a reply.`);
         break;
-      case 'row-insert': {
-        const fields = Object.entries(e.payload.row).map(
-          ([k, v]) => `${words(k)} ${cellText(cellValue(v, `${at}/row/${k}`))}`,
-        );
-        out.push(
-          line(
-            'row-added',
-            'tick',
-            `${name(e.actor)} adds a row to ${words(e.payload.table)}: ${e.payload.key}${fields.length > 0 ? `, ${fields.join(', ')}` : ''}.`,
-            seq,
-          ),
-        );
+      case 'row-insert':
+        add('row-added', 'tick', rowAdded(names, e));
         break;
-      }
       case 'row-update': {
         for (const [i, c] of e.payload.changes.entries()) {
-          const from = cellText(cellValue(c.from, `${at}/changes/${String(i)}/from`));
-          const to = cellText(cellValue(c.to, `${at}/changes/${String(i)}/to`));
-          out.push(
-            line(
-              'value-changed',
-              'tick',
-              `${name(e.actor)} changes ${words(c.field)} of ${e.payload.key} in ${words(e.payload.table)} from ${from} to ${to}.`,
-              seq,
-            ),
+          const from = valueText(c.from, seq, ERROR_TEXT ? `changes/${String(i)}/from` : '');
+          const to = valueText(c.to, seq, ERROR_TEXT ? `changes/${String(i)}/to` : '');
+          add(
+            'value-changed',
+            'tick',
+            `${name(e.actor)} changes ${words(c.field)} of ${e.payload.key} in ${words(e.payload.table)} from ${from} to ${to}.`,
           );
         }
         break;
       }
       case 'post-entry': {
-        const amount = formatAmount(parseMoney(e.payload.amount.minor, e.payload.amount.currency));
-        out.push(
-          line(
-            'entry',
-            'tick',
-            `${name(e.actor)} posts ${e.payload.side} ${amount} to ${words(e.payload.account)}, entry ${e.payload.entry}.`,
-            seq,
-          ),
+        const amount = formatWireAmount(e.payload.amount);
+        add(
+          'entry',
+          'tick',
+          `${name(e.actor)} posts ${e.payload.side} ${amount} to ${words(e.payload.account)}, entry ${e.payload.entry}.`,
         );
         break;
       }
       case 'state': {
         const role = roleOfWord(e.payload.to);
-        out.push(
-          line(
-            'state',
-            role === null ? 'chevron' : ROLE_GLYPH[role],
-            `${name(e.actor)} changes from ${words(e.payload.from)} to ${words(e.payload.to)}${e.payload.cause === 'fault' ? ', caused by a fault' : ''}.`,
-            seq,
-          ),
+        add(
+          'state',
+          role === null ? 'chevron' : ROLE_GLYPH[role],
+          `${name(e.actor)} changes from ${words(e.payload.from)} to ${words(e.payload.to)}${e.payload.cause === 'fault' ? ', caused by a fault' : ''}.`,
         );
         break;
       }
       case 'invariant': {
-        const label = invariants.get(e.payload.id) ?? words(e.payload.id);
+        const label = names.label(e.payload.id);
         // A quantity reads with its unit, against its bound when it has one; money as before.
         const reading = quantityReading(e.payload);
         const measured = reading === null ? formatWireAmount(e.payload.measured) : reading.value;
         const over = reading !== null && e.payload.status === 'violated' ? reading.detail : null;
-        out.push(
-          line(
-            'invariant',
-            e.payload.status === 'holds' ? 'tick' : 'cross',
-            e.payload.status === 'holds'
-              ? `${label}: holds, ${measured}.`
-              : `${label}: violated, ${afterComma(over ?? `${measured}.`)}`,
-            seq,
-          ),
+        add(
+          'invariant',
+          e.payload.status === 'holds' ? 'tick' : 'cross',
+          e.payload.status === 'holds'
+            ? `${label}: holds, ${measured}.`
+            : `${label}: violated, ${afterComma(over ?? `${measured}.`)}`,
         );
         break;
       }

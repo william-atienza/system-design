@@ -3,20 +3,112 @@
 // (A11Y-24). Closing returns focus to the control that opened it. Text goes in with
 // `textContent` only.
 import { appendRows, fillText } from '../a11y/table.ts';
+import { make, makeButton } from '../icon.ts';
 import { KEY_LIST } from './keymap.ts';
 
-export interface KeyDialog {
+export interface Dialog {
   readonly element: HTMLElement;
   readonly isOpen: boolean;
   open(opener: HTMLElement | null): void;
   close(): void;
   toggle(opener: HTMLElement | null): void;
+  destroy(): void;
 }
 
 interface DialogLike extends HTMLElement {
   showModal?: () => void;
   close?: () => void;
 }
+
+export interface DialogParts {
+  readonly dialog: Dialog;
+  readonly title: HTMLElement;
+  readonly closeButton: HTMLElement;
+}
+
+/**
+ * What the key list and the transcript share: a native modal <dialog> with a title and a Close
+ * button (A11Y-24). Escape and Close close it, and focus goes back when it closes. A native close
+ * (a backdrop click, a cancel) arrives as `close`: the state and the focus stay in step.
+ */
+export function createDialog(
+  doc: Document,
+  options: {
+    /** The class, without `ls-`. */
+    readonly name: string;
+    readonly titleId: string;
+    readonly title: string;
+    /** `data-control` of the Close button. */
+    readonly close: string;
+    /** Runs before the dialog shows. */
+    readonly prepare: () => void;
+    /** Where focus goes when the dialog closes. */
+    readonly back: (opener: HTMLElement | null) => HTMLElement | null;
+  },
+): DialogParts {
+  const { titleId } = options;
+  const element: DialogLike = make(doc, 'dialog', {
+    class: `ls-${options.name}`,
+    'aria-labelledby': titleId,
+  });
+  const closeButton = makeButton(doc, { 'data-control': options.close }, 'Close');
+  let opener: HTMLElement | null = null;
+  let isOpen = false;
+
+  // Runs once for each close: `close` calls it, and so does the event of a native close.
+  const ended = (): void => {
+    if (!isOpen) return;
+    isOpen = false;
+    const from = opener;
+    opener = null;
+    options.back(from)?.focus();
+  };
+  const close = (): void => {
+    if (!isOpen) return;
+    if (typeof element.close === 'function') element.close();
+    else element.removeAttribute('open');
+    ended();
+  };
+  closeButton.addEventListener('click', close);
+  element.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+  });
+  element.addEventListener('close', ended);
+
+  return {
+    title: make(doc, 'h2', { id: titleId }, options.title),
+    closeButton,
+    dialog: {
+      element,
+      get isOpen() {
+        return isOpen;
+      },
+      open(from) {
+        if (isOpen) return;
+        options.prepare();
+        opener = from;
+        isOpen = true;
+        if (typeof element.showModal === 'function') element.showModal();
+        else element.setAttribute('open', '');
+        closeButton.focus();
+      },
+      close,
+      toggle(from) {
+        if (isOpen) close();
+        else this.open(from);
+      },
+      destroy() {
+        isOpen = false;
+        element.remove();
+      },
+    },
+  };
+}
+
+export type KeyDialog = Dialog;
 
 let counter = 0;
 
@@ -25,84 +117,22 @@ export function createKeyDialog(
   options: { readonly singleKeysOn: () => boolean; readonly prefix?: string },
 ): KeyDialog {
   counter += 1;
-  const titleId = `${options.prefix ?? 'ls-'}key-dialog-title-${String(counter)}`;
-  const dialog = doc.createElement('dialog') as DialogLike;
-  dialog.setAttribute('class', 'ls-key-dialog');
-  dialog.setAttribute('aria-labelledby', titleId);
-
-  const title = doc.createElement('h2');
-  title.setAttribute('id', titleId);
-  title.textContent = 'Keyboard shortcuts';
-  dialog.appendChild(title);
-
-  const note = doc.createElement('p');
-  note.setAttribute('class', 'ls-key-dialog-note');
-  dialog.appendChild(note);
-
-  const table = doc.createElement('table');
-  const caption = doc.createElement('caption');
-  caption.textContent = 'Keys and what they do';
-  table.appendChild(caption);
-  const keys = KEY_LIST.map((k) => [k.key, k.action, k.scope]);
-  appendRows(doc, table, [['Key', 'Action', 'Where'], ...keys], fillText);
-  dialog.appendChild(table);
-
-  const closeButton = doc.createElement('button');
-  closeButton.setAttribute('type', 'button');
-  closeButton.setAttribute('class', 'ls-button');
-  closeButton.setAttribute('data-control', 'close');
-  closeButton.textContent = 'Close';
-  dialog.appendChild(closeButton);
-
-  let opener: HTMLElement | null = null;
-  let open = false;
-
-  const close = (): void => {
-    if (!open) return;
-    open = false;
-    if (typeof dialog.close === 'function') dialog.close();
-    else dialog.removeAttribute('open');
-    const back = opener;
-    opener = null;
-    back?.focus();
-  };
-
-  closeButton.addEventListener('click', close);
-  dialog.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    event.preventDefault();
-    event.stopPropagation();
-    close();
-  });
-  // A native Escape or backdrop close arrives as `close`; keep the state and focus in step.
-  dialog.addEventListener('close', () => {
-    if (!open) return;
-    open = false;
-    const back = opener;
-    opener = null;
-    back?.focus();
-  });
-
-  return {
-    element: dialog,
-    get isOpen() {
-      return open;
-    },
-    open(from) {
-      if (open) return;
+  const note = make(doc, 'p', 'ls-key-dialog-note');
+  const { dialog, title, closeButton } = createDialog(doc, {
+    name: 'key-dialog',
+    titleId: `${options.prefix ?? 'ls-'}key-dialog-title-${String(counter)}`,
+    title: 'Keyboard shortcuts',
+    close: 'close',
+    prepare() {
       note.textContent = options.singleKeysOn()
         ? 'Single-key shortcuts work while focus is inside the player.'
         : 'Single-key shortcuts are off. Controls work with Tab, Enter and Space.';
-      opener = from;
-      open = true;
-      if (typeof dialog.showModal === 'function') dialog.showModal();
-      else dialog.setAttribute('open', '');
-      closeButton.focus();
     },
-    close,
-    toggle(from) {
-      if (open) close();
-      else this.open(from);
-    },
-  };
+    back: (opener) => opener,
+  });
+  const table = make(doc, 'table', {}, [make(doc, 'caption', {}, 'Keys and what they do')]);
+  const keys = KEY_LIST.map((k) => [k.key, k.action, k.scope]);
+  appendRows(doc, table, [['Key', 'Action', 'Where'], ...keys], fillText);
+  for (const part of [title, note, table, closeButton]) dialog.element.appendChild(part);
+  return dialog;
 }

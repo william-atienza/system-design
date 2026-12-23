@@ -12,6 +12,7 @@ import AppScript from '../../../components/AppScript.astro';
 import ComplianceNote from '../../../components/ComplianceNote.astro';
 import Glyph from '../../../components/Glyph.astro';
 import Hops from '../../../components/Hops.astro';
+import LessonRoute from '../../../components/LessonRoute.astro';
 import LessonPlayer from '../../../components/LessonPlayer.astro';
 import Predict from '../../../components/Predict.astro';
 import Prose from '../../../components/Prose.astro';
@@ -32,14 +33,19 @@ import partStyles from '../../../styles/parts.css?url';
 export function getStaticPaths() {
   const lessons = buildLessons();
   return LOCALES.flatMap((lang) =>
-    lessons.map((lesson) => ({ params: { lang, id: lessonSegment(lesson) }, props: { lesson } })),
+    lessons.map((lesson) => ({
+      params: { lang, id: lessonSegment(lesson) },
+      props: { lesson, lessons },
+    })),
   );
 }
 
 interface Props {
   lesson: SiteLesson;
+  /** Every built lesson, for the lesson route. */
+  lessons: readonly SiteLesson[];
 }
-const { lesson } = Astro.props;
+const { lesson, lessons } = Astro.props;
 const lang = Astro.params.lang as Locale;
 const s = strings(lang);
 const base = import.meta.env.BASE_URL;
@@ -256,6 +262,7 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
       }
       <p class="model-note" id="model-note">{s('model.sentence')}</p>
     </section>
+    <LessonRoute lang={lang} id={lesson.id} lessons={lessons} />
     <ReadingListScript />
   </article>
 </Base>

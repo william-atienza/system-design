@@ -28,38 +28,32 @@ export interface KeyRow {
 }
 
 /** The key list, row for row as in docs/design-language.md and docs/player-architecture.md. */
-export const KEY_LIST: readonly KeyRow[] = [
-  { key: 'Right arrow', action: 'Next step', scope: 'Player focused' },
-  { key: 'Left arrow', action: 'Previous step', scope: 'Player focused' },
-  { key: 'Space', action: 'Play or pause', scope: 'Player focused' },
-  { key: 'Home', action: 'Go to the first step and pause', scope: 'Player focused' },
-  { key: 'End', action: 'Go to the last step and pause', scope: 'Player focused' },
-  { key: '1 to 9', action: 'Go to that step', scope: 'Player focused' },
-  { key: 'R', action: 'Replay the current step', scope: 'Player focused' },
-  { key: 'P', action: 'Play or pause', scope: 'Player focused' },
-  { key: 'F', action: 'Open or close the fault deck', scope: 'Player focused' },
-  { key: 'C', action: 'Turn compare mode on or off', scope: 'Player focused' },
-  { key: 'T', action: 'Open or close the transcript', scope: 'Player focused' },
-  { key: '0', action: 'Fit view', scope: 'Player focused' },
-  { key: '+ or =', action: 'Zoom in one level', scope: 'Player focused' },
-  { key: '-', action: 'Zoom out one level', scope: 'Player focused' },
-  { key: '/', action: 'Open search', scope: 'Player focused' },
-  { key: '?', action: 'Show the keyboard shortcuts', scope: 'Player focused' },
-  {
-    key: 'Escape',
-    action: 'Close the open panel or dialog, or leave full screen',
-    scope: 'Anywhere in the player',
-  },
-  { key: 'Tab, Shift+Tab', action: 'Next or previous control or node', scope: 'Anywhere' },
-  { key: 'Enter', action: 'Use the focused control', scope: 'A control' },
-  { key: 'Left, Right arrow', action: 'Move by one step', scope: 'Position slider focused' },
-  { key: 'Page Up, Page Down', action: 'Move by one step', scope: 'Position slider focused' },
-  {
-    key: 'Up, Down arrow',
-    action: 'Move between options',
-    scope: 'A selector, tabs or a group',
-  },
-];
+export const KEY_LIST: readonly KeyRow[] = (
+  [
+    ['Right arrow', 'Next step'],
+    ['Left arrow', 'Previous step'],
+    ['Space', 'Play or pause'],
+    ['Home', 'Go to the first step and pause'],
+    ['End', 'Go to the last step and pause'],
+    ['1 to 9', 'Go to that step'],
+    ['R', 'Replay the current step'],
+    ['P', 'Play or pause'],
+    ['F', 'Open or close the fault deck'],
+    ['C', 'Turn compare mode on or off'],
+    ['T', 'Open or close the transcript'],
+    ['0', 'Fit view'],
+    ['+ or =', 'Zoom in one level'],
+    ['-', 'Zoom out one level'],
+    ['/', 'Open search'],
+    ['?', 'Show the keyboard shortcuts'],
+    ['Escape', 'Close the open panel or dialog, or leave full screen', 'Anywhere in the player'],
+    ['Tab, Shift+Tab', 'Next or previous control or node', 'Anywhere'],
+    ['Enter', 'Use the focused control', 'A control'],
+    ['Left, Right arrow', 'Move by one step', 'Position slider focused'],
+    ['Page Up, Page Down', 'Move by one step', 'Position slider focused'],
+    ['Up, Down arrow', 'Move between options', 'A selector, tabs or a group'],
+  ] as const satisfies readonly (readonly [key: string, action: string, scope?: string])[]
+).map(([key, action, scope = 'Player focused']) => ({ key, action, scope }));
 
 export interface KeyLike {
   readonly key: string;

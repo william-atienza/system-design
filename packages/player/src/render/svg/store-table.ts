@@ -1,6 +1,7 @@
 // The store node's mini table (NEP-10 to NEP-15, K-7, K-8) and the ledger's T-account (MON-7,
 // MON-8, MON-15, MON-16, K-9). At most four body rows: the most recent, with a `+n` count of
 // the hidden ones.
+import { chipWord } from '../../scene/vocabulary.ts';
 import { formatAmount, formatWireAmount } from '../../money.ts';
 import { STORE_ROWS_MAX } from '../../scene/spec.ts';
 import type { CellValue, EntryLine, RowState } from '../../scene/types.ts';
@@ -17,7 +18,7 @@ import {
 import { classes, px, type DrawContext } from './context.ts';
 import { keyHash, keyTag, keyTagWidth } from '../../glyphs/key-tag.ts';
 import { stamp, stampWidth } from '../../glyphs/stamps.ts';
-import { charsIn, dataWidth, useGlyph, type GlyphName } from './glyphs.ts';
+import { charsIn, dataText, dataWidth, useGlyph, type GlyphName } from './glyphs.ts';
 import {
   HEAD_CHAR_WIDTH,
   SIDE_LABEL_WIDTH,
@@ -29,7 +30,7 @@ import {
   widestAmount,
   type TLayout,
 } from './mon7.ts';
-import { codePoints, cut, h, t, type VNode } from './vtree.ts';
+import { codePoints, cut, h, type VNode } from './vtree.ts';
 
 /**
  * Table geometry in px inside the node's content group (ID-8). Row heights and the table width
@@ -228,18 +229,16 @@ function header(l: Layout, cols: TableColumns, labels: readonly string[]): VNode
           role: 'group',
           'aria-label': `${String(n)} more ${n === 1 ? 'column' : 'columns'}`,
         },
-        t(
-          'text',
+        dataText(
           {
             class: 'ls-table__head',
             x: l.width - 4,
             y: baseline(l, l.headerY),
             'text-anchor': 'end',
-            textLength: codePoints(more).length * HEAD_CHAR_WIDTH,
-            lengthAdjust: 'spacingAndGlyphs',
             'aria-hidden': 'true',
           },
           more,
+          HEAD_CHAR_WIDTH,
         ),
       ),
     );
@@ -412,10 +411,7 @@ export function storeTable(ctx: DrawContext, node: string, rows: readonly RowSta
   const cols = tableColumns(ctx, rows, ctx.twinRows?.get(node));
   const { rows: shown } = visibleRows(rows);
   return [
-    ...header(layout(ctx), cols, [
-      'KEY',
-      ...cols.fields.map((c) => c.replace(/-/g, ' ').toUpperCase()),
-    ]),
+    ...header(layout(ctx), cols, ['KEY', ...cols.fields.map(chipWord)]),
     ...shown.map((r, i) => storeRow(ctx, node, r, cols, i)),
   ];
 }

@@ -3,7 +3,7 @@
 // `step-start`, `seek` and `design` events, and says it politely once per change.
 //
 // - In the card's frame: a step that changes in play waits for the next frame of the document
-//   timeline, the frame source of the card (see nextFrame), and never runs in the commit frame
+//   timeline, the frame source of the card (`cardFrame` of the element), and never runs in the commit frame
 //   of the scene (#188). Any other event shows at once. A later event of the same frame wins, so a `design` ahead of its `step-start` shows once.
 // - Not while the scrubber moves (A11Y-19): the view follows, the sentence waits for rest.
 // - Compare mode shows no screen (PANE-18): its own sentence, said once.
@@ -25,7 +25,6 @@ if (pane && el && live) {
   let at = 0;
   let scrub = false;
   let held = false;
-  let frame: { cancel(): void } | null = null;
 
   const say = (): void => {
     if (!scrub && on && on !== said) {
@@ -46,37 +45,11 @@ if (pane && el && live) {
     on = next;
     say();
   };
-  // The next frame by the document timeline, as the card's region takes it (player/frames.ts
-  // `documentFrames`): a target-less 1 ms animation finishes at the next animation update, so a
-  // request made while `step-start` is dispatched lands in the card's frame. An animation-frame
-  // callback would run in the same frame as the scene's commit, one before the card. The site
-  // script does not import player code, so the few lines are repeated here.
-  const nextFrame = (run: () => void): { cancel(): void } => {
-    if (typeof Animation === 'function' && typeof KeyframeEffect === 'function') {
-      const a = new Animation(
-        new KeyframeEffect(null, [], { duration: 1, fill: 'none' }),
-        document.timeline,
-      );
-      a.finished.then(run, () => undefined);
-      a.play();
-      return a;
-    }
-    const h = requestAnimationFrame(run);
-    return {
-      cancel: () => {
-        cancelAnimationFrame(h);
-      },
-    };
-  };
+  const inFrame = el.cardFrame();
   const go = (step: number): void => {
-    frame?.cancel();
-    frame = null;
-    if (el.player.status === 'playing')
-      frame = nextFrame(() => {
-        frame = null;
-        show(step);
-      });
-    else show(step);
+    inFrame(() => {
+      show(step);
+    });
   };
   const on_ = (type: string, fn: (d: { index: number; position: number }) => void): void => {
     el.addEventListener(`sd-${type}`, (e) => {
