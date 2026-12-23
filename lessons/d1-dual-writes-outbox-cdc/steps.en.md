@@ -20,7 +20,7 @@ No event exists: it was only in the memory of the service. The customer paid 120
 
 ## publish-first: The other order: publish first, then commit
 
-The other order has its own failure. If the service publishes first, a crash before the commit leaves the ledger with no posting. The customer gets a message for a payment of 120.00 EUR that did not commit. This breaks "No event without a committed posting" (MF-21).
+The scene still shows the first order. The other order has its own failure. If the service publishes first, a crash before the commit leaves the ledger with no posting. The customer then gets a message for a payment of 120.00 EUR that did not commit. That order breaks "No event without a committed posting" (MF-21).
 
 ## one-transaction: The fix: the event is a row in the same transaction
 
@@ -78,7 +78,7 @@ The relay publishes again, as attempt 2. The broker acknowledges it, and the row
 
 ## audit: What an auditor can check
 
-Count the postings and the outbox rows: each posting has one row. The oldest pending row shows how late events are. Where events feed risk reports, complete and timely data is commonly mapped to BCBS 239 (verify with SME). This is teaching material, not legal advice.
+Count the postings and the outbox rows: each posting has one row. The oldest pending row shows how late events are. Where events feed risk reports, complete and timely data is commonly mapped to BCBS 239 (verify with SME).
 
 ## decide-lost-notices: Decide: merchants get no payment message
 
@@ -90,7 +90,7 @@ A balance table is in the database of the ledger. Update it through an outbox an
 
 ## decide-relay-down: Decide: 4,000 pending rows
 
-The relay was down for 2 hours: 4,000 rows are pending. Restart the relay, delete the rows, or publish them by hand? Restart the relay: it publishes in stamp order. Deleted rows leave postings with no event. By hand, a refund can come before its payment.
+The relay was down for 2 hours: 4,000 rows are pending. Restart the relay, delete the rows, or publish them yourself? Restart the relay: it publishes in stamp order. Deleted rows leave postings with no event. If you publish them yourself, a refund can come before its payment.
 
 ## decide-two-messages: Decide: customers get two messages
 
@@ -114,7 +114,7 @@ Some customers get two messages for one payment. Write the checkpoint before the
   - rolled-back: Nothing is missing: the database removes the posting.
   - Reason: The event was only in the memory of the service, and the crash removed it. The posting is committed, so it stays.
 - one-transaction: The service crashed again, and it published no event. What happens to the outbox row?
-  - lost: The crash removes it, as before.
+  - lost: The crash removes it.
   - relay-reads: A different process reads it.
   - after-restart: It waits until the service restarts.
   - Reason: The row committed with the posting, so the crash did not remove it. The relay is a different process, and it reads the row.

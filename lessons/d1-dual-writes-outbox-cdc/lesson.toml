@@ -2,8 +2,8 @@
 # P1-21 and the scene of P1-17; batch 15 lane G). It follows the B1 template
 # (docs/authoring-guide.md, "Template notes from B1").
 #
-# Status `draft`: `sdc check` and `sdc build` check it, and the site does not publish it. The
-# wiring task (P1-18.D1) publishes it. The model, parameter, fault and marker names are those of
+# Status `unreviewed`: published by P1-18.D1 on the scene of P1-17; the Fintech SME review is
+# open. The model, parameter, fault and marker names are those of
 # the outbox model (P1-05, crates/sim-models/src/outbox.rs, `outbox::MARKERS`).
 # Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. `app`
 # says what the customer's app shows where it changes; it names no amount. No step has a stage:
@@ -15,7 +15,7 @@ id = "d1"
 slug = "dual-writes-outbox-cdc"
 title = "Dual writes, the transactional outbox and CDC"
 kind = "design"
-status = "draft"
+status = "unreviewed"
 duration_minutes = 12
 difficulty = "intermediate"
 prerequisites = ["b2"]
@@ -25,7 +25,7 @@ supported_faults = ["crash-before-commit", "crash-after-commit", "drop"]
 # Scene: docs/design/scenes/d1-dual-writes-outbox-cdc.md (P1-17 slice D1). Positions are those of
 # docs/design/r1-actor-positions.md, "Lessons on the outbox model". The write path is at
 # x 168 and 200: the app, the payments service, and the ledger above the outbox. The event path
-# is one column at x 792: the relay, the broker above it and the consumer above the broker. A
+# is one column at x 680: the relay, the broker above it and the consumer above the broker. A
 # phone window shows each pair of that column whole. The payments service writes the ledger and
 # the outbox in place, so neither has an edge from it (ST-17). The edge order is part of the
 # layout (ST-16).
@@ -33,19 +33,19 @@ supported_faults = ["crash-before-commit", "crash-after-commit", "drop"]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
   { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 168, y = 184 },
-  { id = "notifications", name = "Notifications", icon = "worker", zone = "services", x = 792, y = 216 },
-  { id = "broker", name = "Message broker", icon = "message-broker", zone = "data", x = 792, y = 408 },
-  { id = "relay", name = "Relay", icon = "worker", zone = "data", x = 792, y = 600 },
-  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 200, y = 440 },
-  { id = "outbox", name = "Outbox", icon = "database", zone = "data", x = 200, y = 584 },
+  { id = "notifications", name = "Notifications", icon = "worker", zone = "services", x = 680, y = 208 },
+  { id = "broker", name = "Message broker", icon = "message-broker", zone = "data", x = 680, y = 400 },
+  { id = "relay", name = "Relay", icon = "worker", zone = "data", x = 680, y = 576 },
+  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 200, y = 432 },
+  { id = "outbox", name = "Outbox", icon = "database", zone = "data", x = 200, y = 576 },
 ]
 edges = [
   { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
   { id = "payments-to-app", from = "payments", to = "app", style = "sync" },
   { id = "payments-to-broker", from = "payments", to = "broker", style = "async" },
   { id = "outbox-to-relay", from = "outbox", to = "relay", style = "replication" },
-  { id = "relay-to-broker", from = "relay", to = "broker", style = "sync" },
   { id = "broker-to-relay", from = "broker", to = "relay", style = "sync" },
+  { id = "relay-to-broker", from = "relay", to = "broker", style = "sync" },
   { id = "broker-to-notifications", from = "broker", to = "notifications", style = "async" },
   { id = "notifications-to-broker", from = "notifications", to = "broker", style = "async" },
 ]

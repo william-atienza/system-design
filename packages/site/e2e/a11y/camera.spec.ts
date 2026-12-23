@@ -1,5 +1,5 @@
 // The scene camera in a real browser (P1-147; CAM-1 to CAM-15, RSP-3, RSP-5 to RSP-7). At 375 and
-// 320 px each step of A1, A2, B1 and B2 ends with its receiving node in view; from 864 px on the view
+// 320 px each step of each R1 lesson ends with its receiving node in view; from 864 px on the view
 // is one move for each step, at 1, 1.15 or 1.3. Every action has a key and a visible control, the
 // camera never moves by itself in reduced motion on a wide stage, and it never writes a style.
 import AxeBuilder from '@axe-core/playwright';
@@ -12,16 +12,23 @@ const A1 = '/en/lessons/a1-anatomy-of-a-payment-request/';
 const A2 = '/en/lessons/a2-timeouts-retries-unknown-outcome/';
 const B1 = '/en/lessons/b1-idempotency-keys/';
 const B2 = '/en/lessons/b2-money-types-double-entry-ledger/';
+const D1 = '/en/lessons/d1-dual-writes-outbox-cdc/';
+const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
+const E2 = '/en/lessons/e2-rate-limiting-open-banking/';
+const G1 = '/en/lessons/g1-reconciliation/';
 const TOY = '/en/lessons/toy-request-response/';
 
 type Host = SdPlayerElement & HTMLElement;
+
+/** A node, or one for each width where the smaller window ends on another change; null for home. */
+type End = string | null | Readonly<Record<375 | 320, string>>;
 
 /**
  * The node on which each playing step ends: the one that receives its last packet, or whose table,
  * account or chip changes last; null for a step that changes nothing, which shows the scene's
  * top-left corner (RSP-7). Written by hand from the scene specifications (docs/design/scenes).
  */
-const ENDS: Readonly<Record<string, readonly (string | null)[]>> = {
+const ENDS: Readonly<Record<string, readonly End[]>> = {
   [A1]: ['gateway', 'payments', 'ledger', 'core-banking', 'payments', 'app', 'app'],
   [A2]: ['gateway', 'core-banking', 'app', 'ledger', 'app', 'ledger', 'core-banking', 'app', 'app'],
   [B1]: ['gateway', 'core-banking', 'app', 'app', 'app', 'payments', 'keys', 'app', 'app', 'app'],
@@ -29,6 +36,26 @@ const ENDS: Readonly<Record<string, readonly (string | null)[]>> = {
   [B2]: [
     'ledger', 'transfers', 'ledger', 'app', 'ledger', null, null, 'ledger', 'transfers',
     'ledger', null, 'transfers', 'ledger', null, 'transfers', 'app', 'app',
+  ],
+  // prettier-ignore
+  [D1]: [
+    'payments', 'broker', 'ledger', null, null, 'ledger', 'relay', 'notifications', 'broker',
+    'broker', 'notifications', 'broker', null, null, 'relay', 'broker',
+  ],
+  // prettier-ignore
+  [E1]: [
+    'app', 'app', 'core-banking', 'payments', 'payments', 'payments', 'payments', 'app', 'app',
+    'payments', 'core-banking', { 375: 'payments', 320: 'core-pool' }, 'payments',
+  ],
+  // prettier-ignore
+  [E2]: [
+    'third-party', 'bank-app', 'bank-app', 'limits', 'third-party', 'bank-app', null, 'limits',
+    'third-party', null, null, null, null, 'bank-app', 'third-party',
+  ],
+  // prettier-ignore
+  [G1]: [
+    'ledger', 'ledger', 'ledger', 'ledger', 'ledger', 'reconciler', 'ledger', 'breaks', 'ledger',
+    'breaks',
   ],
 };
 
@@ -85,7 +112,7 @@ const more = (page: Page, name: string | RegExp) =>
 
 const follow = (page: Page) => page.locator('sd-player .ls-controls [data-view="follow"]');
 
-for (const width of [375, 320]) {
+for (const width of [375, 320] as const) {
   for (const [url, nodes] of Object.entries(ENDS)) {
     for (const motion of ['no-preference', 'reduce'] as const) {
       test(`at ${String(width)} px every step of ${url} ends on its node, ${motion}`, async ({
@@ -94,7 +121,8 @@ for (const width of [375, 320]) {
         test.setTimeout(150_000);
         await page.emulateMedia({ reducedMotion: motion });
         await open(page, url, width);
-        for (const [i, id] of nodes.entries()) {
+        for (const [i, end] of nodes.entries()) {
+          const id = end !== null && typeof end === 'object' ? end[width] : end;
           await step(page);
           await rest(page);
           const at = `step ${String(i + 1)}: ${String(id)}`;
@@ -228,7 +256,7 @@ test('at 1280 px a step has one view, at an automatic level, with its nodes in i
   expect(await view(page)).toEqual({ zoom: 1, x: 0, y: 0 });
   const zooms: number[] = [];
   for (const id of ENDS[A1] ?? []) {
-    if (id === null) throw new Error('each playing step of A1 changes something');
+    if (typeof id !== 'string') throw new Error('each playing step of A1 changes something');
     await step(page);
     await rest(page);
     const { zoom } = await view(page);

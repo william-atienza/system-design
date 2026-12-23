@@ -40,11 +40,11 @@ So the API allows that request, and one more 500 ms later. Of the third party's 
 
 ## alt-sliding-window: Alternative: a sliding window
 
-A sliding window allows each client 2 requests in any 1 second. After the burst it rejects for 1 second, not 500 ms. It is strict: the token bucket allowed 3 requests in the first second.
+A sliding window allows each client 2 requests in any 1 second. Here it rejects the request at 500 ms, which the token bucket allows. The end of the run is the same. It is strict: the token bucket allowed 3 requests in the first second.
 
 ## alt-fixed-quota: Alternative: a fixed quota
 
-A fixed quota counts 2 requests for each client in each clock second, then starts again. So it allows 2 requests before a boundary and 2 after it. It is simple to state in a contract.
+A fixed quota counts 2 requests for each client in each clock second, then starts again. In this run it allows the same requests as the token bucket. It can allow 2 requests before a boundary and 2 after it. It is simple to state in a contract.
 
 ## costs: What a token bucket for each client costs
 
@@ -70,7 +70,7 @@ Here the bank's own app sends the burst. The API allows 2 requests and rejects 2
 
 ## audit: What an auditor can check
 
-The API allows the third party's 2 requests. Record each rejected request: client, time and the four values. An auditor can then check that the same rule applies to all clients. Equal service for third parties is commonly mapped to the PSD2 technical standards (verify with SME). This is teaching material, not legal advice.
+The API allows the third party's 2 requests. Record each rejected request: client, time and the four values. An auditor can then check that the same rule applies to all clients. Equal service for third parties is commonly mapped to the PSD2 technical standards (verify with SME).
 
 ## decide-third-party-limit: Decide: a lower limit for third parties?
 

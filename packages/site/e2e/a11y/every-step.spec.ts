@@ -3,8 +3,8 @@
 // (reduced-stills.spec.ts, which keeps the per-message checks of B1 that need its trace).
 //
 // Which lessons: every `lessons/<id>/` that has a `golden/` folder and whose `lesson.toml` status
-// is not `draft`, because the site builds only those. Today that is the toy lesson, A1, A2, B1 and
-// B2. A lesson with goldens that is still a draft has no page, so this spec does not render it;
+// is not `draft`, because the site builds only those. Today that is the toy lesson, A1, A2, B1,
+// B2, D1, E1, E2 and G1. A lesson with goldens that is still a draft has no page, so this spec does not render it;
 // the spec asserts that, so a lesson that is published is drawn the day it is built, with no
 // list to update.
 //
@@ -81,6 +81,8 @@ interface Frame {
   readonly nodes: number;
   readonly edges: number;
   readonly packetIds: string[];
+  /** The packets on their way when the step began. */
+  readonly earlierIds: string[];
   readonly orderIds: string[];
   readonly marks: Mark[];
   readonly boxes: Mark[];
@@ -125,6 +127,13 @@ async function seek(page: Page, position: number): Promise<number> {
 
 async function frame(page: Page): Promise<Frame> {
   return page.evaluate(() => {
+    const host = document.querySelector('sd-player') as unknown as {
+      player: {
+        position: number;
+        timelineAt(i: number): { frames: { packets: Map<string, unknown> }[] } | null;
+      };
+    };
+    const at = host.player.position;
     const svg = document.querySelector('sd-player svg.ls-scene');
     if (!svg) throw new Error('no scene');
     const rect = (el: Element): Rect => {
@@ -192,6 +201,10 @@ async function frame(page: Page): Promise<Frame> {
       nodes: svg.querySelectorAll('.ls-node:not(.ls-node--twin)').length,
       edges: edges.length,
       packetIds: packets.map((p) => p.id),
+      earlierIds: [
+        ...((host.player.timelineAt(at - 1)?.frames[at - 1]?.packets.keys() ??
+          []) as Iterable<string>),
+      ],
       orderIds: [...svg.querySelectorAll('.ls-order')]
         .filter(live)
         .map((o) => bare(o.getAttribute('data-id'), /^order:packet:/)),
@@ -260,8 +273,15 @@ function problems(f: Frame, reduced: boolean): string[] {
     }
   }
   if (reduced) {
+    // Each message of the step has a badge. A late packet that an earlier step sent, and that was
+    // still on its way when this step began, is not a message of the step: it has none.
     for (const id of f.packetIds)
-      say(f.orderIds.includes(id), `packet ${id} has no order badge (A11Y-3)`);
+      if (f.earlierIds.includes(id))
+        say(
+          !f.orderIds.includes(id),
+          `packet ${id} of an earlier step has an order badge (A11Y-3)`,
+        );
+      else say(f.orderIds.includes(id), `packet ${id} has no order badge (A11Y-3)`);
     for (const m of f.marks.filter((x) => x.kind === 'order')) {
       say(inside(m.box, f.scene), `order badge ${m.id} outside the scene`);
       for (const n of f.boxes) say(!overlaps(m.box, n.box), `order badge ${m.id} on node ${n.id}`);

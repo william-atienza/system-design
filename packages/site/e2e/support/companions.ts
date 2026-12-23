@@ -1,6 +1,6 @@
 // Shared assertions for the companions of a lesson page (P1-146): the predict questions at their
 // steps, the reveal steps, Skip, the customer's-app pane at every step. (The stage labels are asserted in each page spec.) The
-// three page specs (A1, A2, B1) call `companionTests` with their lesson's own expectations, written
+// lesson page specs call `companionTests` with their lesson's own expectations, written
 // out by hand so that a change to the lesson file that moves a question or a screen fails here.
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
@@ -28,6 +28,7 @@ export const SCREEN_WORDS = {
   done: 'Paid',
   unknown: 'Checking your payment.',
   failed: 'Payment failed',
+  none: 'No change on the customer’s screen yet.',
   statement: 'account activity: payment taken 120.00 EUR; payment taken 120.00 EUR.',
 } as const;
 
@@ -38,9 +39,10 @@ export interface Companions {
   /**
    * The screen the pane shows at each step, by hand. A step with no screen of its own carries the
    * nearest earlier one that plays the same scenario (PANE-10), so B1 goes back to Paid after its
-   * unique-reference alternative, which plays another scenario.
+   * unique-reference alternative, which plays another scenario. A lesson with no app view leaves
+   * it out, and its page has no pane.
    */
-  screens: readonly (keyof typeof SCREEN_WORDS)[];
+  screens?: readonly (keyof typeof SCREEN_WORDS)[];
   questions: readonly Question[];
   /**
    * The amounts of the pane's views, in the order the screens first appear. A lesson that leaves
@@ -80,7 +82,8 @@ async function ask(page: Page, c: Companions, n: number): Promise<Locator> {
   await seek(page, q.step);
   await page.locator('[data-control="next"]').click();
   const el = card(page, n);
-  await expect(el).toHaveAttribute('data-state', 'asked');
+  // A step with many events takes more than 5 s, also with reduced motion.
+  await expect(el).toHaveAttribute('data-state', 'asked', { timeout: 20_000 });
   await expect(el).toBeVisible();
   return el;
 }
@@ -108,6 +111,7 @@ export function companionTests(c: Companions): void {
     // Nothing shows before the first question's step completes.
     await seek(page, 0);
     await expect(page.locator('[data-predict-card]:visible')).toHaveCount(0);
+    test.setTimeout(120_000);
     for (const [n, q] of c.questions.entries()) {
       const el = await ask(page, c, n);
       await expect(page.locator('[data-predict-card]:visible')).toHaveCount(1);
@@ -129,6 +133,7 @@ export function companionTests(c: Companions): void {
     page,
   }) => {
     await open(page, c.page);
+    test.setTimeout(120_000);
     for (const [n, q] of c.questions.entries()) {
       const el = await ask(page, c, n);
       await el.getByRole('radio', { name: q.answer }).check();
@@ -148,6 +153,7 @@ export function companionTests(c: Companions): void {
     page,
   }) => {
     await open(page, c.page);
+    test.setTimeout(120_000);
     for (const [n, q] of c.questions.entries()) {
       const el = await ask(page, c, n);
       await el.getByRole('radio', { name: q.other }).check();
@@ -164,6 +170,7 @@ export function companionTests(c: Companions): void {
 
   test('Skip shows the answer and the reason at once, for every question', async ({ page }) => {
     await open(page, c.page);
+    test.setTimeout(120_000);
     for (const [n, q] of c.questions.entries()) {
       const el = await ask(page, c, n);
       await el.getByRole('button', { name: 'Skip' }).click();
@@ -180,6 +187,10 @@ export function companionTests(c: Companions): void {
   }) => {
     await open(page, c.page);
     const pane = page.locator('[data-app-pane]');
+    if (!c.screens) {
+      await expect(pane).toHaveCount(0);
+      return;
+    }
     await expect(pane).toBeVisible();
     expect(c.screens).toHaveLength(c.steps);
     for (const [step, screen] of c.screens.entries()) {

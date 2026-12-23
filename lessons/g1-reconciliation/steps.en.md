@@ -8,7 +8,7 @@ The payments service collects three payments through the processor. Each posting
 
 ## good-day: The naive design: match with a tolerance
 
-The processor sends a statement: one line for each payment. The reconciler is a job that matches each line to its posting. A difference up to the tolerance, 1.00 EUR, still matches. The clearing account returns to zero.
+The processor sends a statement: one line for each payment. The reconciler is a job that matches each line to its posting. A difference up to the tolerance, 1.00 EUR, still matches. When all lines match, the clearing account returns to zero.
 
 ## three-faults: A day with three faults
 
@@ -32,7 +32,11 @@ The reconciler puts the second 120.00 EUR in the suspense account, which holds m
 
 ## day-1-close: Day 1 ends: payment 2 has no line
 
-Payment 2 has a posting and no line. The reconciler records a break: missing in statement, "no-line" in the table (verify with SME), 120.00 EUR. The day-2 statement has the line, and the reconciler posts it.
+Payment 2 has a posting and no line. The reconciler records a break: missing in statement, "no-line" in the table (verify with SME), 120.00 EUR.
+
+## late-line: Day 2: the late line arrives
+
+Payment 2 reaches the processor a day late. The day-2 statement has a line for it, and the reconciler posts 120.00 EUR.
 
 ## cleared: The late line clears the break
 
@@ -53,7 +57,7 @@ Indicative: one day of three payments (verify with SME).
 | Dimension   | Reconciliation with zero tolerance      |
 | ----------- | --------------------------------------- |
 | Consistency | It finds a difference; it prevents none |
-| Latency     | One day late; two days for a late line  |
+| Latency     | A day late; a late line clears on day 2 |
 | Cost        | One comparison for each statement line  |
 | Operations  | A person must resolve each open break   |
 | Failure     | With no statement, the day has no check |
@@ -66,11 +70,11 @@ Indicative: one day of three payments (verify with SME).
 
 ## evidence: What an auditor can check
 
-An auditor reads the breaks table. Each row has a payment reference, a status and an amount. The status "late" shows a break that is cleared.
+An auditor reads the breaks table. Each row has a payment reference, a status and an amount. An hourglass marks an open break, and a tick marks a cleared break.
 
 ## rules: The rules behind this design
 
-A daily reconciliation is commonly mapped to rules for the safeguarding of customer money (verify with SME). Some firms keep a small tolerance and post each difference to a write-off account (verify with SME). This is teaching material, not legal advice.
+A daily reconciliation is commonly mapped to rules for the safeguarding of customer money (verify with SME). Some firms keep a small tolerance and post each difference to a write-off account (verify with SME).
 
 ## decide-small-tolerance: Decide: a small tolerance
 
@@ -107,7 +111,7 @@ A customer pays 120.00 EUR, and the app gets no reply. Support must give the out
   - records-break: It records a break of 0.50 EUR.
   - reverses: It reverses the posting of line 1.
   - Reason: With zero tolerance, each difference is a break. The 0.50 EUR now has a record.
-- day-1-close: The late line agrees with payment 2. How many breaks stay open?
+- late-line: The late line agrees with payment 2. How many breaks stay open?
   - none: None. The late line was the last fault.
   - one: One: the duplicate.
   - two: Two: the 0.50 EUR and the duplicate.

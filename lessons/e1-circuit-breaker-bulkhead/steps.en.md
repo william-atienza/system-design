@@ -86,7 +86,7 @@ Record each breaker change with its time and cause. Record each rejected payment
 
 ## rules: The rules behind this design
 
-This design limits the effect of one slow system. That is commonly mapped to operational resilience rules, such as DORA in the EU (verify with SME). This is teaching material, not legal advice.
+This design limits the effect of one slow system. That is commonly mapped to operational resilience rules, such as DORA in the EU (verify with SME).
 
 ## decide-limit: Decide: the limit of the breaker
 
