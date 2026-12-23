@@ -702,6 +702,37 @@ mod reconciliation {
         }
     }
 
+    /// Two keys in turn are taken: `in-9-2`, then `in-9-2-3`. The second break of `in-9` gets the
+    /// next free key.
+    #[test]
+    fn a_row_key_that_is_taken_two_times_gets_the_next_free_one() {
+        let faults: Vec<FaultEcho> = ["in-9-2", "in-9-2-3", "in-9", "in-9"]
+            .into_iter()
+            .zip(0..)
+            .map(|(reference, at)| inject("collect", reference, eur(1_000), at))
+            .collect();
+        let f = run(&[], &faults);
+        let keys: Vec<&str> = f.state.breaks().iter().map(|b| b.key.as_str()).collect();
+        assert_eq!(keys, ["in-9-2", "in-9-2-3", "in-9", "in-9-2-4"]);
+        assert_eq!(f.state.table().len(), 4);
+        assert!(broken(&f).is_empty());
+    }
+
+    /// The accepted limit in the module documentation: the fee of an unknown reference is a cost.
+    #[test]
+    fn the_fee_of_an_unmatched_reference_posts_as_a_cost() {
+        for params in [net(150), gross(150)] {
+            let f = run(&params, &[named(BreakClass::UnmatchedReference)]);
+            assert_eq!(
+                breaks(&f),
+                [("in-9", BreakClass::UnmatchedReference, 4_200, true)]
+            );
+            assert_eq!(balance(&f, "suspense"), 4_200);
+            assert_eq!(balance(&f, "fees"), 4 * 150);
+            assert!(broken(&f).is_empty());
+        }
+    }
+
     /// Amounts that the processor cannot take are refused.
     #[test]
     fn injected_amounts_are_bounded() {
