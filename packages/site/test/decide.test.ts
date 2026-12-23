@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { decide } from '../src/lib/decide.ts';
+import { decide, decideAsk } from '../src/lib/decide.ts';
 import type { Block, Inline } from '../src/lib/lessons.ts';
 
 const p = (...children: (string | Inline)[]): Block => ({
@@ -72,6 +72,14 @@ void test('a step that has not exactly one question with an answer after it is n
     [p('Open a?b now.')],
   ] as Block[][])
     assert.equal(decide(step), undefined, said(step));
+});
+
+void test('the text for the player ends at the question, and a step that does not divide is whole', () => {
+  const step = [p('First.'), p('Second. Go?'), p('Yes.')];
+  assert.equal(said(decideAsk(step)), 'First. | Second. | Go?');
+  assert.equal(said(step), 'First. | Second. Go? | Yes.');
+  const whole = [p('Set a key scope.')];
+  assert.equal(decideAsk(whole), whole);
 });
 
 const LESSONS = fileURLToPath(new URL('../../../lessons/', import.meta.url));

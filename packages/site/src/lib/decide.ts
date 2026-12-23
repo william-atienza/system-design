@@ -76,3 +76,17 @@ export function decide(blocks: readonly Block[]): Decide | undefined {
   }
   return undefined;
 }
+
+/**
+ * The step as far as its question, which is strong, as in the script. A step that does not divide
+ * has no answer to hide, so it stays whole.
+ */
+export function decideAsk(blocks: readonly Block[]): readonly Block[] {
+  const parts = decide(blocks);
+  return parts === undefined
+    ? blocks
+    : [
+        ...parts.situation,
+        { kind: 'paragraph', children: [{ kind: 'strong', children: parts.question }] },
+      ];
+}
