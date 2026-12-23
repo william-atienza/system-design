@@ -67,17 +67,17 @@
 //! | `outbox-to-relay` | `outbox` | `relay` | `row` (`outbox` only) |
 //! | `relay-to-broker` | `relay` | `broker` | `publish` (`outbox` only) |
 //! | `broker-to-relay` | `broker` | `relay` | `acked` (`outbox` only) |
-//! | `broker-to-notifications` | `broker` | `notifications` | `event` |
+//! | `broker-to-notifications` | `broker` | `notifications` | `evt` |
 //! | `notifications-to-broker` | `notifications` | `broker` | `acked` |
 //!
 //! The payments service writes the ledger and the outbox in place, so there is no edge to
 //! them. A `dual-write` run does not declare the outbox, the relay and their three edges, so no
 //! empty node is drawn. A fault that targets one of them is refused in that run.
 //!
-//! Payment `n` has the reference `pay-n`, and its event has the id `evt-n` (the `key` of every
+//! Payment 1 has the reference `pay-1`, and its event has the id `p1` (the `key` of every
 //! message that carries it). A repeated `row` or `publish` has an `attempt` above 1. The broker
 //! does not know that a republished event is a repeat: it delivers each copy that it accepted
-//! as `attempt` 1. An `event` has an `attempt` above 1 only when the broker delivers the same
+//! as `attempt` 1. An `evt` has an `attempt` above 1 only when the broker delivers the same
 //! copy again, because no acknowledgement came.
 //!
 //! # State words and tables
@@ -548,7 +548,7 @@ fn reference(payment: u32) -> String {
 }
 
 fn event_id(payment: u32) -> String {
-    format!("evt-{payment}")
+    format!("p{payment}")
 }
 
 fn word(text: &str) -> Result<Value, Error> {
@@ -917,7 +917,7 @@ impl TransactionalOutbox {
         };
         let data = Msg::Event { payment, offset };
         ctx.send(
-            Self::event_message(state, BROKER_TO_NOTIFICATIONS, "event", payment, data)?
+            Self::event_message(state, BROKER_TO_NOTIFICATIONS, "evt", payment, data)?
                 .attempt(attempt),
         )?;
         ctx.set_timer(

@@ -81,6 +81,13 @@
   overflow-wrap: anywhere;
 }
 
+/* Only the Detail column may cut a word: the others keep "Show" and "Invariant" whole. */
+@media (min-width: 768px) {
+  .ls-transcript tr > :not(:nth-child(5)) {
+    overflow-wrap: normal;
+  }
+}
+
 .ls-transcript td:nth-child(2),
 .ls-transcript td:nth-child(6) {
   font-family: var(--ls-font-mono);

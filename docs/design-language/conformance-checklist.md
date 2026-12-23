@@ -190,7 +190,7 @@ The Content Author and the Fintech Domain SME use this part when they review a l
 | J1  | The marked phrase of the hero title covers no glyph of the line above or below, at 1280, 768 and 375 px      | HOME-2         | Inspect |
 | J2  | The hero plays the B1 `keyed-reply-lost` trace in four chunks and draws nothing the trace did not cause      | HOME-4, MOT-23 | Test    |
 | J3  | Pause is always visible, stops the hero and every preview, and the loop stops off-screen and in a hidden tab | HOME-5         | Test    |
-| J4  | In reduced motion nothing starts by itself; "Next still" steps through four stills that hold every fact      | HOME-6, MOT-24 | Test    |
+| J4  | In reduced motion nothing starts by itself; "Next step" goes through four stills that hold every fact        | HOME-6, MOT-24 | Test    |
 | J5  | The hero scene draws no zone and is on the 8 px grid                                                         | HOME-3         | Inspect |
 | J6  | The five chips under the four moves are drawn as PAL-15 draws them                                           | HOME-7         | Inspect |
 | J7  | Published lessons are cards with a generated preview; planned lessons are list rows                          | HOME-8, HOME-9 | Test    |
@@ -212,7 +212,7 @@ The Content Author and the Fintech Domain SME use this part when they review a l
 | K9  | The first-frame button is the only HTML over the scene and is gone after the first play                            | LSN-11, CAM-13 | Test    |
 | K10 | A marked fact is an amount or a key that the sentence already states, and never wraps inside                       | TYP-16         | Inspect |
 
-The checks of this part are named K1 to K10 in a review; the rules of [`kind-to-visual.md`](kind-to-visual.md) are written **K-1** to **K-28**, with a hyphen.
+The checks of this part are named K1 to K10 in a review; the rules of [`kind-to-visual.md`](kind-to-visual.md) are written **K-1** to **K-29**, with a hyphen.
 
 ## Specimen list
 

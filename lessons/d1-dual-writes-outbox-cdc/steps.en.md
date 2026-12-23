@@ -20,7 +20,7 @@ No event exists: it was only in the memory of the service. The customer paid 120
 
 ## publish-first: The other order: publish first, then commit
 
-The other order has its own failure. If the service publishes first, a crash before the commit leaves the ledger with no posting. The customer gets a message for a payment of 120.00 EUR that did not commit. This breaks "No event without a committed posting" (MF-21).
+The scene still shows the first order. The other order has its own failure. If the service publishes first, a crash before the commit leaves the ledger with no posting. The customer then gets a message for a payment of 120.00 EUR that did not commit. That order breaks "No event without a committed posting" (MF-21).
 
 ## one-transaction: The fix: the event is a row in the same transaction
 
@@ -40,13 +40,13 @@ The customer gets one message for the payment of 120.00 EUR. Both invariants hol
 
 ## alt-polling: Alternative: a polling relay
 
-A polling relay reads the outbox table each second, not the database log. It is simple and needs no access to the log. But it is slower, and each read loads the table. The events are those of the fix. Only the wait for the row differs. The customer waits up to 1,060 ms for the message, not 100 ms.
+A polling relay reads the outbox table each second, not the database log. It is simple and needs no access to the log. It is slower, and each read loads the table. The events are those of the fix. Only the wait for the row differs. The customer waits up to 1 060 ms for the message, not 100 ms.
 
 ## relay-crash: The cost: the relay can crash before its checkpoint
 
 Here the service does not crash. The relay publishes the event, and the broker acknowledges it. Then the relay crashes, before it writes its checkpoint. The row stays pending.
 
-## published-again: At least once: the customer gets two messages
+## published-again: At least once: the customer gets 2 messages
 
 The customer gets one message. Then the relay restarts and reads the pending row again, as attempt 2. It publishes the event again, then writes its checkpoint. The customer gets a second message. Delivery is at least once, so each consumer, a service that gets events, must accept a duplicate. Lesson D4 shows how.
 
@@ -78,7 +78,7 @@ The relay publishes again, as attempt 2. The broker acknowledges it, and the row
 
 ## audit: What an auditor can check
 
-Count the postings and the outbox rows: each posting has one row. The oldest pending row shows how late events are. Where events feed risk reports, complete and timely data is commonly mapped to BCBS 239 (verify with SME). This is teaching material, not legal advice.
+Count the postings and the outbox rows: each posting has one row. The oldest pending row shows how late events are. Where events feed risk reports, complete and timely data is commonly mapped to BCBS 239 (verify with SME).
 
 ## decide-lost-notices: Decide: merchants get no payment message
 
@@ -88,22 +88,22 @@ Your service commits a posting, then publishes. After a crash, some merchants ge
 
 A balance table is in the database of the ledger. Update it through an outbox and a relay, or in the transaction of the posting? Do not use an outbox: one transaction covers both writes. A relay makes the balance late.
 
-## decide-relay-down: Decide: 4,000 pending rows
+## decide-relay-down: Decide: 4 000 pending rows
 
-The relay was down for 2 hours: 4,000 rows are pending. Restart the relay, delete the rows, or publish them by hand? Restart the relay: it publishes in stamp order. Deleted rows leave postings with no event. By hand, a refund can come before its payment.
+The relay was down for 2 hours: 4 000 rows are pending. Restart the relay, delete the rows, or publish them yourself? Restart the relay: it publishes in stamp order. Deleted rows leave postings with no event. If you publish them yourself, a refund can come before its payment.
 
-## decide-two-messages: Decide: customers get two messages
+## decide-two-messages: Decide: customers get 2 messages
 
-Some customers get two messages for one payment. Write the checkpoint before the relay publishes, or make the consumer accept a duplicate? Change the consumer (lesson D4). With the checkpoint first, a relay crash loses the event.
+Some customers get 2 messages for one payment. Write the checkpoint before the relay publishes, or make the consumer accept a duplicate? Change the consumer (lesson D4). With the checkpoint first, a relay crash loses the event.
 
 ## Outcomes
 
 - explain-dual-write: Explain how a crash between two writes leaves a posting with no event, or an event with no posting.
 - describe-outbox: Describe how one transaction and a relay give each committed posting an event.
 - compare-relays: Compare a relay that reads the database log with a polling relay.
-- explain-at-least-once: Explain why a relay can publish one event two times.
+- explain-at-least-once: Explain why a relay can publish one event 2 times.
 - weigh-costs: Name the costs of an outbox with a relay.
-- name-the-limits: Name three cases where an outbox is the wrong choice.
+- name-the-limits: Name 3 cases where an outbox is the wrong choice.
 - name-the-evidence: Name the evidence that shows which events the relay published and which are late.
 
 ## Predict
@@ -114,7 +114,7 @@ Some customers get two messages for one payment. Write the checkpoint before the
   - rolled-back: Nothing is missing: the database removes the posting.
   - Reason: The event was only in the memory of the service, and the crash removed it. The posting is committed, so it stays.
 - one-transaction: The service crashed again, and it published no event. What happens to the outbox row?
-  - lost: The crash removes it, as before.
+  - lost: The crash removes it.
   - relay-reads: A different process reads it.
   - after-restart: It waits until the service restarts.
   - Reason: The row committed with the posting, so the crash did not remove it. The relay is a different process, and it reads the row.

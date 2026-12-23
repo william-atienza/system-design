@@ -58,14 +58,14 @@
 //! | Edge | From | To | Carries |
 //! | --- | --- | --- | --- |
 //! | `third-party-to-api` | `third-party` | `api` | `request` |
-//! | `api-to-third-party` | `api` | `third-party` | `allowed`, `rejected` |
+//! | `api-to-third-party` | `api` | `third-party` | `ok`, `rejected` |
 //! | `bank-app-to-api` | `bank-app` | `api` | `request` |
-//! | `api-to-bank-app` | `api` | `bank-app` | `allowed`, `rejected` |
+//! | `api-to-bank-app` | `api` | `bank-app` | `ok`, `rejected` |
 //!
 //! # State words
 //!
 //! - A client: `idle`, `waiting` from its first request, then, when every reply is in,
-//!   `done` if all were admitted or `rejected` if any was refused.
+//!   `done` if the last reply admitted its request or `rejected` if it refused it.
 //! - A `limits` row's `status`: `ready` at the start, then `allowed` or `rejected`, the last
 //!   decision.
 //!
@@ -300,7 +300,6 @@ struct Client {
     status: Status,
     planned: u32,
     replies: u32,
-    refused: bool,
     /// When each admitted request reached the API: the log the invariants read.
     admitted: Vec<u64>,
     /// `token-bucket`: credit in units of one token per window millisecond, and when it was
@@ -662,7 +661,6 @@ impl RateLimiter {
                     status: Status::new(ActorId::new(name)?, "idle")?,
                     planned: if n == noisy { noisy_total } else { normal },
                     replies: 0,
-                    refused: false,
                     admitted: Vec::new(),
                     credit: limit.checked_mul(window).ok_or(Error::AmountOverflow)?,
                     refilled: 0,
@@ -758,8 +756,9 @@ impl RateLimiter {
             (false, false) if n != state.noisy => ctx.marker("normal-rejected")?,
             _ => Annotations::NONE,
         };
+        let op = if d.allowed { "ok" } else { word };
         ctx.send(
-            Message::new(api_to_client(d.client)?, Slug::new(word)?, Msg::Reply(d))
+            Message::new(api_to_client(d.client)?, Slug::new(op)?, Msg::Reply(d))
                 .latency(state.latency)
                 .reference(Text::new(&format!("{}-{number}", d.client))?)
                 .on_send(reply_marker),
@@ -775,9 +774,8 @@ impl RateLimiter {
             .find(|c| c.status.actor().as_str() == d.client)
             .ok_or(Error::UnknownActor)?;
         client.replies = client.replies.saturating_add(1);
-        client.refused |= !d.allowed;
         if client.replies == client.planned {
-            let word = if client.refused { "rejected" } else { "done" };
+            let word = if d.allowed { "done" } else { "rejected" };
             client.status.set(ctx, word, Annotations::NONE)?;
         }
         Ok(())

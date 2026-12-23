@@ -3,7 +3,7 @@
 //   them, and starts again. It runs only while the hero is in view, the tab is visible and the
 //   visitor has not pressed Pause;
 // - the Pause button, which also stops every lesson preview (WCAG 2.2.2). In reduced motion
-//   nothing starts by itself and the button is "Next still";
+//   nothing starts by itself and the button is "Next step";
 // - the run state of the previews: a preview runs while a fifth of its card is in view;
 // - the reveal of a section when it first enters the view.
 // Every wait is an animation of the player's driver, so a pause holds it in place and nothing runs
@@ -139,7 +139,7 @@ export function startHero(root: HTMLElement, query: MediaQueryList): void {
     loop.reset();
     const mode = query.matches ? 'reduce' : 'full';
     player.setMotion(mode, slowed(driverFor(mode)));
-    // A learner's press on "Next still" is an action, so the new caption is read out. The loop is
+    // A learner's press on "Next step" is an action, so the new caption is read out. The loop is
     // not, so its captions stay silent.
     bar.setAttribute('aria-live', mode === 'reduce' ? 'polite' : 'off');
     if (mode === 'reduce') still(player.stepCount);

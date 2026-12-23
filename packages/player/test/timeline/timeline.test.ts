@@ -89,8 +89,8 @@ void test('bar start and end match the trace times', () => {
   assert.ok(second.x > first.x + first.width);
   assert.equal(model.tMax, 95);
   assert.equal(model.marks.length, 2, 'the toy run has two messages and no money');
-  assert.equal(first.name, 'GET BALANCE, Mobile app to Balance service, 40 ms, committed');
-  assert.equal(second.name, 'BALANCE, Balance service to Mobile app, 40 ms, committed');
+  assert.equal(first.name, 'GET BALANCE, Mobile app to Balance service, 40 ms, received');
+  assert.equal(second.name, 'BALANCE, Balance service to Mobile app, 40 ms, received');
 });
 
 void test('a violation yields exactly one flag; money yields diamonds on the store lane', () => {
@@ -1141,7 +1141,7 @@ void test('a change that leaves focus on the side that still shows moves nothing
   assert.ok(s.doc.activeElement === onTrack);
 });
 
-void test('the resend counter reads "Resends N" and shows only from the first resend (TL-13)', () => {
+void test('the retry counter reads "Retries N" and shows only from the first retry (TL-13)', () => {
   const wrapOf = (s: ReturnType<typeof setup>) =>
     s.el.find((e) => e.getAttribute('data-metric') === 'resends')?.parentElement ?? null;
   // A happy path with an attempt number on its only send: no counter.
@@ -1157,7 +1157,7 @@ void test('the resend counter reads "Resends N" and shows only from the first re
   const label = () => wrapOf(retry)?.children[0]?.textContent;
   const value = () =>
     retry.el.find((e) => e.getAttribute('data-metric') === 'resends')?.textContent;
-  assert.equal(label(), 'Resends');
+  assert.equal(label(), 'Retries');
   assert.equal(wrapOf(retry)?.hasAttribute('hidden'), true, 'hidden before the first send');
   retry.player.seek(retry.player.stepCount);
   assert.equal(wrapOf(retry)?.hasAttribute('hidden'), false);

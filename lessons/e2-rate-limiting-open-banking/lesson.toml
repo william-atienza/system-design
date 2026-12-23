@@ -2,8 +2,8 @@
 # the scene of P1-17; batch 15 lane C). It follows the B1 template (docs/authoring-guide.md,
 # "Template notes from B1").
 #
-# Status `draft`: `sdc check` and `sdc build` check it, and the site does not publish it. The
-# wiring task (P1-18.E2) publishes it. The model, parameter and marker names are those of the rate
+# Status `unreviewed`: published by P1-18.E2 on the scene of P1-17; the Fintech SME review is
+# open. The model, parameter and marker names are those of the rate
 # limiter model (P1-08, crates/sim-models/src/limiter.rs, `limiter::MARKERS`).
 # Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Every
 # playing step has a stage. `app` says what the bank's app shows where it changes; it names no
@@ -13,7 +13,7 @@ id = "e2"
 slug = "rate-limiting-open-banking"
 title = "Rate limiting for open banking APIs"
 kind = "design"
-status = "draft"
+status = "unreviewed"
 duration_minutes = 10
 difficulty = "intermediate"
 prerequisites = ["a1"]
@@ -31,7 +31,7 @@ supported_faults = ["drop", "delay"]
 actors = [
   { id = "bank-app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
   { id = "api", name = "Open banking API", icon = "api-gateway", zone = "services", x = 168, y = 184 },
-  { id = "limits", name = "Client limits", icon = "database", zone = "data", x = 488, y = 336 },
+  { id = "limits", name = "Client limits", icon = "database", zone = "data", x = 656, y = 336 },
   { id = "third-party", name = "Third-party provider", icon = "third-party-provider", zone = "external", x = 168, y = 488 },
 ]
 edges = [

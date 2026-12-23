@@ -43,12 +43,14 @@ export interface CameraOptions {
 
 export interface Camera {
   /** Camera zoom, 1 to 1.5 (CAM-2). */
-  readonly zoom: number;
+  readonly zoom: () => number;
   /** False in compare mode (CAM-12). */
-  readonly on: boolean;
-  follow: boolean;
+  readonly on: () => boolean;
+  readonly follow: () => boolean;
+  /** Turn Follow on or off. It gives the new setting. */
+  readonly toggle: () => boolean;
   /** Fit view, or one learner level in or out. True when the view changed. */
-  run(key: CameraKey): boolean;
+  readonly run: (key: CameraKey) => boolean;
   /** The motion setting has changed: the steps have other times (CAM-10). */
   readonly replan: () => void;
 }
@@ -132,10 +134,6 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
   const play = (index: number, batch: AnimationBatch): void => {
     const step = plans[index];
     if (!step || !on || !free()) return;
-    if (reduced()) {
-      cut();
-      return;
-    }
     // Without Follow a window goes straight to where the step ends.
     const moves: Move[] = follow
       ? [...step.moves]
@@ -179,7 +177,8 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
     // It ends in the next frame, which is the card's.
     const clock = documentClock(1) as unknown as Animation;
     clock.onfinish = () => {
-      play(transition.step.index, batch);
+      if (reduced()) cut();
+      else play(transition.step.index, batch);
     };
     batch.add?.(clock);
   };
@@ -214,36 +213,31 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
     if (area && !shows(frame, now, area)) move(lookAt(frame, zoom(), now, area));
   });
 
-  const camera: Camera = {
+  const run = (key: CameraKey): boolean => {
+    if (!on) return false;
+    if (key === 'fit') return move(cropped(frame) ? target() : home(frame));
+    const z = zoom();
+    const next =
+      key === 'in'
+        ? CAMERA_MANUAL_LEVELS.find((l) => l > z)
+        : CAMERA_MANUAL_LEVELS.findLast((l) => l < z);
+    if (!next) return false;
+    // CAM-15: a zoom keeps the middle of what shows. That is the middle of the actors when the
+    // whole scene shows, so the learner never zooms in on an empty part.
+    return move(lookAt(frame, next, z > 1 || cropped(frame) ? now : nodesArea(nodes())));
+  };
+  host.onCameraKey = run;
+  return {
     replan,
-    get zoom() {
-      return zoom();
-    },
-    get on() {
-      return on;
-    },
-    get follow() {
-      return follow;
-    },
-    set follow(value) {
-      follow = value;
+    zoom,
+    on: () => on,
+    run,
+    follow: () => follow,
+    toggle: () => {
+      follow = !follow;
       if (on && free()) move(target());
       onChange();
-    },
-    run(key) {
-      if (!on) return false;
-      if (key === 'fit') return move(cropped(frame) ? target() : home(frame));
-      const z = zoom();
-      const next =
-        key === 'in'
-          ? CAMERA_MANUAL_LEVELS.find((l) => l > z)
-          : CAMERA_MANUAL_LEVELS.findLast((l) => l < z);
-      if (!next) return false;
-      // CAM-15: a zoom keeps the middle of what shows. That is the middle of the actors when the
-      // whole scene shows, so the learner never zooms in on an empty part.
-      return move(lookAt(frame, next, z > 1 || cropped(frame) ? now : nodesArea(nodes())));
+      return follow;
     },
   };
-  host.onCameraKey = (key) => camera.run(key);
-  return camera;
 }

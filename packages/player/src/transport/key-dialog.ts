@@ -2,6 +2,7 @@
 // Escape closes it, Tab stays inside it and can always leave through Close, so it is no trap
 // (A11Y-24). Closing returns focus to the control that opened it. Text goes in with
 // `textContent` only.
+import { appendRows, fillText } from '../a11y/table.ts';
 import { KEY_LIST } from './keymap.ts';
 
 export interface KeyDialog {
@@ -42,27 +43,8 @@ export function createKeyDialog(
   const caption = doc.createElement('caption');
   caption.textContent = 'Keys and what they do';
   table.appendChild(caption);
-  const head = doc.createElement('tr');
-  for (const label of ['Key', 'Action', 'Where']) {
-    const th = doc.createElement('th');
-    th.setAttribute('scope', 'col');
-    th.textContent = label;
-    head.appendChild(th);
-  }
-  table.appendChild(head);
-  for (const row of KEY_LIST) {
-    const tr = doc.createElement('tr');
-    const key = doc.createElement('th');
-    key.setAttribute('scope', 'row');
-    key.textContent = row.key;
-    tr.appendChild(key);
-    for (const text of [row.action, row.scope]) {
-      const td = doc.createElement('td');
-      td.textContent = text;
-      tr.appendChild(td);
-    }
-    table.appendChild(tr);
-  }
+  const keys = KEY_LIST.map((k) => [k.key, k.action, k.scope]);
+  appendRows(doc, table, [['Key', 'Action', 'Where'], ...keys], fillText);
   dialog.appendChild(table);
 
   const closeButton = doc.createElement('button');

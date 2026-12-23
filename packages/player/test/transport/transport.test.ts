@@ -433,7 +433,7 @@ void test('the key list matches the design language and the player architecture'
   const expected = KEY_LIST.map((r) => [r.key, r.action, r.scope]);
   // R24: the scrubber's arrows move one step until event positions exist.
   const planned = rowsOf('design-language.md', '### Key map').map((r) =>
-    r[0] === 'Left, Right arrow' ? [r[0], 'Move the playhead by one step', r[2]] : r,
+    r[0] === 'Left, Right arrow' ? [r[0], 'Move by one step', r[2]] : r,
   );
   assert.deepEqual(planned, expected);
   assert.deepEqual(rowsOf('player-architecture.md', '### Key map'), expected);

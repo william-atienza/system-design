@@ -172,8 +172,12 @@ sd-player {
   vertical-align: top;
 }
 
-.ls-card-body th {
+.ls-card-body th[scope='col'] {
   font-weight: var(--ls-weight-strong);
+}
+
+.ls-card-body th[scope='row'] {
+  font-weight: inherit;
 }
 
 .ls-card-body :is(th, td):first-child {

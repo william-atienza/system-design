@@ -1,5 +1,5 @@
 //! Reconciliation (P1-09): the exact design classifies every line and leaves no money in
-//! `rail-clearing` or `suspense` without an open break; the naive designs do not.
+//! `clearing` or `suspense` without an open break; the naive designs do not.
 
 use std::collections::BTreeSet;
 
@@ -61,7 +61,7 @@ fn assert_accounts_clear(f: &Finished<State>, what: &str) {
     for l in f.state.ledger().lines() {
         let r = l.transfer.as_str();
         if !open.contains(r) {
-            for book in ["rail-clearing", "suspense"] {
+            for book in ["clearing", "suspense"] {
                 assert_eq!(balance(&f.state, book, r), 0, "{what}: {book} {r}");
             }
         }

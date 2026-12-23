@@ -1,8 +1,8 @@
-# Ledger Sheet reference figures
+# Live Rails reference figures
 
 Owner: P0-05 (Motion and Visual Designer). Part of the [Ledger Sheet design language](../../design-language.md).
 
-Each figure exists twice: `-sheet` for the light theme and `-vault` for the dark theme. The figures show the Live Rails forms: the rail bed, the plate, the slip and the zone band. They are drawn at scene scale 1 with the token values of [`tokens.md`](../tokens.md). Where a figure and the specification disagree, the specification wins and the figure is a defect.
+Each figure exists twice: `-sheet` for the light theme and `-vault` for the dark theme. They show the rail bed, the plate, the slip and the zone band. They are drawn at scene scale 1 with the token values of [`tokens.md`](../tokens.md). Where a figure and the specification disagree, the specification wins and the figure is a defect.
 
 | Figure                | Shows                                                                                                             | Rules                                   |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------- |

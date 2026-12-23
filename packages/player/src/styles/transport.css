@@ -559,3 +559,7 @@
   border-block-end: 1px solid var(--ls-color-rule);
   overflow-wrap: anywhere;
 }
+
+.ls-key-dialog th {
+  overflow-wrap: normal;
+}

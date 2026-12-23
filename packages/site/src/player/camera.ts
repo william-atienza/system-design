@@ -33,14 +33,14 @@ function start(root: HTMLElement): void {
         name: words,
         still,
       } = b.dataset as { view: string; name: string; still: string };
-      const stops = view === 'in' ? camera.zoom >= 1.5 : view === 'out' && camera.zoom <= 1;
+      const stops = view === 'in' ? camera.zoom() >= 1.5 : view === 'out' && camera.zoom() <= 1;
       const reduced = b === toggle && host.player.motion === 'reduce';
       const label = b.querySelector('span') as HTMLElement;
-      const text = reduced ? still : words.replace('{zoom}', String(camera.zoom));
+      const text = reduced ? still : words.replace('{zoom}', String(camera.zoom()));
       if (label.textContent !== text) label.textContent = text;
-      b.setAttribute('aria-disabled', String(!camera.on || stops || reduced));
+      b.setAttribute('aria-disabled', String(!camera.on() || stops || reduced));
     }
-    toggle?.setAttribute('aria-pressed', String(camera.follow));
+    toggle?.setAttribute('aria-pressed', String(camera.follow()));
   };
   const camera = mountCamera(host, {
     viewport: hero ? root : scene,
@@ -59,9 +59,9 @@ function start(root: HTMLElement): void {
       }
       // CAM-10: with reduced motion the setting is kept.
       if (b.getAttribute('aria-disabled') === 'true') return;
-      camera.follow = !camera.follow;
+      const follow = String(camera.toggle());
       try {
-        localStorage.setItem(FOLLOW_KEY, String(camera.follow));
+        localStorage.setItem(FOLLOW_KEY, follow);
       } catch {
         // As above.
       }

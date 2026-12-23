@@ -38,20 +38,14 @@ export class WasmUnavailable extends PlayerError {
 
 /** The notice for each reason: one plain sentence, no jargon, and the default run stays on screen. */
 export const NOTICES: Readonly<Record<FallbackReason, string>> = {
-  unsupported: 'Re-running is unavailable in this browser. The default run is shown.',
-  'fetch-failed':
-    'Re-running is unavailable: the simulation could not be loaded. The default run is shown.',
-  'instantiate-failed':
-    'Re-running is unavailable: the simulation could not start. The default run is shown.',
-  blocked:
-    'Re-running is unavailable: this page does not allow the simulation to start. The default run is shown.',
-  'bad-module':
-    'Re-running is unavailable: the simulation file is not valid. The default run is shown.',
-  'cross-origin':
-    'Re-running is unavailable: the simulation file is not from this site. The default run is shown.',
-  'bad-output':
-    'Re-running is unavailable: the simulation gave an answer the player cannot use. The default run is shown.',
-  refused: 'That run could not be made. The default run is shown.',
+  unsupported: 'This browser cannot run the simulation. You see the default run.',
+  'fetch-failed': 'The simulation did not load. You see the default run.',
+  'instantiate-failed': 'The simulation did not start. You see the default run.',
+  blocked: 'This page does not let the simulation start. You see the default run.',
+  'bad-module': 'The simulation file is not valid. You see the default run.',
+  'cross-origin': 'The simulation file is not from this site. You see the default run.',
+  'bad-output': 'The player cannot use the result of the simulation. You see the default run.',
+  refused: 'The simulation rejected this run. You see the default run.',
 };
 
 /** What a re-run gave, or why the default run is shown instead. */

@@ -53,10 +53,10 @@ void test('blocks around a table and around a list are kept in order', () => {
 });
 
 // The disclaimer cannot be switched off: the component takes the prose and nothing else.
-void test('the compliance note has one prop, its blocks', () => {
+void test('the compliance note has two props: its blocks, and whether it is the last', () => {
   const file = fileURLToPath(new URL('../src/components/ComplianceNote.astro', import.meta.url));
   const props = /interface Props \{([^}]*)\}/.exec(readFileSync(file, 'utf8'))?.[1] ?? '';
-  assert.deepEqual(props.match(/\w+(?=\??:)/g), ['blocks']);
+  assert.deepEqual(props.match(/\w+(?=\??:)/g), ['blocks', 'last']);
 });
 
 void test('the three components ship no script and no inline style', () => {

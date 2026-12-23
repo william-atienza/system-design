@@ -264,7 +264,7 @@ mod outbox {
         let lost = run(&[], &[fault("drop", "relay-to-broker", &[])]);
         assert!(broken(&lost).is_empty());
         assert_eq!(sent(&lost, 2), [1, 1]);
-        assert_eq!(sends(&lost, "publish")[1], (260, "evt-1".into(), Some(2)));
+        assert_eq!(sends(&lost, "publish")[1], (260, "p1".into(), Some(2)));
     }
 
     /// Every supported kind, on every edge or actor, at every match, across timings: both
@@ -419,13 +419,13 @@ mod outbox {
     #[test]
     fn a_republished_event_is_attempt_1_of_a_new_copy() {
         let f = run(&[], &[relay_crash()]);
-        let attempts: Vec<_> = sends(&f, "event").into_iter().map(|s| (s.1, s.2)).collect();
+        let attempts: Vec<_> = sends(&f, "evt").into_iter().map(|s| (s.1, s.2)).collect();
         assert_eq!(
             attempts,
             [
-                ("evt-1".into(), Some(1)),
-                ("evt-1".into(), Some(1)),
-                ("evt-2".into(), Some(1))
+                ("p1".into(), Some(1)),
+                ("p1".into(), Some(1)),
+                ("p2".into(), Some(1))
             ]
         );
     }
@@ -463,9 +463,9 @@ mod outbox {
         assert_eq!(
             sends(&f, "publish"),
             [
-                (60, "evt-1".into(), Some(1)),
-                (260, "evt-1".into(), Some(2)),
-                (460, "evt-2".into(), Some(1)),
+                (60, "p1".into(), Some(1)),
+                (260, "p1".into(), Some(2)),
+                (460, "p2".into(), Some(1)),
             ]
         );
         assert_eq!(f.state.accepted().collect::<Vec<_>>(), [1, 1, 2]);
@@ -501,7 +501,7 @@ mod outbox {
         // The counter goes from 1 to 2 on the row the learner sees.
         let bumped = f.run.trace.events().iter().any(|e| {
             matches!(&e.payload, Payload::RowUpdate(p)
-                if p.key.as_str() == "evt-1"
+                if p.key.as_str() == "p1"
                     && p.changes[0].from == qty(1, "messages")
                     && p.changes[0].to == qty(2, "messages"))
         });
@@ -547,7 +547,7 @@ mod outbox {
                 continue;
             }
             rows += 1;
-            assert_eq!(p.key.as_str(), format!("evt-{rows}"));
+            assert_eq!(p.key.as_str(), format!("p{rows}"));
             assert_eq!(p.row.get(&slug("seq")), Some(&word(&rows.to_string())));
             assert_eq!(p.row.get(&slug("status")), Some(&word("pending")));
             // The two lines of the entry and the row are one `concurrent` group, at one time.
@@ -576,7 +576,7 @@ mod outbox {
             &[fault("delay", "relay-to-broker", &[("by", ms(300))])],
         );
         let keys: Vec<String> = sends(&f, "publish").into_iter().map(|s| s.1).collect();
-        assert_eq!(keys, ["evt-1", "evt-2", "evt-3", "evt-4"]);
+        assert_eq!(keys, ["p1", "p2", "p3", "p4"]);
     }
 
     /// The checkpoint passes a row only after the relay has the broker's answer about that row,
@@ -611,7 +611,7 @@ mod outbox {
                 _ => {}
             }
         }
-        assert_eq!(published, ["evt-1", "evt-2", "evt-3", "evt-4"]);
+        assert_eq!(published, ["p1", "p2", "p3", "p4"]);
     }
 
     #[test]
