@@ -6260,6 +6260,56 @@ change touches <code>.github/</code>.</label></li>
 <li><strong>Escalate if:</strong> a shard takes more than 15 minutes:
 <code>needs:arch</code>.</li>
 </ul>
+<h4 id="p0-97--lighthouse-in-ci">P0-97 · Lighthouse in CI</h4>
+<ul>
+<li><strong>Status:</strong> Under testing</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Platform
+Engineer · <strong>Model:</strong> Sonnet 5.6 · <strong>Effort:</strong>
+high · <strong>Estimate:</strong> 4.5 agent-hours (elapsed about the
+same); planned finish day 5.4</li>
+<li><strong>Depends on:</strong> P0-39, P0-43</li>
+<li><strong>Goal:</strong> One check guards the speed, the accessibility
+and the best practices of a whole page on a phone.</li>
+<li><strong>Context:</strong> <code>.github/workflows/ci.yml</code>;
+<code>docs/ci.md</code>; dependency issue #384
+(<code>lighthouse</code>).</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: the <code>lighthouse</code> job;
+<code>tools/ci/lighthouse.mjs</code> with its tests;
+<code>make lighthouse</code>; the <code>lighthouse</code> development
+dependency; small site corrections that a score needs.</li>
+<li>Out: a change of a score line; a hosted report service; the job in
+<code>ci-ok</code> before six green hosted runs.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The job, the script and the section on Lighthouse in
+<code>docs/ci.md</code>.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li>A dependency issue exists before the lockfile change.</li>
+<li><code>make lighthouse</code> measures <code>/en/</code> and B1 with
+the phone preset. It fails below performance 90, accessibility 100 or
+best practices 95.</li>
+<li><code>node --test tools/ci/lighthouse.test.mjs</code>: a score one
+point below a line fails.</li>
+<li>The browser reaches the loopback address only.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Merged.</label></li>
+<li><label><input type="checkbox" />Two-key approval recorded: the
+change touches <code>.github/</code>, <code>tools/ci/</code> and the
+lockfile.</label></li>
+<li><label><input type="checkbox" />Six green hosted runs, then the job
+is in <code>ci-ok</code>.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a score is below its line and the
+correction is not small: <code>needs:lead</code>. A line does not
+change.</li>
+</ul>
 <h4 id="p0-44--prebuilt-wasm-artefact-for-front-end-contributors">P0-44
 · Prebuilt WASM artefact for front-end contributors</h4>
 <ul>

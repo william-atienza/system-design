@@ -2484,6 +2484,29 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
   - [ ] Two-key approval recorded: the change touches `.github/`.
 - **Escalate if:** a shard takes more than 15 minutes: `needs:arch`.
 
+#### P0-97 · Lighthouse in CI
+
+- **Status:** Under testing
+- **Milestone:** M2  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.6  ·  **Effort:** high  ·  **Estimate:** 4.5 agent-hours (elapsed about the same); planned finish day 5.4
+- **Depends on:** P0-39, P0-43
+- **Goal:** One check guards the speed, the accessibility and the best practices of a whole page on a phone.
+- **Context:** `.github/workflows/ci.yml`; `docs/ci.md`; dependency issue #384 (`lighthouse`).
+- **Scope:**
+  - In: the `lighthouse` job; `tools/ci/lighthouse.mjs` with its tests; `make lighthouse`; the `lighthouse` development dependency; small site corrections that a score needs.
+  - Out: a change of a score line; a hosted report service; the job in `ci-ok` before six green hosted runs.
+- **Deliverables:**
+  - The job, the script and the section on Lighthouse in `docs/ci.md`.
+- **Acceptance checks:**
+  - A dependency issue exists before the lockfile change.
+  - `make lighthouse` measures `/en/` and B1 with the phone preset. It fails below performance 90, accessibility 100 or best practices 95.
+  - `node --test tools/ci/lighthouse.test.mjs`: a score one point below a line fails.
+  - The browser reaches the loopback address only.
+- **Definition of done:**
+  - [ ] Merged.
+  - [ ] Two-key approval recorded: the change touches `.github/`, `tools/ci/` and the lockfile.
+  - [ ] Six green hosted runs, then the job is in `ci-ok`.
+- **Escalate if:** a score is below its line and the correction is not small: `needs:lead`. A line does not change.
+
 #### P0-44 · Prebuilt WASM artefact for front-end contributors
 
 - **Status:** Pending

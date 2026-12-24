@@ -32,6 +32,7 @@ Changes to `Makefile`, `.github/workflows/`, `.github/actions/`, `tools/ci/`, `.
 | `ci-lint`           | `lint`           | `make ci-lint` (actionlint, shellcheck, classifier tests)                                                                            | 10 min | P0-50 adds the unsafe-code policy check                 |
 | `preview`           | pull requests    | `tools/preview/build-site.sh preview`                                                                                                | 20 min | e2e runs against the artefact (row below)               |
 | `e2e`               | pull requests    | `pnpm e2e` on the downloaded `site-preview` artefact (Playwright, axe WCAG 2.2 AA, [screenshots](visual-testing.md)), in five shards | 20 min | P0-43 slice 1; local: build, then `pnpm e2e`            |
+| `lighthouse`        | pull requests    | `make lighthouse` on the downloaded `site-preview` artefact ([Lighthouse](#lighthouse)); not in `ci-ok` yet                          | 15 min | P0-97                                                   |
 | `ci-ok`             | always           | none                                                                                                                                 | 5 min  | the single required status check                        |
 
 **Hidden characters (ASP-58).** The `changes` job also runs `python3 tools/ci/check-chars.py` on every change, whatever paths it touches. It fails on control, bidirectional, zero-width, tag and other format characters in any tracked text file (U+200C and U+200D are allowed only under `lessons/`, `kb/` and `guides/`), and on any file that is not valid UTF-8 unless it is binary by an explicit rule. Every file whose bytes decode is scanned, whatever its name or attributes say, and a NUL byte counts as a control character, so a file cannot hide text by looking binary. Only a file that does not decode is checked against the binary rules: a known binary extension (the two PNGs under `docs/assets/`) or the `binary` attribute in `.gitattributes`, read from the base commit (`origin/main`), so a pull request cannot exempt its own files. `.gitattributes` is a code-owner path. `tools/ci/check-chars.test.sh` runs in `make ci-lint`.
@@ -41,6 +42,26 @@ Changes to `Makefile`, `.github/workflows/`, `.github/actions/`, `tools/ci/`, `.
 **Frame rows (batch 10 ruling 1).** `budget-perf-frame` is in `ci-ok`. All four rows are a ratchet (the toy lesson at 1x joined by the ruling's amendment, after #192 changed its workload): each fails when its median is more than 20% worse than its baseline in `tools/budget/frame-baseline.json`, which holds #198's hosted figures and names their runs. Every row still prints its absolute verdict against budgets.json, and an over-limit row names its owner (#201 (P0-41 slice 4)). The absolute 8 ms at 1x and 16 ms at 4x are manual release checks on the reference machine, beside the 60 fps check. Each lesson at 1x becomes absolute again when P0-41 slice 4 brings its worst frame to 6.5 ms or less. A failing frame row is never re-run, retried or averaged to get a pass ([budgets](budgets.md#ratchet)). A frame's work does not count the time its thread was off the CPU for more than 1 ms, and the wall-clock figure is printed beside it (ruling of 2026-12-24, [budgets](budgets.md#time-off-the-cpu)).
 
 **E2e shards (P0-94).** The `e2e` job is a matrix of five shards. All shards use the one `site-preview` artefact, so the site is built once. Playwright puts each test in one shard only (`--shard`). The shard total comes from the matrix, so an edit of the list cannot leave tests out. Each shard has the full time limit of 20 minutes. `ci-ok` is red if one shard fails, stops at its limit or is cancelled. To run one shard locally: `pnpm e2e --shard=2/5`. If a shard takes more than 10 minutes, add a shard to the list.
+
+### Lighthouse
+
+The `lighthouse` job (P0-97) measures the home page (`/en/`) and lesson B1 with the phone preset of Lighthouse. It uses the Playwright Chromium of the e2e suite and the site from the `site-preview` artefact.
+
+| Category       | Lowest score |
+| -------------- | ------------ |
+| Performance    | 90           |
+| Accessibility  | 100          |
+| Best practices | 95           |
+
+The server compresses text files with gzip, as the public host does.
+
+Each score is the median of three runs, each in a new browser. A line changes only by a reviewed edit of `tools/ci/lighthouse-lib.mjs`.
+
+**No data out.** The browser can reach only the loopback address, and the script fails on a request to another origin. The script uses the Node API of Lighthouse, so error reporting does not start. The job has a read-only token and no secret.
+
+**Not required yet.** The job is not in `ci-ok`. It enters `ci-ok` after six green hosted runs. A red run does not block a merge, but do not run it again to get a pass.
+
+To run it locally: `tools/preview/build-site.sh preview`, then `make lighthouse`. Set `E2E_CHROMIUM` to use an installed browser.
 
 **Cancellation.** A new push to a pull request cancels the superseded run. Runs on `main` and in the merge queue are never cancelled, so `ci-ok` on `main` reflects every merge.
 

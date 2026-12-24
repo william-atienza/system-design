@@ -1349,6 +1349,25 @@
   "Estimate": "3.8 agent-hours (elapsed about the same)"
  },
  {
+  "ID": "P0-97",
+  "Task": "Lighthouse in CI: scores of the built home page and lesson B1 with the phone preset; the job enters ci-ok after six green hosted runs.",
+  "Owner persona": "Platform Engineer",
+  "Model": "Sonnet 5.6",
+  "Effort": "high",
+  "Depends on": "P0-39, P0-43",
+  "Milestone": "M2",
+  "Status": "Under testing",
+  "phase": "Phase 0: foundation",
+  "subphase": "Sub-phase 0f Quality and security harness",
+  "epic": "E0.8 CI/CD and quality harness.** Accountable: QA and QE Lead. Label: `epic:E0.8`.",
+  "Title": "Lighthouse in CI",
+  "Estimate (agent-hours)": 4.5,
+  "Elapsed (hours)": 4.5,
+  "Planned start (day, 8 agents)": 5.2,
+  "Planned finish (day, 8 agents)": 5.4,
+  "Estimate": "4.5 agent-hours (elapsed about the same)"
+ },
+ {
   "ID": "P0-44",
   "Task": "Publish prebuilt WASM as a workspace artefact so front-end contributors need no Rust toolchain.",
   "Owner persona": "Platform Engineer",
