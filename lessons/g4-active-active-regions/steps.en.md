@@ -12,15 +12,15 @@ Each region takes payments, and the router sends a payment to the nearest region
 
 ## first-debit: Region A posts the first payment
 
-The account acc-1 has 500.00 EUR. Region A posts pay-1 of 300.00 EUR, and the balance is 200.00 EUR. The copy for region B is not there yet. Next, pay-2 of 300.00 EUR comes, 100 ms after pay-1, nearest to region B.
+The account acc-1 has 500.00 EUR. Region A posts pay-1 of 300.00 EUR, and the balance is 200.00 EUR. The copy for region B is not there yet. Next, pay-2 of 300.00 EUR comes, 140 ms after pay-1, nearest to region B.
 
 ## second-debit: Region B posts the second payment
 
-Region B does not have pay-1: a copy needs 190 ms. So it reads 500.00 EUR and posts pay-2. The app shows "Paid" for the 2 payments. 600.00 EUR left an account that had 500.00 EUR. This breaks "No account is below zero".
+Region B does not have pay-1: a copy needs 190 ms. So it reads 500.00 EUR and posts pay-2. The app shows "Paid" for the 2 payments: 600.00 EUR left the account. This breaks "No account is below zero". Then the copy of pay-1 arrives, and region B shows −100.00 EUR.
 
-## overdrawn: The copies arrive: 100.00 EUR below zero
+## overdrawn: Each region is 100.00 EUR below zero
 
-Each region gets the copy of the other payment. Each region then shows −100.00 EUR. No fault occurred: each region is correct alone, and the 2 are wrong together.
+Region A gets the copy of pay-2. Each region now shows −100.00 EUR. No fault occurred: each region is correct alone, and the 2 are wrong together.
 
 ## home: The fix: one home region for each account
 
@@ -28,11 +28,11 @@ Each account has one home region. Only the home region posts its debits. The hom
 
 ## sent-home: The home region rejects pay-2
 
-pay-2 comes nearest to region B. The router sends it to region A, the home region of acc-1. Region A has pay-1, so the balance is 200.00 EUR. It rejects pay-2.
+pay-2 comes nearest to region B. The router sends it to region A, the home region of acc-1. Region A has pay-1, so the balance is 200.00 EUR. It rejects pay-2, and the app gets "no".
 
-## rejected: The app gets "no"
+## agree: The 2 regions agree
 
-The router replies "no" to the app. The customer of pay-2 waits 160 ms. The nearest region needs 80 ms. Region B gets the copy of pay-1, so each region shows 200.00 EUR.
+Region B has the copy of pay-1, so each region shows 200.00 EUR. The price is time: the customer of pay-2 waited 160 ms. The nearest region needs 80 ms.
 
 ## alt-one-writer: Alternative: one region takes all payments
 
@@ -46,24 +46,29 @@ Give each region a part of the balance, such as 250.00 EUR each. A region approv
 
 Here region A is down, and each payment is 200.00 EUR. The router sends pay-1 and pay-2 to region A, the home region of acc-1. No reply comes.
 
+## other-home: Region B continues for its own accounts
+
+Region B is the home region of acc-2. It posts pay-3 for acc-2, and the app shows "Paid" for it. Its copy for region A is lost, so region B keeps the copy and sends it again.
+
 ## no-reply: The app retries, and no reply comes
 
-Region B posts pay-3 for acc-2, its own account. The app retries pay-1 and pay-2. The router sends them to region A again, and no reply comes. Region B sends its copy again until region A is up.
+The app retries pay-1 and pay-2 with the same idempotency keys. The router sends them to region A again, and no reply comes. The router does not send them to region B: region B can lack a payment of acc-1. To move acc-1 to region B, do a failover with a fence (lesson G3).
 
 ## unknown: The payments of acc-1 are unknown
 
-After 1 500 ms with no reply, the payments of acc-1 are unknown in the app (lesson A2). This breaks "Each payment has a reply on time". No account is below zero. To move acc-1 to region B is a failover (lesson G3).
+After 1 500 ms with no reply, the payments of acc-1 are unknown in the app (lesson A2). This breaks "Each payment has a reply on time". Region A is up again, and it gets the copy of pay-3. A new retry keeps its key, so region A posts the payment one time only.
 
 ## costs: The nearest region or the home region
 
-Indicative, from the runs of this model (verify with SME).
+Indicative (verify with SME).
 
-| Design  | 2 payments | pay-2 waits |
-| ------- | ---------- | ----------- |
-| Nearest | 2 paid     | 80 ms       |
-| Home    | 1 paid     | 160 ms      |
-
-Nearest: the account is 100.00 EUR below zero. Home: a region that is down stops its accounts.
+| Dimension   | Home region, compared with the nearest region |
+| ----------- | --------------------------------------------- |
+| Consistency | 200.00 EUR; nearest: −100.00 EUR              |
+| Latency     | pay-2: 160 ms; nearest: 80 ms                 |
+| Storage     | Both: 2 copies of each posted payment         |
+| Operations  | A list of home regions; nearest: no list      |
+| Failure     | A region that is down stops its accounts      |
 
 ## when-not: When not to use home regions
 
@@ -73,7 +78,7 @@ Nearest: the account is 100.00 EUR below zero. Home: a region that is down stops
 
 ## audit: What an auditor can check
 
-Keep the home region of each account, and each change of it. Keep the result of each test with a region down. After such a test, reconcile the 2 regions (lesson G1). This evidence is commonly mapped to DORA, Articles 11 and 12 (verify with SME).
+Keep the home region of each account, and each change of it. Test with a region down at least one time each year, and keep each result. After a test, reconcile the 2 regions (lesson G1). This evidence is commonly mapped to DORA, Articles 11 and 12 (verify with SME).
 
 ## decide-debit: Decide: where a debit is posted
 
@@ -81,7 +86,7 @@ You have 2 regions, and a customer can pay from each. Does the nearest region po
 
 ## decide-home-down: Decide: the home region is down
 
-The home region of an account is down. Does the other region post its payments at once, or do they wait? They wait. The other region can lack the last payments. Do a failover with a fence first (lesson G3).
+The home region of an account is down. Does the other region post its payments at once, or do they wait? They wait. The other region can lack the last payments. First do a failover with a fence (lesson G3). Each retry keeps its idempotency key.
 
 ## decide-read: Decide: where the balance is read
 

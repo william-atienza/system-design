@@ -2,9 +2,9 @@
 # B1 template (docs/authoring-guide.md, "Template notes from B1") and the form of G3.
 #
 # The runs, markers, amounts and invariants are those of the model `dr-active-active` (P1-36,
-# docs/models/dr-active-active.md) and its goldens. Each time in a card is in a golden: 100 ms
+# docs/models/dr-active-active.md) and its goldens. Each time in a card is in a golden: 140 ms
 # (the second `pay`), 150 ms (190 less 40, the row to its copy), 190 ms (230 less 40, the row to
-# the row of the copy), 160 ms (260 less 100) and 80 ms (180 less 100, in `two-debits`), and
+# the row of the copy), 160 ms (300 less 140) and 80 ms (220 less 140, in `two-debits`), and
 # 1,500 ms (`answer-late`). The balances are the `balance` of the rows.
 #
 # Sources of the sentences that the model does not show:
@@ -21,29 +21,31 @@
 # The model does not move an account to a new home region, and it has no crash fault: G3 teaches
 # the failover. The run `nearest-down` of the model is not in the lesson: no card uses its result.
 #
-# Each first step of a run starts at `start`. The steps of the break and of the fix use `start`,
-# `paid` and `copied`, which the two runs have, so Compare mode shows the same time on each side.
+# Each first step of a run starts at `start`. The break has the marker `overdrawn`, and the fix does
+# not. So the fix is complete at `paid`, and Compare mode shows its result from step 4 on. At 768 px
+# the last node of each run is then in the window (step 5: the fix does not move).
 # The stills of `alternatives`, `when-not`, `compliance` and `decide` show the end of the fix.
-# The steps of `home-down` end at `posted` and at `answer-late`: no copy is on its rail then.
+# The steps of `home-down` end at `posted`, `pay-retried` and `answer-late`: no copy is on its rail then.
 schema_version = "1.2"
 id = "g4"
 slug = "active-active-regions"
 title = "Active-active regions"
 kind = "design"
-status = "draft"
+status = "unreviewed"
 duration_minutes = 9
 difficulty = "advanced"
 prerequisites = ["g3"]
 supported_faults = ["dependency-down"]
 
 # Scene: docs/design/scenes/g4-active-active-regions.md (P1-107 slice G4). The actors, their
-# names, icons and places, and the columns are those of G3.
+# names and icons, and the columns are those of G3. The places are those of G3 too, but Region B is
+# 16 further right (800, not 784): `COPY` to Region A and `ACK` then have a place on their rails.
 [scene]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
   { id = "router", name = "Payment router", icon = "api-gateway", zone = "services", x = 200, y = 232 },
   { id = "region-a", name = "Region A", icon = "database", zone = "data", x = 200, y = 496, columns = [{ table = "payments", fields = ["balance", "status"] }] },
-  { id = "region-b", name = "Region B", icon = "database", zone = "data", x = 784, y = 496, columns = [{ table = "payments", fields = ["balance", "status"] }] },
+  { id = "region-b", name = "Region B", icon = "database", zone = "data", x = 800, y = 496, columns = [{ table = "payments", fields = ["balance", "status"] }] },
 ]
 edges = [
   { id = "app-to-router", from = "app", to = "router", style = "sync" },
@@ -63,27 +65,31 @@ model = "dr-active-active"
 seed = "42"
 params = { variant = "nearest", payments = { qty = "1", unit = "payments" } }
 
-# The break: 2 payments of 300.00 EUR from one account, 100 ms apart, each to its nearest region.
+# The break: 2 payments of 300.00 EUR from one account, 140 ms apart, each to its nearest region.
+# With 140 ms, the last message of step 4 goes to Mobile app in this run and in the fix. So one
+# window of Compare mode at 768 px holds the two ends.
 [[scenarios]]
 id = "two-debits"
 model = "dr-active-active"
 seed = "42"
-params = { variant = "nearest" }
+params = { variant = "nearest", gap = { qty = "140", unit = "milliseconds" } }
 
 # The fix: only `variant` changes. Each payment goes to the home region of its account.
 [[scenarios]]
 id = "home-region"
 model = "dr-active-active"
 seed = "42"
-params = { variant = "home" }
+params = { variant = "home", gap = { qty = "140", unit = "milliseconds" } }
 
-# The cost: the home region is down. 3 payments of 200.00 EUR.
+# The cost: the home region is down. 3 payments of 200.00 EUR. The app and the regions wait 1,200 ms
+# before they send again, not 400 ms: each payment then has one retry in 1,500 ms, and few lost
+# messages rest on one rail. Region A is up again at 1,550 ms, and it gets the copy of pay-3.
 [[scenarios]]
 id = "home-down"
 model = "dr-active-active"
 seed = "42"
-params = { variant = "home", payments = { qty = "3", unit = "payments" }, amount = { minor = "20000", currency = "EUR" } }
-faults = [{ id = "down", kind = "dependency-down", target = "region-a" }]
+params = { variant = "home", payments = { qty = "3", unit = "payments" }, amount = { minor = "20000", currency = "EUR" }, retry-after = { qty = "1200", unit = "milliseconds" } }
+faults = [{ id = "down", kind = "dependency-down", target = "region-a", params = { for = { qty = "1550", unit = "milliseconds" } } }]
 
 [[invariants]]
 id = "account-not-overdrawn"
@@ -160,7 +166,7 @@ stage = "ledger-write"
 id = "overdrawn"
 part = "break"
 card = "failure"
-marker = "copied"
+marker = "overdrawn"
 stage = "reconcile"
 
 [[steps]]
@@ -178,23 +184,22 @@ marker = "paid"
 stage = "authorise"
 
 [[steps]]
-id = "rejected"
+id = "agree"
 part = "fix"
 card = "mechanism"
-marker = "copied"
-stage = "reply"
+marker = "paid"
 
 [[steps]]
 id = "alt-one-writer"
 part = "alternatives"
 card = "decision"
-marker = "copied"
+marker = "paid"
 
 [[steps]]
 id = "alt-split-limit"
 part = "alternatives"
 card = "decision"
-marker = "copied"
+marker = "paid"
 
 [[steps]]
 id = "home-down"
@@ -204,10 +209,17 @@ marker = "start"
 stage = "request"
 
 [[steps]]
-id = "no-reply"
+id = "other-home"
 part = "trade-offs"
 card = "trade-off"
 marker = "posted"
+stage = "ledger-write"
+
+[[steps]]
+id = "no-reply"
+part = "trade-offs"
+card = "trade-off"
+marker = "pay-retried"
 stage = "retry"
 
 [[steps]]
@@ -227,31 +239,31 @@ marker = "answer-late"
 id = "when-not"
 part = "when-not"
 card = "decision"
-marker = "copied"
+marker = "paid"
 
 [[steps]]
 id = "audit"
 part = "compliance"
 card = "evidence"
-marker = "copied"
+marker = "paid"
 
 [[steps]]
 id = "decide-debit"
 part = "decide"
 card = "decision"
-marker = "copied"
+marker = "paid"
 
 [[steps]]
 id = "decide-home-down"
 part = "decide"
 card = "decision"
-marker = "copied"
+marker = "paid"
 
 [[steps]]
 id = "decide-read"
 part = "decide"
 card = "decision"
-marker = "copied"
+marker = "paid"
 
 [[outcomes]]
 id = "explain-two-debits"
@@ -259,7 +271,7 @@ step = "overdrawn"
 
 [[outcomes]]
 id = "describe-home-region"
-step = "rejected"
+step = "agree"
 
 [[outcomes]]
 id = "name-the-cost"

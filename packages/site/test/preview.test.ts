@@ -129,6 +129,7 @@ for (const [lesson, scenario, moves, amount] of [
   ['e1-circuit-breaker-bulkhead', 'breaker-bulkhead-slow', 5, '120.00 EUR'],
   ['g1-reconciliation', 'zero-tolerance-three-faults', 4, '119.50 EUR'],
   ['g3-active-passive-disaster-recovery', 'slow-fenced', 5, '120.00 EUR'],
+  ['g4-active-active-regions', 'home-region', 5, '300.00 EUR'],
   // No message of the rate limiting lesson carries an amount, so its card shows none.
   ['e2-rate-limiting-open-banking', 'token-bucket-burst', 5, ''],
 ] as const) {
@@ -184,6 +185,7 @@ void test('every recorded run of every lesson has a preview', () => {
     'e2',
     'g1',
     'g3',
+    'g4',
   ])
     assert.ok(
       files.some((f) => f.startsWith(`${id}-`)),
