@@ -16,11 +16,11 @@ The payment is 200 ms late on its way to worker 1. Worker 2 is free, so the queu
 
 ## ignored: Worker 2 ignores the reversal
 
-Worker 2 finds no payment to reverse. It posts nothing and confirms the event. The count of "Postings of one account in the wrong order" is 1.
+Worker 2 finds no payment to reverse. It posts nothing and confirms the event. The count of "Postings of one account in the wrong order" is 1. The reversal is not counted: this also breaks "Each published amount is counted" (MF-27).
 
 ## not-reversed: The customer does not get 120.00 EUR back
 
-Worker 1 posts the payment at 280 ms. No reversal comes after it. This breaks "Each published amount is counted" (MF-27).
+Worker 1 posts the payment at 280 ms. No reversal comes after it. The count stays at 120.00 EUR of 240.00 EUR.
 
 ## account-key: The fix: a log with the account as its key
 
@@ -32,7 +32,7 @@ The reversal is in partition 0, behind the payment. Worker 2 is free, but only w
 
 ## in-order: Worker 1 posts the payment, then the reversal
 
-Worker 1 posts the payment at 280 ms. Then the log gives it the reversal, which it posts at 360 ms. The customer has the 120.00 EUR back. The events stay in the log: a new service can read them all.
+Worker 1 posts the payment at 280 ms. Then the log gives it the reversal, which it posts at 360 ms. The customer has the 120.00 EUR back. The log keeps the events for a set time. In that time, a new service can read them all.
 
 ## event-key: Alternative: the event ID as the key
 
@@ -97,7 +97,7 @@ A service sends one email for each payment. The order has no effect, and the loa
 
 ## decide-stopped: Decide: one event stops a partition
 
-One event that no worker can read stops a partition with 2 000 accounts. Deliver it with no limit, go past the event, or move it to a dead-letter store? Move it, after a limit of deliveries.
+One event that no worker can read stops a partition with 2 000 accounts. Deliver it with no limit, go past the event, or move it to a dead-letter store? Move it, after a limit of deliveries. Then hold the later events of that account until a person corrects this one.
 
 ## decide-dead-letters: Decide: 12 events in the dead-letter store
 

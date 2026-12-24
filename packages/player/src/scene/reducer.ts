@@ -419,8 +419,8 @@ export function applyEvent(
     }
     case 'invariant': {
       const p = event.payload;
-      // A quantity amount (trace 1.1, #156) gets no bar cell: the invariant bar draws only money
-      // until #156 slice 2, and no lesson wires a quantity invariant before then.
+      // The scene state keeps money only, for K-5. A quantity (trace 1.1, #156) is not here: the
+      // bar and the compare strip read each invariant from the trace (invariant-bar/state.ts).
       if (!('minor' in p.measured)) return;
       const prev = w.invariants.get(p.id);
       const violatedAtStep = prev?.violatedAtStep ?? (p.status === 'violated' ? w.step : null);

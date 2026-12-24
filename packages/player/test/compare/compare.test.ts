@@ -10,6 +10,7 @@ import { Player } from '../../src/player/player.ts';
 import { buildTimeline } from '../../src/scheduler/timeline.ts';
 import { compareDesigns, defaultPair } from '../../src/compare/designs.ts';
 import { stripRows, tally } from '../../src/compare/strip.ts';
+import { barState } from '../../src/invariant-bar/state.ts';
 import { LAG, linkClock } from '../../src/compare/clock.ts';
 import type { Lesson, Trace } from '../../src/types/index.ts';
 import { FakeTimeline, RecordingRenderer, clone, flush } from '../helpers.ts';
@@ -182,6 +183,30 @@ void test('the strip matches both traces, at the end and part way', () => {
   );
   assert.equal(stripRows(a, b, 0)[3]?.a, 'Not checked yet');
   assert.equal(stripRows(a, b, 0)[1]?.diff, 'Same');
+});
+
+void test('the strip counts each violated rule: money, quantity, or the two at once (D2)', () => {
+  const file = (id: string) =>
+    new URL(`../../../../lessons/d2-queues-and-logs/golden/${id}.snap.json`, import.meta.url);
+  const run = (id: string) =>
+    buildTimeline({ trace: JSON.parse(readFileSync(file(id), 'utf8')) as Trace });
+  const [late, log, discard] = [run('queue-late'), run('log-late'), run('queue-discard')];
+  assert.deepEqual(stripRows(late, log, Math.min(late.steps.length, log.steps.length))[3], {
+    label: 'In\u00advari\u00adants',
+    a: '2 violated',
+    b: 'Holds',
+    diff: '−2 violated',
+  });
+  // At each position, the count is that of the rows of the bar.
+  for (const t of [late, log, discard])
+    for (let p = 0; p <= t.steps.length; p++) {
+      const rows = barState(t, p).items.map((i) => i.status);
+      const checked = rows.some((s) => s !== 'unknown');
+      const violated = rows.filter((s) => s === 'violated').length;
+      assert.equal(tally(t, p).violated, checked ? violated : null, `position ${String(p)}`);
+    }
+  // The money rule alone: the queue with no dead letters.
+  assert.equal(tally(discard, discard.steps.length).violated, 1);
 });
 
 void test('steps line up by marker, and a side that lacks a marker holds still there', () => {
