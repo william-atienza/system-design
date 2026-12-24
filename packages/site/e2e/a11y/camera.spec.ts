@@ -18,10 +18,12 @@ const C1 = '/en/lessons/c1-replication-and-rpo/';
 const C2 = '/en/lessons/c2-consistency-for-balances/';
 const D1 = '/en/lessons/d1-dual-writes-outbox-cdc/';
 const D3 = '/en/lessons/d3-saga-for-transfers/';
+const D7 = '/en/lessons/d7-data-formats/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
 const E2 = '/en/lessons/e2-rate-limiting-open-banking/';
 const G1 = '/en/lessons/g1-reconciliation/';
 const G3 = '/en/lessons/g3-active-passive-disaster-recovery/';
+const G4 = '/en/lessons/g4-active-active-regions/';
 const TOY = '/en/lessons/toy-request-response/';
 
 type Host = SdPlayerElement & HTMLElement;
@@ -78,6 +80,12 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
     'sender', 'app', 'transfers', 'transfers', 'saga-log', 'app', null, null, 'transfers', 'app',
     null, 'receiver', 'receiver', 'transfers', null, 'sender', 'saga-log', 'packet:m7', 'saga-log',
   ],
+  // The stills `conditions`, `costs`, `places` and `limits` are null. The last run is `old-events`.
+  // prettier-ignore
+  [D7]: [
+    'fees', 'broker', 'fees', 'broker', 'payments', 'fees', 'broker', null, 'fees', 'broker',
+    'packet:m5', 'registry', 'broker', null, 'broker', 'fees', 'broker', null, null, 'broker',
+  ],
   // prettier-ignore
   [E1]: [
     'app', 'app', 'core-banking', 'payments', 'payments', 'payments', 'payments', 'app', 'app',
@@ -98,6 +106,12 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
     'region-a', 'region-a', 'region-a', 'region-b', 'app', 'region-a', 'region-b', 'router', 'app',
     'region-a', 'region-a', null, 'region-a', 'region-b', 'app', 'region-a', null, null,
     'region-a', 'app',
+  ],
+  // The stills `agree`, `alt-one-writer`, `alt-split-limit`, `costs`, `when-not` and `audit` are null.
+  // prettier-ignore
+  [G4]: [
+    'region-a', 'region-a', 'router', 'region-b', 'region-b', 'router', 'app', null,
+    null, null, 'region-b', 'packet:m9', 'packet:m13', 'region-b', null, null, null,
   ],
 };
 

@@ -20,7 +20,7 @@ const planned = (
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const idOf = (url: string): string => /lessons\/([a-z0-9]+)-/.exec(url)?.[1] ?? '';
 const urlOf = (id: string): string | undefined => pages.find((p) => idOf(p) === id);
-/** The ten planned lessons, and each published lesson after them (B7, C1, C2, G3) at its place by its id. */
+/** The ten planned lessons, and each published lesson after them (B7, C1, C2, D7, G3, G4) at its place by its id. */
 const plan = [
   ...planned,
   ...pages

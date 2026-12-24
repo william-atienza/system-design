@@ -51,10 +51,12 @@ const goldenVersions = new Map<string, string>([
   ['c2-consistency-for-balances', '1.1'],
   ['d1-dual-writes-outbox-cdc', '1.1'],
   ['d3-saga-for-transfers', '1.1'],
+  ['d7-data-formats', '1.1'],
   ['e2-rate-limiting-open-banking', '1.1'],
   ['e1-circuit-breaker-bulkhead', '1.1'],
   ['g1-reconciliation', '1.1'],
   ['g3-active-passive-disaster-recovery', '1.2'],
+  ['g4-active-active-regions', '1.1'],
 ]);
 
 const budget = example('latency-budget.json');
