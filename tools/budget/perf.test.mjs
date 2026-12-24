@@ -422,24 +422,22 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
     Object.keys(ls).map((l) => `${k} ${l}`),
   );
   // Batch 12 ruling 8 adds A1 and A2; #234 kept every row on the ratchet (docs/budgets.md).
+  // P0-41 slice 6: each published lesson has a row at each rate, and B1 has two more.
   const lessons = [
-    'a1-anatomy-of-a-payment-request',
-    'a2-timeouts-retries-unknown-outcome',
-    'b1-idempotency-keys',
+    ...measuredIn(readFileSync(join(root, SUPPORT), 'utf8')),
     'b1-idempotency-keys-compare',
-    'toy-request-response',
   ];
   assert.deepEqual(
     rows.sort(),
-    ['frameWork1x', 'frameWork4x'].flatMap((k) => lessons.map((l) => `${k} ${l}`)),
+    ['frameWork1x', 'frameWork4x'].flatMap((k) => lessons.map((l) => `${k} ${l}`)).sort(),
   );
   const a14 = frameBaseline.rows.frameWork4x['a1-anatomy-of-a-payment-request'];
   const b11 = frameBaseline.rows.frameWork1x['b1-idempotency-keys'];
   for (const ls of Object.values(frameBaseline.rows)) {
     for (const row of Object.values(ls)) {
       // A row names its own runs (a re-record) or uses the file's.
-      // Six, seven for A1 at 4x (lead ruling 1 on #234), eight for B1 at 1x (lead ruling on #248).
       const runs = row.runs ?? frameBaseline.runs;
+      // Six, seven for A1 at 4x (lead ruling 1 on #234), eight for B1 at 1x (lead ruling on #248).
       const n = row === a14 ? 7 : row === b11 ? 8 : 6;
       assert.equal(runs.length, n, `${String(n)} hosted runs are named`);
       for (const r of runs) assert.ok(r.sha && r.run > 0 && r.job > 0);
@@ -451,6 +449,32 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
   }
   // #234 re-recorded downward at 4138774, run 48922979367 attempts 2 to 7.
   assert.ok(frameBaseline.runs.every((r) => r.sha === '4138774' && r.run === 48922979367));
+  // P0-41 slice 6: the first records and the lower A2 row at 1x are from the six
+  // attempts of one run. The other rows keep their old record.
+  const old = [];
+  for (const [k, ls] of Object.entries(frameBaseline.rows))
+    for (const [l, row] of Object.entries(ls)) {
+      if (row.runs?.[0].run !== 51592701046) old.push(`${k} ${l}`);
+      else {
+        assert.ok(row.runs.every((r) => r.sha === '7e564fb' && r.run === 51592701046));
+        assert.deepEqual(
+          row.runs.map((r) => r.attempt),
+          [1, 2, 3, 4, 5, 6],
+        );
+      }
+    }
+  assert.deepEqual(old.sort(), [
+    'frameWork1x a1-anatomy-of-a-payment-request',
+    'frameWork1x b1-idempotency-keys',
+    'frameWork1x b1-idempotency-keys-compare',
+    'frameWork1x toy-request-response',
+    'frameWork4x a1-anatomy-of-a-payment-request',
+    'frameWork4x a2-timeouts-retries-unknown-outcome',
+    'frameWork4x b1-idempotency-keys',
+    'frameWork4x b1-idempotency-keys-compare',
+    'frameWork4x toy-request-response',
+  ]);
+  assert.equal(frameBaseline.rows.frameWork1x['toy-request-response'].baseline, 4.54);
   // Lead ruling on #248 at 69f1080: B1 at 1x is the highest of eight hosted runs, below main's 9.13.
   assert.equal(b11.baseline, 8.83);
   assert.deepEqual(b11.runs.slice(0, 6), frameBaseline.runs);
@@ -458,15 +482,15 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
     b11.runs.slice(6).map((r) => r.job),
     [150501050414, 150508639244],
   );
-  assert.equal(frameBaseline.rows.frameWork1x['toy-request-response'].baseline, 4.54);
   // Lead ruling 1 on #234: A1 at 4x is a first record from the six runs and the PR's first CI run.
   assert.equal(a14.baseline, 20.63);
   assert.deepEqual(a14.runs.slice(0, 6), frameBaseline.runs);
   assert.equal(a14.runs[6].job, 150501050414);
   assert.equal(frameBaseline.rows.frameWork1x['a1-anatomy-of-a-payment-request'].baseline, 4);
-  assert.match(
-    frameBaseline.rows.frameWork1x['a2-timeouts-retries-unknown-outcome'].knownFailure,
-    /step 16/,
+  // The sweep is gone from A2 at 1x: its row went down from 18.34 ms.
+  assert.equal(
+    frameBaseline.rows.frameWork1x['a2-timeouts-retries-unknown-outcome'].baseline,
+    8.82,
   );
   // P1-24 (#226): compare mode's first record, six hosted runs at b0d0242; batch 12 ruling 2 caps
   // the 1x baseline at B1's.
@@ -531,19 +555,20 @@ function mainBaseline() {
   return JSON.parse(mainFile('tools/budget/frame-baseline.json'));
 }
 
-/** The lessons whose frame rows `main` measures: the keys of FRAME_LESSONS in its support.ts. */
-function mainMeasured() {
-  const source = mainFile('packages/site/e2e/perf/support.ts');
+const SUPPORT = 'packages/site/e2e/perf/support.ts';
+
+/** The lessons whose frame rows a support.ts measures: the keys of its FRAME_LESSONS. */
+function measuredIn(source) {
   const block = /export const FRAME_LESSONS = \{([^}]*)\}/.exec(source);
-  assert.ok(block, "main's support.ts has no FRAME_LESSONS");
+  assert.ok(block, 'support.ts has no FRAME_LESSONS');
   const lessons = [...block[1].matchAll(/^\s*'([a-z0-9-]+)':/gm)].map((m) => m[1]);
-  assert.ok(lessons.length > 0, "main's FRAME_LESSONS names no lesson");
+  assert.ok(lessons.length > 0, 'FRAME_LESSONS names no lesson');
   return lessons;
 }
 
 test('no baseline rises against main (batch 11 ruling 4)', () => {
   // Lower a baseline when the code gets faster; never raise one (docs/budgets.md, Ratchet).
-  assert.deepEqual(baselineRises(mainBaseline(), frameBaseline, mainMeasured()), []);
+  assert.deepEqual(baselineRises(mainBaseline(), frameBaseline, measuredIn(mainFile(SUPPORT))), []);
 });
 
 test('profile: kinds of work and regions of display items', () => {
