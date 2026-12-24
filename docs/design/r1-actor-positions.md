@@ -475,8 +475,8 @@ C1 and C2 play the replication and the consistency models (P1-36). The two model
 | `payments` | Payments service | `payments-service` | services | node               | 200, 208    | x 64 to 336, y 176 to 240  | C2      |
 | `primary`  | Primary database | `database`         | data     | table, 1 to 2 rows | 200, 496    | x 24 to 376, y 424 to 568  | C1      |
 | `primary`  | Primary database | `database`         | data     | table, 1 row       | 200, 480    | x 24 to 376, y 420 to 540  | C2      |
-| `replica`  | Replica database | `database`         | data     | table, 0 to 2 rows | 816, 496    | x 640 to 992, y 424 to 568 | C1      |
-| `replica`  | Replica database | `database`         | data     | table, 1 row       | 816, 480    | x 640 to 992, y 420 to 540 | C2      |
+| `replica`  | Replica database | `database`         | data     | table, 0 to 2 rows | 784, 496    | x 608 to 960, y 424 to 568 | C1      |
+| `replica`  | Replica database | `database`         | data     | table, 1 row       | 784, 480    | x 608 to 960, y 420 to 540 | C2      |
 
 - **RP-59** Payments service and the two databases have an edge pair between each two of them. The pair to Replica database has one bend (NEP-18 rule 3a). The other pairs are straight.
 - **RP-60** In C1 the y places are 64, 232 and 496, and each one is at a limit. At 375 px one window holds Payments service and a database, and the top window holds no part of a database. In C2 they are 64, 208 and 480, so that the window at 375 px shows the badge "lost" of a message to Primary database.

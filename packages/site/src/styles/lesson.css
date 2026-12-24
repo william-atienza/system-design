@@ -188,11 +188,14 @@
   margin-block-start: var(--ls-space-24);
 }
 
-/* RSP-3: in one column a low window crops the scene from below, so that the deck is in one view. */
+/* RSP-3: in one column the viewport has the full height of the scene, 486 px at scale 0.72, so that
+   it cuts no ledger from below. A low window crops it, so that the deck is in one view. */
 @media (min-width: 640px) and (max-width: 999px) {
   .bench sd-player:not([data-compare]) .ls-scene-scroll {
+    --scene-room: max(288px, 100svh - 136px);
     justify-self: stretch;
-    max-block-size: max(288px, 100svh - 136px);
+    min-block-size: min(486px, var(--scene-room));
+    max-block-size: var(--scene-room);
   }
 }
 

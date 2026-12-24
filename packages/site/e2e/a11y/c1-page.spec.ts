@@ -1,5 +1,5 @@
 // The C1 Replication and RPO page in real Chromium (P1-103.C1). support/lesson-page.ts says what it
-// checks. The lesson has no app view and no stages. The two alternatives are in words only: the
+// checks. The lesson has no app view. The two alternatives are in words only: the
 // model has one replica, so compare mode offers the naive and the fixed design.
 import { lessonPageTests } from '../support/lesson-page.ts';
 
@@ -12,25 +12,25 @@ lessonPageTests({
   page: '/en/lessons/c1-replication-and-rpo/',
   title: 'Replication and RPO',
   steps: [
-    ['stakes', GOOD, null],
-    ['two-databases', GOOD, null],
-    ['reply-first', BREAK, null],
-    ['crash', BREAK, null],
-    ['lost', BREAK, null],
+    ['stakes', GOOD, 'Request'],
+    ['two-databases', GOOD, 'Reply'],
+    ['reply-first', BREAK, 'Reply'],
+    ['crash', BREAK, 'Ledger write'],
+    ['lost', BREAK, 'Timeout'],
     ['rpo', BREAK, null],
-    ['waits', FIX, null],
-    ['confirmed', FIX, null],
-    ['crash-again', FIX, null],
-    ['kept', FIX, null],
-    ['sends-again', FIX, null],
+    ['waits', FIX, 'Record'],
+    ['confirmed', FIX, 'Ledger write'],
+    ['crash-again', FIX, 'Record'],
+    ['kept', FIX, 'Timeout'],
+    ['sends-again', FIX, 'Retry'],
     ['alt-one-of-two', FIX, null],
     ['alt-timeout', FIX, null],
-    ['replica-down', DOWN, null],
-    ['writes-stop', DOWN, null],
-    ['replica-back', DOWN, null],
+    ['replica-down', DOWN, 'Request'],
+    ['writes-stop', DOWN, 'Timeout'],
+    ['replica-back', DOWN, 'Reply'],
     ['costs', DOWN, null],
     ['when-not', FIX, null],
-    ['reference', BREAK, null],
+    ['reference', BREAK, 'Retry'],
     ['audit', BREAK, null],
     ['decide-ledger', FIX, null],
     ['decide-timeout', FIX, null],
