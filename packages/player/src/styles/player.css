@@ -423,6 +423,13 @@ sd-player {
 .ls-row__mark ~ .ls-table__glyph:not(.ls-table__glyph--unknown) {
   color: var(--ls-color-ink);
 }
+/* K-31: the cross and the word of a failed row, also on the mark (4.74:1 or better). */
+.ls-scene .ls-failed > .ls-table__glyph {
+  color: var(--ls-color-failed);
+}
+.ls-row .ls-failed {
+  fill: var(--ls-color-failed);
+}
 
 /*
  * Rails (NEP-16 to NEP-22): a bed, a muted line on it, and over the line the lit line in the

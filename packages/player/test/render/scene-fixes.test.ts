@@ -9,6 +9,7 @@ import { nodeBox, type Box } from '../../src/render/svg/edge-router.ts';
 import { packetBoxes, stackResting } from '../../src/render/svg/packet.ts';
 import { restingPackets } from '../../src/render/svg/rest.ts';
 import { motionKeyframes, stageTree } from '../../src/render/svg/motion.ts';
+import { stateDiff } from '../../src/card/state-diff.ts';
 import { roleOfWord } from '../../src/scene/vocabulary.ts';
 import { formatWireAmount } from '../../src/money.ts';
 import { quantityReading } from '../../src/invariant-bar/quantity.ts';
@@ -333,4 +334,188 @@ void test('K-30, NEP-13: a saga table shows its end states whole, and needs-repa
     }
   }
   assert.deepEqual(words, { compensated: SCALES.length, 'needs-repair': SCALES.length });
+});
+
+/** A row of a store in the drawn still: its class, its gutter glyph and its accessible name. */
+function rowsOf(svg: string, store: string): Record<string, string> {
+  const found = [
+    ...svg.matchAll(
+      /<g class="(ls-row[^"]*)" data-id="row:([^/"]+)\/[^/"]+\/([^"]+)"[^>]*aria-label="([^"]*)"[\s\S]*?<\/g>/g,
+    ),
+  ].filter((m) => m[2] === store);
+  return Object.fromEntries(
+    found.map(([all, cls = '', , key = '', name = '']) => [
+      key,
+      [
+        cls,
+        /<use[^>]*ls-table__glyph[^>]*glyph-(\w+)"/.exec(all)?.[1] ?? '-',
+        /<text class="ls-table__cell ls-failed"[^>]*>(\w+)</.exec(all)?.[1] ?? '-',
+        name,
+      ].join('|'),
+    ]),
+  );
+}
+
+const EMPTY = {
+  schema_version: '1.1',
+  model: 'm',
+  scenario: 's',
+  seed: '1',
+  faults: [],
+  edges: [],
+} as const;
+
+void test('K-31: a row with the value failed or wrong keeps the cross, in the chart and in the card', () => {
+  const row = (key: string, fields: Record<string, string>) => ({
+    kind: 'row-insert',
+    actor: 'fees',
+    payload: { table: 'event', key, row: fields },
+  });
+  const events = [
+    row('a', { 'read-as': 'a', status: 'failed' }),
+    row('b', { 'read-as': 'wrong', status: 'delivered' }),
+    row('c', { 'read-as': 'c', status: 'rejected' }),
+    row('d', { 'read-as': 'failed-fee', status: 'delivered' }),
+    {
+      kind: 'row-update',
+      actor: 'fees',
+      marker: 'later',
+      payload: {
+        table: 'event',
+        key: 'd',
+        changes: [{ field: 'status', from: 'delivered', to: 'wrong' }],
+      },
+    },
+    {
+      kind: 'row-update',
+      actor: 'fees',
+      marker: 'end',
+      payload: {
+        table: 'event',
+        key: 'c',
+        changes: [{ field: 'status', from: 'rejected', to: 'done' }],
+      },
+    },
+  ].map((e, seq) => ({ seq, t: seq, ...(seq === 0 && { marker: 'start' }), ...e }));
+  const trace = { ...EMPTY, actors: [{ id: 'fees', kind: 'store' }], events } as unknown as Trace;
+  const l = {
+    ...lesson('b1-lesson.json'),
+    scene: {
+      actors: [{ id: 'fees', name: 'Fees', icon: 'worker', zone: 'services', x: 400, y: 200 }],
+      edges: [],
+    },
+    invariants: [],
+    steps: ['start', 'later', 'end'].map((marker) => ({
+      id: marker,
+      part: 'fix',
+      card: 'mechanism',
+      marker,
+    })),
+  } as unknown as Lesson;
+  const t = buildTimeline({ trace, lesson: l, motion: 'reduce' });
+  const at = (p: number) => rowsOf(renderFrameSvg(frameAt(t, p)), 'fees');
+  assert.deepEqual(at(1), {
+    a: 'ls-row ls-failed|cross|failed|a, read-as a, status failed',
+    b: 'ls-row ls-failed|cross|wrong|b, read-as wrong, status delivered',
+    c: 'ls-row|tick|-|c, read-as c, status rejected',
+    d: 'ls-row|tick|-|d, read-as failed-fee, status delivered',
+  });
+  // The cross stays on later steps, when the mark of a touched row is gone.
+  assert.deepEqual(at(3), {
+    a: 'ls-row ls-failed|cross|failed|a, read-as a, status failed',
+    b: 'ls-row ls-failed|cross|wrong|b, read-as wrong, status delivered',
+    c: 'ls-row|tick|-|c, read-as c, status done',
+    d: 'ls-row ls-failed|cross|wrong|d, read-as failed-fee, status wrong',
+  });
+  const card = [0, 1, 2].map((i) => stateDiff(t, i).map((line) => line.glyph));
+  assert.deepEqual(card, [['cross', 'cross', 'tick', 'tick'], ['cross'], ['tick']]);
+  assert.equal(roleOfWord('wrong'), 'failed');
+});
+
+/** The text of a store: its name and its rows, to the baseline of the last one. */
+const textOf = (node: Box, k: number): Box => ({
+  x: node.x,
+  y: node.y + 21,
+  width: node.width - 6 * k,
+  height: node.height - 36,
+});
+
+void test('A11Y-33: no packet at rest covers the text of a table, and no tag (C1, G3 ACK)', () => {
+  // The steps of the lesson: `COPY` and `ACK` are in one step, and `ACK` covered the first row.
+  const t = play('c1-replication-and-rpo', 'async-good', ['start', 'posted'], 'reduce');
+  let seen = 0;
+  for (const scale of SCALES)
+    for (let p = 1; p < t.frames.length; p++) {
+      const all = packets(t, p, scale);
+      apart(all, `two packets touch at step ${String(p)}, scale ${String(scale)}`);
+      seen += all.length;
+      for (const node of t.spec.nodes) {
+        if (!t.frames[p]?.rows.get(node.id)?.length) continue;
+        for (const box of all.flat())
+          assert.ok(
+            !overlap(box, textOf(nodeBox(node), 1 / scale)),
+            `the text of ${node.id} at step ${String(p)}, scale ${String(scale)}`,
+          );
+      }
+    }
+  assert.ok(seen > 0);
+});
+
+void test('A11Y-33: a packet with no room on a short rail rests beside it, off the text (D7 same-id)', () => {
+  const send = (msg: string, edge: string) => ({
+    kind: 'send',
+    actor: edge.split('-to-')[0],
+    edge,
+    payload: { msg, op: 'event', key: msg },
+  });
+  const events = [
+    {
+      kind: 'row-insert',
+      actor: 'fees',
+      payload: { table: 'event', key: 'id', row: { status: 'delivered' } },
+    },
+    {
+      kind: 'row-insert',
+      actor: 'broker',
+      payload: { table: 'log', key: 'p1', row: { status: 'pending' } },
+    },
+    send('m1', 'fees-to-broker'),
+    send('m2', 'broker-to-fees'),
+    { kind: 'receive', actor: 'fees', edge: 'broker-to-fees', payload: { msg: 'm2' } },
+  ].map((e, seq) => ({ seq, t: seq, ...(seq === 0 && { marker: 'start' }), ...e }));
+  const actors = [
+    { id: 'fees', name: 'Fee service', icon: 'worker', zone: 'services', x: 784, y: 128 },
+    { id: 'broker', name: 'Broker', icon: 'message-broker', zone: 'services', x: 784, y: 304 },
+  ];
+  const edges = [
+    { id: 'broker-to-fees', from: 'broker', to: 'fees', style: 'async' },
+    { id: 'fees-to-broker', from: 'fees', to: 'broker', style: 'async' },
+  ];
+  const trace = {
+    ...EMPTY,
+    actors: actors.map(({ id }) => ({ id, kind: 'store' })),
+    edges,
+    events,
+  } as unknown as Trace;
+  const l = {
+    ...lesson('b1-lesson.json'),
+    scene: {
+      actors,
+      edges,
+    },
+    invariants: [],
+    steps: [{ id: 'start', part: 'fix', card: 'mechanism', marker: 'start' }],
+  } as unknown as Lesson;
+  const t = buildTimeline({ trace, lesson: l, motion: 'reduce' });
+  for (const scale of SCALES) {
+    const all = packets(t, 1, scale);
+    assert.equal(all.length, 2);
+    apart(all, `two packets touch at scale ${String(scale)}`);
+    for (const node of t.spec.nodes)
+      for (const box of all.flat())
+        assert.ok(
+          !overlap(box, textOf(nodeBox(node), 1 / scale)),
+          `the text of ${node.id} at scale ${String(scale)}`,
+        );
+  }
 });
